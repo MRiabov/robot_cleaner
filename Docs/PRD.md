@@ -31,7 +31,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Deployment expectation | Fairly instant deployment once on site, assuming human oversight and normal site access. |
 | Between-site transport | Transported between customer locations in the window cleaning company's truck, van, or service vehicle. |
 | Battery | Rechargeable, target 4 hours operational runtime. |
-| Water supply | Primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus a small onboard clean-water tank for harder-to-reach locations. |
+| Water supply | Primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus a small onboard internal clean-water tank used as an access reserve for harder-to-reach locations such as backyards where hose routing is impractical. |
 | Chassis weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately. |
 | Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
@@ -142,7 +142,7 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Run for a target of 4 hours on a rechargeable battery.
 - Target less than 10 kg chassis weight without water supply and approximately 20 kg chassis operating weight with water supply, excluding the separately weighed telescopic mast.
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
-- Use a small onboard clean-water tank when the vehicle hose cannot conveniently reach or for short operations.
+- Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
 - Support easy pole detachment for transport, service, and recovery.
 - Allow local operator supervision and control.
@@ -221,12 +221,13 @@ Acceptance criteria:
 
 ### Story 6: Water Supply Flexibility
 
-As a field technician, I want to use the company vehicle's DI/purified-water supply when available and a small internal clean-water tank when needed so that the robot works across normal customer sites.
+As a field technician, I want to use the company vehicle's DI/purified-water supply as the primary water source and a small internal clean-water tank as an access reserve so that the robot can still clean limited areas where hose routing is impractical.
 
 Acceptance criteria:
 
 - Given the company vehicle's DI/purified-water hose supply is connected, then the robot can clean using vehicle-fed purified water without relying primarily on the internal tank.
-- Given the vehicle hose cannot conveniently reach, then the onboard clean-water tank can support short cleaning tasks inside the documented water capacity.
+- Given the vehicle hose cannot conveniently reach an otherwise accessible cleaning area, such as a backyard reached through awkward side access, then the onboard internal clean-water tank can support short cleaning tasks inside the documented water capacity.
+- Given the robot is operating from the internal tank, then it uses a tank-conservation cleaning mode with controlled flow and water shutoff between active brush/rinse passes.
 - Given water pressure or flow is insufficient, then the robot reports the condition before cleaning quality is compromised silently.
 - Given the internal tank is filled, then tank mass is accounted for by stability checks and transport guidance.
 
@@ -511,7 +512,7 @@ Later sensor options:
 1. Technician transports the robot to the customer site in the company truck, van, or service vehicle.
 2. Technician arrives on site and unloads the robot.
 3. Technician performs a pre-use safety check.
-4. Technician connects the company vehicle DI/purified-water hose if available or confirms internal clean-water tank level.
+4. Technician connects the company vehicle DI/purified-water hose if available, or confirms internal clean-water tank level for limited access-reserve work where hose routing is impractical.
 5. Technician powers robot and verifies emergency stop.
 6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
 7. Technician moves robot near the first target window.
@@ -573,7 +574,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the first Irish residential target segment?
 2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet chassis weight target, excluding the separately weighed carbon-fiber mast?
-3. How much cleaning can the onboard tank realistically support before vehicle hose connection becomes mandatory?
+3. What exact internal tank capacity is useful before weight and stability costs outweigh access-reserve value? A 10 L planning candidate gives roughly 7-10 minutes of water-on time at 1.0-1.5 L/min, before accounting for duty cycle.
 4. What maximum horizontal offset from wall should the first prototype support?
 5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
 6. What maximum safe wind speed should be allowed for Dublin city non-winter operation?
