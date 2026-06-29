@@ -1,0 +1,619 @@
+# Window Cleaning Robot PRD
+
+Status: Draft  
+Date: 2026-06-21  
+Owner: Maksym Riabov  
+Product codename: TBD
+
+## Concept References
+
+![Commercial facade concept](../docs/images/Gemini_Generated_Image_ek9noxek9noxek9n.png)
+
+![Two-storey residential concept](../docs/images/Gemini_Generated_Image_ov9itaov9itaov9i.png)
+
+## 1. Summary
+
+Build an on-ground window-cleaning robot for professional window cleaning companies. The robot drives around customer sites, positions a cleaning head against exterior windows using an extendable arm, and cleans panes using water-fed brush/rinse operation with AI-assisted control and human oversight.
+
+The first product is a supervised commercial tool, not a fully unattended consumer appliance. A human can supervise locally on site, while a remote human operator can also monitor or intervene through a fleet-control interface. AI should assist with window detection, arm alignment, cleaning-path execution, anomaly detection, and job logging, but a human remains responsible for approving risky actions and handling unusual site conditions.
+
+The business model shapes the product. A target purchase price of approximately `$4,000` plus a rolling subscription of approximately `$2,500/month` means the product must deliver more than hardware. The subscription needs to justify fleet software, remote oversight tools, job proof, maintenance support, autonomy upgrades, operational analytics, safety controls, and customer-service workflows that help cleaning companies complete more work with less manual strain.
+
+## 2. Baseline Product Inputs
+
+| Area | Baseline |
+| --- | --- |
+| Primary customer | Window cleaning companies. |
+| Primary operator | Professional window cleaner or trained field technician. |
+| Autonomy model | AI-assisted autonomy with human oversight, both local and remote. |
+| Operating mode | On-ground robot with extendable cleaning arm; no wall climbing in v1. |
+| Pricing assumption | Approximately `$4,000` hardware purchase plus approximately `$2,500/month` rolling subscription. |
+| Deployment expectation | Fairly instant deployment once on site, assuming human oversight and normal site access. |
+| Between-site transport | Transported between customer locations in the window cleaning company's truck, van, or service vehicle. |
+| Battery | Rechargeable, target 4 hours operational runtime. |
+| Water supply | Hose supply when available, plus a small internal clean-water tank. |
+| Weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. |
+| Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
+
+These inputs are treated as product constraints for this PRD. Some are engineering stretch goals, especially the weight and stability combination. The water mass may help stability, but the robot still needs a safe operating envelope that does not depend on a perfectly full tank.
+
+## 3. Problem Statement
+
+Exterior window cleaning is repetitive, physical, and difficult to scale. Window cleaning companies rely on people carrying poles, managing hoses, moving around sites, reaching awkward upper windows, and maintaining consistent brush pressure from the ground. Skilled operators can do this well, but the work creates fatigue, slows route throughput, and limits how quickly a company can train additional staff.
+
+For common two-storey houses and low-rise commercial sites, much of the work follows repeatable patterns:
+
+- Move to a window.
+- Place the cleaning head on the pane.
+- Scrub the glass and frames as appropriate.
+- Rinse the pane.
+- Move to the next pane.
+- Record completion or handle exceptions.
+
+The opportunity is to let a robot perform the repetitive physical motion while a human supervises, handles customer/site judgment, and intervenes when conditions fall outside the robot's operating envelope.
+
+## 4. Goals
+
+1. Enable window cleaning companies to clean common exterior windows with less manual strain and more consistent process control.
+2. Deliver an on-ground robot that can be deployed quickly at a normal customer site by one trained person.
+3. Support AI-assisted cleaning with local and remote human oversight from the first commercial product direction.
+4. Provide job evidence, telemetry, and fleet operations features that justify the subscription model.
+5. Validate the mechanical architecture: lightweight base, reach, stability, water routing, cleaning-head contact, and safe outdoor mobility.
+6. Validate the autonomy architecture: teleoperation fallback, AI-assisted alignment, autonomous pane coverage, anomaly detection, and supervised recovery.
+
+## 5. Non-Goals
+
+The first product does not need to:
+
+- Clean skyscrapers or high-rise facades.
+- Climb glass or attach itself to the building.
+- Operate fully unattended with no human available locally or remotely.
+- Clean interior glass.
+- Handle every possible window geometry, including roof windows, conservatory roofs, heavily recessed windows, or inaccessible rear gardens.
+- Replace a cleaning company's full CRM, quoting, scheduling, payment, payroll, or accounting system.
+- Guarantee operation in heavy wind, freezing conditions, storms, unsafe ground, or poor access conditions.
+
+## 6. Target Users
+
+### Primary Buyer: Window Cleaning Company Owner Or Operations Manager
+
+This user buys or leases robots to increase route capacity, reduce staff fatigue, standardize quality, and make the business less dependent on highly skilled pole technique. They care about return on investment, daily uptime, job throughput, safety, customer perception, maintenance cost, and whether the monthly subscription produces measurable value.
+
+### Primary Operator: Local Field Technician
+
+This user brings the robot to site, unloads it, connects water where available, supervises operation, handles exceptions, and speaks to the customer if needed. They need fast setup, simple controls, clear safety states, and reliable manual override.
+
+### Remote Operator Or Fleet Supervisor
+
+This user monitors one or more robots remotely, reviews alerts, can take over or approve actions, and helps less experienced field staff recover from issues. They need video/telemetry, intervention controls, fault history, job state, and confidence that remote control cannot create unsafe motion.
+
+### End Customer
+
+This user owns or occupies the property being cleaned. They care that the service is reliable, safe, non-damaging, and not disruptive. They may also value proof that windows were cleaned.
+
+## 7. Market And Site Assumptions
+
+Initial target geography: Ireland.
+
+Initial target properties:
+
+- Two-storey detached, semi-detached, and terraced houses.
+- Low-rise commercial glass, shopfronts, schools, small offices, and similar sites.
+- Typical upstairs sill height up to approximately 5.5 m.
+- Typical cleaning distance from wall: 0.5 m to 2.5 m, depending on path, flowerbeds, gravel, or lawn.
+- Exterior access around at least the primary elevations.
+- Glass panes reachable by a water-fed pole-style arm without placing the base on steep slopes or unstable surfaces.
+
+Common site constraints:
+
+- Narrow side passages.
+- Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
+- Window recesses, deep sills, openable casements, Georgian bars, vents, and frame protrusions.
+- Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
+- Rain, mist, wind, low winter light, wet ground, and limited customer access.
+
+A commercially useful first product may skip unsafe or inaccessible windows and allow the operator to complete those manually. The product should make the common cases faster and easier rather than pretending every site is solvable.
+
+## 8. Product Principles
+
+1. Human-overseen autonomy first: AI assists, but humans remain in control of risk.
+2. Ground-based operation first: do not add wall-climbing or glass adhesion risk in v1.
+3. Instant deployment matters: if setup is slow, the product loses route economics.
+4. Cleaning reliability beats autonomy spectacle: a simple supervised robot that cleans well is more valuable than a clever robot that fails on real houses.
+5. Manual fallback is mandatory: drive, arm, water, and cleaning state need safe operator override.
+6. Subscription value must be visible: fleet tools, support, telemetry, job evidence, and updates need to be core product features.
+7. Site exceptions are normal: skipping, manual completion, and remote help are first-class workflows.
+
+## 9. MVP Definition
+
+The MVP is a field-testable, supervised robot that a window cleaning company can use on selected residential or low-rise commercial sites.
+
+### MVP Must Do
+
+- Deploy quickly from arrival to ready-to-clean state.
+- Be transported between customer locations in the cleaning company's truck, van, or service vehicle.
+- Operate on the ground without attaching to the building.
+- Run for a target of 4 hours on a rechargeable battery.
+- Weigh less than 10 kg without water supply and approximately 20 kg with water supply.
+- Use hose water when available.
+- Use a small onboard clean-water tank when a hose is not immediately available or for short operations.
+- Allow local operator supervision and control.
+- Allow remote monitoring and intervention where connectivity allows.
+- Use AI assistance for at least one high-value task, such as pane detection, cleaning-path execution, alignment guidance, or anomaly detection.
+- Clean selected exterior windows using repeatable brush/rinse coverage.
+- Log job state, completed windows, skipped windows, faults, runtime, and water/battery usage estimates.
+
+### MVP May Be Assisted
+
+Full autonomous site navigation is not required for the MVP. The robot may rely on the local operator to move it close to each window and may rely on remote oversight for difficult actions. The important MVP capability is reliable supervised cleaning, not complete independence.
+
+### MVP Key Question
+
+Can a window cleaning company deploy this robot quickly enough, clean enough common windows, and reduce enough manual work to justify the hardware purchase and ongoing subscription?
+
+## 10. User Stories And Acceptance Criteria
+
+Acceptance criteria are written at product level. Detailed test procedures should be created in a separate prototype test plan.
+
+### Story 1: Fast Site Deployment
+
+As a local field technician, I want to unload and start the robot quickly so that using the robot does not add unacceptable setup time to a normal route job.
+
+Acceptance criteria:
+
+- Given the robot is transported in the cleaning company's truck, van, or service vehicle, when one trained technician unloads it, then the robot can be placed at the first operating position without requiring a second person.
+- Given a normal site with safe access, when the technician powers on the robot, then the system reaches ready-to-clean state after checks without a long calibration procedure.
+- Given water is available from a hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
+- Given hose water is not immediately available, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without hose connection.
+- Given deployment fails a safety or readiness check, then the operator receives a clear reason and recovery action.
+
+### Story 2: Local Human Supervision
+
+As a local field technician, I want to supervise and override robot behavior on site so that I can keep people, property, and the robot safe.
+
+Acceptance criteria:
+
+- Given the robot is moving or cleaning, when the local operator presses emergency stop, then drive, arm motion, and water actuation stop within the defined safety limit.
+- Given the robot is in autonomous or assisted mode, when the local operator pauses it, then the robot enters a stable paused state and does not resume without confirmation.
+- Given the robot detects excessive tilt, arm load, collision, communication loss, or unsafe reach, then it stops risky motion and reports the fault.
+- Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
+
+### Story 3: Remote Human Oversight
+
+As a remote fleet supervisor, I want to monitor and intervene in robot jobs so that one experienced operator can support multiple field technicians or sites.
+
+Acceptance criteria:
+
+- Given the robot has network connectivity, when a job is active, then the remote supervisor can view robot state, job state, battery, water state, faults, and camera/visual context where available.
+- Given the robot requests approval for a higher-risk action, when the remote supervisor approves or rejects it, then the robot follows that decision and logs it.
+- Given remote connectivity drops, then the robot continues only inside its local safety envelope and does not depend on remote control for emergency stopping.
+- Given a remote intervention occurs, then the job log records who intervened, when, and what action was taken.
+
+### Story 4: AI-Assisted Window Alignment
+
+As a technician, I want AI to help identify panes and align the cleaning head so that I do not need expert pole technique for every window.
+
+Acceptance criteria:
+
+- Given a camera view of a reachable window, when the operator requests alignment assistance, then the system proposes a target pane or alignment cue.
+- Given the AI confidence is below threshold, then the system asks for human confirmation or manual positioning instead of acting silently.
+- Given the operator confirms a target pane, then the robot can move the arm/head toward the cleaning start position within configured motion limits.
+- Given the head contacts a frame, obstruction, or unexpected surface, then the robot stops or backs off according to the safety policy.
+
+### Story 5: Autonomous Pane Cleaning
+
+As a cleaning company, I want the robot to execute a repeatable cleaning pass once aligned so that window quality is less dependent on individual operator technique.
+
+Acceptance criteria:
+
+- Given the operator has selected and confirmed a pane, when cleaning starts, then the robot executes a defined coverage pattern for that pane.
+- Given water supply is available, then the robot applies water according to the selected cleaning mode.
+- Given the pass completes successfully, then the window is marked complete or ready for operator quality confirmation.
+- Given the robot detects loss of contact, excessive force, arm limit, low water, low battery, or obstruction, then it pauses and requests intervention.
+
+### Story 6: Water Supply Flexibility
+
+As a field technician, I want to use a hose when available and a small internal clean-water tank when needed so that the robot works across normal customer sites.
+
+Acceptance criteria:
+
+- Given a hose supply is connected, then the robot can clean using hose-fed water without relying primarily on the internal tank.
+- Given hose supply is unavailable, then the onboard clean-water tank can support short cleaning tasks inside the documented water capacity.
+- Given water pressure or flow is insufficient, then the robot reports the condition before cleaning quality is compromised silently.
+- Given the internal tank is filled, then tank mass is accounted for by stability checks and transport guidance.
+
+### Story 7: Battery Runtime And Recharge
+
+As an operations manager, I want predictable battery runtime and recharge workflow so that route planning is reliable.
+
+Acceptance criteria:
+
+- Given a fully charged battery and normal operating conditions, then the target operational runtime is 4 hours.
+- Given battery state falls below a configured threshold, then the robot warns the operator before starting a window it may not complete.
+- Given battery state reaches a critical threshold, then the robot stops new cleaning tasks and moves to a safe state.
+- Given the workday requires more than 4 hours, then the product documentation defines recharge, battery swap, or multi-robot operational options.
+
+### Story 8: Lightweight Transport
+
+As a field technician, I want the robot to be light enough to carry or maneuver safely so that it can be used on normal residential routes.
+
+Acceptance criteria:
+
+- Given the robot has no water supply loaded, then target weight is less than 10 kg.
+- Given the robot includes water supply, then target operating weight is approximately 20 kg.
+- Given the tank is full, then the robot remains stable inside its documented operating envelope.
+- Given the robot is lifted or moved manually, then handles, grip points, or transport fixtures support safe one-person handling where feasible.
+
+### Story 9: Job Evidence And Company Reporting
+
+As a window cleaning company owner, I want proof of completed work and job analytics so that I can justify the subscription, manage staff, and answer customer questions.
+
+Acceptance criteria:
+
+- Given a job is completed, then the system records completed windows, skipped windows, runtime, faults, operator notes, battery usage, and water usage estimate.
+- Given the customer disputes or queries completion, then the company can review available job evidence subject to privacy settings.
+- Given a robot experiences repeated faults, then the company can see fault history and maintenance indicators.
+- Given multiple robots are in use, then the fleet dashboard shows active jobs and robot availability.
+
+### Story 10: Subscription-Backed Fleet Value
+
+As a paying company, I want the monthly subscription to provide operational value beyond the physical robot so that the recurring cost is commercially defensible.
+
+Acceptance criteria:
+
+- Given a company pays the subscription, then it receives fleet monitoring, remote oversight capability, software updates, support tooling, and job analytics.
+- Given a robot needs assistance, then support can inspect relevant telemetry or logs with permission.
+- Given autonomy improvements ship, then the company can receive updates without replacing the robot hardware where compatible.
+- Given subscription service is unavailable, then the robot's local safety functions remain operational.
+
+## 11. Functional Requirements
+
+Priority definitions:
+
+- P0: Required for first field-testable MVP.
+- P1: Required for commercial pilot.
+- P2: Useful for later versions.
+
+### 11.1 Mobility
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| MOB-001 | P0 | Robot shall operate as an on-ground system and shall not require attachment to the building. |
+| MOB-002 | P0 | Robot shall move at controlled low speed over flat paving, concrete, tarmac, and compact driveway surfaces. |
+| MOB-003 | P0 | Robot shall support local manual positioning near each target window. |
+| MOB-004 | P0 | Robot shall stop safely when commanded by operator control or emergency stop. |
+| MOB-005 | P1 | Robot shall support remote-assisted positioning only inside constrained speed and safety limits. |
+| MOB-006 | P1 | Robot shall handle shallow thresholds, minor paving gaps, and moderate surface irregularity common around houses. |
+| MOB-007 | P1 | Robot shall detect or prevent unsafe operation on excessive slopes or unstable ground. |
+| MOB-008 | P2 | Robot shall autonomously reposition between windows on a mapped property under human oversight. |
+
+### 11.2 Arm And Reach
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| ARM-001 | P0 | Robot shall reach common first-floor/two-storey residential windows from ground level. |
+| ARM-002 | P0 | Robot shall support controlled extension, retraction, and angle adjustment. |
+| ARM-003 | P0 | Robot shall maintain cleaning head contact with glass during a commanded cleaning pass. |
+| ARM-004 | P0 | Robot shall limit maximum applied force to reduce risk of glass, seal, or frame damage. |
+| ARM-005 | P1 | Robot shall compensate for small base-positioning errors using arm adjustment rather than requiring perfect base placement. |
+| ARM-006 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
+| ARM-007 | P2 | Robot shall automatically identify pane boundaries and generate arm trajectories. |
+
+### 11.3 Cleaning System
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| CLN-001 | P0 | Robot shall deliver clean water to the cleaning head from hose supply when available. |
+| CLN-002 | P0 | Robot shall include a small internal clean-water tank for limited operation when hose supply is unavailable or inconvenient. |
+| CLN-003 | P0 | Robot shall clean routine exterior dirt using brush agitation and rinse flow, or an equivalent cleaning process. |
+| CLN-004 | P0 | Robot shall execute repeatable coverage over a rectangular pane selected or confirmed by a human. |
+| CLN-005 | P1 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
+| CLN-006 | P1 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
+| CLN-007 | P2 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
+
+### 11.4 Operator Control
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| OPR-001 | P0 | Local operator shall be able to drive or position the robot manually. |
+| OPR-002 | P0 | Local operator shall be able to command arm movement and cleaning start/stop. |
+| OPR-003 | P0 | Local operator shall have a physical emergency stop independent of the main app and remote service. |
+| OPR-004 | P0 | Operator shall see robot state: connected, armed, moving, cleaning, paused, faulted, water on/off, tank/hose state, and battery level. |
+| OPR-005 | P0 | Operator shall be able to pause, resume, skip a window, and switch to manual mode. |
+| OPR-006 | P1 | Operator shall select windows from a simple job checklist. |
+| OPR-007 | P1 | Operator shall mark windows complete, skipped, blocked, manually cleaned, or needs second pass. |
+| OPR-008 | P2 | Operator shall create reusable property maps for recurring customers. |
+
+### 11.5 Remote Oversight
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| REM-001 | P0 | Robot shall expose job state and robot state to a remote supervisor when network connectivity is available. |
+| REM-002 | P0 | Robot shall continue to enforce local safety rules if remote connectivity is unavailable. |
+| REM-003 | P1 | Remote supervisor shall be able to approve, reject, pause, or request manual intervention for AI-proposed actions. |
+| REM-004 | P1 | Remote supervisor shall be able to view camera or visual context where available and permitted. |
+| REM-005 | P1 | Remote intervention shall be logged with user, timestamp, and action. |
+| REM-006 | P2 | One remote supervisor shall be able to monitor multiple active robots with prioritized alerts. |
+
+### 11.6 AI, Perception, And Autonomy
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| AUT-001 | P0 | Robot shall provide enough operator visibility or camera feedback to support safe supervised operation. |
+| AUT-002 | P0 | Robot shall detect gross unsafe states, including tilt beyond threshold, emergency stop, communication loss, low battery, and arm over-limit. |
+| AUT-003 | P0 | Robot shall use AI assistance for at least one MVP workflow: pane detection, alignment guidance, coverage planning, anomaly detection, or cleaning quality prompt. |
+| AUT-004 | P1 | Robot shall help align the cleaning head to a selected pane using camera, depth, force, or fiducial-assisted feedback. |
+| AUT-005 | P1 | Robot shall execute semi-autonomous pane cleaning once the operator confirms placement. |
+| AUT-006 | P1 | AI actions below confidence threshold shall require human confirmation or fall back to manual control. |
+| AUT-007 | P2 | Robot shall detect windows on a facade and propose a cleaning sequence. |
+| AUT-008 | P2 | Robot shall navigate between windows with obstacle avoidance under operator supervision. |
+
+### 11.7 Battery And Power
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| PWR-001 | P0 | Robot shall use a rechargeable battery system. |
+| PWR-002 | P0 | Robot shall target 4 hours of operational runtime under documented normal-use assumptions. |
+| PWR-003 | P0 | Robot shall report battery state to local and remote operators. |
+| PWR-004 | P0 | Robot shall warn before starting a task that may not complete with remaining battery. |
+| PWR-005 | P1 | Robot shall support a practical recharge or battery-swap workflow for route operations. |
+| PWR-006 | P2 | Fleet software shall help companies plan jobs around charge state and expected runtime. |
+
+### 11.8 Weight, Transport, And Deployability
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| PHY-001 | P0 | Robot shall target less than 10 kg weight without water supply. |
+| PHY-002 | P0 | Robot shall target approximately 20 kg operating weight with water supply. |
+| PHY-003 | P0 | Robot shall be designed for between-site transport in the cleaning company's truck, van, or service vehicle rather than autonomous travel between customer locations. |
+| PHY-004 | P0 | Robot shall support one-person unload, short-distance carry or roll-in, and setup where site access allows. |
+| PHY-005 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
+| PHY-006 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
+| PHY-007 | P1 | Stability checks shall account for tank fill level and water mass distribution. |
+
+### 11.9 Job Logging And Fleet Software
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| LOG-001 | P0 | Robot shall log basic job events locally. |
+| LOG-002 | P0 | Robot shall record completed windows, skipped windows, faults, runtime, battery usage, and water usage estimate. |
+| LOG-003 | P1 | Robot shall export job summaries for company review. |
+| LOG-004 | P1 | Robot shall capture optional before/after or completion images where privacy policy allows. |
+| LOG-005 | P1 | Fleet software shall show robot availability, current job state, and fault state. |
+| LOG-006 | P2 | Fleet software shall support route analytics, maintenance tracking, and subscription-backed reporting. |
+
+### 11.10 Commercial And Subscription Features
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| COM-001 | P0 | Product shall be designed for window cleaning companies, not individual household ownership. |
+| COM-002 | P0 | Product shall support a business model with approximately `$4,000` hardware price and approximately `$2,500/month` rolling subscription. |
+| COM-003 | P1 | Subscription shall include remote oversight capability, fleet dashboard, software updates, telemetry-backed support, and job analytics. |
+| COM-004 | P1 | Product shall expose enough usage data for companies to evaluate ROI by job time, robot utilization, skipped windows, and manual interventions. |
+| COM-005 | P2 | Product shall support multiple robots per company account with role-based access for technicians, supervisors, and admins. |
+
+## 12. Non-Functional Requirements
+
+### Safety
+
+- Motion shall fail safe on communication loss.
+- Emergency stop shall disable drive, arm motion, and water pump or valve actuation.
+- Safety-critical stop behavior shall not depend on cloud connectivity.
+- Arm shall have software limits and physical/mechanical limit protection.
+- Base shall detect tilt or instability and block further extension when unsafe.
+- Cleaning head shall limit contact force and avoid high-force impacts against frames, glass, vents, and seals.
+- Operator workflow shall include a pre-cleaning site safety check.
+
+### Reliability
+
+- Robot should tolerate wet outdoor operation.
+- Electronics shall be protected from splash, hose leaks, and rain appropriate to the target operating conditions.
+- System shall recover gracefully from low battery, water depletion, motor fault, arm limit, and communication loss.
+- Critical connectors, hoses, and cables shall be strain-relieved and field-serviceable.
+- Local operation shall remain possible for core safety and recovery actions when cloud service is degraded.
+
+### Usability
+
+- One trained person shall be able to deploy and supervise the robot under normal site conditions.
+- Controls shall be understandable without robotics expertise.
+- Manual override shall be available for drive, arm, water, and cleaning state.
+- Fault messages shall be actionable, not just numeric error codes.
+- Remote and local control authority shall be clear so operators understand who is in control.
+
+### Maintainability
+
+- Brush, squeegee/pad if used, filters, hoses, nozzles, and wear parts shall be replaceable without specialist tools.
+- Logs shall be available for debugging failed field trials.
+- Mechanical modules should be separable: base, mast/arm, cleaning head, water system, power/electronics.
+- Subscription-backed support should be able to inspect telemetry with company permission.
+
+## 13. Proposed System Architecture
+
+### Mechanical Architecture
+
+Baseline architecture:
+
+- Lightweight mobile base with low-mounted battery and water mass for stability.
+- Differential-drive, tracked, or hybrid outdoor drive platform.
+- Telescoping or articulated mast/arm.
+- Cleaning head with brush and rinse jets.
+- Hose routing integrated along the arm.
+- Hose input plus internal clean-water tank.
+- Rechargeable battery system designed around 4-hour target operation.
+
+Key technical choice:
+
+The robot should not climb the building in v1. A ground-based arm architecture better matches Irish two-storey homes, avoids glass adhesion risk, simplifies retrieval, and aligns with existing water-fed pole cleaning practice.
+
+Important engineering tension:
+
+The weight target is aggressive. Less than 10 kg without water is good for deployability, but arm reach creates overturning moments. Approximately 20 kg with water may improve stability, but water is consumed during operation and may move inside the tank. The mechanical design needs stability that remains safe across fill levels, arm positions, and supported slopes.
+
+### Controls Architecture
+
+Suggested staged control model:
+
+1. Local teleoperation for base and arm.
+2. Remote monitoring and constrained remote intervention.
+3. AI-assisted pane detection and alignment guidance.
+4. Semi-autonomous pane coverage once a human confirms target and safety state.
+5. Property-level navigation and sequencing only after field data proves the common cases.
+
+This staging keeps the first product useful while letting AI capability improve over time.
+
+### Software Architecture
+
+Suggested modules:
+
+- Robot control service: drive, arm, pump, safety interlocks.
+- Local operator app: connection, teleoperation, job checklist, cleaning controls, fault display.
+- Remote fleet console: live robot state, video/context, intervention controls, alerts, job history.
+- AI/perception service: camera feed, pane detection, head alignment, obstacle hints, anomaly detection.
+- Motion planner: pane coverage paths, arm limits, speed limits, recovery behavior.
+- Logging service: local job logs, fault logs, telemetry, remote sync.
+- Configuration: robot calibration, arm geometry, cleaning head dimensions, safety thresholds.
+- Account/subscription service: company accounts, user roles, robot entitlements, support access.
+
+### Sensor Options
+
+MVP sensor set should be conservative:
+
+- Arm joint/extension encoders.
+- IMU for base tilt and vibration.
+- Motor current sensing for stalls and load.
+- Pump/flow state sensing if practical.
+- Tank level or low-water detection.
+- Camera feed for local/remote visibility and AI assistance.
+- Contact or force sensing at the cleaning head if feasible.
+
+Later sensor options:
+
+- Depth camera or stereo camera for facade geometry.
+- Wheel odometry plus visual markers or SLAM for property mapping.
+- Force/torque sensing for better glass contact control.
+- Dirt/streak detection using vision.
+
+## 14. Operating Workflow
+
+1. Technician transports the robot to the customer site in the company truck, van, or service vehicle.
+2. Technician arrives on site and unloads the robot.
+3. Technician performs a pre-use safety check.
+4. Technician connects hose supply if available or confirms internal clean-water tank level.
+5. Technician powers robot and verifies emergency stop.
+6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
+7. Technician moves robot near the first target window.
+8. AI assists with pane detection or alignment where available.
+9. Technician or remote supervisor confirms the target and safety state.
+10. Robot applies water and executes the cleaning pattern.
+11. Operator confirms quality, commands second pass, or marks the window complete.
+12. Operator skips blocked or unsafe windows without breaking job flow.
+13. Robot stores and syncs job summary, telemetry, and maintenance warnings.
+
+## 15. Global Acceptance Criteria
+
+The product is acceptable for controlled field trials when:
+
+- It can be deployed by one trained person on a representative site.
+- It operates from the ground and does not require building attachment.
+- It demonstrates the target 4-hour battery runtime under documented normal-use assumptions, or the measured gap is explicitly recorded as a prototype limitation.
+- It demonstrates the target weight class or documents the engineering gap and stability tradeoff.
+- It can use hose water and can perform limited cleaning from a small internal clean-water tank.
+- It can reach and clean representative upstairs windows on a test property.
+- It can complete repeated cleaning passes without arm collapse, hose snagging, uncontrolled base movement, or software crash.
+- It supports local oversight, emergency stop, pause/resume, manual override, and skipped-window handling.
+- It supports remote visibility or intervention for at least one field-trial workflow when connectivity is available.
+- It uses AI assistance in at least one workflow and handles low-confidence AI output safely.
+- It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
+- It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
+
+## 16. Major Risks
+
+### Stability Risk
+
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low weight target improves deployability but makes stability harder. Mitigations include low center of gravity, careful water mass placement, outriggers or stabilizers if necessary, conservative extension limits, tilt detection, speed limits, and cleaning head force limits.
+
+### Subscription Value Risk
+
+A `$2,500/month` rolling subscription is a strong promise to window cleaning companies. If the subscription only provides basic connectivity, it will be hard to justify. The product needs visible operational value: remote oversight, job evidence, support, analytics, autonomy upgrades, maintenance tooling, and measurable throughput improvement.
+
+### Cleaning Quality Risk
+
+A robot may cover the glass but fail to match human technique around corners, frames, vents, and stubborn dirt. Mitigations include adjustable brush pressure, repeat passes, operator quality confirmation, and cleaning patterns tuned from real window-cleaning practice.
+
+### Access Risk
+
+Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. The product should explicitly allow skipped windows in v1 rather than overpromising universal access.
+
+### Autonomy Risk
+
+Full site autonomy could consume large development effort without being necessary for early value. The staged approach should validate mechanical cleaning and supervised autonomy first, then add higher autonomy where it clearly improves throughput.
+
+### Remote Operation Risk
+
+Remote control can improve fleet economics but creates safety and connectivity issues. The robot must retain local safety authority, degrade safely on network loss, and make control authority clear between local and remote operators.
+
+### Liability Risk
+
+The robot operates near glass, customer property, people, vehicles, water, and electrical fixtures. Safety documentation, operator training, fail-safe design, insurance, and clear operating limits are part of the product, not afterthoughts.
+
+## 17. Open Questions
+
+1. What exact maximum working height is required for the first Irish residential target segment?
+2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet weight target?
+3. How much cleaning can the onboard tank realistically support before hose connection becomes mandatory?
+4. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+5. Is the base expected to drive on grass, or should the first version require hard surfaces?
+6. What is the maximum setup time that still counts as "fairly instant" for route economics?
+7. What connectivity assumptions are acceptable for remote oversight on residential sites?
+8. What robot actions require remote approval, local approval, or both?
+9. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+10. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+11. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+12. What data should be captured during trials to support future autonomy and product iteration?
+
+## 18. Suggested Next Documents
+
+1. [Hardware technical implementation](./hardware-technical-implementation.md).
+2. [Software technical implementation](./software-technical-implementation.md).
+3. AI/ML technical implementation.
+4. Bill of materials and supplier quote tracker.
+5. Prototype test plan.
+6. Safety case and risk assessment.
+7. Field trial checklist.
+8. Business model and unit economics.
+
+## 19. Initial Roadmap
+
+### Phase 0: Archive And Rebaseline Existing Work
+
+- Collect old CAD, dimensions, quotes, notes, and photos.
+- Identify what is still valid and what needs redesign.
+- Produce a simple system diagram and risk register.
+- Reconcile existing mechanical assumptions with the dry/wet weight targets.
+
+### Phase 1: Bench Prototype
+
+- Validate mast/arm extension and cleaning head contact.
+- Validate water routing, pump/valve behavior, hose input, tank use, and brush coverage.
+- Validate basic controls, local emergency stop, and safety interlocks.
+
+### Phase 2: Mobile Supervised Prototype
+
+- Integrate base, arm, power, water, and controls.
+- Test stability across tank fill levels and reachable workspace.
+- Clean test panes at ground level and upstairs height under controlled conditions.
+- Add job logging and local operator workflow.
+
+### Phase 3: AI-Assisted Field Trial
+
+- Add AI-assisted pane detection, alignment guidance, or autonomous cleaning-path execution.
+- Run on friendly residential and low-rise commercial sites.
+- Measure setup time, clean time, skipped windows, failure modes, water use, battery life, operator workload, and remote intervention value.
+- Iterate mechanical and workflow design based on actual site constraints.
+
+### Phase 4: Commercial Pilot
+
+- Use the robot in paid or semi-paid jobs with clear exclusions.
+- Provide remote oversight, job evidence, fleet dashboard, and support workflow.
+- Track customer satisfaction, cleaning quality, route economics, maintenance burden, safety incidents, and subscription value.
+- Decide whether the next investment should target better mechanics, better autonomy, better fleet software, or business workflow tooling.
