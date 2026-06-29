@@ -31,8 +31,11 @@ The business model shapes the product. A target purchase price of approximately 
 | Deployment expectation | Fairly instant deployment once on site, assuming human oversight and normal site access. |
 | Between-site transport | Transported between customer locations in the window cleaning company's truck, van, or service vehicle. |
 | Battery | Rechargeable, target 4 hours operational runtime. |
-| Water supply | Hose supply when available, plus a small internal clean-water tank. |
+| Water supply | Primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus a small onboard clean-water tank for harder-to-reach locations. |
 | Weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. |
+| Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
+| Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
+| Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
 These inputs are treated as product constraints for this PRD. Some are engineering stretch goals, especially the weight and stability combination. The water mass may help stability, but the robot still needs a safe operating envelope that does not depend on a perfectly full tank.
@@ -135,8 +138,10 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Operate on the ground without attaching to the building.
 - Run for a target of 4 hours on a rechargeable battery.
 - Weigh less than 10 kg without water supply and approximately 20 kg with water supply.
-- Use hose water when available.
-- Use a small onboard clean-water tank when a hose is not immediately available or for short operations.
+- Use DI/purified water from the cleaning company's vehicle-mounted system when available.
+- Use a small onboard clean-water tank when the vehicle hose cannot conveniently reach or for short operations.
+- Keep the pole contracted to approximately 1.5-2 m during driving and transport.
+- Support easy pole detachment for transport, service, and recovery.
 - Allow local operator supervision and control.
 - Allow remote monitoring and intervention where connectivity allows.
 - Use AI assistance for at least one high-value task, such as pane detection, cleaning-path execution, alignment guidance, or anomaly detection.
@@ -163,8 +168,8 @@ Acceptance criteria:
 
 - Given the robot is transported in the cleaning company's truck, van, or service vehicle, when one trained technician unloads it, then the robot can be placed at the first operating position without requiring a second person.
 - Given a normal site with safe access, when the technician powers on the robot, then the system reaches ready-to-clean state after checks without a long calibration procedure.
-- Given water is available from a hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
-- Given hose water is not immediately available, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without hose connection.
+- Given DI/purified water is available from the company vehicle hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
+- Given the vehicle hose cannot conveniently reach, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without vehicle hose connection.
 - Given deployment fails a safety or readiness check, then the operator receives a clear reason and recovery action.
 
 ### Story 2: Local Human Supervision
@@ -213,12 +218,12 @@ Acceptance criteria:
 
 ### Story 6: Water Supply Flexibility
 
-As a field technician, I want to use a hose when available and a small internal clean-water tank when needed so that the robot works across normal customer sites.
+As a field technician, I want to use the company vehicle's DI/purified-water supply when available and a small internal clean-water tank when needed so that the robot works across normal customer sites.
 
 Acceptance criteria:
 
-- Given a hose supply is connected, then the robot can clean using hose-fed water without relying primarily on the internal tank.
-- Given hose supply is unavailable, then the onboard clean-water tank can support short cleaning tasks inside the documented water capacity.
+- Given the company vehicle's DI/purified-water hose supply is connected, then the robot can clean using vehicle-fed purified water without relying primarily on the internal tank.
+- Given the vehicle hose cannot conveniently reach, then the onboard clean-water tank can support short cleaning tasks inside the documented water capacity.
 - Given water pressure or flow is insufficient, then the robot reports the condition before cleaning quality is compromised silently.
 - Given the internal tank is filled, then tank mass is accounted for by stability checks and transport guidance.
 
@@ -295,21 +300,25 @@ Priority definitions:
 | ARM-002 | P0 | Robot shall support controlled extension, retraction, and angle adjustment. |
 | ARM-003 | P0 | Robot shall maintain cleaning head contact with glass during a commanded cleaning pass. |
 | ARM-004 | P0 | Robot shall limit maximum applied force to reduce risk of glass, seal, or frame damage. |
-| ARM-005 | P1 | Robot shall compensate for small base-positioning errors using arm adjustment rather than requiring perfect base placement. |
-| ARM-006 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
-| ARM-007 | P2 | Robot shall automatically identify pane boundaries and generate arm trajectories. |
+| ARM-005 | P0 | Robot shall target approximately 6.5 m maximum pole extension/reach, subject to stability and cleaning-quality validation. |
+| ARM-006 | P0 | Robot shall keep the pole contracted to approximately 1.5-2 m during driving and transport. |
+| ARM-007 | P1 | Robot shall compensate for small base-positioning errors using arm adjustment rather than requiring perfect base placement. |
+| ARM-008 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
+| ARM-009 | P1 | Pole assembly shall be easily detachable for transport, service, and recovery. |
+| ARM-010 | P2 | Robot shall automatically identify pane boundaries and generate arm trajectories. |
 
 ### 11.3 Cleaning System
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| CLN-001 | P0 | Robot shall deliver clean water to the cleaning head from hose supply when available. |
-| CLN-002 | P0 | Robot shall include a small internal clean-water tank for limited operation when hose supply is unavailable or inconvenient. |
-| CLN-003 | P0 | Robot shall clean routine exterior dirt using brush agitation and rinse flow, or an equivalent cleaning process. |
-| CLN-004 | P0 | Robot shall execute repeatable coverage over a rectangular pane selected or confirmed by a human. |
-| CLN-005 | P1 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
-| CLN-006 | P1 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
-| CLN-007 | P2 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
+| CLN-001 | P0 | Robot shall deliver DI/purified water to the cleaning head from the company vehicle supply when available. |
+| CLN-002 | P0 | Robot shall include a small internal clean-water tank for limited operation when the vehicle hose cannot conveniently reach. |
+| CLN-003 | P0 | Robot shall clean routine exterior dirt using a water-fed brush and rinse flow. |
+| CLN-004 | P0 | Robot shall not require a squeegee or pad in the baseline cleaning process. |
+| CLN-005 | P0 | Robot shall execute repeatable coverage over a rectangular pane selected or confirmed by a human. |
+| CLN-006 | P1 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
+| CLN-007 | P1 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
+| CLN-008 | P2 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
 
 ### 11.4 Operator Control
 
@@ -422,7 +431,7 @@ Priority definitions:
 
 ### Maintainability
 
-- Brush, squeegee/pad if used, filters, hoses, nozzles, and wear parts shall be replaceable without specialist tools.
+- Brush, filters, hoses, nozzles, and wear parts shall be replaceable without specialist tools.
 - Logs shall be available for debugging failed field trials.
 - Mechanical modules should be separable: base, mast/arm, cleaning head, water system, power/electronics.
 - Subscription-backed support should be able to inspect telemetry with company permission.
@@ -436,9 +445,9 @@ Baseline architecture:
 - Lightweight mobile base with low-mounted battery and water mass for stability.
 - Differential-drive, tracked, or hybrid outdoor drive platform.
 - Telescoping or articulated mast/arm.
-- Cleaning head with brush and rinse jets.
+- Brush-only cleaning head with rinse jets.
 - Hose routing integrated along the arm.
-- Hose input plus internal clean-water tank.
+- Hose input from company vehicle DI/purified-water system plus internal clean-water tank.
 - Rechargeable battery system designed around 4-hour target operation.
 
 Key technical choice:
@@ -498,7 +507,7 @@ Later sensor options:
 1. Technician transports the robot to the customer site in the company truck, van, or service vehicle.
 2. Technician arrives on site and unloads the robot.
 3. Technician performs a pre-use safety check.
-4. Technician connects hose supply if available or confirms internal clean-water tank level.
+4. Technician connects the company vehicle DI/purified-water hose if available or confirms internal clean-water tank level.
 5. Technician powers robot and verifies emergency stop.
 6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
 7. Technician moves robot near the first target window.
@@ -517,7 +526,7 @@ The product is acceptable for controlled field trials when:
 - It operates from the ground and does not require building attachment.
 - It demonstrates the target 4-hour battery runtime under documented normal-use assumptions, or the measured gap is explicitly recorded as a prototype limitation.
 - It demonstrates the target weight class or documents the engineering gap and stability tradeoff.
-- It can use hose water and can perform limited cleaning from a small internal clean-water tank.
+- It can use DI/purified water from the company vehicle supply and can perform limited cleaning from a small internal clean-water tank.
 - It can reach and clean representative upstairs windows on a test property.
 - It can complete repeated cleaning passes without arm collapse, hose snagging, uncontrolled base movement, or software crash.
 - It supports local oversight, emergency stop, pause/resume, manual override, and skipped-window handling.
@@ -558,18 +567,21 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 ## 17. Open Questions
 
-1. What exact maximum working height is required for the first Irish residential target segment?
+1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the first Irish residential target segment?
 2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet weight target?
-3. How much cleaning can the onboard tank realistically support before hose connection becomes mandatory?
-4. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-5. Is the base expected to drive on grass, or should the first version require hard surfaces?
-6. What is the maximum setup time that still counts as "fairly instant" for route economics?
-7. What connectivity assumptions are acceptable for remote oversight on residential sites?
-8. What robot actions require remote approval, local approval, or both?
-9. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-10. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-11. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-12. What data should be captured during trials to support future autonomy and product iteration?
+3. How much cleaning can the onboard tank realistically support before vehicle hose connection becomes mandatory?
+4. What maximum horizontal offset from wall should the first prototype support?
+5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
+6. What maximum safe wind speed should be allowed for Dublin city non-winter operation?
+7. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+8. Is the base expected to drive on grass, or should the first version require hard surfaces?
+9. What is the maximum setup time that still counts as "fairly instant" for route economics?
+10. What connectivity assumptions are acceptable for remote oversight on residential sites?
+11. What robot actions require remote approval, local approval, or both?
+12. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+13. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+14. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+15. What data should be captured during trials to support future autonomy and product iteration?
 
 ## 18. Suggested Next Documents
 

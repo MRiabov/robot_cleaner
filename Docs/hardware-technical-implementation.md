@@ -21,8 +21,11 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Deployment: quick setup by a human technician.
 - Autonomy: AI-assisted, with local and remote human oversight.
 - Runtime target: 4 hours on rechargeable battery.
-- Water: hose supply when available, plus small internal clean-water tank.
+- Water: primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus small onboard clean-water tank for harder-to-reach locations.
 - Weight target: less than 10 kg without water supply; approximately 20 kg with water supply.
+- Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
+- Pole transport state: contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable.
+- Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
 - Property focus: two-storey residential and low-rise commercial exterior windows.
 
 ### Draft Chassis Reference
@@ -211,6 +214,12 @@ The elevation actuator is likely to experience high loads because the pole behav
 
 The water-fed pole should be telescopic. It needs to compact for transport and extend for second-storey work.
 
+Current target:
+
+- Maximum pole extension/reach: approximately `6.5 m`.
+- Contracted length for driving/transport: approximately `1.5-2 m`.
+- Pole should be easily detachable for transport, service, and recovery.
+
 Possible approaches:
 
 - Off-the-shelf carbon-fiber water-fed pole with motorized extension retrofit.
@@ -230,6 +239,7 @@ Key requirements:
 - Hose routing that does not kink or snag.
 - Cable routing for cleaning-head camera or sensors if present.
 - Mechanical lock or brake if the pole can collapse under load.
+- Transport lock or quick detach mechanism so the pole cannot swing during vehicle transport.
 
 ### 5.5 Cleaning Head
 
@@ -240,6 +250,10 @@ The first cleaning head should be close to proven water-fed pole practice:
 - Hose-fed clean water.
 - Passive compliance between pole and brush.
 - Optional contact sensor or force estimate.
+
+The baseline design is brush-only. It should not include a squeegee or pad unless later tests show that the water-fed brush process cannot meet cleaning-quality targets.
+
+Brush force is still unknown. The prototype should measure actual brush force during manual water-fed pole cleaning and during robot-controlled passes before final actuator sizing and safety thresholds are locked.
 
 The cleaning head should not be rigidly overconstrained. Some compliance is necessary because the robot will not perfectly estimate facade geometry. A compliant mount reduces glass/frame impact risk and helps maintain contact during small base or pole errors.
 
@@ -257,16 +271,16 @@ Possible cleaning-head sensors:
 
 The robot should support two supply modes:
 
-1. Hose supply when available.
-2. Small internal clean-water tank for short operations or sites where hose setup is inconvenient.
+1. Hose supply from the cleaning company's vehicle-mounted DI/purified-water system.
+2. Small onboard clean-water tank for short operations or sites where the vehicle hose cannot conveniently reach.
 
-The cleaning company may use purified water from a vehicle-mounted system. The robot should not assume customer tap water is always suitable for streak-free cleaning unless the cleaning process and filtering strategy prove it.
+The robot should assume DI/purified water as the baseline cleaning input. Customer tap water should not be treated as the normal supply for streak-free exterior window cleaning.
 
 ### 6.2 Water Components
 
 Likely components:
 
-- Hose inlet.
+- Quick-connect hose inlet from vehicle DI/purified-water system.
 - Internal tank.
 - Fill/drain points.
 - Pump or controlled valve, depending on water pressure assumptions.
@@ -458,6 +472,8 @@ The baseline stability strategy should include:
 - Interlocks based on tilt, extension length, yaw/elevation angle, and tank fill state.
 - Conservative software limits before maximum theoretical reach.
 
+The initial environmental assumption is Dublin city non-winter operation. That is a useful commercial starting point, but it is not a stability spec. The prototype still needs measured wind/load thresholds before field operation limits can be finalized.
+
 The robot should never assume that software correction can fully compensate for poor mechanical stability. Mechanical stability comes first.
 
 ### 10.2 Stabilizer Legs
@@ -630,10 +646,11 @@ The first hardware prototype is ready for integrated software testing when:
 1. What exactly was included in the `$2.5k` chassis quote?
 2. Does the existing chassis quote include drive motors, motor controllers, wheels, battery, and enclosure?
 3. Can the target dry weight of less than `10 kg` survive the added pole, yaw base, actuator, pump, tank, electronics, and cameras?
-4. What final maximum window height should drive pole length?
-5. What brush contact force is needed for acceptable cleaning quality?
-6. What side-load and wind-load assumptions should be used for stability calculations?
-7. Should the first prototype use manual telescopic extension before powered extension?
-8. What tank capacity is useful without breaking weight and stability constraints?
-9. Are two front stabilizer legs enough for the expected cleaning envelope?
-10. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+4. Is the approximately `6.5 m` maximum pole extension/reach sufficient for the first target houses?
+5. What maximum horizontal offset from wall should the first prototype support?
+6. What brush contact force is needed for acceptable cleaning quality?
+7. What side-load and wind-load assumptions should be used for Dublin city non-winter operation?
+8. Should the first prototype use manual telescopic extension before powered extension?
+9. What tank capacity is useful without breaking weight and stability constraints?
+10. Are two front stabilizer legs enough for the expected cleaning envelope?
+11. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
