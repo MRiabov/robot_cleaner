@@ -417,6 +417,7 @@ The stability system should answer:
 Stability computation should use:
 
 - Pole extension length.
+- Mast extension mechanism state, including pneumatic pressure/valve state or internal-cable tension/position where available.
 - Yaw angle.
 - Elevation angle.
 - Cleaning-head mass.
