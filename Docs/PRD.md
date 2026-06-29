@@ -573,15 +573,19 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 4. What maximum horizontal offset from wall should the first prototype support?
 5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
 6. What maximum safe wind speed should be allowed for Dublin city non-winter operation?
-7. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-8. Is the base expected to drive on grass, or should the first version require hard surfaces?
-9. What is the maximum setup time that still counts as "fairly instant" for route economics?
-10. What connectivity assumptions are acceptable for remote oversight on residential sites?
-11. What robot actions require remote approval, local approval, or both?
-12. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-13. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-14. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-15. What data should be captured during trials to support future autonomy and product iteration?
+7. What maximum slope should the robot support while driving, positioning, and cleaning?
+8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
+9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
+10. What subsystem mass budget proves or rejects the less-than-10-kg dry target?
+11. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+12. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
+13. What is the maximum setup time that still counts as "fairly instant" for route economics?
+14. What connectivity assumptions are acceptable for remote oversight on residential sites?
+15. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
+16. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+17. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+18. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+19. What data should be captured during trials to support future autonomy and product iteration?
 
 ## 18. Suggested Next Documents
 

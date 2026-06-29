@@ -650,7 +650,19 @@ The first hardware prototype is ready for integrated software testing when:
 5. What maximum horizontal offset from wall should the first prototype support?
 6. What brush contact force is needed for acceptable cleaning quality?
 7. What side-load and wind-load assumptions should be used for Dublin city non-winter operation?
-8. Should the first prototype use manual telescopic extension before powered extension?
-9. What tank capacity is useful without breaking weight and stability constraints?
-10. Are two front stabilizer legs enough for the expected cleaning envelope?
-11. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+8. What maximum slope should be allowed for driving, positioning, and cleaning?
+9. Which surface classes should the wheeled chassis support in v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
+10. What subsystem mass budget is required to prove or reject the less-than-10-kg dry target?
+11. What are the center-of-mass positions at empty, half-full, and full tank levels?
+12. What are the support polygons for wheels-only, two-front-leg, and four-leg stabilization modes?
+13. What pole overturning moments occur at `6.5 m` reach across expected yaw/elevation angles and wall offsets?
+14. What stabilizer deployment thresholds should be used for reach, slope, wind/load, tank level, and brush force?
+15. What brush type, bristle stiffness, jet pattern, and water flow rate are needed to clean without smearing dirt?
+16. What cleaning-head compliance or spring mount is needed to protect glass, seals, frames, and vents?
+17. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
+18. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
+19. Should the first prototype use manual telescopic extension before powered extension?
+20. What tank capacity is useful without breaking weight and stability constraints?
+21. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
+22. Are two front stabilizer legs enough for the expected cleaning envelope?
+23. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
