@@ -783,3 +783,8 @@ The first AI/ML prototype is acceptable when:
 10. What customer-site image/video retention policy is acceptable?
 11. How accurate must completion percentage be to be commercially useful?
 12. Which Genesis scenarios should block field trials if they fail?
+13. Which operating-envelope variables should the AI/ML stack estimate versus receive from deterministic sensors or configuration: slope, surface type, brush force, wind/load, tank level, support state, and pole pose?
+14. What simulation scope should be explicitly excluded from early Genesis work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
+15. Which Genesis tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
+16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
+17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?

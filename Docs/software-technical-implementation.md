@@ -625,8 +625,10 @@ The first integrated software prototype is acceptable when:
 3. Should command transport between Raspberry Pi and firmware start with UART, USB serial, or CAN?
 4. Should ROS 2 be used internally during prototyping, or should the system start with a smaller custom robot agent?
 5. What latency is acceptable for remote supervision and approval?
-6. Which actions require local approval, remote approval, or both?
-7. What image/video evidence can be stored without creating customer privacy problems?
-8. What telemetry should support see by default versus only after company approval?
-9. What minimum remote/fleet features are needed to justify the first subscription pilot?
-10. What exact AI/ML contract should the future AI/ML technical implementation own?
+6. What is the explicit remote-operation permission matrix for view-only, target approval, pause, low-speed drive, pole movement, stabilizer deployment, fault recovery, and manual-inspection requests?
+7. Which actions require local approval, remote approval, both approvals, or are forbidden remotely?
+8. What local lockout and physical-presence checks are required before remote movement or stabilizer commands are accepted?
+9. What image/video evidence can be stored without creating customer privacy problems?
+10. What telemetry should support see by default versus only after company approval?
+11. What minimum remote/fleet features are needed to justify the first subscription pilot?
+12. What exact AI/ML contract should the future AI/ML technical implementation own?
