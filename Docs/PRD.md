@@ -1,8 +1,8 @@
 # Window Cleaning Robot PRD
 
-Status: Draft  
-Date: 2026-06-21  
-Owner: Maksym Riabov  
+Status: Draft
+Date: 2026-06-21
+Owner: Maksym Riabov
 Product codename: TBD
 
 ## Concept References
@@ -575,7 +575,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 1. [Hardware technical implementation](./hardware-technical-implementation.md).
 2. [Software technical implementation](./software-technical-implementation.md).
-3. AI/ML technical implementation.
+3. [AI/ML technical implementation](./ai-ml-technical-implementation.md).
 4. Bill of materials and supplier quote tracker.
 5. Prototype test plan.
 6. Safety case and risk assessment.
