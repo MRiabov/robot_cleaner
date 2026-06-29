@@ -21,7 +21,7 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Deployment: quick setup by a human technician.
 - Autonomy: AI-assisted, with local and remote human oversight.
 - Runtime target: 4 hours on rechargeable battery.
-- Water: primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus small onboard clean-water tank for harder-to-reach locations.
+- Water: primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus a small onboard internal clean-water tank used as an access reserve for harder-to-reach locations such as backyards where hose routing is impractical.
 - Chassis weight target: less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately.
 - Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
@@ -293,16 +293,25 @@ Possible cleaning-head sensors:
 The robot should support two supply modes:
 
 1. Hose supply from the cleaning company's vehicle-mounted DI/purified-water system.
-2. Small onboard clean-water tank for short operations or sites where the vehicle hose cannot conveniently reach.
+2. Small onboard internal clean-water tank for limited access-reserve operation, especially otherwise inaccessible backyards, awkward side passages, terraces, or other areas where routing the vehicle hose is impractical.
 
 The robot should assume DI/purified water as the baseline cleaning input. Customer tap water should not be treated as the normal supply for streak-free exterior window cleaning.
+
+The internal tank should not be sized or presented as the normal full-job water source. It is primarily a deployability feature for short isolated work. A 10 L tank is a useful first planning candidate: at a conservative water-fed brush flow of roughly `1.0-1.5 L/min`, it provides about `7-10 minutes` of continuous water-on time. Real elapsed work time can be longer because water should be off during repositioning, alignment, operator pauses, and movement between windows.
+
+Tank mode should therefore use a conservation profile:
+
+- Lower controlled flow than hose mode where cleaning quality allows.
+- Automatic shutoff between active brush/rinse passes.
+- Water-remaining estimate before starting a pane or group of panes.
+- Early warning before the robot enters a backyard or access-constrained area with insufficient tank water.
 
 ### 6.2 Water Components
 
 Likely components:
 
 - Quick-connect hose inlet from vehicle DI/purified-water system.
-- Internal tank.
+- Internal access-reserve tank.
 - Fill/drain points.
 - Pump or controlled valve, depending on water pressure assumptions.
 - Filter or strainer.
@@ -686,7 +695,7 @@ The first hardware prototype is ready for integrated software testing when:
 20. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
 21. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
 22. Should the first prototype use manual telescopic extension before powered extension?
-23. What tank capacity is useful without breaking weight and stability constraints?
+23. What tank capacity is useful without breaking weight and stability constraints? Is 10 L enough for the main access-reserve use case of otherwise inaccessible backyard windows?
 24. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
 25. Are two front stabilizer legs enough for the expected cleaning envelope?
 26. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
