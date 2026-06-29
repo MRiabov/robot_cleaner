@@ -34,6 +34,12 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 
 ![Chassis concept draft](../docs/images/chassis_concept_draft.png)
 
+### Mast Angle Guidance CAD Reference
+
+![Mast angle guidance CAD draft](../docs/images/mast_angle_guidance_cad_draft.png)
+
+This earlier CAD draft shows the water-fed mast mounted at an angle from the chassis with a guidance/actuation linkage near the mast base. In this architecture, the lead screw is not the mast extension system. It changes or guides the mast angle/elevation.
+
 The earlier draft appears to assume:
 
 - Approximate plan footprint: `750 mm x 400 mm`.
@@ -200,7 +206,7 @@ The earlier draft notes `40 N*m` minimum torque and `80 N*m` continuous upward p
 
 ### 5.3 Elevation Stage
 
-The elevation stage should use a linear actuator mounted on the rotating base to raise and lower the water-fed pole.
+The elevation stage should use a linear actuator or lead-screw guidance mechanism mounted near the rotating base to change the mast angle. This mechanism raises and lowers the water-fed pole by controlling the mast pitch, not by extending the telescopic sections.
 
 Implementation requirements:
 
@@ -208,10 +214,11 @@ Implementation requirements:
 - Limit switches or hard end-stop detection.
 - Current sensing or load sensing.
 - Mechanical linkage designed for worst-case moment at maximum extension.
+- Lead screw or linear actuator treated as the mast angle/elevation guide, not the telescopic extension mechanism.
 - Low-speed controllability near glass.
 - Fail-safe behavior if power is lost.
 
-The elevation actuator is likely to experience high loads because the pole behaves like a lever. The first prototype should include conservative speed limits and current limits. It should be impossible for software to command a fast uncontrolled swing near a window.
+The elevation actuator or lead-screw guidance mechanism is likely to experience high loads because the pole behaves like a lever. The first prototype should include conservative speed limits and current limits. It should be impossible for software to command a fast uncontrolled swing near a window.
 
 ### 5.4 Telescopic Extension
 
@@ -226,12 +233,13 @@ Current target:
 Possible approaches:
 
 - Off-the-shelf carbon-fiber water-fed pole with motorized extension retrofit.
-- Custom carbon-fiber telescopic mast with belt, cable, rack, or lead-screw extension.
 - Pneumatic extension system.
 - Antenna-style carbon-fiber telescopic mast with internal cables.
 - Hybrid approach: manual coarse extension for early prototype, powered fine adjustment later.
 
 The two leading extension candidates are pneumatic extension and an antenna-style telescopic mast with internal cables. Both add significant mast subsystem weight and should be evaluated as part of the separately tracked mast mass budget rather than hidden inside the chassis target.
+
+Lead screw is not a mast extension candidate in the current architecture. It belongs to the mast angle/elevation guidance mechanism.
 
 Tradeoffs to evaluate:
 
@@ -614,7 +622,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 ### Phase H3: Powered Yaw And Elevation
 
 - Add servo-powered yaw base.
-- Add linear actuator elevation.
+- Add linear actuator or lead-screw mast angle/elevation guidance.
 - Add limit switches, position feedback, current sensing, and emergency stop integration.
 - Test slow controlled contact with a mock window.
 

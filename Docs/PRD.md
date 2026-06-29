@@ -36,6 +36,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
+| Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
 | Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
 | Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
