@@ -420,7 +420,7 @@ Stability computation should use:
 - Yaw angle.
 - Elevation angle.
 - Cleaning-head mass.
-- Pole mass distribution.
+- Carbon-fiber telescopic mast/pole mass distribution.
 - Chassis orientation and slope.
 - Tank fill estimate.
 - Battery and component mass positions.
