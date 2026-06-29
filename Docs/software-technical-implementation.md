@@ -1,17 +1,17 @@
 # Software Technical Implementation
 
-Status: Draft  
-Date: 2026-06-29  
-Owner: Maksym Riabov  
-Related document: [PRD](./PRD.md)  
-Hardware companion: [Hardware Technical Implementation](./hardware-technical-implementation.md)  
-Future companion: AI/ML technical implementation
+Status: Draft
+Date: 2026-06-29
+Owner: Maksym Riabov
+Related document: [PRD](./PRD.md)
+Hardware companion: [Hardware Technical Implementation](./hardware-technical-implementation.md)
+AI/ML companion: [AI/ML Technical Implementation](./ai-ml-technical-implementation.md)
 
 ## 1. Purpose
 
 This document defines the non-ML software architecture for the window-cleaning robot. It covers the robot runtime, firmware boundary, local operator controls, remote supervision, video transport, telemetry, job logging, safety state machine, fleet services, and integration contracts for future AI/ML components.
 
-This document does not define model architecture, datasets, training, perception algorithms, evaluation metrics, or ML deployment strategy. Those belong in a separate AI/ML technical implementation document.
+This document does not define model architecture, datasets, training, perception algorithms, evaluation metrics, or ML deployment strategy. Those belong in the separate [AI/ML Technical Implementation](./ai-ml-technical-implementation.md).
 
 The software principle is:
 
