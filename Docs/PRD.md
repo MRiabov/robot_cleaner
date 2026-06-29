@@ -32,7 +32,8 @@ The business model shapes the product. A target purchase price of approximately 
 | Between-site transport | Transported between customer locations in the window cleaning company's truck, van, or service vehicle. |
 | Battery | Rechargeable, target 4 hours operational runtime. |
 | Water supply | Primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus a small onboard clean-water tank for harder-to-reach locations. |
-| Weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. |
+| Chassis weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately. |
+| Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
 | Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
@@ -137,7 +138,7 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Be transported between customer locations in the cleaning company's truck, van, or service vehicle.
 - Operate on the ground without attaching to the building.
 - Run for a target of 4 hours on a rechargeable battery.
-- Weigh less than 10 kg without water supply and approximately 20 kg with water supply.
+- Target less than 10 kg chassis weight without water supply and approximately 20 kg chassis operating weight with water supply, excluding the separately weighed telescopic mast.
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
 - Use a small onboard clean-water tank when the vehicle hose cannot conveniently reach or for short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
@@ -244,8 +245,8 @@ As a field technician, I want the robot to be light enough to carry or maneuver 
 
 Acceptance criteria:
 
-- Given the robot has no water supply loaded, then target weight is less than 10 kg.
-- Given the robot includes water supply, then target operating weight is approximately 20 kg.
+- Given the robot has no water supply loaded, then target chassis weight is less than 10 kg, excluding the separately weighed telescopic mast.
+- Given the robot includes water supply, then target chassis operating weight is approximately 20 kg, excluding the separately weighed telescopic mast.
 - Given the tank is full, then the robot remains stable inside its documented operating envelope.
 - Given the robot is lifted or moved manually, then handles, grip points, or transport fixtures support safe one-person handling where feasible.
 
@@ -372,13 +373,14 @@ Priority definitions:
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| PHY-001 | P0 | Robot shall target less than 10 kg weight without water supply. |
-| PHY-002 | P0 | Robot shall target approximately 20 kg operating weight with water supply. |
-| PHY-003 | P0 | Robot shall be designed for between-site transport in the cleaning company's truck, van, or service vehicle rather than autonomous travel between customer locations. |
-| PHY-004 | P0 | Robot shall support one-person unload, short-distance carry or roll-in, and setup where site access allows. |
-| PHY-005 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
-| PHY-006 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
-| PHY-007 | P1 | Stability checks shall account for tank fill level and water mass distribution. |
+| PHY-001 | P0 | Robot chassis shall target less than 10 kg weight without water supply, excluding the separately weighed telescopic mast. |
+| PHY-002 | P0 | Robot chassis shall target approximately 20 kg operating weight with water supply, excluding the separately weighed telescopic mast. |
+| PHY-003 | P0 | Telescopic mast/pole mass shall be tracked separately from chassis/base mass. |
+| PHY-004 | P0 | Robot shall be designed for between-site transport in the cleaning company's truck, van, or service vehicle rather than autonomous travel between customer locations. |
+| PHY-005 | P0 | Robot shall support one-person unload, short-distance carry or roll-in, and setup where site access allows. |
+| PHY-006 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
+| PHY-007 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
+| PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -456,7 +458,7 @@ The robot should not climb the building in v1. A ground-based arm architecture b
 
 Important engineering tension:
 
-The weight target is aggressive. Less than 10 kg without water is good for deployability, but arm reach creates overturning moments. Approximately 20 kg with water may improve stability, but water is consumed during operation and may move inside the tank. The mechanical design needs stability that remains safe across fill levels, arm positions, and supported slopes.
+The chassis weight target is aggressive. Less than 10 kg without water is good for deployability, but arm reach creates overturning moments once the separately weighed mast is attached. Approximately 20 kg chassis weight with water may improve stability, but water is consumed during operation and may move inside the tank. The mechanical design needs stability that remains safe across fill levels, arm positions, mast positions, and supported slopes.
 
 ### Controls Architecture
 
@@ -539,7 +541,7 @@ The product is acceptable for controlled field trials when:
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low weight target improves deployability but makes stability harder. Mitigations include low center of gravity, careful water mass placement, outriggers or stabilizers if necessary, conservative extension limits, tilt detection, speed limits, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached. Mitigations include low center of gravity, careful water mass placement, outriggers or stabilizers if necessary, conservative extension limits, tilt detection, speed limits, and cleaning head force limits.
 
 ### Subscription Value Risk
 
@@ -568,7 +570,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 ## 17. Open Questions
 
 1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the first Irish residential target segment?
-2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet weight target?
+2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet chassis weight target, excluding the separately weighed carbon-fiber mast?
 3. How much cleaning can the onboard tank realistically support before vehicle hose connection becomes mandatory?
 4. What maximum horizontal offset from wall should the first prototype support?
 5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
@@ -576,16 +578,17 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 7. What maximum slope should the robot support while driving, positioning, and cleaning?
 8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
-10. What subsystem mass budget proves or rejects the less-than-10-kg dry target?
-11. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-12. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
-13. What is the maximum setup time that still counts as "fairly instant" for route economics?
-14. What connectivity assumptions are acceptable for remote oversight on residential sites?
-15. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
-16. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-17. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-18. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-19. What data should be captured during trials to support future autonomy and product iteration?
+10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
+11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
+12. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+13. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
+14. What is the maximum setup time that still counts as "fairly instant" for route economics?
+15. What connectivity assumptions are acceptable for remote oversight on residential sites?
+16. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
+17. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+18. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+19. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+20. What data should be captured during trials to support future autonomy and product iteration?
 
 ## 18. Suggested Next Documents
 
@@ -605,7 +608,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Collect old CAD, dimensions, quotes, notes, and photos.
 - Identify what is still valid and what needs redesign.
 - Produce a simple system diagram and risk register.
-- Reconcile existing mechanical assumptions with the dry/wet weight targets.
+- Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
 
 ### Phase 1: Bench Prototype
 

@@ -22,7 +22,8 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Autonomy: AI-assisted, with local and remote human oversight.
 - Runtime target: 4 hours on rechargeable battery.
 - Water: primary supply from the cleaning company's vehicle-mounted DI/purified-water system, plus small onboard clean-water tank for harder-to-reach locations.
-- Weight target: less than 10 kg without water supply; approximately 20 kg with water supply.
+- Chassis weight target: less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately.
+- Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
 - Pole transport state: contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable.
 - Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
@@ -128,10 +129,11 @@ Initial target:
 - Length: approximately `750 mm`, to be revalidated.
 - Width: approximately `400 mm`, to be revalidated.
 - Ground clearance: at least the earlier `60 mm` note if outdoor terrain testing supports it.
-- Dry weight: target less than `10 kg`.
-- Wet/operating weight: approximately `20 kg`.
+- Chassis dry weight: target less than `10 kg`, excluding separately weighed telescopic mast.
+- Chassis wet/operating weight: approximately `20 kg`, excluding separately weighed telescopic mast.
+- Telescopic mast/pole mass: tracked separately from chassis/base mass.
 
-The `10 kg` dry weight target is ambitious if the robot includes drive motors, battery, yaw base, actuators, cameras, pump, electronics, tank, and a pole mount. The first prototype should track actual mass by subsystem so the design does not hide a weight problem until late assembly.
+The `10 kg` chassis dry weight target is ambitious if the robot includes drive motors, battery, yaw base, actuators, cameras, pump, electronics, tank, and pole mount. The detachable carbon-fiber telescopic mast is weighed separately, but its mass distribution still matters for stability and overturning calculations.
 
 ### 4.3 Weight Distribution
 
@@ -218,12 +220,12 @@ Current target:
 
 - Maximum pole extension/reach: approximately `6.5 m`.
 - Contracted length for driving/transport: approximately `1.5-2 m`.
-- Pole should be easily detachable for transport, service, and recovery.
+- Pole should be a carbon-fiber telescopic mast/pole and easily detachable for transport, service, and recovery.
 
 Possible approaches:
 
 - Off-the-shelf carbon-fiber water-fed pole with motorized extension retrofit.
-- Custom telescopic mast with belt, cable, rack, or lead-screw extension.
+- Custom carbon-fiber telescopic mast with belt, cable, rack, or lead-screw extension.
 - Hybrid approach: manual coarse extension for early prototype, powered fine adjustment later.
 
 Recommended prototype path:
@@ -645,24 +647,25 @@ The first hardware prototype is ready for integrated software testing when:
 
 1. What exactly was included in the `$2.5k` chassis quote?
 2. Does the existing chassis quote include drive motors, motor controllers, wheels, battery, and enclosure?
-3. Can the target dry weight of less than `10 kg` survive the added pole, yaw base, actuator, pump, tank, electronics, and cameras?
+3. Can the target chassis dry weight of less than `10 kg` survive the yaw base, actuator, pump, tank, electronics, cameras, and pole mount, excluding the separately weighed carbon-fiber telescopic mast?
 4. Is the approximately `6.5 m` maximum pole extension/reach sufficient for the first target houses?
 5. What maximum horizontal offset from wall should the first prototype support?
 6. What brush contact force is needed for acceptable cleaning quality?
 7. What side-load and wind-load assumptions should be used for Dublin city non-winter operation?
 8. What maximum slope should be allowed for driving, positioning, and cleaning?
 9. Which surface classes should the wheeled chassis support in v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
-10. What subsystem mass budget is required to prove or reject the less-than-10-kg dry target?
-11. What are the center-of-mass positions at empty, half-full, and full tank levels?
-12. What are the support polygons for wheels-only, two-front-leg, and four-leg stabilization modes?
-13. What pole overturning moments occur at `6.5 m` reach across expected yaw/elevation angles and wall offsets?
-14. What stabilizer deployment thresholds should be used for reach, slope, wind/load, tank level, and brush force?
-15. What brush type, bristle stiffness, jet pattern, and water flow rate are needed to clean without smearing dirt?
-16. What cleaning-head compliance or spring mount is needed to protect glass, seals, frames, and vents?
-17. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
-18. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
-19. Should the first prototype use manual telescopic extension before powered extension?
-20. What tank capacity is useful without breaking weight and stability constraints?
-21. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
-22. Are two front stabilizer legs enough for the expected cleaning envelope?
-23. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+10. What subsystem mass budget is required to prove or reject the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
+11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
+12. What are the center-of-mass positions at empty, half-full, and full tank levels?
+13. What are the support polygons for wheels-only, two-front-leg, and four-leg stabilization modes?
+14. What pole overturning moments occur at `6.5 m` reach across expected yaw/elevation angles and wall offsets?
+15. What stabilizer deployment thresholds should be used for reach, slope, wind/load, tank level, and brush force?
+16. What brush type, bristle stiffness, jet pattern, and water flow rate are needed to clean without smearing dirt?
+17. What cleaning-head compliance or spring mount is needed to protect glass, seals, frames, and vents?
+18. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
+19. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
+20. Should the first prototype use manual telescopic extension before powered extension?
+21. What tank capacity is useful without breaking weight and stability constraints?
+22. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
+23. Are two front stabilizer legs enough for the expected cleaning envelope?
+24. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
