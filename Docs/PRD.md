@@ -35,6 +35,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Chassis weight target | Less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately. |
 | Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
+| Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
 | Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
 | Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
@@ -580,15 +581,17 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
 10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
 11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
-12. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-13. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
-14. What is the maximum setup time that still counts as "fairly instant" for route economics?
-15. What connectivity assumptions are acceptable for remote oversight on residential sites?
-16. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
-17. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-18. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-19. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-20. What data should be captured during trials to support future autonomy and product iteration?
+12. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
+13. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
+14. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+15. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
+16. What is the maximum setup time that still counts as "fairly instant" for route economics?
+17. What connectivity assumptions are acceptable for remote oversight on residential sites?
+18. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
+19. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+20. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+21. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+22. What data should be captured during trials to support future autonomy and product iteration?
 
 ## 18. Suggested Next Documents
 

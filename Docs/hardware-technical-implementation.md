@@ -25,6 +25,7 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Chassis weight target: less than 10 kg without water supply; approximately 20 kg with water supply. Telescopic mast mass is tracked separately.
 - Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
+- Mast extension candidates: pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight.
 - Pole transport state: contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable.
 - Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
 - Property focus: two-storey residential and low-rise commercial exterior windows.
@@ -226,7 +227,17 @@ Possible approaches:
 
 - Off-the-shelf carbon-fiber water-fed pole with motorized extension retrofit.
 - Custom carbon-fiber telescopic mast with belt, cable, rack, or lead-screw extension.
+- Pneumatic extension system.
+- Antenna-style carbon-fiber telescopic mast with internal cables.
 - Hybrid approach: manual coarse extension for early prototype, powered fine adjustment later.
+
+The two leading extension candidates are pneumatic extension and an antenna-style telescopic mast with internal cables. Both add significant mast subsystem weight and should be evaluated as part of the separately tracked mast mass budget rather than hidden inside the chassis target.
+
+Tradeoffs to evaluate:
+
+- Pneumatic extension may simplify distributed mast actuation, but adds compressor or pressure source decisions, valves, seals, air routing, leak modes, and control behavior under load.
+- Internal-cable telescopic extension may align with antenna-style mast practice, but adds cable routing, pulleys/drums or winches, tension management, friction, backlash, and failure modes inside the mast.
+- Both options affect center of mass, overturning moment, stiffness, serviceability, retraction reliability, and field repair complexity.
 
 Recommended prototype path:
 
@@ -656,16 +667,18 @@ The first hardware prototype is ready for integrated software testing when:
 9. Which surface classes should the wheeled chassis support in v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
 10. What subsystem mass budget is required to prove or reject the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
 11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
-12. What are the center-of-mass positions at empty, half-full, and full tank levels?
-13. What are the support polygons for wheels-only, two-front-leg, and four-leg stabilization modes?
-14. What pole overturning moments occur at `6.5 m` reach across expected yaw/elevation angles and wall offsets?
-15. What stabilizer deployment thresholds should be used for reach, slope, wind/load, tank level, and brush force?
-16. What brush type, bristle stiffness, jet pattern, and water flow rate are needed to clean without smearing dirt?
-17. What cleaning-head compliance or spring mount is needed to protect glass, seals, frames, and vents?
-18. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
-19. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
-20. Should the first prototype use manual telescopic extension before powered extension?
-21. What tank capacity is useful without breaking weight and stability constraints?
-22. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
-23. Are two front stabilizer legs enough for the expected cleaning envelope?
-24. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+12. Should mast extension use a pneumatic system or an antenna-style internal-cable telescopic mechanism?
+13. What are the mass, center-of-mass, stiffness, serviceability, and failure-mode differences between pneumatic and internal-cable mast extension?
+14. What are the center-of-mass positions at empty, half-full, and full tank levels?
+15. What are the support polygons for wheels-only, two-front-leg, and four-leg stabilization modes?
+16. What pole overturning moments occur at `6.5 m` reach across expected yaw/elevation angles and wall offsets?
+17. What stabilizer deployment thresholds should be used for reach, slope, wind/load, tank level, and brush force?
+18. What brush type, bristle stiffness, jet pattern, and water flow rate are needed to clean without smearing dirt?
+19. What cleaning-head compliance or spring mount is needed to protect glass, seals, frames, and vents?
+20. What sensor strategy should estimate brush force: load cell, spring deflection, actuator current, contact switch, or a combination?
+21. How should the cleaning head handle pane edges, corners, frames, Georgian bars, vents, and repeat passes?
+22. Should the first prototype use manual telescopic extension before powered extension?
+23. What tank capacity is useful without breaking weight and stability constraints?
+24. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
+25. Are two front stabilizer legs enough for the expected cleaning envelope?
+26. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
