@@ -75,7 +75,7 @@ The robot consists of:
 - Low-level actuator and safety controller.
 - Two front crane-style stabilizer legs for mast operation.
 - Optional additional stabilization if the measured operating envelope requires it.
-- Optional experimental mast-tip thrust assist for unloading forward pitch moment and opposing lateral disturbances.
+- Optional mast-tip thrust-support hypothesis to evaluate for unloading forward pitch moment and opposing lateral disturbances.
 
 ```mermaid
 flowchart TD
@@ -92,7 +92,7 @@ flowchart TD
     Chassis --> CameraMast["Retractable elevated camera"]
     Telescope --> HeadCamera["Pole or cleaning-head camera"]
     Chassis --> Stabilizers["2 front crane-style stabilizer legs"]
-    Telescope --> Thruster["Optional mast-tip thrust assist"]
+    Telescope -. candidate .-> Thruster["Mast-tip thrust experiment"]
 ```
 
 ## 4. Chassis
@@ -729,18 +729,18 @@ The minimum matrix should cross:
 
 Each scenario should verify support loads, side-edge stability margin, actuator loads, mast deflection proxy, command rejection, warning timing, and whether the full abort/retraction trajectory remains safe. A failed high-priority wind scenario blocks the corresponding physical field-trial envelope until the mechanical design, support geometry, sensing, controller, or operating limit is changed.
 
-### 10.8 Optional Mast-Tip Thrust Assist
+### 10.8 Mast-Tip Thrust-Support Hypothesis
 
-A propeller or other thrust unit mounted near the upper end of the water-fed pole may provide useful active support for a heavy powered mast. Its value comes from placement: force applied near the tip acts through a long moment arm, where a comparatively small force can materially reduce the overturning moment seen at the chassis. An upward thrust component can unload the forward pitch moment caused by mast/head weight, while a lateral component can oppose wind-induced roll or mast deflection.
+A propeller or other thrust unit mounted near the upper end of the water-fed pole is a hypothesis to test, not an assumed source of stability. In an idealized model, force applied near the tip acts through a long moment arm: an upward component could unload forward pitch moment from mast/head weight, while a lateral component could oppose wind-induced roll or mast deflection. Whether the complete installed system provides any net benefit remains unknown once its mass, projected area, vibration, power system, response, and failure modes are included.
 
-This is an experimental stability architecture, not merely a generic accessory. The first test concept should prefer a guarded or ducted unit mounted below or behind the cleaning head, with its thrust vector and airflow kept away from the glass, water jets, camera view, hose, gutters, cables, and people. Fixed-axis upward assist is mechanically simpler; lateral or combined assistance requires either multiple units or a validated vectoring mechanism.
+No product architecture should depend on this concept until simulation and restrained-rig tests demonstrate a repeatable net improvement over passive alternatives. The first test article should prefer a guarded or ducted unit mounted below or behind the cleaning head, with its thrust vector and airflow kept away from the glass, water jets, camera view, hose, gutters, cables, and people. Fixed-axis upward assist is mechanically simpler; lateral or combined assistance requires either multiple units or a validated vectoring mechanism.
 
-Potential benefit:
+Hypothesized effects to measure:
 
-- Reduce the effective gravity-induced pitch moment of a `5-8 kg` powered mast at long extension.
-- Counter predictable lateral wind and gust loads at the point with the greatest available moment arm.
-- Reduce mast deflection and base/elevation-actuator load in selected poses.
-- Potentially recover part of an otherwise unusable reach/wind envelope without increasing chassis or stabilizer mass as much.
+- Change in effective gravity-induced pitch moment for a `5-8 kg` powered mast at long extension.
+- Change in lateral-wind and gust moment when counterforce is applied near the mast tip.
+- Change in mast deflection and base/elevation-actuator load in selected poses.
+- Net change in usable reach/wind envelope after all added mass, drag, power, and control constraints are included.
 
 Risks:
 
@@ -755,9 +755,10 @@ Risks:
 - Sudden thrust loss becoming an immediate overturning load step at maximum extension.
 - Certification and insurance complications.
 
-Safety rule:
+Decision and safety rules:
 
-- Define separate passive and thrust-assisted operating envelopes.
+- Keep it outside the baseline architecture unless complete-system simulation and restrained testing show a material net benefit.
+- Define separate passive and thrust-assisted operating envelopes only if the experiment passes that decision gate.
 - The baseline commercial envelope should remain stable with thrust disabled.
 - An extended thrust-assisted envelope may be investigated only if the support polygon retains a positive failure margin long enough for a validated stop/lower/retract response after sudden thrust loss; active thrust must not be the sole barrier preventing an immediate unrecoverable tip.
 - Loss of thrust telemetry, command freshness, power margin, or directional authority must block entry into the assisted envelope and trigger its validated recovery trajectory.
@@ -765,7 +766,7 @@ Safety rule:
 Evaluation path:
 
 - Do not make thrust assist part of the baseline commercial architecture.
-- Evaluate it as a restrained test-rig experiment alongside the `5 kg` and `8 kg` mast cases, because those are the cases where tip-applied unloading may have the greatest system-level value.
+- Evaluate it as a restrained test-rig experiment alongside the `5 kg` and `8 kg` mast cases, where the tip-applied unloading hypothesis is most relevant.
 - Measure complete installed mass, thrust vector, force-versus-power curve, response time, vibration, mast deflection, and net base/support moment rather than evaluating free-air thrust alone.
 - Compare its complete mass, cost, fragility, power, and maintenance burden against longer/wider stabilizers, four-point support, reduced reach, and mast weight reduction.
 - Prefer stabilizer legs, better chassis geometry, lower center of gravity, and conservative reach limits until the assisted design demonstrates a net benefit and safe failure behavior.
