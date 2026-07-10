@@ -123,6 +123,10 @@ This allows verification of safety gating before running high-risk physical test
 
 ## 6. Runtime Integration
 
+- For the MVP, Genesis and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices.
+- The policy runner does not depend directly on Genesis APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and Genesis environment.
+- Genesis owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
+- Process or network separation remains a later deployment option if independent scaling, failure isolation, dependency isolation, or realistic transport testing requires it.
 - Define stable link, joint, actuator, and sensor/tool-frame identifiers shared by the derived URDF/Xacro or MJCF dynamics model, simulation harness, robot agent, and firmware protocol where applicable.
 - Add a versioned robot-model/parameter manifest so simulation and test logs identify the CAD revision, dynamics-model revision, Genesis version/configuration, and calibrated parameter set.
 

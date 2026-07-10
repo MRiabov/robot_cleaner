@@ -70,6 +70,8 @@ The AI/ML system should help the robot:
 
 The preferred architecture is layered. Start with the simplest model path that works in the real environment, then add spatial reconstruction and specialized perception only when experiments show that direct action or pointing is insufficient.
 
+For the MVP, AI/ML implementation is Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators.
+
 ```mermaid
 flowchart TD
     Cameras["Robot cameras"] --> Perception["AI/ML perception and action proposal"]
