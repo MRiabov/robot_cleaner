@@ -21,3 +21,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.15.21",
 ]
+
+[tool.basedpyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

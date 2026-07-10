@@ -1,0 +1,35 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --locked ruff format
+        language: system
+        types: [python]
+
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --locked ruff check --fix
+        language: system
+        types: [python]
+
+      - id: basedpyright
+        name: basedpyright strict type check
+        entry: uv run --locked basedpyright
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: python-file-size
+        name: Python file-size limits
+        entry: uv run --locked python scripts/check_python_file_size.py
+        language: system
+        types: [python]
+        exclude: ^(?:generated|vendor|vendored)/
+
+      - id: pytest
+        name: pytest
+        entry: uv run --locked pytest
+        language: system
+        pass_filenames: false
+        always_run: true
