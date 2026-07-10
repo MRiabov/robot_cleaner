@@ -639,6 +639,8 @@ The robot must remain stable if brush contact disappears during the wind event. 
 
 Two front crane-style stabilizer legs are the baseline support arrangement for mast operation. They create the forward support needed to resist the mast overturning moment; the chassis must not drive while they are deployed.
 
+The baseline plan-view geometry should deploy the legs symmetrically forward and outward rather than parallel to the robot centerline. Evaluate each leg at approximately `30-45°` from the robot's forward axis: for deployed length `L` and angle `theta`, forward reach is `L * cos(theta)` and lateral spread per side is `L * sin(theta)`. A `30°` leg emphasizes forward support, while `45°` gives equal forward and lateral components. The final angle and length must come from the required support polygon, wind envelope, leg loads, collision sweep, ground conditions, and available site clearance.
+
 Recommended staged approach:
 
 1. Measure the wheels-only stability envelope on a restrained test rig for model calibration and limited bench operation.
@@ -662,6 +664,7 @@ Four-leg stabilization may be needed if:
 Leg requirements:
 
 - Fast deployment.
+- Fixed or measured plan-view deployment geometry within the validated approximately `30-45°` forward-outward range.
 - Simple foot pads.
 - Positive position confirmation and direct support-load sensing.
 - Measured preload before mast operation is enabled.
@@ -670,7 +673,7 @@ Leg requirements:
 - Interlock so mast operation cannot start unless both front stabilizers are deployed and carrying the required load.
 - Interlock so chassis drive cannot start unless all stabilizers are fully retracted.
 
-The two front legs should be evaluated with a laterally splayed deployment geometry. If passage width, property obstacles, or leg kinematics prevent sufficient lateral spread, the operating envelope may require constrained mast yaw/reach or additional rear/side support.
+The two front legs should be evaluated at multiple angles and extension lengths within the provisional `30-45°` range. If passage width, property obstacles, or leg kinematics prevent sufficient lateral spread, the operating envelope may require constrained mast yaw/reach or additional rear/side support.
 
 ### 10.5 Stability Sensing And Packaging
 
@@ -715,6 +718,7 @@ The minimum matrix should cross:
 - `1.5 kg`, `5 kg`, and `8 kg` mast architecture cases and their extension-dependent mass distributions.
 - Contracted, partial, and full extension; representative yaw/elevation poses.
 - Wheels-only restrained bench cases, baseline front stabilizers, and any wider/four-support candidate.
+- Front stabilizer angles and extension lengths spanning the provisional `30-45°` forward-outward geometry.
 - Empty and full tank; level ground and allowed cross-slope.
 - Steady lateral wind, ramp gust, step gust, repeated gusts, direction reversal, and turbulent/channelled profiles.
 - Normal sensing, delayed/filtered sensing, stale/under-reading wind estimate, and support/mast-load disagreement.
@@ -857,6 +861,7 @@ The first hardware prototype is ready for integrated software testing when:
 - It prevents chassis driving unless the mast and cleaning head are in their validated mobility-safe state and every stabilizer is confirmed retracted.
 - It can support the water-fed pole assembly in a controlled raised position.
 - It prevents mast operation until chassis motion is stopped, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with confirmed support load.
+- It verifies the deployed front-leg angle/geometry and support loads before using the corresponding forward/lateral stability envelope.
 - It can traverse the validated narrow-passage test envelope in the constrained mobility profile without collision, mast sweep outside the envelope, uncontrolled steering, or loss of stability.
 - It can deliver water to the cleaning head from hose or tank.
 - It can perform repeated controlled brush contact on a test pane.
@@ -902,3 +907,4 @@ The first hardware prototype is ready for integrated software testing when:
 33. How is mass distributed by telescopic stage for the approximately `1.5 kg`, `5 kg`, and `8 kg` mast cases at contracted, partial, and full extension?
 34. Can the cable mast use lighter sheaves or synthetic line, and what groove pressure, bend radius, abrasion, creep, fatigue, termination, water, and service-life constraints govern those choices?
 35. Does a base-driven cable mast, pneumatic mast, manual pole, or hybrid architecture provide the best full-system stability, stiffness, reliability, serviceability, and cost?
+36. What front-leg angle and deployed length within the provisional `30-45°` forward-outward range satisfy both forward pitch and lateral-wind roll margins across realistic site-clearance constraints?

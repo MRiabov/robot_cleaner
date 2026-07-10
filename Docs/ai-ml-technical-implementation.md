@@ -525,7 +525,7 @@ The stabilizer legs are a specific hazard. A bad deployment could hit a parked c
 Before deploying any stabilizer leg, software should check:
 
 - Proposed foot location.
-- Full swept path of the leg.
+- Full swept path of the leg, including the provisional `30-45°` forward-outward deployment geometry and selected extension length.
 - Detected obstacles in that swept volume.
 - Ground suitability at the foot location.
 - Human confirmation if visibility is poor.
@@ -641,6 +641,7 @@ Simulation should cover:
 - Grass, rocks, paving, gravel, steps, and kerbs.
 - Pole extension and cleaning-head contact.
 - Stabilizer leg deployment.
+- Front-leg angle/extension variants across the provisional `30-45°` forward-outward support geometry.
 - Cars and protected obstacles.
 - Steady and unstable lateral wind/load disturbance, including street-channelled flow, gust rise/duration, repeated gusts, and rapid direction changes.
 - Hose drag approximations.

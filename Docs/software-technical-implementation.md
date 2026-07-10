@@ -79,7 +79,7 @@ The software must integrate with these hardware subsystems:
 | Elevation actuator | Position command, extension limits, current/load fault state. |
 | Telescopic pole | Extension command, position feedback, collapse/limit handling. |
 | Water pump/valve | Water on/off, flow state, low-flow fault, dry-run protection if sensor exists. |
-| Front stabilizer legs | Deploy/retract command, positive position state, foot/support load, preload state, and ground-settlement/unloading fault. |
+| Front stabilizer legs | Deploy/retract command, positive position state, fixed or measured deployment angle/geometry, foot/support load, preload state, and ground-settlement/unloading fault. |
 | Battery | Charge state, voltage/current, low battery warnings, critical cutoff. |
 | Internal tank | Tank level or low-water state where sensor exists. |
 | IMU/tilt sensor | Tilt warning, unsafe tilt fault, self-righting context. |
