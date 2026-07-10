@@ -640,6 +640,8 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 ### Phase S0: Firmware Protocol And Bench Harness
 
 - Define command/state protocol.
+- Define stable link, joint, actuator, and sensor/tool-frame identifiers shared by the derived URDF/Xacro or MJCF dynamics model, simulation harness, robot agent, and firmware protocol where applicable.
+- Add a versioned robot-model/parameter manifest so simulation and test logs identify the CAD revision, dynamics-model revision, Genesis version/configuration, and calibrated parameter set.
 - Define physical motion modes and drive/mast mutual-exclusion guards.
 - Control one motor or actuator on bench.
 - Read limit switches and E-stop.
@@ -723,6 +725,7 @@ The first integrated software prototype is acceptable when:
 - Remote supervisor can view robot state when connectivity allows.
 - Remote supervisor can pause or approve a bounded action without overriding local safety.
 - AI/ML integration can receive a proposal and apply software-side gating, even if the first proposal source is a stub.
+- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
 - Robot falls back to manual workflow when AI/ML or remote services are unavailable.
 
 ## 21. Open Software Questions
@@ -744,3 +747,4 @@ The first integrated software prototype is acceptable when:
 15. Which wind/load thresholds and recovery actions must execute entirely in firmware, and which estimates may be supplied by the robot agent?
 16. How should v1 automatically reconstruct and localize semantic site stay/no-go regions without operator mapping or reliance on GNSS alone?
 17. What stop buffer and confidence threshold are required at driveways, gates, public footpaths/roads, and neighbouring-property boundaries?
+18. Which robot-description fields and identifiers are generated from CAD/model configuration, and which are owned by firmware or calibrated from the physical prototype?
