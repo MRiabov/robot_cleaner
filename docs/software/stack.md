@@ -1,0 +1,90 @@
+# MVP Software Stack
+
+Status: Draft
+
+This document defines language, library, tooling, and developer-experience choices. Architecture and product requirements belong in their respective documents.
+
+## Runtime
+
+- [ ] Python 3.12 or later for MVP application, simulation, robot-runtime, and AI/ML code.
+- [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
+- [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
+
+## Project And Dependency Management
+
+- [ ] `uv` for Python installation, dependency management, environments, lockfiles, builds, and command execution.
+- [ ] `pyproject.toml` as the canonical project and tool configuration file where supported.
+- [ ] A committed `uv.lock` for reproducible local and CI environments once dependencies are added.
+- [ ] `pre-commit` for fast local checks.
+- [ ] `just` as the discoverable repository task runner for common development and CI commands.
+
+Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonstrated requirement.
+
+`Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
+
+## Formatting, Linting, And Typing
+
+- [ ] `ruff format` for formatting.
+- [ ] `ruff check` for linting and import ordering.
+- [ ] `basedpyright` in strict mode for static type checking.
+
+Do not add Black, Flake8, isort, mypy, or Pylint for responsibilities already covered by this toolchain without a demonstrated gap.
+
+## Data Validation And Configuration
+
+- [ ] `pydantic` for runtime validation at network, model, file, configuration, and hardware boundaries.
+- [ ] `pydantic-settings` for typed environment and configuration loading when runtime configuration is introduced.
+- [ ] Typed dataclasses or equivalent lightweight types for trusted internal state where runtime validation is unnecessary.
+
+Do not route high-rate image, tensor, or simulation data through Pydantic solely for internal type structure.
+
+## Logging
+
+- [ ] `structlog` as the structured application logging API.
+- [ ] Human-readable console rendering during local development.
+- [ ] Machine-readable JSON rendering for persisted or deployed logs.
+- [ ] Context-bound identifiers where available, including simulation run, scenario, robot, job, request, and model revision.
+
+Logs should use stable event names and structured fields rather than encoding state only in formatted message strings. Large images, tensors, and raw video do not belong in logs; log artifact references and metadata instead.
+
+## Testing And Evaluation
+
+- [ ] `pytest` as the test runner.
+- [ ] `hypothesis` for property-based and stateful testing where state machines, geometry, stability calculations, or generated scenarios benefit from it.
+- [ ] `pytest-cov` for measuring deterministic software coverage without treating line coverage as an AI/ML quality metric.
+- [ ] Capability-specific evaluation runners for model and policy quality.
+- [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
+
+Add test parallelism such as `pytest-xdist` only when suite duration demonstrates the need.
+
+## Command-Line Developer Experience
+
+- [ ] `typer` for typed project command-line interfaces when a multi-command CLI is introduced.
+- [ ] `rich` for readable terminal output, tables, progress, and local exception rendering.
+- [ ] CLI commands must remain scriptable: support non-interactive execution, meaningful exit codes, and plain or machine-readable output where automation requires it.
+
+## Canonical Quality Commands
+
+Once the corresponding tools are configured, the standard local and CI commands are:
+
+```bash
+uv sync --locked
+uv run ruff format --check .
+uv run ruff check .
+uv run basedpyright
+uv run pytest
+```
+
+Once configured, the `Justfile` should expose at least:
+
+- `just setup`: create or synchronize the locked development environment.
+- `just format`: apply repository formatting.
+- `just lint`: run formatting checks and linting.
+- `just typecheck`: run strict static typing.
+- `just test`: run the deterministic test suite.
+- `just check`: run the complete local quality gate.
+- `just ci`: run the same required gates used by CI.
+
+## Deferred Choices
+
+No web framework, database, task queue, platform runtime, frontend framework, or deployment platform is selected by this document. Add those choices only when the owning architecture is in scope.
