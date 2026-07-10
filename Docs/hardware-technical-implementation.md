@@ -26,7 +26,8 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
 - Mast extension candidates: pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight.
-- Pole transport state: contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable.
+- Pole mobility/transport state: contracted to approximately 1.5-2 m, parked inside a defined travel-angle and yaw window, and mechanically secured; pole should be easily detachable for between-site transport.
+- Cleaning support: two front crane-style stabilizer legs are the baseline support for mast operation; wider or four-axis stabilization remains conditional on measured stability.
 - Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
 - Property focus: two-storey residential and low-rise commercial exterior windows.
 
@@ -69,7 +70,8 @@ The robot consists of:
 - Battery and power distribution.
 - On-device compute sufficient for video streaming and robot gateway duties.
 - Low-level actuator and safety controller.
-- Optional stabilization legs.
+- Two front crane-style stabilizer legs for mast operation.
+- Optional additional stabilization if the measured operating envelope requires it.
 - Optional experimental top-mounted thrust assist.
 
 ```mermaid
@@ -86,7 +88,7 @@ flowchart TD
     Chassis --> Cameras["2 chassis cameras"]
     Chassis --> CameraMast["Retractable elevated camera"]
     Telescope --> HeadCamera["Pole or cleaning-head camera"]
-    Chassis --> Stabilizers["Optional stabilizer legs"]
+    Chassis --> Stabilizers["2 front crane-style stabilizer legs"]
     Telescope --> Thruster["Optional thrust assist"]
 ```
 
@@ -119,6 +121,7 @@ Implementation direction:
 - Keep speed low; this is not a transit vehicle.
 - Optimize for site positioning, not long-distance travel.
 - Treat rough grass and rocks as low-speed supported terrain only after testing.
+- Provide a parking brake or equivalent validated fail-safe drive-hold mechanism so the rear wheel supports cannot roll during stabilizer deployment and mast operation.
 
 ### 4.2 Chassis Dimensions
 
@@ -273,6 +276,12 @@ The first cleaning head should be close to proven water-fed pole practice:
 - Optional contact sensor or force estimate.
 
 The baseline design is brush-only. It should not include a squeegee or pad unless later tests show that the water-fed brush process cannot meet cleaning-quality targets.
+
+Initial cleaning-head mass assumption:
+
+- Expected brush-head mass: approximately `350 g`, based on previously used water-fed brushes.
+- Conservative first-pass design mass: up to `500 g`, excluding any separately accounted camera, compliance mount, fittings, and retained water.
+- Final stability calculations should use the measured complete moving-head assembly rather than a generic `1 kg` assumption.
 
 Brush force is still unknown. The prototype should measure actual brush force during manual water-fed pole cleaning and during robot-controlled passes before final actuator sizing and safety thresholds are locked.
 
@@ -491,14 +500,37 @@ The exact battery chemistry and voltage should be chosen after actuator and pump
 
 ## 10. Stability
 
-### 10.1 Baseline Stability
+### 10.1 Physical Movement Modes And Interlocks
+
+The robot should use explicit physical movement modes. These modes are separate from operator authority or workflow states such as manual, assisted, paused, or cleaning.
+
+| Physical mode | Allowed movement | Required configuration |
+| --- | --- | --- |
+| `TRANSPORT` | No powered site movement | Mast detached or contracted and mechanically secured; system disabled for vehicle transport. |
+| `MOBILITY` | Chassis drive only | Mast fully contracted, cleaning head parked, elevation and yaw inside their defined travel windows, stabilizers fully retracted, and water off. |
+| `STABILIZING` | Stabilizer deployment and preload only | Chassis stopped and parking brake or validated fail-safe drive-hold engaged; mast remains in its mobility-safe configuration. |
+| `MAST_OPERATION` | Yaw, elevation, extension, and cleaning-head motion | Chassis drive hard-inhibited; two front stabilizers deployed, ground contact confirmed, and required preload measured. |
+| `CONTROLLED_RECOVERY` | Only the bounded movements selected for the active fault | Chassis drive remains inhibited unless a specific recovery procedure explicitly allows it. |
+| `FAULT_LOCKOUT` | No powered movement except the separately validated emergency response | Fault reason latched until the required local reset and readiness checks pass. |
+
+For v1, chassis driving and mast operation are mutually exclusive. Firmware must reject drive commands whenever any of the following is true:
+
+- Mast extension is outside its contracted home range.
+- Mast elevation or yaw is outside the validated mobility window.
+- Cleaning head is not in its parked travel state.
+- A stabilizer is deployed or is not positively confirmed retracted.
+- The physical movement mode is not `MOBILITY`.
+
+Conversely, firmware must reject mast elevation, yaw, and extension commands until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, the robot has entered `STABILIZING` or `MAST_OPERATION`, and the required support checks have passed. This mutual exclusion must be enforced by the low-level controller even if the Raspberry Pi, remote operator, or AI/ML layer requests an invalid command.
+
+### 10.2 Baseline Stability
 
 The baseline stability strategy should include:
 
 - Low center of gravity.
 - Water and battery mass placed low.
 - Wide-enough wheelbase for the working envelope.
-- Slow movement when the pole is raised.
+- No chassis driving while the mast is raised, extended, or otherwise outside its mobility-safe configuration.
 - Interlocks based on tilt, extension length, yaw/elevation angle, and tank fill state.
 - Conservative software limits before maximum theoretical reach.
 
@@ -506,15 +538,15 @@ The initial environmental assumption is Dublin city non-winter operation. That i
 
 The robot should never assume that software correction can fully compensate for poor mechanical stability. Mechanical stability comes first.
 
-### 10.2 Stabilizer Legs
+### 10.3 Stabilizer Legs
 
-Stabilizer legs are optional but likely necessary for cleaning at height.
+Two front crane-style stabilizer legs are the baseline support arrangement for mast operation. They create the forward support needed to resist the mast overturning moment; the chassis must not drive while they are deployed.
 
 Recommended staged approach:
 
-1. Test without legs at limited reach to establish baseline.
-2. Add two front stabilizer legs if the first high-reach tests show front/side instability.
-3. Add four-axis stabilization only if two front legs do not provide enough margin.
+1. Measure the wheels-only stability envelope on a restrained test rig for model calibration and limited bench operation.
+2. Validate mast operation using two front stabilizer legs and the braked rear-wheel supports.
+3. Add wider or four-axis stabilization only if two front legs and constrained yaw do not provide enough measured margin.
 
 Two front legs are attractive because:
 
@@ -533,11 +565,43 @@ Leg requirements:
 
 - Fast deployment.
 - Simple foot pads.
-- Load sensing or position confirmation if feasible.
+- Positive position confirmation and direct support-load sensing.
+- Measured preload before mast operation is enabled.
+- Continuous detection of leg unloading or ground settlement.
 - Mechanical robustness on paving, grass, and gravel.
-- Interlock so high-reach cleaning cannot start unless required stabilizers are deployed.
+- Interlock so mast operation cannot start unless both front stabilizers are deployed and carrying the required load.
+- Interlock so chassis drive cannot start unless all stabilizers are fully retracted.
 
-### 10.3 Optional Top-Mounted Thrust Assist
+### 10.4 Stability Sensing And Packaging
+
+A bulky multi-axis force/torque sensor directly under the mast is useful on a test rig but is not assumed to fit the production turret. Candidate measurements should be evaluated in this order:
+
+1. Direct load sensing at the front stabilizer feet and selected wheel or axle supports. These measurements show support unloading and allow the current center of pressure to be estimated directly.
+2. Elevation-actuator force measurement using an inline load cell, instrumented clevis pin, or calibrated actuator current. Combined with elevation geometry, this estimates a major component of the mast-base moment.
+3. Strain gauges bonded to a deliberately defined mast bracket, trunnion support, or narrow structural load path. A full bridge can add little packaging volume, but requires calibration, temperature compensation, waterproofing, and protection from assembly preload.
+4. An instrumented mast trunnion or pivot pin. This can replace an existing pin with little additional envelope, although pivot reaction and actuator force may both be required to reconstruct the complete external moment.
+5. A multi-axis force/torque sensor or instrumented turret plate for prototype correlation if packaging and budget permit.
+
+The production safety decision does not require a single sensor named "mast moment." It can fuse support loads, actuator force, mast geometry, IMU state, and the mass model. For the early prototype, temporary strain instrumentation around the mast mount is still valuable for validating the calculated model even if it is removed from the production design.
+
+### 10.5 Parameterized Stability Model And Mass Budget
+
+The immediate engineering deliverable is a parameterized stability model backed by a component mass budget. Existing chassis dimensions, CAD, quoted platform data, and previously recorded component parameters should seed the model; undocumented parameters should be imported from the earlier project material or measured.
+
+The model should represent:
+
+- Wheel, rear-wheel/front-stabilizer, and any later support polygons.
+- Component mass and center-of-mass position, including the separately tracked telescopic mast stages.
+- Cleaning-head assembly mass using `350 g` nominal and `500 g` conservative brush-head cases until measured.
+- Mast extension, yaw, elevation, and horizontal wall offset.
+- Empty, half-full, and full tank states, including an uncertainty allowance for slosh.
+- Chassis slope and acceleration during mobility.
+- Brush contact force, wind, hose drag, and other external load cases.
+- Sensor and parameter uncertainty.
+
+For each configuration and proposed movement, it should calculate the restoring and overturning moment around every support-polygon edge, identify the limiting edge, and expose a signed stability margin. Brush contact with the building must not be required to keep that margin positive; loss of brush contact should remain a safe load case.
+
+### 10.6 Optional Top-Mounted Thrust Assist
 
 A propeller or thrust unit near the top of the water-fed pole may provide extra stabilizing force, but it should be treated as experimental and late-stage.
 
@@ -614,6 +678,8 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Confirm what the `$2.5k` chassis quote includes.
 - Confirm whether the quoted chassis supports the torque, payload, and outdoor terrain requirements.
 - Add the internal tank, pump, cameras, battery, and stabilizer volume into the CAD envelope.
+- Import previously documented component parameters and create the first subsystem mass budget.
+- Build the parameterized stability model from the existing approximate `750 mm x 400 mm` chassis geometry, measured mass properties, mast configurations, and support geometry.
 
 ### Phase H1: Chassis And Drive Prototype
 
@@ -621,6 +687,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Validate one-person unload and handling.
 - Validate battery mounting and basic electronics enclosure.
 - Validate local emergency stop and motor disable behavior.
+- Validate the `MOBILITY` interlock with the mast contracted and parked; verify that drive is rejected for raised, extended, unparked, or stabilizer-deployed states.
 
 ### Phase H2: Pole Mount And Manual Cleaning Head
 
@@ -651,9 +718,9 @@ This means the hardware design should prioritize controlled contact and stabilit
 
 ### Phase H6: Stabilization And Recovery
 
-- Test no-leg operating envelope.
-- Add two front stabilizer legs if needed.
-- Add four-leg stabilization only if required.
+- Measure the restrained wheels-only envelope for model validation.
+- Validate mast operation on the baseline two front stabilizer legs with direct support-load sensing.
+- Add wider or four-leg stabilization only if the two-front-leg envelope is insufficient.
 - Test self-righting as a recovery experiment.
 - Consider thrust assist only after passive/mechanical options are exhausted.
 
@@ -663,7 +730,9 @@ The first hardware prototype is ready for integrated software testing when:
 
 - It can be transported in a company vehicle and unloaded by one trained person.
 - It can drive slowly on representative house-side terrain.
+- It prevents chassis driving unless the mast and cleaning head are in their validated mobility-safe state and every stabilizer is confirmed retracted.
 - It can support the water-fed pole assembly in a controlled raised position.
+- It prevents mast operation until chassis motion is stopped, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with confirmed support load.
 - It can deliver water to the cleaning head from hose or tank.
 - It can perform repeated controlled brush contact on a test pane.
 - It can stop drive, pole motion, and water actuation through emergency stop.
@@ -697,5 +766,6 @@ The first hardware prototype is ready for integrated software testing when:
 22. Should the first prototype use manual telescopic extension before powered extension?
 23. What tank capacity is useful without breaking weight and stability constraints? Is 10 L enough for the main access-reserve use case of otherwise inaccessible backyard windows?
 24. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
-25. Are two front stabilizer legs enough for the expected cleaning envelope?
-26. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+25. What yaw, extension, slope, and external-load envelope can the baseline two front stabilizer legs safely support before wider or four-axis stabilization is required?
+26. Which compact stability-sensing combination gives sufficient independent coverage: stabilizer/wheel support loads, elevation-actuator force, strain-gauged bracket, instrumented trunnion pin, or temporary multi-axis prototype instrumentation?
+27. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
