@@ -26,6 +26,7 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
 - Mast extension candidates: pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight.
+- Mast mass estimates: manufacturer quotes indicate approximately `5 kg` for a mechanical internal-cable mast; use `8 kg` as a pessimistic design case. A comparable unpowered carbon-fiber water-fed pole is estimated around `1.5 kg`. The included hardware and mass distribution need confirmation.
 - Pole mobility/transport state: contracted to approximately 1.5-2 m and held at a defined elevated travel angle/yaw pose. The current elevation mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading mobility candidate; pole should be easily detachable for between-site transport.
 - Cleaning support: two front crane-style stabilizer legs are the baseline support for mast operation; wider or four-axis stabilization remains conditional on measured stability.
 - Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
@@ -268,6 +269,16 @@ Possible approaches:
 
 The two leading extension candidates are pneumatic extension and an antenna-style telescopic mast with internal cables. Both add significant mast subsystem weight and should be evaluated as part of the separately tracked mast mass budget rather than hidden inside the chassis target.
 
+Current mass evidence:
+
+| Architecture | Preliminary mass | Interpretation |
+| --- | --- | --- |
+| Unpowered carbon-fiber water-fed pole | Approximately `1.5 kg` | Lightweight reference for a pole of roughly the required reach; does not include powered extension hardware. |
+| Manufacturer-quoted mechanical internal-cable mast | Approximately `5 kg` | Current nominal powered-mast estimate; exact inclusion of sheaves, cable, winch/drive, locks, guides, and fittings must be confirmed. |
+| Mechanical mast pessimistic case | `8 kg` | Stability and handling design case until the architecture and supplier scope are resolved. |
+
+The additional mass should not be attributed to steel pulleys without a subsystem breakdown. Likely contributors include sheaves, cable, bearings, shafts, winch/capstan or drum, motor/gearbox, stage locks, collars/guides, fasteners, hose/camera routing, and structural reinforcement required by the extension mechanism.
+
 Lead screw is not a mast extension candidate in the current architecture. It belongs to the mast angle/elevation guidance mechanism.
 
 Tradeoffs to evaluate:
@@ -276,11 +287,37 @@ Tradeoffs to evaluate:
 - Internal-cable telescopic extension may align with antenna-style mast practice, but adds cable routing, pulleys/drums or winches, tension management, friction, backlash, and failure modes inside the mast.
 - Both options affect center of mass, overturning moment, stiffness, serviceability, retraction reliability, and field repair complexity.
 
+Internal-cable weight-reduction candidates to investigate:
+
+- Keep the motor, gearbox, winch/capstan, and other heavy drive hardware at the mast base wherever the mechanism permits; base-mounted mass is less damaging than mass carried by an extending stage.
+- Replace solid steel sheaves with appropriately rated aluminium or engineering-polymer sheaves where groove pressure, bearing fit, water exposure, wear, creep, impact, and fatigue testing permit. Steel may still be appropriate for compact shafts, bearing races, or highly loaded interfaces.
+- Compare steel cable with appropriately rated lightweight synthetic line. Synthetic line can reduce moving mass but introduces abrasion, creep/elongation, bend-radius, termination, pretension, UV, contamination, and inspection questions.
+- Minimize the number and diameter of moving sheaves without violating cable bend-radius and fatigue requirements.
+- Separate fixed/base mass from moving-stage mass in every supplier quote and concept comparison.
+
+These are investigation directions, not material selections. A lighter sheave alone may not materially change a `5-8 kg` complete mast if the drive, guides, locks, reinforcement, and cable system dominate.
+
+### 5.4.1 Mast Architecture Decision Gate
+
+The cable system remains a leading candidate for powered extension because a single base-mounted actuator can potentially coordinate multiple telescopic stages. It is not yet selected as the final architecture.
+
+Compare at least four complete architectures:
+
+1. Lightweight unpowered carbon-fiber pole with manual extension and locks.
+2. Internal-cable mast redesigned around base-mounted drive hardware and lightweight moving components.
+3. Pneumatic telescopic mast with its compressor/pressure source, valves, seals, locks, and control system included.
+4. Hybrid manual coarse extension with powered fine positioning where that materially reduces moving mass and complexity.
+
+The decision should compare complete system mass, moving-stage mass, center-of-mass curve over extension, stiffness/deflection, backlash, extension speed, controllability, safe behavior on power loss, collapse prevention, water ingress, fatigue life, field repair, supplier risk, and cost. Pole mass alone is not a valid comparison if the competing architecture moves compressor, winch, motor, or locking hardware into the chassis.
+
 Recommended prototype path:
 
 1. Validate reach and cleaning mechanics with a simple telescopic pole.
-2. Add powered extension once the required stroke, stiffness, and hose routing are better understood.
-3. Avoid complex nested powered extension until cleaning-head force and stability are proven.
+2. Use the approximately `1.5 kg` unpowered carbon-pole reference to establish the minimum practical mast stiffness, deflection, and manual cleaning behavior.
+3. Obtain or reconstruct a stage-by-stage mass breakdown for the quoted approximately `5 kg` cable mast and identify the assumptions behind the `8 kg` case.
+4. Bench-test the cable and pneumatic architecture risks before selecting powered extension.
+5. Add powered extension once the required stroke, stiffness, hose/camera routing, moving mass, and safe locking behavior are understood.
+6. Avoid complex nested powered extension until cleaning-head force and stability are proven.
 
 Key requirements:
 
@@ -623,6 +660,7 @@ The model should represent:
 
 - Wheel, rear-wheel/front-stabilizer, and any later support polygons.
 - Component mass and center-of-mass position, including the separately tracked telescopic mast stages.
+- Mast architecture cases using approximately `1.5 kg` for the unpowered carbon-pole reference, `5 kg` for the quoted mechanical-cable mast, and `8 kg` for the pessimistic mechanical-mast case; each requires its own extension-dependent mass distribution rather than a single point mass.
 - Brush-only mass using `350 g` nominal and `500 g` conservative cases until measured.
 - Watertight cleaning-head camera-package mass as a separate pole-tip parameter, including enclosure, mount, connector/cable, and strain relief.
 - Remaining cleaning-head mass from compliance hardware, fittings, sensors, local hose/cable, and retained water; the model should sum all head parameters into the complete moving-head assembly.
@@ -712,6 +750,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Collect old CAD, quotes, actuator datasheets, chassis quote, and supplier links.
 - Confirm what the `$2.5k` chassis quote includes.
 - Confirm whether the quoted chassis supports the torque, payload, and outdoor terrain requirements.
+- Recover the mast supplier quotes and identify exactly what is included in the approximately `5 kg` figure, including stage masses, cable/sheaves, drive hardware, locks/guides, and center-of-mass information if available.
 - Add the internal tank, pump, cameras, battery, and stabilizer volume into the CAD envelope.
 - Import previously documented component parameters and create the first subsystem mass budget.
 - Build the parameterized stability model from the existing approximate `750 mm x 400 mm` chassis geometry, measured mass properties, mast configurations, and support geometry.
@@ -741,6 +780,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 ### Phase H4: Telescopic Extension
 
 - Add powered or semi-powered telescopic extension.
+- Complete the mast architecture decision gate using full-system and moving-stage mass budgets, including the `5 kg` quoted and `8 kg` pessimistic cable-mast cases.
 - Validate hose/cable routing.
 - Validate extension stiffness and cleaning-head stability.
 - Measure stability at empty/half/full tank states.
@@ -810,3 +850,7 @@ The first hardware prototype is ready for integrated software testing when:
 29. What maximum attached-mast overhang and steering angle are safe in the narrow-passage profile, and when must the mast be detached?
 30. Which proximity or contact sensors provide reliable short-range wall, gate-post, downpipe, and mast-overhang clearance outdoors?
 31. Should the mobility pose remain near the current approximately `75°` limit or should actuator length/stroke be increased toward `90°`, after comparing pitch moment, center-of-mass height, cross-slope roll margin, clearance, linkage loads, and actuator behavior?
+32. What exact components and scope are included in the manufacturer-quoted approximately `5 kg` mechanical-cable mast, and what drives the `8 kg` pessimistic case?
+33. How is mass distributed by telescopic stage for the approximately `1.5 kg`, `5 kg`, and `8 kg` mast cases at contracted, partial, and full extension?
+34. Can the cable mast use lighter sheaves or synthetic line, and what groove pressure, bend radius, abrasion, creep, fatigue, termination, water, and service-life constraints govern those choices?
+35. Does a base-driven cable mast, pneumatic mast, manual pole, or hybrid architecture provide the best full-system stability, stiffness, reliability, serviceability, and cost?

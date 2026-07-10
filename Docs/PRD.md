@@ -36,6 +36,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
+| Mast mass estimates | Manufacturer quotes indicate approximately `5 kg` for a mechanical internal-cable mast; use `8 kg` as a pessimistic design case. A comparable unpowered carbon-fiber water-fed pole is estimated around `1.5 kg`. Quote scope and complete mass distribution still require confirmation. |
 | Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
 | Pole mobility/transport state | Contracted to approximately 1.5-2 m and held at a validated elevated travel pose. The current mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading candidate; the mast should be easily detachable. |
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
@@ -402,6 +403,7 @@ Priority definitions:
 | PHY-007 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
 | PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
 | PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
+| PHY-010 | P0 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -566,7 +568,7 @@ The product is acceptable for controlled field trials when:
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached. Mitigations include low center of gravity, careful water mass placement, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, tilt detection, movement-mode interlocks, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached: current manufacturer information suggests approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case, compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Mitigations include low center of gravity, careful water mass placement, a lighter extension architecture, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, tilt detection, movement-mode interlocks, and cleaning head force limits.
 
 ### Subscription Value Risk
 
@@ -604,7 +606,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
 10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
-11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
+11. What exactly is included in the quoted approximately `5 kg` mechanical-cable mast, and what are its center of mass and stage-by-stage mass distribution across extension lengths? Which assumptions produce the `8 kg` pessimistic case?
 12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush, the top-mounted watertight camera and enclosure, camera mount/cabling, compliance mechanism, fittings, local hose, and retained water?
 13. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
 14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
@@ -620,6 +622,8 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 24. What minimum clear gate width, continuous path width, path length, corner geometry, vertical clearance, cross-slope, and obstacle protrusions cover the target Irish/UK residential segment? The current `0.8 m` figure is a provisional hypothesis, not a validated requirement.
 25. Can the attached contracted mast traverse representative side passages without unacceptable front/rear overhang or turning sweep, and what sites require mast detachment?
 26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
+27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
+28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
 
 ## 18. Suggested Next Documents
 
