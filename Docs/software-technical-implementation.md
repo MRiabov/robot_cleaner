@@ -155,6 +155,7 @@ Example command categories:
 - `stabilizer_deploy`
 - `stabilizer_retract`
 - `set_mode`
+- `set_mobility_profile`
 - `pause_motion`
 - `clear_fault`
 
@@ -162,6 +163,7 @@ Firmware state messages should include:
 
 - Firmware mode.
 - Physical motion mode.
+- Mobility profile: normal or narrow passage.
 - E-stop state.
 - Fault state and fault code.
 - Battery state if available.
@@ -173,6 +175,7 @@ Firmware state messages should include:
 - Stabilizer state.
 - Stabilizer and wheel/support load state where instrumented.
 - Mast/head mobility-safe state.
+- Proximity/clearance state where sensors are fitted.
 - Parking-brake or drive-hold state.
 - Tilt state.
 - Watchdog state.
@@ -271,6 +274,19 @@ stateDiagram-v2
 
 For v1, there is no transition that permits simultaneous chassis driving and mast operation. The robot agent may request a mode transition, but firmware validates the physical preconditions and owns the authoritative mode.
 
+### 7.2 Narrow-Passage Mobility Profile
+
+`NARROW_PASSAGE` is a constrained profile within physical mode `MOBILITY`; it is not a mode that permits different mast actions. It keeps the mast contracted and parked, the cleaning head secured, and all stabilizers retracted while applying stricter firmware limits for:
+
+- Forward and reverse speed.
+- Acceleration, deceleration, and jerk.
+- Steering rate and maximum steering command.
+- Minimum measured or detected clearance.
+- Attached-mast yaw/elevation/extension travel-state confirmation.
+- Stop behavior on proximity uncertainty, excessive cross-slope, wheel disturbance, or contact.
+
+The MVP profile should assume local supervised driving. AI/ML or remote guidance may provide clearance warnings, but neither may widen the firmware limits or continue after a local clearance stop. The operator should be prompted to detach the mast when the attached swept envelope does not fit the route.
+
 ## 8. Control Authority
 
 The system has three control actors:
@@ -303,6 +319,7 @@ MVP local UI functions:
 - View selected camera stream.
 - Switch active camera.
 - Drive robot manually.
+- Select the narrow-passage mobility profile and view its clearance/interlock state.
 - Move yaw, elevation, and extension manually.
 - Deploy/retract the front stabilizers when the physical mode and local safety policy allow it.
 - Turn water on/off.
@@ -599,6 +616,7 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Serve local technician UI.
 - Stream one camera.
 - Drive manually.
+- Exercise normal and narrow-passage mobility profiles with attached and detached mast states.
 - Move yaw/elevation/extension manually.
 - Toggle water.
 - Show robot state and faults.
@@ -608,6 +626,7 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Add all camera roles.
 - Add front stabilizer position, actuation, preload, and support-load controls.
 - Add parking-brake/drive-hold state and physical mode transitions.
+- Add narrow-passage speed/steering limits, mast travel-state checks, and proximity/clearance telemetry.
 - Add battery/water/tank/tilt telemetry.
 - Add state machine enforcement.
 - Add command rejection logging.
@@ -681,3 +700,5 @@ The first integrated software prototype is acceptable when:
 10. What telemetry should support see by default versus only after company approval?
 11. What minimum remote/fleet features are needed to justify the first subscription pilot?
 12. What exact AI/ML contract should the future AI/ML technical implementation own?
+13. What speed, acceleration, jerk, steering, cross-slope, and clearance thresholds define `NARROW_PASSAGE` after physical testing?
+14. Which narrow-passage stops may an operator reset in place, and which require backing out or detaching the mast?

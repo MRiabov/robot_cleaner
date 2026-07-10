@@ -166,6 +166,27 @@ The water tank may improve stability when full, but the design must not rely on 
 - Pole extended.
 - Pole extended with brush contact.
 
+### 4.4 Narrow Side-Passage Mobility
+
+Narrow side gates and passages are expected on approximately 50% of target residential jobs, making this a baseline mobility case. Until representative Irish/UK sites are measured, use approximately `0.8 m` as a provisional minimum clear-width test case rather than a final market requirement.
+
+The current approximate `400 mm` chassis width would leave about `200 mm` nominal clearance per side in a perfectly straight `800 mm` corridor. Real margin will be smaller because gate hinges/latches, downpipes, wall irregularities, wheel tracking error, guards, cameras, folded stabilizers, and bodywork all occupy or intrude into the swept envelope. The narrowest gate opening is also insufficient by itself; the complete route, corners, vertical clearance, cross-slope, drains, thresholds, and protrusions must be considered.
+
+Attached-mast traversal requirements:
+
+- Contract the mast to its approximately `1.5-2 m` travel length.
+- Align it longitudinally with the chassis centerline and secure it at two points so yaw, elevation, and telescopic movement cannot occur.
+- Include the brush, watertight camera, mast overhang, travel height, cables, and hose in the full three-dimensional swept-envelope calculation.
+- Use a very-low-speed, low-acceleration, low-jerk mobility profile with constrained steering.
+- Prefer straight entry and exit; do not assume the robot can turn in place inside a narrow corridor with an attached mast.
+- Provide front and rear views suitable for precise supervised driving and reversing.
+- Evaluate short-range side/front/rear proximity sensing or contact-safe bump sensing for clearance that cameras cannot reliably judge.
+- Keep stabilizers fully retracted and mechanically contained inside the documented travel envelope.
+
+If a gate, corner, or passage cannot accept the attached mast sweep safely, the intended fallback is to detach the mast, drive the base through in its smaller mobility envelope, and carry/reinstall the mast manually. The attachment and calibration workflow should therefore be quick enough for routine field use rather than treated only as a service procedure.
+
+Narrow-passage stability validation should include attached and detached mast states, empty/full tank, cross-slope, one-wheel height changes at drains or paving edges, controlled braking/reversing, and contact or snag loads on the mast overhang. Outriggers cannot be deployed as a recovery mechanism inside the passage.
+
 ## 5. Water-Fed Pole Assembly
 
 ### 5.1 Axes Of Motion
@@ -526,6 +547,8 @@ For v1, chassis driving and mast operation are mutually exclusive. Firmware must
 
 Conversely, firmware must reject mast elevation, yaw, and extension commands until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, the robot has entered `STABILIZING` or `MAST_OPERATION`, and the required support checks have passed. This mutual exclusion must be enforced by the low-level controller even if the Raspberry Pi, remote operator, or AI/ML layer requests an invalid command.
 
+`NARROW_PASSAGE` is a constrained profile inside `MOBILITY`, not a separate physical mode. It retains every `MOBILITY` interlock while applying tighter speed, acceleration, jerk, steering, proximity, and mast-swept-envelope limits.
+
 ### 10.2 Baseline Stability
 
 The baseline stability strategy should include:
@@ -601,6 +624,7 @@ The model should represent:
 - Mast extension, yaw, elevation, and horizontal wall offset.
 - Empty, half-full, and full tank states, including an uncertainty allowance for slosh.
 - Chassis slope and acceleration during mobility.
+- Narrow-passage attached/detached mast configurations, cross-slope, wheel-height disturbances, braking/reversing, and overhang contact or snag cases.
 - Brush contact force, wind, hose drag, and other external load cases.
 - Sensor and parameter uncertainty.
 
@@ -693,6 +717,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Validate battery mounting and basic electronics enclosure.
 - Validate local emergency stop and motor disable behavior.
 - Validate the `MOBILITY` interlock with the mast contracted and parked; verify that drive is rejected for raised, extended, unparked, or stabilizer-deployed states.
+- Validate attached- and detached-mast traversal through an approximately `0.8 m` provisional test corridor with representative gate protrusions, corners, drains, cross-slope, reversing, and reduced-clearance stop conditions.
 
 ### Phase H2: Pole Mount And Manual Cleaning Head
 
@@ -738,6 +763,7 @@ The first hardware prototype is ready for integrated software testing when:
 - It prevents chassis driving unless the mast and cleaning head are in their validated mobility-safe state and every stabilizer is confirmed retracted.
 - It can support the water-fed pole assembly in a controlled raised position.
 - It prevents mast operation until chassis motion is stopped, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with confirmed support load.
+- It can traverse the validated narrow-passage test envelope in the constrained mobility profile without collision, mast sweep outside the envelope, uncontrolled steering, or loss of stability.
 - It can deliver water to the cleaning head from hose or tank.
 - It can perform repeated controlled brush contact on a test pane.
 - It can stop drive, pole motion, and water actuation through emergency stop.
@@ -774,3 +800,6 @@ The first hardware prototype is ready for integrated software testing when:
 25. What yaw, extension, slope, and external-load envelope can the baseline two front stabilizer legs safely support before wider or four-axis stabilization is required?
 26. Which compact stability-sensing combination gives sufficient independent coverage: stabilizer/wheel support loads, elevation-actuator force, strain-gauged bracket, instrumented trunnion pin, or temporary multi-axis prototype instrumentation?
 27. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+28. What minimum clear gate width and continuous passage geometry should define the product envelope, given the provisional `0.8 m` hypothesis and expected use on approximately 50% of residential jobs?
+29. What maximum attached-mast overhang and steering angle are safe in the narrow-passage profile, and when must the mast be detached?
+30. Which proximity or contact sensors provide reliable short-range wall, gate-post, downpipe, and mast-overhang clearance outdoors?

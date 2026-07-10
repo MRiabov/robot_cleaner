@@ -306,6 +306,8 @@ Inputs:
 - Elevated camera.
 - IMU/tilt state.
 - Wheel slip or motor current if available.
+- Physical mobility profile and attached/detached mast swept envelope.
+- Local proximity/clearance state where available.
 - Optional 3D reconstruction.
 
 Outputs:
@@ -315,6 +317,7 @@ Outputs:
 - Hazard labels.
 - Suggested avoid zones.
 - Human-readable warning.
+- Narrow-corridor clearance/centering suggestion and a detach-mast recommendation when the attached sweep is not viable.
 
 Key classes:
 
@@ -327,6 +330,8 @@ Key classes:
 - Mud/soft ground: likely blocked.
 
 The model should be conservative. When uncertain, it should ask for human confirmation or require manual driving.
+
+Narrow side-passage traversal is a frequent target workflow, provisionally expected on approximately 50% of residential jobs. AI/ML may identify gate posts, downpipes, turns, and clearance constraints, but v1 traversal should remain locally supervised. Deterministic firmware enforces the `NARROW_PASSAGE` mobility profile and stops on local proximity uncertainty; model output cannot override that stop.
 
 ### 6.3 Cleaning-Head Alignment
 
@@ -629,6 +634,7 @@ Use Genesis simulator for verification and iteration before risky real-world tes
 Simulation should cover:
 
 - Chassis movement near house terrain.
+- Narrow side-gate and passage traversal with attached/detached mast, constrained steering, protrusions, cross-slope, and clearance uncertainty.
 - Grass, rocks, paving, gravel, steps, and kerbs.
 - Pole extension and cleaning-head contact.
 - Stabilizer leg deployment.
@@ -673,6 +679,7 @@ Only real-time local control should be allowed to depend on tight latency. Remot
 Minimum simulation scenarios:
 
 - Clean normal upstairs pane on flat paving.
+- Traverse the provisional `0.8 m` narrow-passage case with the mast parked, including a gate-post protrusion and a stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
 - Drive near grass edge.
 - Detect large step and avoid it.
