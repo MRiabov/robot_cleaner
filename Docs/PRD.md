@@ -37,7 +37,9 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
 | Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
-| Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
+| Pole mobility/transport state | Contracted to approximately 1.5-2 m, parked inside the validated travel-angle/yaw window, and mechanically secured; pole should be easily detachable. |
+| Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
+| Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support; wider or four-axis support is added only if the measured envelope requires it. |
 | Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
@@ -144,6 +146,8 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
 - Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
+- Permit chassis driving only while the mast and cleaning head are in their validated mobility-safe state and all stabilizers are confirmed retracted.
+- Disable chassis drive during stabilizer deployment, mast positioning, and cleaning; require the two front stabilizers to be deployed and carrying the required load before mast operation.
 - Support easy pole detachment for transport, service, and recovery.
 - Allow local operator supervision and control.
 - Allow remote monitoring and intervention where connectivity allows.
@@ -184,6 +188,9 @@ Acceptance criteria:
 - Given the robot is moving or cleaning, when the local operator presses emergency stop, then drive, arm motion, and water actuation stop within the defined safety limit.
 - Given the robot is in autonomous or assisted mode, when the local operator pauses it, then the robot enters a stable paused state and does not resume without confirmation.
 - Given the robot detects excessive tilt, arm load, collision, communication loss, or unsafe reach, then it stops risky motion and reports the fault.
+- Given the mast is raised, extended, outside its travel yaw/elevation window, or not parked, then any chassis drive command is rejected locally.
+- Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
+- Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
 - Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
 
 ### Story 3: Remote Human Oversight
@@ -295,6 +302,8 @@ Priority definitions:
 | MOB-006 | P1 | Robot shall handle shallow thresholds, minor paving gaps, and moderate surface irregularity common around houses. |
 | MOB-007 | P1 | Robot shall detect or prevent unsafe operation on excessive slopes or unstable ground. |
 | MOB-008 | P2 | Robot shall autonomously reposition between windows on a mapped property under human oversight. |
+| MOB-009 | P0 | Robot shall reject chassis drive unless the mast is contracted and parked inside its validated mobility window, the cleaning head is secured, and all stabilizers are confirmed retracted. |
+| MOB-010 | P0 | Robot shall expose explicit physical modes for mobility, stabilizing, mast operation, controlled recovery, and fault lockout. |
 
 ### 11.2 Arm And Reach
 
@@ -310,6 +319,7 @@ Priority definitions:
 | ARM-008 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
 | ARM-009 | P1 | Pole assembly shall be easily detachable for transport, service, and recovery. |
 | ARM-010 | P2 | Robot shall automatically identify pane boundaries and generate arm trajectories. |
+| ARM-011 | P0 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
 
 ### 11.3 Cleaning System
 
@@ -448,7 +458,7 @@ Priority definitions:
 Baseline architecture:
 
 - Lightweight mobile base with low-mounted battery and water mass for stability.
-- Differential-drive, tracked, or hybrid outdoor drive platform.
+- Four-wheel outdoor drive platform, subject to validation of the quoted chassis and terrain performance.
 - Telescoping or articulated mast/arm.
 - Brush-only cleaning head with rinse jets.
 - Hose routing integrated along the arm.
@@ -494,6 +504,8 @@ MVP sensor set should be conservative:
 
 - Arm joint/extension encoders.
 - IMU for base tilt and vibration.
+- Front stabilizer support-load sensing and sufficient wheel/axle load sensing to detect support unloading.
+- Parking-brake or drive-hold state sensing.
 - Motor current sensing for stalls and load.
 - Pump/flow state sensing if practical.
 - Tank level or low-water detection.
@@ -516,12 +528,14 @@ Later sensor options:
 5. Technician powers robot and verifies emergency stop.
 6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
 7. Technician moves robot near the first target window.
-8. AI assists with pane detection or alignment where available.
-9. Technician or remote supervisor confirms the target and safety state.
-10. Robot applies water and executes the cleaning pattern.
-11. Operator confirms quality, commands second pass, or marks the window complete.
-12. Operator skips blocked or unsafe windows without breaking job flow.
-13. Robot stores and syncs job summary, telemetry, and maintenance warnings.
+8. Robot stops, engages its parking brake or validated drive hold, deploys and preloads both front stabilizers, and enters mast-operation mode after local checks pass.
+9. AI assists with pane detection or alignment where available.
+10. Technician or remote supervisor confirms the target and safety state.
+11. Robot applies water and executes the cleaning pattern.
+12. Operator confirms quality, commands second pass, or marks the window complete.
+13. Operator skips blocked or unsafe windows without breaking job flow.
+14. Robot returns the mast/head to their mobility-safe state and retracts the stabilizers before drive can be re-enabled.
+15. Robot stores and syncs job summary, telemetry, and maintenance warnings.
 
 ## 15. Global Acceptance Criteria
 
@@ -544,7 +558,7 @@ The product is acceptable for controlled field trials when:
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached. Mitigations include low center of gravity, careful water mass placement, outriggers or stabilizers if necessary, conservative extension limits, tilt detection, speed limits, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached. Mitigations include low center of gravity, careful water mass placement, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, tilt detection, movement-mode interlocks, and cleaning head force limits.
 
 ### Subscription Value Risk
 
@@ -583,17 +597,18 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
 10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
 11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
-12. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
-13. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
-14. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-15. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
-16. What is the maximum setup time that still counts as "fairly instant" for route economics?
-17. What connectivity assumptions are acceptable for remote oversight on residential sites?
-18. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
-19. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-20. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-21. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-22. What data should be captured during trials to support future autonomy and product iteration?
+12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush head, camera, compliance mechanism, fittings, hose, and retained water?
+13. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
+14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
+15. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+16. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
+17. What is the maximum setup time that still counts as "fairly instant" for route economics?
+18. What connectivity assumptions are acceptable for remote oversight on residential sites?
+19. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
+20. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+21. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+22. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+23. What data should be captured during trials to support future autonomy and product iteration?
 
 ## 18. Suggested Next Documents
 
@@ -601,10 +616,11 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 2. [Software technical implementation](./software-technical-implementation.md).
 3. [AI/ML technical implementation](./ai-ml-technical-implementation.md).
 4. Bill of materials and supplier quote tracker.
-5. Prototype test plan.
-6. Safety case and risk assessment.
-7. Field trial checklist.
-8. Business model and unit economics.
+5. Parameterized stability model and component mass budget.
+6. Prototype test plan.
+7. Safety case and risk assessment.
+8. Field trial checklist.
+9. Business model and unit economics.
 
 ## 19. Initial Roadmap
 
@@ -614,6 +630,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Identify what is still valid and what needs redesign.
 - Produce a simple system diagram and risk register.
 - Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
+- Import the previously documented component parameters and build the first parameterized stability model and component mass budget.
 
 ### Phase 1: Bench Prototype
 

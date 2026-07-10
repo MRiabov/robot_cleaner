@@ -26,7 +26,7 @@ The robot operates at customer sites near houses, vehicles, windows, garden edge
 - Yaw base.
 - Elevation actuator.
 - Telescopic extension.
-- Optional stabilizer legs.
+- Two front crane-style stabilizer legs for mast operation, with additional stabilization only if the measured envelope requires it.
 - Multiple cameras.
 - Local and remote human oversight.
 - Raspberry Pi-class onboard compute for streaming and gateway duties.
@@ -129,6 +129,8 @@ Potential VLA action outputs:
 - Move cleaning head toward target.
 - Start cleaning pass.
 - Pause and ask for confirmation.
+
+These are proposals within the current physical motion mode. A model cannot make chassis driving and mast operation valid simultaneously, bypass the mast travel-state checks, or declare a stabilizer safe merely from an image. Mode transitions and support-load requirements remain deterministic firmware decisions.
 
 Important constraint:
 
@@ -408,7 +410,7 @@ The stability system should answer:
 
 - Is the current pose safe?
 - Is the proposed motion safe?
-- Are stabilizer legs required?
+- Are the baseline two front stabilizers carrying sufficient load, and are additional support or tighter motion limits required?
 - Is the current wind/load condition too risky?
 - What is the remaining stability margin?
 
@@ -426,6 +428,8 @@ Stability computation should use:
 - Tank fill estimate.
 - Battery and component mass positions.
 - Stabilizer leg state.
+- Measured stabilizer and wheel/support loads where instrumented.
+- Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
 - Wheel/support contact state where available.
 - Estimated brush contact force.
 - Estimated wind load.
@@ -455,7 +459,7 @@ Stability system outputs:
 - `stable_now`: boolean.
 - `safe_to_move`: boolean.
 - `safe_to_clean`: boolean.
-- `required_support`: none / front legs / four legs / manual confirmation.
+- `required_support`: baseline front legs / additional or wider support / manual confirmation.
 - `max_extension_allowed`.
 - `max_yaw_allowed`.
 - `max_elevation_allowed`.
@@ -474,6 +478,7 @@ Suggested behavior:
 - Recompute during cleaning motion.
 - Stop or pause if sensor data becomes stale.
 - Use conservative defaults if an ML-estimated input is unavailable.
+- Reject all chassis drive proposals outside `MOBILITY` and all mast-operation proposals until stationary support preconditions have been confirmed locally.
 
 This prevents a cloud model or VLA delay from becoming a stability hazard.
 
@@ -749,7 +754,8 @@ The first AI/ML prototype is acceptable when:
 ### Phase A5: Stability And Accident Prevention
 
 - Implement deterministic stability model.
-- Feed it extension, support, wind/load estimates, slope, tank level, and stabilizer state.
+- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
+- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
 - Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
 - Validate in Genesis and then controlled physical tests.
 

@@ -74,11 +74,12 @@ The software must integrate with these hardware subsystems:
 | Subsystem | Software responsibility |
 | --- | --- |
 | Drive motors | Manual drive commands, speed limits, stop commands, fault state. |
+| Parking brake / drive hold | Engage/release command, positive engaged state, and fault state independent of ordinary drive commands. |
 | Yaw base | Position or velocity command, homing, limits, fault state. |
 | Elevation actuator | Position command, extension limits, current/load fault state. |
 | Telescopic pole | Extension command, position feedback, collapse/limit handling. |
 | Water pump/valve | Water on/off, flow state, low-flow fault, dry-run protection if sensor exists. |
-| Stabilizer legs | Deploy/retract command, deployed state, load/position state where available. |
+| Front stabilizer legs | Deploy/retract command, positive position state, foot/support load, preload state, and ground-settlement/unloading fault. |
 | Battery | Charge state, voltage/current, low battery warnings, critical cutoff. |
 | Internal tank | Tank level or low-water state where sensor exists. |
 | IMU/tilt sensor | Tilt warning, unsafe tilt fault, self-righting context. |
@@ -98,7 +99,10 @@ Firmware or dedicated motor controllers should own timing-sensitive and safety-c
 - Elevation actuator control.
 - Telescopic extension control.
 - Pump/valve control.
-- Stabilizer leg actuation if present.
+- Front stabilizer leg actuation and support-load monitoring.
+- Physical motion-mode enforcement and mutual exclusion between chassis drive and mast operation.
+- Rejection of drive unless the mast/head are parked and all stabilizers are confirmed retracted.
+- Rejection of mast operation unless chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and required stabilizer support load is confirmed.
 - Emergency stop input handling.
 - Limit switch monitoring.
 - Current/stall detection.
@@ -157,6 +161,7 @@ Example command categories:
 Firmware state messages should include:
 
 - Firmware mode.
+- Physical motion mode.
 - E-stop state.
 - Fault state and fault code.
 - Battery state if available.
@@ -166,6 +171,9 @@ Firmware state messages should include:
 - Extension position and limit state.
 - Water state.
 - Stabilizer state.
+- Stabilizer and wheel/support load state where instrumented.
+- Mast/head mobility-safe state.
+- Parking-brake or drive-hold state.
 - Tilt state.
 - Watchdog state.
 
@@ -174,6 +182,7 @@ Protocol rules:
 - Commands include sequence ID and timestamp.
 - Firmware rejects stale commands.
 - Firmware rejects commands invalid for the current mode.
+- Firmware enforces the drive/mast mutual-exclusion interlock independently of the robot agent.
 - Active motion requires keepalive.
 - Firmware returns explicit acknowledgements or rejection reasons.
 - Rejected commands are logged by the robot agent.
@@ -227,6 +236,41 @@ Minimum states:
 
 Every UI action and API command should declare which states it is valid in.
 
+### 7.1 Physical Motion Modes
+
+Workflow state and physical movement configuration are separate state dimensions. `MANUAL` and `ASSISTED`, for example, describe who or what is proposing an action; they do not prove that the hardware is configured to drive or raise the mast.
+
+The low-level controller should expose one physical motion mode:
+
+- `TRANSPORT`: powered site movement disabled; mast detached or mechanically secured for vehicle transport.
+- `MOBILITY`: chassis driving allowed; mast fully contracted, head parked, yaw/elevation inside the travel window, and all stabilizers confirmed retracted.
+- `STABILIZING`: chassis stopped and parking brake or validated fail-safe drive-hold engaged; only stabilizer deployment and preload are allowed.
+- `MAST_OPERATION`: chassis drive hard-inhibited; two front stabilizers deployed with sufficient measured support load; bounded mast and cleaning motion allowed.
+- `CONTROLLED_RECOVERY`: only the motion subset selected by the active recovery procedure is allowed.
+- `FAULT_LOCKOUT`: motion rejected except for a separately validated emergency response.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Transport
+    Transport --> Mobility: unload, secure mast, checks pass
+    Mobility --> Stabilizing: speed zero, brake engaged
+    Stabilizing --> MastOperation: both front supports loaded
+    MastOperation --> Stabilizing: mast returned to travel pose
+    Stabilizing --> Mobility: supports fully retracted
+    Mobility --> ControlledRecovery: recoverable fault
+    Stabilizing --> ControlledRecovery: recoverable fault
+    MastOperation --> ControlledRecovery: recoverable fault
+    ControlledRecovery --> FaultLockout: recovery fails
+    ControlledRecovery --> Mobility: mobility checks pass
+    ControlledRecovery --> Stabilizing: stationary checks pass
+    Transport --> FaultLockout: safety fault
+    Mobility --> FaultLockout: safety fault
+    Stabilizing --> FaultLockout: safety fault
+    MastOperation --> FaultLockout: safety fault
+```
+
+For v1, there is no transition that permits simultaneous chassis driving and mast operation. The robot agent may request a mode transition, but firmware validates the physical preconditions and owns the authoritative mode.
+
 ## 8. Control Authority
 
 The system has three control actors:
@@ -260,7 +304,7 @@ MVP local UI functions:
 - Switch active camera.
 - Drive robot manually.
 - Move yaw, elevation, and extension manually.
-- Deploy/retract stabilizers if present.
+- Deploy/retract the front stabilizers when the physical mode and local safety policy allow it.
 - Turn water on/off.
 - Start assisted alignment workflow.
 - Confirm or reject proposed target.
@@ -390,14 +434,15 @@ The non-ML cleaning workflow should support deterministic execution after a huma
 Flow:
 
 1. Operator selects or confirms window/pane.
-2. Robot checks readiness: battery, water, tilt, stabilizers, actuator state, camera state.
+2. Robot checks readiness: battery, water, tilt, physical motion mode, parking-brake/drive-hold state, stabilizer position/load, actuator state, and camera state.
 3. AI/ML may propose target geometry, but human approval is required according to confidence/risk policy.
-4. Robot moves into cleaning start position using bounded actuator commands.
-5. Robot starts water flow.
-6. Robot executes a defined coverage pattern.
-7. Robot monitors faults and pauses on unsafe state.
-8. Operator confirms quality or requests second pass.
-9. Job log records pass result.
+4. Firmware confirms `MAST_OPERATION`, with chassis drive inhibited and both front stabilizers carrying the required support load.
+5. Robot moves into cleaning start position using bounded actuator commands.
+6. Robot starts water flow.
+7. Robot executes a defined coverage pattern.
+8. Robot monitors faults and pauses on unsafe state.
+9. Operator confirms quality or requests second pass.
+10. Job log records pass result.
 
 The first cleaning path can be simple:
 
@@ -461,6 +506,8 @@ The robot should store:
 - Water/tank state.
 - Actuator states.
 - Tilt/stability events.
+- Physical motion-mode transitions and rejected cross-mode commands.
+- Stabilizer/support-load and mast mobility-safe state changes.
 - Camera availability.
 - AI/ML requests and responses metadata.
 - Human approvals.
@@ -539,6 +586,7 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 ### Phase S0: Firmware Protocol And Bench Harness
 
 - Define command/state protocol.
+- Define physical motion modes and drive/mast mutual-exclusion guards.
 - Control one motor or actuator on bench.
 - Read limit switches and E-stop.
 - Log command/state messages.
@@ -558,7 +606,8 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 ### Phase S2: Full Hardware Integration
 
 - Add all camera roles.
-- Add stabilizer controls if hardware exists.
+- Add front stabilizer position, actuation, preload, and support-load controls.
+- Add parking-brake/drive-hold state and physical mode transitions.
 - Add battery/water/tank/tilt telemetry.
 - Add state machine enforcement.
 - Add command rejection logging.
