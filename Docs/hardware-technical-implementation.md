@@ -280,8 +280,10 @@ The baseline design is brush-only. It should not include a squeegee or pad unles
 Initial cleaning-head mass assumption:
 
 - Expected brush-head mass: approximately `350 g`, based on previously used water-fed brushes.
-- Conservative first-pass design mass: up to `500 g`, excluding any separately accounted camera, compliance mount, fittings, and retained water.
-- Final stability calculations should use the measured complete moving-head assembly rather than a generic `1 kg` assumption.
+- Conservative first-pass brush-only design mass: up to `500 g`.
+- A watertight camera is mounted on top of the cleaning head. Its camera module, sealed enclosure, lens protection, mount, connector/cable, and strain relief are a separate additional mass at the pole tip.
+- Compliance hardware, water fittings, local hose/cable, sensors, and retained water also add to the pole-tip mass.
+- Final stability calculations should sum these items and use the measured complete moving-head assembly. The `350-500 g` range applies only to the brush, not the complete cleaning head.
 
 Brush force is still unknown. The prototype should measure actual brush force during manual water-fed pole cleaning and during robot-controlled passes before final actuator sizing and safety thresholds are locked.
 
@@ -397,7 +399,7 @@ The elevated camera should help with:
 
 ### 7.4 Pole Or Cleaning-Head Camera
 
-A camera near the pole or cleaning head is likely valuable for:
+A watertight camera mounted on top of the cleaning head is part of the current concept. It is valuable for:
 
 - Fine alignment.
 - Confirming brush contact.
@@ -411,6 +413,7 @@ Risks:
 - Vibration.
 - Cable routing through telescoping sections.
 - Exposure to impact.
+- Added pole-tip mass from the camera, sealed enclosure, mount, connector, and strain relief.
 
 Mitigations:
 
@@ -592,7 +595,9 @@ The model should represent:
 
 - Wheel, rear-wheel/front-stabilizer, and any later support polygons.
 - Component mass and center-of-mass position, including the separately tracked telescopic mast stages.
-- Cleaning-head assembly mass using `350 g` nominal and `500 g` conservative brush-head cases until measured.
+- Brush-only mass using `350 g` nominal and `500 g` conservative cases until measured.
+- Watertight cleaning-head camera-package mass as a separate pole-tip parameter, including enclosure, mount, connector/cable, and strain relief.
+- Remaining cleaning-head mass from compliance hardware, fittings, sensors, local hose/cable, and retained water; the model should sum all head parameters into the complete moving-head assembly.
 - Mast extension, yaw, elevation, and horizontal wall offset.
 - Empty, half-full, and full tank states, including an uncertainty allowance for slosh.
 - Chassis slope and acceleration during mobility.
