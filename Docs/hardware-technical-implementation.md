@@ -310,6 +310,8 @@ Compare at least four complete architectures:
 
 The decision should compare complete system mass, moving-stage mass, center-of-mass curve over extension, stiffness/deflection, backlash, extension speed, controllability, safe behavior on power loss, collapse prevention, water ingress, fatigue life, field repair, supplier risk, and cost. Pole mass alone is not a valid comparison if the competing architecture moves compressor, winch, motor, or locking hardware into the chassis.
 
+Mast extension speed is part of the stability envelope: acceleration, deceleration, and jerk create dynamic overturning loads while the center of mass is moving. Permitted speed should decrease as stability margin shrinks, and every command must remain stable through its worst-case stopping trajectory.
+
 Recommended prototype path:
 
 1. Validate reach and cleaning mechanics with a simple telescopic pole.
