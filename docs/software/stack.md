@@ -6,9 +6,13 @@ This document defines language, library, tooling, and developer-experience choic
 
 ## Runtime
 
-- [ ] Python 3.12 or later for MVP application, simulation, robot-runtime, and AI/ML code.
+- [ ] Python 3.12 or later for all software-only validation work, including the application, simulation, robot runtime, AI/ML orchestration, simulated device interfaces, and simulated firmware/controller behavior.
 - [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
 - [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
+
+The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
+
+Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
 
 ## Project And Dependency Management
 
@@ -87,4 +91,4 @@ Once configured, the `Justfile` should expose at least:
 
 ## Deferred Choices
 
-No web framework, database, task queue, platform runtime, frontend framework, or deployment platform is selected by this document. Add those choices only when the owning architecture is in scope.
+No Raspberry Pi deployment, MCU/firmware toolchain, web framework, database, task queue, platform runtime, frontend framework, or deployment platform is selected by this document. Add those choices only when Python validation has made the owning architecture and measured constraint relevant.

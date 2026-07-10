@@ -143,6 +143,8 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 
 The first implementation iteration is software-only and requires no physical robot hardware. It uses simulation as the primary execution and validation environment for an end-to-end autonomous job under human supervision, including site reconstruction, navigation, window sequencing, positioning, deterministic safety and stability logic, cleaning execution, exception handling, and business-relevant feasibility questions before a hardware prototype is funded or built.
 
+This iteration is Python-only at the application layer, including separately executed GPU/model workers; native numerical or robotics libraries may be consumed through Python bindings. Raspberry Pi deployment, physical firmware, board-specific integration, and non-Python production services are explicitly deferred until the Python implementation validates the core autonomy, simulation, safety/stability, and business workflows.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Immediately after the first autonomous software vertical slice, simulation transfer readiness is a near-term `P0.5` engineering priority. The simulator, runtime contracts, uncertainty models, and calibration workflow should make physical transfer a bounded calibration and integration exercise, while physical measurements remain required to quantify and close the reality gap before autonomous field operation.

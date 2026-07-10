@@ -15,7 +15,7 @@ This document defines the robot runtime architecture for the window-cleaning rob
 
 This document does not define model architecture, datasets, training, perception algorithms, evaluation metrics, or ML deployment strategy. Those belong in the separate [AI/ML Architecture](../ai-ml/architecture.md).
 
-The software principle is:
+The eventual physical-deployment principle is:
 
 Safety and low-level control stay local. Remote operators and AI/ML services can assist, approve, and guide, but the robot must remain safe if the network drops, the Raspberry Pi process crashes, or an AI/ML service returns low-confidence output.
 
@@ -46,6 +46,8 @@ Safety and low-level control stay local. Remote operators and AI/ML services can
 - Computer vision implementation details.
 - AI/ML inference infrastructure internals.
 
+During the software-only iteration, hardware-related items in scope mean Python contracts, simulated state, failure behavior, and Genesis adapters. Physical drivers, firmware, board integration, and edge packaging remain out of implementation scope until the Python validation gate passes.
+
 ## 3. System Overview
 
 ### 3.1 MVP Deployment Shape
@@ -56,11 +58,15 @@ The software-only reference target is end-to-end autonomous operation inside a v
 
 These responsibilities remain separate Python modules with typed observation, proposal, command, result, and fault contracts. The policy runner and Genesis environment are logically decoupled, but they do not communicate through a network or microservice boundary in the MVP.
 
-Separately deployed GPU inference workers are outside the monolith. Future physical MCU firmware is also outside it and may use the language best supported by the selected hardware. Native C/C++ robotics libraries may be consumed through Python bindings without changing the Python application boundary.
+Separately deployed GPU inference workers are outside the monolith. During software-only validation, firmware, devices, sensors, and actuators are represented by Python contracts and simulator adapters rather than Raspberry Pi or MCU deployments. Future physical MCU firmware is outside the monolith and may use the language best supported by the selected hardware. Native C/C++ robotics libraries may be consumed through Python bindings without changing the Python application boundary.
 
 Python remains the default application language until profiling, hardware support, safety requirements, or deployment constraints provide a concrete reason to move a bounded component to another language.
 
-The software stack should be split into four layers:
+Raspberry Pi packaging, physical firmware, board-specific communication, and any non-Python robot service are explicitly deferred until the Python reference implementation validates the core autonomy, deterministic safety/stability, and simulated job workflow. Their contracts may be designed and exercised in Python now; their production implementations should not be built yet.
+
+### 3.2 Future Physical Deployment Shape
+
+The eventual physical software stack is expected to split into four layers:
 
 1. Firmware and motor-control layer.
 2. On-robot agent running on Raspberry Pi-class compute.
@@ -78,7 +84,7 @@ flowchart TD
     Cloud --> Logs["Job logs, telemetry, support data"]
 ```
 
-The Raspberry Pi should act as the robot gateway and application host. It should not be the only safety controller. Safety-critical behavior needs a lower-level controller that can stop or reject unsafe motion even if higher-level software fails.
+If Raspberry Pi-class compute remains suitable after validation, it may act as the robot gateway and application host. It must not be the only safety controller. Safety-critical behavior needs a lower-level controller that can stop or reject unsafe motion even if higher-level software fails. The exact board, firmware toolchain, and physical transport remain deferred choices.
 
 ## 4. Hardware Interfaces
 
@@ -129,7 +135,7 @@ Firmware or dedicated motor controllers should own timing-sensitive and safety-c
 
 ### 5.2 Robot Agent Responsibilities
 
-The Raspberry Pi robot agent should own application-level behavior:
+The Python robot-agent module owns application-level behavior during software validation. A future Raspberry Pi-class or equivalent deployment should preserve these responsibilities unless measured constraints justify a different boundary:
 
 - State machine orchestration.
 - Command validation before forwarding to firmware.
@@ -397,7 +403,7 @@ The software should model cameras by role rather than only by device index. Phys
 
 ### 10.2 Streaming Strategy
 
-A Raspberry Pi-class device may struggle to encode and stream four high-resolution feeds at once. The first implementation should support selective streaming:
+A future Raspberry Pi-class device may struggle to encode and stream four high-resolution feeds at once. The physical implementation should support selective streaming:
 
 - One primary high-quality stream.
 - Optional low-quality secondary stream.
@@ -622,17 +628,48 @@ Connectivity loss behavior:
 - Run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation, window sequencing, positioning, cleaning workflow, deterministic safety/stability gates, and exception handling in Genesis.
 - Complete a representative end-to-end autonomous simulated job under human supervision without routine driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Treat manual and teleoperated execution as baseline data collection, debugging, fallback, and recovery tooling rather than completion of the reference iteration.
+- Implement hardware, firmware, sensor, and actuator boundaries as typed Python protocols, fakes, and Genesis adapters.
+- Do not require Raspberry Pi hardware, MCU firmware, board SDKs, or non-Python services to pass this iteration.
 
-### Phase S0: Firmware Protocol And Bench Harness
+### Python AI/ML Integration
 
-- Define command/state protocol.
-- Define physical motion modes and drive/mast mutual-exclusion guards.
+- Add the typed request/response contract for separately executed GPU-backed AI/ML workers.
+- Send selected simulated frames and robot context.
+- Receive proposed targets and confidence.
+- Expose proposals, autonomous decisions, confidence, and intervention requests without requiring routine per-action approval.
+- Enforce confidence, staleness, and safety gates in the Python runtime.
+- Fall back to the defined safe workflow if AI/ML is unavailable.
+
+### Python Stability And Accident Prevention
+
+- Implement the deterministic stability model.
+- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
+- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
+- Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
+- Validate in Genesis; controlled physical tests follow only after the Python gate passes.
+
+### Python Deterministic Cleaning Pass
+
+- Implement the autonomously selected-target cleaning sequence.
+- Execute a bounded simulated actuator path.
+- Monitor simulated water, battery, tilt, contact/fault signals, and E-stop.
+- Support pause/resume/abort.
+- Log the pass result.
+
+### Deferred Physical Productionization
+
+The following physical phases are deferred until the software-only reference iteration and its Python quality gates pass. Their presence documents expected interfaces and later integration order, not current implementation scope.
+
+#### Deferred Phase S0: Firmware Protocol And Bench Harness
+
+- Implement the validated command/state protocol on the selected physical controller.
+- Implement the validated physical motion modes and drive/mast mutual-exclusion guards.
 - Control one motor or actuator on bench.
 - Read limit switches and E-stop.
 - Log command/state messages.
 - Verify watchdog timeout.
 
-### Phase S1: Robot Agent And Local Manual Fallback
+#### Deferred Phase S1: Robot Agent And Local Manual Fallback
 
 - Run robot agent on Raspberry Pi.
 - Connect robot agent to firmware.
@@ -645,7 +682,7 @@ Connectivity loss behavior:
 - Toggle water.
 - Show robot state and faults.
 
-### Phase S2: Full Hardware Integration
+#### Deferred Phase S2: Full Hardware Integration
 
 - Add all camera roles.
 - Add front stabilizer position, actuation, preload, and support-load controls.
@@ -655,31 +692,6 @@ Connectivity loss behavior:
 - Add state machine enforcement.
 - Add command rejection logging.
 - Add local job workflow.
-
-### Phase S4: AI/ML Service Integration
-
-- Add request/response contract for AI/ML services.
-- Send selected frames and robot context.
-- Receive proposed targets and confidence.
-- Display proposals, autonomous decisions, confidence, and intervention requests to the local/remote supervisor without requiring routine per-action approval.
-- Enforce confidence, staleness, and safety gates.
-- Fall back to manual workflow if AI/ML is unavailable.
-
-### Stability And Accident Prevention
-
-- Implement deterministic stability model.
-- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
-- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
-- Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
-- Validate in Genesis and then controlled physical tests.
-
-### Phase S5: Deterministic Cleaning Pass
-
-- Implement confirmed-target cleaning sequence.
-- Execute bounded actuator path.
-- Monitor water, battery, tilt, contact/fault signals, and E-stop.
-- Support pause/resume/abort.
-- Log pass result.
 
 ## 17. Robot Runtime Acceptance Criteria
 
@@ -693,6 +705,7 @@ Connectivity loss behavior:
 - AI/ML integration can receive a proposal and apply software-side gating, even if the first proposal source is a stub.
 - The stability computation is deterministic and interpretable.
 - Robot enters a safe stopped or manual-fallback workflow when required AI/ML is unavailable or rejected, and records the autonomous job as incomplete rather than treating fallback as autonomous success.
+- The acceptance run uses the Python runtime and simulated hardware/controller adapters and does not depend on Raspberry Pi deployment, physical firmware, or a non-Python robot service.
 
 ### Physical Integration Iteration
 
