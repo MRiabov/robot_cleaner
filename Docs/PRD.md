@@ -40,7 +40,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
 | Pole mobility/transport state | Contracted to approximately 1.5-2 m and held at a validated elevated travel pose. The current mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading candidate; the mast should be easily detachable. |
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
-| Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support; wider or four-axis support is added only if the measured envelope requires it. |
+| Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support. Evaluate symmetric forward-outward deployment at approximately `30-45°` from the robot's forward axis to provide both pitch and lateral-wind roll resistance; wider or four-axis support is added only if the measured envelope requires it. |
 | Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
 | Initial wind assumption | Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Treat gusting lateral wind as a primary load case because dense streets may channel wind approximately parallel to the facade and therefore sideways across a robot facing the window. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
@@ -406,6 +406,7 @@ Priority definitions:
 | PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
 | PHY-010 | P0 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
 | PHY-011 | P0 | Stability validation shall treat unstable lateral wind and gusts as high-priority, field-trial-blocking simulation cases across mast extension, yaw/elevation, tank state, slope, and support configurations. |
+| PHY-012 | P0 | The two baseline front stabilizers shall be evaluated as a symmetric forward-outward pair deployed approximately `30-45°` from the robot's forward axis, with final angle and extension selected from the required forward/lateral support polygon and site-clearance envelope. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -627,7 +628,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
 27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
 28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
-29. Do the two front stabilizers provide enough lateral support for the wind envelope, or must they splay wider, constrain mast yaw, or be supplemented by rear/side support?
+29. Within the provisional `30-45°` forward-outward stabilizer range, what angle and extension length provide enough forward and lateral wind support without making deployment impractical around walls, cars, paths, and garden obstacles? Must mast yaw be constrained or rear/side support added?
 
 ## 18. Suggested Next Documents
 
