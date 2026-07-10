@@ -12,7 +12,7 @@ AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
 Use Genesis simulator for verification and iteration before risky real-world tests.
 
-The first implementation iteration is software-only and treats Genesis as the primary execution environment. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
+The first implementation iteration is software-only and treats Genesis as the primary execution environment. Its reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision, without routine human driving or per-pane confirmation. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
 
 Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
 
@@ -87,6 +87,7 @@ Only real-time local control should be allowed to depend on tight latency. Remot
 
 Minimum simulation scenarios:
 
+- Complete a representative end-to-end autonomous site job: infer the semantic site region, identify and sequence reachable windows, navigate between them, position and stabilize, align and clean panes, evaluate completion, handle exceptions, and finish in a safe in-region state under human supervision without routine human control.
 - Clean normal upstairs pane on flat paving.
 - Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
@@ -134,6 +135,7 @@ This allows verification of safety gating before running high-risk physical test
 
 ## 7. Acceptance Criteria
 
+- Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Genesis simulation can replay representative scenarios with realistic latency settings.
 - Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
 
