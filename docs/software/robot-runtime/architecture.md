@@ -52,6 +52,8 @@ Safety and low-level control stay local. Remote operators and AI/ML services can
 
 The software-only MVP is a Python modular monolith. The policy runner, robot-runtime orchestration, deterministic safety and stability gates, scenario execution, evaluation, and Genesis integration live in one codebase, one release, and one CPU application process by default.
 
+The software-only reference target is end-to-end autonomous operation inside a validated simulated operating domain under continuous human supervision. The supervisor observes, pauses, intervenes, approves explicitly classified exceptions, and performs recovery; routine driving, window selection, alignment, and per-pane confirmation are owned by the robot runtime and policy stack.
+
 These responsibilities remain separate Python modules with typed observation, proposal, command, result, and fault contracts. The policy runner and Genesis environment are logically decoupled, but they do not communicate through a network or microservice boundary in the MVP.
 
 Separately deployed GPU inference workers are outside the monolith. Future physical MCU firmware is also outside it and may use the language best supported by the selected hardware. Native C/C++ robotics libraries may be consumed through Python bindings without changing the Python application boundary.
@@ -304,7 +306,7 @@ For v1, there is no transition that permits simultaneous chassis driving and mas
 - Attached-mast yaw/elevation/extension travel-state confirmation.
 - Stop behavior on proximity uncertainty, excessive cross-slope, wheel disturbance, or contact.
 
-The MVP profile should assume local supervised driving. AI/ML or remote guidance may provide clearance warnings, but neither may widen the firmware limits or continue after a local clearance stop. The operator should be prompted to detach the mast when the attached swept envelope does not fit the route.
+The MVP profile should assume autonomous narrow-passage driving under local supervision. AI/ML proposes motion within the constrained profile, while deterministic software enforces clearance and firmware limits and stops on uncertainty. The operator should be prompted to detach the mast when the attached swept envelope does not fit the route; manual driving remains a fallback and recovery path.
 
 ### 7.3 Semantic Site Boundary
 
@@ -547,19 +549,19 @@ This prevents a cloud model or VLA delay from becoming a stability hazard.
 
 ## 13. Cleaning Workflow Software
 
-The non-ML cleaning workflow should support deterministic execution after a human-confirmed target.
+The non-ML cleaning workflow should support deterministic execution after an autonomously selected target passes the required safety and stability gates.
 
 Flow:
 
-1. Operator selects or confirms window/pane.
+1. Autonomous planner selects the next reachable window/pane from the current job and semantic site model.
 2. Robot checks readiness: battery, water, tilt, wind/load state and freshness, physical motion mode, parking-brake/drive-hold state, stabilizer position/load, actuator state, and camera state.
-3. AI/ML may propose target geometry, but human approval is required according to confidence/risk policy.
+3. AI/ML proposes target geometry; routine targets proceed without human confirmation when confidence and deterministic policy gates pass, while exceptions stop, skip, or request intervention.
 4. Firmware confirms `MAST_OPERATION`, with chassis drive inhibited and both front stabilizers carrying the required support load.
 5. Robot moves into cleaning start position using bounded actuator commands.
 6. Robot starts water flow.
 7. Robot executes a defined coverage pattern.
 8. Robot monitors faults and pauses on unsafe state.
-9. Operator confirms quality or requests second pass.
+9. Completion policy marks the pane complete, requests a second pass, or flags uncertain quality for human review.
 10. Job log records pass result.
 
 The first cleaning path can be simple:
@@ -615,6 +617,12 @@ Connectivity loss behavior:
 
 ## 16. Implementation Phases
 
+### Software-Only Autonomous Reference Iteration
+
+- Run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation, window sequencing, positioning, cleaning workflow, deterministic safety/stability gates, and exception handling in Genesis.
+- Complete a representative end-to-end autonomous simulated job under human supervision without routine driving, target selection, alignment confirmation, or per-pane completion confirmation.
+- Treat manual and teleoperated execution as baseline data collection, debugging, fallback, and recovery tooling rather than completion of the reference iteration.
+
 ### Phase S0: Firmware Protocol And Bench Harness
 
 - Define command/state protocol.
@@ -624,13 +632,13 @@ Connectivity loss behavior:
 - Log command/state messages.
 - Verify watchdog timeout.
 
-### Phase S1: Robot Agent And Local Manual Control
+### Phase S1: Robot Agent And Local Manual Fallback
 
 - Run robot agent on Raspberry Pi.
 - Connect robot agent to firmware.
 - Serve local technician UI.
 - Stream one camera.
-- Drive manually.
+- Drive manually for baseline data collection, debugging, fallback, and recovery.
 - Exercise normal and narrow-passage mobility profiles with attached and detached mast states.
 - Generate a semantic site boundary without operator mapping and verify autonomous/remote-assisted exit rejection, uncertainty stop behavior, local-only manual transit, and automatic reconstruction after repositioning.
 - Move yaw/elevation/extension manually.
@@ -653,7 +661,7 @@ Connectivity loss behavior:
 - Add request/response contract for AI/ML services.
 - Send selected frames and robot context.
 - Receive proposed targets and confidence.
-- Display proposals to local/remote human.
+- Display proposals, autonomous decisions, confidence, and intervention requests to the local/remote supervisor without requiring routine per-action approval.
 - Enforce confidence, staleness, and safety gates.
 - Fall back to manual workflow if AI/ML is unavailable.
 
@@ -675,21 +683,25 @@ Connectivity loss behavior:
 
 ## 17. Robot Runtime Acceptance Criteria
 
-The first integrated software prototype is acceptable when:
+### Software-Only Autonomous Reference Iteration
 
-- Local operator can connect to the robot and view live robot state.
-- At least one camera stream is available locally.
-- Raspberry Pi robot agent can exchange structured commands and state with firmware.
-- Firmware enforces E-stop, watchdog, and actuator limits independently of the robot agent.
-- Local UI can drive the chassis and move yaw/elevation/extension within configured limits.
-- Local UI can control water on/off.
+- In Genesis, it completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Robot state machine rejects invalid commands.
 - Autonomous and remote-assisted trajectories cannot leave the inferred semantic site region; semantic/localization uncertainty stops movement before the boundary, and exceptional crossing requires local manual transit without a per-job mapping workflow.
 - Job workflow can mark windows complete, skipped, manual-cleaned, or needs second pass.
 - Telemetry and fault logs are stored locally.
 - AI/ML integration can receive a proposal and apply software-side gating, even if the first proposal source is a stub.
 - The stability computation is deterministic and interpretable.
-- Robot falls back to manual workflow when AI/ML or remote services are unavailable.
+- Robot enters a safe stopped or manual-fallback workflow when required AI/ML is unavailable or rejected, and records the autonomous job as incomplete rather than treating fallback as autonomous success.
+
+### Physical Integration Iteration
+
+- Local operator can connect to the robot and view live robot state.
+- At least one camera stream is available locally.
+- Raspberry Pi robot agent can exchange structured commands and state with firmware.
+- Firmware enforces E-stop, watchdog, and actuator limits independently of the robot agent.
+- Local UI can drive the chassis and move yaw/elevation/extension within configured limits for commissioning, recovery, and manual fallback.
+- Local UI can control water on/off.
 
 ## 18. Open Robot Runtime Questions
 

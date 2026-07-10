@@ -72,6 +72,8 @@ The preferred architecture is layered. Start with the simplest model path that w
 
 For the MVP, AI/ML implementation is Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators.
 
+The software-only reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision. Supervision provides visibility, pause, intervention, exception approval, and recovery; it does not require routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
+
 ```mermaid
 flowchart TD
     Cameras["Robot cameras"] --> Perception["AI/ML perception and action proposal"]
@@ -111,7 +113,7 @@ Before AI/ML controls anything, collect baseline data from manual operation:
 - Cleaning outcomes.
 - Faults and near misses.
 
-This baseline is essential. It defines what skilled human behavior looks like and gives data for later VLA, pointing, reconstruction, and verification work.
+This baseline is essential. It defines what skilled human behavior looks like and gives data for later VLA, pointing, reconstruction, and verification work, but it does not satisfy the autonomous software-only reference target.
 
 ### Level 1: Direct VLA Action Streaming
 
@@ -557,11 +559,12 @@ The first AI/ML prototype is acceptable when:
 - It can consume selected robot camera frames and robot state.
 - It can propose at least one useful target or action in a structured format.
 - It includes confidence and timestamp metadata.
-- Low-confidence or stale output is rejected or sent for human confirmation.
+- Low-confidence or stale output is rejected, skipped, stopped, or sent for human intervention according to policy.
 - The software safety gate can reject outputs that violate stability or collision constraints.
 - The system can flag protected objects such as cars or people as avoid regions.
 - Stabilizer leg deployment is blocked when the leg path is unknown or obstructed.
-- The robot can fall back to manual operation if AI/ML output is unavailable or rejected.
+- Integrated with the runtime and Genesis, it supports completion of a representative end-to-end autonomous simulated job under human supervision without routine human driving or per-pane confirmation.
+- If required AI/ML output is unavailable or rejected, the robot stops safely or enters manual fallback and records the autonomous job as incomplete.
 
 ## 10. Implementation Phases
 
@@ -584,7 +587,7 @@ The first AI/ML prototype is acceptable when:
 
 - Test Perceptron MK1-style or Gemini Robotics-style pointing/action proposal.
 - Return target pane or target point.
-- Require human confirmation.
+- Route normal-confidence targets through deterministic safety and stability gates; request human confirmation only where the exception policy requires it.
 - Convert target into deterministic robot action.
 - Evaluate repeatability and operator trust.
 
@@ -600,14 +603,20 @@ The first AI/ML prototype is acceptable when:
 - Evaluate representation choices: point cloud, occupancy grid, SDF, mesh, NeRF-like, Gaussian splats, or hybrid.
 - Use the model for window position, obstacle geometry, traversability, and completion estimate.
 
-### Phase A5: Async Reasoning
+### Phase A5: Integrated Autonomous Simulation
+
+- Integrate site reconstruction, semantic boundary inference, navigation, window sequencing, alignment, cleaning execution, completion handling, and deterministic safety/stability gates in Genesis.
+- Complete a representative end-to-end autonomous simulated job under human supervision without routine driving, target selection, or per-pane confirmation.
+- Measure intervention rate, autonomous completion rate, unsafe-proposal rejection, latency, and failure modes.
+
+### Phase A6: Async Reasoning
 
 - Add omnimodal reasoning for human instructions and environmental constraints.
 - Convert instructions into structured constraints.
 - Show reasoning outputs to local/remote operators.
 - Keep real-time motion authority outside the LLM.
 
-### Phase A6: Integrated Field Pilot
+### Phase A7: Integrated Field Pilot
 
 - Run AI/ML in supervised mode only.
 - Measure intervention rate.
