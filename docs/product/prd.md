@@ -7,9 +7,9 @@ Product codename: TBD
 
 ## Concept References
 
-![Commercial facade concept](../docs/images/Gemini_Generated_Image_ek9noxek9noxek9n.png)
+![Commercial facade concept](../images/Gemini_Generated_Image_ek9noxek9noxek9n.png)
 
-![Two-storey residential concept](../docs/images/Gemini_Generated_Image_ov9itaov9itaov9i.png)
+![Two-storey residential concept](../images/Gemini_Generated_Image_ov9itaov9itaov9i.png)
 
 ## 1. Summary
 
@@ -473,75 +473,7 @@ Priority definitions:
 - Mechanical modules should be separable: base, mast/arm, cleaning head, water system, power/electronics.
 - Subscription-backed support should be able to inspect telemetry with company permission.
 
-## 13. Proposed System Architecture
-
-### Mechanical Architecture
-
-Baseline architecture:
-
-- Lightweight mobile base with low-mounted battery and water mass for stability.
-- Four-wheel outdoor drive platform, subject to validation of the quoted chassis and terrain performance.
-- Telescoping or articulated mast/arm.
-- Brush-only cleaning head with rinse jets.
-- Hose routing integrated along the arm.
-- Hose input from company vehicle DI/purified-water system plus internal clean-water tank.
-- Rechargeable battery system designed around 4-hour target operation.
-
-Key technical choice:
-
-The robot should not climb the building in v1. A ground-based arm architecture better matches Irish two-storey homes, avoids glass adhesion risk, simplifies retrieval, and aligns with existing water-fed pole cleaning practice.
-
-Important engineering tension:
-
-The chassis weight target is aggressive. Less than 10 kg without water is good for deployability, but arm reach creates overturning moments once the separately weighed mast is attached. Approximately 20 kg chassis weight with water may improve stability, but water is consumed during operation and may move inside the tank. The mechanical design needs stability that remains safe across fill levels, arm positions, mast positions, and supported slopes.
-
-### Controls Architecture
-
-Suggested staged control model:
-
-1. Local teleoperation for base and arm.
-2. Remote monitoring and constrained remote intervention.
-3. AI-assisted pane detection and alignment guidance.
-4. Semi-autonomous pane coverage once a human confirms target and safety state.
-5. Property-level navigation and sequencing only after field data proves the common cases.
-
-This staging keeps the first product useful while letting AI capability improve over time.
-
-### Software Architecture
-
-Suggested modules:
-
-- Robot control service: drive, arm, pump, safety interlocks.
-- Local operator app: connection, teleoperation, job checklist, cleaning controls, fault display.
-- Remote fleet console: live robot state, video/context, intervention controls, alerts, job history.
-- AI/perception service: camera feed, pane detection, head alignment, obstacle hints, anomaly detection.
-- Motion planner: pane coverage paths, arm limits, speed limits, recovery behavior.
-- Logging service: local job logs, fault logs, telemetry, remote sync.
-- Configuration: robot calibration, arm geometry, cleaning head dimensions, safety thresholds.
-- Account/subscription service: company accounts, user roles, robot entitlements, support access.
-
-### Sensor Options
-
-MVP sensor set should be conservative:
-
-- Arm joint/extension encoders.
-- IMU for base tilt and vibration.
-- Front stabilizer support-load sensing and sufficient wheel/axle load sensing to detect support unloading.
-- Parking-brake or drive-hold state sensing.
-- Motor current sensing for stalls and load.
-- Pump/flow state sensing if practical.
-- Tank level or low-water detection.
-- Camera feed for local/remote visibility and AI assistance.
-- Contact or force sensing at the cleaning head if feasible.
-
-Later sensor options:
-
-- Depth camera or stereo camera for facade geometry.
-- Wheel odometry plus visual markers or SLAM for property mapping.
-- Force/torque sensing for better glass contact control.
-- Dirt/streak detection using vision.
-
-## 14. Operating Workflow
+## 13. Operating Workflow
 
 1. Technician transports the robot to the customer site in the company truck, van, or service vehicle.
 2. Technician arrives on site and unloads the robot.
@@ -561,7 +493,7 @@ Later sensor options:
 16. Robot remains inside the inferred semantic site region and waits for local collection rather than autonomously departing toward the service vehicle or public route.
 17. Robot stores and syncs job summary, telemetry, and maintenance warnings.
 
-## 15. Global Acceptance Criteria
+## 14. Global Acceptance Criteria
 
 The product is acceptable for controlled field trials when:
 
@@ -580,7 +512,7 @@ The product is acceptable for controlled field trials when:
 - It automatically infers the semantic site boundary without per-job operator mapping, rejects autonomous site-exit trajectories, stops safely under boundary/localization uncertainty, and requires local manual transit for exceptional boundary crossing.
 - It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
 
-## 16. Major Risks
+## 15. Major Risks
 
 ### Stability Risk
 
@@ -610,7 +542,7 @@ Remote control can improve fleet economics but creates safety and connectivity i
 
 The robot operates near glass, customer property, people, vehicles, water, and electrical fixtures. Safety documentation, operator training, fail-safe design, insurance, and clear operating limits are part of the product, not afterthoughts.
 
-## 17. Open Questions
+## 16. Open Questions
 
 1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the first Irish residential target segment?
 2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet chassis weight target, excluding the separately weighed carbon-fiber mast?
@@ -644,11 +576,13 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 30. Which semantic 3D reconstruction and reasoning outputs reliably distinguish driveway/site surfaces, gates/exits, public footpaths/roads, and neighbouring property without per-job operator mapping?
 31. What confidence, localization source, and boundary buffer are sufficient to enforce the inferred semantic site region without relying on consumer GNSS accuracy near houses?
 
-## 18. Suggested Next Documents
+## 17. Suggested Next Documents
 
-1. [Hardware technical implementation](./hardware-technical-implementation.md).
-2. [Software technical implementation](./software-technical-implementation.md).
-3. [AI/ML technical implementation](./ai-ml-technical-implementation.md).
+1. [Hardware architecture](../hardware/architecture.md).
+2. [Robot runtime architecture](../software/robot-runtime/architecture.md).
+3. [AI/ML architecture](../software/ai-ml/architecture.md).
+4. [Platform architecture](../software/platform/architecture.md).
+5. [Simulation architecture](../software/simulation/architecture.md).
 4. Bill of materials and supplier quote tracker.
 5. Parameterized stability model and component mass budget.
 6. Prototype test plan.
@@ -656,7 +590,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 8. Field trial checklist.
 9. Business model and unit economics.
 
-## 19. Initial Roadmap
+## 18. Initial Roadmap
 
 ### Phase 0: Archive And Rebaseline Existing Work
 
