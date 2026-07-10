@@ -16,8 +16,11 @@ This document defines language, library, tooling, and developer-experience choic
 - [ ] `pyproject.toml` as the canonical project and tool configuration file where supported.
 - [ ] A committed `uv.lock` for reproducible local and CI environments once dependencies are added.
 - [ ] `pre-commit` for fast local checks.
+- [ ] `just` as the discoverable repository task runner for common development and CI commands.
 
 Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonstrated requirement.
+
+`Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
 
 ## Formatting, Linting, And Typing
 
@@ -71,6 +74,16 @@ uv run ruff check .
 uv run basedpyright
 uv run pytest
 ```
+
+Once configured, the `Justfile` should expose at least:
+
+- `just setup`: create or synchronize the locked development environment.
+- `just format`: apply repository formatting.
+- `just lint`: run formatting checks and linting.
+- `just typecheck`: run strict static typing.
+- `just test`: run the deterministic test suite.
+- `just check`: run the complete local quality gate.
+- `just ci`: run the same required gates used by CI.
 
 ## Deferred Choices
 
