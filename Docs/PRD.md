@@ -40,6 +40,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole mobility/transport state | Contracted to approximately 1.5-2 m, parked inside the validated travel-angle/yaw window, and mechanically secured; pole should be easily detachable. |
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
 | Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support; wider or four-axis support is added only if the measured envelope requires it. |
+| Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
 | Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
@@ -114,7 +115,7 @@ Initial target properties:
 
 Common site constraints:
 
-- Narrow side passages.
+- Narrow side gates and passages, provisionally around `0.8 m` clear width but subject to site measurement; downpipes, gate hardware, walls, drains, bins, and turns may reduce the usable envelope.
 - Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
 - Window recesses, deep sills, openable casements, Georgian bars, vents, and frame protrusions.
 - Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
@@ -146,6 +147,7 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
 - Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
+- Support supervised access through representative narrow side gates/passages using a constrained mobility profile, with the contracted mast secured longitudinally or detached when the attached configuration cannot pass safely.
 - Permit chassis driving only while the mast and cleaning head are in their validated mobility-safe state and all stabilizers are confirmed retracted.
 - Disable chassis drive during stabilizer deployment, mast positioning, and cleaning; require the two front stabilizers to be deployed and carrying the required load before mast operation.
 - Support easy pole detachment for transport, service, and recovery.
@@ -177,6 +179,8 @@ Acceptance criteria:
 - Given a normal site with safe access, when the technician powers on the robot, then the system reaches ready-to-clean state after checks without a long calibration procedure.
 - Given DI/purified water is available from the company vehicle hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
 - Given the vehicle hose cannot conveniently reach, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without vehicle hose connection.
+- Given a representative narrow side passage, provisionally modeled at approximately `0.8 m` clear width, when the operator selects narrow-passage mobility, then the robot constrains speed, acceleration, and steering and keeps the contracted mast mechanically secured in its validated travel envelope.
+- Given gate hardware, a turn, a protrusion, or insufficient clearance makes attached-mast traversal unsafe, then the operator can detach and carry the mast separately rather than forcing the robot through.
 - Given deployment fails a safety or readiness check, then the operator receives a clear reason and recovery action.
 
 ### Story 2: Local Human Supervision
@@ -304,6 +308,9 @@ Priority definitions:
 | MOB-008 | P2 | Robot shall autonomously reposition between windows on a mapped property under human oversight. |
 | MOB-009 | P0 | Robot shall reject chassis drive unless the mast is contracted and parked inside its validated mobility window, the cleaning head is secured, and all stabilizers are confirmed retracted. |
 | MOB-010 | P0 | Robot shall expose explicit physical modes for mobility, stabilizing, mast operation, controlled recovery, and fault lockout. |
+| MOB-011 | P0 | Robot shall provide a supervised narrow-passage mobility profile for frequent residential side access, using approximately `0.8 m` clear width as a provisional validation case until representative sites are measured. |
+| MOB-012 | P0 | Narrow-passage mobility shall constrain speed, acceleration, steering rate/angle, and mast travel configuration and shall stop before the measured or detected clearance falls below the validated envelope. |
+| MOB-013 | P0 | Robot shall support detaching and separately carrying the mast when the attached 1.5-2 m travel configuration cannot safely traverse a gate, corner, or passage. |
 
 ### 11.2 Arm And Reach
 
@@ -394,6 +401,7 @@ Priority definitions:
 | PHY-006 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
 | PHY-007 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
 | PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
+| PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -570,7 +578,7 @@ A robot may cover the glass but fail to match human technique around corners, fr
 
 ### Access Risk
 
-Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. The product should explicitly allow skipped windows in v1 rather than overpromising universal access.
+Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. Narrow side gates/passages are expected on roughly 50% of target residential jobs, so they are a core workflow rather than a rare exception. The robot needs a measured folded/swept envelope, constrained straight-through mobility, proximity awareness, and a quick mast-detachment fallback. The product should still allow skipped windows rather than forcing unsafe access.
 
 ### Autonomy Risk
 
@@ -609,6 +617,8 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 21. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
 22. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
 23. What data should be captured during trials to support future autonomy and product iteration?
+24. What minimum clear gate width, continuous path width, path length, corner geometry, vertical clearance, cross-slope, and obstacle protrusions cover the target Irish/UK residential segment? The current `0.8 m` figure is a provisional hypothesis, not a validated requirement.
+25. Can the attached contracted mast traverse representative side passages without unacceptable front/rear overhang or turning sweep, and what sites require mast detachment?
 
 ## 18. Suggested Next Documents
 
