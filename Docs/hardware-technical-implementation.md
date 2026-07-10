@@ -75,7 +75,7 @@ The robot consists of:
 - Low-level actuator and safety controller.
 - Two front crane-style stabilizer legs for mast operation.
 - Optional additional stabilization if the measured operating envelope requires it.
-- Optional experimental top-mounted thrust assist.
+- Optional experimental mast-tip thrust assist for unloading forward pitch moment and opposing lateral disturbances.
 
 ```mermaid
 flowchart TD
@@ -92,7 +92,7 @@ flowchart TD
     Chassis --> CameraMast["Retractable elevated camera"]
     Telescope --> HeadCamera["Pole or cleaning-head camera"]
     Chassis --> Stabilizers["2 front crane-style stabilizer legs"]
-    Telescope --> Thruster["Optional thrust assist"]
+    Telescope --> Thruster["Optional mast-tip thrust assist"]
 ```
 
 ## 4. Chassis
@@ -705,6 +705,7 @@ The model should represent:
 - Chassis slope and acceleration during mobility.
 - Narrow-passage attached/detached mast configurations, cross-slope, wheel-height disturbances, braking/reversing, and overhang contact or snag cases.
 - Brush contact force, distributed and pole-tip aerodynamic loads, mean/gust wind vectors, hose drag, and other external load cases.
+- Optional mast-tip thrust magnitude, direction, application point, unit mass/drag, power state, control latency, and failure state.
 - Sensor and parameter uncertainty.
 
 For each configuration and proposed movement, it should calculate the restoring and overturning moment around every support-polygon edge, identify the limiting edge, and expose a signed stability margin. Brush contact with the building must not be required to keep that margin positive; loss of brush contact should remain a safe load case.
@@ -723,34 +724,51 @@ The minimum matrix should cross:
 - Steady lateral wind, ramp gust, step gust, repeated gusts, direction reversal, and turbulent/channelled profiles.
 - Normal sensing, delayed/filtered sensing, stale/under-reading wind estimate, and support/mast-load disagreement.
 - Cleaning contact, sudden brush-contact loss, mast motion, and commanded pause/retraction.
+- Mast-tip thrust disabled, upward unloading, lateral counterforce, and combined/vectoring cases where the candidate mechanism supports them.
+- Nominal thrust, partial thrust, saturation, delayed response, erroneous direction, and sudden total thrust loss at the least favorable point in a gust or mast movement.
 
 Each scenario should verify support loads, side-edge stability margin, actuator loads, mast deflection proxy, command rejection, warning timing, and whether the full abort/retraction trajectory remains safe. A failed high-priority wind scenario blocks the corresponding physical field-trial envelope until the mechanical design, support geometry, sensing, controller, or operating limit is changed.
 
-### 10.8 Optional Top-Mounted Thrust Assist
+### 10.8 Optional Mast-Tip Thrust Assist
 
-A propeller or thrust unit near the top of the water-fed pole may provide extra stabilizing force, but it should be treated as experimental and late-stage.
+A propeller or other thrust unit mounted near the upper end of the water-fed pole may provide useful active support for a heavy powered mast. Its value comes from placement: force applied near the tip acts through a long moment arm, where a comparatively small force can materially reduce the overturning moment seen at the chassis. An upward thrust component can unload the forward pitch moment caused by mast/head weight, while a lateral component can oppose wind-induced roll or mast deflection.
+
+This is an experimental stability architecture, not merely a generic accessory. The first test concept should prefer a guarded or ducted unit mounted below or behind the cleaning head, with its thrust vector and airflow kept away from the glass, water jets, camera view, hose, gutters, cables, and people. Fixed-axis upward assist is mechanically simpler; lateral or combined assistance requires either multiple units or a validated vectoring mechanism.
 
 Potential benefit:
 
-- Counter side loads.
-- Reduce apparent pole deflection.
-- Assist stability in certain arm positions.
+- Reduce the effective gravity-induced pitch moment of a `5-8 kg` powered mast at long extension.
+- Counter predictable lateral wind and gust loads at the point with the greatest available moment arm.
+- Reduce mast deflection and base/elevation-actuator load in selected poses.
+- Potentially recover part of an otherwise unusable reach/wind envelope without increasing chassis or stabilizer mass as much.
 
 Risks:
 
+- Added pole-tip mass, projected area, vibration, and drag may erase part of the stability benefit when the unit is off or saturated.
 - Safety hazard near people, windows, gutters, and cables.
 - Noise.
-- Power draw.
+- Peak and sustained power draw, battery impact, and high-current cabling along the mast.
 - Water exposure.
-- Wind interaction.
+- Propeller wash disturbing water delivery, the camera image, loose debris, or the local wall-flow field used for wind estimation.
 - Debris ingestion.
+- Control latency, thrust-estimation error, actuator saturation, and oscillation when responding to turbulent lateral wind.
+- Sudden thrust loss becoming an immediate overturning load step at maximum extension.
 - Certification and insurance complications.
 
-Recommendation:
+Safety rule:
+
+- Define separate passive and thrust-assisted operating envelopes.
+- The baseline commercial envelope should remain stable with thrust disabled.
+- An extended thrust-assisted envelope may be investigated only if the support polygon retains a positive failure margin long enough for a validated stop/lower/retract response after sudden thrust loss; active thrust must not be the sole barrier preventing an immediate unrecoverable tip.
+- Loss of thrust telemetry, command freshness, power margin, or directional authority must block entry into the assisted envelope and trigger its validated recovery trajectory.
+
+Evaluation path:
 
 - Do not make thrust assist part of the baseline commercial architecture.
-- Consider it only as a controlled test-rig experiment if passive/mechanical stability is insufficient.
-- Prefer stabilizer legs, better chassis geometry, lower center of gravity, and conservative reach limits first.
+- Evaluate it as a restrained test-rig experiment alongside the `5 kg` and `8 kg` mast cases, because those are the cases where tip-applied unloading may have the greatest system-level value.
+- Measure complete installed mass, thrust vector, force-versus-power curve, response time, vibration, mast deflection, and net base/support moment rather than evaluating free-air thrust alone.
+- Compare its complete mass, cost, fragility, power, and maintenance burden against longer/wider stabilizers, four-point support, reduced reach, and mast weight reduction.
+- Prefer stabilizer legs, better chassis geometry, lower center of gravity, and conservative reach limits until the assisted design demonstrates a net benefit and safe failure behavior.
 
 ## 11. Self-Righting
 
@@ -850,7 +868,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Validate mast operation on the baseline two front stabilizer legs with direct support-load sensing.
 - Add wider or four-leg stabilization only if the two-front-leg envelope is insufficient.
 - Test self-righting as a recovery experiment.
-- Consider thrust assist only after passive/mechanical options are exhausted.
+- If the heavy powered-mast cases remain limiting, test guarded mast-tip thrust assist on a restrained rig and compare net support moment, gust response, and sudden-loss behavior against passive alternatives.
 
 ## 14. Hardware Acceptance Criteria
 
@@ -898,13 +916,15 @@ The first hardware prototype is ready for integrated software testing when:
 24. Is onboard tank water always DI/purified water, and how is tank contamination controlled?
 25. What yaw, extension, slope, and external-load envelope can the baseline two front stabilizer legs safely support before wider or four-axis stabilization is required?
 26. Which compact stability-sensing combination gives sufficient independent coverage: stabilizer/wheel support loads, elevation-actuator force, strain-gauged bracket, instrumented trunnion pin, or temporary multi-axis prototype instrumentation?
-27. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
-28. What minimum clear gate width and continuous passage geometry should define the product envelope, given the provisional `0.8 m` hypothesis and expected use on approximately 50% of residential jobs?
-29. What maximum attached-mast overhang and steering angle are safe in the narrow-passage profile, and when must the mast be detached?
-30. Which proximity or contact sensors provide reliable short-range wall, gate-post, downpipe, and mast-overhang clearance outdoors?
-31. Should the mobility pose remain near the current approximately `75°` limit or should actuator length/stroke be increased toward `90°`, after comparing pitch moment, center-of-mass height, cross-slope roll margin, clearance, linkage loads, and actuator behavior?
-32. What exact components and scope are included in the manufacturer-quoted approximately `5 kg` mechanical-cable mast, and what drives the `8 kg` pessimistic case?
-33. How is mass distributed by telescopic stage for the approximately `1.5 kg`, `5 kg`, and `8 kg` mast cases at contracted, partial, and full extension?
-34. Can the cable mast use lighter sheaves or synthetic line, and what groove pressure, bend radius, abrasion, creep, fatigue, termination, water, and service-life constraints govern those choices?
-35. Does a base-driven cable mast, pneumatic mast, manual pole, or hybrid architecture provide the best full-system stability, stiffness, reliability, serviceability, and cost?
-36. What front-leg angle and deployed length within the provisional `30-45°` forward-outward range satisfy both forward pitch and lateral-wind roll margins across realistic site-clearance constraints?
+27. Can a guarded mast-tip thrust unit provide a net stability benefit after its installed mass, drag, vibration, power system, and failure margin are included, particularly for the `5 kg` and `8 kg` mast cases?
+28. Is fixed upward unloading sufficient, or would lateral/combined thrust or vectoring be required to address street-channelled wind without introducing unacceptable control complexity and fragility?
+29. Is self-righting worth designing for early, or should the first prototype focus entirely on tip prevention?
+30. What minimum clear gate width and continuous passage geometry should define the product envelope, given the provisional `0.8 m` hypothesis and expected use on approximately 50% of residential jobs?
+31. What maximum attached-mast overhang and steering angle are safe in the narrow-passage profile, and when must the mast be detached?
+32. Which proximity or contact sensors provide reliable short-range wall, gate-post, downpipe, and mast-overhang clearance outdoors?
+33. Should the mobility pose remain near the current approximately `75°` limit or should actuator length/stroke be increased toward `90°`, after comparing pitch moment, center-of-mass height, cross-slope roll margin, clearance, linkage loads, and actuator behavior?
+34. What exact components and scope are included in the manufacturer-quoted approximately `5 kg` mechanical-cable mast, and what drives the `8 kg` pessimistic case?
+35. How is mass distributed by telescopic stage for the approximately `1.5 kg`, `5 kg`, and `8 kg` mast cases at contracted, partial, and full extension?
+36. Can the cable mast use lighter sheaves or synthetic line, and what groove pressure, bend radius, abrasion, creep, fatigue, termination, water, and service-life constraints govern those choices?
+37. Does a base-driven cable mast, pneumatic mast, manual pole, or hybrid architecture provide the best full-system stability, stiffness, reliability, serviceability, and cost?
+38. What front-leg angle and deployed length within the provisional `30-45°` forward-outward range satisfy both forward pitch and lateral-wind roll margins across realistic site-clearance constraints?

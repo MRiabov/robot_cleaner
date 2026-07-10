@@ -85,6 +85,7 @@ The software must integrate with these hardware subsystems:
 | Internal tank | Tank level or low-water state where sensor exists. |
 | IMU/tilt sensor | Tilt warning, unsafe tilt fault, self-righting context. |
 | Wind/load state | Mean/gust estimate where available, measured mast/support-load disturbance, uncertainty/staleness state, and pose-specific wind-envelope decision. |
+| Optional mast-tip thrust assist | Bounded thrust-vector command, measured or estimated delivered thrust, available authority, power margin, command freshness, and local fault/shutdown state. |
 | Cameras | Capture, encode, stream selection, health monitoring. |
 | Emergency stop | Highest-priority stop state, reset workflow, audit logging. |
 
@@ -110,6 +111,7 @@ Firmware or dedicated motor controllers should own timing-sensitive and safety-c
 - Current/stall detection.
 - Tilt threshold enforcement if IMU is connected at this layer.
 - Local wind/load-envelope enforcement from deterministic safety inputs, including extension rejection and pause/recovery triggers.
+- If mast-tip thrust assist is fitted, closed-loop thrust control, output/rate limits, command timeout, fault shutdown, and enforcement of separate passive and thrust-assisted stability envelopes.
 - Watchdog behavior if commands stop arriving.
 - Local fault state.
 
@@ -157,6 +159,7 @@ Example command categories:
 - `water_set`
 - `stabilizer_deploy`
 - `stabilizer_retract`
+- `thrust_vector_limited` where optional mast-tip thrust assist is fitted
 - `set_mode`
 - `set_mobility_profile`
 - `pause_motion`
@@ -173,6 +176,7 @@ Firmware state messages should include:
 - Drive motor state.
 - Yaw position and limit state.
 - Elevation position and limit state.
+- Optional thrust-assist command/estimate, available authority, power margin, freshness, and fault state.
 - Extension position and limit state.
 - Water state.
 - Stabilizer state.

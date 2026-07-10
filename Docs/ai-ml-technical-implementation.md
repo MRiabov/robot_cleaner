@@ -442,6 +442,7 @@ Stability computation should use:
 - Estimated brush contact force.
 - Mean/gust wind vector, uncertainty, and freshness where available.
 - Measured mast/support-load disturbance used to validate or override the wind estimate.
+- Mast-tip thrust-assist state where fitted: commanded/estimated thrust vector, available authority, power margin, response freshness, and fault state.
 - Hose drag if detectable or approximated.
 - Chassis acceleration.
 
@@ -697,6 +698,8 @@ Minimum simulation scenarios:
 - Pole extended with wind disturbance.
 - Partial and full extension under lateral ramp/step gusts, repeated gusts, direction reversal, and turbulent street-channel profiles.
 - Lateral gust combined with sudden brush-contact loss and a commanded pause/retraction.
+- Heavy-mast cases with optional mast-tip upward unloading, lateral counterforce, and combined/vectoring thrust, including the thrust unit's added tip mass and drag.
+- Partial thrust, saturation, delayed or incorrect response, and sudden total thrust loss at the least favorable point in a lateral gust; verify that deterministic safety logic preserves the validated failure margin and recovery trajectory.
 - Wind estimate delayed, stale, or under-reading while mast/support load sensing detects the actual disturbance.
 - Hose drag from side.
 - Low-confidence window detection.
