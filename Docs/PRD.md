@@ -42,7 +42,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
 | Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support; wider or four-axis support is added only if the measured envelope requires it. |
 | Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
-| Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
+| Initial wind assumption | Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Treat gusting lateral wind as a primary load case because dense streets may channel wind approximately parallel to the facade and therefore sideways across a robot facing the window. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
 These inputs are treated as product constraints for this PRD. Some are engineering stretch goals, especially the weight and stability combination. The water mass may help stability, but the robot still needs a safe operating envelope that does not depend on a perfectly full tank.
@@ -196,6 +196,7 @@ Acceptance criteria:
 - Given the mast is extended or its yaw/elevation is outside the validated mobility pose, then any chassis drive command is rejected locally. The mobility pose may itself be elevated near `75°` from the ground.
 - Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
 - Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
+- Given measured or inferred wind/load exceeds the envelope for the current support and mast pose, or the wind/load estimate is stale or too uncertain, then further extension and cleaning motion are rejected and the robot enters its validated pause/retraction response.
 - Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
 
 ### Story 3: Remote Human Oversight
@@ -404,6 +405,7 @@ Priority definitions:
 | PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
 | PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
 | PHY-010 | P0 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
+| PHY-011 | P0 | Stability validation shall treat unstable lateral wind and gusts as high-priority, field-trial-blocking simulation cases across mast extension, yaw/elevation, tank state, slope, and support configurations. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -562,13 +564,14 @@ The product is acceptable for controlled field trials when:
 - It supports remote visibility or intervention for at least one field-trial workflow when connectivity is available.
 - It uses AI assistance in at least one workflow and handles low-confidence AI output safely.
 - It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
+- It passes the defined high-priority lateral-wind and gust simulation gates, including safe detection, motion rejection, pause, and retraction/abort behavior with realistic sensor and actuator latency.
 - It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
 
 ## 16. Major Risks
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached: current manufacturer information suggests approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case, compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Mitigations include low center of gravity, careful water mass placement, a lighter extension architecture, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, tilt detection, movement-mode interlocks, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached: current manufacturer information suggests approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case, compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Gusting lateral wind may be especially limiting because dense UK/Ireland streets can channel wind parallel to the facade, loading the robot across its narrow axis. Mitigations include low center of gravity, careful water mass placement, a lighter extension architecture, laterally effective support geometry, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, direct load sensing, wind/load interlocks, and cleaning head force limits.
 
 ### Subscription Value Risk
 
@@ -601,7 +604,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 3. What exact internal tank capacity is useful before weight and stability costs outweigh access-reserve value? A 10 L planning candidate gives roughly 7-10 minutes of water-on time at 1.0-1.5 L/min, before accounting for duty cycle.
 4. What maximum horizontal offset from wall should the first prototype support?
 5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
-6. What maximum safe wind speed should be allowed for Dublin city non-winter operation?
+6. What mean wind, gust speed, gust duration/rise time, turbulence, direction-change, and sensor-uncertainty limits should define Dublin city non-winter operation, particularly for street-channelled lateral wind?
 7. What maximum slope should the robot support while driving, positioning, and cleaning?
 8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
@@ -624,6 +627,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
 27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
 28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
+29. Do the two front stabilizers provide enough lateral support for the wind envelope, or must they splay wider, constrain mast yaw, or be supplemented by rear/side support?
 
 ## 18. Suggested Next Documents
 

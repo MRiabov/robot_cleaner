@@ -83,6 +83,7 @@ The software must integrate with these hardware subsystems:
 | Battery | Charge state, voltage/current, low battery warnings, critical cutoff. |
 | Internal tank | Tank level or low-water state where sensor exists. |
 | IMU/tilt sensor | Tilt warning, unsafe tilt fault, self-righting context. |
+| Wind/load state | Mean/gust estimate where available, measured mast/support-load disturbance, uncertainty/staleness state, and pose-specific wind-envelope decision. |
 | Cameras | Capture, encode, stream selection, health monitoring. |
 | Emergency stop | Highest-priority stop state, reset workflow, audit logging. |
 
@@ -107,6 +108,7 @@ Firmware or dedicated motor controllers should own timing-sensitive and safety-c
 - Limit switch monitoring.
 - Current/stall detection.
 - Tilt threshold enforcement if IMU is connected at this layer.
+- Local wind/load-envelope enforcement from deterministic safety inputs, including extension rejection and pause/recovery triggers.
 - Watchdog behavior if commands stop arriving.
 - Local fault state.
 
@@ -451,7 +453,7 @@ The non-ML cleaning workflow should support deterministic execution after a huma
 Flow:
 
 1. Operator selects or confirms window/pane.
-2. Robot checks readiness: battery, water, tilt, physical motion mode, parking-brake/drive-hold state, stabilizer position/load, actuator state, and camera state.
+2. Robot checks readiness: battery, water, tilt, wind/load state and freshness, physical motion mode, parking-brake/drive-hold state, stabilizer position/load, actuator state, and camera state.
 3. AI/ML may propose target geometry, but human approval is required according to confidence/risk policy.
 4. Firmware confirms `MAST_OPERATION`, with chassis drive inhibited and both front stabilizers carrying the required support load.
 5. Robot moves into cleaning start position using bounded actuator commands.
@@ -523,6 +525,7 @@ The robot should store:
 - Water/tank state.
 - Actuator states.
 - Tilt/stability events.
+- Wind/gust estimates, structural/support-load disturbances, uncertainty/staleness, envelope decisions, and wind-triggered recovery events.
 - Physical motion-mode transitions and rejected cross-mode commands.
 - Stabilizer/support-load and mast mobility-safe state changes.
 - Camera availability.
@@ -702,3 +705,4 @@ The first integrated software prototype is acceptable when:
 12. What exact AI/ML contract should the future AI/ML technical implementation own?
 13. What speed, acceleration, jerk, steering, cross-slope, and clearance thresholds define `NARROW_PASSAGE` after physical testing?
 14. Which narrow-passage stops may an operator reset in place, and which require backing out or detaching the mast?
+15. Which wind/load thresholds and recovery actions must execute entirely in firmware, and which estimates may be supplied by the robot agent?

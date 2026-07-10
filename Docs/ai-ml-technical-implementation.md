@@ -437,7 +437,8 @@ Stability computation should use:
 - Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
 - Wheel/support contact state where available.
 - Estimated brush contact force.
-- Estimated wind load.
+- Mean/gust wind vector, uncertainty, and freshness where available.
+- Measured mast/support-load disturbance used to validate or override the wind estimate.
 - Hose drag if detectable or approximated.
 - Chassis acceleration.
 
@@ -631,6 +632,8 @@ Labels should be tied to robot state where possible. For example, a window bound
 
 Use Genesis simulator for verification and iteration before risky real-world tests.
 
+Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
+
 Simulation should cover:
 
 - Chassis movement near house terrain.
@@ -639,7 +642,7 @@ Simulation should cover:
 - Pole extension and cleaning-head contact.
 - Stabilizer leg deployment.
 - Cars and protected obstacles.
-- Wind/load disturbance.
+- Steady and unstable lateral wind/load disturbance, including street-channelled flow, gust rise/duration, repeated gusts, and rapid direction changes.
 - Hose drag approximations.
 - Sensor latency.
 - Network latency.
@@ -685,6 +688,9 @@ Minimum simulation scenarios:
 - Detect large step and avoid it.
 - Detect debris near chassis path.
 - Pole extended with wind disturbance.
+- Partial and full extension under lateral ramp/step gusts, repeated gusts, direction reversal, and turbulent street-channel profiles.
+- Lateral gust combined with sudden brush-contact loss and a commanded pause/retraction.
+- Wind estimate delayed, stale, or under-reading while mast/support load sensing detects the actual disturbance.
 - Hose drag from side.
 - Low-confidence window detection.
 - Poor camera visibility from water spray.
@@ -802,3 +808,4 @@ The first AI/ML prototype is acceptable when:
 15. Which Genesis tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
 16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
 17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
+18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?

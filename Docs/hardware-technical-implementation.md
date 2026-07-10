@@ -29,7 +29,7 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Mast mass estimates: manufacturer quotes indicate approximately `5 kg` for a mechanical internal-cable mast; use `8 kg` as a pessimistic design case. A comparable unpowered carbon-fiber water-fed pole is estimated around `1.5 kg`. The included hardware and mass distribution need confirmation.
 - Pole mobility/transport state: contracted to approximately 1.5-2 m and held at a defined elevated travel angle/yaw pose. The current elevation mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading mobility candidate; pole should be easily detachable for between-site transport.
 - Cleaning support: two front crane-style stabilizer legs are the baseline support for mast operation; wider or four-axis stabilization remains conditional on measured stability.
-- Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
+- Initial wind assumption: Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Gusting lateral wind is a primary load case because dense streets may channel wind approximately parallel to the facade and therefore across the robot's narrow axis.
 - Property focus: two-storey residential and low-rise commercial exterior windows.
 
 ### Draft Chassis Reference
@@ -608,7 +608,34 @@ The initial environmental assumption is Dublin city non-winter operation. That i
 
 The robot should never assume that software correction can fully compensate for poor mechanical stability. Mechanical stability comes first.
 
-### 10.3 Stabilizer Legs
+### 10.3 Wind And Gust Stability
+
+Wind is a high-priority feasibility and simulation input, not a final operating-limit checkbox. The target-site hypothesis is that dense UK/Ireland housing can channel wind along the street, approximately parallel to the facade and lateral to a robot positioned facing the window. Direction, shielding, and turbulence will vary around corners, gaps, roofs, and neighbouring buildings, so a single forecast wind speed is insufficient.
+
+For preliminary analysis, aerodynamic force may be approximated as `F = 0.5 * rho * Cd * A * v^2`, where `rho` is air density, `Cd` is drag coefficient, `A` is projected area, and `v` is relative wind speed. Because force scales with `v^2`, gusts are disproportionately important. The stability model should integrate distributed load and moment along the telescopic stages and add concentrated drag from the brush, watertight camera/enclosure, hose/cable, and other projected pole-tip area. It must evaluate the wind vector against every support-polygon edge; lateral wind may make roll about a side edge more limiting than forward pitch.
+
+Required wind/load representation:
+
+- Mean wind vector at the robot.
+- Gust amplitude, rise time, duration, and repetition.
+- Rapid direction changes and lateral load reversal.
+- Street-channelled lateral flow and turbulent/corner cases.
+- Projected area and drag uncertainty for every mast extension, yaw, and elevation pose.
+- Combined cases with slope, empty/full tank, brush contact/loss of contact, hose drag, and mast movement.
+- Sensor latency, filtering delay, stale data, under-reading, and disagreement between wind estimate and measured structural/support loads.
+
+The safety controller should use wind estimates to prevent entry into an unsafe pose, while direct mast/support load measurements detect the actual resulting disturbance. Weather services are planning inputs only. A local or handheld anemometer can support pre-job checks; mast-height or mast-tip wind sensing may be useful during instrumented trials, but any production sensor must justify its pole-tip mass, water exposure, wall-flow bias, and maintenance burden.
+
+Wind response should be staged and hysteretic so gust noise does not repeatedly change state:
+
+- Reduce permitted extension and mast speed as wind/load uncertainty or measured overturning moment increases.
+- Reject new extension or cleaning passes above the pose-specific operating threshold.
+- Pause cleaning and follow a validated low-moment retraction/lowering trajectory before the emergency threshold is reached.
+- Enter fault lockout if measurements are stale, contradictory, or remain above the recovery envelope.
+
+The robot must remain stable if brush contact disappears during the wind event. Retraction is not automatically safe: its acceleration and changing mass distribution must remain inside the predicted stability envelope throughout the stopping and recovery trajectory.
+
+### 10.4 Stabilizer Legs
 
 Two front crane-style stabilizer legs are the baseline support arrangement for mast operation. They create the forward support needed to resist the mast overturning moment; the chassis must not drive while they are deployed.
 
@@ -627,6 +654,7 @@ Two front legs are attractive because:
 Four-leg stabilization may be needed if:
 
 - Side loads dominate.
+- Lateral wind load exceeds the roll margin provided by the two front legs and rear wheel supports.
 - The yaw range is large.
 - The robot must clean windows offset far to the side.
 - Ground is uneven enough that two legs do not stabilize roll.
@@ -642,7 +670,9 @@ Leg requirements:
 - Interlock so mast operation cannot start unless both front stabilizers are deployed and carrying the required load.
 - Interlock so chassis drive cannot start unless all stabilizers are fully retracted.
 
-### 10.4 Stability Sensing And Packaging
+The two front legs should be evaluated with a laterally splayed deployment geometry. If passage width, property obstacles, or leg kinematics prevent sufficient lateral spread, the operating envelope may require constrained mast yaw/reach or additional rear/side support.
+
+### 10.5 Stability Sensing And Packaging
 
 A bulky multi-axis force/torque sensor directly under the mast is useful on a test rig but is not assumed to fit the production turret. Candidate measurements should be evaluated in this order:
 
@@ -654,7 +684,7 @@ A bulky multi-axis force/torque sensor directly under the mast is useful on a te
 
 The production safety decision does not require a single sensor named "mast moment." It can fuse support loads, actuator force, mast geometry, IMU state, and the mass model. For the early prototype, temporary strain instrumentation around the mast mount is still valuable for validating the calculated model even if it is removed from the production design.
 
-### 10.5 Parameterized Stability Model And Mass Budget
+### 10.6 Parameterized Stability Model And Mass Budget
 
 The immediate engineering deliverable is a parameterized stability model backed by a component mass budget. Existing chassis dimensions, CAD, quoted platform data, and previously recorded component parameters should seed the model; undocumented parameters should be imported from the earlier project material or measured.
 
@@ -671,12 +701,28 @@ The model should represent:
 - Empty, half-full, and full tank states, including an uncertainty allowance for slosh.
 - Chassis slope and acceleration during mobility.
 - Narrow-passage attached/detached mast configurations, cross-slope, wheel-height disturbances, braking/reversing, and overhang contact or snag cases.
-- Brush contact force, wind, hose drag, and other external load cases.
+- Brush contact force, distributed and pole-tip aerodynamic loads, mean/gust wind vectors, hose drag, and other external load cases.
 - Sensor and parameter uncertainty.
 
 For each configuration and proposed movement, it should calculate the restoring and overturning moment around every support-polygon edge, identify the limiting edge, and expose a signed stability margin. Brush contact with the building must not be required to keep that margin positive; loss of brush contact should remain a safe load case.
 
-### 10.6 Optional Top-Mounted Thrust Assist
+### 10.7 High-Priority Wind Simulation Gate
+
+Wind scenarios are field-trial blocking at the relevant mast envelope. Early Genesis work does not require CFD: apply equivalent distributed mast loads and concentrated head loads with realistic force profiles, timing, direction, uncertainty, and control/sensor latency.
+
+The minimum matrix should cross:
+
+- `1.5 kg`, `5 kg`, and `8 kg` mast architecture cases and their extension-dependent mass distributions.
+- Contracted, partial, and full extension; representative yaw/elevation poses.
+- Wheels-only restrained bench cases, baseline front stabilizers, and any wider/four-support candidate.
+- Empty and full tank; level ground and allowed cross-slope.
+- Steady lateral wind, ramp gust, step gust, repeated gusts, direction reversal, and turbulent/channelled profiles.
+- Normal sensing, delayed/filtered sensing, stale/under-reading wind estimate, and support/mast-load disagreement.
+- Cleaning contact, sudden brush-contact loss, mast motion, and commanded pause/retraction.
+
+Each scenario should verify support loads, side-edge stability margin, actuator loads, mast deflection proxy, command rejection, warning timing, and whether the full abort/retraction trajectory remains safe. A failed high-priority wind scenario blocks the corresponding physical field-trial envelope until the mechanical design, support geometry, sensing, controller, or operating limit is changed.
+
+### 10.8 Optional Top-Mounted Thrust Assist
 
 A propeller or thrust unit near the top of the water-fed pole may provide extra stabilizing force, but it should be treated as experimental and late-stage.
 
