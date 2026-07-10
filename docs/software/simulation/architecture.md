@@ -12,6 +12,8 @@ AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
 Use Genesis simulator for verification and iteration before risky real-world tests.
 
+The first implementation iteration is software-only and treats Genesis as the primary execution environment. Its reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision, without routine human driving or per-pane confirmation. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
+
 Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
 
 Simulation should cover:
@@ -31,7 +33,27 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-## 2. Paired CAD And Dynamics Models
+## 2. P2 Sim-To-Real Transfer Readiness
+
+Simulation transfer readiness is P2 productionization work. It follows validation of the robotics policy and precedes any claim that autonomy is ready for physical deployment. The objective is to make transfer to hardware a bounded calibration and integration exercise rather than a redesign of policy, runtime, safety logic, or scenario coverage.
+
+The gate has two stages. Before hardware exists, **transfer preparedness** requires shared contracts, parameterized uncertainty, calibration hooks, realistic disturbances, and measurable predictions. Once bench or prototype hardware exists, **transfer validation** replaces estimates with measurements and tests those predictions. The first stage should make low-surprise transfer a strong engineering expectation; only the second can provide evidence that the expectation is correct.
+
+Sim-to-real transfer cannot be assumed solely because behavior succeeds in Genesis. Before physical autonomy is treated as transfer-ready, the simulator must provide:
+
+- The same typed observations, commands, state-machine transitions, safety gates, controller semantics, coordinate frames, and timing contracts used by the physical runtime.
+- Parameterized mass, center of mass, inertia, actuator response, joint compliance/backlash, wheel-ground interaction, stabilizer and brush contact, mast deflection, hose load, wind disturbance, and sensor behavior.
+- Uncertainty distributions and randomized runs for parameters that are not yet measured, including latency, noise, dropouts, friction/contact variation, terrain, load, and weather.
+- A system-identification and calibration workflow so bench and prototype measurements update versioned parameters without changing policy behavior or bypassing safety contracts.
+- Quantitative comparison metrics and allowed reality-gap tolerances for trajectories, stopping distance, actuator response, contact force, support load, stability margin, energy use, and fault/recovery behavior.
+- Hardware-in-the-loop and recorded-data replay where simulator-only execution cannot validate firmware timing, sensors, actuators, perception, or communication behavior.
+- Perception-domain coverage realistic enough for the tested policy. Photorealism is required only where measured perception transfer depends on visual appearance; geometry, timing, dynamics, and failure fidelity remain mandatory regardless.
+
+The complete transfer gate is passed only when representative physical measurements fall within the documented simulation prediction intervals or the mismatch is explained, recalibrated, and revalidated. Until then, simulation results guide design and de-risk testing but do not by themselves authorize physical operation.
+
+## 3. P2 Paired CAD And Dynamics Models
+
+The current policy simulator needs a versioned parametric dynamics model, but production-grade CAD derivation, automated CAD parity, and physical calibration are P2. The requirements below apply when transfer productionization begins.
 
 Maintain two coordinated robot representations with different responsibilities:
 
@@ -54,7 +76,7 @@ The two models may intentionally differ in geometric detail, but not silently in
 
 Any manually tuned simulation-only parameter or geometry simplification must be documented with its reason and calibration evidence. Simulation runs used for design or field-trial gates should record the CAD revision, dynamics-model revision, Genesis version/configuration, and parameter-set revision so results are reproducible.
 
-## 3. Real-World Latency Requirements
+## 4. Real-World Latency Requirements
 
 Verification must include real-world latency, not ideal local-loop assumptions.
 
@@ -81,10 +103,11 @@ For any action path, define whether it is:
 
 Only real-time local control should be allowed to depend on tight latency. Remote AI/ML should propose bounded targets or plans, not require sub-frame control authority.
 
-## 4. Scenario Suite
+## 5. Scenario Suite
 
 Minimum simulation scenarios:
 
+- Complete a representative end-to-end autonomous site job: infer the semantic site region, identify and sequence reachable windows, navigate between them, position and stabilize, align and clean panes, evaluate completion, handle exceptions, and finish in a safe in-region state under human supervision without routine human control.
 - Clean normal upstairs pane on flat paving.
 - Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
@@ -108,9 +131,9 @@ Minimum simulation scenarios:
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
-## 5. Hardware-In-The-Loop
+## 6. Hardware-In-The-Loop
 
-As the prototype matures, run hardware-in-the-loop tests:
+Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:
 
 - Real robot agent.
 - Real firmware or motor controller.
@@ -121,21 +144,30 @@ As the prototype matures, run hardware-in-the-loop tests:
 
 This allows verification of safety gating before running high-risk physical tests.
 
-## 6. Runtime Integration
+## 7. Runtime Integration
 
 - For the MVP, Genesis and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices.
 - The policy runner does not depend directly on Genesis APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and Genesis environment.
 - Genesis owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
-- Process or network separation remains a later deployment option if independent scaling, failure isolation, dependency isolation, or realistic transport testing requires it.
-- Define stable link, joint, actuator, and sensor/tool-frame identifiers shared by the derived URDF/Xacro or MJCF dynamics model, simulation harness, robot agent, and firmware protocol where applicable.
-- Add a versioned robot-model/parameter manifest so simulation and test logs identify the CAD revision, dynamics-model revision, Genesis version/configuration, and calibrated parameter set.
+- Use typed Python interfaces and stable semantic actuator/sensor identifiers where policy code depends on them.
+- P2: consider process or network separation only when deployment constraints require it.
+- P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
+- P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
 
-## 7. Acceptance Criteria
+## 8. Acceptance Criteria
 
+### P0/P1 Robotics Policy
+
+- Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Genesis simulation can replay representative scenarios with realistic latency settings.
-- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
 
-## 8. Open Questions
+### P2 Transfer Productionization
+
+- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the physical robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
+- Before physical autonomy is considered transfer-ready, representative hardware measurements satisfy the documented simulation prediction intervals and reality-gap tolerances for the safety- and task-critical metrics in Section 2.
+- A failed transfer comparison produces a parameter/model update and regression rerun; it does not permit an unexplained physical-only behavior branch in policy or safety logic.
+
+## 9. Open Questions
 
 1. Which Genesis scenarios should block field trials if they fail?
 2. What simulation scope should be explicitly excluded from early Genesis work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
@@ -144,3 +176,5 @@ This allows verification of safety gating before running high-risk physical test
 5. Should the canonical Genesis dynamics model use URDF/Xacro or MJCF after comparing import fidelity, primitive collision behavior, joint/actuator support, contact stability, tooling, and maintainability on the pinned Genesis version?
 6. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?
 7. Which robot-description fields and identifiers are generated from CAD/model configuration, and which are owned by firmware or calibrated from the physical prototype?
+8. What prediction intervals and maximum sim-to-real error are acceptable for each transfer metric before physical autonomy testing may proceed?
+9. Which perception tasks require photorealistic rendering or real-image augmentation rather than geometry- and dynamics-focused simulation?
