@@ -428,7 +428,7 @@ Stability computation should use:
 - Yaw angle.
 - Elevation angle.
 - Cleaning-head mass.
-- Carbon-fiber telescopic mast/pole mass distribution.
+- Selected mast architecture and extension-dependent mass distribution, including the approximately `1.5 kg` unpowered-pole reference, `5 kg` quoted mechanical-cable case, and `8 kg` pessimistic mechanical-mast case during feasibility evaluation.
 - Chassis orientation and slope.
 - Tank fill estimate.
 - Battery and component mass positions.
