@@ -37,7 +37,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
 | Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
-| Pole mobility/transport state | Contracted to approximately 1.5-2 m, parked inside the validated travel-angle/yaw window, and mechanically secured; pole should be easily detachable. |
+| Pole mobility/transport state | Contracted to approximately 1.5-2 m and held at a validated elevated travel pose. The current mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading candidate; the mast should be easily detachable. |
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
 | Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support; wider or four-axis support is added only if the measured envelope requires it. |
 | Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
@@ -147,7 +147,7 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
 - Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
-- Support supervised access through representative narrow side gates/passages using a constrained mobility profile, with the contracted mast secured longitudinally or detached when the attached configuration cannot pass safely.
+- Support supervised access through representative narrow side gates/passages using a constrained mobility profile, with the contracted mast held at its validated elevated travel pose or detached when the attached configuration cannot pass safely.
 - Permit chassis driving only while the mast and cleaning head are in their validated mobility-safe state and all stabilizers are confirmed retracted.
 - Disable chassis drive during stabilizer deployment, mast positioning, and cleaning; require the two front stabilizers to be deployed and carrying the required load before mast operation.
 - Support easy pole detachment for transport, service, and recovery.
@@ -192,7 +192,7 @@ Acceptance criteria:
 - Given the robot is moving or cleaning, when the local operator presses emergency stop, then drive, arm motion, and water actuation stop within the defined safety limit.
 - Given the robot is in autonomous or assisted mode, when the local operator pauses it, then the robot enters a stable paused state and does not resume without confirmation.
 - Given the robot detects excessive tilt, arm load, collision, communication loss, or unsafe reach, then it stops risky motion and reports the fault.
-- Given the mast is raised, extended, outside its travel yaw/elevation window, or not parked, then any chassis drive command is rejected locally.
+- Given the mast is extended or its yaw/elevation is outside the validated mobility pose, then any chassis drive command is rejected locally. The mobility pose may itself be elevated near `75°` from the ground.
 - Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
 - Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
 - Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
@@ -619,6 +619,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 23. What data should be captured during trials to support future autonomy and product iteration?
 24. What minimum clear gate width, continuous path width, path length, corner geometry, vertical clearance, cross-slope, and obstacle protrusions cover the target Irish/UK residential segment? The current `0.8 m` figure is a provisional hypothesis, not a validated requirement.
 25. Can the attached contracted mast traverse representative side passages without unacceptable front/rear overhang or turning sweep, and what sites require mast detachment?
+26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
 
 ## 18. Suggested Next Documents
 

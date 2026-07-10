@@ -679,7 +679,7 @@ Only real-time local control should be allowed to depend on tight latency. Remot
 Minimum simulation scenarios:
 
 - Clean normal upstairs pane on flat paving.
-- Traverse the provisional `0.8 m` narrow-passage case with the mast parked, including a gate-post protrusion and a stop/reverse decision.
+- Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
 - Drive near grass edge.
 - Detect large step and avoid it.
