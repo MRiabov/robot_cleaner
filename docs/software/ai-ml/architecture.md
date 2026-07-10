@@ -570,10 +570,10 @@ The first AI/ML prototype is acceptable when:
 
 ### Phase A0: Data-Capture Baseline
 
-- Run manual/teleoperated sessions.
+- Run simulated manual/teleoperated sessions and use already available data where applicable.
 - Store camera, telemetry, commands, and outcomes.
 - Define data schema.
-- Define privacy policy for field data.
+- Defer new physical field-data collection and its product privacy workflow to P2.
 
 ### Phase A1: VLA Experiment
 
@@ -616,7 +616,7 @@ The first AI/ML prototype is acceptable when:
 - Show reasoning outputs to local/remote operators.
 - Keep real-time motion authority outside the LLM.
 
-### Phase A7: Integrated Field Pilot
+### P2 Phase A7: Integrated Physical Field Pilot
 
 - Run AI/ML in supervised mode only.
 - Measure intervention rate.

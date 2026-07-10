@@ -1,6 +1,7 @@
 # Hardware Architecture
 
-Status: Draft  
+Status: Draft / Deferred  
+Priority: P2 productionization  
 Date: 2026-06-29  
 Owner: Maksym Riabov  
 Related document: [PRD](../product/prd.md)
@@ -8,6 +9,8 @@ Related document: [PRD](../product/prd.md)
 ## 1. Purpose
 
 This document defines the first hardware implementation direction for the on-ground window-cleaning robot. It translates the PRD into a mechanical and electrical system architecture that can be prototyped, tested, and revised.
+
+Hardware implementation is P2 and must not displace the current software-only robotics-policy work. This document preserves product constraints and future design direction; it does not authorize current procurement, fabrication, firmware, or physical integration work.
 
 The design is intentionally close to a compact fire-extinguishing robot architecture: a mobile ground chassis with a rotating top assembly. The major difference is that this robot performs a contact task. A fire-extinguishing robot mostly aims a nozzle. This robot must push a brush against glass, maintain contact force, move in a cleaning pattern, manage a water-fed pole, and remain stable while the pole is extended.
 
