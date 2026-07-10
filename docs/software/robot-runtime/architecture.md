@@ -1,17 +1,19 @@
-# Software Technical Implementation
+# Robot Runtime Architecture
 
 Status: Draft
 Date: 2026-06-29
 Owner: Maksym Riabov
-Related document: [PRD](./PRD.md)
-Hardware companion: [Hardware Technical Implementation](./hardware-technical-implementation.md)
-AI/ML companion: [AI/ML Technical Implementation](./ai-ml-technical-implementation.md)
+Related document: [PRD](../../product/prd.md)
+Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
+AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
+Platform companion: [Platform Architecture](../platform/architecture.md)
+Simulation companion: [Simulation Architecture](../simulation/architecture.md)
 
 ## 1. Purpose
 
-This document defines the non-ML software architecture for the window-cleaning robot. It covers the robot runtime, firmware boundary, local operator controls, remote supervision, video transport, telemetry, job logging, safety state machine, fleet services, and integration contracts for future AI/ML components.
+This document defines the robot runtime architecture for the window-cleaning robot. It covers the firmware boundary, on-robot agent, local operator controls, video transport, local telemetry, safety state machine, cleaning workflow, and integration contracts for AI/ML components.
 
-This document does not define model architecture, datasets, training, perception algorithms, evaluation metrics, or ML deployment strategy. Those belong in the separate [AI/ML Technical Implementation](./ai-ml-technical-implementation.md).
+This document does not define model architecture, datasets, training, perception algorithms, evaluation metrics, or ML deployment strategy. Those belong in the separate [AI/ML Architecture](../ai-ml/architecture.md).
 
 The software principle is:
 
@@ -25,15 +27,13 @@ Safety and low-level control stay local. Remote operators and AI/ML services can
 - Low-level firmware interface.
 - Robot state machine.
 - Model-derived semantic site-boundary and no-go-region enforcement.
+- Deterministic stability computation with ML-estimated inputs where appropriate.
 - Local field technician UI.
-- Remote supervisor console.
 - Video streaming from robot cameras.
 - Command authorization and control authority.
-- Job workflow and proof-of-work logging.
-- Telemetry and fault logging.
-- Fleet/cloud services needed for subscription-backed operation.
+- Local job workflow and logging.
+- Local telemetry and fault logging.
 - Integration contract between robot software and AI/ML services.
-- Software update and support hooks.
 
 ### Out Of Scope
 
@@ -62,7 +62,7 @@ flowchart TD
     RobotAgent <--> LocalUI["Local technician UI"]
     RobotAgent <--> Cloud["Fleet cloud services"]
     Cloud <--> RemoteUI["Remote supervisor console"]
-    Cloud <--> AIML["AI/ML services<br/>separate technical implementation"]
+    Cloud <--> AIML["AI/ML services<br/>separate architecture"]
     Cloud --> Logs["Job logs, telemetry, support data"]
 ```
 
@@ -370,36 +370,9 @@ The UI should be optimized for field use:
 - Strong visual distinction between manual, assisted, cleaning, paused, fault, and E-stop.
 - No hidden remote-control authority.
 
-## 10. Remote Supervisor Console
+## 10. Camera And Streaming Architecture
 
-The remote supervisor console is part of the subscription-backed product value. It should allow a skilled supervisor to monitor and assist field technicians.
-
-MVP remote console functions:
-
-- Company login.
-- Robot list.
-- Active robot state.
-- Active job state.
-- Battery, water, tilt, stabilizer, actuator, and connectivity state.
-- Current fault view.
-- Selected camera stream where connectivity allows.
-- Remote pause.
-- Remote approval or rejection of proposed actions.
-- Remote notes and intervention log.
-- Job history.
-- Fault history.
-
-Remote control restrictions:
-
-- Remote commands are disabled if the local operator locks out remote control.
-- Remote commands cannot override physical emergency stop.
-- Remote movement commands use stricter speed and range limits than local commands.
-- Remote assisted actions require current telemetry and adequate visual context.
-- All remote interventions are logged with user, timestamp, and action.
-
-## 11. Camera And Streaming Architecture
-
-### 11.1 Camera Roles
+### 10.1 Camera Roles
 
 The hardware concept currently assumes four camera roles:
 
@@ -410,7 +383,7 @@ The hardware concept currently assumes four camera roles:
 
 The software should model cameras by role rather than only by device index. Physical USB or CSI ordering can change during prototyping.
 
-### 11.2 Streaming Strategy
+### 10.2 Streaming Strategy
 
 A Raspberry Pi-class device may struggle to encode and stream four high-resolution feeds at once. The first implementation should support selective streaming:
 
@@ -426,7 +399,7 @@ Typical priorities:
 - Cleaning: cleaning-head camera.
 - Remote recovery: whichever camera best explains robot context.
 
-### 11.3 Transport
+### 10.3 Transport
 
 Preferred direction:
 
@@ -436,11 +409,11 @@ Preferred direction:
 
 The command channel should be separate and structured. Video transport failure should not create ambiguous control state.
 
-## 12. AI/ML Integration Contract
+## 11. AI/ML Integration Contract
 
 Detailed AI/ML design is out of scope for this document. The software still needs a clear contract so it can call AI/ML components safely.
 
-### 12.1 AI/ML Service Inputs
+### 11.1 AI/ML Service Inputs
 
 Possible inputs to AI/ML services:
 
@@ -453,7 +426,7 @@ Possible inputs to AI/ML services:
 - Model-derived semantic stay/no-go regions, boundary margin, semantic confidence, and localization confidence.
 - Timestamp.
 
-### 12.2 AI/ML Service Outputs
+### 11.2 AI/ML Service Outputs
 
 AI/ML services should return structured outputs:
 
@@ -465,7 +438,7 @@ AI/ML services should return structured outputs:
 - Risk or uncertainty flags.
 - Explanation/debug labels where useful.
 
-### 12.3 Software Gating
+### 11.3 Software Gating
 
 Software policy should handle AI/ML output as follows:
 
@@ -477,6 +450,90 @@ Software policy should handle AI/ML output as follows:
 - If action is high risk, require local or remote approval depending on policy.
 
 AI/ML should produce bounded suggestions. The robot software and firmware remain responsible for state, limits, approval, and execution.
+
+## 12. Stability System
+
+### 12.1 Design Principle
+
+Stability should be deterministic and interpretable. ML can estimate inputs, but the stability decision should be computed by an explicit real-time model wherever possible.
+
+The stability system should answer:
+
+- Is the current pose safe?
+- Is the proposed motion safe?
+- Are the baseline two front stabilizers carrying sufficient load, and are additional support or tighter motion limits required?
+- Is the current wind/load condition too risky?
+- What is the remaining stability margin?
+
+### 12.2 Inputs
+
+Stability computation should use:
+
+- Pole extension length.
+- Mast extension mechanism state, including pneumatic pressure/valve state or internal-cable tension/position where available.
+- Yaw angle.
+- Elevation angle.
+- Cleaning-head mass.
+- Selected mast architecture and extension-dependent mass distribution, including the approximately `1.5 kg` unpowered-pole reference, `5 kg` quoted mechanical-cable case, and `8 kg` pessimistic mechanical-mast case during feasibility evaluation.
+- Chassis orientation and slope.
+- Tank fill estimate.
+- Battery and component mass positions.
+- Stabilizer leg state.
+- Measured stabilizer and wheel/support loads where instrumented.
+- Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
+- Wheel/support contact state where available.
+- Estimated brush contact force.
+- Mean/gust wind vector, uncertainty, and freshness where available.
+- Measured mast/support-load disturbance used to validate or override the wind estimate.
+- Mast-tip thrust-assist state where fitted: commanded/estimated thrust vector, available authority, power margin, response freshness, and fault state.
+- Hose drag if detectable or approximated.
+- Chassis acceleration.
+
+ML-estimated inputs may include:
+
+- Wind estimate from visual motion, weather feed, or IMU disturbance.
+- Terrain/support quality.
+- Contact force proxy.
+- Hose snag likelihood.
+
+But the final decision should be explicit:
+
+- Compute center of mass.
+- Compute support polygon.
+- Compute overturning moment.
+- Compute allowable reach/load.
+- Compute safety margin.
+- Reject or pause if margin is below threshold.
+
+### 12.3 Outputs
+
+Stability system outputs:
+
+- `stable_now`: boolean.
+- `safe_to_move`: boolean.
+- `safe_to_clean`: boolean.
+- `required_support`: baseline front legs / additional or wider support / manual confirmation.
+- `max_extension_allowed`.
+- `max_yaw_allowed`.
+- `max_elevation_allowed`.
+- `stability_margin`.
+- `reason`.
+
+These outputs should be visible to software and, where useful, to the operator.
+
+### 12.4 Real-Time Requirements
+
+The stability loop should be fast enough to respond to pole movement and unexpected loads. It does not need to be a neural model. It should run locally and fail closed.
+
+Suggested behavior:
+
+- Recompute stability whenever extension, yaw, elevation, stabilizer state, tilt, or tank level changes.
+- Recompute during cleaning motion.
+- Stop or pause if sensor data becomes stale.
+- Use conservative defaults if an ML-estimated input is unavailable.
+- Reject all chassis drive proposals outside `MOBILITY` and all mast-operation proposals until stationary support preconditions have been confirmed locally.
+
+This prevents a cloud model or VLA delay from becoming a stability hazard.
 
 ## 13. Cleaning Workflow Software
 
@@ -504,49 +561,9 @@ The first cleaning path can be simple:
 
 Detailed path optimization can wait until hardware contact behavior is measured.
 
-## 14. Job Data Model
+## 14. Telemetry And Logging
 
-The product needs job data for proof of work, route economics, support, and subscription value.
-
-Core entities:
-
-- Company.
-- User.
-- Robot.
-- Site/customer reference.
-- Job.
-- Window.
-- Cleaning pass.
-- Fault event.
-- Remote intervention.
-- Maintenance event.
-
-Minimum job fields:
-
-- Job ID.
-- Robot ID.
-- Operator ID.
-- Start/end timestamps.
-- Site/customer reference.
-- Completed windows.
-- Skipped windows.
-- Manual-cleaned windows.
-- Second-pass windows.
-- Runtime.
-- Battery usage estimate.
-- Water usage estimate.
-- Faults.
-- Remote interventions.
-- Operator notes.
-- Semantic site-map/boundary model version and any locally authorized manual-transit events.
-
-Privacy note:
-
-Image/video evidence should be opt-in or policy-controlled. The software should not assume it can permanently store all customer-site video.
-
-## 15. Telemetry And Logging
-
-### 15.1 Local Logs
+### 14.1 Local Logs
 
 The robot should store:
 
@@ -568,21 +585,7 @@ The robot should store:
 - Remote interventions.
 - Job workflow events.
 
-### 15.2 Remote Sync
-
-When connectivity allows, sync:
-
-- Job summaries.
-- Fault events.
-- Robot utilization.
-- Battery/water usage estimates.
-- Maintenance counters.
-- Selected diagnostics.
-- Optional image evidence if policy allows.
-
-Remote sync must tolerate intermittent cellular connectivity. Logs should be buffered locally and uploaded later.
-
-## 16. Connectivity
+## 15. Connectivity
 
 The robot should support:
 
@@ -600,48 +603,11 @@ Connectivity loss behavior:
 - Loss of required command keepalive causes pause or stop.
 - All connectivity loss events are logged.
 
-## 17. Security And Access Control
-
-Remote control affects physical hardware, so security is product-critical.
-
-Requirements:
-
-- Unique robot identity.
-- Company ownership and enrollment.
-- Role-based access: technician, supervisor, admin, support.
-- Authenticated remote commands.
-- Encrypted transport.
-- Audit log for remote interventions.
-- Local lockout of remote control.
-- Support access only with company permission or explicit support mode.
-- Secure update mechanism.
-- Safe default behavior if auth or cloud services fail.
-
-Support tooling should help diagnose robots without creating a hidden path to move hardware unexpectedly.
-
-## 18. Software Updates
-
-The subscription model implies continuing software improvement.
-
-Update requirements:
-
-- Update robot agent safely.
-- Update local UI.
-- Update fleet/cloud components continuously.
-- Update firmware only through a controlled path with rollback or recovery plan.
-- Avoid updates during active cleaning.
-- Report update state to fleet dashboard.
-- Preserve safety behavior if update fails.
-
-Early prototypes can use manual updates. Commercial pilots should move toward managed updates.
-
-## 19. Implementation Phases
+## 16. Implementation Phases
 
 ### Phase S0: Firmware Protocol And Bench Harness
 
 - Define command/state protocol.
-- Define stable link, joint, actuator, and sensor/tool-frame identifiers shared by the derived URDF/Xacro or MJCF dynamics model, simulation harness, robot agent, and firmware protocol where applicable.
-- Add a versioned robot-model/parameter manifest so simulation and test logs identify the CAD revision, dynamics-model revision, Genesis version/configuration, and calibrated parameter set.
 - Define physical motion modes and drive/mast mutual-exclusion guards.
 - Control one motor or actuator on bench.
 - Read limit switches and E-stop.
@@ -672,16 +638,6 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Add command rejection logging.
 - Add local job workflow.
 
-### Phase S3: Remote Supervision
-
-- Add robot-cloud connection.
-- Add remote supervisor console.
-- Stream selected camera remotely.
-- Show robot/job/fault state remotely.
-- Add remote pause.
-- Add remote approval workflow.
-- Log all remote interventions.
-
 ### Phase S4: AI/ML Service Integration
 
 - Add request/response contract for AI/ML services.
@@ -691,6 +647,14 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Enforce confidence, staleness, and safety gates.
 - Fall back to manual workflow if AI/ML is unavailable.
 
+### Stability And Accident Prevention
+
+- Implement deterministic stability model.
+- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
+- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
+- Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
+- Validate in Genesis and then controlled physical tests.
+
 ### Phase S5: Deterministic Cleaning Pass
 
 - Implement confirmed-target cleaning sequence.
@@ -699,16 +663,7 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Support pause/resume/abort.
 - Log pass result.
 
-### Phase S6: Subscription And Fleet Hardening
-
-- Add company accounts.
-- Add role-based access.
-- Add utilization and support telemetry.
-- Add software update flow.
-- Add maintenance counters.
-- Add fleet-level reporting.
-
-## 20. Software Acceptance Criteria
+## 17. Robot Runtime Acceptance Criteria
 
 The first integrated software prototype is acceptable when:
 
@@ -722,29 +677,19 @@ The first integrated software prototype is acceptable when:
 - Autonomous and remote-assisted trajectories cannot leave the inferred semantic site region; semantic/localization uncertainty stops movement before the boundary, and exceptional crossing requires local manual transit without a per-job mapping workflow.
 - Job workflow can mark windows complete, skipped, manual-cleaned, or needs second pass.
 - Telemetry and fault logs are stored locally.
-- Remote supervisor can view robot state when connectivity allows.
-- Remote supervisor can pause or approve a bounded action without overriding local safety.
 - AI/ML integration can receive a proposal and apply software-side gating, even if the first proposal source is a stub.
-- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
+- The stability computation is deterministic and interpretable.
 - Robot falls back to manual workflow when AI/ML or remote services are unavailable.
 
-## 21. Open Software Questions
+## 18. Open Robot Runtime Questions
 
 1. Should the local technician UI be a robot-hosted web app or native mobile/tablet app?
 2. What network connectivity should be assumed on target Irish residential sites?
 3. Should command transport between Raspberry Pi and firmware start with UART, USB serial, or CAN?
 4. Should ROS 2 be used internally during prototyping, or should the system start with a smaller custom robot agent?
-5. What latency is acceptable for remote supervision and approval?
-6. What is the explicit remote-operation permission matrix for view-only, target approval, pause, low-speed drive, pole movement, stabilizer deployment, fault recovery, and manual-inspection requests?
-7. Which actions require local approval, remote approval, both approvals, or are forbidden remotely?
-8. What local lockout and physical-presence checks are required before remote movement or stabilizer commands are accepted?
-9. What image/video evidence can be stored without creating customer privacy problems?
-10. What telemetry should support see by default versus only after company approval?
-11. What minimum remote/fleet features are needed to justify the first subscription pilot?
-12. What exact AI/ML contract should the future AI/ML technical implementation own?
-13. What speed, acceleration, jerk, steering, cross-slope, and clearance thresholds define `NARROW_PASSAGE` after physical testing?
-14. Which narrow-passage stops may an operator reset in place, and which require backing out or detaching the mast?
-15. Which wind/load thresholds and recovery actions must execute entirely in firmware, and which estimates may be supplied by the robot agent?
-16. How should v1 automatically reconstruct and localize semantic site stay/no-go regions without operator mapping or reliance on GNSS alone?
-17. What stop buffer and confidence threshold are required at driveways, gates, public footpaths/roads, and neighbouring-property boundaries?
-18. Which robot-description fields and identifiers are generated from CAD/model configuration, and which are owned by firmware or calibrated from the physical prototype?
+5. What exact AI/ML contract should the AI/ML architecture own?
+6. What speed, acceleration, jerk, steering, cross-slope, and clearance thresholds define `NARROW_PASSAGE` after physical testing?
+7. Which narrow-passage stops may an operator reset in place, and which require backing out or detaching the mast?
+8. Which wind/load thresholds and recovery actions must execute entirely in firmware, and which estimates may be supplied by the robot agent?
+9. How should v1 automatically reconstruct and localize semantic site stay/no-go regions without operator mapping or reliance on GNSS alone?
+10. What stop buffer and confidence threshold are required at driveways, gates, public footpaths/roads, and neighbouring-property boundaries?
