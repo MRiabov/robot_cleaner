@@ -12,6 +12,8 @@ AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
 Use Genesis simulator for verification and iteration before risky real-world tests.
 
+The first implementation iteration is software-only and treats Genesis as the primary execution environment. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
+
 Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
 
 Simulation should cover:

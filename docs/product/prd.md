@@ -139,6 +139,12 @@ A commercially useful first product may skip unsafe or inaccessible windows and 
 
 The MVP is a field-testable, supervised robot that a window cleaning company can use on selected residential or low-rise commercial sites.
 
+### Software-Only First Iteration
+
+The first implementation iteration is software-only and requires no physical robot hardware. It uses simulation as the primary execution and validation environment for the robot runtime, policy integration, deterministic safety and stability logic, representative operating scenarios, and business-relevant feasibility questions before a hardware prototype is funded or built.
+
+This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
+
 ### MVP Must Do
 
 - Deploy quickly from arrival to ready-to-clean state.
@@ -583,12 +589,12 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 3. [AI/ML architecture](../software/ai-ml/architecture.md).
 4. [Platform architecture](../software/platform/architecture.md).
 5. [Simulation architecture](../software/simulation/architecture.md).
-4. Bill of materials and supplier quote tracker.
-5. Parameterized stability model and component mass budget.
-6. Prototype test plan.
-7. Safety case and risk assessment.
-8. Field trial checklist.
-9. Business model and unit economics.
+6. Bill of materials and supplier quote tracker.
+7. Parameterized stability model and component mass budget.
+8. Prototype test plan.
+9. Safety case and risk assessment.
+10. Field trial checklist.
+11. Business model and unit economics.
 
 ## 18. Initial Roadmap
 
@@ -600,27 +606,33 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
 - Import the previously documented component parameters and build the first parameterized stability model and component mass budget.
 
-### Phase 1: Bench Prototype
+### Phase 1: Software-Only Simulation Prototype
+
+- Require no physical robot hardware.
+- Build and run the robot runtime, policy integration, deterministic safety and stability logic, and representative scenarios in Genesis.
+- Use the simulation results to evaluate technical feasibility and business-relevant operating assumptions before funding a hardware build.
+
+### Phase 2: Bench Prototype
 
 - Validate mast/arm extension and cleaning head contact.
 - Validate water routing, pump/valve behavior, hose input, tank use, and brush coverage.
 - Validate basic controls, local emergency stop, and safety interlocks.
 
-### Phase 2: Mobile Supervised Prototype
+### Phase 3: Mobile Supervised Prototype
 
 - Integrate base, arm, power, water, and controls.
 - Test stability across tank fill levels and reachable workspace.
 - Clean test panes at ground level and upstairs height under controlled conditions.
 - Add job logging and local operator workflow.
 
-### Phase 3: AI-Assisted Field Trial
+### Phase 4: AI-Assisted Field Trial
 
 - Add AI-assisted pane detection, alignment guidance, or autonomous cleaning-path execution.
 - Run on friendly residential and low-rise commercial sites.
 - Measure setup time, clean time, skipped windows, failure modes, water use, battery life, operator workload, and remote intervention value.
 - Iterate mechanical and workflow design based on actual site constraints.
 
-### Phase 4: Commercial Pilot
+### Phase 5: Commercial Pilot
 
 - Use the robot in paid or semi-paid jobs with clear exclusions.
 - Provide remote oversight, job evidence, fleet dashboard, and support workflow.
