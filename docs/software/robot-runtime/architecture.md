@@ -48,6 +48,16 @@ Safety and low-level control stay local. Remote operators and AI/ML services can
 
 ## 3. System Overview
 
+### 3.1 MVP Deployment Shape
+
+The software-only MVP is a Python modular monolith. The policy runner, robot-runtime orchestration, deterministic safety and stability gates, scenario execution, evaluation, and Genesis integration live in one codebase, one release, and one CPU application process by default.
+
+These responsibilities remain separate Python modules with typed observation, proposal, command, result, and fault contracts. The policy runner and Genesis environment are logically decoupled, but they do not communicate through a network or microservice boundary in the MVP.
+
+Separately deployed GPU inference workers are outside the monolith. Future physical MCU firmware is also outside it and may use the language best supported by the selected hardware. Native C/C++ robotics libraries may be consumed through Python bindings without changing the Python application boundary.
+
+Python remains the default application language until profiling, hardware support, safety requirements, or deployment constraints provide a concrete reason to move a bounded component to another language.
+
 The software stack should be split into four layers:
 
 1. Firmware and motor-control layer.
