@@ -246,7 +246,7 @@ Workflow state and physical movement configuration are separate state dimensions
 The low-level controller should expose one physical motion mode:
 
 - `TRANSPORT`: powered site movement disabled; mast detached or mechanically secured for vehicle transport.
-- `MOBILITY`: chassis driving allowed; mast fully contracted, head parked, yaw/elevation inside the travel window, and all stabilizers confirmed retracted.
+- `MOBILITY`: chassis driving allowed; mast fully contracted and held at its validated elevated travel pose, head parked, mast actuation inhibited, and all stabilizers confirmed retracted.
 - `STABILIZING`: chassis stopped and parking brake or validated fail-safe drive-hold engaged; only stabilizer deployment and preload are allowed.
 - `MAST_OPERATION`: chassis drive hard-inhibited; two front stabilizers deployed with sufficient measured support load; bounded mast and cleaning motion allowed.
 - `CONTROLLED_RECOVERY`: only the motion subset selected by the active recovery procedure is allowed.
@@ -276,7 +276,7 @@ For v1, there is no transition that permits simultaneous chassis driving and mas
 
 ### 7.2 Narrow-Passage Mobility Profile
 
-`NARROW_PASSAGE` is a constrained profile within physical mode `MOBILITY`; it is not a mode that permits different mast actions. It keeps the mast contracted and parked, the cleaning head secured, and all stabilizers retracted while applying stricter firmware limits for:
+`NARROW_PASSAGE` is a constrained profile within physical mode `MOBILITY`; it is not a mode that permits different mast actions. It keeps the mast contracted at its validated elevated travel pose, the cleaning head secured, mast actuation inhibited, and all stabilizers retracted while applying stricter firmware limits for:
 
 - Forward and reverse speed.
 - Acceleration, deceleration, and jerk.

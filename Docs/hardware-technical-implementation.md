@@ -26,7 +26,7 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 - Pole/mast material: detachable carbon-fiber telescopic mast/pole.
 - Pole reach target: approximately 6.5 m maximum extension/reach, to validate against stability and cleaning quality.
 - Mast extension candidates: pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight.
-- Pole mobility/transport state: contracted to approximately 1.5-2 m, parked inside a defined travel-angle and yaw window, and mechanically secured; pole should be easily detachable for between-site transport.
+- Pole mobility/transport state: contracted to approximately 1.5-2 m and held at a defined elevated travel angle/yaw pose. The current elevation mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading mobility candidate; pole should be easily detachable for between-site transport.
 - Cleaning support: two front crane-style stabilizer legs are the baseline support for mast operation; wider or four-axis stabilization remains conditional on measured stability.
 - Initial wind assumption: Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured.
 - Property focus: two-storey residential and low-rise commercial exterior windows.
@@ -40,6 +40,8 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 ![Mast angle guidance CAD draft](../docs/images/mast_angle_guidance_cad_draft.png)
 
 This earlier CAD draft shows the water-fed mast mounted at an angle from the chassis with a guidance/actuation linkage near the mast base. In this architecture, the lead screw is not the mast extension system. It changes or guides the mast angle/elevation.
+
+The current design is understood to support configurable elevation up to approximately `75°` from the ground. Increasing the elevation-actuator length/stroke could extend the mechanism toward `90°`, subject to linkage travel, load, end-stop, and near-singularity validation. A slightly forward-tilted elevated pose is the current mobility candidate rather than a mast laid longitudinally along the chassis.
 
 The earlier draft appears to assume:
 
@@ -175,7 +177,8 @@ The current approximate `400 mm` chassis width would leave about `200 mm` nomina
 Attached-mast traversal requirements:
 
 - Contract the mast to its approximately `1.5-2 m` travel length.
-- Align it longitudinally with the chassis centerline and secure it at two points so yaw, elevation, and telescopic movement cannot occur.
+- Hold it at a fixed validated elevated mobility pose. The initial candidate is near the current approximately `75°` maximum and slightly tilted forward; no horizontal/longitudinal two-point cradle is assumed.
+- Prevent yaw, elevation, and telescopic actuation while the chassis is moving, using actuator/brake state confirmation appropriate to the final mechanism.
 - Include the brush, watertight camera, mast overhang, travel height, cables, and hose in the full three-dimensional swept-envelope calculation.
 - Use a very-low-speed, low-acceleration, low-jerk mobility profile with constrained steering.
 - Prefer straight entry and exit; do not assume the robot can turn in place inside a narrow corridor with an attached mast.
@@ -186,6 +189,8 @@ Attached-mast traversal requirements:
 If a gate, corner, or passage cannot accept the attached mast sweep safely, the intended fallback is to detach the mast, drive the base through in its smaller mobility envelope, and carry/reinstall the mast manually. The attachment and calibration workflow should therefore be quick enough for routine field use rather than treated only as a service procedure.
 
 Narrow-passage stability validation should include attached and detached mast states, empty/full tank, cross-slope, one-wheel height changes at drains or paving edges, controlled braking/reversing, and contact or snag loads on the mast overhang. Outriggers cannot be deployed as a recovery mechanism inside the passage.
+
+Travel-angle stability is a tradeoff, not an assumption. For a mass located distance `r` along the mast at angle `theta` from the ground, its forward offset is approximately `r * cos(theta)` and its height is approximately `r * sin(theta)`. Moving toward `90°` reduces forward gravity moment but raises the mass; a forward `75°` pose lowers it slightly while introducing a forward offset. The stability model must compare pitch margin, roll/cross-slope margin, dynamic response, clearance, and actuator geometry before the mobility angle is fixed.
 
 ## 5. Water-Fed Pole Assembly
 
@@ -531,7 +536,7 @@ The robot should use explicit physical movement modes. These modes are separate 
 | Physical mode | Allowed movement | Required configuration |
 | --- | --- | --- |
 | `TRANSPORT` | No powered site movement | Mast detached or contracted and mechanically secured; system disabled for vehicle transport. |
-| `MOBILITY` | Chassis drive only | Mast fully contracted, cleaning head parked, elevation and yaw inside their defined travel windows, stabilizers fully retracted, and water off. |
+| `MOBILITY` | Chassis drive only | Mast fully contracted and held at its validated elevated travel pose, cleaning head parked, elevation and yaw actuation inhibited, stabilizers fully retracted, and water off. |
 | `STABILIZING` | Stabilizer deployment and preload only | Chassis stopped and parking brake or validated fail-safe drive-hold engaged; mast remains in its mobility-safe configuration. |
 | `MAST_OPERATION` | Yaw, elevation, extension, and cleaning-head motion | Chassis drive hard-inhibited; two front stabilizers deployed, ground contact confirmed, and required preload measured. |
 | `CONTROLLED_RECOVERY` | Only the bounded movements selected for the active fault | Chassis drive remains inhibited unless a specific recovery procedure explicitly allows it. |
@@ -556,7 +561,7 @@ The baseline stability strategy should include:
 - Low center of gravity.
 - Water and battery mass placed low.
 - Wide-enough wheelbase for the working envelope.
-- No chassis driving while the mast is raised, extended, or otherwise outside its mobility-safe configuration.
+- No chassis driving while the mast is extended or outside its validated elevated mobility pose; no mast actuation while the chassis is moving.
 - Interlocks based on tilt, extension length, yaw/elevation angle, and tank fill state.
 - Conservative software limits before maximum theoretical reach.
 
@@ -622,6 +627,7 @@ The model should represent:
 - Watertight cleaning-head camera-package mass as a separate pole-tip parameter, including enclosure, mount, connector/cable, and strain relief.
 - Remaining cleaning-head mass from compliance hardware, fittings, sensors, local hose/cable, and retained water; the model should sum all head parameters into the complete moving-head assembly.
 - Mast extension, yaw, elevation, and horizontal wall offset.
+- Mobility travel-angle cases around the current `75°` capability and a possible future `90°` mechanism, including forward pitch moment, elevated center of mass, and cross-slope roll margin.
 - Empty, half-full, and full tank states, including an uncertainty allowance for slosh.
 - Chassis slope and acceleration during mobility.
 - Narrow-passage attached/detached mast configurations, cross-slope, wheel-height disturbances, braking/reversing, and overhang contact or snag cases.
@@ -716,7 +722,7 @@ This means the hardware design should prioritize controlled contact and stabilit
 - Validate one-person unload and handling.
 - Validate battery mounting and basic electronics enclosure.
 - Validate local emergency stop and motor disable behavior.
-- Validate the `MOBILITY` interlock with the mast contracted and parked; verify that drive is rejected for raised, extended, unparked, or stabilizer-deployed states.
+- Validate the `MOBILITY` interlock with the mast contracted at its elevated travel pose; verify that drive is rejected for extension, yaw/elevation outside the mobility window, attempted mast actuation, or stabilizer-deployed states.
 - Validate attached- and detached-mast traversal through an approximately `0.8 m` provisional test corridor with representative gate protrusions, corners, drains, cross-slope, reversing, and reduced-clearance stop conditions.
 
 ### Phase H2: Pole Mount And Manual Cleaning Head
@@ -803,3 +809,4 @@ The first hardware prototype is ready for integrated software testing when:
 28. What minimum clear gate width and continuous passage geometry should define the product envelope, given the provisional `0.8 m` hypothesis and expected use on approximately 50% of residential jobs?
 29. What maximum attached-mast overhang and steering angle are safe in the narrow-passage profile, and when must the mast be detached?
 30. Which proximity or contact sensors provide reliable short-range wall, gate-post, downpipe, and mast-overhang clearance outdoors?
+31. Should the mobility pose remain near the current approximately `75°` limit or should actuator length/stroke be increased toward `90°`, after comparing pitch moment, center-of-mass height, cross-slope roll margin, clearance, linkage loads, and actuator behavior?
