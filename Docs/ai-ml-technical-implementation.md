@@ -26,7 +26,7 @@ The robot operates at customer sites near houses, vehicles, windows, garden edge
 - Yaw base.
 - Elevation actuator.
 - Telescopic extension.
-- Optional stabilizer legs.
+- Two front crane-style stabilizer legs for mast operation, with additional stabilization only if the measured envelope requires it.
 - Multiple cameras.
 - Local and remote human oversight.
 - Raspberry Pi-class onboard compute for streaming and gateway duties.
@@ -129,6 +129,8 @@ Potential VLA action outputs:
 - Move cleaning head toward target.
 - Start cleaning pass.
 - Pause and ask for confirmation.
+
+These are proposals within the current physical motion mode. A model cannot make chassis driving and mast operation valid simultaneously, bypass the mast travel-state checks, or declare a stabilizer safe merely from an image. Mode transitions and support-load requirements remain deterministic firmware decisions.
 
 Important constraint:
 
@@ -256,6 +258,7 @@ An LLM or omnimodal model can process:
 Its output should be a structured operating constraint or plan, not raw motion:
 
 - Forbidden zones.
+- Standing mission constraint to remain on site, plus structured semantic site-exit/no-go boundaries derived from 3D reconstruction.
 - Priority windows.
 - Required confirmations.
 - Operator reminders.
@@ -304,6 +307,9 @@ Inputs:
 - Elevated camera.
 - IMU/tilt state.
 - Wheel slip or motor current if available.
+- Physical mobility profile and attached/detached mast swept envelope.
+- Local proximity/clearance state where available.
+- Model-derived semantic stay/no-go regions, boundary margin, semantic confidence, and localization confidence/freshness.
 - Optional 3D reconstruction.
 
 Outputs:
@@ -313,6 +319,8 @@ Outputs:
 - Hazard labels.
 - Suggested avoid zones.
 - Human-readable warning.
+- Narrow-corridor clearance/centering suggestion and a detach-mast recommendation when the attached sweep is not viable.
+- Site-boundary warning or manual-transit-required result; never a model authorization to cross the boundary autonomously.
 
 Key classes:
 
@@ -325,6 +333,8 @@ Key classes:
 - Mud/soft ground: likely blocked.
 
 The model should be conservative. When uncertain, it should ask for human confirmation or require manual driving.
+
+Narrow side-passage traversal is a frequent target workflow, provisionally expected on approximately 50% of residential jobs. AI/ML may identify gate posts, downpipes, turns, clearance constraints, and the transition from private passage/driveway to public or neighbouring space, but v1 traversal should remain locally supervised. Deterministic software enforces the `NARROW_PASSAGE` profile and semantic no-go geometry and stops on uncertainty; model output cannot override that stop.
 
 ### 6.3 Cleaning-Head Alignment
 
@@ -408,7 +418,7 @@ The stability system should answer:
 
 - Is the current pose safe?
 - Is the proposed motion safe?
-- Are stabilizer legs required?
+- Are the baseline two front stabilizers carrying sufficient load, and are additional support or tighter motion limits required?
 - Is the current wind/load condition too risky?
 - What is the remaining stability margin?
 
@@ -421,14 +431,18 @@ Stability computation should use:
 - Yaw angle.
 - Elevation angle.
 - Cleaning-head mass.
-- Carbon-fiber telescopic mast/pole mass distribution.
+- Selected mast architecture and extension-dependent mass distribution, including the approximately `1.5 kg` unpowered-pole reference, `5 kg` quoted mechanical-cable case, and `8 kg` pessimistic mechanical-mast case during feasibility evaluation.
 - Chassis orientation and slope.
 - Tank fill estimate.
 - Battery and component mass positions.
 - Stabilizer leg state.
+- Measured stabilizer and wheel/support loads where instrumented.
+- Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
 - Wheel/support contact state where available.
 - Estimated brush contact force.
-- Estimated wind load.
+- Mean/gust wind vector, uncertainty, and freshness where available.
+- Measured mast/support-load disturbance used to validate or override the wind estimate.
+- Mast-tip thrust-assist state where fitted: commanded/estimated thrust vector, available authority, power margin, response freshness, and fault state.
 - Hose drag if detectable or approximated.
 - Chassis acceleration.
 
@@ -455,7 +469,7 @@ Stability system outputs:
 - `stable_now`: boolean.
 - `safe_to_move`: boolean.
 - `safe_to_clean`: boolean.
-- `required_support`: none / front legs / four legs / manual confirmation.
+- `required_support`: baseline front legs / additional or wider support / manual confirmation.
 - `max_extension_allowed`.
 - `max_yaw_allowed`.
 - `max_elevation_allowed`.
@@ -474,6 +488,7 @@ Suggested behavior:
 - Recompute during cleaning motion.
 - Stop or pause if sensor data becomes stale.
 - Use conservative defaults if an ML-estimated input is unavailable.
+- Reject all chassis drive proposals outside `MOBILITY` and all mast-operation proposals until stationary support preconditions have been confirmed locally.
 
 This prevents a cloud model or VLA delay from becoming a stability hazard.
 
@@ -500,6 +515,8 @@ Important protected classes:
 - Pets.
 - Walls and gutters.
 - Steps and drops.
+- Public roads and footpaths outside the inferred semantic work region.
+- Neighbouring property and site exits.
 
 The system should create exclusion zones around protected objects. The exclusion margin should depend on object type and action:
 
@@ -514,7 +531,7 @@ The stabilizer legs are a specific hazard. A bad deployment could hit a parked c
 Before deploying any stabilizer leg, software should check:
 
 - Proposed foot location.
-- Full swept path of the leg.
+- Full swept path of the leg, including the provisional `30-45°` forward-outward deployment geometry and selected extension length.
 - Detected obstacles in that swept volume.
 - Ground suitability at the foot location.
 - Human confirmation if visibility is poor.
@@ -559,6 +576,7 @@ Those hazards should become structured constraints:
 - `do_not_deploy_leg`.
 - `reduce_speed`.
 - `skip_window`.
+- `site_boundary` / `manual_transit_required`.
 
 ## 9. Model And Data Strategy
 
@@ -621,14 +639,18 @@ Labels should be tied to robot state where possible. For example, a window bound
 
 Use Genesis simulator for verification and iteration before risky real-world tests.
 
+Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
+
 Simulation should cover:
 
 - Chassis movement near house terrain.
+- Narrow side-gate and passage traversal with attached/detached mast, constrained steering, protrusions, cross-slope, and clearance uncertainty.
 - Grass, rocks, paving, gravel, steps, and kerbs.
 - Pole extension and cleaning-head contact.
 - Stabilizer leg deployment.
+- Front-leg angle/extension variants across the provisional `30-45°` forward-outward support geometry.
 - Cars and protected obstacles.
-- Wind/load disturbance.
+- Steady and unstable lateral wind/load disturbance, including street-channelled flow, gust rise/duration, repeated gusts, and rapid direction changes.
 - Hose drag approximations.
 - Sensor latency.
 - Network latency.
@@ -636,7 +658,30 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-### 10.2 Real-World Latency Requirements
+### 10.2 Paired CAD And Dynamics Models
+
+Maintain two coordinated robot representations with different responsibilities:
+
+1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
+2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
+
+Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after a small import and contact-stability spike; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
+
+Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. This separation is expected to improve contact robustness, simulation speed, and parameter control, but the benefit must be verified in the Genesis spike rather than assumed.
+
+The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
+
+- Overall dimensions and coordinate conventions.
+- Link/joint hierarchy, joint origins, axes, directions, travel limits, and zero poses.
+- Total and per-link mass, center of mass, and inertia tensor against CAD estimates and later physical measurements.
+- Wheel radius/track, stabilizer contact points and deployment geometry, mast stage lengths, and cleaning-head tool-center frame.
+- Contracted, partial, and full-extension poses and the resulting support polygon and center of mass.
+- Actuator effort, velocity, acceleration, and other limits used by simulation and deterministic safety software.
+- Visual-mesh and collision-primitive transforms.
+
+Any manually tuned simulation-only parameter or geometry simplification must be documented with its reason and calibration evidence. Simulation runs used for design or field-trial gates should record the CAD revision, dynamics-model revision, Genesis version/configuration, and parameter-set revision so results are reproducible.
+
+### 10.3 Real-World Latency Requirements
 
 Verification must include real-world latency, not ideal local-loop assumptions.
 
@@ -663,25 +708,34 @@ For any action path, define whether it is:
 
 Only real-time local control should be allowed to depend on tight latency. Remote AI/ML should propose bounded targets or plans, not require sub-frame control authority.
 
-### 10.3 Scenario Suite
+### 10.4 Scenario Suite
 
 Minimum simulation scenarios:
 
 - Clean normal upstairs pane on flat paving.
+- Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
 - Drive near grass edge.
 - Detect large step and avoid it.
 - Detect debris near chassis path.
 - Pole extended with wind disturbance.
+- Partial and full extension under lateral ramp/step gusts, repeated gusts, direction reversal, and turbulent street-channel profiles.
+- Lateral gust combined with sudden brush-contact loss and a commanded pause/retraction.
+- Heavy-mast cases with optional mast-tip upward unloading, lateral counterforce, and combined/vectoring thrust, including the thrust unit's added tip mass and drag.
+- Partial thrust, saturation, delayed or incorrect response, and sudden total thrust loss at the least favorable point in a lateral gust; verify that deterministic safety logic preserves the validated failure margin and recovery trajectory.
+- Wind estimate delayed, stale, or under-reading while mast/support load sensing detects the actual disturbance.
 - Hose drag from side.
 - Low-confidence window detection.
 - Poor camera visibility from water spray.
 - Remote latency spike.
 - Network loss during assisted alignment.
+- Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
+- Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
+- Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
-### 10.4 Hardware-In-The-Loop
+### 10.5 Hardware-In-The-Loop
 
 As the prototype matures, run hardware-in-the-loop tests:
 
@@ -749,7 +803,8 @@ The first AI/ML prototype is acceptable when:
 ### Phase A5: Stability And Accident Prevention
 
 - Implement deterministic stability model.
-- Feed it extension, support, wind/load estimates, slope, tank level, and stabilizer state.
+- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
+- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
 - Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
 - Validate in Genesis and then controlled physical tests.
 
@@ -789,3 +844,7 @@ The first AI/ML prototype is acceptable when:
 15. Which Genesis tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
 16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
 17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
+18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
+19. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?
+20. Should the canonical Genesis dynamics model use URDF/Xacro or MJCF after comparing import fidelity, primitive collision behavior, joint/actuator support, contact stability, tooling, and maintainability on the pinned Genesis version?
+21. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?

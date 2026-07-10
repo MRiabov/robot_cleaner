@@ -36,9 +36,14 @@ The business model shapes the product. A target purchase price of approximately 
 | Pole/mast material | Detachable carbon-fiber telescopic mast/pole. |
 | Pole reach target | Approximately 6.5 m maximum pole extension/reach, to validate against stability and cleaning quality. |
 | Mast extension candidates | Pneumatic extension or antenna-style telescopic mast with internal cables; both are expected to add significant mast subsystem weight. |
+| Mast mass estimates | Manufacturer quotes indicate approximately `5 kg` for a mechanical internal-cable mast; use `8 kg` as a pessimistic design case. A comparable unpowered carbon-fiber water-fed pole is estimated around `1.5 kg`. Quote scope and complete mass distribution still require confirmation. |
 | Mast angle guidance | Lead screw or linear actuator changes/guides mast angle; it is not the telescopic extension system. |
-| Pole transport state | Contracted to approximately 1.5-2 m for driving/transport; pole should be easily detachable. |
-| Initial wind assumption | Dublin city non-winter conditions; exact maximum safe wind speed remains to be measured. |
+| Pole mobility/transport state | Contracted to approximately 1.5-2 m and held at a validated elevated travel pose. The current mechanism supports approximately `75°` from the ground and a slightly forward-tilted pose is the leading candidate; the mast should be easily detachable. |
+| Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
+| Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support. Evaluate symmetric forward-outward deployment at approximately `30-45°` from the robot's forward axis to provide both pitch and lateral-wind roll resistance; wider or four-axis support is added only if the measured envelope requires it. |
+| Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
+| Site boundary policy | A standing LLM/mission rule and semantic 3D reconstruction automatically derive the local site boundary and no-go regions. No per-job operator mapping is required. The robot shall not autonomously leave the driveway/site, enter public roads/footpaths, or enter neighbouring property; rare boundary crossings require local manual transit and automatic reconstruction of the new work region. |
+| Initial wind assumption | Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Treat gusting lateral wind as a primary load case because dense streets may channel wind approximately parallel to the facade and therefore sideways across a robot facing the window. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
 These inputs are treated as product constraints for this PRD. Some are engineering stretch goals, especially the weight and stability combination. The water mass may help stability, but the robot still needs a safe operating envelope that does not depend on a perfectly full tank.
@@ -112,7 +117,7 @@ Initial target properties:
 
 Common site constraints:
 
-- Narrow side passages.
+- Narrow side gates and passages, provisionally around `0.8 m` clear width but subject to site measurement; downpipes, gate hardware, walls, drains, bins, and turns may reduce the usable envelope.
 - Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
 - Window recesses, deep sills, openable casements, Georgian bars, vents, and frame protrusions.
 - Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
@@ -144,9 +149,13 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Use DI/purified water from the cleaning company's vehicle-mounted system when available.
 - Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
 - Keep the pole contracted to approximately 1.5-2 m during driving and transport.
+- Support supervised access through representative narrow side gates/passages using a constrained mobility profile, with the contracted mast held at its validated elevated travel pose or detached when the attached configuration cannot pass safely.
+- Permit chassis driving only while the mast and cleaning head are in their validated mobility-safe state and all stabilizers are confirmed retracted.
+- Disable chassis drive during stabilizer deployment, mast positioning, and cleaning; require the two front stabilizers to be deployed and carrying the required load before mast operation.
 - Support easy pole detachment for transport, service, and recovery.
 - Allow local operator supervision and control.
 - Allow remote monitoring and intervention where connectivity allows.
+- Keep autonomous driving inside the automatically inferred semantic site operating region; do not autonomously depart the site at job completion, on fault, or during recovery.
 - Use AI assistance for at least one high-value task, such as pane detection, cleaning-path execution, alignment guidance, or anomaly detection.
 - Clean selected exterior windows using repeatable brush/rinse coverage.
 - Log job state, completed windows, skipped windows, faults, runtime, and water/battery usage estimates.
@@ -173,6 +182,8 @@ Acceptance criteria:
 - Given a normal site with safe access, when the technician powers on the robot, then the system reaches ready-to-clean state after checks without a long calibration procedure.
 - Given DI/purified water is available from the company vehicle hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
 - Given the vehicle hose cannot conveniently reach, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without vehicle hose connection.
+- Given a representative narrow side passage, provisionally modeled at approximately `0.8 m` clear width, when the operator selects narrow-passage mobility, then the robot constrains speed, acceleration, and steering and keeps the contracted mast mechanically secured in its validated travel envelope.
+- Given gate hardware, a turn, a protrusion, or insufficient clearance makes attached-mast traversal unsafe, then the operator can detach and carry the mast separately rather than forcing the robot through.
 - Given deployment fails a safety or readiness check, then the operator receives a clear reason and recovery action.
 
 ### Story 2: Local Human Supervision
@@ -184,6 +195,13 @@ Acceptance criteria:
 - Given the robot is moving or cleaning, when the local operator presses emergency stop, then drive, arm motion, and water actuation stop within the defined safety limit.
 - Given the robot is in autonomous or assisted mode, when the local operator pauses it, then the robot enters a stable paused state and does not resume without confirmation.
 - Given the robot detects excessive tilt, arm load, collision, communication loss, or unsafe reach, then it stops risky motion and reports the fault.
+- Given the mast is extended or its yaw/elevation is outside the validated mobility pose, then any chassis drive command is rejected locally. The mobility pose may itself be elevated near `75°` from the ground.
+- Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
+- Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
+- Given measured or inferred wind/load exceeds the envelope for the current support and mast pose, or the wind/load estimate is stale or too uncertain, then further extension and cleaning motion are rejected and the robot enters its validated pause/retraction response.
+- Given an autonomous or remote-assisted trajectory would cross the model-derived semantic site boundary/no-go region, then the command is rejected locally and cannot be authorized by a remote-only approval.
+- Given localization confidence is insufficient to preserve the configured stop buffer near the site boundary, then autonomous movement stops before the boundary.
+- Given a rare reach case requires movement outside the current semantic work region, then a local operator must disable autonomy and use explicit manual transit or physically reposition the robot; the system must reconstruct and validate the new local work region automatically before autonomy can resume.
 - Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
 
 ### Story 3: Remote Human Oversight
@@ -295,6 +313,14 @@ Priority definitions:
 | MOB-006 | P1 | Robot shall handle shallow thresholds, minor paving gaps, and moderate surface irregularity common around houses. |
 | MOB-007 | P1 | Robot shall detect or prevent unsafe operation on excessive slopes or unstable ground. |
 | MOB-008 | P2 | Robot shall autonomously reposition between windows on a mapped property under human oversight. |
+| MOB-009 | P0 | Robot shall reject chassis drive unless the mast is contracted and parked inside its validated mobility window, the cleaning head is secured, and all stabilizers are confirmed retracted. |
+| MOB-010 | P0 | Robot shall expose explicit physical modes for mobility, stabilizing, mast operation, controlled recovery, and fault lockout. |
+| MOB-011 | P0 | Robot shall provide a supervised narrow-passage mobility profile for frequent residential side access, using approximately `0.8 m` clear width as a provisional validation case until representative sites are measured. |
+| MOB-012 | P0 | Narrow-passage mobility shall constrain speed, acceleration, steering rate/angle, and mast travel configuration and shall stop before the measured or detected clearance falls below the validated envelope. |
+| MOB-013 | P0 | Robot shall support detaching and separately carrying the mast when the attached 1.5-2 m travel configuration cannot safely traverse a gate, corner, or passage. |
+| MOB-014 | P0 | Autonomous and remote-assisted chassis trajectories shall remain inside an automatically inferred semantic site operating region and shall not enter public roads/footpaths or neighbouring property. |
+| MOB-015 | P0 | Robot shall stop before the site boundary when localization uncertainty exceeds the configured boundary buffer, and shall not autonomously leave the site on completion, fault, recovery, or connectivity loss. |
+| MOB-016 | P0 | Rare movement outside the current semantic work region shall require local-only manual transit or physical repositioning, explicit audit logging, and automatic reconstruction/validation of the new work region before autonomy resumes. |
 
 ### 11.2 Arm And Reach
 
@@ -310,6 +336,7 @@ Priority definitions:
 | ARM-008 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
 | ARM-009 | P1 | Pole assembly shall be easily detachable for transport, service, and recovery. |
 | ARM-010 | P2 | Robot shall automatically identify pane boundaries and generate arm trajectories. |
+| ARM-011 | P0 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
 
 ### 11.3 Cleaning System
 
@@ -347,6 +374,7 @@ Priority definitions:
 | REM-004 | P1 | Remote supervisor shall be able to view camera or visual context where available and permitted. |
 | REM-005 | P1 | Remote intervention shall be logged with user, timestamp, and action. |
 | REM-006 | P2 | One remote supervisor shall be able to monitor multiple active robots with prioritized alerts. |
+| REM-007 | P0 | A remote supervisor shall not be able to override the semantic site boundary or authorize autonomous/remote-only site exit. |
 
 ### 11.6 AI, Perception, And Autonomy
 
@@ -384,6 +412,10 @@ Priority definitions:
 | PHY-006 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
 | PHY-007 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
 | PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
+| PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
+| PHY-010 | P0 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
+| PHY-011 | P0 | Stability validation shall treat unstable lateral wind and gusts as high-priority, field-trial-blocking simulation cases across mast extension, yaw/elevation, tank state, slope, and support configurations. |
+| PHY-012 | P0 | The two baseline front stabilizers shall be evaluated as a symmetric forward-outward pair deployed approximately `30-45°` from the robot's forward axis, with final angle and extension selected from the required forward/lateral support polygon and site-clearance envelope. |
 
 ### 11.9 Job Logging And Fleet Software
 
@@ -448,7 +480,7 @@ Priority definitions:
 Baseline architecture:
 
 - Lightweight mobile base with low-mounted battery and water mass for stability.
-- Differential-drive, tracked, or hybrid outdoor drive platform.
+- Four-wheel outdoor drive platform, subject to validation of the quoted chassis and terrain performance.
 - Telescoping or articulated mast/arm.
 - Brush-only cleaning head with rinse jets.
 - Hose routing integrated along the arm.
@@ -494,6 +526,8 @@ MVP sensor set should be conservative:
 
 - Arm joint/extension encoders.
 - IMU for base tilt and vibration.
+- Front stabilizer support-load sensing and sufficient wheel/axle load sensing to detect support unloading.
+- Parking-brake or drive-hold state sensing.
 - Motor current sensing for stalls and load.
 - Pump/flow state sensing if practical.
 - Tank level or low-water detection.
@@ -514,14 +548,18 @@ Later sensor options:
 3. Technician performs a pre-use safety check.
 4. Technician connects the company vehicle DI/purified-water hose if available, or confirms internal clean-water tank level for limited access-reserve work where hose routing is impractical.
 5. Technician powers robot and verifies emergency stop.
-6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
-7. Technician moves robot near the first target window.
-8. AI assists with pane detection or alignment where available.
-9. Technician or remote supervisor confirms the target and safety state.
-10. Robot applies water and executes the cleaning pattern.
-11. Operator confirms quality, commands second pass, or marks the window complete.
-12. Operator skips blocked or unsafe windows without breaking job flow.
-13. Robot stores and syncs job summary, telemetry, and maintenance warnings.
+6. Robot automatically reconstructs the local scene, identifies the semantic site boundary/exits and no-go regions, and fails closed where boundary confidence is insufficient.
+7. Robot performs readiness checks: battery, water, comms, tilt, arm state, semantic-boundary state, localization confidence, and safety interlocks.
+8. Technician moves robot near the first target window.
+9. Robot stops, engages its parking brake or validated drive hold, deploys and preloads both front stabilizers, and enters mast-operation mode after local checks pass.
+10. AI assists with pane detection or alignment where available.
+11. Technician or remote supervisor confirms the target and safety state.
+12. Robot applies water and executes the cleaning pattern.
+13. Operator confirms quality, commands second pass, or marks the window complete.
+14. Operator skips blocked or unsafe windows without breaking job flow.
+15. Robot returns the mast/head to their mobility-safe state and retracts the stabilizers before drive can be re-enabled.
+16. Robot remains inside the inferred semantic site region and waits for local collection rather than autonomously departing toward the service vehicle or public route.
+17. Robot stores and syncs job summary, telemetry, and maintenance warnings.
 
 ## 15. Global Acceptance Criteria
 
@@ -538,13 +576,15 @@ The product is acceptable for controlled field trials when:
 - It supports remote visibility or intervention for at least one field-trial workflow when connectivity is available.
 - It uses AI assistance in at least one workflow and handles low-confidence AI output safely.
 - It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
+- It passes the defined high-priority lateral-wind and gust simulation gates, including safe detection, motion rejection, pause, and retraction/abort behavior with realistic sensor and actuator latency.
+- It automatically infers the semantic site boundary without per-job operator mapping, rejects autonomous site-exit trajectories, stops safely under boundary/localization uncertainty, and requires local manual transit for exceptional boundary crossing.
 - It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
 
 ## 16. Major Risks
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached. Mitigations include low center of gravity, careful water mass placement, outriggers or stabilizers if necessary, conservative extension limits, tilt detection, speed limits, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached: current manufacturer information suggests approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case, compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Gusting lateral wind may be especially limiting because dense UK/Ireland streets can channel wind parallel to the facade, loading the robot across its narrow axis. Mitigations include low center of gravity, careful water mass placement, a lighter extension architecture, laterally effective support geometry, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, direct load sensing, wind/load interlocks, and cleaning head force limits.
 
 ### Subscription Value Risk
 
@@ -556,7 +596,7 @@ A robot may cover the glass but fail to match human technique around corners, fr
 
 ### Access Risk
 
-Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. The product should explicitly allow skipped windows in v1 rather than overpromising universal access.
+Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. Narrow side gates/passages are expected on roughly 50% of target residential jobs, so they are a core workflow rather than a rare exception. The robot needs a measured folded/swept envelope, constrained straight-through mobility, proximity awareness, and a quick mast-detachment fallback. The product should still allow skipped windows rather than forcing unsafe access.
 
 ### Autonomy Risk
 
@@ -577,23 +617,32 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 3. What exact internal tank capacity is useful before weight and stability costs outweigh access-reserve value? A 10 L planning candidate gives roughly 7-10 minutes of water-on time at 1.0-1.5 L/min, before accounting for duty cycle.
 4. What maximum horizontal offset from wall should the first prototype support?
 5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
-6. What maximum safe wind speed should be allowed for Dublin city non-winter operation?
+6. What mean wind, gust speed, gust duration/rise time, turbulence, direction-change, and sensor-uncertainty limits should define Dublin city non-winter operation, particularly for street-channelled lateral wind?
 7. What maximum slope should the robot support while driving, positioning, and cleaning?
 8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
 10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
-11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
-12. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
-13. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
-14. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-15. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
-16. What is the maximum setup time that still counts as "fairly instant" for route economics?
-17. What connectivity assumptions are acceptable for remote oversight on residential sites?
-18. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
-19. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-20. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-21. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-22. What data should be captured during trials to support future autonomy and product iteration?
+11. What exactly is included in the quoted approximately `5 kg` mechanical-cable mast, and what are its center of mass and stage-by-stage mass distribution across extension lengths? Which assumptions produce the `8 kg` pessimistic case?
+12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush, the top-mounted watertight camera and enclosure, camera mount/cabling, compliance mechanism, fittings, local hose, and retained water?
+13. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
+14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
+15. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
+16. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
+17. What is the maximum setup time that still counts as "fairly instant" for route economics?
+18. What connectivity assumptions are acceptable for remote oversight on residential sites?
+19. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
+20. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
+21. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
+22. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
+23. What data should be captured during trials to support future autonomy and product iteration?
+24. What minimum clear gate width, continuous path width, path length, corner geometry, vertical clearance, cross-slope, and obstacle protrusions cover the target Irish/UK residential segment? The current `0.8 m` figure is a provisional hypothesis, not a validated requirement.
+25. Can the attached contracted mast traverse representative side passages without unacceptable front/rear overhang or turning sweep, and what sites require mast detachment?
+26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
+27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
+28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
+29. Within the provisional `30-45°` forward-outward stabilizer range, what angle and extension length provide enough forward and lateral wind support without making deployment impractical around walls, cars, paths, and garden obstacles? Must mast yaw be constrained or rear/side support added?
+30. Which semantic 3D reconstruction and reasoning outputs reliably distinguish driveway/site surfaces, gates/exits, public footpaths/roads, and neighbouring property without per-job operator mapping?
+31. What confidence, localization source, and boundary buffer are sufficient to enforce the inferred semantic site region without relying on consumer GNSS accuracy near houses?
 
 ## 18. Suggested Next Documents
 
@@ -601,10 +650,11 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 2. [Software technical implementation](./software-technical-implementation.md).
 3. [AI/ML technical implementation](./ai-ml-technical-implementation.md).
 4. Bill of materials and supplier quote tracker.
-5. Prototype test plan.
-6. Safety case and risk assessment.
-7. Field trial checklist.
-8. Business model and unit economics.
+5. Parameterized stability model and component mass budget.
+6. Prototype test plan.
+7. Safety case and risk assessment.
+8. Field trial checklist.
+9. Business model and unit economics.
 
 ## 19. Initial Roadmap
 
@@ -614,6 +664,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Identify what is still valid and what needs redesign.
 - Produce a simple system diagram and risk register.
 - Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
+- Import the previously documented component parameters and build the first parameterized stability model and component mass budget.
 
 ### Phase 1: Bench Prototype
 
