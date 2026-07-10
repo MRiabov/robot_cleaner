@@ -131,7 +131,7 @@ Minimum simulation scenarios:
 
 ## 6. Hardware-In-The-Loop
 
-As the prototype matures, run hardware-in-the-loop tests:
+Hardware-in-the-loop is deferred until the Python-only autonomous reference workflow and transfer-prepared simulation pass their applicable gates. Once physical development begins, run hardware-in-the-loop tests with:
 
 - Real robot agent.
 - Real firmware or motor controller.

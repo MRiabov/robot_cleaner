@@ -30,7 +30,7 @@ The robot operates at customer sites near houses, vehicles, windows, garden edge
 - Two front crane-style stabilizer legs for mast operation, with additional stabilization only if the measured envelope requires it.
 - Multiple cameras.
 - Local and remote human oversight.
-- Raspberry Pi-class onboard compute for streaming and gateway duties.
+- Future Raspberry Pi-class or equivalent onboard compute for streaming and gateway duties after software-only Python validation.
 
 The AI/ML system should help the robot:
 
@@ -70,7 +70,7 @@ The AI/ML system should help the robot:
 
 The preferred architecture is layered. Start with the simplest model path that works in the real environment, then add spatial reconstruction and specialized perception only when experiments show that direct action or pointing is insufficient.
 
-For the MVP, AI/ML implementation is Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators.
+For the software-only MVP, AI/ML implementation and orchestration are Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators. Edge packaging, Raspberry Pi integration, and native deployment optimization are deferred until the Python reference workflow is validated.
 
 The software-only reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision. Supervision provides visibility, pause, intervention, exception approval, and recovery; it does not require routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 
