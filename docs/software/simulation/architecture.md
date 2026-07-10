@@ -33,9 +33,9 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-## 2. Sim-To-Real Transfer Readiness
+## 2. P2 Sim-To-Real Transfer Readiness
 
-Simulation transfer readiness is a `P0.5` engineering priority: it follows the first P0 end-to-end autonomous software vertical slice, but precedes P1 commercial-pilot work and any claim that autonomy is ready for physical deployment. The objective is to make transfer to hardware a bounded calibration and integration exercise rather than a redesign of policy, runtime, safety logic, or scenario coverage.
+Simulation transfer readiness is P2 productionization work. It follows validation of the robotics policy and precedes any claim that autonomy is ready for physical deployment. The objective is to make transfer to hardware a bounded calibration and integration exercise rather than a redesign of policy, runtime, safety logic, or scenario coverage.
 
 The gate has two stages. Before hardware exists, **transfer preparedness** requires shared contracts, parameterized uncertainty, calibration hooks, realistic disturbances, and measurable predictions. Once bench or prototype hardware exists, **transfer validation** replaces estimates with measurements and tests those predictions. The first stage should make low-surprise transfer a strong engineering expectation; only the second can provide evidence that the expectation is correct.
 
@@ -51,7 +51,9 @@ Sim-to-real transfer cannot be assumed solely because behavior succeeds in Genes
 
 The complete transfer gate is passed only when representative physical measurements fall within the documented simulation prediction intervals or the mismatch is explained, recalibrated, and revalidated. Until then, simulation results guide design and de-risk testing but do not by themselves authorize physical operation.
 
-## 3. Paired CAD And Dynamics Models
+## 3. P2 Paired CAD And Dynamics Models
+
+The current policy simulator needs a versioned parametric dynamics model, but production-grade CAD derivation, automated CAD parity, and physical calibration are P2. The requirements below apply when transfer productionization begins.
 
 Maintain two coordinated robot representations with different responsibilities:
 
@@ -131,7 +133,7 @@ Minimum simulation scenarios:
 
 ## 6. Hardware-In-The-Loop
 
-Hardware-in-the-loop is deferred until the Python-only autonomous reference workflow and transfer-prepared simulation pass their applicable gates. Once physical development begins, run hardware-in-the-loop tests with:
+Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:
 
 - Real robot agent.
 - Real firmware or motor controller.
@@ -147,15 +149,21 @@ This allows verification of safety gating before running high-risk physical test
 - For the MVP, Genesis and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices.
 - The policy runner does not depend directly on Genesis APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and Genesis environment.
 - Genesis owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
-- Process or network separation remains a later deployment option if independent scaling, failure isolation, dependency isolation, or realistic transport testing requires it.
-- Define stable link, joint, actuator, and sensor/tool-frame identifiers shared by the derived URDF/Xacro or MJCF dynamics model, simulation harness, robot agent, and firmware protocol where applicable.
-- Add a versioned robot-model/parameter manifest so simulation and test logs identify the CAD revision, dynamics-model revision, Genesis version/configuration, and calibrated parameter set.
+- Use typed Python interfaces and stable semantic actuator/sensor identifiers where policy code depends on them.
+- P2: consider process or network separation only when deployment constraints require it.
+- P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
+- P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
 
 ## 8. Acceptance Criteria
 
+### P0/P1 Robotics Policy
+
 - Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Genesis simulation can replay representative scenarios with realistic latency settings.
-- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
+
+### P2 Transfer Productionization
+
+- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the physical robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
 - Before physical autonomy is considered transfer-ready, representative hardware measurements satisfy the documented simulation prediction intervals and reality-gap tolerances for the safety- and task-critical metrics in Section 2.
 - A failed transfer comparison produces a parameter/model update and regression rerun; it does not permit an unexplained physical-only behavior branch in policy or safety logic.
 

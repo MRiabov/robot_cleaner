@@ -147,7 +147,7 @@ This iteration is Python-only at the application layer, including separately exe
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
-Immediately after the first autonomous software vertical slice, simulation transfer readiness is a near-term `P0.5` engineering priority. The simulator, runtime contracts, uncertainty models, and calibration workflow should make physical transfer a bounded calibration and integration exercise, while physical measurements remain required to quantify and close the reality gap before autonomous field operation.
+Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
 
 ### MVP Must Do
 
@@ -307,91 +307,92 @@ Acceptance criteria:
 
 Priority definitions:
 
-- P0: Required for the first applicable software-reference or field-testable MVP acceptance gate.
-- P0.5: Required after the first P0 autonomous software vertical slice and before physical autonomy is treated as transfer-ready or P1 commercial-pilot work begins.
-- P1: Required for commercial pilot.
-- P2: Useful for later versions.
+- P0: Required for the current robotics-policy vertical slice and its software-only acceptance gate.
+- P1: Follow-on robotics-policy capability or experiment after the first autonomous vertical slice.
+- P2: Deferred productization, including physical hardware, firmware, edge deployment, operator/platform software, commercial features, and sim-to-real transfer engineering.
+
+These priorities describe development sequence, not eventual product or safety criticality. A P2 requirement may still be mandatory before bench operation, a physical field trial, or commercial release.
 
 ### 11.1 Mobility
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| MOB-001 | P0 | Robot shall operate as an on-ground system and shall not require attachment to the building. |
-| MOB-002 | P0 | Robot shall move at controlled low speed over flat paving, concrete, tarmac, and compact driveway surfaces. |
-| MOB-003 | P0 | Robot shall support local manual positioning near each target window as a fallback, recovery, and validation capability rather than the nominal workflow. |
-| MOB-004 | P0 | Robot shall stop safely when commanded by operator control or emergency stop. |
-| MOB-005 | P1 | Robot shall support remote-assisted positioning only inside constrained speed and safety limits. |
-| MOB-006 | P1 | Robot shall handle shallow thresholds, minor paving gaps, and moderate surface irregularity common around houses. |
+| MOB-001 | P2 | Robot shall operate as an on-ground system and shall not require attachment to the building. |
+| MOB-002 | P2 | Robot shall move at controlled low speed over flat paving, concrete, tarmac, and compact driveway surfaces. |
+| MOB-003 | P2 | Robot shall support local manual positioning near each target window as a fallback, recovery, and validation capability rather than the nominal workflow. |
+| MOB-004 | P2 | Robot shall stop safely when commanded by operator control or emergency stop. |
+| MOB-005 | P2 | Robot shall support remote-assisted positioning only inside constrained speed and safety limits. |
+| MOB-006 | P2 | Robot shall handle shallow thresholds, minor paving gaps, and moderate surface irregularity common around houses. |
 | MOB-007 | P1 | Robot shall detect or prevent unsafe operation on excessive slopes or unstable ground. |
 | MOB-008 | P0 | Robot shall autonomously navigate and reposition between windows inside the inferred semantic site region under human supervision. |
-| MOB-009 | P0 | Robot shall reject chassis drive unless the mast is contracted and parked inside its validated mobility window, the cleaning head is secured, and all stabilizers are confirmed retracted. |
-| MOB-010 | P0 | Robot shall expose explicit physical modes for mobility, stabilizing, mast operation, controlled recovery, and fault lockout. |
-| MOB-011 | P0 | Robot shall autonomously use a supervised narrow-passage mobility profile for frequent residential side access, using approximately `0.8 m` clear width as a provisional validation case until representative sites are measured. |
-| MOB-012 | P0 | Narrow-passage mobility shall constrain speed, acceleration, steering rate/angle, and mast travel configuration and shall stop before the measured or detected clearance falls below the validated envelope. |
-| MOB-013 | P0 | Robot shall support detaching and separately carrying the mast when the attached 1.5-2 m travel configuration cannot safely traverse a gate, corner, or passage. |
+| MOB-009 | P2 | Robot shall reject chassis drive unless the mast is contracted and parked inside its validated mobility window, the cleaning head is secured, and all stabilizers are confirmed retracted. |
+| MOB-010 | P2 | Robot shall expose explicit physical modes for mobility, stabilizing, mast operation, controlled recovery, and fault lockout. |
+| MOB-011 | P1 | Robot shall autonomously use a supervised narrow-passage mobility profile for frequent residential side access, using approximately `0.8 m` clear width as a provisional validation case until representative sites are measured. |
+| MOB-012 | P1 | Narrow-passage mobility shall constrain speed, acceleration, steering rate/angle, and mast travel configuration and shall stop before the measured or detected clearance falls below the validated envelope. |
+| MOB-013 | P2 | Robot shall support detaching and separately carrying the mast when the attached 1.5-2 m travel configuration cannot safely traverse a gate, corner, or passage. |
 | MOB-014 | P0 | Autonomous and remote-assisted chassis trajectories shall remain inside an automatically inferred semantic site operating region and shall not enter public roads/footpaths or neighbouring property. |
 | MOB-015 | P0 | Robot shall stop before the site boundary when localization uncertainty exceeds the configured boundary buffer, and shall not autonomously leave the site on completion, fault, recovery, or connectivity loss. |
-| MOB-016 | P0 | Rare movement outside the current semantic work region shall require local-only manual transit or physical repositioning, explicit audit logging, and automatic reconstruction/validation of the new work region before autonomy resumes. |
+| MOB-016 | P1 | Rare movement outside the current semantic work region shall require local-only manual transit or physical repositioning, explicit audit logging, and automatic reconstruction/validation of the new work region before autonomy resumes. |
 
 ### 11.2 Arm And Reach
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ARM-001 | P0 | Robot shall reach common first-floor/two-storey residential windows from ground level. |
-| ARM-002 | P0 | Robot shall support controlled extension, retraction, and angle adjustment. |
-| ARM-003 | P0 | Robot shall maintain cleaning head contact with glass during a commanded cleaning pass. |
-| ARM-004 | P0 | Robot shall limit maximum applied force to reduce risk of glass, seal, or frame damage. |
-| ARM-005 | P0 | Robot shall target approximately 6.5 m maximum pole extension/reach, subject to stability and cleaning-quality validation. |
-| ARM-006 | P0 | Robot shall keep the pole contracted to approximately 1.5-2 m during driving and transport. |
+| ARM-001 | P2 | Robot shall reach common first-floor/two-storey residential windows from ground level. |
+| ARM-002 | P2 | Robot shall support controlled extension, retraction, and angle adjustment. |
+| ARM-003 | P2 | Robot shall maintain cleaning head contact with glass during a commanded cleaning pass. |
+| ARM-004 | P2 | Robot shall limit maximum applied force to reduce risk of glass, seal, or frame damage. |
+| ARM-005 | P2 | Robot shall target approximately 6.5 m maximum pole extension/reach, subject to stability and cleaning-quality validation. |
+| ARM-006 | P2 | Robot shall keep the pole contracted to approximately 1.5-2 m during driving and transport. |
 | ARM-007 | P1 | Robot shall compensate for small base-positioning errors using arm adjustment rather than requiring perfect base placement. |
 | ARM-008 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
-| ARM-009 | P1 | Pole assembly shall be easily detachable for transport, service, and recovery. |
+| ARM-009 | P2 | Pole assembly shall be easily detachable for transport, service, and recovery. |
 | ARM-010 | P0 | Robot shall automatically identify pane boundaries and generate arm trajectories inside the validated operating domain. |
-| ARM-011 | P0 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
+| ARM-011 | P2 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
 
 ### 11.3 Cleaning System
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| CLN-001 | P0 | Robot shall deliver DI/purified water to the cleaning head from the company vehicle supply when available. |
-| CLN-002 | P0 | Robot shall include a small internal clean-water tank for limited operation when the vehicle hose cannot conveniently reach. |
-| CLN-003 | P0 | Robot shall clean routine exterior dirt using a water-fed brush and rinse flow. |
-| CLN-004 | P0 | Robot shall not require a squeegee or pad in the baseline cleaning process. |
+| CLN-001 | P2 | Robot shall deliver DI/purified water to the cleaning head from the company vehicle supply when available. |
+| CLN-002 | P2 | Robot shall include a small internal clean-water tank for limited operation when the vehicle hose cannot conveniently reach. |
+| CLN-003 | P2 | Robot shall clean routine exterior dirt using a water-fed brush and rinse flow. |
+| CLN-004 | P2 | Robot shall not require a squeegee or pad in the baseline cleaning process. |
 | CLN-005 | P0 | Robot shall execute repeatable coverage over a rectangular pane selected by the autonomous planner and accepted by deterministic safety and stability gates, without routine human confirmation. |
-| CLN-006 | P1 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
-| CLN-007 | P1 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
-| CLN-008 | P2 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
+| CLN-006 | P2 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
+| CLN-007 | P2 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
+| CLN-008 | P1 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
 
 ### 11.4 Operator Control
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| OPR-001 | P0 | Local operator shall be able to drive or position the robot manually for fallback, recovery, and validation. |
-| OPR-002 | P0 | Local operator shall be able to command arm movement and cleaning start/stop for fallback, recovery, and validation. |
-| OPR-003 | P0 | Local operator shall have a physical emergency stop independent of the main app and remote service. |
-| OPR-004 | P0 | Operator shall see robot state: connected, armed, moving, cleaning, paused, faulted, water on/off, tank/hose state, and battery level. |
-| OPR-005 | P0 | Operator shall be able to pause, resume, skip a window, and switch to manual mode. |
-| OPR-006 | P1 | Operator shall select windows from a simple job checklist. |
-| OPR-007 | P1 | Operator shall mark windows complete, skipped, blocked, manually cleaned, or needs second pass. |
+| OPR-001 | P2 | Local operator shall be able to drive or position the robot manually for fallback, recovery, and validation. |
+| OPR-002 | P2 | Local operator shall be able to command arm movement and cleaning start/stop for fallback, recovery, and validation. |
+| OPR-003 | P2 | Local operator shall have a physical emergency stop independent of the main app and remote service. |
+| OPR-004 | P2 | Operator shall see robot state: connected, armed, moving, cleaning, paused, faulted, water on/off, tank/hose state, and battery level. |
+| OPR-005 | P2 | Operator shall be able to pause, resume, skip a window, and switch to manual mode. |
+| OPR-006 | P2 | Operator shall select windows from a simple job checklist. |
+| OPR-007 | P2 | Operator shall mark windows complete, skipped, blocked, manually cleaned, or needs second pass. |
 | OPR-008 | P2 | Operator shall create reusable property maps for recurring customers. |
 
 ### 11.5 Remote Oversight
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| REM-001 | P0 | Robot shall expose job state and robot state to a remote supervisor when network connectivity is available. |
-| REM-002 | P0 | Robot shall continue to enforce local safety rules if remote connectivity is unavailable. |
-| REM-003 | P1 | Remote supervisor shall be able to approve, reject, pause, or request manual intervention for AI-proposed actions. |
-| REM-004 | P1 | Remote supervisor shall be able to view camera or visual context where available and permitted. |
-| REM-005 | P1 | Remote intervention shall be logged with user, timestamp, and action. |
+| REM-001 | P2 | Robot shall expose job state and robot state to a remote supervisor when network connectivity is available. |
+| REM-002 | P2 | Robot shall continue to enforce local safety rules if remote connectivity is unavailable. |
+| REM-003 | P2 | Remote supervisor shall be able to approve, reject, pause, or request manual intervention for AI-proposed actions. |
+| REM-004 | P2 | Remote supervisor shall be able to view camera or visual context where available and permitted. |
+| REM-005 | P2 | Remote intervention shall be logged with user, timestamp, and action. |
 | REM-006 | P2 | One remote supervisor shall be able to monitor multiple active robots with prioritized alerts. |
-| REM-007 | P0 | A remote supervisor shall not be able to override the semantic site boundary or authorize autonomous/remote-only site exit. |
+| REM-007 | P2 | A remote supervisor shall not be able to override the semantic site boundary or authorize autonomous/remote-only site exit. |
 
 ### 11.6 AI, Perception, And Autonomy
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| AUT-001 | P0 | Robot shall provide enough operator visibility or camera feedback to support safe supervised operation. |
+| AUT-001 | P2 | Robot shall provide enough operator visibility or camera feedback to support safe supervised operation. |
 | AUT-002 | P0 | Robot shall detect gross unsafe states, including tilt beyond threshold, emergency stop, communication loss, low battery, and arm over-limit. |
 | AUT-003 | P0 | In the software-only reference iteration, the robot shall complete a representative end-to-end autonomous job under human supervision without routine driving or per-pane confirmation. |
 | AUT-004 | P0 | Robot shall autonomously align the cleaning head to a selected pane using camera, depth, force, reconstructed geometry, or fiducial-assisted feedback as available. |
@@ -404,49 +405,49 @@ Priority definitions:
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| PWR-001 | P0 | Robot shall use a rechargeable battery system. |
-| PWR-002 | P0 | Robot shall target 4 hours of operational runtime under documented normal-use assumptions. |
-| PWR-003 | P0 | Robot shall report battery state to local and remote operators. |
-| PWR-004 | P0 | Robot shall warn before starting a task that may not complete with remaining battery. |
-| PWR-005 | P1 | Robot shall support a practical recharge or battery-swap workflow for route operations. |
+| PWR-001 | P2 | Robot shall use a rechargeable battery system. |
+| PWR-002 | P2 | Robot shall target 4 hours of operational runtime under documented normal-use assumptions. |
+| PWR-003 | P2 | Robot shall report battery state to local and remote operators. |
+| PWR-004 | P2 | Robot shall warn before starting a task that may not complete with remaining battery. |
+| PWR-005 | P2 | Robot shall support a practical recharge or battery-swap workflow for route operations. |
 | PWR-006 | P2 | Fleet software shall help companies plan jobs around charge state and expected runtime. |
 
 ### 11.8 Weight, Transport, And Deployability
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| PHY-001 | P0 | Robot chassis shall target less than 10 kg weight without water supply, excluding the separately weighed telescopic mast. |
-| PHY-002 | P0 | Robot chassis shall target approximately 20 kg operating weight with water supply, excluding the separately weighed telescopic mast. |
-| PHY-003 | P0 | Telescopic mast/pole mass shall be tracked separately from chassis/base mass. |
-| PHY-004 | P0 | Robot shall be designed for between-site transport in the cleaning company's truck, van, or service vehicle rather than autonomous travel between customer locations. |
-| PHY-005 | P0 | Robot shall support one-person unload, short-distance carry or roll-in, and setup where site access allows. |
-| PHY-006 | P0 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
-| PHY-007 | P1 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
-| PHY-008 | P1 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
-| PHY-009 | P0 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
-| PHY-010 | P0 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
-| PHY-011 | P0 | Stability validation shall treat unstable lateral wind and gusts as high-priority, field-trial-blocking simulation cases across mast extension, yaw/elevation, tank state, slope, and support configurations. |
-| PHY-012 | P0 | The two baseline front stabilizers shall be evaluated as a symmetric forward-outward pair deployed approximately `30-45°` from the robot's forward axis, with final angle and extension selected from the required forward/lateral support polygon and site-clearance envelope. |
+| PHY-001 | P2 | Robot chassis shall target less than 10 kg weight without water supply, excluding the separately weighed telescopic mast. |
+| PHY-002 | P2 | Robot chassis shall target approximately 20 kg operating weight with water supply, excluding the separately weighed telescopic mast. |
+| PHY-003 | P2 | Telescopic mast/pole mass shall be tracked separately from chassis/base mass. |
+| PHY-004 | P2 | Robot shall be designed for between-site transport in the cleaning company's truck, van, or service vehicle rather than autonomous travel between customer locations. |
+| PHY-005 | P2 | Robot shall support one-person unload, short-distance carry or roll-in, and setup where site access allows. |
+| PHY-006 | P2 | Robot shall reach ready-to-clean state quickly enough for route-based window cleaning operations. |
+| PHY-007 | P2 | Robot shall include handles, lifting points, tie-down points, or transport fixtures appropriate for safe vehicle transport and field handling. |
+| PHY-008 | P2 | Stability checks shall account for tank fill level, water mass distribution, and separately tracked mast mass distribution. |
+| PHY-009 | P2 | Chassis, folded stabilizers, parked cleaning head, cameras, guards, and attached mast shall remain inside a documented narrow-passage swept envelope during constrained mobility. |
+| PHY-010 | P2 | Stability and mobility validation shall cover at least the quoted `5 kg` mechanical-cable mast and pessimistic `8 kg` mast cases, with the approximately `1.5 kg` unpowered carbon pole retained as a reference architecture. |
+| PHY-011 | P2 | Stability validation shall treat unstable lateral wind and gusts as high-priority, field-trial-blocking simulation cases across mast extension, yaw/elevation, tank state, slope, and support configurations. |
+| PHY-012 | P2 | The two baseline front stabilizers shall be evaluated as a symmetric forward-outward pair deployed approximately `30-45°` from the robot's forward axis, with final angle and extension selected from the required forward/lateral support polygon and site-clearance envelope. |
 
 ### 11.9 Job Logging And Fleet Software
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| LOG-001 | P0 | Robot shall log basic job events locally. |
-| LOG-002 | P0 | Robot shall record completed windows, skipped windows, faults, runtime, battery usage, and water usage estimate. |
-| LOG-003 | P1 | Robot shall export job summaries for company review. |
-| LOG-004 | P1 | Robot shall capture optional before/after or completion images where privacy policy allows. |
-| LOG-005 | P1 | Fleet software shall show robot availability, current job state, and fault state. |
+| LOG-001 | P2 | Robot shall log basic job events locally. |
+| LOG-002 | P2 | Robot shall record completed windows, skipped windows, faults, runtime, battery usage, and water usage estimate. |
+| LOG-003 | P2 | Robot shall export job summaries for company review. |
+| LOG-004 | P2 | Robot shall capture optional before/after or completion images where privacy policy allows. |
+| LOG-005 | P2 | Fleet software shall show robot availability, current job state, and fault state. |
 | LOG-006 | P2 | Fleet software shall support route analytics, maintenance tracking, and subscription-backed reporting. |
 
 ### 11.10 Commercial And Subscription Features
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| COM-001 | P0 | Product shall be designed for window cleaning companies, not individual household ownership. |
-| COM-002 | P0 | Product shall support a business model with approximately `$4,000` hardware price and approximately `$2,500/month` rolling subscription. |
-| COM-003 | P1 | Subscription shall include remote oversight capability, fleet dashboard, software updates, telemetry-backed support, and job analytics. |
-| COM-004 | P1 | Product shall expose enough usage data for companies to evaluate ROI by job time, robot utilization, skipped windows, and manual interventions. |
+| COM-001 | P2 | Product shall be designed for window cleaning companies, not individual household ownership. |
+| COM-002 | P2 | Product shall support a business model with approximately `$4,000` hardware price and approximately `$2,500/month` rolling subscription. |
+| COM-003 | P2 | Subscription shall include remote oversight capability, fleet dashboard, software updates, telemetry-backed support, and job analytics. |
+| COM-004 | P2 | Product shall expose enough usage data for companies to evaluate ROI by job time, robot utilization, skipped windows, and manual interventions. |
 | COM-005 | P2 | Product shall support multiple robots per company account with role-based access for technicians, supervisors, and admins. |
 
 ## 12. Non-Functional Requirements
@@ -506,7 +507,15 @@ Priority definitions:
 
 ## 14. Global Acceptance Criteria
 
-The product is acceptable for controlled field trials when:
+### P0 Software-Only Policy Acceptance
+
+- The software completes a representative end-to-end autonomous job in Genesis under human supervision without routine human driving, target selection, or per-pane confirmation.
+- The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
+- The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
+
+### P2 Controlled Physical Field-Trial Acceptance
+
+The product is acceptable for controlled physical field trials when:
 
 - It can be deployed by one trained person on a representative site.
 - It operates from the ground and does not require building attachment.
@@ -516,7 +525,6 @@ The product is acceptable for controlled field trials when:
 - It can reach and clean representative upstairs windows on a test property.
 - It can complete repeated cleaning passes without arm collapse, hose snagging, uncontrolled base movement, or software crash.
 - It supports local oversight, emergency stop, pause/resume, manual override, and skipped-window handling.
-- In the software-only reference iteration, it completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, or per-pane confirmation.
 - It supports remote visibility or intervention for at least one field-trial workflow when connectivity is available.
 - It autonomously navigates, selects and sequences reachable windows, aligns, cleans, records completion, and handles low-confidence AI output safely inside the validated operating domain.
 - It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
@@ -604,30 +612,37 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 ## 18. Initial Roadmap
 
-### Phase 0: Archive And Rebaseline Existing Work
+### Deferred P2: Archive And Rebaseline Existing Product Work
 
 - Collect old CAD, dimensions, quotes, notes, and photos.
 - Identify what is still valid and what needs redesign.
 - Produce a simple system diagram and risk register.
 - Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
-- Import the previously documented component parameters and build the first parameterized stability model and component mass budget.
+- Import the previously documented component parameters and build the production component mass budget.
 
-### Phase 1: Software-Only Simulation Prototype
+### P0: Software-Only Robotics Policy Prototype
 
 - Require no physical robot hardware.
 - Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
+- Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
 - Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
-- Complete the pre-hardware portion of the `P0.5` transfer-readiness gate: shared simulation/physical contracts, parameter uncertainty, realistic timing and faults, calibration hooks, quantitative predictions and proposed reality-gap tolerances, and regression scenarios.
+- Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
 - Use the simulation results to evaluate technical feasibility and business-relevant operating assumptions before funding a hardware build.
 
-### Phase 2: Bench Prototype
+### P1: Follow-On Robotics Policy Experiments
+
+- Expand policy coverage for narrow passages, uncertain terrain, contact anomalies, low-confidence perception, completion estimation, and second-pass decisions.
+- Compare VLA action streaming, pointing/goal proposal, semantic perception, 3D reconstruction, and asynchronous reasoning approaches where the P0 policy exposes a measurable gap.
+- Keep all experiments software-only and Python-first unless the P0 results establish a specific requirement otherwise.
+
+### P2: Bench Prototype And Transfer Productionization
 
 - Validate mast/arm extension and cleaning head contact.
 - Validate water routing, pump/valve behavior, hose input, tank use, and brush coverage.
 - Validate basic controls, local emergency stop, and safety interlocks.
-- Measure dynamics, actuator, contact, sensor, latency, and load parameters needed to calibrate the simulator, evaluate its transfer predictions, and close the `P0.5` gate before physical autonomy is treated as transfer-ready.
+- As P2 productionization, measure dynamics, actuator, contact, sensor, latency, and load parameters needed to calibrate the simulator and close the transfer-readiness gate before physical autonomy is treated as ready.
 
-### Phase 3: Mobile Supervised Prototype
+### P2: Mobile Supervised Prototype
 
 - Integrate base, arm, power, water, and controls.
 - Test stability across tank fill levels and reachable workspace.
@@ -635,14 +650,14 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Add job logging and local operator workflow.
 - Exercise autonomous navigation, positioning, cleaning, and manual-recovery behavior inside a constrained test operating domain.
 
-### Phase 4: AI-Assisted Field Trial
+### P2: Autonomous Field Trial
 
-- Add AI-assisted pane detection, alignment guidance, or autonomous cleaning-path execution.
+- Transfer the validated autonomous policy to the physical system inside a constrained operating domain.
 - Run on friendly residential and low-rise commercial sites.
 - Measure setup time, clean time, skipped windows, failure modes, water use, battery life, operator workload, and remote intervention value.
 - Iterate mechanical and workflow design based on actual site constraints.
 
-### Phase 5: Commercial Pilot
+### P2: Commercial Pilot
 
 - Use the robot in paid or semi-paid jobs with clear exclusions.
 - Provide remote oversight, job evidence, fleet dashboard, and support workflow.
