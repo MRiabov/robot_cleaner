@@ -14,19 +14,19 @@ Related documents:
 
 ## 1. Purpose
 
-This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first software vertical slice, feature dependencies, pull-request-sized increments, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
+This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
 
 The P0 outcome is a representative end-to-end autonomous job in Genesis, completed under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation. P0 validates policy, runtime, deterministic safety and stability, simulation integration, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
 
 ## 2. Delivery Principles
 
-1. Build vertically. Each increment should leave an executable behavior or measurable acceptance result, not only disconnected infrastructure.
+1. Deliver working capabilities. Each milestone should leave an executable behavior or measurable acceptance result, not only disconnected infrastructure.
 2. Keep policy independent from Genesis. Policy and runtime code depend on typed simulator-neutral contracts; fake and Genesis environments implement those contracts.
 3. Establish deterministic authority before learned behavior. AI/ML proposes targets or actions, while runtime safety gates authorize bounded commands.
 4. Use oracle-backed inputs before model-backed inputs. First prove mission behavior using exact simulated geometry, then replace oracle providers through the same contracts.
 5. Fail closed on stale, uncertain, or missing safety inputs.
 6. Use simulation time inside policy and scenario code. Wall-clock time must not determine reproducible simulation behavior.
-7. Record structured events from the first executable slice so failures can be replayed and evaluated.
+7. Record structured events from the first executable capability so failures can be replayed and evaluated.
 8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging, operator applications, platform services, and sim-to-real validation remain P2.
 
 ## 3. Intended Dependency Direction
@@ -89,11 +89,11 @@ src/robot_cleaner/
     └── logger.py
 ```
 
-Do not create every module in the first pull request. Add modules when their owning vertical increment begins.
+Do not create every module in the first pull request. Add modules when their owning delivery milestone begins.
 
-## 5. Implementation Increments
+## 5. Delivery Roadmap
 
-### Increment 1: Runtime Kernel
+### Milestone 1: Safe Command Execution
 
 Branch slug: `feature/p0-runtime-kernel`
 
@@ -119,7 +119,7 @@ Acceptance gate:
 - A fixed input and seed produce the same ordered event stream.
 - Formatting, linting, strict typing, file-size, and tests pass in CI and locally.
 
-### Increment 2: Safety Authority And Supervision
+### Milestone 2: Safety Enforcement And Operator Control
 
 Branch slug: `feature/p0-safety-authority`
 
@@ -143,9 +143,9 @@ Acceptance gate:
 - Loss of required freshness or keepalive produces the defined safe outcome.
 - Stateful property tests exercise command/state/mode sequences and preserve safety invariants.
 
-### Increment 3: Genesis Integration Spike
+### Milestone 3: Robot Simulation Foundation
 
-Branch slug: `feature/p0-genesis-spike`
+Branch slug: `feature/p0-robot-simulation`
 
 Goal: prove the selected Genesis version and model format can implement the runtime contracts before detailed scenario work.
 
@@ -165,7 +165,7 @@ Acceptance gate:
 - Joint limits, contact state, simulation time, reset behavior, and command failures map into typed runtime results.
 - CI has a documented strategy for Genesis tests, including any GPU or headless constraints.
 
-### Increment 4: Deterministic Stability Policy
+### Milestone 4: Stability And Wind Safety
 
 Branch slug: `feature/p0-stability-policy`
 
@@ -188,7 +188,7 @@ Acceptance gate:
 - Increasing an adverse force cannot improve stability margin for an otherwise fixed pose.
 - Generated tests cover mast extension, yaw, elevation, tank fill, slope, stabilizer geometry, and wind ranges.
 
-### Increment 5: Single-Pane Cleaning Slice
+### Milestone 5: Autonomous Pane Cleaning
 
 Branch slug: `feature/p0-single-pane-cleaning`
 
@@ -210,7 +210,7 @@ Acceptance gate:
 - Coverage meets the configured threshold without leaving pane or safety limits.
 - Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
 
-### Increment 6: Job Workflow And Window Sequencing
+### Milestone 6: Multi-Window Job Execution
 
 Branch slug: `feature/p0-job-workflow`
 
@@ -232,7 +232,7 @@ Acceptance gate:
 - Replaying the same event stream reconstructs the same job state.
 - The summary records completed, skipped, failed, second-pass, intervention, runtime, water, and battery estimates.
 
-### Increment 7: Site Boundary And Autonomous Navigation
+### Milestone 7: Site-Bounded Autonomous Navigation
 
 Branch slug: `feature/p0-site-navigation`
 
@@ -254,7 +254,7 @@ Acceptance gate:
 - Degraded confidence or stale localization stops motion inside the configured buffer.
 - Completion, fault, recovery, and connectivity-loss scenarios never trigger autonomous site exit.
 
-### Increment 8: Structured Model Integration
+### Milestone 8: AI Proposal Integration
 
 Branch slug: `feature/p0-model-integration`
 
@@ -275,11 +275,11 @@ Acceptance gate:
 - Model unavailability produces a safe stopped or manual-fallback workflow and records the autonomous job as incomplete.
 - Switching providers requires configuration, not policy or safety rewrites.
 
-### Increment 9: P0 Reference Scenario And Evaluation
+### Milestone 9: End-To-End Autonomous Job Validation
 
 Branch slug: `feature/p0-reference-scenario`
 
-Goal: integrate the prior increments into the P0 product acceptance run.
+Goal: integrate the prior milestones into the P0 product acceptance run.
 
 Implement:
 
@@ -358,7 +358,7 @@ This ordering validates autonomous mission behavior before model quality is avai
 
 ## 7. Cross-Cutting Definition Of Done
 
-Every implementation increment must:
+Every delivery milestone must:
 
 - Preserve strong typing under strict `basedpyright`.
 - Pass formatting, linting, file-size, and deterministic test gates.
@@ -407,4 +407,4 @@ Autonomous pane selection is required by the P0 product gate even though learned
 
 ## 10. Recommended Starting Point
 
-Begin with Increment 1 on `feature/p0-runtime-kernel`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.
+Begin with Milestone 1 on `feature/p0-runtime-kernel`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.

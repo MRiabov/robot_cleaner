@@ -8,7 +8,7 @@ Documentation is organized by architectural ownership:
 - [AI/ML architecture](./software/ai-ml/architecture.md): learned perception, action proposal, reconstruction, reasoning, data, and evaluation.
 - [Platform architecture](./software/platform/architecture.md): deferred/no-op placeholder; no platform implementation is defined yet.
 - [Simulation architecture](./software/simulation/architecture.md): Genesis, robot dynamics models, scenarios, latency verification, and HIL.
-- [Software implementation plan](./software/implementation-plan.md): tactical P0 increments, feature dependencies, pull-request boundaries, and acceptance gates.
+- [Software implementation plan](./software/implementation-plan.md): tactical P0 milestones, feature dependencies, pull-request boundaries, and acceptance gates.
 - [MVP software stack](./software/stack.md): language, libraries, tooling, and developer-experience choices.
 - [Software quality standards](./software/quality-standards.md): repository-wide implementation and verification standards.
 - [Images](./images/): images referenced by documentation.
