@@ -24,7 +24,7 @@ Safety and low-level control stay local. Remote operators and AI/ML services can
 - On-robot software runtime.
 - Low-level firmware interface.
 - Robot state machine.
-- Site operating-envelope and no-go-boundary enforcement.
+- Model-derived semantic site-boundary and no-go-region enforcement.
 - Local field technician UI.
 - Remote supervisor console.
 - Video streaming from robot cameras.
@@ -183,7 +183,7 @@ Firmware state messages should include:
 - Tilt state.
 - Watchdog state.
 
-Robot-agent state should additionally include the approved site-envelope version, boundary margin, localization confidence/freshness, and manual-transit authorization state. These are application/localization states rather than firmware telemetry.
+Robot-agent state should additionally include the semantic site-map/boundary version, boundary margin, model confidence, localization confidence/freshness, and manual-transit authorization state. These are application/perception/localization states rather than firmware telemetry.
 
 Protocol rules:
 
@@ -292,13 +292,15 @@ For v1, there is no transition that permits simultaneous chassis driving and mas
 
 The MVP profile should assume local supervised driving. AI/ML or remote guidance may provide clearance warnings, but neither may widen the firmware limits or continue after a local clearance stop. The operator should be prompted to detach the mast when the attached swept envelope does not fit the route.
 
-### 7.3 Site Operating Envelope
+### 7.3 Semantic Site Boundary
 
-The robot agent should maintain a local-operator-approved `site_operating_envelope` for each active job. Site exits, public roads/footpaths, and neighbouring property are no-go by default. Autonomous and remote-assisted trajectories must remain inside the envelope with a configured stop buffer.
+The robot should not require an operator to draw, map, or approve a boundary on each job. A standing LLM/mission prompt supplies the high-level rule: stay on the customer site and do not enter public roads/footpaths or neighbouring property. Semantic 3D reconstruction identifies local driveway/site surfaces, gates/exits, public areas, and neighbouring regions and produces structured local `stay_region` and `no_go_region` geometry.
 
-The robot agent owns semantic boundary enforcement because firmware does not have a trustworthy property map. Firmware remains the final actuator/speed/interlock controller and its command watchdog stops motion if robot-agent boundary enforcement or command delivery fails.
+The deterministic motion planner/safety gate checks every autonomous and remote-assisted trajectory against that geometry with a configured stop buffer. The prompt defines what is forbidden, reconstruction estimates where it is, and deterministic software enforces the resulting constraint. Prompt compliance alone is not the motion safety mechanism.
 
-The boundary is an operational safety constraint, not a legal cadastral map. Consumer GNSS should not be the sole enforcement source near houses. The implementation may combine operator-confirmed local mapping, visual/depth localization, odometry, reusable site landmarks, or temporary physical markers. If localization confidence or freshness cannot prove that the stop buffer is preserved, the robot stops before the boundary.
+The robot agent owns semantic boundary enforcement because firmware does not have a trustworthy scene map. Firmware remains the final actuator/speed/interlock controller and its command watchdog stops motion if robot-agent boundary enforcement or command delivery fails.
+
+The boundary is an operational safety constraint, not a legal cadastral map. Consumer GNSS should not be the sole enforcement source near houses. Reconstruction may combine visual/depth geometry, semantic labels, odometry, reusable site landmarks, and prior site maps. If semantic-boundary confidence or localization freshness cannot prove that the stop buffer is preserved, autonomous movement toward that edge is rejected without asking the operator to map it.
 
 The robot must not autonomously leave the site on job completion, fault, recovery, low battery, network loss, or a request to return to the vehicle. It should stop in a safe in-envelope state and wait for the local operator.
 
@@ -308,9 +310,9 @@ Rare reach cases use explicit local-only `MANUAL_TRANSIT` policy:
 - A local operator is physically present and takes responsibility for movement or manual repositioning.
 - Mast and stabilizer mobility interlocks remain enforced.
 - Boundary crossing and operator identity are logged.
-- A new temporary work zone is locally approved before assisted/autonomous behavior resumes.
+- The system automatically reconstructs and validates a new local semantic work region before assisted/autonomous behavior resumes.
 
-Remote supervision may warn, pause, or request local action, but cannot approve an envelope crossing by itself.
+Remote supervision may warn, pause, or request local action, but cannot override the inferred semantic boundary or initiate manual transit.
 
 ## 8. Control Authority
 
@@ -328,7 +330,7 @@ Authority rules:
 4. Remote supervisor can assist only when remote control is enabled and safety state allows it.
 5. AI/ML can propose actions or bounded targets, but software decides whether human approval is required.
 6. Low-confidence or stale AI/ML output cannot command motion directly.
-7. Only the local field technician can authorize manual transit across the current site operating envelope and approve a replacement temporary work zone.
+7. Only the local field technician can initiate manual transit outside the current semantic work region; no human-defined replacement boundary is required, but autonomy remains disabled until the system reconstructs a valid new region.
 
 This model matters because a human is physically near the robot and customer property. Remote operation and AI/ML should improve capability, not remove local authority.
 
@@ -346,7 +348,7 @@ MVP local UI functions:
 - Switch active camera.
 - Drive robot manually.
 - Select the narrow-passage mobility profile and view its clearance/interlock state.
-- Define/confirm the site operating envelope, view boundary margin/localization confidence, and enter locally authorized manual transit for an exceptional reach case.
+- View semantic-boundary confidence/warnings and enter locally authorized manual transit for an exceptional reach case; routine boundary drawing or confirmation is not part of deployment.
 - Move yaw, elevation, and extension manually.
 - Deploy/retract the front stabilizers when the physical mode and local safety policy allow it.
 - Turn water on/off.
@@ -444,7 +446,7 @@ Possible inputs to AI/ML services:
 - Approximate yaw/elevation/extension state.
 - Operator-selected region of interest.
 - Job/window context.
-- Approved site operating envelope, no-go zones, boundary margin, and localization confidence.
+- Model-derived semantic stay/no-go regions, boundary margin, semantic confidence, and localization confidence.
 - Timestamp.
 
 ### 12.2 AI/ML Service Outputs
@@ -532,7 +534,7 @@ Minimum job fields:
 - Faults.
 - Remote interventions.
 - Operator notes.
-- Site-envelope definition/version and any locally authorized manual-transit events.
+- Semantic site-map/boundary model version and any locally authorized manual-transit events.
 
 Privacy note:
 
@@ -553,7 +555,7 @@ The robot should store:
 - Actuator states.
 - Tilt/stability events.
 - Wind/gust estimates, structural/support-load disturbances, uncertainty/staleness, envelope decisions, and wind-triggered recovery events.
-- Site-boundary definitions/versions, localization confidence, boundary-margin events, rejected exit trajectories, and manual-transit authorizations/crossings.
+- Semantic site-map/boundary versions, model/localization confidence, boundary-margin events, rejected exit trajectories, and manual-transit authorizations/crossings.
 - Physical motion-mode transitions and rejected cross-mode commands.
 - Stabilizer/support-load and mast mobility-safe state changes.
 - Camera availability.
@@ -648,7 +650,7 @@ Early prototypes can use manual updates. Commercial pilots should move toward ma
 - Stream one camera.
 - Drive manually.
 - Exercise normal and narrow-passage mobility profiles with attached and detached mast states.
-- Define a site envelope and verify autonomous/remote-assisted exit rejection, uncertainty stop behavior, and local-only manual transit.
+- Generate a semantic site boundary without operator mapping and verify autonomous/remote-assisted exit rejection, uncertainty stop behavior, local-only manual transit, and automatic reconstruction after repositioning.
 - Move yaw/elevation/extension manually.
 - Toggle water.
 - Show robot state and faults.
@@ -711,7 +713,7 @@ The first integrated software prototype is acceptable when:
 - Local UI can drive the chassis and move yaw/elevation/extension within configured limits.
 - Local UI can control water on/off.
 - Robot state machine rejects invalid commands.
-- Autonomous and remote-assisted trajectories cannot leave the approved site envelope; localization uncertainty stops movement before the boundary, and exceptional crossing requires local manual transit.
+- Autonomous and remote-assisted trajectories cannot leave the inferred semantic site region; semantic/localization uncertainty stops movement before the boundary, and exceptional crossing requires local manual transit without a per-job mapping workflow.
 - Job workflow can mark windows complete, skipped, manual-cleaned, or needs second pass.
 - Telemetry and fault logs are stored locally.
 - Remote supervisor can view robot state when connectivity allows.
@@ -736,5 +738,5 @@ The first integrated software prototype is acceptable when:
 13. What speed, acceleration, jerk, steering, cross-slope, and clearance thresholds define `NARROW_PASSAGE` after physical testing?
 14. Which narrow-passage stops may an operator reset in place, and which require backing out or detaching the mast?
 15. Which wind/load thresholds and recovery actions must execute entirely in firmware, and which estimates may be supplied by the robot agent?
-16. How should v1 define and localize the site operating envelope without relying on GNSS alone?
+16. How should v1 automatically reconstruct and localize semantic site stay/no-go regions without operator mapping or reliance on GNSS alone?
 17. What stop buffer and confidence threshold are required at driveways, gates, public footpaths/roads, and neighbouring-property boundaries?

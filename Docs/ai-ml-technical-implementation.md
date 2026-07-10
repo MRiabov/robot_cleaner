@@ -258,7 +258,7 @@ An LLM or omnimodal model can process:
 Its output should be a structured operating constraint or plan, not raw motion:
 
 - Forbidden zones.
-- Approved site operating envelope and site-exit/no-go boundaries supplied or confirmed by the local operator.
+- Standing mission constraint to remain on site, plus structured semantic site-exit/no-go boundaries derived from 3D reconstruction.
 - Priority windows.
 - Required confirmations.
 - Operator reminders.
@@ -309,7 +309,7 @@ Inputs:
 - Wheel slip or motor current if available.
 - Physical mobility profile and attached/detached mast swept envelope.
 - Local proximity/clearance state where available.
-- Approved site operating envelope, no-go zones, boundary margin, and localization confidence/freshness.
+- Model-derived semantic stay/no-go regions, boundary margin, semantic confidence, and localization confidence/freshness.
 - Optional 3D reconstruction.
 
 Outputs:
@@ -334,7 +334,7 @@ Key classes:
 
 The model should be conservative. When uncertain, it should ask for human confirmation or require manual driving.
 
-Narrow side-passage traversal is a frequent target workflow, provisionally expected on approximately 50% of residential jobs. AI/ML may identify gate posts, downpipes, turns, and clearance constraints, but v1 traversal should remain locally supervised. Deterministic firmware enforces the `NARROW_PASSAGE` mobility profile and stops on local proximity uncertainty; model output cannot override that stop.
+Narrow side-passage traversal is a frequent target workflow, provisionally expected on approximately 50% of residential jobs. AI/ML may identify gate posts, downpipes, turns, clearance constraints, and the transition from private passage/driveway to public or neighbouring space, but v1 traversal should remain locally supervised. Deterministic software enforces the `NARROW_PASSAGE` profile and semantic no-go geometry and stops on uncertainty; model output cannot override that stop.
 
 ### 6.3 Cleaning-Head Alignment
 
@@ -514,7 +514,7 @@ Important protected classes:
 - Pets.
 - Walls and gutters.
 - Steps and drops.
-- Public roads and footpaths outside the approved work zone.
+- Public roads and footpaths outside the inferred semantic work region.
 - Neighbouring property and site exits.
 
 The system should create exclusion zones around protected objects. The exclusion margin should depend on object type and action:
@@ -703,9 +703,9 @@ Minimum simulation scenarios:
 - Poor camera visibility from water spray.
 - Remote latency spike.
 - Network loss during assisted alignment.
-- Autonomous or remote-assisted trajectory attempts to leave the approved site envelope.
+- Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
 - Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
-- Rare reach case remains blocked until local manual transit and a new temporary work zone are approved.
+- Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
@@ -819,4 +819,4 @@ The first AI/ML prototype is acceptable when:
 16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
 17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
 18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
-19. Which perception/localization inputs may help estimate the site boundary, and how are they prevented from overriding the local operator-approved envelope or authorizing autonomous site exit?
+19. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?
