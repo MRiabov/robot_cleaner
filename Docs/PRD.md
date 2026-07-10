@@ -597,7 +597,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
 10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
 11. What is the carbon-fiber telescopic mast mass, center of mass, and mass distribution across extension lengths?
-12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush head, camera, compliance mechanism, fittings, hose, and retained water?
+12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush, the top-mounted watertight camera and enclosure, camera mount/cabling, compliance mechanism, fittings, local hose, and retained water?
 13. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
 14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
 15. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
