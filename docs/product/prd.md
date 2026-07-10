@@ -145,6 +145,8 @@ The first implementation iteration is software-only and requires no physical rob
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
+Immediately after the first autonomous software vertical slice, simulation transfer readiness is a near-term `P0.5` engineering priority. The simulator, runtime contracts, uncertainty models, and calibration workflow should make physical transfer a bounded calibration and integration exercise, while physical measurements remain required to quantify and close the reality gap before autonomous field operation.
+
 ### MVP Must Do
 
 - Deploy quickly from arrival to ready-to-clean state.
@@ -303,7 +305,8 @@ Acceptance criteria:
 
 Priority definitions:
 
-- P0: Required for first field-testable MVP.
+- P0: Required for the first applicable software-reference or field-testable MVP acceptance gate.
+- P0.5: Required after the first P0 autonomous software vertical slice and before physical autonomy is treated as transfer-ready or P1 commercial-pilot work begins.
 - P1: Required for commercial pilot.
 - P2: Useful for later versions.
 
@@ -612,6 +615,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Require no physical robot hardware.
 - Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
 - Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
+- Complete the pre-hardware portion of the `P0.5` transfer-readiness gate: shared simulation/physical contracts, parameter uncertainty, realistic timing and faults, calibration hooks, quantitative predictions and proposed reality-gap tolerances, and regression scenarios.
 - Use the simulation results to evaluate technical feasibility and business-relevant operating assumptions before funding a hardware build.
 
 ### Phase 2: Bench Prototype
@@ -619,6 +623,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Validate mast/arm extension and cleaning head contact.
 - Validate water routing, pump/valve behavior, hose input, tank use, and brush coverage.
 - Validate basic controls, local emergency stop, and safety interlocks.
+- Measure dynamics, actuator, contact, sensor, latency, and load parameters needed to calibrate the simulator, evaluate its transfer predictions, and close the `P0.5` gate before physical autonomy is treated as transfer-ready.
 
 ### Phase 3: Mobile Supervised Prototype
 
