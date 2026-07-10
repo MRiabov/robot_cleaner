@@ -258,6 +258,7 @@ An LLM or omnimodal model can process:
 Its output should be a structured operating constraint or plan, not raw motion:
 
 - Forbidden zones.
+- Approved site operating envelope and site-exit/no-go boundaries supplied or confirmed by the local operator.
 - Priority windows.
 - Required confirmations.
 - Operator reminders.
@@ -308,6 +309,7 @@ Inputs:
 - Wheel slip or motor current if available.
 - Physical mobility profile and attached/detached mast swept envelope.
 - Local proximity/clearance state where available.
+- Approved site operating envelope, no-go zones, boundary margin, and localization confidence/freshness.
 - Optional 3D reconstruction.
 
 Outputs:
@@ -318,6 +320,7 @@ Outputs:
 - Suggested avoid zones.
 - Human-readable warning.
 - Narrow-corridor clearance/centering suggestion and a detach-mast recommendation when the attached sweep is not viable.
+- Site-boundary warning or manual-transit-required result; never a model authorization to cross the boundary autonomously.
 
 Key classes:
 
@@ -511,6 +514,8 @@ Important protected classes:
 - Pets.
 - Walls and gutters.
 - Steps and drops.
+- Public roads and footpaths outside the approved work zone.
+- Neighbouring property and site exits.
 
 The system should create exclusion zones around protected objects. The exclusion margin should depend on object type and action:
 
@@ -570,6 +575,7 @@ Those hazards should become structured constraints:
 - `do_not_deploy_leg`.
 - `reduce_speed`.
 - `skip_window`.
+- `site_boundary` / `manual_transit_required`.
 
 ## 9. Model And Data Strategy
 
@@ -697,6 +703,9 @@ Minimum simulation scenarios:
 - Poor camera visibility from water spray.
 - Remote latency spike.
 - Network loss during assisted alignment.
+- Autonomous or remote-assisted trajectory attempts to leave the approved site envelope.
+- Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
+- Rare reach case remains blocked until local manual transit and a new temporary work zone are approved.
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
@@ -810,3 +819,4 @@ The first AI/ML prototype is acceptable when:
 16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
 17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
 18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
+19. Which perception/localization inputs may help estimate the site boundary, and how are they prevented from overriding the local operator-approved envelope or authorizing autonomous site exit?

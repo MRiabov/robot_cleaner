@@ -42,6 +42,7 @@ The business model shapes the product. A target purchase price of approximately 
 | Movement-mode safety | Chassis driving and mast operation are mutually exclusive in v1. Mast operation requires the chassis stopped and supported by the two front stabilizer legs. |
 | Cleaning support | Two front crane-style stabilizer legs are the baseline mast-operation support. Evaluate symmetric forward-outward deployment at approximately `30-45°` from the robot's forward axis to provide both pitch and lateral-wind roll resistance; wider or four-axis support is added only if the measured envelope requires it. |
 | Narrow side access | Frequent P0 residential use case, provisionally expected on approximately 50% of jobs; use `0.8 m` as an initial clear-width hypothesis until representative Irish/UK side gates and full paths are measured. |
+| Site boundary policy | Autonomy is restricted to a local-operator-approved site operating envelope. The robot shall not autonomously leave the customer driveway/site, enter public roads/footpaths, or enter neighbouring property; rare boundary crossings require local manual transit and a newly approved work zone. |
 | Initial wind assumption | Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Treat gusting lateral wind as a primary load case because dense streets may channel wind approximately parallel to the facade and therefore sideways across a robot facing the window. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
@@ -154,6 +155,7 @@ The MVP is a field-testable, supervised robot that a window cleaning company can
 - Support easy pole detachment for transport, service, and recovery.
 - Allow local operator supervision and control.
 - Allow remote monitoring and intervention where connectivity allows.
+- Keep autonomous driving inside the local-operator-approved site operating envelope; do not autonomously depart the site at job completion, on fault, or during recovery.
 - Use AI assistance for at least one high-value task, such as pane detection, cleaning-path execution, alignment guidance, or anomaly detection.
 - Clean selected exterior windows using repeatable brush/rinse coverage.
 - Log job state, completed windows, skipped windows, faults, runtime, and water/battery usage estimates.
@@ -197,6 +199,9 @@ Acceptance criteria:
 - Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
 - Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
 - Given measured or inferred wind/load exceeds the envelope for the current support and mast pose, or the wind/load estimate is stale or too uncertain, then further extension and cleaning motion are rejected and the robot enters its validated pause/retraction response.
+- Given an autonomous or remote-assisted trajectory would cross the approved site operating envelope, then the command is rejected locally and cannot be authorized by a remote-only approval.
+- Given localization confidence is insufficient to preserve the configured stop buffer near the site boundary, then autonomous movement stops before the boundary.
+- Given a rare reach case requires movement outside the current envelope, then a local operator must disable autonomy, use explicit manual transit or physically reposition the robot, and approve a new temporary work zone before autonomy can resume.
 - Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
 
 ### Story 3: Remote Human Oversight
@@ -313,6 +318,9 @@ Priority definitions:
 | MOB-011 | P0 | Robot shall provide a supervised narrow-passage mobility profile for frequent residential side access, using approximately `0.8 m` clear width as a provisional validation case until representative sites are measured. |
 | MOB-012 | P0 | Narrow-passage mobility shall constrain speed, acceleration, steering rate/angle, and mast travel configuration and shall stop before the measured or detected clearance falls below the validated envelope. |
 | MOB-013 | P0 | Robot shall support detaching and separately carrying the mast when the attached 1.5-2 m travel configuration cannot safely traverse a gate, corner, or passage. |
+| MOB-014 | P0 | Autonomous and remote-assisted chassis trajectories shall remain inside a local-operator-approved site operating envelope and shall not enter public roads/footpaths or neighbouring property. |
+| MOB-015 | P0 | Robot shall stop before the site boundary when localization uncertainty exceeds the configured boundary buffer, and shall not autonomously leave the site on completion, fault, recovery, or connectivity loss. |
+| MOB-016 | P0 | Rare movement outside the current site envelope shall require local-only manual transit or physical repositioning, explicit audit logging, and approval of a new temporary work zone before autonomy resumes. |
 
 ### 11.2 Arm And Reach
 
@@ -366,6 +374,7 @@ Priority definitions:
 | REM-004 | P1 | Remote supervisor shall be able to view camera or visual context where available and permitted. |
 | REM-005 | P1 | Remote intervention shall be logged with user, timestamp, and action. |
 | REM-006 | P2 | One remote supervisor shall be able to monitor multiple active robots with prioritized alerts. |
+| REM-007 | P0 | A remote supervisor shall not be able to authorize autonomous or remote-only crossing of the approved site operating envelope. |
 
 ### 11.6 AI, Perception, And Autonomy
 
@@ -539,16 +548,18 @@ Later sensor options:
 3. Technician performs a pre-use safety check.
 4. Technician connects the company vehicle DI/purified-water hose if available, or confirms internal clean-water tank level for limited access-reserve work where hose routing is impractical.
 5. Technician powers robot and verifies emergency stop.
-6. Robot performs readiness checks: battery, water, comms, tilt, arm state, and safety interlocks.
-7. Technician moves robot near the first target window.
-8. Robot stops, engages its parking brake or validated drive hold, deploys and preloads both front stabilizers, and enters mast-operation mode after local checks pass.
-9. AI assists with pane detection or alignment where available.
-10. Technician or remote supervisor confirms the target and safety state.
-11. Robot applies water and executes the cleaning pattern.
-12. Operator confirms quality, commands second pass, or marks the window complete.
-13. Operator skips blocked or unsafe windows without breaking job flow.
-14. Robot returns the mast/head to their mobility-safe state and retracts the stabilizers before drive can be re-enabled.
-15. Robot stores and syncs job summary, telemetry, and maintenance warnings.
+6. Technician defines or confirms the site operating envelope, exit/no-go boundaries, and any temporary approved work zones.
+7. Robot performs readiness checks: battery, water, comms, tilt, arm state, site-boundary state, localization confidence, and safety interlocks.
+8. Technician moves robot near the first target window.
+9. Robot stops, engages its parking brake or validated drive hold, deploys and preloads both front stabilizers, and enters mast-operation mode after local checks pass.
+10. AI assists with pane detection or alignment where available.
+11. Technician or remote supervisor confirms the target and safety state.
+12. Robot applies water and executes the cleaning pattern.
+13. Operator confirms quality, commands second pass, or marks the window complete.
+14. Operator skips blocked or unsafe windows without breaking job flow.
+15. Robot returns the mast/head to their mobility-safe state and retracts the stabilizers before drive can be re-enabled.
+16. Robot remains inside the approved site envelope and waits for local collection rather than autonomously departing toward the service vehicle or public route.
+17. Robot stores and syncs job summary, telemetry, and maintenance warnings.
 
 ## 15. Global Acceptance Criteria
 
@@ -566,6 +577,7 @@ The product is acceptable for controlled field trials when:
 - It uses AI assistance in at least one workflow and handles low-confidence AI output safely.
 - It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
 - It passes the defined high-priority lateral-wind and gust simulation gates, including safe detection, motion rejection, pause, and retraction/abort behavior with realistic sensor and actuator latency.
+- It rejects autonomous site-exit trajectories, stops safely under boundary-localization uncertainty, and requires local manual transit for any approved exceptional boundary crossing.
 - It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
 
 ## 16. Major Risks
@@ -629,6 +641,8 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
 28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
 29. Within the provisional `30-45°` forward-outward stabilizer range, what angle and extension length provide enough forward and lateral wind support without making deployment impractical around walls, cars, paths, and garden obstacles? Must mast yaw be constrained or rear/side support added?
+30. How should the local operator define and verify the site operating envelope in v1: supervised mapping, camera/map annotation, physical markers, or another method?
+31. What localization source and boundary buffer are sufficient to enforce the site envelope without relying on consumer GNSS accuracy near houses?
 
 ## 18. Suggested Next Documents
 
