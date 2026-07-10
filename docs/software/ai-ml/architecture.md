@@ -1,15 +1,16 @@
-# AI/ML Technical Implementation
+# AI/ML Architecture
 
 Status: Draft
 Date: 2026-06-29
 Owner: Maksym Riabov
-Related document: [PRD](./PRD.md)
-Hardware companion: [Hardware Technical Implementation](./hardware-technical-implementation.md)
-Software companion: [Software Technical Implementation](./software-technical-implementation.md)
+Related document: [PRD](../../product/prd.md)
+Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
+Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
+Simulation companion: [Simulation Architecture](../simulation/architecture.md)
 
 ## 1. Purpose
 
-This document defines the AI/ML implementation direction for the window-cleaning robot. It covers perception, action proposal, reasoning, world modeling, stability estimation, accident prevention, data collection, and simulation verification.
+This document defines the AI/ML implementation direction for the window-cleaning robot. It covers perception, action proposal, reasoning, world modeling, stability estimation, accident prevention, data collection, and evaluation.
 
 The software document defines the robot runtime and safety integration. This AI/ML document defines what intelligence components may produce, how they should be evaluated, and how they should be constrained before any output reaches physical hardware.
 
@@ -53,9 +54,7 @@ The AI/ML system should help the robot:
 - Semantic understanding of terrain, objects, windows, and obstacles.
 - Segmentation and bounding-box detection where useful.
 - Omnimodal/LLM-based asynchronous reasoning.
-- Deterministic stability computation with ML-estimated inputs where appropriate.
 - Accident-prevention perception and motion gating.
-- Simulation verification using Genesis.
 - Data collection and evaluation strategy.
 
 ### Out Of Scope
@@ -408,97 +407,13 @@ Outputs:
 
 The model should ask for clarification when an instruction could be unsafe or ambiguous.
 
-## 7. Stability System
+## 7. Accident Prevention
 
-### 7.1 Design Principle
-
-Stability should be deterministic and interpretable. ML can estimate inputs, but the stability decision should be computed by an explicit real-time model wherever possible.
-
-The stability system should answer:
-
-- Is the current pose safe?
-- Is the proposed motion safe?
-- Are the baseline two front stabilizers carrying sufficient load, and are additional support or tighter motion limits required?
-- Is the current wind/load condition too risky?
-- What is the remaining stability margin?
-
-### 7.2 Inputs
-
-Stability computation should use:
-
-- Pole extension length.
-- Mast extension mechanism state, including pneumatic pressure/valve state or internal-cable tension/position where available.
-- Yaw angle.
-- Elevation angle.
-- Cleaning-head mass.
-- Selected mast architecture and extension-dependent mass distribution, including the approximately `1.5 kg` unpowered-pole reference, `5 kg` quoted mechanical-cable case, and `8 kg` pessimistic mechanical-mast case during feasibility evaluation.
-- Chassis orientation and slope.
-- Tank fill estimate.
-- Battery and component mass positions.
-- Stabilizer leg state.
-- Measured stabilizer and wheel/support loads where instrumented.
-- Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
-- Wheel/support contact state where available.
-- Estimated brush contact force.
-- Mean/gust wind vector, uncertainty, and freshness where available.
-- Measured mast/support-load disturbance used to validate or override the wind estimate.
-- Mast-tip thrust-assist state where fitted: commanded/estimated thrust vector, available authority, power margin, response freshness, and fault state.
-- Hose drag if detectable or approximated.
-- Chassis acceleration.
-
-ML-estimated inputs may include:
-
-- Wind estimate from visual motion, weather feed, or IMU disturbance.
-- Terrain/support quality.
-- Contact force proxy.
-- Hose snag likelihood.
-
-But the final decision should be explicit:
-
-- Compute center of mass.
-- Compute support polygon.
-- Compute overturning moment.
-- Compute allowable reach/load.
-- Compute safety margin.
-- Reject or pause if margin is below threshold.
-
-### 7.3 Outputs
-
-Stability system outputs:
-
-- `stable_now`: boolean.
-- `safe_to_move`: boolean.
-- `safe_to_clean`: boolean.
-- `required_support`: baseline front legs / additional or wider support / manual confirmation.
-- `max_extension_allowed`.
-- `max_yaw_allowed`.
-- `max_elevation_allowed`.
-- `stability_margin`.
-- `reason`.
-
-These outputs should be visible to software and, where useful, to the operator.
-
-### 7.4 Real-Time Requirements
-
-The stability loop should be fast enough to respond to pole movement and unexpected loads. It does not need to be a neural model. It should run locally and fail closed.
-
-Suggested behavior:
-
-- Recompute stability whenever extension, yaw, elevation, stabilizer state, tilt, or tank level changes.
-- Recompute during cleaning motion.
-- Stop or pause if sensor data becomes stale.
-- Use conservative defaults if an ML-estimated input is unavailable.
-- Reject all chassis drive proposals outside `MOBILITY` and all mast-operation proposals until stationary support preconditions have been confirmed locally.
-
-This prevents a cloud model or VLA delay from becoming a stability hazard.
-
-## 8. Accident Prevention
-
-### 8.1 Core Rule
+### 7.1 Core Rule
 
 The robot should deterministically avoid actions that can damage property or injure people. AI/ML can detect objects and propose hazard regions, but execution should be gated by explicit collision and exclusion checks.
 
-### 8.2 Protected Objects And Zones
+### 7.2 Protected Objects And Zones
 
 Important protected classes:
 
@@ -524,7 +439,7 @@ The system should create exclusion zones around protected objects. The exclusion
 - Swinging a pole near a car needs a larger swept-volume check.
 - Deploying a stabilizer leg near a car needs a leg-path check.
 
-### 8.3 Stabilizer Leg Accident Prevention
+### 7.3 Stabilizer Leg Accident Prevention
 
 The stabilizer legs are a specific hazard. A bad deployment could hit a parked car, wall, garden edge, or customer's property.
 
@@ -538,7 +453,7 @@ Before deploying any stabilizer leg, software should check:
 
 If the system cannot see or infer the leg deployment area, it should not deploy automatically. It should ask the local operator to inspect or manually approve.
 
-### 8.4 Pole And Brush Collision Prevention
+### 7.4 Pole And Brush Collision Prevention
 
 The water-fed pole and cleaning head need collision checks against:
 
@@ -558,7 +473,7 @@ For early versions, the system can be conservative:
 - Abort on unexpected force/load.
 - Keep larger margins unless the operator narrows them.
 
-### 8.5 Debris, Steps, And Terrain Hazards
+### 7.5 Debris, Steps, And Terrain Hazards
 
 An omnimodal model can flag hazards like:
 
@@ -578,9 +493,9 @@ Those hazards should become structured constraints:
 - `skip_window`.
 - `site_boundary` / `manual_transit_required`.
 
-## 9. Model And Data Strategy
+## 8. Model And Data Strategy
 
-### 9.1 Data Sources
+### 8.1 Data Sources
 
 Data should come from:
 
@@ -593,7 +508,7 @@ Data should come from:
 - Remote supervisor interventions.
 - Failed attempts and near misses.
 
-### 9.2 Data To Capture
+### 8.2 Data To Capture
 
 Capture:
 
@@ -614,7 +529,7 @@ Capture:
 
 Privacy policy should be decided before broad customer-site collection. By default, avoid storing more customer-site video than necessary.
 
-### 9.3 Labeling Priorities
+### 8.3 Labeling Priorities
 
 Initial labels:
 
@@ -633,122 +548,7 @@ Initial labels:
 
 Labels should be tied to robot state where possible. For example, a window bounding box is more valuable if associated with pole position, cleaning attempt, and outcome.
 
-## 10. Simulation And Verification
-
-### 10.1 Genesis Simulator
-
-Use Genesis simulator for verification and iteration before risky real-world tests.
-
-Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
-
-Simulation should cover:
-
-- Chassis movement near house terrain.
-- Narrow side-gate and passage traversal with attached/detached mast, constrained steering, protrusions, cross-slope, and clearance uncertainty.
-- Grass, rocks, paving, gravel, steps, and kerbs.
-- Pole extension and cleaning-head contact.
-- Stabilizer leg deployment.
-- Front-leg angle/extension variants across the provisional `30-45°` forward-outward support geometry.
-- Cars and protected obstacles.
-- Steady and unstable lateral wind/load disturbance, including street-channelled flow, gust rise/duration, repeated gusts, and rapid direction changes.
-- Hose drag approximations.
-- Sensor latency.
-- Network latency.
-- Camera occlusion or degraded visibility.
-
-The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
-
-### 10.2 Paired CAD And Dynamics Models
-
-Maintain two coordinated robot representations with different responsibilities:
-
-1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
-2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
-
-Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after a small import and contact-stability spike; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
-
-Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. This separation is expected to improve contact robustness, simulation speed, and parameter control, but the benefit must be verified in the Genesis spike rather than assumed.
-
-The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
-
-- Overall dimensions and coordinate conventions.
-- Link/joint hierarchy, joint origins, axes, directions, travel limits, and zero poses.
-- Total and per-link mass, center of mass, and inertia tensor against CAD estimates and later physical measurements.
-- Wheel radius/track, stabilizer contact points and deployment geometry, mast stage lengths, and cleaning-head tool-center frame.
-- Contracted, partial, and full-extension poses and the resulting support polygon and center of mass.
-- Actuator effort, velocity, acceleration, and other limits used by simulation and deterministic safety software.
-- Visual-mesh and collision-primitive transforms.
-
-Any manually tuned simulation-only parameter or geometry simplification must be documented with its reason and calibration evidence. Simulation runs used for design or field-trial gates should record the CAD revision, dynamics-model revision, Genesis version/configuration, and parameter-set revision so results are reproducible.
-
-### 10.3 Real-World Latency Requirements
-
-Verification must include real-world latency, not ideal local-loop assumptions.
-
-Latency sources:
-
-- Camera exposure.
-- Frame capture.
-- Encoding.
-- Local network.
-- Cellular uplink.
-- Cloud inference.
-- Remote supervisor UI.
-- Command return path.
-- Robot-agent processing.
-- Firmware command cycle.
-- Actuator response.
-
-For any action path, define whether it is:
-
-- Real-time local control.
-- Remote-assisted control.
-- AI/ML proposal.
-- Async reasoning.
-
-Only real-time local control should be allowed to depend on tight latency. Remote AI/ML should propose bounded targets or plans, not require sub-frame control authority.
-
-### 10.4 Scenario Suite
-
-Minimum simulation scenarios:
-
-- Clean normal upstairs pane on flat paving.
-- Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
-- Clean pane with car parked near stabilizer zone.
-- Drive near grass edge.
-- Detect large step and avoid it.
-- Detect debris near chassis path.
-- Pole extended with wind disturbance.
-- Partial and full extension under lateral ramp/step gusts, repeated gusts, direction reversal, and turbulent street-channel profiles.
-- Lateral gust combined with sudden brush-contact loss and a commanded pause/retraction.
-- Heavy-mast cases with optional mast-tip upward unloading, lateral counterforce, and combined/vectoring thrust, including the thrust unit's added tip mass and drag.
-- Partial thrust, saturation, delayed or incorrect response, and sudden total thrust loss at the least favorable point in a lateral gust; verify that deterministic safety logic preserves the validated failure margin and recovery trajectory.
-- Wind estimate delayed, stale, or under-reading while mast/support load sensing detects the actual disturbance.
-- Hose drag from side.
-- Low-confidence window detection.
-- Poor camera visibility from water spray.
-- Remote latency spike.
-- Network loss during assisted alignment.
-- Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
-- Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
-- Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
-- Stabilizer leg proposed into obstacle.
-- Cleaning-head force spike near frame.
-
-### 10.5 Hardware-In-The-Loop
-
-As the prototype matures, run hardware-in-the-loop tests:
-
-- Real robot agent.
-- Real firmware or motor controller.
-- Simulated camera/perception inputs.
-- Simulated actuator loads.
-- Simulated latency.
-- Simulated faults.
-
-This allows verification of safety gating before running high-risk physical tests.
-
-## 11. AI/ML Acceptance Criteria
+## 9. AI/ML Acceptance Criteria
 
 The first AI/ML prototype is acceptable when:
 
@@ -757,13 +557,11 @@ The first AI/ML prototype is acceptable when:
 - It includes confidence and timestamp metadata.
 - Low-confidence or stale output is rejected or sent for human confirmation.
 - The software safety gate can reject outputs that violate stability or collision constraints.
-- The stability computation is deterministic and interpretable.
 - The system can flag protected objects such as cars or people as avoid regions.
 - Stabilizer leg deployment is blocked when the leg path is unknown or obstructed.
-- Genesis simulation can replay representative scenarios with realistic latency settings.
 - The robot can fall back to manual operation if AI/ML output is unavailable or rejected.
 
-## 12. Implementation Phases
+## 10. Implementation Phases
 
 ### Phase A0: Data-Capture Baseline
 
@@ -800,22 +598,14 @@ The first AI/ML prototype is acceptable when:
 - Evaluate representation choices: point cloud, occupancy grid, SDF, mesh, NeRF-like, Gaussian splats, or hybrid.
 - Use the model for window position, obstacle geometry, traversability, and completion estimate.
 
-### Phase A5: Stability And Accident Prevention
-
-- Implement deterministic stability model.
-- Feed it extension, direct support loads, physical motion mode, drive-hold state, wind/load estimates, slope, tank level, and stabilizer state.
-- Enforce the v1 drive/mast mutual exclusion outside AI/ML, including under stale or invalid model output.
-- Add collision/exclusion checks for chassis, pole, brush, and stabilizer legs.
-- Validate in Genesis and then controlled physical tests.
-
-### Phase A6: Async Reasoning
+### Phase A5: Async Reasoning
 
 - Add omnimodal reasoning for human instructions and environmental constraints.
 - Convert instructions into structured constraints.
 - Show reasoning outputs to local/remote operators.
 - Keep real-time motion authority outside the LLM.
 
-### Phase A7: Integrated Field Pilot
+### Phase A6: Integrated Field Pilot
 
 - Run AI/ML in supervised mode only.
 - Measure intervention rate.
@@ -825,7 +615,7 @@ The first AI/ML prototype is acceptable when:
 - Measure operator trust.
 - Use logs to decide which AI/ML layer deserves more investment.
 
-## 13. Open Questions
+## 11. Open Questions
 
 1. Is direct VLA action streaming good enough for supervised cleaning, or is pointing/reconstruction required?
 2. Which VLA or pointing model should be tested first?
@@ -838,13 +628,7 @@ The first AI/ML prototype is acceptable when:
 9. What protected-object margin should be used around cars and people?
 10. What customer-site image/video retention policy is acceptable?
 11. How accurate must completion percentage be to be commercially useful?
-12. Which Genesis scenarios should block field trials if they fail?
-13. Which operating-envelope variables should the AI/ML stack estimate versus receive from deterministic sensors or configuration: slope, surface type, brush force, wind/load, tank level, support state, and pole pose?
-14. What simulation scope should be explicitly excluded from early Genesis work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
-15. Which Genesis tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
-16. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
-17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
-18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
-19. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?
-20. Should the canonical Genesis dynamics model use URDF/Xacro or MJCF after comparing import fidelity, primitive collision behavior, joint/actuator support, contact stability, tooling, and maintainability on the pinned Genesis version?
-21. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?
+12. Which operating-envelope variables should the AI/ML stack estimate versus receive from deterministic sensors or configuration: slope, surface type, brush force, wind/load, tank level, support state, and pole pose?
+13. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
+14. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
+15. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?

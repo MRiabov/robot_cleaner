@@ -1,9 +1,9 @@
-# Hardware Technical Implementation
+# Hardware Architecture
 
 Status: Draft  
 Date: 2026-06-29  
 Owner: Maksym Riabov  
-Related document: [PRD](./PRD.md)
+Related document: [PRD](../product/prd.md)
 
 ## 1. Purpose
 
@@ -34,11 +34,11 @@ The design is intentionally close to a compact fire-extinguishing robot architec
 
 ### Draft Chassis Reference
 
-![Chassis concept draft](../docs/images/chassis_concept_draft.png)
+![Chassis concept draft](../images/chassis_concept_draft.png)
 
 ### Mast Angle Guidance CAD Reference
 
-![Mast angle guidance CAD draft](../docs/images/mast_angle_guidance_cad_draft.png)
+![Mast angle guidance CAD draft](../images/mast_angle_guidance_cad_draft.png)
 
 This earlier CAD draft shows the water-fed mast mounted at an angle from the chassis with a guidance/actuation linkage near the mast base. In this architecture, the lead screw is not the mast extension system. It changes or guides the mast angle/elevation.
 
