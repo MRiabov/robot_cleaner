@@ -658,7 +658,30 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-### 10.2 Real-World Latency Requirements
+### 10.2 Paired CAD And Dynamics Models
+
+Maintain two coordinated robot representations with different responsibilities:
+
+1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
+2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
+
+Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after a small import and contact-stability spike; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
+
+Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. This separation is expected to improve contact robustness, simulation speed, and parameter control, but the benefit must be verified in the Genesis spike rather than assumed.
+
+The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
+
+- Overall dimensions and coordinate conventions.
+- Link/joint hierarchy, joint origins, axes, directions, travel limits, and zero poses.
+- Total and per-link mass, center of mass, and inertia tensor against CAD estimates and later physical measurements.
+- Wheel radius/track, stabilizer contact points and deployment geometry, mast stage lengths, and cleaning-head tool-center frame.
+- Contracted, partial, and full-extension poses and the resulting support polygon and center of mass.
+- Actuator effort, velocity, acceleration, and other limits used by simulation and deterministic safety software.
+- Visual-mesh and collision-primitive transforms.
+
+Any manually tuned simulation-only parameter or geometry simplification must be documented with its reason and calibration evidence. Simulation runs used for design or field-trial gates should record the CAD revision, dynamics-model revision, Genesis version/configuration, and parameter-set revision so results are reproducible.
+
+### 10.3 Real-World Latency Requirements
 
 Verification must include real-world latency, not ideal local-loop assumptions.
 
@@ -685,7 +708,7 @@ For any action path, define whether it is:
 
 Only real-time local control should be allowed to depend on tight latency. Remote AI/ML should propose bounded targets or plans, not require sub-frame control authority.
 
-### 10.3 Scenario Suite
+### 10.4 Scenario Suite
 
 Minimum simulation scenarios:
 
@@ -712,7 +735,7 @@ Minimum simulation scenarios:
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
-### 10.4 Hardware-In-The-Loop
+### 10.5 Hardware-In-The-Loop
 
 As the prototype matures, run hardware-in-the-loop tests:
 
@@ -823,3 +846,5 @@ The first AI/ML prototype is acceptable when:
 17. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
 18. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
 19. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?
+20. Should the canonical Genesis dynamics model use URDF/Xacro or MJCF after comparing import fidelity, primitive collision behavior, joint/actuator support, contact stability, tooling, and maintainability on the pinned Genesis version?
+21. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?
