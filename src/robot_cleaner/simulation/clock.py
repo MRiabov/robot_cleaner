@@ -1,6 +1,16 @@
 """A deterministic simulation clock that never reads wall-clock time."""
 
 from dataclasses import dataclass
+from typing import Protocol
+
+
+class SimulationClock(Protocol):
+    """The simulator-owned time view required by runtime code."""
+
+    @property
+    def now_s(self) -> float:
+        """Return the current simulation timestamp in seconds."""
+        ...
 
 
 @dataclass
