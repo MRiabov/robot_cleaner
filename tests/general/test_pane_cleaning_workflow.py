@@ -5,6 +5,7 @@ from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFault, CleaningFaultCode
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.domain.stability import StabilityReason
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
 from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider
@@ -99,7 +100,7 @@ def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
     workflow, runtime, environment = make_workflow(
         FakeCleaningSafetyGate(
             safe_to_clean=False,
-            reason_codes=("NEGATIVE_STABILITY_MARGIN",),
+            reasons=(StabilityReason.NEGATIVE_MARGIN,),
         )
     )
 
@@ -116,7 +117,7 @@ def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
         if event.event_name is EventName.CLEANING_FAULT
     )
     assert fault_event.fields["fault_code"] == CleaningFaultCode.SAFETY_GATE_REJECTED
-    assert fault_event.fields["detail"] == "NEGATIVE_STABILITY_MARGIN"
+    assert fault_event.fields["detail"] == "NEGATIVE_MARGIN"
 
 
 def test_pause_resume_reauthorizes_water_before_remaining_passes() -> None:

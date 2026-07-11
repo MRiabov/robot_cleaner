@@ -1,9 +1,9 @@
 # Agent Task: Autonomous Single-Pane Cleaning
 
-Status: In progress
+Status: Implemented
 Owner: Maksym Riabov
 Branch: `feature/p0-single-pane-cleaning`
-Base: `origin/main`; final integration depends on the M4 safety-gate contract
+Base: `feature/p0-stability-policy` at `2252a13`; M5 consumes M4's committed gate
 
 ## Outcome
 
@@ -24,7 +24,7 @@ injected cleaning faults.
 
 - M2 runtime command authority and water interlocks are present on `origin/main`.
 - M3 simulator-neutral Genesis adapter is present on `origin/main`.
-- M4 must publish the authoritative versioned stability-gate contract before this branch replaces its deterministic fake and claims its final integration acceptance gate. Merge M4 before this branch's final integration commit, or rebase this branch onto the committed M4 contract.
+- M4's authoritative stability-gate contract is available at `2252a13` and is this branch's direct base. Merge M4 before M5.
 
 ## In Scope
 
@@ -46,8 +46,8 @@ injected cleaning faults.
 - Pane-local coordinates use metres with origin at the pane's lower-left corner; `+x` points right and `+y` points upward when viewing the exterior pane face.
 - Oracle providers use stable pane/frame identifiers and bounded `MastTargetPose` values; they do not expose Genesis APIs or raw actuator effort.
 - The planner records only vertical path segments. It fails validation when a path leaves the pane or coverage is below the configured threshold.
-- Every mast movement and water-enable transition requires a current `safe_to_clean` decision from the injected M4-compatible gate. M5 does not derive stability from its own inputs.
-- A missing, stale, future-dated, denied, or out-of-envelope gate decision fails closed: water is disabled and the workflow pauses before another cleaning command.
+- Every mast movement and water-enable transition consumes M4's current `StabilityAssessment`; M5 does not derive stability from its own inputs.
+- M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.
 - Pause, abort, and E-stop immediately request the runtime safe halt, disabling water. Resume returns through an explicit runtime transition and reauthorizes before water may be enabled again.
 - Contact loss and low water pause for intervention; force spike and actuator limit enter runtime fault lockout. Every outcome is evented using simulation time.
@@ -81,24 +81,23 @@ just check
 Additional verification:
 
 ```bash
-uv run --locked robot-cleaner single-pane-demo --seed 17 --events-path /tmp/single-pane-events.jsonl
+PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --seed 17 --events-path /tmp/single-pane-events.jsonl
 ```
 
-The final integration batch also runs the Genesis single-pane scenario with its
-fixed manifest after M4's real safety provider is available.
+The Genesis scenario mounts the static pane asset, calls M4's real evaluator
+for every cleaning-stage authorization, and writes its fixed manifest.
 
 ## Demonstration Or Evaluation Artifacts
 
 The executable demonstration writes a JSONL event stream. Its scenario manifest
 records seed, pane geometry revision, planner configuration, and M4 parameter
-revision. The first fake-gate demonstration is not final M4 integration evidence.
+revision. The Genesis command is the M5 integration evidence.
 
 ## Documentation Impact
 
-This task document records M5's temporary safety dependency and coordinate
-contract. The implementation plan remains the milestone owner. Runtime and
-simulation architecture documentation will be updated with final provider and
-Genesis integration details once M4's committed contract is adopted.
+This task document records the M4 provider dependency and pane-local coordinate
+contract. The implementation plan remains the milestone owner; its M4/M5
+dependency note matches the implemented adapter.
 
 ## Open Decisions And Escalation Points
 
@@ -108,11 +107,11 @@ Genesis integration details once M4's committed contract is adopted.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [ ] `just check` is blocked by the inherited M3 Genesis stabilizer-contact assertion; all M5-focused, general, lint, and type checks pass.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

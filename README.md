@@ -61,6 +61,12 @@ vertical coverage plan, and the same runtime command authority used by the
 foundations. Its final acceptance scenario is evaluated against M4's versioned
 stability gate rather than an independent cleaning-policy stability calculation.
 
+Run the same M4-gated workflow against the mounted headless Genesis pane asset:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --seed 17
+```
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
