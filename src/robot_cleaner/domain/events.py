@@ -12,6 +12,7 @@ EventValue = str | int | float | bool
 class EventName(StrEnum):
     """Stable event names emitted by the first runtime command lifecycle."""
 
+    RUN_STARTED = "runtime.run_started"
     STATE_TRANSITION = "runtime.state_transition"
     PHYSICAL_MODE_TRANSITION = "runtime.physical_mode_transition"
     COMMAND_ACCEPTED = "runtime.command_accepted"

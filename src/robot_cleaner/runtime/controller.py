@@ -70,6 +70,13 @@ class RuntimeController:
         """Advance from boot checks to disabled state."""
         self.transition_workflow(WorkflowState.DISABLED)
 
+    def record_run_seed(self, seed: int) -> None:
+        """Record the fixed simulation seed used to produce an event artifact."""
+        if seed < 0:
+            msg = "simulation seed must be non-negative"
+            raise ValueError(msg)
+        self._emit(EventName.RUN_STARTED, {"seed": seed})
+
     def enable_manual(self) -> None:
         """Enable local manual authority from the disabled state."""
         self.transition_workflow(WorkflowState.MANUAL)

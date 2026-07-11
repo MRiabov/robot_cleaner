@@ -29,10 +29,10 @@ See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-
 Run the first runtime demonstration after setup:
 
 ```bash
-uv run --locked robot-cleaner demo --events-path runtime-events.jsonl
+uv run --locked robot-cleaner demo --seed 0 --events-path runtime-events.jsonl
 ```
 
-The command boots, enables manual mobility, executes a bounded drive command, explicitly stops it, and writes a deterministic JSONL event stream. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
+The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, explicitly stops it, and writes a deterministic JSONL event stream. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
 
 ## Development Setup
 
