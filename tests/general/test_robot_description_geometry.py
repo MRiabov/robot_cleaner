@@ -77,8 +77,12 @@ def test_all_four_documented_camera_roles_have_distinct_frames(
     assert rear_yaw == pytest.approx(3.1416)
     elevated_joint = _joint(robot, "elevated_camera_extension")
     assert _required(elevated_joint, "type") == "prismatic"
-    _, elevated_y, _ = _float_tuple(elevated_joint.find("origin"), "xyz")
+    elevated_x, elevated_y, elevated_z = _float_tuple(
+        _joint(robot, "elevated_camera_sleeve_fixed").find("origin"), "xyz"
+    )
+    assert elevated_x == pytest.approx(0.1)
     assert elevated_y == pytest.approx(0.15)
+    assert elevated_z == pytest.approx(0.075)
     assert (
         _required(_joint(robot, "front_chassis_camera_fixed").find("parent"), "link")
         == "chassis"
@@ -87,35 +91,47 @@ def test_all_four_documented_camera_roles_have_distinct_frames(
         _required(_joint(robot, "rear_chassis_camera_fixed").find("parent"), "link")
         == "chassis"
     )
-    assert _required(elevated_joint.find("parent"), "link") == "chassis"
+    assert _required(elevated_joint.find("parent"), "link") == "elevated_camera_sleeve"
+    assert (
+        _required(_joint(robot, "elevated_camera_sleeve_fixed").find("parent"), "link")
+        == "chassis"
+    )
     assert (
         _required(_joint(robot, "cleaning_head_camera_fixed").find("parent"), "link")
         == "cleaning_head"
     )
 
 
-def test_front_stabilizers_are_pivoted_crane_legs_with_forward_outward_feet(
+def test_cleaning_head_faces_forward_toward_the_window(
     robot: ElementTree.Element,
 ) -> None:
-    """Each support folds over the body and swings down to a mirrored foot."""
+    """The brush spans laterally while its cleaning face points along +X."""
+    head_box = _link(robot, "cleaning_head").find("visual/geometry/box")
+    head_x, head_y, _ = _float_tuple(head_box, "size")
+    assert head_x == pytest.approx(0.08)
+    assert head_y == pytest.approx(0.35)
+    camera_x, _, _ = _float_tuple(
+        _joint(robot, "cleaning_head_camera_fixed").find("origin"), "xyz"
+    )
+    assert camera_x == pytest.approx(0.075)
+
+
+def test_front_stabilizers_remain_abstract_contact_proxies_until_linkage_is_defined(
+    robot: ElementTree.Element,
+) -> None:
+    """P0 keeps leg state/contact semantics without claiming unprovided mechanics."""
     left_joint = _joint(robot, "stabilizer_left")
     right_joint = _joint(robot, "stabilizer_right")
-    assert _required(left_joint, "type") == "revolute"
-    assert _required(right_joint, "type") == "revolute"
+    assert _required(left_joint, "type") == "prismatic"
+    assert _required(right_joint, "type") == "prismatic"
     assert _float_tuple(left_joint.find("axis"), "xyz") == pytest.approx(
-        (0.0, 1.0, 0.0)
+        (0.707, 0.707, 0.0)
     )
     assert _float_tuple(right_joint.find("axis"), "xyz") == pytest.approx(
-        (0.0, 1.0, 0.0)
+        (0.707, -0.707, 0.0)
     )
-    _, left_y, _ = _float_tuple(
-        _joint(robot, "stabilizer_left_foot_fixed").find("origin"), "xyz"
-    )
-    _, right_y, _ = _float_tuple(
-        _joint(robot, "stabilizer_right_foot_fixed").find("origin"), "xyz"
-    )
-    assert left_y == pytest.approx(0.35)
-    assert right_y == pytest.approx(-0.35)
+    assert _required(left_joint.find("child"), "link") == "stabilizer_left_foot"
+    assert _required(right_joint.find("child"), "link") == "stabilizer_right_foot"
 
 
 def _link(robot: ElementTree.Element, name: str) -> ElementTree.Element:

@@ -98,8 +98,9 @@
   <link name="cleaning_head">
     <!-- Conservative documented brush-only assumption; camera/fittings remain unmeasured. -->
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
-    <visual><geometry><box size="0.35 0.08 0.1"/></geometry><material name="cleaning_blue"/></visual>
-    <collision><geometry><box size="0.35 0.08 0.1"/></geometry></collision>
+    <!-- The brush spans laterally; its broad face is normal to the facade-facing +X axis. -->
+    <visual><geometry><box size="0.08 0.35 0.1"/></geometry><material name="cleaning_blue"/></visual>
+    <collision><geometry><box size="0.08 0.35 0.1"/></geometry></collision>
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
     <parent link="mast_extension_stage"/><child link="cleaning_head"/><origin xyz="0 0 0.05"/>
@@ -109,7 +110,7 @@
     <visual><geometry><box size="0.07 0.05 0.045"/></geometry><material name="camera_black"/></visual>
   </link>
   <joint name="cleaning_head_camera_fixed" type="fixed">
-    <parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.21 0 0.075"/>
+    <parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.075 0 0.075"/>
   </joint>
 
   <link name="front_chassis_camera">
@@ -126,55 +127,46 @@
     <parent link="chassis"/><child link="rear_chassis_camera"/><origin xyz="-0.41 0 0.015" rpy="0 0 3.1416"/>
   </joint>
 
+  <link name="elevated_camera_sleeve">
+    <!-- Roof housing and outer tube keep the retractable camera connected at every stroke. -->
+    <visual><origin xyz="0 0 0.02"/><geometry><box size="0.1 0.1 0.04"/></geometry><material name="mast_black"/></visual>
+    <visual><origin xyz="0 0 0.11"/><geometry><cylinder radius="0.026" length="0.14"/></geometry><material name="support_gray"/></visual>
+  </link>
+  <joint name="elevated_camera_sleeve_fixed" type="fixed">
+    <parent link="chassis"/><child link="elevated_camera_sleeve"/><origin xyz="0.1 0.15 0.075"/>
+  </joint>
+
   <link name="elevated_camera_mast">
     <!-- Visual-only P0 carrier estimate; the deployed camera assembly is unmeasured. -->
-    <inertial><origin xyz="0 0 0.175"/><mass value="0.2"/><inertia ixx="0.0021" ixy="0" ixz="0" iyy="0.0021" iyz="0" izz="0.0001"/></inertial>
-    <visual><origin xyz="0 0 0.175"/><geometry><cylinder radius="0.018" length="0.35"/></geometry><material name="support_gray"/></visual>
+    <inertial><origin xyz="0 0 0.105"/><mass value="0.2"/><inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0001"/></inertial>
+    <visual><origin xyz="0 0 0.105"/><geometry><cylinder radius="0.018" length="0.15"/></geometry><material name="support_gray"/></visual>
   </link>
   <joint name="elevated_camera_extension" type="prismatic">
-    <parent link="chassis"/><child link="elevated_camera_mast"/><origin xyz="0.25 0.15 0.075"/><axis xyz="0 0 1"/><limit lower="0" upper="0.25" effort="20" velocity="0.1"/>
+    <parent link="elevated_camera_sleeve"/><child link="elevated_camera_mast"/><axis xyz="0 0 1"/><limit lower="0" upper="0.25" effort="20" velocity="0.1"/>
   </joint>
 
   <link name="elevated_camera">
     <visual><geometry><box size="0.07 0.055 0.05"/></geometry><material name="camera_black"/></visual>
   </link>
   <joint name="elevated_camera_fixed" type="fixed">
-    <parent link="elevated_camera_mast"/><child link="elevated_camera"/><origin xyz="0 0 0.37"/>
+    <parent link="elevated_camera_mast"/><child link="elevated_camera"/><origin xyz="0 0 0.21"/>
   </joint>
 
   <link name="stabilizer_left_foot">
+    <!-- Non-visual P0 contact proxy; physical leg linkage is deliberately deferred. -->
     <inertial><origin xyz="0 0 0"/><mass value="0.4"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
-    <visual><geometry><sphere radius="0.07"/></geometry><material name="support_gray"/></visual>
     <collision><geometry><sphere radius="0.07"/></geometry></collision>
   </link>
-  <link name="stabilizer_left_leg">
-    <!-- P0 packaging assumption: a crane-style arm folds above the chassis then swings down. -->
-    <inertial><origin xyz="0.3 0.175 0"/><mass value="0.8"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.032" iyz="0" izz="0.032"/></inertial>
-    <visual><origin xyz="0.3 0.175 0" rpy="0 0 0.52807"/><geometry><box size="0.6946 0.05 0.05"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="0.3 0.175 0" rpy="0 0 0.52807"/><geometry><box size="0.6946 0.05 0.05"/></geometry></collision>
-  </link>
-  <joint name="stabilizer_left" type="revolute">
-    <parent link="chassis"/><child link="stabilizer_left_leg"/><origin xyz="0.15 0.15 0.075"/><axis xyz="0 1 0"/><limit lower="0" upper="0.9" effort="300" velocity="0.5"/>
-  </joint>
-  <joint name="stabilizer_left_foot_fixed" type="fixed">
-    <parent link="stabilizer_left_leg"/><child link="stabilizer_left_foot"/><origin xyz="0.6 0.35 0"/>
+  <joint name="stabilizer_left" type="prismatic">
+    <parent link="chassis"/><child link="stabilizer_left_foot"/><origin xyz="0.27 0.16 -0.175"/><axis xyz="0.707 0.707 0"/><limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
 
   <link name="stabilizer_right_foot">
+    <!-- Non-visual P0 contact proxy; physical leg linkage is deliberately deferred. -->
     <inertial><origin xyz="0 0 0"/><mass value="0.4"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
-    <visual><geometry><sphere radius="0.07"/></geometry><material name="support_gray"/></visual>
     <collision><geometry><sphere radius="0.07"/></geometry></collision>
   </link>
-  <link name="stabilizer_right_leg">
-    <!-- P0 packaging assumption: mirrored crane-style arm folds above the chassis then swings down. -->
-    <inertial><origin xyz="0.3 -0.175 0"/><mass value="0.8"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.032" iyz="0" izz="0.032"/></inertial>
-    <visual><origin xyz="0.3 -0.175 0" rpy="0 0 -0.52807"/><geometry><box size="0.6946 0.05 0.05"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="0.3 -0.175 0" rpy="0 0 -0.52807"/><geometry><box size="0.6946 0.05 0.05"/></geometry></collision>
-  </link>
-  <joint name="stabilizer_right" type="revolute">
-    <parent link="chassis"/><child link="stabilizer_right_leg"/><origin xyz="0.15 -0.15 0.075"/><axis xyz="0 1 0"/><limit lower="0" upper="0.9" effort="300" velocity="0.5"/>
-  </joint>
-  <joint name="stabilizer_right_foot_fixed" type="fixed">
-    <parent link="stabilizer_right_leg"/><child link="stabilizer_right_foot"/><origin xyz="0.6 -0.35 0"/>
+  <joint name="stabilizer_right" type="prismatic">
+    <parent link="chassis"/><child link="stabilizer_right_foot"/><origin xyz="0.27 -0.16 -0.175"/><axis xyz="0.707 -0.707 0"/><limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
 </robot>
