@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 
 from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.simulation.clock import FakeSimulationClock
@@ -50,7 +51,11 @@ def demo(
     output_path = events_path or context.obj / "runtime-events.jsonl"
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed)
-    runtime = RuntimeController(environment=environment, clock=clock)
+    runtime = RuntimeController(
+        environment=environment,
+        clock=clock,
+        safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
+    )
 
     runtime.record_run_seed(seed)
     runtime.boot_complete()

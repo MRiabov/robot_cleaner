@@ -4,7 +4,7 @@ from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 
 
 WORKFLOW_TRANSITIONS: dict[WorkflowState, frozenset[WorkflowState]] = {
-    WorkflowState.BOOTING: frozenset({WorkflowState.DISABLED}),
+    WorkflowState.BOOTING: frozenset({WorkflowState.DISABLED, WorkflowState.E_STOP}),
     WorkflowState.DISABLED: frozenset({WorkflowState.MANUAL, WorkflowState.E_STOP}),
     WorkflowState.MANUAL: frozenset(
         {
@@ -75,7 +75,7 @@ PHYSICAL_MODE_TRANSITIONS: dict[PhysicalMode, frozenset[PhysicalMode]] = {
     PhysicalMode.CONTROLLED_RECOVERY: frozenset(
         {PhysicalMode.MOBILITY, PhysicalMode.STABILIZING, PhysicalMode.FAULT_LOCKOUT}
     ),
-    PhysicalMode.FAULT_LOCKOUT: frozenset(),
+    PhysicalMode.FAULT_LOCKOUT: frozenset({PhysicalMode.TRANSPORT}),
 }
 
 

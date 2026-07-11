@@ -22,6 +22,10 @@ class EventName(StrEnum):
     COMMAND_RESULT = "runtime.command_result"
     FAULT = "runtime.fault"
     E_STOP = "runtime.e_stop"
+    WATCHDOG_TIMEOUT = "runtime.watchdog_timeout"
+    SAFETY_INPUT_LOSS = "runtime.safety_input_loss"
+    OPERATOR_INTERVENTION = "runtime.operator_intervention"
+    ABORT = "runtime.abort"
 
 
 class RuntimeEvent(BaseModel):
