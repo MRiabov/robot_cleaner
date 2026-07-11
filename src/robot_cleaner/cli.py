@@ -9,30 +9,45 @@ from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
+from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
 
 
 @app.callback()
-def root() -> None:
+def root(
+    context: typer.Context,
+    logs_dir: Path = typer.Option(
+        Path("logs"),
+        "--logs-dir",
+        help="Directory for persistent JSONL application and runtime-event logs.",
+    ),
+) -> None:
     """Run the P0 runtime demonstrations."""
+    configure_logging(logs_dir / "application.jsonl")
+    context.obj = logs_dir
 
 
 @app.command()
 def demo(
+    context: typer.Context,
     seed: int = typer.Option(
         0,
         "--seed",
         min=0,
         help="Fixed simulation seed recorded in the event artifact.",
     ),
-    events_path: Path = typer.Option(
-        Path("runtime-events.jsonl"),
+    events_path: Path | None = typer.Option(
+        None,
         "--events-path",
-        help="Destination for the structured runtime event stream.",
+        help="Destination for the structured runtime event stream; defaults to logs/.",
     ),
 ) -> None:
     """Boot, enable mobility, drive, stop, and persist deterministic events."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    output_path = events_path or context.obj / "runtime-events.jsonl"
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed)
     runtime = RuntimeController(environment=environment, clock=clock)
@@ -62,8 +77,7 @@ def demo(
     ):
         msg = "runtime demonstration unexpectedly rejected an authorized command"
         raise RuntimeError(msg)
-    runtime.event_log.write_jsonl(events_path)
-    typer.echo(f"wrote {len(runtime.event_log.events)} events to {events_path}")
+    runtime.event_log.write_jsonl(output_path)
 
 
 def main() -> None:
