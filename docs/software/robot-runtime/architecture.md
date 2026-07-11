@@ -575,6 +575,19 @@ Flow:
 9. Completion policy marks the pane complete, requests a second pass, or flags uncertain quality for human review.
 10. Job log records pass result.
 
+Milestone 6 represents the static job with stable job, window, and pane
+identifiers. Its simulator-neutral job policy owns mutable pane state while the
+definition remains immutable. It skips explicitly unreachable panes and
+continues the remaining job; it never resets a job because one pane is skipped.
+The initial candidate ordering is deterministic: pending panes precede requested
+second passes, then priority descending, travel cost ascending,
+mast-reposition cost ascending, and stable pane identifier. Each start and pane
+transition is an append-only simulation-time structured event. Replaying those
+events reconstructs the job state, and the resulting summary records pane and
+window statuses plus completed, skipped, failed, second-pass, intervention,
+runtime, water, and battery estimates. This policy remains independent of
+Genesis; the execution layer supplies reachability and durable pane results.
+
 The first cleaning path can be simple:
 
 - Vertical passes with overlap.
