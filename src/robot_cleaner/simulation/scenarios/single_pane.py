@@ -47,11 +47,14 @@ class SinglePaneScenarioManifest(BaseModel):
     scenario_id: str = "single-pane-flat-v1"
     seed: int = Field(ge=0)
     pane_geometry_revision: str = "single-pane-geometry-v1"
-    planner_revision: str = "vertical-pass-v1"
+    planner_revision: str = "vertical-pass-edge-rinse-v1"
     safety_parameter_revision: str
     pane_id: str
     width_m: float = Field(gt=0.0)
     height_m: float = Field(gt=0.0)
+    brush_width_m: float = Field(gt=0.0)
+    overlap_ratio: float = Field(ge=0.0, lt=1.0)
+    edge_or_rinse_pass_enabled: bool
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,7 @@ class SinglePaneScenarioRun:
 def single_pane_manifest(
     seed: int,
     safety_parameter_revision: str,
+    planner: VerticalPassPlanner,
     scenario_id: str = "single-pane-flat-v1",
 ) -> SinglePaneScenarioManifest:
     """Describe the fixed rectangular target and M4 parameter revision for replay."""
@@ -77,13 +81,17 @@ def single_pane_manifest(
         pane_id=target.geometry.pane_id,
         width_m=target.geometry.width_m,
         height_m=target.geometry.height_m,
+        brush_width_m=planner.brush_width_m,
+        overlap_ratio=planner.overlap_ratio,
+        edge_or_rinse_pass_enabled=planner.include_edge_or_rinse_pass,
     )
 
 
 def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     """Complete one pane using only simulation time and M4's stability gate."""
     parameters = load_stability_parameters(stability_parameter_path())
-    manifest = single_pane_manifest(seed, parameters.revision)
+    planner = _planner()
+    manifest = single_pane_manifest(seed, parameters.revision, planner)
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.01)
     runtime = RuntimeController(
@@ -100,7 +108,7 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
             evaluator=StabilityEvaluator(parameters),
             input_provider=SinglePaneStabilityInputProvider(parameters),
         ),
-        planner=VerticalPassPlanner(brush_width_m=0.3, overlap_ratio=0.2),
+        planner=planner,
     )
     workflow.start(manifest.pane_id)
     for _ in range(20):
@@ -121,9 +129,11 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
 def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     """Run the M4-gated workflow against Genesis with its static pane asset mounted."""
     parameters = load_stability_parameters(stability_parameter_path())
+    planner = _planner()
     manifest = single_pane_manifest(
         seed,
         parameters.revision,
+        planner,
         scenario_id="single-pane-genesis-v1",
     )
     environment = GenesisEnvironment(
@@ -151,7 +161,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
                 evaluator=StabilityEvaluator(parameters),
                 input_provider=SinglePaneStabilityInputProvider(parameters),
             ),
-            planner=VerticalPassPlanner(brush_width_m=0.3, overlap_ratio=0.2),
+            planner=planner,
         )
         workflow.start(manifest.pane_id)
         for _ in range(20):
@@ -251,4 +261,13 @@ def _target() -> PaneTarget:
             yaw_rad=0.0, elevation_rad=0.4, extension_m=1.0
         ),
         retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
+    )
+
+
+def _planner() -> VerticalPassPlanner:
+    """Keep the recorded scenario planner configuration in one inspectable place."""
+    return VerticalPassPlanner(
+        brush_width_m=0.3,
+        overlap_ratio=0.2,
+        include_edge_or_rinse_pass=True,
     )

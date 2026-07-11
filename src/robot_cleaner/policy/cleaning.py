@@ -19,6 +19,7 @@ class VerticalPassPlanner:
     overlap_ratio: float
     edge_clearance_m: float = 0.0
     minimum_coverage_ratio: float = 0.98
+    include_edge_or_rinse_pass: bool = False
 
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0:
@@ -60,6 +61,9 @@ class VerticalPassPlanner:
         return CleaningPathPlan(
             pane_id=pane.pane_id,
             passes=passes,
+            edge_or_rinse_path=(
+                _edge_or_rinse_path(pane) if self.include_edge_or_rinse_pass else ()
+            ),
             coverage_ratio=coverage_ratio,
             path_within_pane=path_within_pane,
         )
@@ -162,3 +166,14 @@ def _merged_interval_width(intervals: list[tuple[float, float]]) -> float:
 
 def _point_within_pane(point: PanePoint, pane: PaneGeometry) -> bool:
     return 0.0 <= point.x_m <= pane.width_m and 0.0 <= point.y_m <= pane.height_m
+
+
+def _edge_or_rinse_path(pane: PaneGeometry) -> tuple[PanePoint, ...]:
+    """Return a closed perimeter path without assigning it cleaning-coverage credit."""
+    return (
+        PanePoint(x_m=0.0, y_m=0.0),
+        PanePoint(x_m=pane.width_m, y_m=0.0),
+        PanePoint(x_m=pane.width_m, y_m=pane.height_m),
+        PanePoint(x_m=0.0, y_m=pane.height_m),
+        PanePoint(x_m=0.0, y_m=0.0),
+    )
