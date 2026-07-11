@@ -9,6 +9,7 @@ from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
+from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -16,6 +17,7 @@ app = typer.Typer(no_args_is_help=True)
 @app.callback()
 def root() -> None:
     """Run the P0 runtime demonstrations."""
+    configure_logging()
 
 
 @app.command()

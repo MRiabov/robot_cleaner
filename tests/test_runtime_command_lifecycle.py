@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
@@ -166,6 +167,41 @@ def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.STALE_COMMAND
     )
+
+
+def test_invalid_workflow_transition_is_auditable() -> None:
+    """An invalid workflow transition is recorded before its caller is rejected."""
+    runtime, _, _ = make_runtime()
+
+    with pytest.raises(ValueError, match="invalid workflow transition"):
+        runtime.transition_workflow(WorkflowState.CLEANING)
+
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.STATE_TRANSITION_REJECTED
+    )
+    assert runtime.event_log.events[-1].fields == {
+        "from_state": WorkflowState.BOOTING,
+        "to_state": WorkflowState.CLEANING,
+        "reason": "INVALID_TRANSITION",
+    }
+
+
+def test_invalid_physical_mode_transition_is_auditable() -> None:
+    """An invalid physical-mode transition is recorded before its caller is rejected."""
+    runtime, _, _ = make_runtime()
+
+    with pytest.raises(ValueError, match="invalid physical-mode transition"):
+        runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+    assert (
+        runtime.event_log.events[-1].event_name
+        is EventName.PHYSICAL_MODE_TRANSITION_REJECTED
+    )
+    assert runtime.event_log.events[-1].fields == {
+        "from_mode": PhysicalMode.TRANSPORT,
+        "to_mode": PhysicalMode.MAST_OPERATION,
+        "reason": "INVALID_TRANSITION",
+    }
 
 
 def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> None:

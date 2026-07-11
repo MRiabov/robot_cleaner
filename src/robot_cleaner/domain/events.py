@@ -14,7 +14,9 @@ class EventName(StrEnum):
 
     RUN_STARTED = "runtime.run_started"
     STATE_TRANSITION = "runtime.state_transition"
+    STATE_TRANSITION_REJECTED = "runtime.state_transition_rejected"
     PHYSICAL_MODE_TRANSITION = "runtime.physical_mode_transition"
+    PHYSICAL_MODE_TRANSITION_REJECTED = "runtime.physical_mode_transition_rejected"
     COMMAND_ACCEPTED = "runtime.command_accepted"
     COMMAND_REJECTED = "runtime.command_rejected"
     COMMAND_RESULT = "runtime.command_result"
