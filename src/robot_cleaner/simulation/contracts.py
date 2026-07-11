@@ -16,6 +16,7 @@ class ActuatorId(StrEnum):
     MAST_EXTENSION = "mast.extension"
     STABILIZER_LEFT = "stabilizer.left"
     STABILIZER_RIGHT = "stabilizer.right"
+    CAMERA_ELEVATED_EXTENSION = "camera.elevated.extension"
 
 
 class SensorId(StrEnum):

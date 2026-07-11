@@ -104,6 +104,7 @@ class _OptionsNamespace(Protocol):
         ambient_light: tuple[float, float, float],
         shadow: bool,
         plane_reflection: bool,
+        show_cameras: bool = False,
     ) -> object: ...
 
 
@@ -397,6 +398,7 @@ class GenesisEnvironment:
             ActuatorId.MAST_EXTENSION: "mast_extension",
             ActuatorId.STABILIZER_LEFT: "stabilizer_left",
             ActuatorId.STABILIZER_RIGHT: "stabilizer_right",
+            ActuatorId.CAMERA_ELEVATED_EXTENSION: "elevated_camera_extension",
         }
         joints = {joint.name: joint for joint in self._robot.joints}
         bindings: dict[ActuatorId, _JointBinding] = {}

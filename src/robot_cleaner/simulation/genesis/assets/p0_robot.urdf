@@ -9,6 +9,7 @@
   <material name="camera_black"><color rgba="0.02 0.025 0.03 1"/></material>
 
   <link name="chassis">
+    <!-- P0 planning target from hardware architecture; not a measured assembly mass. -->
     <inertial><origin xyz="0 0 0"/><mass value="10"/><inertia ixx="0.152" ixy="0" ixz="0" iyy="0.488" iyz="0" izz="0.602"/></inertial>
     <visual><geometry><box size="0.75 0.4 0.15"/></geometry><material name="chassis_blue"/></visual>
     <collision><geometry><box size="0.75 0.4 0.15"/></geometry></collision>
@@ -75,7 +76,8 @@
   </joint>
 
   <link name="mast_boom">
-    <inertial><origin xyz="0 0 0.9"/><mass value="1.5"/><inertia ixx="0.406" ixy="0" ixz="0" iyy="0.406" iyz="0" izz="0.002"/></inertial>
+    <!-- Half of the documented nominal 5 kg powered-mast case; allocation is provisional. -->
+    <inertial><origin xyz="0 0 0.9"/><mass value="2.5"/><inertia ixx="0.677" ixy="0" ixz="0" iyy="0.677" iyz="0" izz="0.003"/></inertial>
     <visual><origin xyz="0 0 0.9"/><geometry><box size="0.08 0.08 1.8"/></geometry><material name="mast_black"/></visual>
     <collision><origin xyz="0 0 0.9"/><geometry><box size="0.08 0.08 1.8"/></geometry></collision>
   </link>
@@ -84,7 +86,8 @@
   </joint>
 
   <link name="mast_extension_stage">
-    <inertial><origin xyz="0 0 -0.9"/><mass value="1.5"/><inertia ixx="0.406" ixy="0" ixz="0" iyy="0.406" iyz="0" izz="0.001"/></inertial>
+    <!-- Half of the documented nominal 5 kg powered-mast case; allocation is provisional. -->
+    <inertial><origin xyz="0 0 -0.9"/><mass value="2.5"/><inertia ixx="0.677" ixy="0" ixz="0" iyy="0.677" iyz="0" izz="0.002"/></inertial>
     <visual><origin xyz="0 0 -0.9"/><geometry><box size="0.06 0.06 1.8"/></geometry><material name="support_gray"/></visual>
     <collision><origin xyz="0 0 -0.9"/><geometry><box size="0.06 0.06 1.8"/></geometry></collision>
   </link>
@@ -93,6 +96,7 @@
   </joint>
 
   <link name="cleaning_head">
+    <!-- Conservative documented brush-only assumption; camera/fittings remain unmeasured. -->
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
     <visual><geometry><box size="0.35 0.08 0.1"/></geometry><material name="cleaning_blue"/></visual>
     <collision><geometry><box size="0.35 0.08 0.1"/></geometry></collision>
@@ -105,7 +109,7 @@
     <visual><geometry><box size="0.07 0.05 0.045"/></geometry><material name="camera_black"/></visual>
   </link>
   <joint name="cleaning_head_camera_fixed" type="fixed">
-    <parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0 0 0.075"/>
+    <parent link="cleaning_head"/><child link="cleaning_head_camera"/><origin xyz="0.21 0 0.075"/>
   </joint>
 
   <link name="front_chassis_camera">
@@ -123,10 +127,12 @@
   </joint>
 
   <link name="elevated_camera_mast">
+    <!-- Visual-only P0 carrier estimate; the deployed camera assembly is unmeasured. -->
+    <inertial><origin xyz="0 0 0.175"/><mass value="0.2"/><inertia ixx="0.0021" ixy="0" ixz="0" iyy="0.0021" iyz="0" izz="0.0001"/></inertial>
     <visual><origin xyz="0 0 0.175"/><geometry><cylinder radius="0.018" length="0.35"/></geometry><material name="support_gray"/></visual>
   </link>
-  <joint name="elevated_camera_mast_fixed" type="fixed">
-    <parent link="chassis"/><child link="elevated_camera_mast"/><origin xyz="0.25 0 0.075"/>
+  <joint name="elevated_camera_extension" type="prismatic">
+    <parent link="chassis"/><child link="elevated_camera_mast"/><origin xyz="0.25 0.15 0.075"/><axis xyz="0 0 1"/><limit lower="0" upper="0.25" effort="20" velocity="0.1"/>
   </joint>
 
   <link name="elevated_camera">

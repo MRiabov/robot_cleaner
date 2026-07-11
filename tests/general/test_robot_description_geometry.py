@@ -75,6 +75,23 @@ def test_all_four_documented_camera_roles_have_distinct_frames(
         _joint(robot, "rear_chassis_camera_fixed").find("origin"), "rpy"
     )[2]
     assert rear_yaw == pytest.approx(3.1416)
+    elevated_joint = _joint(robot, "elevated_camera_extension")
+    assert _required(elevated_joint, "type") == "prismatic"
+    _, elevated_y, _ = _float_tuple(elevated_joint.find("origin"), "xyz")
+    assert elevated_y == pytest.approx(0.15)
+    assert (
+        _required(_joint(robot, "front_chassis_camera_fixed").find("parent"), "link")
+        == "chassis"
+    )
+    assert (
+        _required(_joint(robot, "rear_chassis_camera_fixed").find("parent"), "link")
+        == "chassis"
+    )
+    assert _required(elevated_joint.find("parent"), "link") == "chassis"
+    assert (
+        _required(_joint(robot, "cleaning_head_camera_fixed").find("parent"), "link")
+        == "cleaning_head"
+    )
 
 
 def test_front_stabilizers_deploy_forward_and_outward(
