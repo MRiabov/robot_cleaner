@@ -32,5 +32,13 @@ jobs:
       - name: Install Python
         run: uv python install 3.12
 
+      - name: Cache Genesis CPU kernels
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/genesis
+            ~/.cache/quadrants
+          key: genesis-cpu-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/assets/p0_robot.urdf') }}
+
       - name: Run repository CI gate
         run: uv tool run --from rust-just==1.56.0 just ci

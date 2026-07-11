@@ -1,5 +1,6 @@
 """Explicit command-execution outcomes from an environment adapter."""
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,6 +17,13 @@ class CommandResult(BaseModel):
     applied_angular_velocity_radps: Annotated[float, Field(ge=-1.5, le=1.5)]
 
 
+class CommandResultStatus(StrEnum):
+    """Stable adapter outcome independent of a simulator's exception types."""
+
+    SUCCEEDED = "SUCCEEDED"
+    REJECTED = "REJECTED"
+
+
 class ActuatorCommandResult(BaseModel):
     """Acknowledgement for a non-drive semantic command."""
 
@@ -24,3 +32,5 @@ class ActuatorCommandResult(BaseModel):
     command_sequence_id: Annotated[int, Field(gt=0)]
     completed_at_s: Annotated[float, Field(ge=0.0)]
     command_type: str
+    status: CommandResultStatus = CommandResultStatus.SUCCEEDED
+    failure_reason: str | None = None
