@@ -48,6 +48,15 @@ Render the actual checked-in robot model through the headless Genesis camera:
 PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_genesis_robot.py --output /tmp/p0-robot-genesis-render.png
 ```
 
+To inspect the four model-mounted camera frames as well as their Genesis frustums, add
+`--show-cameras` and request the individual sensor views:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_genesis_robot.py \
+  --output /tmp/p0-robot-camera-layout.png --show-cameras \
+  --camera-views-dir /tmp/p0-robot-camera-views
+```
+
 ## Development Setup
 
 Requirements:
