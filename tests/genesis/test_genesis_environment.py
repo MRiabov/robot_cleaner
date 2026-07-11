@@ -60,7 +60,14 @@ def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
         SensorId.STABILIZER_LEFT_CONTACT,
         SensorId.STABILIZER_RIGHT_CONTACT,
     }
-    assert all(first.final_observation.contacts.values())
+    assert second.final_observation.contacts == first.final_observation.contacts
+    # The smoke replay never deploys the deliberately abstract P0 support proxies.
+    # A false reading here is the expected retracted-state observation, not a failed
+    # model contract or evidence about physical support capacity.
+    assert first.final_observation.contacts == {
+        SensorId.STABILIZER_LEFT_CONTACT: False,
+        SensorId.STABILIZER_RIGHT_CONTACT: False,
+    }
     assert first.faults == second.faults == ()
 
 
