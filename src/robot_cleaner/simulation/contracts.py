@@ -1,0 +1,73 @@
+"""Simulator-neutral identifiers and typed Genesis boundary observations."""
+
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ActuatorId(StrEnum):
+    """Stable semantic actuator identifiers used outside simulator adapters."""
+
+    CHASSIS_LINEAR = "chassis.linear"
+    CHASSIS_ANGULAR = "chassis.angular"
+    MAST_YAW = "mast.yaw"
+    MAST_ELEVATION = "mast.elevation"
+    MAST_EXTENSION = "mast.extension"
+    STABILIZER_LEFT = "stabilizer.left"
+    STABILIZER_RIGHT = "stabilizer.right"
+
+
+class SensorId(StrEnum):
+    """Stable semantic sensor identifiers exposed by simulation."""
+
+    CHASSIS_POSE = "chassis.pose"
+    CHASSIS_VELOCITY = "chassis.velocity"
+    JOINT_POSITIONS = "joints.position"
+    STABILIZER_LEFT_CONTACT = "stabilizer.left.contact"
+    STABILIZER_RIGHT_CONTACT = "stabilizer.right.contact"
+
+
+class SimulationFaultCode(StrEnum):
+    """Stable faults mapped from Genesis-specific failures."""
+
+    JOINT_LIMIT = "JOINT_LIMIT"
+    MODEL_CONTRACT = "MODEL_CONTRACT"
+
+
+class SimulationFault(BaseModel):
+    """Typed simulation fault without Genesis exception leakage."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    code: SimulationFaultCode
+    simulation_time_s: Annotated[float, Field(ge=0.0)]
+    semantic_id: ActuatorId | None = None
+    detail: str
+
+
+class SimulationObservation(BaseModel):
+    """A deterministic simulator-neutral snapshot of the primitive robot."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    sequence_id: Annotated[int, Field(ge=0)]
+    simulation_time_s: Annotated[float, Field(ge=0.0)]
+    chassis_position_m: tuple[float, float, float]
+    chassis_quaternion_wxyz: tuple[float, float, float, float]
+    chassis_velocity: tuple[float, float, float, float, float, float]
+    joint_positions: dict[ActuatorId, float]
+    joint_limits: dict[ActuatorId, tuple[float, float]]
+    contacts: dict[SensorId, bool]
+    water_enabled: bool
+
+
+class ReplayResult(BaseModel):
+    """Compact deterministic result from the fixed-seed smoke scenario."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    seed: Annotated[int, Field(ge=0)]
+    steps: Annotated[int, Field(gt=0)]
+    final_observation: SimulationObservation
+    faults: tuple[SimulationFault, ...]

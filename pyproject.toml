@@ -44,3 +44,9 @@ typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
+markers = [
+    "genesis: headless CPU Genesis integration tests",
+]
+
+[tool.setuptools.package-data]
+robot_cleaner = ["simulation/assets/*.urdf"]

@@ -154,6 +154,14 @@ This allows verification of safety gating before running high-risk physical test
 - P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
 - P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
 
+The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). The checked-in model is primitive URDF, with Xacro reserved as a later generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model.
+
+### 7.1 Milestone 3 CI Strategy
+
+The standard `just ci` gate installs the locked CPU-only Torch and Genesis dependencies and runs the fixed-seed adapter integration on an Ubuntu runner with `show_viewer=False`. It validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
+
+Genesis and Quadrants kernel caches are keyed by the lockfile and robot description to reduce repeat compilation. A cold runner may still compile CPU kernels for roughly one to two minutes. Interactive viewers, camera rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate. Add a separate GPU/headless evaluation tier only when Milestone 3 scenario scale or later policy measurements demonstrate the need.
+
 ## 8. Acceptance Criteria
 
 ### P0/P1 Robotics Policy
