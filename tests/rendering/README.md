@@ -1,3 +1,3 @@
 # Rendering Tests
 
-This directory is reserved for executable camera, image, and visual-regression tests. Before adding the first test, add a separately cached, path-filtered rendering CI job and document its software-rendering or accelerator requirements.
+This directory owns executable camera, image, and visual-regression tests. The separately cached, path-filtered rendering CI job uses headless CPU/EGL rendering and one sequential xdist group. Accelerator or photorealistic rendering requires a new measured tier rather than expansion of this smoke gate.

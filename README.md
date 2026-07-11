@@ -42,6 +42,12 @@ uv run --locked robot-cleaner genesis-demo --seed 0 --steps 8
 
 The Genesis demonstration uses simulation time, resolves stable semantic identifiers from the checked-in primitive URDF, and requires neither a display nor a CUDA-capable GPU. It shares the application log and writes deterministic replay events to `logs/genesis-runtime-events.jsonl` by default.
 
+Render the actual checked-in robot model through the headless Genesis camera:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_genesis_robot.py --output /tmp/p0-robot-genesis-render.png
+```
+
 ## Development Setup
 
 Requirements:
@@ -108,4 +114,4 @@ The required gate runs:
 - Python file-size enforcement.
 - Pytest.
 
-The always-on pull-request gate runs deterministic general tests without initializing Genesis. The fixed-seed headless smoke test runs in a separate, sequential job only when `src/robot_cleaner/simulation/genesis/`, `tests/genesis/`, dependencies, locks, or CI recipes change. An always-on static test prevents direct Genesis API imports outside that production package. Rendering and accelerator-backed simulation require their own path-filtered CI tiers when their owning milestones begin.
+The always-on pull-request gate runs deterministic general tests without initializing Genesis. Dynamics and rendering use separate sequential, path-filtered Genesis jobs. An always-on static test prevents direct Genesis API imports outside `src/robot_cleaner/simulation/genesis/`. Accelerator-backed and photorealistic simulation require additional measured tiers when their owning milestones begin.

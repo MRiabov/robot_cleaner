@@ -54,7 +54,7 @@ class _GenesisLink(Protocol):
     idx_local: int
 
 
-class _GenesisEntity(Protocol):
+class GenesisEntityProtocol(Protocol):
     n_dofs: int
     joints: Sequence[_GenesisJoint]
     links: Sequence[_GenesisLink]
@@ -80,8 +80,8 @@ class _GenesisEntity(Protocol):
     ) -> None: ...
 
 
-class _GenesisScene(Protocol):
-    def add_entity(self, morph: object) -> _GenesisEntity: ...
+class GenesisSceneProtocol(Protocol):
+    def add_entity(self, morph: object) -> GenesisEntityProtocol: ...
 
     def build(self) -> None: ...
 
@@ -95,6 +95,15 @@ class _GenesisScene(Protocol):
 class _OptionsNamespace(Protocol):
     def SimOptions(
         self, *, dt: float, gravity: tuple[float, float, float]
+    ) -> object: ...
+
+    def VisOptions(
+        self,
+        *,
+        background_color: tuple[float, float, float],
+        ambient_light: tuple[float, float, float],
+        shadow: bool,
+        plane_reflection: bool,
     ) -> object: ...
 
 
@@ -127,13 +136,19 @@ class _GenesisModule(Protocol):
 
     def set_random_seed(self, seed: int) -> None: ...
 
-    def Scene(self, *, sim_options: object, show_viewer: bool) -> _GenesisScene: ...
+    def Scene(
+        self,
+        *,
+        sim_options: object,
+        vis_options: object | None = None,
+        show_viewer: bool,
+    ) -> GenesisSceneProtocol: ...
 
 
 _genesis_module: _GenesisModule | None = None
 
 
-def _genesis(seed: int) -> _GenesisModule:
+def get_genesis_module(seed: int) -> _GenesisModule:
     global _genesis_module
     if _genesis_module is None:
         module = cast(_GenesisModule, import_module("genesis"))
@@ -181,8 +196,8 @@ class GenesisEnvironment:
     seed: int = 0
     time_step_s: float = 0.01
     clock: GenesisSimulationClock = field(init=False)
-    _scene: _GenesisScene = field(init=False)
-    _robot: _GenesisEntity = field(init=False)
+    _scene: GenesisSceneProtocol = field(init=False)
+    _robot: GenesisEntityProtocol = field(init=False)
     _bindings: dict[ActuatorId, _JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
@@ -195,7 +210,7 @@ class GenesisEnvironment:
         if self.time_step_s <= 0.0:
             raise ValueError("Genesis time step must be positive")
         self.clock = GenesisSimulationClock(self.time_step_s)
-        gs = _genesis(self.seed)
+        gs = get_genesis_module(self.seed)
         self._scene = gs.Scene(
             sim_options=gs.options.SimOptions(
                 dt=self.time_step_s, gravity=(0.0, 0.0, -9.81)
@@ -205,7 +220,7 @@ class GenesisEnvironment:
         self._scene.add_entity(gs.morphs.Plane())
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
-                file=str(_robot_description_path()),
+                file=str(robot_description_path()),
                 pos=(0.0, 0.0, 0.2),
                 fixed=False,
                 merge_fixed_links=False,
@@ -219,7 +234,7 @@ class GenesisEnvironment:
             backend="cpu",
             seed=self.seed,
             time_step_s=self.time_step_s,
-            robot_description=str(_robot_description_path()),
+            robot_description=str(robot_description_path()),
         )
 
     @property
@@ -232,7 +247,7 @@ class GenesisEnvironment:
             if seed < 0:
                 raise ValueError("Genesis seed must be non-negative")
             self.seed = seed
-            _genesis(seed).set_random_seed(seed)
+            get_genesis_module(seed).set_random_seed(seed)
         self._scene.reset()
         self.clock.reset()
         self._sequence_id = 0
@@ -458,7 +473,7 @@ def run_fixed_seed_smoke(
     )
 
 
-def _robot_description_path() -> Path:
+def robot_description_path() -> Path:
     return Path(__file__).with_name("assets") / "p0_robot.urdf"
 
 
