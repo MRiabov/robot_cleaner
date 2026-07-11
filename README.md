@@ -42,6 +42,14 @@ uv run --locked robot-cleaner genesis-demo --seed 0 --steps 8
 
 The Genesis demonstration uses simulation time, resolves stable semantic identifiers from the checked-in primitive URDF, and requires neither a display nor a CUDA-capable GPU. It shares the application log and writes deterministic replay events to `logs/genesis-runtime-events.jsonl` by default.
 
+Evaluate a deterministic stability feasibility snapshot from the checked-in parameter revision:
+
+```bash
+uv run --locked robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n 20
+```
+
+The JSON result includes its parameter revision, signed support-edge margin, bounded operating limits, and fail-closed reasons. It is a P0 scenario-feasibility model, not physical stability validation.
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
