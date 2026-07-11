@@ -185,6 +185,14 @@ class GenesisSimulationClock:
 
 
 @dataclass(frozen=True)
+class GenesisStaticUrdfAsset:
+    """A fixed static URDF asset owned exclusively by the Genesis boundary."""
+
+    path: Path
+    position_m: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
 class _JointBinding:
     dof_index: int
     limits: tuple[float, float]
@@ -196,6 +204,7 @@ class GenesisEnvironment:
 
     seed: int = 0
     time_step_s: float = 0.01
+    static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _robot: GenesisEntityProtocol = field(init=False)
@@ -219,6 +228,15 @@ class GenesisEnvironment:
             show_viewer=False,
         )
         self._scene.add_entity(gs.morphs.Plane())
+        for asset in self.static_urdf_assets:
+            self._scene.add_entity(
+                gs.morphs.URDF(
+                    file=str(asset.path),
+                    pos=asset.position_m,
+                    fixed=True,
+                    merge_fixed_links=True,
+                )
+            )
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
                 file=str(robot_description_path()),
@@ -484,6 +502,11 @@ def run_fixed_seed_smoke(
 
 def robot_description_path() -> Path:
     return Path(__file__).with_name("assets") / "p0_robot.urdf"
+
+
+def single_pane_description_path() -> Path:
+    """Return M5's fixed rectangular-pane Genesis asset."""
+    return Path(__file__).with_name("assets") / "single_pane.urdf"
 
 
 def _float_list(value: _TensorLike) -> list[float]:

@@ -78,6 +78,8 @@ class RuntimeSafetyGate:
             return common
         if observation.physical_mode is not PhysicalMode.MAST_OPERATION:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
+        if command.enabled and observation.workflow_state is not WorkflowState.CLEANING:
+            return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if not self._workflow_permits_motion(observation):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:

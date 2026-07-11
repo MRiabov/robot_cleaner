@@ -213,6 +213,13 @@ Acceptance gate:
 - Coverage meets the configured threshold without leaving pane or safety limits.
 - Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
 
+Integration dependency: M5's policy must consume M4's authoritative
+versioned safety-gate contract for `safe_to_clean`, limits, freshness,
+uncertainty, and stable reason codes. A deterministic fake may support early
+M5 unit and fake-environment work, but M5 must not duplicate stability logic
+and cannot claim its final Genesis acceptance gate until it replaces that fake
+with M4's implementation.
+
 ### Milestone 6: Multi-Window Job Execution
 
 Branch slug: `feature/p0-job-workflow`
