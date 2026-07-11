@@ -1,0 +1,410 @@
+# Software Implementation Plan
+
+Status: Proposed
+Priority: P0 robotics-policy validation
+Owner: Maksym Riabov
+Related documents:
+
+- [Product requirements](../product/prd.md)
+- [Robot runtime architecture](./robot-runtime/architecture.md)
+- [AI/ML architecture](./ai-ml/architecture.md)
+- [Simulation architecture](./simulation/architecture.md)
+- [MVP software stack](./stack.md)
+- [Software quality standards](./quality-standards.md)
+
+## 1. Purpose
+
+This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
+
+The P0 outcome is a representative end-to-end autonomous job in Genesis, completed under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation. P0 validates policy, runtime, deterministic safety and stability, simulation integration, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
+
+## 2. Delivery Principles
+
+1. Deliver working capabilities. Each milestone should leave an executable behavior or measurable acceptance result, not only disconnected infrastructure.
+2. Keep policy independent from Genesis. Policy and runtime code depend on typed simulator-neutral contracts; fake and Genesis environments implement those contracts.
+3. Establish deterministic authority before learned behavior. AI/ML proposes targets or actions, while runtime safety gates authorize bounded commands.
+4. Use oracle-backed inputs before model-backed inputs. First prove mission behavior using exact simulated geometry, then replace oracle providers through the same contracts.
+5. Fail closed on stale, uncertain, or missing safety inputs.
+6. Use simulation time inside policy and scenario code. Wall-clock time must not determine reproducible simulation behavior.
+7. Record structured events from the first executable capability so failures can be replayed and evaluated.
+8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging, operator applications, platform services, and sim-to-real validation remain P2.
+
+## 3. Intended Dependency Direction
+
+```mermaid
+flowchart LR
+    Scenario["Scenario / mission input"] --> Policy["Policy and job workflow"]
+    Policy --> Runtime["Runtime controller"]
+    Runtime --> Safety["Deterministic safety gates"]
+    Safety --> Command["Validated semantic command"]
+    Command --> Environment["Fake or Genesis environment"]
+    Environment --> Observation["Typed observation, result, or fault"]
+    Observation --> Runtime
+    Runtime --> Events["Structured event log"]
+    Model["Oracle, replay, or model provider"] --> Policy
+```
+
+The policy runner must not import Genesis APIs. Genesis owns reset, stepping, and simulation time. The runtime exchanges typed observations, proposals, validated commands, command results, and faults with any environment adapter.
+
+## 4. Proposed Package Shape
+
+The initial package should use a `src` layout. Names may change as implementation exposes better boundaries, but dependency direction should remain stable.
+
+```text
+src/robot_cleaner/
+├── cli.py
+├── config.py
+├── domain/
+│   ├── commands.py
+│   ├── events.py
+│   ├── faults.py
+│   ├── job.py
+│   ├── observations.py
+│   ├── proposals.py
+│   ├── results.py
+│   └── state.py
+├── runtime/
+│   ├── controller.py
+│   ├── safety.py
+│   ├── state_machine.py
+│   └── stability.py
+├── policy/
+│   ├── alignment.py
+│   ├── cleaning.py
+│   ├── mission.py
+│   ├── navigation.py
+│   └── sequencing.py
+├── simulation/
+│   ├── clock.py
+│   ├── environment.py
+│   ├── fake.py
+│   ├── genesis.py
+│   └── scenarios/
+├── models/
+│   ├── oracle.py
+│   ├── protocol.py
+│   └── replay.py
+└── telemetry/
+    ├── artifacts.py
+    └── logger.py
+```
+
+Do not create every module in the first pull request. Add modules when their owning delivery milestone begins.
+
+## 5. Delivery Roadmap
+
+### Milestone 1: Robot Runtime And Command Lifecycle
+
+Branch slug: `feature/p0-robot-runtime`
+
+Goal: establish the smallest complete command path from runtime state through deterministic authorization to a simulated result.
+
+Implement:
+
+- Typed workflow states: `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`, `FAULT`, and `E_STOP`.
+- Typed physical modes: `TRANSPORT`, `MOBILITY`, `STABILIZING`, `MAST_OPERATION`, `CONTROLLED_RECOVERY`, and `FAULT_LOCKOUT`.
+- Bounded semantic command, observation, result, and fault contracts.
+- Sequence ID, simulation timestamp, and command freshness semantics.
+- A simulator-neutral environment protocol and deterministic fake environment.
+- A fake simulation clock.
+- Structured state-transition, command-accepted, command-rejected, and command-result events.
+- A CLI demonstration that boots, enables mobility, executes a bounded drive command, stops, and writes events.
+
+Acceptance gate:
+
+- `BOOTING -> DISABLED -> MANUAL` and entry into `MOBILITY` work through explicit valid transitions.
+- A bounded drive command reaches the fake environment only after authorization.
+- The same command is rejected in `MAST_OPERATION`, `FAULT_LOCKOUT`, and `E_STOP` with stable reason codes.
+- A stale command is rejected.
+- A fixed input and seed produce the same ordered event stream.
+- Formatting, linting, strict typing, file-size, and tests pass in CI and locally.
+
+### Milestone 2: Safety Enforcement And Operator Control
+
+Branch slug: `feature/p0-safety-authority`
+
+Goal: make deterministic runtime authority explicit before adding autonomous behavior.
+
+Implement:
+
+- Drive/mast mutual exclusion.
+- Mast/head mobility-safe and stabilizer-retracted drive preconditions.
+- Stationary chassis, drive-hold, deployed stabilizers, and support-load mast preconditions.
+- Pause, resume, abort, E-stop, and fault-reset behavior.
+- Local, remote, and autonomy authority ordering.
+- Command watchdog and stale-observation behavior.
+- Operator intervention events without building a UI.
+
+Acceptance gate:
+
+- Invalid cross-mode commands cannot reach an environment adapter.
+- E-stop preempts every workflow state and disables drive, mast, and water commands.
+- Resume requires an explicit authorized transition.
+- Loss of required freshness or keepalive produces the defined safe outcome.
+- Stateful property tests exercise command/state/mode sequences and preserve safety invariants.
+
+### Milestone 3: Robot Simulation Foundation
+
+Branch slug: `feature/p0-robot-simulation`
+
+Goal: prove the selected Genesis version and model format can implement the runtime contracts before detailed scenario work.
+
+Implement:
+
+- Pin Genesis and any required runtime dependencies.
+- A minimal primitive model containing chassis motion, representative mast joints, cleaning-head frame, and two stabilizer contacts.
+- Genesis environment reset, step, observation, command-result, and fault mapping.
+- Stable semantic actuator and sensor identifiers.
+- Fixed-seed scenario replay.
+- A short architecture decision recording the initial URDF/Xacro or MJCF choice and observed Genesis limitations.
+
+Acceptance gate:
+
+- The runtime-kernel demonstration runs against Genesis without policy code importing Genesis.
+- A fixed-seed smoke scenario is repeatable within documented tolerances.
+- Joint limits, contact state, simulation time, reset behavior, and command failures map into typed runtime results.
+- CI has a documented strategy for Genesis tests, including any GPU or headless constraints.
+
+### Milestone 4: Stability And Wind Safety
+
+Branch slug: `feature/p0-stability-policy`
+
+Goal: create an interpretable stability gate using versioned estimated parameters and explicit uncertainty.
+
+Implement:
+
+- Versioned mass, center-of-mass, geometry, support, mast, tank, slope, contact, and wind parameters.
+- Support-polygon and center-of-mass calculations.
+- Overturning moment and stability margin calculation.
+- Safe-now, safe-to-move, safe-to-clean, maximum-extension, maximum-yaw, maximum-elevation, and reason outputs.
+- Input freshness and uncertainty handling.
+- Initial `1.5 kg`, `5 kg`, and `8 kg` mast cases.
+- Mean, ramp, step, repeated, and direction-reversal lateral gust inputs.
+
+Acceptance gate:
+
+- Known hand-calculated fixtures match the implementation within stated numerical tolerances.
+- Insufficient stabilizer load, stale wind/load state, unsafe slope, and negative margin fail closed.
+- Increasing an adverse force cannot improve stability margin for an otherwise fixed pose.
+- Generated tests cover mast extension, yaw, elevation, tank fill, slope, stabilizer geometry, and wind ranges.
+
+### Milestone 5: Autonomous Pane Cleaning
+
+Branch slug: `feature/p0-single-pane-cleaning`
+
+Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
+
+Implement:
+
+- Oracle pane and cleaning-start-pose provider.
+- Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
+- Vertical cleaning passes with configurable overlap.
+- Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
+- Pause, resume, abort, contact-loss, force-spike, low-water, and actuator-limit handling.
+- Geometric path-coverage calculation and pass result.
+
+Acceptance gate:
+
+- One rectangular pane completes without routine human confirmation.
+- Water is enabled only during allowed cleaning states.
+- Coverage meets the configured threshold without leaving pane or safety limits.
+- Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
+
+### Milestone 6: Multi-Window Job Execution
+
+Branch slug: `feature/p0-job-workflow`
+
+Goal: turn a successful pane pass into a multi-window autonomous job.
+
+Implement:
+
+- Job, window, and pane entities with stable identifiers.
+- Reachability, priority, estimated execution cost, and status fields.
+- Deterministic initial sequencing based on reachability, travel cost, and mast repositioning cost.
+- Pane and window states: pending, in progress, complete, second pass, skipped, manual-cleaned, and failed.
+- Continue-after-skip behavior.
+- Append-only structured job events and a machine-readable job summary artifact.
+
+Acceptance gate:
+
+- A multi-pane job sequences and completes reachable panes.
+- An unsafe or unreachable pane is skipped without resetting the job.
+- Replaying the same event stream reconstructs the same job state.
+- The summary records completed, skipped, failed, second-pass, intervention, runtime, water, and battery estimates.
+
+### Milestone 7: Site-Bounded Autonomous Navigation
+
+Branch slug: `feature/p0-site-navigation`
+
+Goal: autonomously move between windows while enforcing the semantic operating region.
+
+Implement:
+
+- Structured `stay_region`, `no_go_region`, semantic confidence, localization confidence, freshness, and boundary-buffer contracts.
+- Oracle-backed site geometry before semantic reconstruction.
+- Deterministic trajectory validation against site and obstacle geometry.
+- Conservative navigation between window approach poses.
+- Stop-before-boundary behavior under localization or boundary uncertainty.
+- Safe in-region job-completion pose.
+
+Acceptance gate:
+
+- The robot visits at least two window approach poses and completes their panes.
+- Autonomous and remote-assisted commands cannot cross `no_go_region` or leave `stay_region`.
+- Degraded confidence or stale localization stops motion inside the configured buffer.
+- Completion, fault, recovery, and connectivity-loss scenarios never trigger autonomous site exit.
+
+### Milestone 8: AI Proposal Integration
+
+Branch slug: `feature/p0-model-integration`
+
+Goal: replace oracle decisions incrementally without changing runtime safety authority.
+
+Implement:
+
+- A common provider interface for oracle, recorded/replay, stub-worker, and later GPU-backed model providers.
+- Structured proposals containing model revision, source-observation timestamp, target or action, confidence, uncertainty, and debug metadata.
+- Confidence, staleness, visibility, job-context, collision, boundary, and stability gates.
+- Deterministic outcomes: execute, skip, stop, request intervention, or enter manual fallback.
+- Evaluation records comparing provider proposals to oracle or scenario ground truth.
+
+Acceptance gate:
+
+- Valid proposals pass through existing deterministic gates and execute.
+- Stale or low-confidence proposals cannot directly command motion.
+- Model unavailability produces a safe stopped or manual-fallback workflow and records the autonomous job as incomplete.
+- Switching providers requires configuration, not policy or safety rewrites.
+
+### Milestone 9: End-To-End Autonomous Job Validation
+
+Branch slug: `feature/p0-reference-scenario`
+
+Goal: integrate the prior milestones into the P0 product acceptance run.
+
+Implement:
+
+- A representative site with multiple reachable panes, at least one obstacle or exception, semantic site limits, and wind/load variation.
+- Autonomous site inference or the selected model-backed approximation replacing the oracle boundary where feasible.
+- Autonomous navigation, sequencing, stabilization, alignment, cleaning, completion handling, and safe in-region finish.
+- Intervention, unsafe-proposal rejection, latency, failure, water, battery, coverage, and runtime metrics.
+- Reproducible scenario manifest containing seed, software revision, Genesis version/configuration, parameter revision, and model-provider revision.
+- Human-readable and machine-readable evaluation reports.
+
+Acceptance gate:
+
+- The representative end-to-end job completes in Genesis under supervision without routine human driving, target selection, alignment confirmation, or per-pane confirmation.
+- The run satisfies the P0 acceptance criteria in the PRD, robot runtime, AI/ML, and simulation architecture documents.
+- Required failures stop, skip, request intervention, or enter fallback without violating deterministic safety constraints.
+- Repeated seeded runs meet documented success and safety thresholds.
+
+## 6. Feature Tactics
+
+### 6.1 Navigation And Semantic Boundary
+
+Implement boundary enforcement separately from boundary inference:
+
+1. Supply exact `stay_region` and `no_go_region` geometry from the scenario.
+2. Prove deterministic path rejection, stop buffers, and uncertainty behavior.
+3. Introduce a semantic reconstruction provider through the same geometry contract.
+4. Evaluate inferred geometry against scenario ground truth without weakening enforcement.
+
+Prompt or model compliance is never sufficient to authorize motion. Deterministic trajectory validation remains authoritative.
+
+### 6.2 Window Selection And Sequencing
+
+Begin with windows and panes already present in scenario ground truth. Implement reachability, selection, and sequencing against those objects. Replace ground-truth detection with pointing, perception, or reconstruction providers only after job behavior is reliable.
+
+The first sequencing policy should remain inspectable. Prefer a simple cost function over a learned optimizer until scenario results show a material limitation.
+
+### 6.3 Alignment
+
+Represent alignment as a bounded target pose and approach vector. The alignment provider does not emit raw actuator power. Runtime validation owns:
+
+- Proposal freshness and confidence.
+- Joint and workspace limits.
+- Swept-volume collision checks.
+- Stability margin.
+- Contact-speed and force limits.
+- Abort and back-off behavior.
+
+### 6.4 Cleaning
+
+P0 cleaning quality means geometric coverage and correct workflow, not validated dirt removal. Record the cleaning-head path over pane geometry and use it to determine coverage gaps and second-pass decisions. Detailed water flow, dirt, streak, brush-compliance, and real glass quality remain physical validation work.
+
+### 6.5 Stability And Wind
+
+Store feasibility parameters in versioned configuration rather than source-code constants. Every evaluation artifact should identify the parameter revision used. Unknown or estimated parameters carry uncertainty ranges and conservative defaults.
+
+Use property-based tests for monotonic and invariant behavior, and fixed numerical fixtures for independently checked geometry and moment calculations.
+
+### 6.6 Supervision And Recovery
+
+P0 represents supervision as commands and scenario events rather than an operator application. Support pause, resume, abort, E-stop, exception approval, skip, manual fallback, and operator notes through typed runtime interfaces. A local or remote UI consumes these interfaces later without redefining authority.
+
+### 6.7 Telemetry And Evidence
+
+Use append-only structured events with stable event names and context identifiers. P0 may persist newline-delimited JSON and referenced artifacts. A database, fleet service, dashboards, accounts, and retention service are P2 platform decisions.
+
+### 6.8 AI/ML Providers
+
+Use providers in this order:
+
+1. Oracle provider using scenario ground truth.
+2. Recorded/replay provider for deterministic regression.
+3. Stub separately executed worker to validate serialization, latency, failure, and process boundaries.
+4. Actual pointing, VLA, perception, or reconstruction experiment selected by measured capability gaps.
+
+This ordering validates autonomous mission behavior before model quality is available while preserving the final safety boundary.
+
+## 7. Cross-Cutting Definition Of Done
+
+Every delivery milestone must:
+
+- Preserve strong typing under strict `basedpyright`.
+- Pass formatting, linting, file-size, and deterministic test gates.
+- Add unit tests for deterministic logic and integration tests for the delivered behavior.
+- Use fixed seeds and record scenario parameters where stochastic behavior exists.
+- Use simulation time rather than wall-clock assumptions in simulation workflows.
+- Add or update canonical documentation when contracts or architecture change.
+- Emit structured faults and rejection reasons rather than relying on formatted messages.
+- Avoid committing secrets, runtime state, generated caches, large simulation output, or model artifacts.
+- Include an executable demonstration or evaluation artifact for the feature delivered.
+
+The canonical local quality gate is:
+
+```bash
+just check
+```
+
+Until the `Justfile` is implemented, use the equivalent commands documented in the [software stack](./stack.md).
+
+## 8. Explicitly Deferred From P0
+
+- Physical firmware and motor-controller implementations.
+- Raspberry Pi packaging and board-specific integration.
+- UART, USB serial, or CAN production transport.
+- Native technician or remote-supervisor applications.
+- Fleet platform, accounts, billing, databases, dashboards, and subscription services.
+- Physical emergency-stop circuitry and hardware safety certification.
+- Production CAD-to-dynamics derivation and parity automation.
+- Hardware-in-the-loop and physical parameter calibration.
+- Formal sim-to-real transfer validation.
+- Photorealistic perception transfer unless a P0 model experiment demonstrates a blocking need.
+- Detailed fluid, brush, dirt-removal, streak, or cleaning-quality simulation.
+- Physical battery-runtime, water-capacity, weight, and one-person deployment validation.
+- Customer-site privacy and production data-retention workflows.
+
+These are not removed from the product. They remain P2 prerequisites for physical trials or commercial operation and should begin only when the P0 policy results justify them.
+
+## 9. Priority Interpretation
+
+Some physical behaviors are P2 requirements in the PRD while their contracts are necessary for P0 simulation. Apply this distinction:
+
+- P0 implements Python contracts, simulated state, deterministic authorization, fakes, Genesis adapters, and policy behavior.
+- P2 implements physical firmware, drivers, hardware transports, edge deployment, operator applications, and production services.
+
+Autonomous pane selection is required by the P0 product gate even though learned perception will mature later. An oracle-backed autonomous selector satisfies the initial policy integration need; it does not count as evidence that real-world perception is solved. Learned providers replace the oracle through the same contract and receive their own capability evaluations.
+
+## 10. Recommended Starting Point
+
+Begin with Milestone 1 on `feature/p0-robot-runtime`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.
