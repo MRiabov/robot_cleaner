@@ -1,7 +1,7 @@
 [project]
 name = "robot-cleaner"
 version = "0.1.0"
-description = "Add your description here"
+description = "P0 simulator-neutral runtime foundations for a window-cleaning robot"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -11,6 +11,12 @@ dependencies = [
     "structlog>=26.1.0",
     "typer>=0.26.8",
 ]
+
+[project.scripts]
+robot-cleaner = "robot_cleaner.cli:main"
+
+[tool.uv]
+package = true
 
 [dependency-groups]
 dev = [
@@ -27,4 +33,4 @@ pythonVersion = "3.12"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src", "."]
