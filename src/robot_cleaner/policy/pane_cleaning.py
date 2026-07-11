@@ -19,11 +19,9 @@ from robot_cleaner.domain.faults import (
 )
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
-from robot_cleaner.policy.cleaning_safety import (
-    CleaningSafetyDecision,
-    CleaningSafetyGate,
-)
+from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
 from robot_cleaner.policy.oracle import PaneTargetProvider
 from robot_cleaner.runtime.controller import RuntimeController
 
@@ -71,7 +69,6 @@ class PaneCleaningWorkflow:
     pane_provider: PaneTargetProvider
     safety_gate: CleaningSafetyGate
     planner: VerticalPassPlanner
-    maximum_safety_decision_age_s: float = 0.5
     phase: PaneCleaningPhase = PaneCleaningPhase.IDLE
     water_state: WaterState = WaterState.AVAILABLE
     target: PaneTarget | None = field(default=None, init=False)
@@ -82,8 +79,6 @@ class PaneCleaningWorkflow:
     _resume_runtime_state: WorkflowState | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
-        if self.maximum_safety_decision_age_s <= 0.0:
-            raise ValueError("maximum safety decision age must be positive")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, pane_id: str) -> None:
@@ -295,12 +290,12 @@ class PaneCleaningWorkflow:
 
     def _safe_to_clean(self, target_pose: MastTargetPose) -> bool:
         target = self._required_target()
-        decision = self.safety_gate.evaluate(
+        assessment = self.safety_gate.evaluate(
             pane_id=target.geometry.pane_id,
             target_pose=target_pose,
             simulation_time_s=self.runtime.clock.now_s,
         )
-        reason = self._unsafe_reason(decision, target_pose)
+        reason = self._unsafe_reason(assessment, target_pose)
         if reason is None:
             return True
         self._emit_fault(
@@ -314,22 +309,19 @@ class PaneCleaningWorkflow:
         return False
 
     def _unsafe_reason(
-        self, decision: CleaningSafetyDecision, target_pose: MastTargetPose
+        self, assessment: StabilityAssessment, target_pose: MastTargetPose
     ) -> str | None:
-        age_s = self.runtime.clock.now_s - decision.observed_at_s
-        if age_s < 0.0 or age_s > self.maximum_safety_decision_age_s:
-            return "SAFETY_DECISION_STALE"
-        if not decision.safe_to_clean:
+        if not assessment.safe_to_clean:
             return (
-                decision.reason_codes[0]
-                if decision.reason_codes
+                assessment.reasons[0].value
+                if assessment.reasons
                 else "SAFE_TO_CLEAN_DENIED"
             )
-        if target_pose.extension_m > decision.maximum_extension_m:
+        if target_pose.extension_m > assessment.maximum_extension_m:
             return "SAFETY_EXTENSION_LIMIT"
-        if abs(target_pose.yaw_rad) > decision.maximum_yaw_rad:
+        if abs(target_pose.yaw_rad) > assessment.maximum_yaw_rad:
             return "SAFETY_YAW_LIMIT"
-        if target_pose.elevation_rad > decision.maximum_elevation_rad:
+        if target_pose.elevation_rad > assessment.maximum_elevation_rad:
             return "SAFETY_ELEVATION_LIMIT"
         return None
 
