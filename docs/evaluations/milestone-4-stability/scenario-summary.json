@@ -1,0 +1,44 @@
+[
+  {
+    "scenario_id": "nominal-safe",
+    "seed": 101,
+    "parameter_revision": "p0-feasibility-v1",
+    "mast_case": "mast_5kg",
+    "extension_m": 1.0,
+    "yaw_rad": 0.0,
+    "elevation_rad": 0.9,
+    "tank_fill_fraction": 0.5,
+    "stable_now": true,
+    "safe_to_clean": true,
+    "stability_margin_nm": 12.623122197257857,
+    "reason_codes": ""
+  },
+  {
+    "scenario_id": "unsafe-wind",
+    "seed": 102,
+    "parameter_revision": "p0-feasibility-v1",
+    "mast_case": "mast_8kg",
+    "extension_m": 3.0,
+    "yaw_rad": 0.4,
+    "elevation_rad": 0.9,
+    "tank_fill_fraction": 0.0,
+    "stable_now": false,
+    "safe_to_clean": false,
+    "stability_margin_nm": -667.3657820066294,
+    "reason_codes": "NEGATIVE_MARGIN"
+  },
+  {
+    "scenario_id": "stale-insufficient-support",
+    "seed": 103,
+    "parameter_revision": "p0-feasibility-v1",
+    "mast_case": "mast_5kg",
+    "extension_m": 1.0,
+    "yaw_rad": 0.0,
+    "elevation_rad": 0.9,
+    "tank_fill_fraction": 0.5,
+    "stable_now": false,
+    "safe_to_clean": false,
+    "stability_margin_nm": 12.623122197257857,
+    "reason_codes": "STALE_SUPPORT_LOAD;INSUFFICIENT_SUPPORT_LOAD"
+  }
+]
