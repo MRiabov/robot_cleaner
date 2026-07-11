@@ -28,7 +28,15 @@ def make_runtime(
     """Create a fresh deterministic runtime and its inspectable fake adapter."""
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed)
-    return RuntimeController(environment=environment, clock=clock), environment, clock
+    return (
+        RuntimeController(
+            environment=environment,
+            clock=clock,
+            safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
+        ),
+        environment,
+        clock,
+    )
 
 
 def enable_mobility(runtime: RuntimeController) -> None:
