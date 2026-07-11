@@ -171,8 +171,8 @@ def _pose_robot(robot: GenesisEntityProtocol) -> None:
         "mast_yaw": 0.0,
         "mast_elevation": 0.26,
         "mast_extension": 0.8,
-        "stabilizer_left": 0.0,
-        "stabilizer_right": 0.0,
+        "stabilizer_left": 0.35,
+        "stabilizer_right": 0.35,
         "elevated_camera_extension": 0.2,
     }
     joints = {joint.name: joint for joint in robot.joints}

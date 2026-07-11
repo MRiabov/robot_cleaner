@@ -94,14 +94,28 @@ def test_all_four_documented_camera_roles_have_distinct_frames(
     )
 
 
-def test_front_stabilizers_deploy_forward_and_outward(
+def test_front_stabilizers_are_pivoted_crane_legs_with_forward_outward_feet(
     robot: ElementTree.Element,
 ) -> None:
-    """Both support axes contribute forward reach and symmetric lateral spread."""
-    left_axis = _float_tuple(_joint(robot, "stabilizer_left").find("axis"), "xyz")
-    right_axis = _float_tuple(_joint(robot, "stabilizer_right").find("axis"), "xyz")
-    assert left_axis == pytest.approx((0.707, 0.707, 0.0))
-    assert right_axis == pytest.approx((0.707, -0.707, 0.0))
+    """Each support folds over the body and swings down to a mirrored foot."""
+    left_joint = _joint(robot, "stabilizer_left")
+    right_joint = _joint(robot, "stabilizer_right")
+    assert _required(left_joint, "type") == "revolute"
+    assert _required(right_joint, "type") == "revolute"
+    assert _float_tuple(left_joint.find("axis"), "xyz") == pytest.approx(
+        (0.0, 1.0, 0.0)
+    )
+    assert _float_tuple(right_joint.find("axis"), "xyz") == pytest.approx(
+        (0.0, 1.0, 0.0)
+    )
+    _, left_y, _ = _float_tuple(
+        _joint(robot, "stabilizer_left_foot_fixed").find("origin"), "xyz"
+    )
+    _, right_y, _ = _float_tuple(
+        _joint(robot, "stabilizer_right_foot_fixed").find("origin"), "xyz"
+    )
+    assert left_y == pytest.approx(0.35)
+    assert right_y == pytest.approx(-0.35)
 
 
 def _link(robot: ElementTree.Element, name: str) -> ElementTree.Element:
