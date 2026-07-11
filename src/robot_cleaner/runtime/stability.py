@@ -163,9 +163,7 @@ class StabilityEvaluator:
                 wind_x_n,
                 wind_y_n,
             ),
-            self._maximum_safe(
-                inputs, "yaw_rad", self.parameters.maximum_yaw_rad, wind_x_n, wind_y_n
-            ),
+            self._maximum_safe_yaw(inputs, wind_x_n, wind_y_n),
             self._maximum_safe(
                 inputs,
                 "elevation_rad",
@@ -174,6 +172,26 @@ class StabilityEvaluator:
                 wind_y_n,
             ),
         )
+
+    def _maximum_safe_yaw(
+        self, inputs: StabilityInput, wind_x_n: float, wind_y_n: float
+    ) -> float:
+        """Return a yaw magnitude that preserves the margin in both directions."""
+        safe = 0.0
+        for index in range(65):
+            value = self.parameters.maximum_yaw_rad * index / 64
+            positive_margin, _ = self._margin(
+                inputs.model_copy(update={"yaw_rad": value}), wind_x_n, wind_y_n
+            )
+            negative_margin, _ = self._margin(
+                inputs.model_copy(update={"yaw_rad": -value}), wind_x_n, wind_y_n
+            )
+            if (
+                min(positive_margin, negative_margin)
+                >= self.parameters.minimum_margin_nm
+            ):
+                safe = value
+        return safe
 
     def _maximum_safe(
         self,

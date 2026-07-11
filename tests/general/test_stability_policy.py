@@ -198,6 +198,31 @@ def test_increasing_adverse_lateral_force_cannot_improve_margin(
     )
 
 
+def test_reported_yaw_limit_is_symmetric_under_lateral_wind() -> None:
+    """The reported absolute yaw envelope preserves margin in both directions."""
+    evaluator = StabilityEvaluator(parameters())
+    inputs = stability_input(
+        wind=WindProfile(
+            kind=WindProfileKind.MEAN,
+            observed_at_s=1.0,
+            started_at_s=0.0,
+            mean_force_n=20.0,
+            direction_rad=pi / 2,
+        )
+    )
+
+    result = evaluator.evaluate(inputs)
+    positive = evaluator.evaluate(
+        inputs.model_copy(update={"yaw_rad": result.maximum_yaw_rad})
+    )
+    negative = evaluator.evaluate(
+        inputs.model_copy(update={"yaw_rad": -result.maximum_yaw_rad})
+    )
+
+    assert positive.stable_now
+    assert negative.stable_now
+
+
 @given(
     extension_m=st.floats(0.0, 6.0),
     yaw_rad=st.floats(-pi / 2, pi / 2),
