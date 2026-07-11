@@ -1,0 +1,31 @@
+"""Stable reason codes for deterministic runtime rejection and fault reporting."""
+
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class CommandRejectionReason(StrEnum):
+    """Reasons a command cannot be forwarded to an environment adapter."""
+
+    E_STOP_ACTIVE = "E_STOP_ACTIVE"
+    INVALID_WORKFLOW_STATE = "INVALID_WORKFLOW_STATE"
+    INVALID_PHYSICAL_MODE = "INVALID_PHYSICAL_MODE"
+    STALE_COMMAND = "STALE_COMMAND"
+    SEQUENCE_OUT_OF_ORDER = "SEQUENCE_OUT_OF_ORDER"
+
+
+class RuntimeFaultCode(StrEnum):
+    """Initial fault codes represented by the runtime foundation."""
+
+    SIMULATED_FAULT = "SIMULATED_FAULT"
+
+
+class RuntimeFault(BaseModel):
+    """A bounded, timestamped fault reported across runtime boundaries."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    code: RuntimeFaultCode
+    occurred_at_s: Annotated[float, Field(ge=0.0)]

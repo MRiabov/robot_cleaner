@@ -22,9 +22,17 @@ The primary planning and architecture references are:
 
 ## Repository Status
 
-The architecture and P0 implementation roadmap are defined. Domain implementation has not started yet; `main.py` is currently only a placeholder. The next delivery milestone is **Robot Runtime And Command Lifecycle** on `feature/p0-robot-runtime`.
+Milestone 1, **Robot Runtime And Command Lifecycle**, is implemented on `feature/p0-robot-runtime`. It provides typed workflow and physical-mode contracts, a bounded drive-command safety gate, deterministic fake clock/environment, append-only structured events, and a runnable command-lifecycle demonstration. Later P0 milestones remain planned.
 
 See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-roadmap) for the complete sequence and scope.
+
+Run the first runtime demonstration after setup:
+
+```bash
+uv run --locked robot-cleaner demo --seed 0 --events-path runtime-events.jsonl
+```
+
+The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, explicitly stops it, and writes a deterministic JSONL event stream. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
 
 ## Development Setup
 
