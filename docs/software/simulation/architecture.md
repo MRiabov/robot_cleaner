@@ -156,6 +156,8 @@ This allows verification of safety gating before running high-risk physical test
 
 The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). The checked-in model is primitive URDF, with Xacro reserved as a later generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model.
 
+The Genesis adapter uses the repository `structlog` pipeline for low-frequency operational boundaries such as initialization, environment reset/close, and typed simulator command rejection. Deterministic runtime events remain owned by the runtime event log and are mirrored through the same pipeline. Per-step observations and commands are not logged directly by the adapter because they are high-rate state, not application lifecycle records.
+
 ### 7.1 Milestone 3 CI Strategy
 
 The standard `just ci` gate installs the locked CPU-only Torch and Genesis dependencies, the Ubuntu EGL loader required by PyOpenGL, and runs the fixed-seed adapter integration with `PYOPENGL_PLATFORM=egl` and `show_viewer=False`. It validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
