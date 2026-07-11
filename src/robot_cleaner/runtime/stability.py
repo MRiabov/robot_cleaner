@@ -48,6 +48,15 @@ class StabilityEvaluator:
             reasons=tuple(reasons),
         )
 
+    def projected_center_of_mass(self, inputs: StabilityInput) -> Point2D:
+        """Return the current centre-of-mass ground projection in robot metres."""
+        com = _weighted_center(self._mass_components(inputs))
+        return Point2D(x_m=com.x_m, y_m=com.y_m)
+
+    def support_polygon(self) -> tuple[SupportPoint, ...]:
+        """Return the counter-clockwise convex support polygon used by the gate."""
+        return tuple(_convex_hull(self.parameters.support_points))
+
     def _input_rejections(self, inputs: StabilityInput) -> list[StabilityReason]:
         reasons: list[StabilityReason] = []
         if _is_stale(

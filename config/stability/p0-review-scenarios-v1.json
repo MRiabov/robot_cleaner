@@ -1,0 +1,101 @@
+{
+  "revision": "p0-review-scenarios-v1",
+  "scenarios": [
+    {
+      "scenario_id": "nominal-safe",
+      "seed": 101,
+      "inputs": {
+        "evaluated_at_s": 1.0,
+        "mast_case": "mast_5kg",
+        "extension_m": 1.0,
+        "yaw_rad": 0.0,
+        "elevation_rad": 0.9,
+        "tank_fill_fraction": 0.5,
+        "slope_roll_rad": 0.0,
+        "slope_pitch_rad": 0.0,
+        "support_observed_at_s": 1.0,
+        "support_loads": [
+          {"support_id": "rear_left", "load_n": 100.0},
+          {"support_id": "rear_right", "load_n": 100.0},
+          {"support_id": "front_left", "load_n": 100.0},
+          {"support_id": "front_right", "load_n": 100.0}
+        ],
+        "wind": {
+          "kind": "mean",
+          "observed_at_s": 1.0,
+          "started_at_s": 0.0,
+          "mean_force_n": 20.0,
+          "gust_force_n": 0.0,
+          "direction_rad": 1.5708,
+          "ramp_duration_s": 1.0,
+          "period_s": 1.0,
+          "uncertainty_n": 2.0
+        }
+      }
+    },
+    {
+      "scenario_id": "unsafe-wind",
+      "seed": 102,
+      "inputs": {
+        "evaluated_at_s": 1.0,
+        "mast_case": "mast_8kg",
+        "extension_m": 3.0,
+        "yaw_rad": 0.4,
+        "elevation_rad": 0.9,
+        "tank_fill_fraction": 0.0,
+        "slope_roll_rad": 0.04,
+        "slope_pitch_rad": 0.0,
+        "support_observed_at_s": 1.0,
+        "support_loads": [
+          {"support_id": "rear_left", "load_n": 100.0},
+          {"support_id": "rear_right", "load_n": 100.0},
+          {"support_id": "front_left", "load_n": 100.0},
+          {"support_id": "front_right", "load_n": 100.0}
+        ],
+        "wind": {
+          "kind": "step",
+          "observed_at_s": 1.0,
+          "started_at_s": 0.0,
+          "mean_force_n": 80.0,
+          "gust_force_n": 260.0,
+          "direction_rad": 1.5708,
+          "ramp_duration_s": 0.5,
+          "period_s": 1.0,
+          "uncertainty_n": 2.0
+        }
+      }
+    },
+    {
+      "scenario_id": "stale-insufficient-support",
+      "seed": 103,
+      "inputs": {
+        "evaluated_at_s": 1.0,
+        "mast_case": "mast_5kg",
+        "extension_m": 1.0,
+        "yaw_rad": 0.0,
+        "elevation_rad": 0.9,
+        "tank_fill_fraction": 0.5,
+        "slope_roll_rad": 0.0,
+        "slope_pitch_rad": 0.0,
+        "support_observed_at_s": 0.0,
+        "support_loads": [
+          {"support_id": "rear_left", "load_n": 100.0},
+          {"support_id": "rear_right", "load_n": 100.0},
+          {"support_id": "front_left", "load_n": 0.0},
+          {"support_id": "front_right", "load_n": 100.0}
+        ],
+        "wind": {
+          "kind": "mean",
+          "observed_at_s": 1.0,
+          "started_at_s": 0.0,
+          "mean_force_n": 20.0,
+          "gust_force_n": 0.0,
+          "direction_rad": 1.5708,
+          "ramp_duration_s": 1.0,
+          "period_s": 1.0,
+          "uncertainty_n": 2.0
+        }
+      }
+    }
+  ]
+}

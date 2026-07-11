@@ -1,0 +1,4 @@
+scenario_id,seed,parameter_revision,mast_case,extension_m,yaw_rad,elevation_rad,tank_fill_fraction,stable_now,safe_to_clean,stability_margin_nm,reason_codes
+nominal-safe,101,p0-feasibility-v1,mast_5kg,1.0,0.0,0.9,0.5,True,True,12.623122197257857,
+unsafe-wind,102,p0-feasibility-v1,mast_8kg,3.0,0.4,0.9,0.0,False,False,-667.3657820066294,NEGATIVE_MARGIN
+stale-insufficient-support,103,p0-feasibility-v1,mast_5kg,1.0,0.0,0.9,0.5,False,False,12.623122197257857,STALE_SUPPORT_LOAD;INSUFFICIENT_SUPPORT_LOAD
