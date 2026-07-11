@@ -155,3 +155,22 @@ class StabilityAssessment(BaseModel):
     wind_force_x_n: float
     wind_force_y_n: float
     reasons: tuple[StabilityReason, ...]
+
+
+class StabilityReviewScenario(BaseModel):
+    """A fixed-seed scenario retained as Milestone 4 review evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    scenario_id: Annotated[str, Field(min_length=1)]
+    seed: Annotated[int, Field(ge=0)]
+    inputs: StabilityInput
+
+
+class StabilityReviewManifest(BaseModel):
+    """Versioned collection of deterministic stability evidence scenarios."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    revision: Annotated[str, Field(min_length=1)]
+    scenarios: tuple[StabilityReviewScenario, ...]
