@@ -293,6 +293,7 @@ stateDiagram-v2
     ControlledRecovery --> FaultLockout: recovery fails
     ControlledRecovery --> Mobility: mobility checks pass
     ControlledRecovery --> Stabilizing: stationary checks pass
+    FaultLockout --> Transport: fault reset and checks pass
     Transport --> FaultLockout: safety fault
     Mobility --> FaultLockout: safety fault
     Stabilizing --> FaultLockout: safety fault
