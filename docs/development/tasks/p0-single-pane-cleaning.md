@@ -114,4 +114,4 @@ dependency note matches the implemented adapter.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
