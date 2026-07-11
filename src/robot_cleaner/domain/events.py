@@ -26,6 +26,9 @@ class EventName(StrEnum):
     SAFETY_INPUT_LOSS = "runtime.safety_input_loss"
     OPERATOR_INTERVENTION = "runtime.operator_intervention"
     ABORT = "runtime.abort"
+    CLEANING_PHASE = "cleaning.phase_transition"
+    CLEANING_FAULT = "cleaning.fault"
+    CLEANING_RESULT = "cleaning.result"
 
 
 class RuntimeEvent(BaseModel):

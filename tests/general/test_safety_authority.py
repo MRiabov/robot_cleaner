@@ -325,6 +325,9 @@ def test_stale_safety_inputs_disable_persistent_water_and_pause() -> None:
     """Freshness loss applies the same halt-and-pause outcome to water flow."""
     controller, environment, clock = runtime()
     mast_ready(controller, clock)
+    controller.transition_workflow(WorkflowState.ASSISTED)
+    controller.transition_workflow(WorkflowState.READY_TO_CLEAN)
+    controller.transition_workflow(WorkflowState.CLEANING)
     water_result = controller.execute_water(
         WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
     )

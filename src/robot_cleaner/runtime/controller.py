@@ -213,7 +213,9 @@ class RuntimeController:
 
     def abort(self, authority: CommandAuthority = CommandAuthority.LOCAL) -> None:
         """Stop all motion and return the workflow to manual recovery."""
-        self.pause(authority)
+        self._require_authority(authority)
+        if self.workflow_state is not WorkflowState.PAUSED:
+            self.pause(authority)
         self.transition_workflow(WorkflowState.MANUAL)
         self._emit(EventName.ABORT, {"authority": authority})
 
