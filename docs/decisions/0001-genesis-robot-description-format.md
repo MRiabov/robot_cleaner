@@ -51,6 +51,7 @@ Do not maintain an independent MJCF copy. Revisit MJCF only if a measured Genesi
 - Genesis free-base state uses seven position coordinates but six velocity DOFs, which the adapter must map explicitly.
 - Fixed links must remain unmerged when their semantic frames are required.
 - URDF does not encode every future Genesis contact/controller setting.
+- The two-ended linear elevation actuator forms a closed loop with the mast and yaw plate, so the P0 URDF depicts it at the `75°` reference pose while using mast elevation angle as the independent generalized coordinate.
 - The primitive model is not evidence of CAD parity or physical fidelity.
 
 ### Follow-Up Work

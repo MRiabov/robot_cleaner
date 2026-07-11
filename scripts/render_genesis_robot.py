@@ -16,9 +16,21 @@ def main(
     width: int = typer.Option(1200, "--width", min=1),
     height: int = typer.Option(900, "--height", min=1),
     seed: int = typer.Option(0, "--seed", min=0),
+    show_cameras: bool = typer.Option(
+        False, "--show-cameras", help="Show mounted camera frustums in the preview."
+    ),
+    camera_views_dir: Path | None = typer.Option(
+        None, "--camera-views-dir", help="Write one PNG from each mounted camera."
+    ),
 ) -> None:
     """Create a deterministic three-quarter robot preview."""
-    path = render_robot_preview(output, seed=seed, resolution=(width, height))
+    path = render_robot_preview(
+        output,
+        seed=seed,
+        resolution=(width, height),
+        show_model_cameras=show_cameras,
+        mounted_camera_output_dir=camera_views_dir,
+    )
     typer.echo(path)
 
 
