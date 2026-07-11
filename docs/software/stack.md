@@ -64,12 +64,13 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 ## Testing And Evaluation
 
 - [ ] `pytest` as the test runner.
+- [ ] `pytest-xdist` for parallel test execution with explicit sequential groups for simulator integrations that own process-global state.
 - [ ] `hypothesis` for property-based and stateful testing where state machines, geometry, stability calculations, or generated scenarios benefit from it.
 - [ ] `pytest-cov` for measuring deterministic software coverage without treating line coverage as an AI/ML quality metric.
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
-Add test parallelism such as `pytest-xdist` only when suite duration demonstrates the need.
+The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite uses the `genesis` group and therefore runs sequentially on one worker while independent tests run in parallel.
 
 ## Command-Line Developer Experience
 
