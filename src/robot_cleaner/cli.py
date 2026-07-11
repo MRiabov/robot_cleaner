@@ -20,6 +20,12 @@ def root() -> None:
 
 @app.command()
 def demo(
+    seed: int = typer.Option(
+        0,
+        "--seed",
+        min=0,
+        help="Fixed simulation seed recorded in the event artifact.",
+    ),
     events_path: Path = typer.Option(
         Path("runtime-events.jsonl"),
         "--events-path",
@@ -28,9 +34,10 @@ def demo(
 ) -> None:
     """Boot, enable mobility, drive, stop, and persist deterministic events."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock)
+    environment = FakeEnvironment(clock=clock, seed=seed)
     runtime = RuntimeController(environment=environment, clock=clock)
 
+    runtime.record_run_seed(seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()

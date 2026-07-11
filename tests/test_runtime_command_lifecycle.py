@@ -19,10 +19,12 @@ from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 
 
-def make_runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
+def make_runtime(
+    seed: int = 0,
+) -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
     """Create a fresh deterministic runtime and its inspectable fake adapter."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock)
+    environment = FakeEnvironment(clock=clock, seed=seed)
     return RuntimeController(environment=environment, clock=clock), environment, clock
 
 
@@ -83,6 +85,11 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert environment.received_commands == []
+    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].fields["reason"]
+        == CommandRejectionReason.INVALID_PHYSICAL_MODE
+    )
 
 
 def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() -> None:
@@ -100,6 +107,11 @@ def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
     assert environment.received_commands == []
+    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].fields["reason"]
+        == CommandRejectionReason.INVALID_PHYSICAL_MODE
+    )
 
 
 def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> None:
@@ -114,6 +126,11 @@ def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> 
 
     assert result is CommandRejectionReason.E_STOP_ACTIVE
     assert environment.received_commands == []
+    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].fields["reason"]
+        == CommandRejectionReason.E_STOP_ACTIVE
+    )
 
 
 def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
@@ -132,11 +149,12 @@ def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
     )
 
 
-def test_same_fixed_input_produces_the_same_ordered_event_stream() -> None:
-    """The lifecycle has no wall-clock or random event source."""
+def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> None:
+    """The lifecycle records and reproduces the fixed seed without wall-clock input."""
 
-    def run() -> list[dict[str, object]]:
-        runtime, _, clock = make_runtime()
+    def run(seed: int) -> list[dict[str, object]]:
+        runtime, _, clock = make_runtime(seed=seed)
+        runtime.record_run_seed(seed)
         enable_mobility(runtime)
         runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
         runtime.execute_drive(
@@ -149,7 +167,8 @@ def test_same_fixed_input_produces_the_same_ordered_event_stream() -> None:
         )
         return [event.model_dump(mode="json") for event in runtime.event_log.events]
 
-    assert run() == run()
+    assert run(seed=17) == run(seed=17)
+    assert run(seed=17) != run(seed=18)
 
 
 def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
@@ -158,7 +177,8 @@ def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["demo", "--events-path", str(events_path)])
 
     assert result.exit_code == 0
-    assert "wrote 7 events" in result.stdout
+    assert "wrote 8 events" in result.stdout
     lines = events_path.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 7
+    assert len(lines) == 8
+    assert '"seed": 0' in lines[0]
     assert '"event_name": "runtime.command_result"' in lines[-1]

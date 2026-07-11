@@ -12,6 +12,7 @@ class FakeEnvironment:
     """Records applied commands and advances only the supplied simulation clock."""
 
     clock: FakeSimulationClock
+    seed: int = 0
     command_duration_s: float = 0.1
     received_commands: list[DriveVelocityCommand] = field(default_factory=list)
 
