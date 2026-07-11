@@ -172,6 +172,4 @@ def test_genesis_cli_writes_runtime_event_artifact(tmp_path: Path) -> None:
     assert "completed 4 Genesis CPU steps" in result.stdout
     assert len(events_path.read_text(encoding="utf-8").splitlines()) == 8
     application_log = tmp_path / "logs" / "application.jsonl"
-    assert "simulation.environment_ready" in application_log.read_text(
-        encoding="utf-8"
-    )
+    assert "simulation.environment_ready" in application_log.read_text(encoding="utf-8")

@@ -320,7 +320,11 @@ class GenesisEnvironment:
                 "simulation.command_rejected",
                 command_sequence_id=command.sequence_id,
                 fault_code=failure.code.value,
-                semantic_id=failure.semantic_id.value,
+                semantic_id=(
+                    failure.semantic_id.value
+                    if failure.semantic_id is not None
+                    else None
+                ),
                 simulation_time_s=failure.simulation_time_s,
                 detail=failure.detail,
             )

@@ -108,4 +108,4 @@ The required gate runs:
 - Python file-size enforcement.
 - Pytest.
 
-Genesis smoke tests and scenario-evaluation recipes will be added when their owning milestones begin. The normal pull-request gate should remain fast; expensive simulation evaluations will use a separate CI tier.
+The fixed-seed headless Genesis smoke test runs in the normal pull-request gate. Expensive scenario evaluations, rendering, and accelerator-backed simulation remain candidates for a separate CI tier when their owning milestones begin.
