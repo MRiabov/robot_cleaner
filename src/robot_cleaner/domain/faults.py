@@ -26,6 +26,19 @@ class RuntimeFaultCode(StrEnum):
     """Initial fault codes represented by the runtime foundation."""
 
     SIMULATED_FAULT = "SIMULATED_FAULT"
+    FORCE_SPIKE = "FORCE_SPIKE"
+    ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
+
+
+class CleaningFaultCode(StrEnum):
+    """Faults detected by the deterministic single-pane cleaning workflow."""
+
+    CONTACT_LOSS = "CONTACT_LOSS"
+    FORCE_SPIKE = "FORCE_SPIKE"
+    LOW_WATER = "LOW_WATER"
+    ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
+    SAFETY_GATE_REJECTED = "SAFETY_GATE_REJECTED"
+    E_STOP = "E_STOP"
 
 
 class RuntimeFault(BaseModel):
@@ -35,3 +48,13 @@ class RuntimeFault(BaseModel):
 
     code: RuntimeFaultCode
     occurred_at_s: Annotated[float, Field(ge=0.0)]
+
+
+class CleaningFault(BaseModel):
+    """A timestamped cleaning fault carried without simulator-specific details."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    code: CleaningFaultCode
+    occurred_at_s: Annotated[float, Field(ge=0.0)]
+    detail: str = ""

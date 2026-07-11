@@ -22,6 +22,11 @@ from robot_cleaner.runtime.stability import (
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.scenarios.single_pane import (
+    SinglePaneScenarioRun,
+    run_single_pane_genesis_scenario,
+    run_single_pane_scenario,
+)
 from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
@@ -198,6 +203,69 @@ def stability_demo(
         )
     )
     typer.echo(result.model_dump_json(indent=2))
+
+
+@app.command("single-pane-demo")
+def single_pane_demo(
+    context: typer.Context,
+    seed: int = typer.Option(
+        0, "--seed", min=0, help="Fixed single-pane scenario seed."
+    ),
+    events_path: Path | None = typer.Option(
+        None,
+        "--events-path",
+        help="Single-pane event stream destination; defaults to logs/.",
+    ),
+) -> None:
+    """Run the deterministic M4-gated fake-environment workflow and write evidence."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    output_path = events_path or context.obj / "single-pane-events.jsonl"
+    run = run_single_pane_scenario(seed)
+    _write_single_pane_artifacts(run, output_path)
+    typer.echo(
+        f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
+        f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
+        f"{output_path.with_suffix('.manifest.json')}"
+    )
+
+
+@app.command("genesis-single-pane-demo")
+def genesis_single_pane_demo(
+    context: typer.Context,
+    seed: int = typer.Option(0, "--seed", min=0, help="Fixed Genesis scenario seed."),
+    events_path: Path | None = typer.Option(
+        None,
+        "--events-path",
+        help="Genesis single-pane event stream destination; defaults to logs/.",
+    ),
+) -> None:
+    """Run the M4-gated single-pane workflow against the mounted Genesis pane asset."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    output_path = events_path or context.obj / "genesis-single-pane-events.jsonl"
+    run = run_single_pane_genesis_scenario(seed)
+    _write_single_pane_artifacts(run, output_path)
+    typer.echo(
+        f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
+        f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
+        f"{output_path.with_suffix('.manifest.json')}"
+    )
+
+
+def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) -> None:
+    """Write the deterministic event stream alongside the scenario manifest."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        "".join(event.model_dump_json() + "\n" for event in run.events),
+        encoding="utf-8",
+    )
+    manifest_path = output_path.with_suffix(".manifest.json")
+    manifest_path.write_text(
+        run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def main() -> None:
