@@ -1,7 +1,6 @@
 """Append-only structured event collection and JSONL persistence."""
 
 import json
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,18 +9,20 @@ import structlog
 from robot_cleaner.domain.events import EventName, EventValue, RuntimeEvent
 
 
-def configure_logging() -> None:
-    """Configure human-readable local application logs without stdlib logging."""
+def configure_logging(path: Path) -> None:
+    """Configure append-only JSONL application logs using structlog's native sink."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stream = path.open("a", encoding="utf-8")
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
             structlog.processors.add_log_level,
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
-            structlog.dev.ConsoleRenderer(),
+            structlog.processors.JSONRenderer(),
         ],
-        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
-        cache_logger_on_first_use=True,
+        logger_factory=structlog.WriteLoggerFactory(file=stream),
+        cache_logger_on_first_use=False,
     )
 
 
@@ -57,9 +58,10 @@ class EventLog:
         return event
 
     def write_jsonl(self, path: Path) -> None:
-        """Persist the event stream as machine-readable newline-delimited JSON."""
+        """Append the event stream as machine-readable newline-delimited JSON."""
         try:
-            with path.open("w", encoding="utf-8") as stream:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as stream:
                 for event in self.events:
                     stream.write(
                         json.dumps(event.model_dump(mode="json"), sort_keys=True)

@@ -46,11 +46,11 @@ Do not route high-rate image, tensor, or simulation data through Pydantic solely
 
 - [ ] `structlog` as the structured application logging API.
 - [ ] Application code must use `structlog` rather than calling Python's standard-library `logging` API directly.
-- [ ] Human-readable console rendering during local development.
-- [ ] Machine-readable JSON rendering for persisted or deployed logs.
+- [ ] Append-only JSONL files under `logs/` for local application logs and deterministic runtime-event artifacts.
+- [ ] `structlog`'s native JSON renderer and file writer for application-log persistence; routine application logs do not write to the terminal.
 - [ ] Context-bound identifiers where available, including simulation run, scenario, robot, job, request, and model revision.
 
-Logs should use stable event names and structured fields rather than encoding state only in formatted message strings. Large images, tensors, and raw video do not belong in logs; log artifact references and metadata instead.
+Logs should use stable event names and structured fields rather than encoding state only in formatted message strings. The application log is append-only; each runtime-event artifact begins with `runtime.run_started`, which identifies the seed and run boundary. Large images, tensors, and raw video do not belong in logs; log artifact references and metadata instead.
 
 Standard-library `logging` may remain behind the configured `structlog` pipeline for compatibility with dependencies and log handlers, but it is not the application-facing logging API. Do not introduce direct `logging.getLogger(...)` call sites in project application code.
 
