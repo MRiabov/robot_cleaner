@@ -29,6 +29,8 @@ class EventName(StrEnum):
     CLEANING_PHASE = "cleaning.phase_transition"
     CLEANING_FAULT = "cleaning.fault"
     CLEANING_RESULT = "cleaning.result"
+    JOB_STARTED = "job.started"
+    JOB_PANE_STATUS = "job.pane_status"
 
 
 class RuntimeEvent(BaseModel):

@@ -67,6 +67,17 @@ Run the same M4-gated workflow against the mounted headless Genesis pane asset:
 PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --seed 17
 ```
 
+Run a deterministic multi-window job workflow and write its replayable event stream
+and machine-readable summary:
+
+```bash
+uv run --locked robot-cleaner job-demo
+```
+
+The M6 demonstration completes reachable panes in a deterministic priority and
+cost order, skips the explicitly unreachable pane without resetting the job, and
+writes `logs/job-events.jsonl` with `logs/job-summary.json` by default.
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
