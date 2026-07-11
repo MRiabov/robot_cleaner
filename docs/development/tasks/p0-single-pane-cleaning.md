@@ -30,7 +30,7 @@ injected cleaning faults.
 
 - Typed pane-local rectangular geometry, bounded mast target poses, and stable pane/frame identifiers.
 - Oracle geometry, cleaning-start pose, retraction pose, and deterministic pane-local to mast-target mapping.
-- Configurable vertical serpentine passes, overlap, boundary validation, and exact clipped-swath coverage calculation.
+- Configurable vertical serpentine passes, overlap, optional closed edge/rinse path, boundary validation, and exact clipped-swath coverage calculation.
 - A pane-cleaning state machine using simulator-neutral runtime commands and an injected M4 safety-gate protocol.
 - Water, pause/resume/abort, contact-loss, force-spike, low-water, actuator-limit, and E-stop behavior with structured events.
 - Fixed-seed single-pane fake and Genesis scenario assets, executable demonstration, and deterministic tests.
@@ -45,7 +45,7 @@ injected cleaning faults.
 
 - Pane-local coordinates use metres with origin at the pane's lower-left corner; `+x` points right and `+y` points upward when viewing the exterior pane face.
 - Oracle providers use stable pane/frame identifiers and bounded `MastTargetPose` values; they do not expose Genesis APIs or raw actuator effort.
-- The planner records only vertical path segments. It fails validation when a path leaves the pane or coverage is below the configured threshold.
+- The planner records vertical coverage segments and an optional closed edge/rinse perimeter path. It fails validation when a path leaves the pane or coverage is below the configured threshold.
 - Every mast movement and water-enable transition consumes M4's current `StabilityAssessment`; M5 does not derive stability from its own inputs.
 - M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.
@@ -57,7 +57,7 @@ injected cleaning faults.
 ### Scenario: Deterministic rectangular-pane completion
 
 - Given: a fixed-seed oracle pane, current safety inputs, and an M4-compatible gate that authorizes the bounded target poses.
-- When: the workflow stabilizes, aligns, enables water, executes its vertical passes, disables water, and retracts.
+- When: the workflow stabilizes, aligns, enables water, executes its vertical passes and optional edge/rinse path, disables water, and retracts.
 - Then: the runtime completes without routine human confirmation, all path points remain in the pane, coverage meets the configured threshold, water is off at completion, and the event stream is repeatable.
 
 ### Scenario: Unsafe or stale cleaning authorization

@@ -23,5 +23,6 @@ def test_genesis_single_pane_completes_with_m4_authorization_and_coverage() -> N
     assert run.manifest.safety_parameter_revision == "p0-feasibility-v1"
     assert run.result.coverage_ratio == 1.0
     assert run.result.completed_passes == 5
+    assert run.result.edge_or_rinse_completed is True
     assert run.events[0].event_name is EventName.RUN_STARTED
     assert run.events[-1].event_name is EventName.CLEANING_RESULT

@@ -62,5 +62,6 @@ class CleaningPathPlan(BaseModel):
 
     pane_id: Annotated[str, Field(min_length=1)]
     passes: tuple[VerticalPass, ...]
+    edge_or_rinse_path: tuple[PanePoint, ...] = ()
     coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     path_within_pane: bool

@@ -64,3 +64,20 @@ def test_unachievable_coverage_configuration_is_rejected() -> None:
 
     with pytest.raises(ValueError, match="minimum coverage"):
         planner.plan(pane())
+
+
+def test_optional_edge_or_rinse_path_is_closed_and_remains_within_the_pane() -> None:
+    """The optional path has no coverage credit but is safe to execute as a rinse pass."""
+    plan = VerticalPassPlanner(
+        brush_width_m=0.3,
+        overlap_ratio=0.2,
+        include_edge_or_rinse_pass=True,
+    ).plan(pane())
+
+    assert plan.edge_or_rinse_path[0] == plan.edge_or_rinse_path[-1]
+    assert len(plan.edge_or_rinse_path) == 5
+    assert all(
+        0.0 <= point.x_m <= pane().width_m and 0.0 <= point.y_m <= pane().height_m
+        for point in plan.edge_or_rinse_path
+    )
+    assert plan.coverage_ratio == pytest.approx(1.0)

@@ -58,6 +58,7 @@ class PaneCleaningResult:
     pane_id: str
     coverage_ratio: float
     completed_passes: int
+    edge_or_rinse_completed: bool
     water_state: WaterState
 
 
@@ -74,6 +75,7 @@ class PaneCleaningWorkflow:
     target: PaneTarget | None = field(default=None, init=False)
     plan: CleaningPathPlan | None = field(default=None, init=False)
     completed_passes: int = field(default=0, init=False)
+    completed_edge_or_rinse_points: int = field(default=0, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _resume_phase: PaneCleaningPhase | None = field(default=None, init=False)
     _resume_runtime_state: WorkflowState | None = field(default=None, init=False)
@@ -196,6 +198,10 @@ class PaneCleaningWorkflow:
             pane_id=plan.pane_id,
             coverage_ratio=plan.coverage_ratio,
             completed_passes=self.completed_passes,
+            edge_or_rinse_completed=(
+                bool(plan.edge_or_rinse_path)
+                and self.completed_edge_or_rinse_points == len(plan.edge_or_rinse_path)
+            ),
             water_state=self.water_state,
         )
 
@@ -244,17 +250,28 @@ class PaneCleaningWorkflow:
 
     def _execute_next_pass(self) -> None:
         plan = self._required_plan()
+        if self.completed_passes < len(plan.passes):
+            cleaning_pass = plan.passes[self.completed_passes]
+            target = self._required_target()
+            target_pose = self.pane_provider.mast_target_for(target, cleaning_pass.end)
+            if not self._safe_to_clean(target_pose):
+                return
+            if not self._execute_mast(target_pose):
+                return
+            self.completed_passes += 1
+            return
+        if self.completed_edge_or_rinse_points < len(plan.edge_or_rinse_path):
+            target = self._required_target()
+            point = plan.edge_or_rinse_path[self.completed_edge_or_rinse_points]
+            target_pose = self.pane_provider.mast_target_for(target, point)
+            if not self._safe_to_clean(target_pose):
+                return
+            if not self._execute_mast(target_pose):
+                return
+            self.completed_edge_or_rinse_points += 1
+            return
         if self.completed_passes == len(plan.passes):
             self._transition(PaneCleaningPhase.DISABLING_WATER)
-            return
-        cleaning_pass = plan.passes[self.completed_passes]
-        target = self._required_target()
-        target_pose = self.pane_provider.mast_target_for(target, cleaning_pass.end)
-        if not self._safe_to_clean(target_pose):
-            return
-        if not self._execute_mast(target_pose):
-            return
-        self.completed_passes += 1
 
     def _disable_water(self) -> None:
         result = self.runtime.execute_water(
@@ -284,6 +301,7 @@ class PaneCleaningWorkflow:
                 "pane_id": result.pane_id,
                 "coverage_ratio": result.coverage_ratio,
                 "completed_passes": result.completed_passes,
+                "edge_or_rinse_completed": result.edge_or_rinse_completed,
                 "water_state": result.water_state,
             },
         )
