@@ -10,6 +10,13 @@ This document defines language, library, tooling, and developer-experience choic
 - [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
 - [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
 
+### P0 Simulation Baseline
+
+- [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
+- [x] `genesis-world==1.2.2` as the initial Genesis version for the Milestone 3 model/import and contact-stability spike.
+
+The CPU-only Torch selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
+
 The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
 
 Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
