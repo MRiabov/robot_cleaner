@@ -10,6 +10,13 @@ This document defines language, library, tooling, and developer-experience choic
 - [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
 - [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
 
+### P0 Simulation Baseline
+
+- [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
+- [x] `genesis-world==1.2.2` as the initial Genesis version for the Milestone 3 model/import and contact-stability spike.
+
+The CPU-only Torch selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
+
 The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
 
 Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
@@ -57,12 +64,13 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 ## Testing And Evaluation
 
 - [ ] `pytest` as the test runner.
+- [ ] `pytest-xdist` for parallel test execution with explicit sequential groups for simulator integrations that own process-global state.
 - [ ] `hypothesis` for property-based and stateful testing where state machines, geometry, stability calculations, or generated scenarios benefit from it.
 - [ ] `pytest-cov` for measuring deterministic software coverage without treating line coverage as an AI/ML quality metric.
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
-Add test parallelism such as `pytest-xdist` only when suite duration demonstrates the need.
+The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration and rendering suites use separate sequential groups while independent tests in `tests/general/` run in parallel. The production Genesis implementation is isolated under `src/robot_cleaner/simulation/genesis/`; dynamics and rendering have separate path-filtered jobs within that boundary. See the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy).
 
 ## Command-Line Developer Experience
 
@@ -89,8 +97,14 @@ Once configured, the `Justfile` should expose at least:
 - `just lint`: run formatting checks and linting.
 - `just typecheck`: run strict static typing.
 - `just test`: run the deterministic test suite.
+- `just test-general`: run tests that do not initialize Genesis.
+- `just test-genesis`: run the sequential headless Genesis integration group.
+- `just test-rendering`: run the sequential headless camera/rendering group.
 - `just check`: run the complete local quality gate.
-- `just ci`: run the same required gates used by CI.
+- `just ci`: reproduce all currently implemented CI tiers locally.
+- `just ci-general`: run the always-on CI tier.
+- `just ci-genesis`: run the conditionally triggered Genesis tier.
+- `just ci-rendering`: run the conditionally triggered rendering tier.
 
 ## Deferred Choices
 

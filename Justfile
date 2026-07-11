@@ -27,12 +27,32 @@ typecheck:
 file-size:
     uv run --locked python scripts/check_python_file_size.py
 
-# Run deterministic tests.
-test:
-    uv run --locked pytest
+# Run deterministic tests that do not initialize Genesis.
+test-general:
+    uv run --locked pytest tests/general
+
+# Run the sequential headless Genesis integration group.
+test-genesis:
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis
+
+# Run the sequential headless camera/rendering group.
+test-rendering:
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering
+
+# Run every currently implemented test tier locally.
+test: test-general test-genesis test-rendering
 
 # Run the complete local quality gate.
 check: lint typecheck file-size test
 
 # Synchronize dependencies and run the same required gate used by CI.
 ci: setup check
+
+# Run the always-on CI gate without initializing Genesis.
+ci-general: setup lint typecheck file-size test-general
+
+# Run the conditionally triggered Genesis CI gate.
+ci-genesis: setup test-genesis
+
+# Run the conditionally triggered rendering CI gate.
+ci-rendering: setup test-rendering

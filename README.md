@@ -22,7 +22,7 @@ The primary planning and architecture references are:
 
 ## Repository Status
 
-Milestone 1, **Robot Runtime And Command Lifecycle**, is implemented on `feature/p0-robot-runtime`. It provides typed workflow and physical-mode contracts, a bounded drive-command safety gate, deterministic fake clock/environment, append-only structured events, and a runnable command-lifecycle demonstration. Later P0 milestones remain planned.
+The first three foundation milestones provide the typed runtime command lifecycle, deterministic safety authority, and a pinned headless CPU Genesis environment with a primitive robot model. Autonomous stability, cleaning, job, and navigation policies remain later P0 milestones.
 
 See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-roadmap) for the complete sequence and scope.
 
@@ -32,7 +32,21 @@ Run the first runtime demonstration after setup:
 uv run --locked robot-cleaner demo --seed 0
 ```
 
-The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, and explicitly stops it. It appends native `structlog` application records to `logs/application.jsonl` and deterministic replay events to `logs/runtime-events.jsonl`; routine logs are not written to the terminal. Use `--logs-dir <path>` to select another local log directory or `--events-path <path>` to override the event-artifact destination. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
+The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, and explicitly stops it. It appends native `structlog` application records to `logs/application.jsonl` and deterministic replay events to `logs/runtime-events.jsonl`; routine logs are not written to the terminal. Use `--logs-dir <path>` to select another local log directory or `--events-path <path>` to override the event-artifact destination.
+
+Run the same runtime lifecycle against the headless CPU Genesis adapter:
+
+```bash
+uv run --locked robot-cleaner genesis-demo --seed 0 --steps 8
+```
+
+The Genesis demonstration uses simulation time, resolves stable semantic identifiers from the checked-in primitive URDF, and requires neither a display nor a CUDA-capable GPU. It shares the application log and writes deterministic replay events to `logs/genesis-runtime-events.jsonl` by default.
+
+Render the actual checked-in robot model through the headless Genesis camera:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_genesis_robot.py --output /tmp/p0-robot-genesis-render.png
+```
 
 ## Development Setup
 
@@ -100,4 +114,4 @@ The required gate runs:
 - Python file-size enforcement.
 - Pytest.
 
-Genesis smoke tests and scenario-evaluation recipes will be added when their owning milestones begin. The normal pull-request gate should remain fast; expensive simulation evaluations will use a separate CI tier.
+The always-on pull-request gate runs deterministic general tests without initializing Genesis. Dynamics and rendering use separate sequential, path-filtered Genesis jobs. An always-on static test prevents direct Genesis API imports outside `src/robot_cleaner/simulation/genesis/`. Accelerator-backed and photorealistic simulation require additional measured tiers when their owning milestones begin.
