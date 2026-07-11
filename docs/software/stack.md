@@ -70,7 +70,7 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
-The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite uses the `genesis` group and therefore runs sequentially on one worker while independent tests run in parallel.
+The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite in `tests/genesis/` uses the `genesis` group and therefore runs sequentially on one worker while independent tests in `tests/general/` run in parallel. Expensive Genesis and future rendering tiers use separate path-filtered CI jobs; see the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy) for their ownership and trigger boundaries.
 
 ## Command-Line Developer Experience
 
@@ -97,8 +97,12 @@ Once configured, the `Justfile` should expose at least:
 - `just lint`: run formatting checks and linting.
 - `just typecheck`: run strict static typing.
 - `just test`: run the deterministic test suite.
+- `just test-general`: run tests that do not initialize Genesis.
+- `just test-genesis`: run the sequential headless Genesis integration group.
 - `just check`: run the complete local quality gate.
-- `just ci`: run the same required gates used by CI.
+- `just ci`: reproduce all currently implemented CI tiers locally.
+- `just ci-general`: run the always-on CI tier.
+- `just ci-genesis`: run the conditionally triggered Genesis tier.
 
 ## Deferred Choices
 
