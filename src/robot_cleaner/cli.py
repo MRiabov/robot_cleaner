@@ -7,7 +7,18 @@ import typer
 from robot_cleaner.domain.commands import DriveVelocityCommand
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.stability import (
+    MastMassCase,
+    StabilityInput,
+    SupportLoad,
+    WindProfile,
+    WindProfileKind,
+)
 from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.runtime.stability import (
+    StabilityEvaluator,
+    load_stability_parameters,
+)
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
@@ -147,6 +158,46 @@ def genesis_demo(
         )
     finally:
         environment.close()
+
+
+@app.command("stability-demo")
+def stability_demo(
+    parameter_path: Path = typer.Option(
+        Path("config/stability/p0-feasibility-v1.json"),
+        "--parameters",
+        exists=True,
+        readable=True,
+        help="Versioned stability feasibility parameter set.",
+    ),
+    mast_case: MastMassCase = typer.Option(MastMassCase.NOMINAL, "--mast-case"),
+    wind_force_n: float = typer.Option(0.0, "--wind-force-n", min=0.0),
+) -> None:
+    """Evaluate one deterministic, fully instrumented P0 feasibility snapshot."""
+    parameters = load_stability_parameters(parameter_path)
+    now_s = 0.0
+    result = StabilityEvaluator(parameters).evaluate(
+        StabilityInput(
+            evaluated_at_s=now_s,
+            mast_case=mast_case,
+            extension_m=1.0,
+            yaw_rad=0.0,
+            elevation_rad=0.9,
+            tank_fill_fraction=0.5,
+            support_observed_at_s=now_s,
+            support_loads=tuple(
+                SupportLoad(support_id=support.support_id, load_n=100.0)
+                for support in parameters.support_points
+            ),
+            wind=WindProfile(
+                kind=WindProfileKind.MEAN,
+                observed_at_s=now_s,
+                started_at_s=now_s,
+                mean_force_n=wind_force_n,
+                direction_rad=1.5708,
+            ),
+        )
+    )
+    typer.echo(result.model_dump_json(indent=2))
 
 
 def main() -> None:

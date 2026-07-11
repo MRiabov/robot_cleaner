@@ -1,0 +1,32 @@
+{
+  "revision": "p0-feasibility-v1",
+  "chassis_mass_kg": 10.0,
+  "chassis_com_m": {"x_m": 0.0, "y_m": 0.0, "z_m": 0.2},
+  "tank_capacity_kg": 10.0,
+  "tank_com_m": {"x_m": 0.0, "y_m": 0.0, "z_m": 0.12},
+  "mast_base_m": {"x_m": -0.15, "y_m": 0.0, "z_m": 0.24},
+  "mast_retracted_length_m": 1.5,
+  "mast_cases": {
+    "mast_1_5kg": {"mass_kg": 1.5, "center_fraction": 0.5},
+    "mast_5kg": {"mass_kg": 5.0, "center_fraction": 0.5},
+    "mast_8kg": {"mass_kg": 8.0, "center_fraction": 0.5}
+  },
+  "cleaning_head_mass_kg": 0.5,
+  "support_points": [
+    {"support_id": "rear_left", "x_m": -0.3, "y_m": 0.2, "minimum_load_n": 10.0},
+    {"support_id": "rear_right", "x_m": -0.3, "y_m": -0.2, "minimum_load_n": 10.0},
+    {"support_id": "front_left", "x_m": 0.55, "y_m": 0.35, "minimum_load_n": 50.0},
+    {"support_id": "front_right", "x_m": 0.55, "y_m": -0.35, "minimum_load_n": 50.0}
+  ],
+  "minimum_margin_nm": 20.0,
+  "minimum_support_load_n": 10.0,
+  "maximum_extension_m": 6.0,
+  "maximum_yaw_rad": 1.57,
+  "maximum_elevation_rad": 1.57,
+  "mobility_max_extension_m": 0.05,
+  "maximum_slope_rad": 0.12,
+  "maximum_wind_uncertainty_n": 10.0,
+  "wind_freshness_s": 0.5,
+  "support_freshness_s": 0.5,
+  "gravity_mps2": 9.81
+}
