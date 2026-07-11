@@ -44,6 +44,14 @@ class RuntimeController:
     def transition_workflow(self, target: WorkflowState) -> None:
         """Perform an explicit workflow transition or reject the invalid request."""
         if not is_valid_workflow_transition(self.workflow_state, target):
+            self._emit(
+                EventName.STATE_TRANSITION_REJECTED,
+                {
+                    "from_state": self.workflow_state,
+                    "to_state": target,
+                    "reason": "INVALID_TRANSITION",
+                },
+            )
             msg = f"invalid workflow transition: {self.workflow_state} -> {target}"
             raise ValueError(msg)
         previous = self.workflow_state
@@ -58,6 +66,14 @@ class RuntimeController:
     def transition_physical_mode(self, target: PhysicalMode) -> None:
         """Perform an explicit physical-mode transition or reject it."""
         if not is_valid_physical_mode_transition(self.physical_mode, target):
+            self._emit(
+                EventName.PHYSICAL_MODE_TRANSITION_REJECTED,
+                {
+                    "from_mode": self.physical_mode,
+                    "to_mode": target,
+                    "reason": "INVALID_TRANSITION",
+                },
+            )
             msg = f"invalid physical-mode transition: {self.physical_mode} -> {target}"
             raise ValueError(msg)
         previous = self.physical_mode

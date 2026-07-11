@@ -1,10 +1,31 @@
 """Append-only structured event collection and JSONL persistence."""
 
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import structlog
+
 from robot_cleaner.domain.events import EventName, EventValue, RuntimeEvent
+
+
+def configure_logging() -> None:
+    """Configure human-readable local application logs without stdlib logging."""
+    structlog.configure(
+        processors=[
+            structlog.contextvars.merge_contextvars,
+            structlog.processors.add_log_level,
+            structlog.processors.StackInfoRenderer(),
+            structlog.processors.format_exc_info,
+            structlog.dev.ConsoleRenderer(),
+        ],
+        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
+        cache_logger_on_first_use=True,
+    )
+
+
+logger = structlog.get_logger(__name__)
 
 
 @dataclass
@@ -27,11 +48,32 @@ class EventLog:
             fields=fields,
         )
         self.events.append(event)
+        logger.info(
+            event.event_name.value,
+            event_sequence_id=event.sequence_id,
+            simulation_time_s=event.simulation_time_s,
+            **event.fields,
+        )
         return event
 
     def write_jsonl(self, path: Path) -> None:
         """Persist the event stream as machine-readable newline-delimited JSON."""
-        with path.open("w", encoding="utf-8") as stream:
-            for event in self.events:
-                stream.write(json.dumps(event.model_dump(mode="json"), sort_keys=True))
-                stream.write("\n")
+        try:
+            with path.open("w", encoding="utf-8") as stream:
+                for event in self.events:
+                    stream.write(
+                        json.dumps(event.model_dump(mode="json"), sort_keys=True)
+                    )
+                    stream.write("\n")
+        except OSError:
+            logger.exception(
+                "telemetry.event_log_write_failed",
+                event_count=len(self.events),
+                events_path=str(path),
+            )
+            raise
+        logger.info(
+            "telemetry.event_log_written",
+            event_count=len(self.events),
+            events_path=str(path),
+        )
