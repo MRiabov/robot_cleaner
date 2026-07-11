@@ -26,6 +26,10 @@ class SensorId(StrEnum):
     JOINT_POSITIONS = "joints.position"
     STABILIZER_LEFT_CONTACT = "stabilizer.left.contact"
     STABILIZER_RIGHT_CONTACT = "stabilizer.right.contact"
+    CAMERA_FRONT_FRAME = "camera.front.frame"
+    CAMERA_REAR_FRAME = "camera.rear.frame"
+    CAMERA_ELEVATED_FRAME = "camera.elevated.frame"
+    CAMERA_CLEANING_HEAD_FRAME = "camera.cleaning_head.frame"
 
 
 class SimulationFaultCode(StrEnum):

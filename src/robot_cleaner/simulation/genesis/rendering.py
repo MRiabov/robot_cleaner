@@ -48,6 +48,8 @@ def render_robot_preview(
     *,
     seed: int = 0,
     resolution: tuple[int, int] = (1200, 900),
+    camera_position: tuple[float, float, float] = (3.8, -3.8, 2.6),
+    camera_lookat: tuple[float, float, float] = (0.0, 0.0, 1.4),
 ) -> Path:
     """Render the actual URDF from a fixed three-quarter reference camera."""
     if seed < 0:
@@ -80,8 +82,8 @@ def render_robot_preview(
     )
     camera = scene.add_camera(
         res=resolution,
-        pos=(3.8, -3.8, 2.6),
-        lookat=(0.0, 0.0, 1.4),
+        pos=camera_position,
+        lookat=camera_lookat,
         up=(0.0, 0.0, 1.0),
         fov=42.0,
         GUI=False,
@@ -104,7 +106,7 @@ def render_robot_preview(
 def _pose_robot(robot: GenesisEntityProtocol) -> None:
     targets = {
         "mast_yaw": 0.0,
-        "mast_elevation": -0.28,
+        "mast_elevation": 0.26,
         "mast_extension": 0.8,
         "stabilizer_left": 0.0,
         "stabilizer_right": 0.0,

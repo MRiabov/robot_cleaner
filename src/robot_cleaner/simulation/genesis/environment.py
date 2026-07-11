@@ -415,12 +415,19 @@ class GenesisEnvironment:
 
     def _resolve_link_indices(self) -> dict[SensorId, int]:
         links = {link.name: link.idx_local for link in self._robot.links}
+        required_frames = {
+            SensorId.CAMERA_FRONT_FRAME: "front_chassis_camera",
+            SensorId.CAMERA_REAR_FRAME: "rear_chassis_camera",
+            SensorId.CAMERA_ELEVATED_FRAME: "elevated_camera",
+            SensorId.CAMERA_CLEANING_HEAD_FRAME: "cleaning_head_camera",
+        }
         required = {
             SensorId.STABILIZER_LEFT_CONTACT: "stabilizer_left_foot",
             SensorId.STABILIZER_RIGHT_CONTACT: "stabilizer_right_foot",
         }
-        if any(link_name not in links for link_name in required.values()):
-            raise ValueError("Genesis model contract missing stabilizer contact links")
+        model_links = {*required.values(), *required_frames.values()}
+        if any(link_name not in links for link_name in model_links):
+            raise ValueError("Genesis model contract missing required semantic links")
         return {
             sensor_id: links[link_name] for sensor_id, link_name in required.items()
         }
