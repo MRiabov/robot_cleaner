@@ -23,6 +23,7 @@ from robot_cleaner.simulation.genesis import GenesisEnvironment, run_fixed_seed_
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
     pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
 ]
 
 
