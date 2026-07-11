@@ -1,7 +1,9 @@
 """Acceptance tests for Milestone 1's bounded drive command lifecycle."""
 
+import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
@@ -168,6 +170,41 @@ def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
     )
 
 
+def test_invalid_workflow_transition_is_auditable() -> None:
+    """An invalid workflow transition is recorded before its caller is rejected."""
+    runtime, _, _ = make_runtime()
+
+    with pytest.raises(ValueError, match="invalid workflow transition"):
+        runtime.transition_workflow(WorkflowState.CLEANING)
+
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.STATE_TRANSITION_REJECTED
+    )
+    assert runtime.event_log.events[-1].fields == {
+        "from_state": WorkflowState.BOOTING,
+        "to_state": WorkflowState.CLEANING,
+        "reason": "INVALID_TRANSITION",
+    }
+
+
+def test_invalid_physical_mode_transition_is_auditable() -> None:
+    """An invalid physical-mode transition is recorded before its caller is rejected."""
+    runtime, _, _ = make_runtime()
+
+    with pytest.raises(ValueError, match="invalid physical-mode transition"):
+        runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+    assert (
+        runtime.event_log.events[-1].event_name
+        is EventName.PHYSICAL_MODE_TRANSITION_REJECTED
+    )
+    assert runtime.event_log.events[-1].fields == {
+        "from_mode": PhysicalMode.TRANSPORT,
+        "to_mode": PhysicalMode.MAST_OPERATION,
+        "reason": "INVALID_TRANSITION",
+    }
+
+
 def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> None:
     """The lifecycle records and reproduces the fixed seed without wall-clock input."""
 
@@ -191,13 +228,26 @@ def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> No
 
 
 def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
-    """The delivered command-line demonstration produces a replayable JSONL artifact."""
-    events_path = tmp_path / "runtime-events.jsonl"
-    result = CliRunner().invoke(app, ["demo", "--events-path", str(events_path)])
+    """The CLI writes persistent JSONL logs without writing runtime logs to a terminal."""
+    result = CliRunner().invoke(app, ["--logs-dir", str(tmp_path), "demo"])
 
     assert result.exit_code == 0
-    assert "wrote 8 events" in result.stdout
+    assert result.stdout == ""
+    events_path = tmp_path / "runtime-events.jsonl"
     lines = events_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 8
     assert '"seed": 0' in lines[0]
     assert '"event_name": "runtime.command_result"' in lines[-1]
+    application_logs = [
+        json.loads(line)
+        for line in (tmp_path / "application.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert application_logs[0]["event"] == "runtime.run_started"
+    assert application_logs[-1] == {
+        "event": "telemetry.event_log_written",
+        "event_count": 8,
+        "events_path": str(events_path),
+        "level": "info",
+    }

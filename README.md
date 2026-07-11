@@ -29,10 +29,10 @@ See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-
 Run the first runtime demonstration after setup:
 
 ```bash
-uv run --locked robot-cleaner demo --seed 0 --events-path runtime-events.jsonl
+uv run --locked robot-cleaner demo --seed 0
 ```
 
-The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, explicitly stops it, and writes a deterministic JSONL event stream. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
+The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, and explicitly stops it. It appends native `structlog` application records to `logs/application.jsonl` and deterministic replay events to `logs/runtime-events.jsonl`; routine logs are not written to the terminal. Use `--logs-dir <path>` to select another local log directory or `--events-path <path>` to override the event-artifact destination. The runtime controller is simulator-neutral; Genesis integration remains the next simulation foundation milestone.
 
 ## Development Setup
 
