@@ -11,6 +11,8 @@ Documentation is organized by architectural ownership:
 - [Software implementation plan](./software/implementation-plan.md): tactical P0 milestones, feature dependencies, pull-request boundaries, and acceptance gates.
 - [MVP software stack](./software/stack.md): language, libraries, tooling, and developer-experience choices.
 - [Software quality standards](./software/quality-standards.md): repository-wide implementation and verification standards.
+- [Agent task template](./development/task-template.md): persistent task scope, contracts, acceptance scenarios, and completion criteria for coding agents.
+- [Architecture decision records](./decisions/README.md): process and template for consequential implementation decisions.
 - [Images](./images/): images referenced by documentation.
 
 Place a decision in the narrowest document that owns it. Link across boundaries instead of maintaining duplicate definitions.
