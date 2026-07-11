@@ -154,15 +154,31 @@ def test_job_demo_writes_replayable_events_and_summary(tmp_path: Path) -> None:
 
 
 def test_job_rejects_a_pane_belonging_to_multiple_windows() -> None:
-    definition = job().model_copy(
-        update={
-            "windows": (
+    with pytest.raises(ValueError, match="more than one window"):
+        CleaningJob(
+            job_id="job.invalid",
+            windows=(
                 JobWindow(window_id="window.a", pane_ids=("pane.a", "pane.b")),
                 JobWindow(window_id="window.b", pane_ids=("pane.a", "pane.c")),
                 JobWindow(window_id="window.c", pane_ids=("pane.d",)),
-            )
-        }
-    )
+            ),
+            panes=job().panes,
+        )
 
-    with pytest.raises(ValueError, match="more than one window"):
-        JobWorkflow(definition)
+
+def test_unsafe_pane_skip_continues_the_remaining_job() -> None:
+    workflow = JobWorkflow(job())
+    workflow.start(0.0)
+    selected = workflow.next_pane(1.0)
+
+    assert selected is not None and selected.pane_id == "pane.b"
+    workflow.record_result(
+        selected.pane_id,
+        PaneJobStatus.SKIPPED,
+        2.0,
+        "SAFETY_GATE_REJECTED",
+    )
+    next_selected = workflow.next_pane(3.0)
+
+    assert workflow.pane_statuses["pane.b"] is PaneJobStatus.SKIPPED
+    assert next_selected is not None and next_selected.pane_id == "pane.a"

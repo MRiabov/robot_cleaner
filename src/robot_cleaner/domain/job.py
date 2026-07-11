@@ -3,7 +3,7 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PaneJobStatus(StrEnum):
@@ -51,6 +51,31 @@ class CleaningJob(BaseModel):
     job_id: Annotated[str, Field(min_length=1)]
     windows: tuple[JobWindow, ...]
     panes: tuple[JobPane, ...]
+
+    @model_validator(mode="after")
+    def validate_membership(self) -> "CleaningJob":
+        """Require a complete, one-to-one stable pane-to-window assignment."""
+        pane_by_id = {pane.pane_id: pane for pane in self.panes}
+        if len(pane_by_id) != len(self.panes):
+            raise ValueError("job pane identifiers must be unique")
+        if len({window.window_id for window in self.windows}) != len(self.windows):
+            raise ValueError("job window identifiers must be unique")
+        listed_pane_ids = [
+            pane_id for window in self.windows for pane_id in window.pane_ids
+        ]
+        if any(pane_id not in pane_by_id for pane_id in listed_pane_ids):
+            raise ValueError("window references a pane not present in the job")
+        if set(listed_pane_ids) != set(pane_by_id):
+            raise ValueError("every job pane must belong to exactly one window")
+        if len(listed_pane_ids) != len(set(listed_pane_ids)):
+            raise ValueError("a job pane cannot belong to more than one window")
+        if any(
+            pane_by_id[pane_id].window_id != window.window_id
+            for window in self.windows
+            for pane_id in window.pane_ids
+        ):
+            raise ValueError("pane window identifier must match its containing window")
+        return self
 
 
 class JobSummary(BaseModel):

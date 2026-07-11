@@ -20,34 +20,6 @@ class JobWorkflow:
     last_event_at_s: float = field(default=0.0, init=False)
 
     def __post_init__(self) -> None:
-        pane_by_id = {pane.pane_id: pane for pane in self.definition.panes}
-        pane_ids = set(pane_by_id)
-        if len(pane_ids) != len(self.definition.panes):
-            raise ValueError("job pane identifiers must be unique")
-        if len({window.window_id for window in self.definition.windows}) != len(
-            self.definition.windows
-        ):
-            raise ValueError("job window identifiers must be unique")
-        if any(
-            pane_id not in pane_ids
-            for window in self.definition.windows
-            for pane_id in window.pane_ids
-        ):
-            raise ValueError("window references a pane not present in the job")
-        listed_pane_ids = [
-            pane_id for window in self.definition.windows for pane_id in window.pane_ids
-        ]
-        window_pane_ids = set(listed_pane_ids)
-        if window_pane_ids != pane_ids:
-            raise ValueError("every job pane must belong to exactly one window")
-        if len(listed_pane_ids) != len(window_pane_ids):
-            raise ValueError("a job pane cannot belong to more than one window")
-        if any(
-            pane_by_id[pane_id].window_id != window.window_id
-            for window in self.definition.windows
-            for pane_id in window.pane_ids
-        ):
-            raise ValueError("pane window identifier must match its containing window")
         self.pane_statuses = {
             pane.pane_id: PaneJobStatus.PENDING for pane in self.definition.panes
         }
