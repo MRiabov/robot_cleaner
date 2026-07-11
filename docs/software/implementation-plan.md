@@ -343,7 +343,7 @@ P0 represents supervision as commands and scenario events rather than an operato
 
 ### 6.7 Telemetry And Evidence
 
-Use append-only structured events with stable event names and context identifiers. Mirror each emitted event to `structlog` for operator-visible application logs, including the deterministic event sequence and simulation timestamp. P0 may persist newline-delimited JSON and referenced artifacts; the JSON event stream remains the reproducible evaluation artifact. A database, fleet service, dashboards, accounts, and retention service are P2 platform decisions.
+Use append-only structured events with stable event names and context identifiers. Mirror each emitted event to `structlog` for persistent JSONL application logs, including the deterministic event sequence and simulation timestamp. P0 stores application logs and deterministic runtime-event artifacts under `logs/`; the append-only event stream remains the reproducible evaluation artifact, with `runtime.run_started` marking each run boundary. A database, fleet service, dashboards, accounts, and retention service are P2 platform decisions.
 
 ### 6.8 AI/ML Providers
 

@@ -1,12 +1,43 @@
 """Tests for application logging of deterministic runtime events."""
 
+import json
 from pathlib import Path
 
 import pytest
+import structlog
 from structlog.testing import capture_logs
 
 from robot_cleaner.domain.events import EventName
-from robot_cleaner.telemetry.logger import EventLog
+from robot_cleaner.telemetry.logger import EventLog, configure_logging
+
+
+def test_structlog_writes_jsonl_to_the_configured_persistent_file(
+    tmp_path: Path,
+) -> None:
+    """The application logger uses structlog's native file writer, not a terminal."""
+    path = tmp_path / "logs" / "application.jsonl"
+    try:
+        configure_logging(path)
+        EventLog().emit(
+            EventName.COMMAND_REJECTED,
+            simulation_time_s=1.25,
+            fields={"command_sequence_id": 7, "reason": "STALE_COMMAND"},
+        )
+    finally:
+        structlog.reset_defaults()
+
+    assert [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+    ] == [
+        {
+            "command_sequence_id": 7,
+            "event": "runtime.command_rejected",
+            "event_sequence_id": 0,
+            "level": "info",
+            "reason": "STALE_COMMAND",
+            "simulation_time_s": 1.25,
+        }
+    ]
 
 
 def test_event_log_mirrors_a_durable_runtime_event_to_structlog() -> None:
