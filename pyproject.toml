@@ -5,10 +5,12 @@ description = "P0 simulator-neutral runtime foundations for a window-cleaning ro
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "genesis-world==1.2.2",
     "pydantic>=2.13.4",
     "pydantic-settings>=2.14.2",
     "rich>=15.0.0",
     "structlog>=26.1.0",
+    "torch==2.13.0",
     "typer>=0.26.8",
 ]
 
@@ -17,6 +19,14 @@ robot-cleaner = "robot_cleaner.cli:main"
 
 [tool.uv]
 package = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [dependency-groups]
 dev = [
