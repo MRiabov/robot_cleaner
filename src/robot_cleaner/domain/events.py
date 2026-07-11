@@ -1,0 +1,32 @@
+"""Append-only, structured telemetry event contracts."""
+
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+EventValue = str | int | float | bool
+
+
+class EventName(StrEnum):
+    """Stable event names emitted by the first runtime command lifecycle."""
+
+    STATE_TRANSITION = "runtime.state_transition"
+    PHYSICAL_MODE_TRANSITION = "runtime.physical_mode_transition"
+    COMMAND_ACCEPTED = "runtime.command_accepted"
+    COMMAND_REJECTED = "runtime.command_rejected"
+    COMMAND_RESULT = "runtime.command_result"
+    FAULT = "runtime.fault"
+    E_STOP = "runtime.e_stop"
+
+
+class RuntimeEvent(BaseModel):
+    """A deterministic event whose timestamp is always simulation time."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    sequence_id: Annotated[int, Field(ge=0)]
+    event_name: EventName
+    simulation_time_s: Annotated[float, Field(ge=0.0)]
+    fields: dict[str, EventValue]

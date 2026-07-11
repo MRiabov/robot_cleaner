@@ -1,0 +1,164 @@
+"""Acceptance tests for Milestone 1's bounded drive command lifecycle."""
+
+from pathlib import Path
+
+from typer.testing import CliRunner
+
+from robot_cleaner.cli import app
+from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.events import EventName
+from robot_cleaner.domain.faults import (
+    CommandRejectionReason,
+    RuntimeFault,
+    RuntimeFaultCode,
+)
+from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.fake import FakeEnvironment
+
+
+def make_runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
+    """Create a fresh deterministic runtime and its inspectable fake adapter."""
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock)
+    return RuntimeController(environment=environment, clock=clock), environment, clock
+
+
+def enable_mobility(runtime: RuntimeController) -> None:
+    """Take the valid bootstrap path required before a drive command."""
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+
+
+def drive_command(sequence_id: int, issued_at_s: float) -> DriveVelocityCommand:
+    """Create a valid bounded drive command with deterministic values."""
+    return DriveVelocityCommand(
+        sequence_id=sequence_id,
+        issued_at_s=issued_at_s,
+        linear_velocity_mps=0.3,
+        angular_velocity_radps=0.0,
+    )
+
+
+def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
+    """A drive command reaches the adapter only after explicit valid transitions."""
+    runtime, environment, clock = make_runtime()
+
+    enable_mobility(runtime)
+    result = runtime.execute_drive(
+        drive_command(sequence_id=1, issued_at_s=clock.now_s)
+    )
+
+    assert runtime.workflow_state is WorkflowState.MANUAL
+    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    assert isinstance(result, CommandResult)
+    assert environment.received_commands == [
+        drive_command(sequence_id=1, issued_at_s=0.0)
+    ]
+    assert [event.event_name for event in runtime.event_log.events] == [
+        EventName.STATE_TRANSITION,
+        EventName.STATE_TRANSITION,
+        EventName.PHYSICAL_MODE_TRANSITION,
+        EventName.COMMAND_ACCEPTED,
+        EventName.COMMAND_RESULT,
+    ]
+
+
+def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution() -> (
+    None
+):
+    """Mast operation is not a drive-capable physical mode."""
+    runtime, environment, clock = make_runtime()
+
+    enable_mobility(runtime)
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+    result = runtime.execute_drive(
+        drive_command(sequence_id=1, issued_at_s=clock.now_s)
+    )
+
+    assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    assert environment.received_commands == []
+
+
+def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() -> None:
+    """A fault moves the runtime into a non-executable physical lockout."""
+    runtime, environment, clock = make_runtime()
+
+    enable_mobility(runtime)
+    runtime.raise_fault(
+        RuntimeFault(code=RuntimeFaultCode.SIMULATED_FAULT, occurred_at_s=clock.now_s)
+    )
+    result = runtime.execute_drive(
+        drive_command(sequence_id=1, issued_at_s=clock.now_s)
+    )
+
+    assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
+    assert environment.received_commands == []
+
+
+def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> None:
+    """E-stop always prevents a drive command reaching the environment."""
+    runtime, environment, clock = make_runtime()
+
+    enable_mobility(runtime)
+    runtime.activate_e_stop()
+    result = runtime.execute_drive(
+        drive_command(sequence_id=1, issued_at_s=clock.now_s)
+    )
+
+    assert result is CommandRejectionReason.E_STOP_ACTIVE
+    assert environment.received_commands == []
+
+
+def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
+    """The safety gate fails closed when command freshness has expired."""
+    runtime, environment, clock = make_runtime()
+
+    enable_mobility(runtime)
+    clock.advance(0.6)
+    result = runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=0.0))
+
+    assert result is CommandRejectionReason.STALE_COMMAND
+    assert environment.received_commands == []
+    assert (
+        runtime.event_log.events[-1].fields["reason"]
+        == CommandRejectionReason.STALE_COMMAND
+    )
+
+
+def test_same_fixed_input_produces_the_same_ordered_event_stream() -> None:
+    """The lifecycle has no wall-clock or random event source."""
+
+    def run() -> list[dict[str, object]]:
+        runtime, _, clock = make_runtime()
+        enable_mobility(runtime)
+        runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
+        runtime.execute_drive(
+            DriveVelocityCommand(
+                sequence_id=2,
+                issued_at_s=clock.now_s,
+                linear_velocity_mps=0.0,
+                angular_velocity_radps=0.0,
+            )
+        )
+        return [event.model_dump(mode="json") for event in runtime.event_log.events]
+
+    assert run() == run()
+
+
+def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
+    """The delivered command-line demonstration produces a replayable JSONL artifact."""
+    events_path = tmp_path / "runtime-events.jsonl"
+    result = CliRunner().invoke(app, ["demo", "--events-path", str(events_path)])
+
+    assert result.exit_code == 0
+    assert "wrote 7 events" in result.stdout
+    lines = events_path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 7
+    assert '"event_name": "runtime.command_result"' in lines[-1]
