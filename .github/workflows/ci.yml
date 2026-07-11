@@ -37,11 +37,7 @@ jobs:
           while IFS= read -r path; do
             case "$path" in
               tests/genesis/* | \
-              src/robot_cleaner/simulation/* | \
-              src/robot_cleaner/runtime/* | \
-              src/robot_cleaner/domain/* | \
-              src/robot_cleaner/telemetry/* | \
-              src/robot_cleaner/cli.py | \
+              src/robot_cleaner/simulation/genesis/* | \
               pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
                 genesis=true
                 break
@@ -95,7 +91,7 @@ jobs:
           path: |
             ~/.cache/genesis
             ~/.cache/quadrants
-          key: genesis-cpu-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/assets/p0_robot.urdf') }}
+          key: genesis-cpu-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf') }}
 
       - name: Run Genesis integration gate
         run: uv tool run --from rust-just==1.56.0 just ci-genesis

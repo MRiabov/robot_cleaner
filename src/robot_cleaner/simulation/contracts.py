@@ -1,4 +1,4 @@
-"""Simulator-neutral identifiers and typed Genesis boundary observations."""
+"""Simulator-neutral identifiers, faults, observations, and replay results."""
 
 from enum import StrEnum
 from typing import Annotated

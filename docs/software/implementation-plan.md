@@ -78,7 +78,9 @@ src/robot_cleaner/
 │   ├── clock.py
 │   ├── environment.py
 │   ├── fake.py
-│   ├── genesis.py
+│   ├── genesis/
+│   │   ├── environment.py
+│   │   └── assets/
 │   └── scenarios/
 ├── models/
 │   ├── oracle.py

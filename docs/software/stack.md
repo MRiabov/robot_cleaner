@@ -70,7 +70,7 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
-The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite in `tests/genesis/` uses the `genesis` group and therefore runs sequentially on one worker while independent tests in `tests/general/` run in parallel. Expensive Genesis and future rendering tiers use separate path-filtered CI jobs; see the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy) for their ownership and trigger boundaries.
+The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite in `tests/genesis/` uses the `genesis` group and therefore runs sequentially on one worker while independent tests in `tests/general/` run in parallel. The production Genesis implementation is isolated under `src/robot_cleaner/simulation/genesis/`; that package and its matching test folder define the expensive CI ownership boundary. Future rendering uses its own boundary and path-filtered job. See the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy).
 
 ## Command-Line Developer Experience
 
