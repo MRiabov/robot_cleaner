@@ -29,6 +29,10 @@ from robot_cleaner.simulation.scenarios.single_pane import (
     run_single_pane_genesis_scenario,
     run_single_pane_scenario,
 )
+from robot_cleaner.simulation.scenarios.site_navigation import (
+    SiteNavigationScenarioRun,
+    run_site_navigation_scenario,
+)
 from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
@@ -301,6 +305,31 @@ def job_demo(
     )
 
 
+@app.command("site-navigation-demo")
+def site_navigation_demo(
+    context: typer.Context,
+    seed: int = typer.Option(23, "--seed", min=0, help="Fixed site scenario seed."),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output-dir",
+        help="Directory for M7 event, summary, and manifest artifacts; defaults to logs/.",
+    ),
+) -> None:
+    """Run M7's fixed-seed two-window site-bounded navigation scenario."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    artifact_dir = output_dir or context.obj
+    run = run_site_navigation_scenario(seed)
+    _write_site_navigation_artifacts(run, artifact_dir)
+    typer.echo(
+        f"completed {run.manifest.scenario_id}: visited {len(run.visited_windows) - 1} "
+        f"window approaches, completed {run.summary.completed_panes} panes, and "
+        f"parked at ({run.final_position.x_m:.1f}, {run.final_position.y_m:.1f}); "
+        f"wrote artifacts to {artifact_dir}"
+    )
+
+
 def _demo_job() -> CleaningJob:
     """Return a static job that makes the M6 output reproducible without Genesis."""
     return CleaningJob(
@@ -357,6 +386,25 @@ def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) 
     )
     manifest_path = output_path.with_suffix(".manifest.json")
     manifest_path.write_text(
+        run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def _write_site_navigation_artifacts(
+    run: SiteNavigationScenarioRun, output_dir: Path
+) -> None:
+    """Write M7's separated append-only navigation/job streams and summary."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "site-navigation-events.jsonl").write_text(
+        run.navigation_events_jsonl, encoding="utf-8"
+    )
+    (output_dir / "site-navigation-job-events.jsonl").write_text(
+        run.job_events_jsonl, encoding="utf-8"
+    )
+    (output_dir / "site-navigation-summary.json").write_text(
+        run.summary.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    (output_dir / "site-navigation-manifest.json").write_text(
         run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
 
