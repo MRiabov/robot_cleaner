@@ -22,6 +22,7 @@ from robot_cleaner.runtime.stability import (
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.scenarios.single_pane import run_single_pane_scenario
 from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
@@ -198,6 +199,35 @@ def stability_demo(
         )
     )
     typer.echo(result.model_dump_json(indent=2))
+
+
+@app.command("single-pane-demo")
+def single_pane_demo(
+    context: typer.Context,
+    seed: int = typer.Option(
+        0, "--seed", min=0, help="Fixed single-pane scenario seed."
+    ),
+    events_path: Path | None = typer.Option(
+        None,
+        "--events-path",
+        help="Single-pane event stream destination; defaults to logs/.",
+    ),
+) -> None:
+    """Run the deterministic fake-gate single-pane workflow and write its evidence."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    output_path = events_path or context.obj / "single-pane-events.jsonl"
+    run = run_single_pane_scenario(seed)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        "".join(event.model_dump_json() + "\n" for event in run.events),
+        encoding="utf-8",
+    )
+    typer.echo(
+        f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
+        f"coverage; wrote {len(run.events)} events to {output_path}"
+    )
 
 
 def main() -> None:

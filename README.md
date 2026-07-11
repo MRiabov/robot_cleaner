@@ -50,6 +50,17 @@ uv run --locked robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n
 
 The JSON result includes its parameter revision, signed support-edge margin, bounded operating limits, and fail-closed reasons. It is a P0 scenario-feasibility model, not physical stability validation.
 
+Run the initial deterministic single-pane cleaning workflow:
+
+```bash
+uv run --locked robot-cleaner single-pane-demo --seed 17
+```
+
+This M5 implementation uses exact fixed scenario geometry, a deterministic
+vertical coverage plan, and the same runtime command authority used by the
+foundations. Its final acceptance scenario is evaluated against M4's versioned
+stability gate rather than an independent cleaning-policy stability calculation.
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
