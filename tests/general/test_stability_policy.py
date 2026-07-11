@@ -169,6 +169,44 @@ def test_stale_or_insufficient_safety_inputs_fail_closed(
     assert result.maximum_extension_m == 0.0
 
 
+def test_negative_margin_fails_closed_with_zero_operating_limits() -> None:
+    """An adverse high lateral force must not be softened into an advisory."""
+    result = StabilityEvaluator(parameters()).evaluate(
+        stability_input(
+            wind=WindProfile(
+                kind=WindProfileKind.MEAN,
+                observed_at_s=1.0,
+                started_at_s=0.0,
+                mean_force_n=300.0,
+                direction_rad=pi / 2,
+            )
+        )
+    )
+
+    assert not result.stable_now
+    assert not result.safe_to_move
+    assert not result.safe_to_clean
+    assert StabilityReason.NEGATIVE_MARGIN in result.reasons
+    assert (
+        result.maximum_extension_m,
+        result.maximum_yaw_rad,
+        result.maximum_elevation_rad,
+    ) == (0.0, 0.0, 0.0)
+
+
+def test_safe_to_move_requires_the_mobility_extension_envelope() -> None:
+    """A stable cleaning pose is intentionally not automatically drive-safe."""
+    evaluator = StabilityEvaluator(parameters())
+
+    mobility = evaluator.evaluate(stability_input())
+    cleaning_pose = evaluator.evaluate(
+        stability_input().model_copy(update={"extension_m": 1.0})
+    )
+
+    assert mobility.stable_now and mobility.safe_to_move
+    assert cleaning_pose.stable_now and not cleaning_pose.safe_to_move
+
+
 @given(first_force_n=st.floats(0.0, 100.0), extra_force_n=st.floats(0.0, 100.0))
 def test_increasing_adverse_lateral_force_cannot_improve_margin(
     first_force_n: float, extra_force_n: float
@@ -252,3 +290,45 @@ def test_generated_pose_ranges_return_bounded_interpretable_outputs(
     assert 0.0 <= result.maximum_extension_m <= 6.0
     assert 0.0 <= result.maximum_yaw_rad <= pi / 2
     assert 0.0 <= result.maximum_elevation_rad <= pi / 2
+
+
+@given(
+    front_reach_m=st.floats(0.2, 1.2),
+    front_spread_m=st.floats(0.2, 1.0),
+    lateral_wind_n=st.floats(0.0, 150.0),
+)
+def test_generated_support_geometry_and_wind_ranges_are_evaluable(
+    front_reach_m: float, front_spread_m: float, lateral_wind_n: float
+) -> None:
+    """Support geometry and wind range variation always produce a bounded decision."""
+    base = parameters()
+    varied = base.model_copy(
+        update={
+            "support_points": (
+                SupportPoint(support_id="rear_left", x_m=-1.0, y_m=1.0),
+                SupportPoint(support_id="rear_right", x_m=-1.0, y_m=-1.0),
+                SupportPoint(
+                    support_id="front_left", x_m=front_reach_m, y_m=front_spread_m
+                ),
+                SupportPoint(
+                    support_id="front_right",
+                    x_m=front_reach_m,
+                    y_m=-front_spread_m,
+                ),
+            )
+        }
+    )
+    result = StabilityEvaluator(varied).evaluate(
+        stability_input(
+            wind=WindProfile(
+                kind=WindProfileKind.MEAN,
+                observed_at_s=1.0,
+                started_at_s=0.0,
+                mean_force_n=lateral_wind_n,
+                direction_rad=pi / 2,
+            )
+        )
+    )
+
+    assert 0.0 <= result.maximum_extension_m <= varied.maximum_extension_m
+    assert result.parameter_revision == varied.revision
