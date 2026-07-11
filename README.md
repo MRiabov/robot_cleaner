@@ -108,4 +108,4 @@ The required gate runs:
 - Python file-size enforcement.
 - Pytest.
 
-The fixed-seed headless Genesis smoke test runs in the normal pull-request gate. Expensive scenario evaluations, rendering, and accelerator-backed simulation remain candidates for a separate CI tier when their owning milestones begin.
+The always-on pull-request gate runs deterministic general tests without initializing Genesis. The fixed-seed headless Genesis smoke test runs in a separate, sequential job only when Genesis-owned code, integration contracts, dependencies, assets, recipes, or tests change. Rendering and accelerator-backed simulation require their own path-filtered CI tiers when their owning milestones begin.

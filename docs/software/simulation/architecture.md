@@ -160,7 +160,15 @@ The Genesis adapter uses the repository `structlog` pipeline for low-frequency o
 
 ### 7.1 Milestone 3 CI Strategy
 
-The standard `just ci` gate installs the locked CPU-only Torch and Genesis dependencies, the Ubuntu EGL loader required by PyOpenGL, and runs the fixed-seed adapter integration with `PYOPENGL_PLATFORM=egl` and `show_viewer=False`. It validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
+Tests are divided by expensive runtime boundary:
+
+- `tests/general/` owns deterministic tests that do not import or initialize Genesis and runs in the always-on Python quality job.
+- `tests/genesis/` owns Genesis dependency and integration tests. Its CI job installs the Ubuntu EGL loader and runs with `PYOPENGL_PLATFORM=egl`, `show_viewer=False`, and one sequential xdist group.
+- `tests/rendering/` owns future camera, image, and visual-regression tests. The first executable rendering test must introduce its own path-filtered job rather than silently increasing the general or dynamics-simulation gate.
+
+The Genesis job runs only when a pull request or main-branch push changes its tests, simulator implementation or assets, runtime/domain/telemetry/CLI integration, Python dependencies or lockfile, test recipes, or the CI workflow. Documentation-only changes and isolated general-test changes do not initialize Genesis. This path boundary deliberately follows transitive integration dependencies rather than only `src/robot_cleaner/simulation/genesis.py`, so runtime contract changes cannot bypass the adapter test.
+
+`just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
 
 Genesis and Quadrants kernel caches are keyed by the lockfile and robot description to reduce repeat compilation. A cold runner may still compile CPU kernels for roughly one to two minutes. Interactive viewers, camera rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate. Add a separate GPU/headless evaluation tier only when Milestone 3 scenario scale or later policy measurements demonstrate the need.
 
