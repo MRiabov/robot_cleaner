@@ -18,6 +18,8 @@ jobs:
     name: Python quality gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      PYOPENGL_PLATFORM: egl
 
     steps:
       - name: Check out repository
@@ -31,6 +33,11 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
+
+      - name: Install headless EGL runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1
 
       - name: Cache Genesis CPU kernels
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
