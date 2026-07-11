@@ -69,6 +69,25 @@ def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
     ]
 
 
+def test_observation_sequence_is_a_state_revision() -> None:
+    """Observation revisions advance only when authoritative state changes."""
+    runtime, _, clock = make_runtime()
+
+    assert runtime.observation().sequence_id == 0
+    runtime.boot_complete()
+    assert runtime.observation().sequence_id == 1
+    runtime.enable_manual()
+    assert runtime.observation().sequence_id == 2
+    runtime.enter_mobility()
+    assert runtime.observation().sequence_id == 3
+
+    runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
+
+    assert runtime.observation().sequence_id == 3
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    assert runtime.observation().sequence_id == 4
+
+
 def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution() -> (
     None
 ):

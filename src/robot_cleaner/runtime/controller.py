@@ -13,7 +13,7 @@ from robot_cleaner.runtime.state_machine import (
     is_valid_physical_mode_transition,
     is_valid_workflow_transition,
 )
-from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.clock import SimulationClock
 from robot_cleaner.simulation.environment import RuntimeEnvironment
 from robot_cleaner.telemetry.logger import EventLog
 
@@ -23,7 +23,7 @@ class RuntimeController:
     """Own state and safety authority while delegating execution to an adapter."""
 
     environment: RuntimeEnvironment
-    clock: FakeSimulationClock
+    clock: SimulationClock
     event_log: EventLog = field(default_factory=EventLog)
     safety_gate: DriveSafetyGate = field(default_factory=DriveSafetyGate)
     workflow_state: WorkflowState = WorkflowState.BOOTING
@@ -49,6 +49,7 @@ class RuntimeController:
         previous = self.workflow_state
         self.workflow_state = target
         self.e_stop_active = target is WorkflowState.E_STOP
+        self._mark_observation_changed()
         self._emit(
             EventName.STATE_TRANSITION,
             {"from_state": previous, "to_state": target},
@@ -61,6 +62,7 @@ class RuntimeController:
             raise ValueError(msg)
         previous = self.physical_mode
         self.physical_mode = target
+        self._mark_observation_changed()
         self._emit(
             EventName.PHYSICAL_MODE_TRANSITION,
             {"from_mode": previous, "to_mode": target},
@@ -92,6 +94,7 @@ class RuntimeController:
         if self.physical_mode is not PhysicalMode.FAULT_LOCKOUT:
             previous = self.physical_mode
             self.physical_mode = PhysicalMode.FAULT_LOCKOUT
+            self._mark_observation_changed()
             self._emit(
                 EventName.PHYSICAL_MODE_TRANSITION,
                 {"from_mode": previous, "to_mode": PhysicalMode.FAULT_LOCKOUT},
@@ -128,7 +131,6 @@ class RuntimeController:
             },
         )
         result = self.environment.execute_drive(command)
-        self.observation_sequence_id += 1
         self._emit(
             EventName.COMMAND_RESULT,
             {
@@ -145,3 +147,7 @@ class RuntimeController:
     ) -> None:
         """Emit a runtime event at the current simulation timestamp."""
         self.event_log.emit(event_name, self.clock.now_s, fields)
+
+    def _mark_observation_changed(self) -> None:
+        """Advance the observation revision after a material state change."""
+        self.observation_sequence_id += 1
