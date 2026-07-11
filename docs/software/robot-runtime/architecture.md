@@ -357,6 +357,8 @@ Authority rules:
 
 This model matters because a human is physically near the robot and customer property. Remote operation and AI/ML should improve capability, not remove local authority.
 
+For P0, local, remote, and autonomy are control-source labels and deterministic precedence, not an authentication system. Selecting a different source stops persistent actuation before the new source can command it. Local intervention can always pause, stop, or restore local control. Accounts, credentials, sessions, and production remote-access security remain P2 platform concerns.
+
 ## 9. Local Technician UI
 
 The local technician UI may start as a web app served by the robot agent. A native mobile/tablet app can be considered later if field use demands it.
@@ -620,6 +622,7 @@ Connectivity loss behavior:
 - Remote-dependent actions cannot start.
 - Active cleaning pauses or continues only according to a clearly defined local policy.
 - Loss of required command keepalive causes pause or stop.
+- In P0, expired command keepalive or stale/missing required safety telemetry halts persistent actuation, disables water, enters `PAUSED` when the workflow is active, emits a structured reason, and requires explicit resume.
 - All connectivity loss events are logged.
 
 ## 16. Implementation Phases

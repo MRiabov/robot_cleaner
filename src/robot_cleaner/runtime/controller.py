@@ -33,14 +33,14 @@ class RuntimeController:
     safety_gate: RuntimeSafetyGate = field(default_factory=RuntimeSafetyGate)
     workflow_state: WorkflowState = WorkflowState.BOOTING
     physical_mode: PhysicalMode = PhysicalMode.TRANSPORT
-    safety_inputs: SafetyInputs = field(
-        default_factory=lambda: SafetyInputs(observed_at_s=0.0)
-    )
+    safety_inputs: SafetyInputs | None = None
     active_authority: CommandAuthority = CommandAuthority.LOCAL
     remote_control_enabled: bool = False
     e_stop_active: bool = False
     observation_sequence_id: int = 0
     last_motion_keepalive_s: float | None = None
+    motion_active: bool = False
+    water_active: bool = False
 
     def observation(self) -> RuntimeObservation:
         """Return the current authoritative runtime snapshot."""
@@ -93,7 +93,9 @@ class RuntimeController:
             raise ValueError(msg)
         if (
             target is PhysicalMode.MOBILITY
-            and not self.safety_gate.mobility_preconditions_met(self.safety_inputs)
+            and not self.safety_gate.mobility_preconditions_met(
+                self._current_safety_inputs()
+            )
         ):
             reason = "MOBILITY_PRECONDITIONS_NOT_MET"
             self._emit(
@@ -108,7 +110,9 @@ class RuntimeController:
             raise ValueError(msg)
         if (
             target is PhysicalMode.MAST_OPERATION
-            and not self.safety_gate.mast_preconditions_met(self.safety_inputs)
+            and not self.safety_gate.mast_preconditions_met(
+                self._current_safety_inputs()
+            )
         ):
             reason = "MAST_PRECONDITIONS_NOT_MET"
             self._emit(
@@ -123,7 +127,7 @@ class RuntimeController:
             raise ValueError(msg)
         previous = self.physical_mode
         if target is not PhysicalMode.MOBILITY:
-            self.environment.halt_motion()
+            self._halt_motion()
         self.physical_mode = target
         self._mark_observation_changed()
         self._emit(
@@ -145,21 +149,35 @@ class RuntimeController:
             raise ValueError("simulation seed must be non-negative")
         self._emit(EventName.RUN_STARTED, {"seed": seed})
 
-    def grant_authority(self, authority: CommandAuthority) -> None:
-        """Local control explicitly grants remote or autonomy command authority."""
+    def select_control_source(self, authority: CommandAuthority) -> None:
+        """Select the current P0 control source through the local control surface."""
         if authority is CommandAuthority.REMOTE and not self.remote_control_enabled:
             raise ValueError("remote control is not enabled")
+        if authority is not self.active_authority:
+            self._halt_motion()
         self.active_authority = authority
         self._emit(
             EventName.OPERATOR_INTERVENTION,
-            {"action": "grant_authority", "authority": authority},
+            {"action": "select_control_source", "authority": authority},
         )
 
     def enable_remote_control(self) -> None:
+        """Allow REMOTE to be selected as a control source."""
         self.remote_control_enabled = True
         self._emit(
             EventName.OPERATOR_INTERVENTION,
             {"action": "enable_remote", "authority": CommandAuthority.LOCAL},
+        )
+
+    def disable_remote_control(self) -> None:
+        """Apply local remote lockout and restore local control precedence."""
+        if self.active_authority is CommandAuthority.REMOTE:
+            self._halt_motion()
+        self.remote_control_enabled = False
+        self.active_authority = CommandAuthority.LOCAL
+        self._emit(
+            EventName.OPERATOR_INTERVENTION,
+            {"action": "disable_remote", "authority": CommandAuthority.LOCAL},
         )
 
     def pause(self, authority: CommandAuthority = CommandAuthority.LOCAL) -> None:
@@ -172,7 +190,7 @@ class RuntimeController:
             WorkflowState.CLEANING,
         }:
             raise ValueError("pause is not valid in the current workflow state")
-        self.environment.halt_motion()
+        self._halt_motion()
         self.transition_workflow(WorkflowState.PAUSED)
         self._emit(
             EventName.OPERATOR_INTERVENTION, {"action": "pause", "authority": authority}
@@ -201,7 +219,7 @@ class RuntimeController:
 
     def activate_e_stop(self) -> None:
         """Preempt any workflow state and disable all actuator paths."""
-        self.environment.halt_motion()
+        self._halt_motion()
         if self.workflow_state is not WorkflowState.E_STOP:
             self.transition_workflow(WorkflowState.E_STOP)
         self._emit(EventName.E_STOP, {"active": True})
@@ -215,7 +233,7 @@ class RuntimeController:
             self.transition_physical_mode(PhysicalMode.TRANSPORT)
 
     def raise_fault(self, fault: RuntimeFault) -> None:
-        self.environment.halt_motion()
+        self._halt_motion()
         if self.workflow_state not in {WorkflowState.FAULT, WorkflowState.E_STOP}:
             self.transition_workflow(WorkflowState.FAULT)
         if self.physical_mode is not PhysicalMode.FAULT_LOCKOUT:
@@ -239,17 +257,19 @@ class RuntimeController:
 
     def check_watchdog(self) -> bool:
         """Pause motion when an active mode loses its required keepalive."""
-        if self.last_motion_keepalive_s is None or self.physical_mode not in {
-            PhysicalMode.MOBILITY,
-            PhysicalMode.MAST_OPERATION,
-        }:
+        if (
+            not self.motion_active
+            or self.last_motion_keepalive_s is None
+            or self.physical_mode
+            not in {PhysicalMode.MOBILITY, PhysicalMode.MAST_OPERATION}
+        ):
             return False
         if (
             self.clock.now_s - self.last_motion_keepalive_s
             <= self.safety_gate.maximum_command_age_s
         ):
             return False
-        self.environment.halt_motion()
+        self._halt_motion()
         if self.workflow_state in {
             WorkflowState.MANUAL,
             WorkflowState.ASSISTED,
@@ -263,27 +283,44 @@ class RuntimeController:
         )
         return True
 
+    def check_safety_freshness(self) -> bool:
+        """Stop active motion when deterministic safety telemetry is not current."""
+        if (
+            not self.motion_active
+            and not self.water_active
+            or self._safety_inputs_are_current()
+        ):
+            return False
+        self._halt_and_pause_for_safety_input_loss()
+        return True
+
     def execute_drive(
         self, command: DriveVelocityCommand
     ) -> CommandResult | CommandRejectionReason:
+        self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_drive(
             command, self.observation(), self.safety_inputs, self.active_authority
         )
         if rejection is not None:
-            return self._reject(command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "drive")
         result = self.environment.execute_drive(command)
+        self.motion_active = (
+            command.linear_velocity_mps != 0.0 or command.angular_velocity_radps != 0.0
+        )
+        self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None
         self._result(result.command_sequence_id, result.completed_at_s, "drive")
         return result
 
     def execute_mast(
         self, command: MastPositionCommand
     ) -> ActuatorCommandResult | CommandRejectionReason:
+        self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_mast(
             command, self.observation(), self.safety_inputs, self.active_authority
         )
         if rejection is not None:
-            return self._reject(command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "mast")
         result = self.environment.execute_mast(command)
         self._result(
@@ -294,13 +331,15 @@ class RuntimeController:
     def execute_water(
         self, command: WaterSetCommand
     ) -> ActuatorCommandResult | CommandRejectionReason:
+        self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_water(
             command, self.observation(), self.safety_inputs, self.active_authority
         )
         if rejection is not None:
-            return self._reject(command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "water")
         result = self.environment.execute_water(command)
+        self.water_active = command.enabled
         self._result(
             result.command_sequence_id, result.completed_at_s, result.command_type
         )
@@ -316,7 +355,6 @@ class RuntimeController:
             self.active_authority = CommandAuthority.LOCAL
 
     def _accept(self, sequence_id: int, command_type: str) -> None:
-        self.last_motion_keepalive_s = self.clock.now_s
         self._emit(
             EventName.COMMAND_ACCEPTED,
             {"command_sequence_id": sequence_id, "command_type": command_type},
@@ -342,6 +380,58 @@ class RuntimeController:
             {"command_sequence_id": sequence_id, "reason": reason},
         )
         return reason
+
+    def _reject_with_safe_outcome(
+        self, sequence_id: int, reason: CommandRejectionReason
+    ) -> CommandRejectionReason:
+        if reason in {
+            CommandRejectionReason.MISSING_SAFETY_OBSERVATION,
+            CommandRejectionReason.STALE_OBSERVATION,
+        } and (self.motion_active or self.water_active):
+            self._halt_and_pause_for_safety_input_loss()
+        return self._reject(sequence_id, reason)
+
+    def _apply_local_precedence(self, authority: CommandAuthority) -> None:
+        if (
+            authority is CommandAuthority.LOCAL
+            and self.active_authority is not authority
+        ):
+            self._halt_motion()
+            self.active_authority = CommandAuthority.LOCAL
+            self._emit(
+                EventName.OPERATOR_INTERVENTION,
+                {"action": "local_override", "authority": authority},
+            )
+
+    def _current_safety_inputs(self) -> SafetyInputs:
+        if self.safety_inputs is None:
+            raise ValueError("current safety observation is required")
+        if not self._safety_inputs_are_current():
+            raise ValueError("current safety observation is stale or future-dated")
+        return self.safety_inputs
+
+    def _safety_inputs_are_current(self) -> bool:
+        if self.safety_inputs is None:
+            return False
+        age_s = self.clock.now_s - self.safety_inputs.observed_at_s
+        return 0.0 <= age_s <= self.safety_gate.maximum_observation_age_s
+
+    def _halt_and_pause_for_safety_input_loss(self) -> None:
+        self._halt_motion()
+        if self.workflow_state in {
+            WorkflowState.MANUAL,
+            WorkflowState.ASSISTED,
+            WorkflowState.READY_TO_CLEAN,
+            WorkflowState.CLEANING,
+        }:
+            self.transition_workflow(WorkflowState.PAUSED)
+        self._emit(EventName.SAFETY_INPUT_LOSS, {"outcome": "halt_and_pause"})
+
+    def _halt_motion(self) -> None:
+        self.environment.halt_motion()
+        self.motion_active = False
+        self.water_active = False
+        self.last_motion_keepalive_s = None
 
     def _emit(
         self, event_name: EventName, fields: dict[str, str | int | float | bool]

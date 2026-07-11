@@ -29,7 +29,11 @@ def runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
     """Build a controller with its deterministic fake adapter."""
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock)
-    controller = RuntimeController(environment=environment, clock=clock)
+    controller = RuntimeController(
+        environment=environment,
+        clock=clock,
+        safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
+    )
     controller.boot_complete()
     controller.enable_manual()
     controller.enter_mobility()
@@ -126,6 +130,45 @@ def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() ->
     assert controller.workflow_state is WorkflowState.DISABLED
 
 
+@pytest.mark.parametrize(
+    "starting_state",
+    [state for state in WorkflowState if state is not WorkflowState.E_STOP],
+)
+def test_e_stop_preempts_each_workflow_state(starting_state: WorkflowState) -> None:
+    """Every non-E-stop workflow state has the same immediate E-stop outcome."""
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock)
+    controller = RuntimeController(environment=environment, clock=clock)
+    if starting_state is not WorkflowState.BOOTING:
+        controller.boot_complete()
+    if starting_state not in {WorkflowState.BOOTING, WorkflowState.DISABLED}:
+        controller.enable_manual()
+    if starting_state in {
+        WorkflowState.ASSISTED,
+        WorkflowState.READY_TO_CLEAN,
+        WorkflowState.CLEANING,
+    }:
+        controller.transition_workflow(WorkflowState.ASSISTED)
+    if starting_state in {WorkflowState.READY_TO_CLEAN, WorkflowState.CLEANING}:
+        controller.transition_workflow(WorkflowState.READY_TO_CLEAN)
+    if starting_state is WorkflowState.CLEANING:
+        controller.transition_workflow(WorkflowState.CLEANING)
+    if starting_state is WorkflowState.PAUSED:
+        controller.pause()
+    if starting_state is WorkflowState.FAULT:
+        controller.raise_fault(
+            RuntimeFault(
+                code=RuntimeFaultCode.SIMULATED_FAULT,
+                occurred_at_s=clock.now_s,
+            )
+        )
+
+    assert controller.workflow_state is starting_state
+    controller.activate_e_stop()
+    assert controller.workflow_state is WorkflowState.E_STOP
+    assert environment.motion_halt_count >= 1
+
+
 def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
     """Interruptions stop motion; resume is explicit; keepalive loss pauses safely."""
     controller, environment, clock = runtime()
@@ -185,7 +228,7 @@ def test_authority_and_stale_safety_inputs_fail_closed() -> None:
         is CommandRejectionReason.UNAUTHORIZED_ACTOR
     )
     controller.enable_remote_control()
-    controller.grant_authority(CommandAuthority.REMOTE)
+    controller.select_control_source(CommandAuthority.REMOTE)
     remote_result = controller.execute_drive(remote_drive)
     assert isinstance(remote_result, CommandResult)
     assert remote_result.command_sequence_id == 1
@@ -199,6 +242,122 @@ def test_authority_and_stale_safety_inputs_fail_closed() -> None:
     )
     assert controller.execute_drive(stale) is CommandRejectionReason.STALE_OBSERVATION
     assert len(environment.received_commands) == 1
+    assert environment.drive_active is False
+    assert controller.workflow_state is WorkflowState.PAUSED
+
+
+def test_missing_future_and_stale_safety_inputs_fail_closed() -> None:
+    """Mobility and mast modes require an explicit current simulator observation."""
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock)
+    controller = RuntimeController(environment=environment, clock=clock)
+    controller.boot_complete()
+    controller.enable_manual()
+    with pytest.raises(ValueError, match="current safety observation is required"):
+        controller.enter_mobility()
+
+    controller.update_safety_inputs(SafetyInputs(observed_at_s=1.0))
+    with pytest.raises(ValueError, match="future-dated"):
+        controller.enter_mobility()
+
+    controller.update_safety_inputs(SafetyInputs(observed_at_s=clock.now_s))
+    controller.enter_mobility()
+    clock.advance(0.6)
+    controller.transition_physical_mode(PhysicalMode.STABILIZING)
+    with pytest.raises(ValueError, match="stale"):
+        controller.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+
+def test_local_override_and_remote_lockout_define_control_source_precedence() -> None:
+    """Local commands preempt selected remote control without an auth subsystem."""
+    controller, environment, clock = runtime()
+    controller.enable_remote_control()
+    controller.select_control_source(CommandAuthority.REMOTE)
+    remote = DriveVelocityCommand(
+        sequence_id=1,
+        issued_at_s=clock.now_s,
+        linear_velocity_mps=0.2,
+        angular_velocity_radps=0.0,
+        authority=CommandAuthority.REMOTE,
+    )
+    assert isinstance(controller.execute_drive(remote), CommandResult)
+
+    local = DriveVelocityCommand(
+        sequence_id=2,
+        issued_at_s=clock.now_s,
+        linear_velocity_mps=0.0,
+        angular_velocity_radps=0.0,
+    )
+    assert isinstance(controller.execute_drive(local), CommandResult)
+    assert controller.active_authority is CommandAuthority.LOCAL
+    assert environment.drive_active is False
+
+    controller.select_control_source(CommandAuthority.REMOTE)
+    controller.disable_remote_control()
+    blocked_remote = remote.model_copy(
+        update={"sequence_id": 3, "issued_at_s": clock.now_s}
+    )
+    assert (
+        controller.execute_drive(blocked_remote)
+        is CommandRejectionReason.UNAUTHORIZED_ACTOR
+    )
+
+
+def test_control_source_handoff_stops_existing_motion() -> None:
+    """Changing the selected source cannot inherit another source's velocity."""
+    controller, environment, clock = runtime()
+    controller.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=1,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.2,
+            angular_velocity_radps=0.0,
+        )
+    )
+    assert environment.drive_active
+    controller.enable_remote_control()
+    controller.select_control_source(CommandAuthority.REMOTE)
+    assert environment.drive_active is False
+    assert controller.motion_active is False
+
+
+def test_stale_safety_inputs_disable_persistent_water_and_pause() -> None:
+    """Freshness loss applies the same halt-and-pause outcome to water flow."""
+    controller, environment, clock = runtime()
+    mast_ready(controller, clock)
+    water_result = controller.execute_water(
+        WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
+    )
+    assert not isinstance(water_result, CommandRejectionReason)
+    assert environment.water_enabled
+    clock.advance(0.6)
+    assert controller.check_safety_freshness()
+    assert environment.water_enabled is False
+    assert controller.workflow_state is WorkflowState.PAUSED
+
+
+def test_explicit_stop_disarms_watchdog() -> None:
+    """A stopped chassis does not later produce a false watchdog pause."""
+    controller, _, clock = runtime()
+    controller.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=1,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.2,
+            angular_velocity_radps=0.0,
+        )
+    )
+    controller.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=2,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.0,
+            angular_velocity_radps=0.0,
+        )
+    )
+    clock.advance(1.0)
+    assert controller.check_watchdog() is False
+    assert controller.workflow_state is WorkflowState.MANUAL
 
 
 @given(

@@ -27,7 +27,7 @@ class RuntimeSafetyGate:
         self,
         command: DriveVelocityCommand,
         observation: RuntimeObservation,
-        safety: SafetyInputs,
+        safety: SafetyInputs | None,
         active_authority: CommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize drive only in a fresh, mobility-safe state."""
@@ -38,6 +38,8 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
         if not self._workflow_permits_motion(observation):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
+        if safety is None:
+            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
         if not safety.mast_head_mobility_safe or not safety.stabilizers_retracted:
             return CommandRejectionReason.DRIVE_PRECONDITION_FAILED
         return self._accept_sequence(command)
@@ -46,7 +48,7 @@ class RuntimeSafetyGate:
         self,
         command: MastPositionCommand,
         observation: RuntimeObservation,
-        safety: SafetyInputs,
+        safety: SafetyInputs | None,
         active_authority: CommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize mast only with stopped chassis and loaded front supports."""
@@ -57,6 +59,8 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
         if not self._workflow_permits_motion(observation):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
+        if safety is None:
+            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         return self._accept_sequence(command)
@@ -65,7 +69,7 @@ class RuntimeSafetyGate:
         self,
         command: WaterSetCommand,
         observation: RuntimeObservation,
-        safety: SafetyInputs,
+        safety: SafetyInputs | None,
         active_authority: CommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize water only in a current, loaded mast-operation state."""
@@ -76,6 +80,8 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
         if not self._workflow_permits_motion(observation):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
+        if safety is None:
+            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         return self._accept_sequence(command)
@@ -98,7 +104,7 @@ class RuntimeSafetyGate:
         self,
         command: SemanticCommand,
         observation: RuntimeObservation,
-        safety: SafetyInputs,
+        safety: SafetyInputs | None,
         active_authority: CommandAuthority,
     ) -> CommandRejectionReason | None:
         if observation.e_stop_active:
@@ -108,9 +114,12 @@ class RuntimeSafetyGate:
         command_age_s = observation.simulation_time_s - command.issued_at_s
         if command_age_s < 0.0 or command_age_s > self.maximum_command_age_s:
             return CommandRejectionReason.STALE_COMMAND
+        if safety is None:
+            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
+        observation_age_s = observation.simulation_time_s - safety.observed_at_s
         if (
-            observation.simulation_time_s - safety.observed_at_s
-            > self.maximum_observation_age_s
+            observation_age_s < 0.0
+            or observation_age_s > self.maximum_observation_age_s
         ):
             return CommandRejectionReason.STALE_OBSERVATION
         if command.sequence_id <= self.last_accepted_sequence_id:
