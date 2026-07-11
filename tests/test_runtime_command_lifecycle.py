@@ -14,6 +14,7 @@ from robot_cleaner.domain.faults import (
     RuntimeFault,
     RuntimeFaultCode,
 )
+from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.runtime.controller import RuntimeController
@@ -45,6 +46,26 @@ def drive_command(sequence_id: int, issued_at_s: float) -> DriveVelocityCommand:
         linear_velocity_mps=0.3,
         angular_velocity_radps=0.0,
     )
+
+
+def enter_mast_operation(
+    runtime: RuntimeController, clock: FakeSimulationClock
+) -> None:
+    """Establish the explicit support telemetry required before mast operation."""
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.update_safety_inputs(
+        SafetyInputs(
+            observed_at_s=clock.now_s,
+            mast_head_mobility_safe=False,
+            stabilizers_retracted=False,
+            chassis_stationary=True,
+            drive_hold_engaged=True,
+            front_stabilizers_deployed=True,
+            left_support_load_n=60.0,
+            right_support_load_n=60.0,
+        )
+    )
+    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
 
 
 def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
@@ -97,8 +118,7 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
     runtime, environment, clock = make_runtime()
 
     enable_mobility(runtime)
-    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+    enter_mast_operation(runtime, clock)
 
     result = runtime.execute_drive(
         drive_command(sequence_id=1, issued_at_s=clock.now_s)

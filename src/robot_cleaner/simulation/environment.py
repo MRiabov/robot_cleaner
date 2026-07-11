@@ -2,8 +2,12 @@
 
 from typing import Protocol
 
-from robot_cleaner.domain.commands import DriveVelocityCommand
-from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.commands import (
+    DriveVelocityCommand,
+    MastPositionCommand,
+    WaterSetCommand,
+)
+from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
 
 
 class RuntimeEnvironment(Protocol):
@@ -11,4 +15,16 @@ class RuntimeEnvironment(Protocol):
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
         """Apply a drive command and return its typed result."""
+        ...
+
+    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
+        """Apply an authorized mast command."""
+        ...
+
+    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
+        """Apply an authorized water command."""
+        ...
+
+    def halt_motion(self) -> None:
+        """Put simulated actuators into their deterministic safe stopped condition."""
         ...

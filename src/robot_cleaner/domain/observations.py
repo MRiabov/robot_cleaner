@@ -18,3 +18,18 @@ class RuntimeObservation(BaseModel):
     workflow_state: WorkflowState
     physical_mode: PhysicalMode
     e_stop_active: bool
+
+
+class SafetyInputs(BaseModel):
+    """Fresh deterministic safety telemetry required before actuator authorization."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    mast_head_mobility_safe: bool = True
+    stabilizers_retracted: bool = True
+    chassis_stationary: bool = True
+    drive_hold_engaged: bool = False
+    front_stabilizers_deployed: bool = False
+    left_support_load_n: Annotated[float, Field(ge=0.0)] = 0.0
+    right_support_load_n: Annotated[float, Field(ge=0.0)] = 0.0

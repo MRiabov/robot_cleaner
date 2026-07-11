@@ -1,0 +1,323 @@
+"""Milestone 2 deterministic safety and operator-authority acceptance tests."""
+
+from hypothesis import given, strategies as st
+from hypothesis.stateful import (
+    RuleBasedStateMachine,
+    invariant,
+    rule,
+)
+from hypothesis.stateful import run_state_machine_as_test  # pyright: ignore[reportUnknownVariableType]
+import pytest
+
+from robot_cleaner.domain.commands import (
+    CommandAuthority,
+    DriveVelocityCommand,
+    MastPositionCommand,
+    WaterSetCommand,
+)
+from robot_cleaner.domain.faults import CommandRejectionReason
+from robot_cleaner.domain.faults import RuntimeFault, RuntimeFaultCode
+from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.fake import FakeEnvironment
+
+
+def runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
+    """Build a controller with its deterministic fake adapter."""
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock)
+    controller = RuntimeController(environment=environment, clock=clock)
+    controller.boot_complete()
+    controller.enable_manual()
+    controller.enter_mobility()
+    return controller, environment, clock
+
+
+def mast_ready(controller: RuntimeController, clock: FakeSimulationClock) -> None:
+    """Supply the required independent stationary-support evidence."""
+    controller.transition_physical_mode(PhysicalMode.STABILIZING)
+    controller.update_safety_inputs(
+        SafetyInputs(
+            observed_at_s=clock.now_s,
+            mast_head_mobility_safe=False,
+            stabilizers_retracted=False,
+            chassis_stationary=True,
+            drive_hold_engaged=True,
+            front_stabilizers_deployed=True,
+            left_support_load_n=55.0,
+            right_support_load_n=55.0,
+        )
+    )
+    controller.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+
+
+def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:
+    """No adapter command can bypass the v1 drive/mast mutual-exclusion gate."""
+    controller, environment, clock = runtime()
+    mast = MastPositionCommand(
+        sequence_id=1,
+        issued_at_s=clock.now_s,
+        yaw_rad=0.0,
+        elevation_rad=0.5,
+        extension_m=1.0,
+    )
+    water = WaterSetCommand(sequence_id=2, issued_at_s=clock.now_s, enabled=True)
+
+    assert controller.execute_mast(mast) is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    assert (
+        controller.execute_water(water) is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    )
+    assert environment.received_mast_commands == []
+    assert environment.received_water_commands == []
+
+    mast_ready(controller, clock)
+    drive = DriveVelocityCommand(
+        sequence_id=3,
+        issued_at_s=clock.now_s,
+        linear_velocity_mps=0.2,
+        angular_velocity_radps=0.0,
+    )
+    assert (
+        controller.execute_drive(drive) is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    )
+    assert environment.received_commands == []
+
+
+def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() -> None:
+    """E-stop stops the adapter and rejects drive, mast, and water uniformly."""
+    controller, environment, clock = runtime()
+    controller.activate_e_stop()
+
+    assert controller.workflow_state is WorkflowState.E_STOP
+    assert (
+        controller.execute_drive(
+            DriveVelocityCommand(
+                sequence_id=1,
+                issued_at_s=clock.now_s,
+                linear_velocity_mps=0.2,
+                angular_velocity_radps=0.0,
+            )
+        )
+        is CommandRejectionReason.E_STOP_ACTIVE
+    )
+    assert (
+        controller.execute_mast(
+            MastPositionCommand(
+                sequence_id=2,
+                issued_at_s=clock.now_s,
+                yaw_rad=0.0,
+                elevation_rad=0.5,
+                extension_m=1.0,
+            )
+        )
+        is CommandRejectionReason.E_STOP_ACTIVE
+    )
+    assert (
+        controller.execute_water(
+            WaterSetCommand(sequence_id=3, issued_at_s=clock.now_s, enabled=True)
+        )
+        is CommandRejectionReason.E_STOP_ACTIVE
+    )
+    assert environment.motion_halt_count >= 1
+    controller.reset_e_stop()
+    assert controller.workflow_state is WorkflowState.DISABLED
+
+
+def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
+    """Interruptions stop motion; resume is explicit; keepalive loss pauses safely."""
+    controller, environment, clock = runtime()
+    controller.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=1,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.2,
+            angular_velocity_radps=0.0,
+        )
+    )
+    controller.pause()
+    assert controller.workflow_state is WorkflowState.PAUSED
+    assert environment.motion_halt_count >= 1
+    controller.resume(WorkflowState.MANUAL)
+    controller.abort()
+    assert controller.workflow_state is WorkflowState.MANUAL
+
+    controller.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=2,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.2,
+            angular_velocity_radps=0.0,
+        )
+    )
+    clock.advance(0.6)
+    assert controller.check_watchdog()
+    assert controller.workflow_state is WorkflowState.PAUSED
+
+
+def test_resume_and_fault_reset_require_explicit_authorized_transitions() -> None:
+    """The runtime cannot silently resume or clear a fault lockout."""
+    controller, _, clock = runtime()
+    with pytest.raises(ValueError, match="resume requires PAUSED"):
+        controller.resume(WorkflowState.MANUAL)
+    controller.raise_fault(
+        RuntimeFault(code=RuntimeFaultCode.SIMULATED_FAULT, occurred_at_s=clock.now_s)
+    )
+    controller.reset_fault()
+    assert controller.workflow_state is WorkflowState.DISABLED
+    assert controller.physical_mode is PhysicalMode.TRANSPORT
+
+
+def test_authority_and_stale_safety_inputs_fail_closed() -> None:
+    """Remote control needs local enablement; stale telemetry blocks drive."""
+    controller, environment, clock = runtime()
+    remote_drive = DriveVelocityCommand(
+        sequence_id=1,
+        issued_at_s=clock.now_s,
+        linear_velocity_mps=0.2,
+        angular_velocity_radps=0.0,
+        authority=CommandAuthority.REMOTE,
+    )
+    assert (
+        controller.execute_drive(remote_drive)
+        is CommandRejectionReason.UNAUTHORIZED_ACTOR
+    )
+    controller.enable_remote_control()
+    controller.grant_authority(CommandAuthority.REMOTE)
+    remote_result = controller.execute_drive(remote_drive)
+    assert isinstance(remote_result, CommandResult)
+    assert remote_result.command_sequence_id == 1
+    clock.advance(0.6)
+    stale = DriveVelocityCommand(
+        sequence_id=2,
+        issued_at_s=clock.now_s,
+        linear_velocity_mps=0.2,
+        angular_velocity_radps=0.0,
+        authority=CommandAuthority.REMOTE,
+    )
+    assert controller.execute_drive(stale) is CommandRejectionReason.STALE_OBSERVATION
+    assert len(environment.received_commands) == 1
+
+
+@given(
+    st.lists(
+        st.sampled_from(["drive", "mast", "water", "pause", "estop"]),
+        min_size=1,
+        max_size=30,
+    )
+)
+def test_generated_command_sequences_preserve_safety_invariants(
+    actions: list[str],
+) -> None:
+    """Generated sequences never execute forbidden drive/mast/water combinations."""
+    controller, environment, clock = runtime()
+    sequence = 1
+    for action in actions:
+        if action == "drive":
+            controller.execute_drive(
+                DriveVelocityCommand(
+                    sequence_id=sequence,
+                    issued_at_s=clock.now_s,
+                    linear_velocity_mps=0.1,
+                    angular_velocity_radps=0.0,
+                )
+            )
+        elif action == "mast":
+            controller.execute_mast(
+                MastPositionCommand(
+                    sequence_id=sequence,
+                    issued_at_s=clock.now_s,
+                    yaw_rad=0.0,
+                    elevation_rad=0.5,
+                    extension_m=1.0,
+                )
+            )
+        elif action == "water":
+            controller.execute_water(
+                WaterSetCommand(
+                    sequence_id=sequence, issued_at_s=clock.now_s, enabled=True
+                )
+            )
+        elif action == "pause" and controller.workflow_state is WorkflowState.MANUAL:
+            controller.pause()
+        elif action == "estop":
+            controller.activate_e_stop()
+        sequence += 1
+        if controller.workflow_state is WorkflowState.E_STOP:
+            assert environment.water_enabled is False
+            assert (
+                controller.physical_mode is not PhysicalMode.MAST_OPERATION
+                or not environment.received_commands
+            )
+
+
+class RuntimeSafetyStateMachine(RuleBasedStateMachine):
+    """Stateful generated coverage for non-bypassable actuator invariants."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.controller, self.environment, self.clock = runtime()
+        self.sequence_id = 1
+
+    @rule()
+    def request_drive(self) -> None:
+        self.controller.execute_drive(
+            DriveVelocityCommand(
+                sequence_id=self.sequence_id,
+                issued_at_s=self.clock.now_s,
+                linear_velocity_mps=0.1,
+                angular_velocity_radps=0.0,
+            )
+        )
+        self.sequence_id += 1
+
+    @rule()
+    def request_mast(self) -> None:
+        self.controller.execute_mast(
+            MastPositionCommand(
+                sequence_id=self.sequence_id,
+                issued_at_s=self.clock.now_s,
+                yaw_rad=0.0,
+                elevation_rad=0.5,
+                extension_m=1.0,
+            )
+        )
+        self.sequence_id += 1
+
+    @rule()
+    def request_water(self) -> None:
+        self.controller.execute_water(
+            WaterSetCommand(
+                sequence_id=self.sequence_id,
+                issued_at_s=self.clock.now_s,
+                enabled=True,
+            )
+        )
+        self.sequence_id += 1
+
+    @rule()
+    def enter_mast_mode(self) -> None:
+        if (
+            self.controller.physical_mode is PhysicalMode.MOBILITY
+            and self.controller.workflow_state is WorkflowState.MANUAL
+        ):
+            mast_ready(self.controller, self.clock)
+
+    @rule()
+    def request_e_stop(self) -> None:
+        self.controller.activate_e_stop()
+
+    @invariant()
+    def safety_invariants_hold(self) -> None:
+        if self.controller.physical_mode is PhysicalMode.MAST_OPERATION:
+            assert self.environment.drive_active is False
+        if self.controller.workflow_state is WorkflowState.E_STOP:
+            assert self.environment.drive_active is False
+            assert self.environment.water_enabled is False
+
+
+def test_stateful_runtime_safety_invariants() -> None:
+    """Exercise stateful generated action sequences against safety invariants."""
+    run_state_machine_as_test(RuntimeSafetyStateMachine)

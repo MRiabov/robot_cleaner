@@ -1,14 +1,19 @@
-"""Runtime orchestration for state transitions and bounded drive execution."""
+"""Runtime authority, safety interlocks, and simulator-neutral command dispatch."""
 
 from dataclasses import dataclass, field
 
-from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.commands import (
+    CommandAuthority,
+    DriveVelocityCommand,
+    MastPositionCommand,
+    WaterSetCommand,
+)
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CommandRejectionReason, RuntimeFault
-from robot_cleaner.domain.observations import RuntimeObservation
-from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.observations import RuntimeObservation, SafetyInputs
+from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
-from robot_cleaner.runtime.safety import DriveSafetyGate
+from robot_cleaner.runtime.safety import RuntimeSafetyGate
 from robot_cleaner.runtime.state_machine import (
     is_valid_physical_mode_transition,
     is_valid_workflow_transition,
@@ -20,16 +25,22 @@ from robot_cleaner.telemetry.logger import EventLog
 
 @dataclass
 class RuntimeController:
-    """Own state and safety authority while delegating execution to an adapter."""
+    """The deterministic authority between policy/operator proposals and an adapter."""
 
     environment: RuntimeEnvironment
     clock: SimulationClock
     event_log: EventLog = field(default_factory=EventLog)
-    safety_gate: DriveSafetyGate = field(default_factory=DriveSafetyGate)
+    safety_gate: RuntimeSafetyGate = field(default_factory=RuntimeSafetyGate)
     workflow_state: WorkflowState = WorkflowState.BOOTING
     physical_mode: PhysicalMode = PhysicalMode.TRANSPORT
+    safety_inputs: SafetyInputs = field(
+        default_factory=lambda: SafetyInputs(observed_at_s=0.0)
+    )
+    active_authority: CommandAuthority = CommandAuthority.LOCAL
+    remote_control_enabled: bool = False
     e_stop_active: bool = False
     observation_sequence_id: int = 0
+    last_motion_keepalive_s: float | None = None
 
     def observation(self) -> RuntimeObservation:
         """Return the current authoritative runtime snapshot."""
@@ -41,8 +52,13 @@ class RuntimeController:
             e_stop_active=self.e_stop_active,
         )
 
+    def update_safety_inputs(self, inputs: SafetyInputs) -> None:
+        """Install fresh deterministic safety telemetry supplied by an adapter."""
+        self.safety_inputs = inputs
+        self._mark_observation_changed()
+
     def transition_workflow(self, target: WorkflowState) -> None:
-        """Perform an explicit workflow transition or reject the invalid request."""
+        """Perform an explicit workflow transition or reject an invalid request."""
         if not is_valid_workflow_transition(self.workflow_state, target):
             self._emit(
                 EventName.STATE_TRANSITION_REJECTED,
@@ -59,12 +75,11 @@ class RuntimeController:
         self.e_stop_active = target is WorkflowState.E_STOP
         self._mark_observation_changed()
         self._emit(
-            EventName.STATE_TRANSITION,
-            {"from_state": previous, "to_state": target},
+            EventName.STATE_TRANSITION, {"from_state": previous, "to_state": target}
         )
 
     def transition_physical_mode(self, target: PhysicalMode) -> None:
-        """Perform an explicit physical-mode transition or reject it."""
+        """Transition modes only when the relevant independent interlock is current."""
         if not is_valid_physical_mode_transition(self.physical_mode, target):
             self._emit(
                 EventName.PHYSICAL_MODE_TRANSITION_REJECTED,
@@ -76,7 +91,39 @@ class RuntimeController:
             )
             msg = f"invalid physical-mode transition: {self.physical_mode} -> {target}"
             raise ValueError(msg)
+        if (
+            target is PhysicalMode.MOBILITY
+            and not self.safety_gate.mobility_preconditions_met(self.safety_inputs)
+        ):
+            reason = "MOBILITY_PRECONDITIONS_NOT_MET"
+            self._emit(
+                EventName.PHYSICAL_MODE_TRANSITION_REJECTED,
+                {
+                    "from_mode": self.physical_mode,
+                    "to_mode": target,
+                    "reason": reason,
+                },
+            )
+            msg = "mobility requires mast/head safe state and retracted stabilizers"
+            raise ValueError(msg)
+        if (
+            target is PhysicalMode.MAST_OPERATION
+            and not self.safety_gate.mast_preconditions_met(self.safety_inputs)
+        ):
+            reason = "MAST_PRECONDITIONS_NOT_MET"
+            self._emit(
+                EventName.PHYSICAL_MODE_TRANSITION_REJECTED,
+                {
+                    "from_mode": self.physical_mode,
+                    "to_mode": target,
+                    "reason": reason,
+                },
+            )
+            msg = "mast operation requires stationary, held, loaded stabilizers"
+            raise ValueError(msg)
         previous = self.physical_mode
+        if target is not PhysicalMode.MOBILITY:
+            self.environment.halt_motion()
         self.physical_mode = target
         self._mark_observation_changed()
         self._emit(
@@ -85,26 +132,90 @@ class RuntimeController:
         )
 
     def boot_complete(self) -> None:
-        """Advance from boot checks to disabled state."""
         self.transition_workflow(WorkflowState.DISABLED)
 
-    def record_run_seed(self, seed: int) -> None:
-        """Record the fixed simulation seed used to produce an event artifact."""
-        if seed < 0:
-            msg = "simulation seed must be non-negative"
-            raise ValueError(msg)
-        self._emit(EventName.RUN_STARTED, {"seed": seed})
-
     def enable_manual(self) -> None:
-        """Enable local manual authority from the disabled state."""
         self.transition_workflow(WorkflowState.MANUAL)
 
     def enter_mobility(self) -> None:
-        """Enter the physical mode that permits chassis driving."""
         self.transition_physical_mode(PhysicalMode.MOBILITY)
 
+    def record_run_seed(self, seed: int) -> None:
+        if seed < 0:
+            raise ValueError("simulation seed must be non-negative")
+        self._emit(EventName.RUN_STARTED, {"seed": seed})
+
+    def grant_authority(self, authority: CommandAuthority) -> None:
+        """Local control explicitly grants remote or autonomy command authority."""
+        if authority is CommandAuthority.REMOTE and not self.remote_control_enabled:
+            raise ValueError("remote control is not enabled")
+        self.active_authority = authority
+        self._emit(
+            EventName.OPERATOR_INTERVENTION,
+            {"action": "grant_authority", "authority": authority},
+        )
+
+    def enable_remote_control(self) -> None:
+        self.remote_control_enabled = True
+        self._emit(
+            EventName.OPERATOR_INTERVENTION,
+            {"action": "enable_remote", "authority": CommandAuthority.LOCAL},
+        )
+
+    def pause(self, authority: CommandAuthority = CommandAuthority.LOCAL) -> None:
+        """Stop motion and require an explicit later resume transition."""
+        self._require_authority(authority)
+        if self.workflow_state not in {
+            WorkflowState.MANUAL,
+            WorkflowState.ASSISTED,
+            WorkflowState.READY_TO_CLEAN,
+            WorkflowState.CLEANING,
+        }:
+            raise ValueError("pause is not valid in the current workflow state")
+        self.environment.halt_motion()
+        self.transition_workflow(WorkflowState.PAUSED)
+        self._emit(
+            EventName.OPERATOR_INTERVENTION, {"action": "pause", "authority": authority}
+        )
+
+    def resume(
+        self,
+        target: WorkflowState,
+        authority: CommandAuthority = CommandAuthority.LOCAL,
+    ) -> None:
+        """Resume only through an explicit authorized PAUSED transition."""
+        self._require_authority(authority)
+        if self.workflow_state is not WorkflowState.PAUSED:
+            raise ValueError("resume requires PAUSED state")
+        self.transition_workflow(target)
+        self._emit(
+            EventName.OPERATOR_INTERVENTION,
+            {"action": "resume", "authority": authority},
+        )
+
+    def abort(self, authority: CommandAuthority = CommandAuthority.LOCAL) -> None:
+        """Stop all motion and return the workflow to manual recovery."""
+        self.pause(authority)
+        self.transition_workflow(WorkflowState.MANUAL)
+        self._emit(EventName.ABORT, {"authority": authority})
+
+    def activate_e_stop(self) -> None:
+        """Preempt any workflow state and disable all actuator paths."""
+        self.environment.halt_motion()
+        if self.workflow_state is not WorkflowState.E_STOP:
+            self.transition_workflow(WorkflowState.E_STOP)
+        self._emit(EventName.E_STOP, {"active": True})
+
+    def reset_e_stop(self) -> None:
+        """Require explicit reset before leaving E-stop."""
+        if self.workflow_state is not WorkflowState.E_STOP:
+            raise ValueError("E-stop is not active")
+        self.transition_workflow(WorkflowState.DISABLED)
+        if self.physical_mode is PhysicalMode.FAULT_LOCKOUT:
+            self.transition_physical_mode(PhysicalMode.TRANSPORT)
+
     def raise_fault(self, fault: RuntimeFault) -> None:
-        """Enter the fault workflow and physical lockout using a stable fault code."""
+        self.environment.halt_motion()
         if self.workflow_state not in {WorkflowState.FAULT, WorkflowState.E_STOP}:
             self.transition_workflow(WorkflowState.FAULT)
         if self.physical_mode is not PhysicalMode.FAULT_LOCKOUT:
@@ -120,50 +231,122 @@ class RuntimeController:
             {"fault_code": fault.code, "occurred_at_s": fault.occurred_at_s},
         )
 
-    def activate_e_stop(self) -> None:
-        """Apply the highest-priority workflow state for the initial runtime model."""
-        if self.workflow_state is not WorkflowState.E_STOP:
-            self.transition_workflow(WorkflowState.E_STOP)
-        self._emit(EventName.E_STOP, {"active": True})
+    def reset_fault(self) -> None:
+        if self.workflow_state is not WorkflowState.FAULT:
+            raise ValueError("fault reset requires FAULT state")
+        self.transition_workflow(WorkflowState.DISABLED)
+        self.transition_physical_mode(PhysicalMode.TRANSPORT)
+
+    def check_watchdog(self) -> bool:
+        """Pause motion when an active mode loses its required keepalive."""
+        if self.last_motion_keepalive_s is None or self.physical_mode not in {
+            PhysicalMode.MOBILITY,
+            PhysicalMode.MAST_OPERATION,
+        }:
+            return False
+        if (
+            self.clock.now_s - self.last_motion_keepalive_s
+            <= self.safety_gate.maximum_command_age_s
+        ):
+            return False
+        self.environment.halt_motion()
+        if self.workflow_state in {
+            WorkflowState.MANUAL,
+            WorkflowState.ASSISTED,
+            WorkflowState.READY_TO_CLEAN,
+            WorkflowState.CLEANING,
+        }:
+            self.transition_workflow(WorkflowState.PAUSED)
+        self._emit(
+            EventName.WATCHDOG_TIMEOUT,
+            {"timeout_s": self.safety_gate.maximum_command_age_s},
+        )
+        return True
 
     def execute_drive(
         self, command: DriveVelocityCommand
     ) -> CommandResult | CommandRejectionReason:
-        """Authorize and, only on success, forward a bounded drive command."""
-        rejection = self.safety_gate.authorize(command, self.observation())
+        rejection = self.safety_gate.authorize_drive(
+            command, self.observation(), self.safety_inputs, self.active_authority
+        )
         if rejection is not None:
-            self._emit(
-                EventName.COMMAND_REJECTED,
-                {"command_sequence_id": command.sequence_id, "reason": rejection},
-            )
-            return rejection
+            return self._reject(command.sequence_id, rejection)
+        self._accept(command.sequence_id, "drive")
+        result = self.environment.execute_drive(command)
+        self._result(result.command_sequence_id, result.completed_at_s, "drive")
+        return result
 
+    def execute_mast(
+        self, command: MastPositionCommand
+    ) -> ActuatorCommandResult | CommandRejectionReason:
+        rejection = self.safety_gate.authorize_mast(
+            command, self.observation(), self.safety_inputs, self.active_authority
+        )
+        if rejection is not None:
+            return self._reject(command.sequence_id, rejection)
+        self._accept(command.sequence_id, "mast")
+        result = self.environment.execute_mast(command)
+        self._result(
+            result.command_sequence_id, result.completed_at_s, result.command_type
+        )
+        return result
+
+    def execute_water(
+        self, command: WaterSetCommand
+    ) -> ActuatorCommandResult | CommandRejectionReason:
+        rejection = self.safety_gate.authorize_water(
+            command, self.observation(), self.safety_inputs, self.active_authority
+        )
+        if rejection is not None:
+            return self._reject(command.sequence_id, rejection)
+        self._accept(command.sequence_id, "water")
+        result = self.environment.execute_water(command)
+        self._result(
+            result.command_sequence_id, result.completed_at_s, result.command_type
+        )
+        return result
+
+    def _require_authority(self, authority: CommandAuthority) -> None:
+        if (
+            authority is not CommandAuthority.LOCAL
+            and authority is not self.active_authority
+        ):
+            raise ValueError("actor does not hold control authority")
+        if authority is CommandAuthority.LOCAL:
+            self.active_authority = CommandAuthority.LOCAL
+
+    def _accept(self, sequence_id: int, command_type: str) -> None:
+        self.last_motion_keepalive_s = self.clock.now_s
         self._emit(
             EventName.COMMAND_ACCEPTED,
-            {
-                "command_sequence_id": command.sequence_id,
-                "linear_velocity_mps": command.linear_velocity_mps,
-                "angular_velocity_radps": command.angular_velocity_radps,
-            },
+            {"command_sequence_id": sequence_id, "command_type": command_type},
         )
-        result = self.environment.execute_drive(command)
+
+    def _result(
+        self, sequence_id: int, completed_at_s: float, command_type: str
+    ) -> None:
         self._emit(
             EventName.COMMAND_RESULT,
             {
-                "command_sequence_id": result.command_sequence_id,
-                "completed_at_s": result.completed_at_s,
-                "applied_linear_velocity_mps": result.applied_linear_velocity_mps,
-                "applied_angular_velocity_radps": result.applied_angular_velocity_radps,
+                "command_sequence_id": sequence_id,
+                "completed_at_s": completed_at_s,
+                "command_type": command_type,
             },
         )
-        return result
+
+    def _reject(
+        self, sequence_id: int, reason: CommandRejectionReason
+    ) -> CommandRejectionReason:
+        self._emit(
+            EventName.COMMAND_REJECTED,
+            {"command_sequence_id": sequence_id, "reason": reason},
+        )
+        return reason
 
     def _emit(
         self, event_name: EventName, fields: dict[str, str | int | float | bool]
     ) -> None:
-        """Emit a runtime event at the current simulation timestamp."""
         self.event_log.emit(event_name, self.clock.now_s, fields)
 
     def _mark_observation_changed(self) -> None:
-        """Advance the observation revision after a material state change."""
         self.observation_sequence_id += 1
