@@ -31,6 +31,9 @@ class EventName(StrEnum):
     CLEANING_RESULT = "cleaning.result"
     JOB_STARTED = "job.started"
     JOB_PANE_STATUS = "job.pane_status"
+    NAVIGATION_DECISION = "navigation.decision"
+    NAVIGATION_ARRIVED = "navigation.arrived"
+    NAVIGATION_STOP = "navigation.stop"
 
 
 class RuntimeEvent(BaseModel):
