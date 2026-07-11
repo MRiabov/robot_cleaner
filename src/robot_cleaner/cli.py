@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 
 from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.job import CleaningJob, JobPane, JobWindow, PaneJobStatus
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.stability import (
@@ -19,6 +20,7 @@ from robot_cleaner.runtime.stability import (
     StabilityEvaluator,
     load_stability_parameters,
 )
+from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
@@ -252,6 +254,97 @@ def genesis_single_pane_demo(
         f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
         f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
         f"{output_path.with_suffix('.manifest.json')}"
+    )
+
+
+@app.command("job-demo")
+def job_demo(
+    context: typer.Context,
+    events_path: Path | None = typer.Option(
+        None,
+        "--events-path",
+        help="Multi-window job event stream destination; defaults to logs/.",
+    ),
+    summary_path: Path | None = typer.Option(
+        None,
+        "--summary-path",
+        help="Machine-readable job summary destination; defaults to logs/.",
+    ),
+) -> None:
+    """Run a deterministic multi-window job and write replayable evidence."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    output_events = events_path or context.obj / "job-events.jsonl"
+    output_summary = summary_path or context.obj / "job-summary.json"
+    workflow = JobWorkflow(_demo_job())
+    simulation_time_s = 0.0
+    workflow.start(simulation_time_s)
+    pane = workflow.next_pane(simulation_time_s + 1.0)
+    while pane is not None:
+        simulation_time_s += 2.0
+        workflow.record_result(
+            pane.pane_id,
+            PaneJobStatus.COMPLETE,
+            simulation_time_s,
+            "COVERAGE_MET",
+        )
+        pane = workflow.next_pane(simulation_time_s + 1.0)
+        simulation_time_s += 1.0
+    workflow.event_log.write_jsonl(output_events)
+    workflow.write_summary(output_summary)
+    summary = workflow.summary()
+    typer.echo(
+        f"completed {summary.job_id}: {summary.completed_panes} panes complete, "
+        f"{summary.skipped_panes} skipped; wrote {len(workflow.event_log.events)} "
+        f"events to {output_events} and summary to {output_summary}"
+    )
+
+
+def _demo_job() -> CleaningJob:
+    """Return a static job that makes the M6 output reproducible without Genesis."""
+    return CleaningJob(
+        job_id="p0.multi-window-demo",
+        windows=(
+            JobWindow(window_id="window.north", pane_ids=("pane.north.1",)),
+            JobWindow(window_id="window.south", pane_ids=("pane.south.1",)),
+            JobWindow(window_id="window.blocked", pane_ids=("pane.blocked.1",)),
+        ),
+        panes=(
+            JobPane(
+                pane_id="pane.north.1",
+                window_id="window.north",
+                reachable=True,
+                priority=2,
+                travel_cost_m=2.0,
+                mast_reposition_cost=1.0,
+                estimated_execution_s=18.0,
+                estimated_water_l=0.8,
+                estimated_battery_wh=6.0,
+            ),
+            JobPane(
+                pane_id="pane.south.1",
+                window_id="window.south",
+                reachable=True,
+                priority=1,
+                travel_cost_m=1.0,
+                mast_reposition_cost=2.0,
+                estimated_execution_s=16.0,
+                estimated_water_l=0.7,
+                estimated_battery_wh=5.0,
+            ),
+            JobPane(
+                pane_id="pane.blocked.1",
+                window_id="window.blocked",
+                reachable=False,
+                priority=3,
+                travel_cost_m=0.0,
+                mast_reposition_cost=0.0,
+                estimated_execution_s=14.0,
+                estimated_water_l=0.7,
+                estimated_battery_wh=5.0,
+            ),
+        ),
     )
 
 
