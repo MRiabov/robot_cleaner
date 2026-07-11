@@ -80,6 +80,7 @@ src/robot_cleaner/
 │   ├── fake.py
 │   ├── genesis/
 │   │   ├── environment.py
+│   │   ├── rendering.py
 │   │   └── assets/
 │   └── scenarios/
 ├── models/

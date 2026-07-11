@@ -166,13 +166,15 @@ Tests are divided by expensive runtime boundary:
 
 - `tests/general/` owns deterministic tests that do not import or initialize Genesis and runs in the always-on Python quality job.
 - `tests/genesis/` owns tests of `src/robot_cleaner/simulation/genesis/` and the public adapter behavior. Its CI job installs the Ubuntu EGL loader and runs with `PYOPENGL_PLATFORM=egl`, `show_viewer=False`, and one sequential xdist group.
-- `tests/rendering/` owns future camera, image, and visual-regression tests. The first executable rendering test must introduce its own path-filtered job rather than silently increasing the general or dynamics-simulation gate.
+- `tests/rendering/` owns camera and visual-regression tests. Its own path-filtered CPU/EGL job validates the checked-in robot preview without increasing the general or dynamics-simulation gate.
 
 The Genesis job runs only when a pull request or main-branch push changes `tests/genesis/`, `src/robot_cleaner/simulation/genesis/`, Python dependencies or lockfile, test recipes, or the CI workflow. This is an explicit ownership boundary: code outside those paths does not cause Genesis initialization. Cross-boundary compatibility is protected by simulator-neutral contract tests and static import-boundary enforcement in the always-on general tier. When a shared contract intentionally changes, the same changeset must update the Genesis adapter or its tests, which then triggers the expensive job naturally.
 
+The rendering job is narrower still: it runs for `tests/rendering/`, the Genesis rendering module, robot visual assets, the render script, dependencies, locks, recipes, or the workflow. It verifies PNG production, requested dimensions, and visible blue robot surfaces. It does not claim photorealism, detailed CAD parity, or cleaning-scene fidelity.
+
 `just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
 
-Genesis and Quadrants kernel caches are keyed by the lockfile and robot description to reduce repeat compilation. A cold runner may still compile CPU kernels for roughly one to two minutes. Interactive viewers, camera rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate. Add a separate GPU/headless evaluation tier only when Milestone 3 scenario scale or later policy measurements demonstrate the need.
+Genesis and Quadrants kernel caches are keyed by the lockfile and robot description to reduce repeat compilation. A cold runner may still compile CPU kernels for roughly one to two minutes. Interactive viewers, photorealistic rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate. Add a separate GPU/headless evaluation tier only when scenario scale or later policy measurements demonstrate the need.
 
 ## 8. Acceptance Criteria
 

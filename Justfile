@@ -35,8 +35,12 @@ test-general:
 test-genesis:
     PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis
 
+# Run the sequential headless camera/rendering group.
+test-rendering:
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering
+
 # Run every currently implemented test tier locally.
-test: test-general test-genesis
+test: test-general test-genesis test-rendering
 
 # Run the complete local quality gate.
 check: lint typecheck file-size test
@@ -49,3 +53,6 @@ ci-general: setup lint typecheck file-size test-general
 
 # Run the conditionally triggered Genesis CI gate.
 ci-genesis: setup test-genesis
+
+# Run the conditionally triggered rendering CI gate.
+ci-rendering: setup test-rendering

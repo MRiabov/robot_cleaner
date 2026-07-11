@@ -70,7 +70,7 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
-The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration suite in `tests/genesis/` uses the `genesis` group and therefore runs sequentially on one worker while independent tests in `tests/general/` run in parallel. The production Genesis implementation is isolated under `src/robot_cleaner/simulation/genesis/`; that package and its matching test folder define the expensive CI ownership boundary. Future rendering uses its own boundary and path-filtered job. See the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy).
+The standard suite uses `pytest-xdist` with automatic worker count and `loadgroup` distribution. Tests that share process-global simulator state must use a named `xdist_group`; the headless Genesis integration and rendering suites use separate sequential groups while independent tests in `tests/general/` run in parallel. The production Genesis implementation is isolated under `src/robot_cleaner/simulation/genesis/`; dynamics and rendering have separate path-filtered jobs within that boundary. See the [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy).
 
 ## Command-Line Developer Experience
 
@@ -99,10 +99,12 @@ Once configured, the `Justfile` should expose at least:
 - `just test`: run the deterministic test suite.
 - `just test-general`: run tests that do not initialize Genesis.
 - `just test-genesis`: run the sequential headless Genesis integration group.
+- `just test-rendering`: run the sequential headless camera/rendering group.
 - `just check`: run the complete local quality gate.
 - `just ci`: reproduce all currently implemented CI tiers locally.
 - `just ci-general`: run the always-on CI tier.
 - `just ci-genesis`: run the conditionally triggered Genesis tier.
+- `just ci-rendering`: run the conditionally triggered rendering tier.
 
 ## Deferred Choices
 
