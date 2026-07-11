@@ -1,0 +1,75 @@
+"""Scriptable command-line demonstrations for the P0 runtime foundation."""
+
+from pathlib import Path
+
+import typer
+
+from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.fake import FakeEnvironment
+
+app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def root() -> None:
+    """Run the P0 runtime demonstrations."""
+
+
+@app.command()
+def demo(
+    seed: int = typer.Option(
+        0,
+        "--seed",
+        min=0,
+        help="Fixed simulation seed recorded in the event artifact.",
+    ),
+    events_path: Path = typer.Option(
+        Path("runtime-events.jsonl"),
+        "--events-path",
+        help="Destination for the structured runtime event stream.",
+    ),
+) -> None:
+    """Boot, enable mobility, drive, stop, and persist deterministic events."""
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock, seed=seed)
+    runtime = RuntimeController(environment=environment, clock=clock)
+
+    runtime.record_run_seed(seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    drive_result = runtime.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=1,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.3,
+            angular_velocity_radps=0.0,
+        )
+    )
+    stop_result = runtime.execute_drive(
+        DriveVelocityCommand(
+            sequence_id=2,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.0,
+            angular_velocity_radps=0.0,
+        )
+    )
+    if not isinstance(drive_result, CommandResult) or not isinstance(
+        stop_result, CommandResult
+    ):
+        msg = "runtime demonstration unexpectedly rejected an authorized command"
+        raise RuntimeError(msg)
+    runtime.event_log.write_jsonl(events_path)
+    typer.echo(f"wrote {len(runtime.event_log.events)} events to {events_path}")
+
+
+def main() -> None:
+    """Run the Typer application for module and console-script invocation."""
+    app()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,4 @@
-def main():
-    print("Hello from robot-cleaner!")
+from robot_cleaner.cli import main
 
 
 if __name__ == "__main__":
