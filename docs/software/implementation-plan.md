@@ -93,9 +93,9 @@ Do not create every module in the first pull request. Add modules when their own
 
 ## 5. Delivery Roadmap
 
-### Milestone 1: Safe Command Execution
+### Milestone 1: Robot Runtime And Command Lifecycle
 
-Branch slug: `feature/p0-runtime-kernel`
+Branch slug: `feature/p0-robot-runtime`
 
 Goal: establish the smallest complete command path from runtime state through deterministic authorization to a simulated result.
 
@@ -407,4 +407,4 @@ Autonomous pane selection is required by the P0 product gate even though learned
 
 ## 10. Recommended Starting Point
 
-Begin with Milestone 1 on `feature/p0-runtime-kernel`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.
+Begin with Milestone 1 on `feature/p0-robot-runtime`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.
