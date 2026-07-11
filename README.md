@@ -108,4 +108,4 @@ The required gate runs:
 - Python file-size enforcement.
 - Pytest.
 
-The always-on pull-request gate runs deterministic general tests without initializing Genesis. The fixed-seed headless Genesis smoke test runs in a separate, sequential job only when Genesis-owned code, integration contracts, dependencies, assets, recipes, or tests change. Rendering and accelerator-backed simulation require their own path-filtered CI tiers when their owning milestones begin.
+The always-on pull-request gate runs deterministic general tests without initializing Genesis. The fixed-seed headless smoke test runs in a separate, sequential job only when `src/robot_cleaner/simulation/genesis/`, `tests/genesis/`, dependencies, locks, or CI recipes change. An always-on static test prevents direct Genesis API imports outside that production package. Rendering and accelerator-backed simulation require their own path-filtered CI tiers when their owning milestones begin.

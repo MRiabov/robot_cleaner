@@ -156,6 +156,8 @@ This allows verification of safety gating before running high-risk physical test
 
 The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). The checked-in model is primitive URDF, with Xacro reserved as a later generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model.
 
+`src/robot_cleaner/simulation/genesis/` is the explicit production Genesis boundary. Third-party Genesis API imports, Genesis-local indexes, backend initialization, scene ownership, and simulator-owned assets exist inside that package and stop at its public adapter interface. `src/robot_cleaner/simulation/contracts.py`, runtime, policy, and domain modules remain simulator-neutral. The always-on general suite statically rejects any direct third-party Genesis import outside the boundary.
+
 The Genesis adapter uses the repository `structlog` pipeline for low-frequency operational boundaries such as initialization, environment reset/close, and typed simulator command rejection. Deterministic runtime events remain owned by the runtime event log and are mirrored through the same pipeline. Per-step observations and commands are not logged directly by the adapter because they are high-rate state, not application lifecycle records.
 
 ### 7.1 Milestone 3 CI Strategy
@@ -163,10 +165,10 @@ The Genesis adapter uses the repository `structlog` pipeline for low-frequency o
 Tests are divided by expensive runtime boundary:
 
 - `tests/general/` owns deterministic tests that do not import or initialize Genesis and runs in the always-on Python quality job.
-- `tests/genesis/` owns Genesis dependency and integration tests. Its CI job installs the Ubuntu EGL loader and runs with `PYOPENGL_PLATFORM=egl`, `show_viewer=False`, and one sequential xdist group.
+- `tests/genesis/` owns tests of `src/robot_cleaner/simulation/genesis/` and the public adapter behavior. Its CI job installs the Ubuntu EGL loader and runs with `PYOPENGL_PLATFORM=egl`, `show_viewer=False`, and one sequential xdist group.
 - `tests/rendering/` owns future camera, image, and visual-regression tests. The first executable rendering test must introduce its own path-filtered job rather than silently increasing the general or dynamics-simulation gate.
 
-The Genesis job runs only when a pull request or main-branch push changes its tests, simulator implementation or assets, runtime/domain/telemetry/CLI integration, Python dependencies or lockfile, test recipes, or the CI workflow. Documentation-only changes and isolated general-test changes do not initialize Genesis. This path boundary deliberately follows transitive integration dependencies rather than only `src/robot_cleaner/simulation/genesis.py`, so runtime contract changes cannot bypass the adapter test.
+The Genesis job runs only when a pull request or main-branch push changes `tests/genesis/`, `src/robot_cleaner/simulation/genesis/`, Python dependencies or lockfile, test recipes, or the CI workflow. This is an explicit ownership boundary: code outside those paths does not cause Genesis initialization. Cross-boundary compatibility is protected by simulator-neutral contract tests and static import-boundary enforcement in the always-on general tier. When a shared contract intentionally changes, the same changeset must update the Genesis adapter or its tests, which then triggers the expensive job naturally.
 
 `just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
 
