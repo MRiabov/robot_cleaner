@@ -215,11 +215,15 @@ semantic identity, invalidate affected route/reachability/visibility evidence,
 and declare the expected replan, skip, stop, or intervention result. They do not
 expand the semantic operating region or depend on wall-clock time.
 
-Genesis materialization consumes this specification inside
-`src/robot_cleaner/simulation/genesis/`. It owns simulator entities, collision
-shapes, materials, contacts, cameras, and rendering, but it does not redefine
+After neutral validation, a one-way compiler emits the generated OpenUSD
+environment stage and its sidecar semantic/geometry/interaction mapping. Genesis
+materialization consumes those artifacts inside
+`src/robot_cleaner/simulation/genesis/`, while native height-field terrain and
+the URDF robot retain their existing paths. The adapter owns simulator entities,
+collision shapes, materials, contacts, cameras, rendering, USD/Genesis
+conventions, and the final prim/entity mapping, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
-evaluation code must not import Genesis APIs.
+evaluation code must not import Genesis or `pxr` APIs.
 
 The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
 asset only to replace its flat background in exported review images. It is a
@@ -240,14 +244,30 @@ The neutral specification also carries versioned visual-asset, render-mesh LOD,
 surface-profile, texture-set, UV-transform, lighting-profile, renderer-profile,
 and provenance references. These remain distinct from physical material,
 collision geometry, interaction role, traversability, and cleanability. The
-Genesis adapter maps them to the supported Genesis morph/surface/texture and
-renderer APIs without making rendering vocabulary part of policy contracts.
+OpenUSD compiler maps those declared choices to generated prims, reusable asset
+layers, references/instances, selected variants, material bindings, and
+render/collision purpose. The Genesis adapter resolves the stage through the
+supported USD and Genesis surface/texture APIs without making rendering
+vocabulary part of policy contracts.
 
-M8 does not introduce OpenUSD/USD as a dependency, canonical scene model, or
-composition framework. The typed neutral specification and asset catalog remain
-authoritative. USD may be reconsidered only through a separate architecture
-decision if measured hierarchy, instancing, interchange, or authoring-tool
-requirements cannot be met by the selected adapter and existing dependency set.
+M8 uses OpenUSD according to [Decision
+0004](../../decisions/0004-aggregate-scene-composition.md): USD is the generated
+compiled 3D environment delivery format, not the canonical procedural, task, or
+policy model. The typed neutral specification, asset catalog, task oracle, and
+validation evidence remain authoritative. The stage is not hand edited or
+reverse-imported; a versioned sidecar maps stable semantic IDs to prim paths,
+source and derived digests, interaction roles, and Genesis outcomes. M8 defines
+no custom USD schema. Missing/extra prims, mapping collisions, stale references,
+unsupported features, or neutral/USD/Genesis transform, bounds, material,
+visibility, and collision-role disagreement fail closed.
+
+The compiler emits stable prims and references in semantic-ID order and records
+a canonical resolved-stage inventory digest independent of incidental USDC
+serialization metadata. Small fixtures and review evidence may retain USDA;
+USDC is a derived cache for larger runtime stages. Prepared low-resolution GLB
+meshes remain the portable asset-pipeline output and are deterministically
+converted into referenced USD asset layers with parity evidence rather than
+maintained as separately modelled copies.
 
 `ResidentialGenerationProfile` is the supplied input contract for scalable
 generation. It declares allowed building forms, required and optional frontage
@@ -409,10 +429,11 @@ Within declared bounds, generation may vary independently:
   compatible regions.
 
 Counts and geometric complexity remain configurable and bounded so validation,
-Genesis materialization, and CI cost remain tractable. Those implementation
-bounds must be recorded in the generator capability manifest. Adding a new
-valid arrangement of existing regions should normally require configuration or
-grammar composition, not a new whole-garden template in source code.
+OpenUSD compilation/stage loading, Genesis materialization, and CI cost remain
+tractable. Those implementation bounds must be recorded in the generator
+capability manifest. Adding a new valid arrangement of existing regions should
+normally require configuration or grammar composition, not a new whole-garden
+template in source code.
 
 Windows follow the same compositional rule. A facade opening owns a validated
 frame/pane graph and may combine bounded shape, subdivision, operating,
@@ -670,8 +691,9 @@ object batch, or factually `NOT_APPLICABLE`.
 
 The neutral scene specification assigns every object one interaction role:
 `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or `KINEMATIC_VISUAL`. This role is
-simulator-neutral semantic data; only the Genesis adapter maps it to a Genesis
-material/entity type.
+simulator-neutral semantic data. The USD stage and sidecar preserve it, but only
+the Genesis adapter maps it to a Genesis material/entity type; USD Physics or
+prim naming alone never authorizes collision or motion.
 
 The neutral scene also owns a conservative 3D `task_interaction_region` that
 contains the stay/boundary-uncertainty volume and every normal, fault, recovery,
@@ -687,6 +709,11 @@ solving. This follows the Genesis collaborator recommendation in [discussion
 #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
 and the merged [`gs view` kinematic migration
 #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
+The USD loader must preserve this behavior: it may enumerate or selectively
+materialize stage prims through the adapter, but it cannot turn visual-only
+prims into fixed rigid bodies merely because `scene.add_stage()` discovers rigid
+entities. Stage/runtime parity tests assert that visual-only content has no
+rigid-body, collision, contact, or constraint state.
 
 Classification is exhaustive. An object touching or inside the task interaction
 region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh or
