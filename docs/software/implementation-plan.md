@@ -264,7 +264,150 @@ Acceptance gate:
 - Degraded confidence or stale localization stops motion inside the configured buffer.
 - Completion, fault, recovery, and connectivity-loss scenarios never trigger autonomous site exit.
 
-### Milestone 8: AI Proposal Integration
+### Milestone 8: Procedural Residential Environment Generation
+
+Branch slug: `feature/p0-procedural-environments`
+
+Goal: generate diverse, reproducible residential Genesis sites that resemble
+real operating environments rather than clean, flat, empty concrete test pads.
+
+Implement:
+
+- A simulator-neutral, versioned scene specification and generator manifest
+  containing the seed, generator revision, asset-catalog revision, dimensions,
+  semantic labels, ground-truth geometry, and generation decisions.
+- A compositional residential-property grammar covering detached,
+  semi-detached, and terraced arrangements where practical, including house
+  fronts/facades, multiple elevations, doors, windows and panes, side
+  entrances/passages, rear extensions, and neighbouring or rear houses.
+- Dublin reference-backed frontage variation including zero/shallow setbacks,
+  raised ground floors, lower-ground/basement windows, entrance stairs and
+  landings, projecting bays/porches, facade-side access, shared or ambiguous
+  drives, high and low walls, railings, gates, and hedge-enclosed frontages.
+- Tralee reference-backed variation including detached and semi-detached lots,
+  bungalows, deeper setbacks, single/dual side drives, curved and decorative
+  boundaries, picket fences, conservatory/glazed extensions, topiary and mature
+  tree enclosure, multiple on-lot vehicles, and overhead utilities.
+- Bounded neighbourhood generation around the active property, including
+  adjacent lots and houses, street segments, footpaths, verges, kerbs,
+  driveways, parked vehicles, walls/fences, utility poles, streetlights, signs,
+  and other context needed to make site boundaries and occlusion realistic.
+- Property and access geometry including front gardens, lawns, driveways,
+  paths, walls, fences, gates, steps, stairs, kerbs, level changes, slopes,
+  cross-slopes, and irregular ground.
+- An expressive garden/site layout grammar based on parameterized regions and
+  relationships rather than a fixed list of whole-garden templates. It must
+  support variable counts, shapes, extents, orientations, adjacency, nesting,
+  connectivity, elevation, materials, contents, and front/side/rear placement.
+- Ordinary garden structures and arrangements including patios, decks, sheds,
+  greenhouses, conservatories, pergolas, raised beds, retaining walls, ponds or
+  other water-feature exclusions, hedges, clotheslines, compost/storage areas,
+  and subdivided or multi-level garden zones where selected by the scene
+  profile.
+- Owner-declared backyard/rear-garden coverage including side/rear entry,
+  irregular and split-level topology, mixed wet/soft/hard ground, rear facade
+  and extension glazing, outbuildings, trees/overhead obstacles,
+  utility/storage zones, dense transient clutter, and explicit retreat or
+  no-turnaround behavior. The detailed minimum is the
+  [backyard requirements checklist](../research/procedural-environments/backyard-requirements.md).
+- Trees and other vegetation represented with semantic trunks, canopy or branch
+  clearance, ground occupancy, occlusion, and mast/navigation exclusion where
+  relevant; tree roots may contribute configured local ground irregularity.
+- Surface variation including natural and manufactured stone, paving,
+  concrete, tarmac, compact and loose gravel, dirt, mud-risk semantics, grass,
+  and planted/soil areas, with configurable wet or low-traction semantics
+  without claiming production-grade soil or fluid physics.
+- Nearby vehicles and structured clutter such as bins, plant pots, garden
+  furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
+  storage items, and other residential obstacles selected from a versioned
+  catalog.
+- Stable semantic identities and geometry for buildings, facade elements,
+  panes, approach poses, traversable surfaces, stay/no-go regions, steps,
+  drops, obstacles, protected objects, stabilizer exclusions, and clutter.
+- Constraint-aware placement so generated assets do not silently intersect,
+  float, block every route, invalidate required doors/windows, or create
+  physically incoherent property layouts.
+- Generation controls for density, terrain difficulty, access width,
+  occlusion, clutter, parked-car proximity, reachable/unreachable panes, and
+  nominal versus exception scenarios.
+- A Genesis materialization boundary that consumes the neutral scene
+  specification; policy, job, navigation, and generation logic must not import
+  Genesis APIs.
+- Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
+  interaction roles. Neighbourhood objects that are provably outside all drive,
+  stabilizer, mast, tool, fault, recovery, contact, and collision-test
+  envelopes materialize as visual-only Genesis kinematic entities rather than
+  rigid physics objects. The verified contract and promotion rules are defined
+  in [Genesis visual-only context
+  research](../research/procedural-environments/genesis-visual-only-context.md).
+- Fixed regression seeds, a broader deterministic evaluation seed set, scene
+  manifests, validation reports, and rendered review sheets. The initial
+  coverage basis includes the decomposed [Dublin residential frontage
+  references](../research/procedural-environments/dublin-residential-frontages/README.md)
+  and [Tralee residential frontage
+  references](../research/procedural-environments/tralee-residential-frontages/README.md).
+
+Acceptance gate:
+
+- Regenerating a scene with the same seed and versioned inputs produces the
+  same ordered manifest, stable semantic identifiers, and geometry within
+  documented numerical tolerances.
+- A checked-in fixed-seed suite collectively demonstrates every required scene
+  family: house fronts, front gardens and lawns, mature trees and other
+  vegetation, nearby cars, surrounding buildings and neighbourhood context,
+  walls, side entrances, rear extensions, rear or neighbouring houses, doors,
+  windows/panes, clutter, stone/concrete/dirt and other mixed ground materials,
+  elevation changes, irregular ground, steps/stairs, and garden surroundings.
+- Fixed profiles derived from the Dublin references cover a raised-basement
+  terrace, zero-setback bay-window frontage, occupied shallow drive, high-wall
+  narrow-gate site, dense-hedge frontage, and mixed lawn/driveway terrace row.
+- Fixed profiles derived from the Tralee references cover a mature-tree gravel
+  lot, adjacent occupied drives, wide gated semi-detached drives, car-occluded
+  hardstanding, multi-glazed bungalow, hedge-partitioned bungalow, and
+  topiary-dense pedestrian-gate site.
+- Fixed backyard profiles cover narrow side access with reverse-only retreat,
+  split levels, rear extension/conservatory geometry, family clutter,
+  utility/outbuilding density, mature-tree soft ground with no valid base pose,
+  and shared/rear-lane boundary enforcement.
+- Generated scenes contain coherent navigation and cleaning tasks, including
+  reachable and unreachable panes, at least one valid window approach route,
+  meaningful obstacles or exceptions, and a safe in-region completion pose.
+- Representative neighbourhood seeds place the active property inside a
+  coherent street and adjacent-lot context while labeling public roads,
+  footpaths, neighbouring property, and non-target buildings outside the
+  autonomous work region.
+- Scene validation rejects intersections, unsupported/floating assets,
+  invalid polygons, out-of-bounds placements, unusable required access, and
+  missing semantic or ground-truth references with stable reason codes.
+- The evaluation set varies property topology, terrain, surface material,
+  access width, slope/elevation, tree placement and canopy clearance,
+  neighbourhood layout, vehicle placement, obstacle density, and clutter
+  without relying on unseeded randomness.
+- Generated-test coverage demonstrates that garden topology is not selected
+  from a small finite set: region counts, adjacency graphs, shapes, materials,
+  elevation bands, access connections, structures, vegetation, and clutter
+  compositions vary independently within declared compatibility constraints.
+- Genesis can reset, step, and render representative generated scenes while
+  preserving stable identifiers and simulator-neutral runtime contracts.
+- Visual-only neighbourhood context renders and retains semantic ground truth
+  while contributing no rigid collision/contact/constraint state. Any context
+  object intersecting a conservative robot/task envelope is rejected or
+  promoted to `STATIC_COLLIDABLE` with a stable reason.
+- An all-rigid versus tiered-materialization benchmark records cold/warm build,
+  first render/reset, step, render, memory, and geometry/entity counts and
+  demonstrates a material cost reduction without changing task-relevant
+  collision or policy outcomes.
+- Review artifacts make scene diversity and coverage inspectable; passing the
+  gate does not claim photorealism, real cleaning quality, or sim-to-real
+  perception transfer.
+
+Integration dependency: M8 builds on M3's Genesis boundary and M7's local site
+frame, semantic-region, approach-pose, and deterministic navigation contracts.
+Its semantic ground truth supports scenario validation and later model
+evaluation, but it does not itself authorize motion or replace runtime safety
+gates.
+
+### Milestone 9: AI Proposal Integration
 
 Branch slug: `feature/p0-model-integration`
 
@@ -285,7 +428,7 @@ Acceptance gate:
 - Model unavailability produces a safe stopped or manual-fallback workflow and records the autonomous job as incomplete.
 - Switching providers requires configuration, not policy or safety rewrites.
 
-### Milestone 9: End-To-End Autonomous Job Validation
+### Milestone 10: End-To-End Autonomous Job Validation
 
 Branch slug: `feature/p0-reference-scenario`
 
@@ -293,7 +436,7 @@ Goal: integrate the prior milestones into the P0 product acceptance run.
 
 Implement:
 
-- A representative site with multiple reachable panes, at least one obstacle or exception, semantic site limits, and wind/load variation.
+- A procedurally generated representative residential site from M8 with multiple reachable panes, at least one obstacle or exception, non-trivial terrain and clutter, semantic site limits, and wind/load variation.
 - Autonomous site inference or the selected model-backed approximation replacing the oracle boundary where feasible.
 - Autonomous navigation, sequencing, stabilization, alignment, cleaning, completion handling, and safe in-region finish.
 - Intervention, unsafe-proposal rejection, latency, failure, water, battery, coverage, and runtime metrics.
@@ -365,6 +508,41 @@ Use providers in this order:
 4. Actual pointing, VLA, perception, or reconstruction experiment selected by measured capability gaps.
 
 This ordering validates autonomous mission behavior before model quality is available while preserving the final safety boundary.
+
+### 6.9 Procedural Residential Environments
+
+Separate the neutral scene description from Genesis materialization. The
+generator owns coherent site topology, semantic ground truth, difficulty
+controls, and deterministic placement. The Genesis adapter owns simulator
+entities, materials, contacts, and rendering. Policy code consumes the same
+stable pane, approach-pose, obstacle, surface, and site-region contracts used
+by hand-authored scenarios.
+
+Prefer compositional grammars and constrained placement over unconstrained
+random coordinates. A generated property should look and behave like a
+plausible residential work site: surfaces connect, doors and gates remain
+meaningful, terrain height changes are supported, clutter has an owning
+surface, trees are grounded and participate in occlusion and clearance, the
+active property sits inside a credible bounded neighbourhood, and at least one
+required task remains executable. The acceptance
+suite must cover the complete required asset and hazard catalog collectively;
+each individual seed should contain a coherent subset appropriate to its
+property layout and difficulty profile.
+
+Do not implement garden diversity as a short enum of complete layouts such as
+`LAWN`, `PATIO`, or `DRIVEWAY`. Compose a site from typed regions and explicit
+relationships such as adjacent-to, contains, connects, borders, above/below,
+and blocks-access-to. Counts and geometry remain bounded for validation and
+runtime cost, but the grammar should permit new combinations without adding a
+new hard-coded whole-site template. Record unsupported combinations and
+generator limits in the versioned capability manifest.
+
+Keep visual diversity distinct from physics claims. P0 may use parameterized
+primitive or reusable low-detail assets with material and semantic variation.
+Photorealistic domain transfer, production asset scanning, detailed vegetation
+physics, deformable soil, accumulated water, and real-world terrain
+calibration remain later measured work unless a model experiment demonstrates
+a specific P0 blocker.
 
 ## 7. Cross-Cutting Definition Of Done
 
