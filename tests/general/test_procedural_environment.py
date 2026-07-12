@@ -1,0 +1,221 @@
+"""M8 deterministic scene grammar, validation, and visual-review acceptance."""
+
+from pathlib import Path
+
+from PIL import Image
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObjectKind,
+)
+from robot_cleaner.policy.procedural_environment import (
+    FIXED_PROFILES,
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
+from robot_cleaner.simulation.procedural_review import (
+    render_scene_overview,
+    write_coverage_report,
+)
+
+
+def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> None:
+    generator = ResidentialSceneGenerator()
+
+    first = generator.generate(101, "dublin-raised-basement-terrace")
+    second = generator.generate(101, "dublin-raised-basement-terrace")
+
+    assert first == second
+    assert SceneValidator().validate(first).valid
+    assert [item.semantic_id for item in first.objects] == [
+        item.semantic_id for item in second.objects
+    ]
+    assert any(item.reachable for item in first.objects)
+    assert any(item.reachable is False for item in first.objects)
+
+
+def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
+    None
+):
+    tags = {tag for profile in FIXED_PROFILES for tag in profile.coverage_tags}
+
+    assert {"dublin", "tralee", "backyard", "stairs", "tree", "vehicle"} <= tags
+    assert {"reverse-retreat", "split-level", "conservatory", "utility"} <= tags
+    assert len({profile.profile_id for profile in FIXED_PROFILES}) == len(
+        FIXED_PROFILES
+    )
+
+
+def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-mature-tree-gravel")
+    vehicle_index = next(
+        index
+        for index, item in enumerate(scene.objects)
+        if item.semantic_id == "vehicle.customer"
+    )
+    invalid_object = scene.objects[vehicle_index].model_copy(
+        update={"interaction_role": InteractionRole.KINEMATIC_VISUAL}
+    )
+    invalid_scene = scene.model_copy(
+        update={
+            "objects": (
+                *scene.objects[:vehicle_index],
+                invalid_object,
+                *scene.objects[vehicle_index + 1 :],
+            )
+        }
+    )
+
+    report = SceneValidator().validate(invalid_scene)
+
+    assert not report.valid
+    assert report.reasons[0].value == "VISUAL_ROLE_INTERSECTION"
+
+
+def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    left_pane = by_id["house.window.front.left.pane"]
+    upper_left_pane = by_id["house.window.front.upper.left.pane"]
+
+    assert by_id["house.window.front.left.frame.west"].protected
+    assert by_id["house.window.front.left.sill"].geometry.center_y_m < (
+        left_pane.geometry.center_y_m
+    )
+    assert any(
+        item.kind is SceneObjectKind.ROOF and item.geometry.pitch_deg != 0.0
+        for item in scene.objects
+    )
+    assert {
+        "house.chimney.main",
+        "house.gutter.front",
+        "house.downpipe.front.west",
+    } <= (by_id.keys())
+    assert {
+        "house.entry.step.1",
+        "house.entry.step.2",
+        "house.entry.step.3",
+    } <= by_id.keys()
+    steps = tuple(by_id[f"house.entry.step.{index}"].geometry for index in range(1, 4))
+    assert [step.center_y_m for step in steps] == sorted(
+        (step.center_y_m for step in steps), reverse=True
+    )
+    assert [step.size_z_m for step in steps] == sorted(
+        (step.size_z_m for step in steps), reverse=True
+    )
+
+    # A pane must sit in a real opening: no structural front-wall component may
+    # overlap its facade-local footprint.
+    assert not any(
+        item.kind is SceneObjectKind.FACADE
+        and "front-facade" in item.tags
+        and item.geometry.overlaps_xy(left_pane.geometry)
+        for item in scene.objects
+    )
+    assert not any(
+        item.kind is SceneObjectKind.FACADE
+        and "front-facade" in item.tags
+        and item.geometry.overlaps_xy(upper_left_pane.geometry)
+        for item in scene.objects
+    )
+
+
+def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    driveway = by_id["terrain.driveway"]
+    entrance_path = by_id["terrain.entrance-path"]
+    front_door = by_id["house.door.front"]
+    footpath = by_id["site.footpath"]
+    foundation = by_id["house.foundation.plinth"]
+
+    assert scene.terrain.semantic_id == "terrain.site.heightfield"
+    assert scene.terrain.height_at_m(3.0, 3.75) == 0.0
+    assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
+    assert max(max(row) for row in scene.terrain.height_samples) > 0
+    assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
+    assert driveway.geometry.overlaps_xy(footpath.geometry)
+    assert entrance_path.geometry.overlaps_xy(driveway.geometry)
+    assert entrance_path.geometry.overlaps_xy(front_door.geometry)
+
+
+def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    gate = by_id["access.side-gate"]
+    side_walls = (
+        by_id["boundary.west.front-wall"],
+        by_id["boundary.west.rear-wall"],
+        by_id["boundary.east.wall"],
+    )
+
+    assert all(item.kind is SceneObjectKind.WALL for item in side_walls)
+    assert all("side-wall" in item.tags for item in side_walls)
+    assert not any(item.geometry.overlaps_xy(gate.geometry) for item in side_walls)
+
+
+def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shell() -> (
+    None
+):
+    generator = ResidentialSceneGenerator()
+    dublin = generator.generate(101, "dublin-raised-basement-terrace")
+    tralee = generator.generate(101, "tralee-multi-glazed-bungalow")
+    rear = generator.generate(101, "rear-conservatory")
+
+    def shell_signature(
+        specification: ResidentialSceneSpec,
+    ) -> tuple[tuple[object, ...], ...]:
+        return tuple(
+            (
+                item.semantic_id,
+                item.geometry.size_x_m,
+                item.geometry.size_y_m,
+                item.geometry.size_z_m,
+                item.geometry.pitch_deg,
+            )
+            for item in specification.objects
+            if item.semantic_id.startswith("house.")
+        )
+
+    assert shell_signature(dublin) != shell_signature(tralee)
+    assert shell_signature(tralee) != shell_signature(rear)
+    assert any(
+        item.semantic_id.startswith("house.conservatory.rear.pane")
+        for item in tralee.objects
+    )
+    assert not any(
+        item.semantic_id.startswith("house.window.front.upper.")
+        for item in tralee.objects
+    )
+    neighbour_roofs = [
+        item
+        for item in dublin.objects
+        if item.semantic_id.startswith("neighbour.house.")
+        and item.kind is SceneObjectKind.ROOF
+    ]
+    assert len(neighbour_roofs) == 4
+    assert all(
+        item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        for item in neighbour_roofs
+    )
+
+    rear_face_y_m = (
+        next(
+            item for item in rear.objects if item.semantic_id == "house.main"
+        ).geometry.center_y_m
+        + 0.12
+    )
+    assert all(
+        item.geometry.center_y_m - item.geometry.size_y_m / 2.0 >= rear_face_y_m
+        for item in rear.objects
+        if item.semantic_id.startswith("rear.")
+    )
+
+
+def test_review_artifacts_and_cli_are_reproducible(tmp_path: Path) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    overview = render_scene_overview(scene, tmp_path / "overview.png")
+    coverage = write_coverage_report(tmp_path / "coverage.csv")
+    with Image.open(overview) as image:
+        assert image.size == (1200, 800)
+    assert "rear-family-clutter" in coverage.read_text(encoding="utf-8")

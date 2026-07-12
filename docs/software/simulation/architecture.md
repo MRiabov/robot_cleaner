@@ -163,6 +163,14 @@ shapes, materials, contacts, cameras, and rendering, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
 evaluation code must not import Genesis APIs.
 
+The active house is an architectural shell, not a decorative building asset.
+The neutral geometry records structural walls with explicit apertures, panes,
+frames, sills, doors, pitched roof members, bays, porches, and entrance steps.
+These metric collidable members remain authoritative when a later visual mesh
+or PBR material is overlaid.  Orientation is part of the neutral collision
+geometry for sloped roofs and angled architectural members; it is not an
+adapter-only render transform.
+
 #### 5.1.2 Residential Composition
 
 Use compositional grammars and constrained placement to create plausible
@@ -244,6 +252,13 @@ grammar composition, not a new whole-garden template in source code.
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
 Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
+The neutral scene owns an immutable sampled height field with origin, horizontal
+and vertical scale, and integral height samples. Genesis materializes that
+height field through `gs.morphs.Terrain`, so the same terrain supplies rendered
+ground and rigid collision/SDF queries. Building foundations, street,
+footpath, drive and declared hardscape zones are level, attached regions of
+that field; grass and unpaved zones may carry bounded slope and unevenness.
+Flat display slabs are not an alternative terrain authority.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;

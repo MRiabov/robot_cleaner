@@ -89,6 +89,18 @@ no-go geometry, confidence/freshness, and stop buffers before forwarding a drive
 command. It writes separate navigation and job JSONL streams with a summary and
 manifest to `logs/` by default.
 
+Generate a seeded procedural residential environment, validation report, coverage
+matrix, and review image:
+
+```bash
+uv run --locked robot-cleaner residential-environment-demo --seed 202 \
+  --profile rear-family-clutter --output-dir /tmp/p0-residential-scene
+```
+
+The M8 generator records versioned neutral geometry, stable semantic identities,
+interaction roles, task ground truth, and generation decisions. Its review sheet
+is a deterministic geometry inspection artifact, not a photorealistic claim.
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
