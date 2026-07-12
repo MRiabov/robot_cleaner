@@ -470,7 +470,7 @@ Acceptance gate:
   is the code audit and gap-closure execution ledger. M8 cannot be marked complete
   while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
-- Product requirements `ENV-001` through `ENV-011` pass. In particular, nominal
+- Product requirements `ENV-001` through `ENV-012` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
   and base poses, safe completion, and unambiguous completion denominators;
   exception scenes have evidence-backed outcomes and safe retreat or explicit
@@ -479,6 +479,13 @@ Acceptance gate:
   reservations with at least 100 unique completion-eligible manifests and 20
   eligible attempts per mandatory stratum in each, plus a separate challenge
   suite, selected without model/policy outcomes and sealable for M21.
+- The `ENV-012` synthesis run consumes exactly 1,000 preregistered seeds without
+  retry or replacement and produces exactly 1,000 valid, materially distinct
+  scene manifests. Every scene compiles, materializes, resets, steps, and writes
+  an actual low-resolution 3D Genesis overview. Structural-diversity signatures
+  exclude seed/ID, colour/lighting, and sub-threshold coordinate changes; the
+  report proves per-stratum minima and compatible pairwise coverage. This corpus
+  remains disjoint from validation, future-qualification, and challenge suites.
 - Every distinct generated model/assembly family and imported LOD/proxy has a
   current digest-bound visual-inspection record covering actual runtime 3D
   model views, geometry/collision/task overlays, and resolved defects. Every

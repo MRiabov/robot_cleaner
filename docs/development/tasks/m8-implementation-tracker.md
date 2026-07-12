@@ -593,15 +593,114 @@ passes; and numeric triangle, texture, entity, build, step, render and memory
 budgets. A render-profile or LOD change cannot change semantic IDs, collision,
 cleanability or task truth.
 
+## One-Thousand-Environment Synthesis Corpus
+
+After `O1`-`O9`, the generator must demonstrate breadth rather than only a fixed
+portfolio. `just synthesize-m8-environments count=1000 output_dir=<path>` owns
+the `ENV-012` corpus.
+
+### Registered inputs and failure accounting
+
+- The ordered 1,000 seeds and generator, capability, asset, material, renderer,
+  Genesis, terrain, robot-geometry and task revisions are committed before the
+  run.
+- The command consumes each seed exactly once. It cannot replace, retry,
+  regenerate until valid, filter, or relabel a failed seed.
+- Any generation, validation, Genesis build/reset/step, render, digest,
+  diversity, coverage or budget failure makes the corpus fail and remains in
+  the report.
+- The corpus is development/synthesis evidence and is disjoint from the
+  `ENV-011` validation, future-qualification and challenge populations.
+
+### Material-distinctness signature
+
+Each environment has a versioned structural-diversity signature derived from:
+
+- settlement form, house sharing/storeys/roof/extensions, lot topology and
+  quantized dimensions/placement;
+- window opening shapes, member/pane graphs, projections, operating states,
+  decorative physical classes and target-height composition;
+- front/side/rear region containment and adjacency, surface/elevation layout,
+  access connections, structures and exclusions;
+- terrain family plus quantized grade, relief, support-risk and structural-join
+  composition;
+- vegetation and imported-asset categories, counts and quantized placement
+  relative to their owning support/task regions;
+- neighbourhood lot/building/street/context topology and interaction roles; and
+- task-oracle route, base/approach, target, water and expected-outcome structure.
+
+The signature excludes the seed itself, semantic-ID spelling, object ordering,
+camera choices, colour, texture variant, lighting/weather, and differences below
+the versioned geometry quantization thresholds. Thresholds must be justified
+against robot/task dimensions and cannot be smaller than `0.10 m` horizontally,
+`0.02 m` vertically, or `2 degrees` merely to manufacture uniqueness.
+
+All 1,000 signatures must be unique. Exact scene-manifest uniqueness is also
+required but cannot substitute for structural-signature uniqueness.
+
+### Distribution and coverage
+
+- Terrace, semi-detached, detached and bungalow families each appear in at
+  least 200 environments.
+- Front-, side- and rear-work configurations each appear in at least 200
+  environments; a scene may contribute to more than one stratum.
+- Every mandatory `ENV-011` terrain, access, target-height, water and dynamic
+  stratum appears in at least 100 environments in this synthesis corpus.
+- Every supported categorical value owned by `O1`-`O9` appears in at least 20
+  environments unless a stricter minimum above applies.
+- Every declared compatible pair of categorical values appears in at least five
+  environments. Missing pairs require an explicit capability incompatibility,
+  not an omitted generation path.
+- Every continuous generation axis occupies at least 10 declared task-relevant
+  bins with at least 20 environments per bin. Axes with a smaller physically
+  meaningful domain declare and justify fewer bins before generation.
+- No structural-diversity signature bucket may be manufactured solely by
+  changing non-task visual variation or sub-threshold geometry.
+
+### Runtime and visual evidence
+
+- All 1,000 scenes compile and pass complete geometry/task validation.
+- All 1,000 materialize, reset and step in Genesis and retain stable semantic
+  entity mapping.
+- Every scene writes at least one low-resolution actual-3D Genesis overview plus
+  its camera, renderer, runtime-geometry and artifact digests.
+- The command records per-scene and aggregate build, reset, step, render,
+  memory, entity, triangle and texture costs and enforces checked-in budgets.
+- Visual inspection uses a deterministic sample of at least 100 environments.
+  It includes at least two examples from every declared coverage bucket, all
+  fixed Dublin/Tralee/backyard/business scenes, every structural or performance
+  extremum, and every detected outlier. The remaining renders remain indexed
+  and inspectable; they are not falsely marked manually reviewed.
+
+### Acceptance
+
+- [ ] Exactly 1,000 registered seeds produce exactly 1,000 valid scene
+  manifests, Genesis runs and actual-3D overview renders with no hidden retry,
+  replacement or filtering.
+- [ ] Exactly 1,000 unique structural-diversity signatures pass the exclusion
+  and quantization rules above.
+- [ ] Settlement, work-region, mandatory-stratum, categorical, compatible-pair
+  and continuous-axis coverage minima all pass.
+- [ ] The deterministic visual sample contains at least 100 environments and
+  closes every required bucket/extremum/outlier review without pretending to
+  review uninspected renders.
+- [ ] Two identical executions produce byte-identical neutral manifests,
+  signatures and coverage reports; Genesis images/numerics satisfy recorded
+  tolerances.
+- [ ] The complete synthesis command and `just check` pass.
+
 ## Final M8 Qualification Gate
 
-After `O1`-`O9` are accepted, `just evaluate-procedural-environments`
-regenerates, validates, materializes, renders and summarizes the complete suite.
-This gate adds no new 3D object family. If it reveals a missing or incoherent
-object, work returns to that object's owning batch.
+After `O1`-`O9` and the 1,000-environment synthesis corpus are accepted,
+`just evaluate-procedural-environments` regenerates, validates, materializes,
+renders and summarizes the complete suite. This gate adds no new 3D object
+family. If it reveals a missing or incoherent object, work returns to that
+object's owning batch.
 
 The gate requires:
 
+- [ ] The complete `ENV-012` 1,000-environment synthesis corpus passes and its
+  corpus digest is recorded without overlapping any `ENV-011` population.
 - [ ] Every accepted scene owns an immutable task oracle with start/safe poses,
   target panes, routes and base/approach poses, support/stability/mast evidence,
   protected objects, water mode, expected outcomes and metric denominators.
@@ -634,7 +733,7 @@ delivery order and proof quality; it removes no named business requirement.
 ## Final Decision
 
 M8 is accepted only when the three foundation batches, all nine 3D object
-batches, their independent visual reviews and the final qualification gate
-pass. Intermediate schemas, debug drawings, prototype generators, individual
-attractive renders and green unit tests are useful work but are not the
-milestone outcome.
+batches, their independent visual reviews, the 1,000-environment synthesis
+corpus and the final qualification gate pass. Intermediate schemas, debug
+drawings, prototype generators, individual attractive renders and green unit
+tests are useful work but are not the milestone outcome.

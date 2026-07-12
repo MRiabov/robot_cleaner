@@ -533,6 +533,30 @@ Difficulty controls should be orthogonal where practical and include:
 These controls describe scenario difficulty rather than physical product
 limits. Provisional dimensions from the PRD remain hypotheses until measured.
 
+##### Structural Diversity Identity
+
+The `ENV-012` synthesis corpus assigns each scene a versioned structural-
+diversity signature distinct from its complete manifest digest. The complete
+digest proves exact reproducibility; the structural signature proves that two
+seeds are not counted as different environments merely because IDs, ordering,
+paint, textures, lighting, cameras, or insignificant coordinate values differ.
+
+The signature is computed from the compiled aggregate/region/window graphs,
+quantized task-relevant geometry and elevation, surface/terrain composition,
+placed object categories relative to owning regions, neighbourhood topology,
+interaction roles, and task-oracle structure. It records its schema and
+quantization revision. Quantization thresholds are fixed before corpus
+generation, justified against robot and task geometry, and cannot be reduced
+after observing collisions merely to make signatures unique.
+
+Exactly 1,000 preregistered seeds must yield 1,000 unique structural signatures
+and 1,000 valid complete manifests without retry or replacement. Every scene is
+materialized, reset, stepped, and low-resolution rendered through Genesis. The
+full render index is retained, while manual visual review uses the deterministic
+stratified sample and extrema/outlier rules owned by the M8 delivery plan. This
+corpus is separate from the `ENV-011` validation, future-qualification, and
+challenge populations.
+
 #### 5.1.5 Evidence And Acceptance
 
 The milestone evidence contains:
