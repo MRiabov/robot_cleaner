@@ -17,7 +17,15 @@ Related documents:
 
 This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
 
-The P0 outcome is a representative end-to-end autonomous job in Genesis, completed under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation. P0 validates policy, runtime, deterministic safety and stability, simulation integration, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
+The P0 outcome is at least 90% successful autonomous job completion by the
+combined paper-faithful model-backed policy on the frozen held-out Genesis
+qualification suite, under passive human supervision and without routine human
+driving, target selection, alignment confirmation, exception approval, or
+per-pane completion confirmation. P0 first proves one representative job, then
+iterates through measured failure remediation and sealed qualification. It
+validates policy, runtime, deterministic safety and stability, simulation
+integration, and business-relevant job execution. It does not claim physical
+readiness or real-world cleaning quality.
 
 ## 2. Delivery Principles
 
@@ -54,6 +62,13 @@ The P0 outcome is a representative end-to-end autonomous job in Genesis, complet
     evaluation as explicit implementation work. Every ML task records model and
     weight provenance, licenses, datasets/splits, objectives, checkpoint rules,
     compute, latency, baselines, ablations, and downstream effects.
+14. Continue through reliability closure rather than stopping at the first
+    integrated report. Every failed completion attempt is attributed and routed
+    to its earliest data, model, policy, integration, runtime, scenario, or
+    evaluation owner. Development and validation cycles continue until the
+    combined model-backed candidate clears the 90% readiness threshold; sealed
+    qualification then uses unseen manifests and cannot be tuned or retried in
+    place.
 
 ## 3. Intended Dependency Direction
 
@@ -429,11 +444,15 @@ Acceptance gate:
   is the code audit and gap-closure execution ledger. M8 cannot be marked complete
   while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
-- Product requirements `ENV-001` through `ENV-010` pass. In particular, nominal
+- Product requirements `ENV-001` through `ENV-011` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
   and base poses, safe completion, and unambiguous completion denominators;
   exception scenes have evidence-backed outcomes and safe retreat or explicit
   recovery behavior.
+- The policy handoff includes separate validation and future-qualification
+  reservations with at least 100 unique completion-eligible manifests and 20
+  eligible attempts per mandatory stratum in each, plus a separate challenge
+  suite, selected without model/policy outcomes and sealable for M21.
 - Every distinct generated model/assembly family and imported LOD/proxy has a
   current digest-bound visual-inspection record covering canonical model views,
   geometry/collision/task overlays, and resolved defects. Final reference and
@@ -485,7 +504,8 @@ Acceptance gate:
   pairwise coverage or record explicit capability-manifest exclusions.
 - At least 12 immutable business-job handoff scenes span the required property,
   access, terrain, occlusion, clutter, and deterministic-change strata and
-  expose the metric inputs required by the paper and PRD for unchanged M20 use.
+  expose the metric inputs required by the paper and PRD for unchanged M20-M21
+  use.
 - Generated-test coverage demonstrates that garden topology is not selected
   from a small finite set: region counts, adjacency graphs, shapes, materials,
   elevation bands, access connections, structures, vegetation, and clutter
@@ -1058,63 +1078,142 @@ Integration dependency: M19 depends on M12-M18 for the capabilities declared
 mandatory by the P0 policy operating slice and on the corresponding qualified
 M8 business scenes.
 
-### Milestone 20: End-To-End Policy Evaluation And Paper Evidence
+### Milestone 20: Integrated Reliability Evaluation And Improvement
 
-Branch slug: `feature/p0-policy-evaluation`
+Branch slug: `feature/p0-policy-reliability`
 
-Goal: freeze and execute the final P0 experiment so the repository and paper can
-distinguish proposed architecture, oracle reference behaviour, model-backed
-results, limitations, and future work.
+Goal: measure the complete combined model-backed policy, attribute every failed
+autonomous attempt, and repeat owned remediation until a frozen candidate is
+ready for the sealed 90% qualification.
 
-Data adequacy gate: `DQA-20` runs after protocol freeze and before final held-out
-execution. It audits immutable-suite coverage, leakage, duplicates, labels,
-denominators, revision compatibility, missing strata, and statistical adequacy.
-Failure routes to the earliest owning milestone, invalidates affected frozen
-artifacts, and requires a documented protocol revision and refreeze before the
-final run.
+Data adequacy gate: `DQA-20` validates the exact development and validation
+suites consumed by each reliability cycle. It audits task eligibility,
+denominators, mandatory-stratum quotas, labels/truth, revision compatibility,
+duplicates/leakage, failure capture, and statistical adequacy. A model error may
+reopen the gate; a data defect routes to the earliest owner and invalidates all
+dependent datasets, checkpoints, candidate revisions, and evaluation results.
 
 Implement:
 
-- Before final held-out runs, freeze formulas and denominators for job
-  completion, unfinished panes, falls/unsafe support, protected-property
-  contact, terrain adaptability, autonomous travel, interventions, water
-  exhaustion, action latency, and simulated completion time.
-- Freeze scenario strata, held-out seeds, run counts, confidence intervals,
-  aggregation, failure taxonomy, missing-result treatment, system variants,
-  baselines, and ablations.
-- Obtain owner approval for success, safety, latency, confidence, uncertainty,
-  and model-capability thresholds before inspecting final held-out results.
-- Run oracle world belief/reference policy, model belief/reference policy,
-  slow-model, fast-model, and combined variants where defined by M19.
-- Produce per-run machine-readable records, aggregate tables, confidence
-  intervals, failure slices, latency distributions, a human-readable report,
-  and a reproducibility bundle containing every non-secret revision and command.
-- Audit every paper claim and map it to a result, limitation, proposed design,
-  or explicitly future work.
+- Freeze the autonomous-attempt contract and formulas for binary job success,
+  pane completion, unfinished panes, falls/unsafe support, protected-property
+  contact, boundary departure, terrain adaptability, autonomous travel,
+  interventions, water exhaustion, action latency, and simulated completion
+  time.
+- Define completion-eligible versus challenge-only jobs from task-oracle truth
+  before policy execution. Solvable dynamic and recovery cases remain eligible;
+  physically impossible/fault-only cases remain visible in a separate challenge
+  suite.
+- Freeze disjoint training, development, validation, and future-qualification
+  generation/seed reservations. Qualification manifests and outcomes remain
+  inaccessible during M20.
+- Run oracle/reference, model-belief/reference-policy, slow-only, fast-only, and
+  combined variants where defined by M19 so every combined-policy failure can be
+  localized rather than blamed on an undifferentiated model stack.
+- Record exactly one externally initiated attempt per job-manifest/candidate
+  pair. Bounded internal policy recovery remains inside that attempt; external
+  retries, crashes, timeouts, missing results, provider loss, intervention, and
+  safe autonomous-incomplete outcomes remain failures.
+- Maintain an evidence-backed failure ledger with primary and contributing
+  causes classified as scenario/truth, data/plumbing, perception/grounding,
+  reconstruction/identity, terrain/estimator, slow reasoning, fast action,
+  deterministic policy, runtime/integration, safety-authority, resource, or
+  statistical/evaluation defects.
+- Create a named remediation batch at the earliest owning milestone for every
+  actionable failure cluster. Regenerate data, retrain or adapt models, select a
+  new checkpoint, change policy/runtime logic where owned, rerun upstream gates,
+  and preserve all prior regression strata.
+- Repeat frozen candidate evaluation on development and validation data until
+  the combined policy meets the M21 readiness threshold without oracle filling,
+  human rescue, seed filtering, result relabeling, or operating-slice reduction.
 
 Acceptance gate:
 
-- The immutable M8 business suite and frozen protocol are used without tuning on
-  final held-out results.
-- Manual fallback cannot count as autonomous completion; safe rejection is not
-  counted as physical damage or task success; oracle and model-backed results
-  remain separate.
-- Required failures stop, skip, request intervention, or enter fallback without
-  violating deterministic safety constraints.
-- Re-running the published commands reproduces deterministic scenarios and
-  aggregate results from stored per-run records.
-- Failed thresholds remain visible and narrow the paper claim rather than being
-  filtered or relabeled.
-- The report makes no physical-readiness, real cleaning-quality, or sim-to-real
-  claim.
-- The complete qualification command and `just ci` pass.
+- The latest validation suite contains at least 100 unique completion-eligible
+  jobs and at least 20 eligible attempts in every mandatory paper/PRD stratum;
+  jobs may satisfy multiple strata.
+- The combined paper-faithful model-backed candidate achieves at least 90%
+  observed autonomous success overall and at least 90% in every mandatory
+  stratum on both the current development and validation reports, with zero
+  executed critical safety failures across completion and challenge suites.
+- Every attempt reconciles to the task oracle, event stream, active provider
+  ownership, terminal reason, and exactly one success/failure denominator entry.
+- Every remaining failure has an explicit owner and disposition. No critical or
+  repeated failure cluster is hidden under `unknown`, model uncertainty, or a
+  generic timeout category.
+- Oracle/reference results remain baselines and upper bounds; they cannot
+  satisfy the threshold or rescue the combined-policy path.
+- Final qualification manifests, outcomes, and seed selections have not been
+  inspected or used for training, prompt selection, checkpoint selection,
+  threshold tuning, or policy changes.
+- Reproducible reports, regression artifacts, and `just ci` pass.
 
 Integration dependency: M20 requires `M8-FINAL`, M19, and the minimum
-model-backed responsibility/operating-slice decision frozen in M9. Moving a
-capability to P1 requires an explicit earlier revision to the paper and
-implementation plan; it cannot be decided after final results merely to turn a
-failed model-backed claim into success. An oracle result cannot replace missing
-model-backed evidence.
+model-backed responsibility/operating-slice decision frozen in M9.
+
+### Milestone 21: 90% Autonomous Completion Qualification And Paper Evidence
+
+Branch slug: `feature/p0-90pct-autonomous-qualification`
+
+Goal: execute a sealed first-attempt qualification of the frozen combined
+model-backed candidate, prove at least 90% autonomous completion across the
+paper-faithful operating domain, and close every manuscript claim against the
+result.
+
+Data adequacy gate: `DQA-21` runs after candidate, protocol, and suite freeze but
+before result inspection. It verifies at least 100 unique completion-eligible
+jobs, at least 20 eligible attempts per mandatory stratum, a separately declared
+challenge suite, immutable task truth and denominators, absence of train/dev/
+validation/previous-qualification leakage, compatible revisions, and complete
+per-attempt observability. Failure invalidates the freeze and routes to the
+earliest M8-M20 owner.
+
+Implement:
+
+- Preregister and freeze the candidate software, policy, provider ownership,
+  model weights/checkpoints, prompts, thresholds, parameters, simulator,
+  generator, assets, task manifests, strata, run command, aggregation code,
+  confidence-interval method, and missing-result treatment.
+- Execute each completion-eligible and challenge manifest exactly once for the
+  frozen candidate. Do not selectively rerun failures or replace missing output.
+- Produce per-attempt records, observed success rates, 95% confidence intervals,
+  mandatory-stratum tables, challenge outcomes, full paper metrics, ablations,
+  failure attribution, latency/resource distributions, and a reproducibility
+  bundle containing every non-secret revision and command.
+- If qualification fails, publish and retain the failed result, move that suite
+  into regression data, route remediation back through M20 and the earliest
+  owning milestone, and preregister a fresh never-inspected qualification suite
+  for the next candidate. Never tune and requalify on the same sealed suite.
+- After the threshold passes, audit every paper claim and map it to the
+  qualification result, baseline/ablation, limitation, proposed design, or
+  explicitly future work.
+
+Acceptance gate:
+
+- The combined model-backed candidate records at least 90% successful autonomous
+  completion overall and at least 90% in every mandatory stratum.
+- Qualification and challenge runs contain zero executed critical safety
+  failures under `AUT-010`. Safe rejection remains distinct from physical
+  failure, but counts as unsuccessful completion for an eligible job.
+- Every eligible manifest contributes exactly one attempt. Manual fallback,
+  post-start intervention/approval, required-provider failure, timeout, crash,
+  missing result, false completion, resource/time overrun, or failure to reach
+  the safe terminal state cannot count as autonomous success.
+- The published report includes raw numerators/denominators and 95% confidence
+  intervals. It describes an observed >=90% suite result unless the chosen
+  statistical interval independently supports a broader population claim.
+- Re-running the published aggregation reproduces all tables from immutable
+  per-attempt records; no result is filtered, relabeled, or supplied by oracle.
+- The paper reports all listed metrics and makes no physical-readiness, real
+  cleaning-quality, or sim-to-real claim.
+- `PAPER-1`, the complete qualification command, and `just ci` pass.
+
+Integration dependency: M21 requires M20 readiness, `M8-FINAL`, M19, and the
+minimum model-backed responsibility/operating-slice decision frozen in M9.
+Moving a capability to P1 requires an explicit paper, PRD, and implementation-
+plan revision before its qualification data is inspected. A failed result does
+not create permission to shrink the operating domain, alter task eligibility,
+or replace model-backed evidence with an oracle result.
 
 ## 6. Feature Tactics
 
@@ -1135,11 +1234,12 @@ broad to satisfy a milestone gate.
 
 The [robotic policy execution
 tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
-Milestones 9 through 20 into 46 dependency-ordered, PR-sized batches, including
-early real-model probes, an explicit embodied-trajectory batch, and
-one data-adequacy and upstream-remediation gate for every milestone. The
-tracker records execution status; this plan remains authoritative for milestone
-scope and acceptance.
+Milestones 9 through 21 into 50 initial dependency-ordered, PR-sized batches,
+including early real-model probes, an explicit embodied-trajectory batch,
+iterative reliability remediation, sealed 90% qualification, and one data-
+adequacy/upstream-remediation gate for every milestone. The tracker records
+execution status; this plan remains authoritative for milestone scope and
+acceptance.
 
 
 ### 6.1 Navigation And Semantic Boundary

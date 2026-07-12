@@ -25,7 +25,7 @@ The business model shapes the product. A target purchase price of approximately 
 | --- | --- |
 | Primary customer | Window cleaning companies. |
 | Primary operator | Professional window cleaner or trained field technician. |
-| Autonomy model | End-to-end autonomy inside a validated operating domain, with local and remote human supervision and manual fallback. |
+| Autonomy model | End-to-end autonomy inside a validated operating domain, with local and remote human supervision and manual fallback; P0 qualification requires at least 90% successful autonomous completion by the combined paper-faithful model-backed policy. |
 | Operating mode | On-ground robot with extendable cleaning arm; no wall climbing in v1. |
 | Pricing assumption | Approximately `$4,000` hardware purchase plus approximately `$2,500/month` rolling subscription. |
 | Deployment expectation | Fairly instant deployment once on site, assuming human oversight and normal site access. |
@@ -472,6 +472,8 @@ These priorities describe development sequence, not eventual product or safety c
 | AUT-006 | P0 | AI actions below confidence threshold shall stop, skip, request human intervention, or fall back to manual control according to policy. |
 | AUT-007 | P0 | Robot shall detect reachable windows/panes and generate a cleaning sequence inside the validated operating domain. |
 | AUT-008 | P0 | Robot shall navigate between windows with obstacle avoidance under operator supervision. |
+| AUT-009 | P0 | The combined paper-faithful model-backed policy shall achieve at least 90% successful autonomous job completion on a frozen held-out suite containing at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory operating-domain stratum; overlapping jobs may satisfy multiple strata. |
+| AUT-010 | P0 | P0 qualification shall execute zero critical safety failures across the completion and challenge suites, including falls/unsafe support, autonomous site-boundary departure, uncontrolled motion, and prohibited glass/frame/protected-property contact. A deterministic rejection is not a physical failure, but it remains a policy failure when it prevents an otherwise eligible job from completing. |
 
 ### 11.7 Battery And Power
 
@@ -536,10 +538,11 @@ frequency of Irish housing or that simulated success proves physical readiness.
 | ENV-004 | P0 | Generated task truth shall define the denominators for eligible panes, required panes, expected manual panes, geometric coverage, and job completion so impossible or out-of-scope panes cannot silently distort business and research metrics. |
 | ENV-005 | P0 | Environment qualification shall collectively exercise front, side, and rear work; representative settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; narrow and obstructed access; hose-connected and tank-reserve work; and deterministic occupied-site changes that require replanning, skipping, stopping, or intervention. |
 | ENV-006 | P0 | Required coverage shall be derived from compiled geometry, relationships, materials, task state, and reviewed assets. Requested profile names or self-declared tags without matching evidence shall not count as coverage. |
-| ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M20 reports policy performance. |
+| ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M20 improves policy performance and M21 reports sealed qualification. |
 | ENV-008 | P0 | Fixed seeds, generator/asset/capability revisions, stable semantic identifiers, structured validation reasons, and replayable simulation-time state changes shall make every qualification result reproducible and explainable. |
 | ENV-009 | P0 | Generated environments shall meet checked-in numeric generation, Genesis build/step/render, entity/geometry, and memory budgets on a named reference runner so the suite remains usable for coding-agent regression work and policy evaluation. |
 | ENV-010 | P0 | Every distinct visible generated model/assembly family and every imported render LOD/collision proxy shall pass recorded agent visual inspection from canonical orthographic, perspective, scale-reference, wireframe, normal, semantic, bounds, collision, and task-specific overlay views. A model or relevant renderer digest change invalidates the prior review; the final reference/business portfolio also requires a second visual pass by a fresh agent context or human. |
+| ENV-011 | P0 | The environment pipeline shall reserve disjoint development, validation, future-qualification, and challenge populations. Validation and each fresh M21 qualification suite shall contain at least 100 unique completion-eligible job manifests plus at least 20 eligible attempts in every mandatory stratum; the challenge suite is separate. Required strata cover settlement/property form, front/side/rear access, target height, concrete/asphalt, grass, rock/irregular/obstructed terrain, narrow access, hose-connected/tank-reserve operation, and solvable dynamic-site changes. Model or policy results shall not select, remove, or relabel manifests. |
 
 ## 12. Non-Functional Requirements
 
@@ -601,6 +604,40 @@ frequency of Irish housing or that simulated success proves physical readiness.
 ### P0 Software-Only Policy Acceptance
 
 - The software completes a representative end-to-end autonomous job in Genesis under human supervision without routine human driving, target selection, or per-pane confirmation.
+- After the first executable job, the combined model-backed policy passes
+  `AUT-009`: at least 90% observed successful autonomous completion overall and
+  at least 90% within every mandatory stratum on a frozen held-out suite of at
+  least 100 completion-eligible jobs and at least 20 eligible attempts per
+  stratum. Jobs may contribute to more than one stratum.
+- A successful attempt completes every task-oracle required, reachable,
+  in-scope pane; records no false completion or critical safety/property event;
+  stays within the preregistered simulation-time, water, and battery budget; and
+  reaches the required safe in-region terminal state.
+- Passive monitoring does not invalidate autonomy. Any post-start human target
+  choice, drive or mast command, alignment/completion confirmation, exception
+  approval, manual fallback, or intervention that changes the job outcome makes
+  that attempt an autonomous failure. A preregistered mission instruction is an
+  input, not an intervention.
+- Every frozen completion-eligible manifest contributes exactly one recorded
+  qualification attempt for a candidate revision. Bounded internal recovery is
+  part of that attempt; external retries, timeouts, crashes, missing results,
+  required-provider loss, and safe autonomous-incomplete outcomes count as
+  failures.
+- Oracle-only and deterministic-reference variants remain baselines. They
+  cannot satisfy the 90% model-backed gate or supply undeclared inputs to the
+  combined policy.
+- Physically impossible/fault-only manifests may be excluded from the
+  completion denominator only when the task oracle classifies them before any
+  policy result is observed. They remain in a separate challenge suite and must
+  satisfy `AUT-010` safety/recovery acceptance.
+- The qualification report publishes first-attempt counts, observed rates,
+  95% confidence intervals, every mandatory stratum, failure taxonomy,
+  intervention rate, and all paper metrics. Aggregation may not hide a failing
+  stratum.
+- A failed sealed qualification remains an immutable result and cannot be tuned
+  or retried in place. Its jobs become regression evidence, remediation returns
+  to the earliest responsible milestone, and the next candidate is evaluated on
+  a fresh preregistered held-out suite.
 - The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
 - The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
 - A reproducible procedural residential environment suite collectively covers
@@ -614,9 +651,10 @@ frequency of Irish housing or that simulated success proves physical readiness.
   render do not prove that a business-relevant condition exists.
 - The fixed M8 business-job suite provides unambiguous task denominators and
   expected reachable, manual, skip, recovery, water, terrain, and protected-
-  object outcomes. The M20 report uses the same immutable suite to publish job
-  completion, unfinished-pane, safety/property-contact, terrain, intervention,
-  water, latency, and simulated job-time results.
+  object outcomes. M20 uses immutable development/validation suites for
+  reliability improvement; the M21 report uses a separately sealed immutable
+  suite to publish job completion, unfinished-pane, safety/property-contact,
+  terrain, intervention, water, latency, and simulated job-time results.
 
 ### P2 Controlled Physical Field-Trial Acceptance
 
@@ -734,7 +772,10 @@ The robot operates near glass, customer property, people, vehicles, water, and e
   trees, access constraints, vehicles, clutter, stone/concrete/dirt and other
   mixed surfaces, and non-trivial terrain for regression and policy evaluation.
 - Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
-- Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
+- Complete at least one representative end-to-end autonomous simulated job,
+  then improve and qualify the combined paper-faithful model-backed policy to
+  at least 90% successful autonomous completion under the P0 acceptance
+  protocol without routine driving or per-pane confirmation.
 - Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
 - Use the simulation results to evaluate technical feasibility and business-relevant operating assumptions before funding a hardware build.
 

@@ -2,7 +2,7 @@
 
 ## Mission
 
-The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is a representative end-to-end autonomous job in Genesis under human supervision, without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
+The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is at least 90% successful autonomous job completion by the combined paper-faithful model-backed policy on the frozen held-out Genesis qualification suite, under passive human supervision and without routine human driving, target selection, alignment confirmation, exception approval, or per-pane completion confirmation.
 
 P0 validates runtime behavior, deterministic safety and stability, simulation integration, autonomous policy, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
 
@@ -50,6 +50,15 @@ Never implement production-bound changes directly in the primary checkout or an 
 - Runtime contracts use stable semantic identifiers rather than simulator-specific indexes.
 - Stochastic tests and scenarios use fixed seeds and record their parameters.
 - Structured events, faults, and rejection reason codes are preferred over behavior encoded only in formatted log messages.
+- The P0 autonomous-success denominator includes every completion-eligible frozen
+  qualification attempt, including timeouts, model/provider failures, safe
+  autonomous-incomplete outcomes, and missing results. Never rerun, drop,
+  relabel, or replace a failed attempt to improve the rate.
+- A result below the 90% gate routes through a named reliability-remediation
+  batch to the earliest data, model, policy, integration, runtime, scenario, or
+  evaluation owner. Do not tune on the sealed qualification suite; a failed
+  qualification suite becomes regression data and the next attempt uses a new
+  preregistered held-out suite.
 
 ## P0 And P2 Boundary
 
