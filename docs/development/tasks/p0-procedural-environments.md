@@ -9,8 +9,9 @@ Base: `origin/main`
 
 A deterministic generator produces diverse, coherent residential work sites
 as simulator-neutral scene specifications, validates their geometry and
-semantic ground truth, materializes them in Genesis, and writes reproducible
-manifests plus visual review evidence.
+semantic ground truth, materializes their actual three-dimensional runtime
+geometry in Genesis, and writes reproducible manifests plus camera-rendered
+visual review evidence from that same runtime geometry.
 
 The delivered environments must exercise the conditions found around actual
 houses rather than assuming an empty concrete plane. Across the acceptance
@@ -22,10 +23,11 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 Implementation progress is tracked separately in the
 [M8 implementation tracker](./m8-implementation-tracker.md). That tracker
-contains the code audit, measured prototype limits, dependency-ordered batches,
-and executable gap-closure criteria, but does not redefine this task's scope or
-acceptance criteria. Prototype scene generation, Genesis materialization, and
-green tests do not by themselves close this task.
+contains the code audit, three bounded foundation batches, dependency-ordered
+3D object batches, and executable acceptance criteria, but does not redefine
+this task's scope or acceptance criteria. Prototype scene generation, schematic
+review images, Genesis materialization, and green tests do not by themselves
+close this task.
 
 ## Source Requirements
 
@@ -69,11 +71,18 @@ later milestones measure:
   failures.
 
 The PRD owns these product-facing requirements under `ENV-001` through
-`ENV-011`. M8 supplies deterministic inputs, ground truth, expected outcomes,
+`ENV-012`. M8 supplies deterministic inputs, ground truth, expected outcomes,
 and disjoint development, validation, future-qualification, and challenge
-reservations. M20 executes development/validation reliability cycles; M21 uses
+reservations. M21 executes development/validation reliability cycles; M22 uses
 a separately sealed suite for the final 90% policy qualification and reports
 the result.
+
+M8 also owns the `ENV-012` synthesis corpus: exactly 1,000 preregistered seeds
+must produce 1,000 valid, materially distinct residential environments. This is
+an environment-generator breadth requirement, not a policy qualification
+population and not a claim that an agent manually reviews every image. The
+corpus remains disjoint from the smaller validation, future-qualification, and
+challenge populations.
 
 ## In Scope
 
@@ -117,6 +126,10 @@ the result.
 - Scene validation before Genesis materialization.
 - Genesis materialization, representative rendering, and reset/step smoke
   scenarios.
+- Actual 3D model review in which Genesis cameras render the same runtime
+  geometry used by the scene. Bounds projections, diagrams, SVGs, plotting
+  output, or separately reconstructed illustration geometry remain debug-only
+  and cannot approve a model or scene.
 - Fixed regression seeds, deterministic evaluation seeds, coverage reports,
   manifests, and review contact sheets.
 
@@ -167,6 +180,10 @@ the result.
   lighting, camera, and LOD profile revisions plus every seeded visual choice.
   Visual appearance remains independent of collision, physical material,
   traversability, and cleanability ground truth.
+- Every accepted review image that makes a 3D quality claim is rendered from the
+  actual Genesis runtime entities. A diagnostic pass may override materials but
+  may not replace the runtime mesh with bounds, rectangles, or independently
+  authored illustration geometry.
 - Stable semantic identifiers must not depend on Genesis entity ordering.
 - Semantic kinds do not author bounds or select generic geometry algorithms.
   Bounds, occupancy, compound extents, and spatial indexes derive centrally from
@@ -499,6 +516,22 @@ credibility.
   or intervention outcome is deterministic without changing the semantic site
   boundary.
 
+### Scenario: One thousand materially diverse environments
+
+- Given: a preregistered ordered set of exactly 1,000 seeds plus pinned
+  generator, capability, asset, material, renderer, Genesis, and task revisions.
+- When: the M8 synthesis command runs without seed replacement, retry, or
+  post-result filtering.
+- Then: all 1,000 environments compile and validate, materialize/reset/step in
+  Genesis, and produce an actual low-resolution 3D overview render. Every
+  environment has a unique structural-diversity signature derived from
+  task-relevant building/lot, window, garden, terrain, access, object,
+  neighbourhood, and task composition; colour, lighting, identifiers, seed
+  values, or insignificant coordinate jitter cannot create uniqueness. The
+  report proves declared per-stratum minima and compatible pairwise coverage,
+  records failures and performance without hiding them, and selects the visual
+  review sample deterministically from declared strata and extrema.
+
 ### Scenario: Business-job handoff and qualification-reservation suites
 
 - Given: at least 12 canonical immutable scenes, at least 100 unique validation
@@ -507,7 +540,7 @@ credibility.
 - When: the M8 qualification command runs.
 - Then: every task oracle is coherent and all required environment metric inputs
   are present; split reservations do not overlap; the manifests are suitable for
-  unchanged consumption by M20 reliability and M21 sealed qualification.
+  unchanged consumption by M21 reliability and M22 sealed qualification.
 
 ### Scenario: Every 3D model receives visual inspection
 
@@ -525,18 +558,25 @@ credibility.
 
 ```bash
 just check
+just synthesize-m8-environments count=1000 output_dir=artifacts/milestone-8/synthesis
 just evaluate-procedural-environments
 ```
 
-`evaluate-procedural-environments` is a required deliverable. It must run the
-neutral property suite, reference-closure suite, Genesis qualification suite,
-and business-job handoff suite defined by the M8 implementation tracker; write the
-machine-readable artifacts below; and exit non-zero for failed, missing, or
-falsely declared required coverage. Unsupported and explicitly approved-
-deferred requirements remain visible and do not count as passed.
+Both M8 commands are required deliverables. The synthesis command owns the
+complete `ENV-012` 1,000-environment corpus. `evaluate-procedural-environments`
+must run the neutral property suite, reference-closure suite, Genesis
+qualification suite, and business-job handoff suite defined by the M8 delivery
+plan; consume the passing synthesis-corpus digest; write the machine-readable
+artifacts below; and exit non-zero for failed, missing, or falsely declared
+required coverage. Unsupported and explicitly approved-deferred requirements
+remain visible and do not count as passed.
 
 ## Demonstration Or Evaluation Artifacts
 
+- The preregistered 1,000-seed synthesis-corpus manifest, 1,000 unique
+  structural-diversity signatures, per-scene Genesis build/reset/step results,
+  low-resolution actual-3D overview render index, stratum/pairwise coverage
+  report, performance summary, and deterministic visual-review sample.
 - Machine-readable scene manifests for fixed regression and evaluation seeds.
 - A coverage matrix mapping every required catalog family to scene seeds and
   semantic identifiers.
@@ -594,6 +634,9 @@ deferred requirements remain visible and do not count as passed.
 ## Completion Checklist
 
 - [ ] Observable outcome is implemented.
+- [ ] Exactly 1,000 preregistered synthesis seeds yield 1,000 valid, materially
+      distinct, Genesis-materialized and low-resolution rendered environments
+      without retry, replacement, filtering, or superficial-only uniqueness.
 - [ ] Success and meaningful failure paths are tested.
 - [ ] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
