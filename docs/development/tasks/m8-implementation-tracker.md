@@ -557,14 +557,21 @@ Deliver:
 
 Acceptance:
 
-- [ ] At least 100 seeds per settlement family yield valid scenes and more than
+- [x] At least 100 seeds per settlement family yield valid scenes and more than
   one value for every supported independent topology axis.
-- [ ] Lot, stay-region, no-go-region, approach, and neighbourhood signatures are
+- [x] Lot, stay-region, no-go-region, approach, and neighbourhood signatures are
   not constant across the portfolio unless the capability manifest declares the
   axis fixed with rationale.
-- [ ] Public road/footpath and neighbour properties never enter autonomous
+- [x] Public road/footpath and neighbour properties never enter autonomous
   authority or contribute target panes.
-- [ ] `tests/general/test_residential_site_topology.py` and `just check` pass.
+- [x] `tests/general/test_residential_site_topology.py` and `just check` pass.
+
+Artifacts: deterministic four-family, 100-seed topology and authority-boundary
+evidence in
+[`tests/general/test_residential_site_topology.py`](../../../tests/general/test_residential_site_topology.py),
+and refreshed digest-bound review records in
+[`docs/evaluations/milestone-8/current/visual-reviews`](../../evaluations/milestone-8/current/visual-reviews),
+merged in [PR #55](https://github.com/MRiabov/robot_cleaner/pull/55).
 
 ### SITE-3 — Garden, Surface, Structure, Vegetation, And Clutter Composition
 
