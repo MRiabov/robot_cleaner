@@ -468,12 +468,16 @@ Deliver:
 
 Acceptance:
 
-- [ ] Fixed fixtures prove coherent foundation/terrain embedding, door-to-step,
+- [x] Fixed fixtures prove coherent foundation/terrain embedding, door-to-step,
   step-to-path, gate-to-path, and extension-to-house connections.
-- [ ] Gaps, overlaps, reversed normals, mismatched elevations, missing anchors,
+- [x] Gaps, overlaps, reversed normals, mismatched elevations, missing anchors,
   and wrong-owner connections fail with stable reasons and involved IDs.
-- [ ] No public CSG or equivalent BRep is required for these checks.
-- [ ] `tests/general/test_scene_anchors.py` and `just check` pass.
+- [x] No public CSG or equivalent BRep is required for these checks.
+- [x] `tests/general/test_scene_anchors.py` and `just check` pass.
+
+Artifacts: deterministic world-space anchor connection evidence and named-reason
+mutation coverage in [`tests/general/test_scene_anchors.py`](../../../tests/general/test_scene_anchors.py),
+merged in [PR #49](https://github.com/MRiabov/robot_cleaner/pull/49).
 
 ### CMP-3 — Full Composition Validator And Migration
 
