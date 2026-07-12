@@ -4,6 +4,7 @@ Documentation is organized by architectural ownership:
 
 - [Product requirements](./product/prd.md): product behavior, users, constraints, stories, and acceptance criteria independent of implementation.
 - [Hardware architecture](./hardware/architecture.md): mechanical, electrical, water, sensing, power, and physical-stability design.
+- [Robotic policy architecture](./software/robot-policy/architecture.md): closed-loop policy state, hierarchy, proposal representations, feedback, replanning, and paper-capability traceability.
 - [Robot runtime](./software/robot-runtime/architecture.md): firmware boundary, on-robot execution, state, commands, local control, and safety integration.
 - [AI/ML architecture](./software/ai-ml/architecture.md): learned perception, action proposal, reconstruction, reasoning, data, and evaluation.
 - [Platform architecture](./software/platform/architecture.md): deferred/no-op placeholder; no platform implementation is defined yet.

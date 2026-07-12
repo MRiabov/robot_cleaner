@@ -6,6 +6,7 @@ Owner: Maksym Riabov
 Related documents:
 
 - [Product requirements](../product/prd.md)
+- [Robotic policy architecture](./robot-policy/architecture.md)
 - [Robot runtime architecture](./robot-runtime/architecture.md)
 - [AI/ML architecture](./ai-ml/architecture.md)
 - [Simulation architecture](./simulation/architecture.md)
@@ -547,6 +548,21 @@ Acceptance gate:
 - Repeated seeded runs meet documented success and safety thresholds.
 
 ## 6. Feature Tactics
+
+### 6.0 Robotic Policy
+
+The [robotic policy architecture](./robot-policy/architecture.md) owns the
+closed-loop policy information model, slow and fast policy responsibilities,
+proposal representations, evidence invalidation, feedback, replanning, and the
+traceability of paper capabilities into bounded implementation tasks. It does
+not define the policy as an LLM tool-calling loop: semantic subgoals, spatial
+goals, trajectories, and bounded action chunks remain candidate representations
+behind deterministic runtime authority.
+
+Implement oracle-backed policy behaviour first, then replace individual belief
+fields or policy responsibilities through shadow-mode comparisons and explicit
+model acceptance evidence. A task named only "replace the oracle with AI" is too
+broad to satisfy a milestone gate.
 
 ### 6.1 Navigation And Semantic Boundary
 
