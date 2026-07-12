@@ -9,7 +9,7 @@ from typing import Annotated, Iterable
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
-from robot_cleaner.domain.procedural_environment import SurfaceMaterial
+from robot_cleaner.domain.surface_materials import SurfaceMaterial
 
 
 class RegionUse(StrEnum):
@@ -24,6 +24,21 @@ class RegionUse(StrEnum):
     PATH = "PATH"
     PATIO = "PATIO"
     STRUCTURE = "STRUCTURE"
+    DECK = "DECK"
+    GRAVEL = "GRAVEL"
+    DIRT = "DIRT"
+    MUD_RISK = "MUD_RISK"
+    PLANTED = "PLANTED"
+    RETAINING = "RETAINING"
+    WATER = "WATER"
+
+
+class RegionConnectionType(StrEnum):
+    """Access relation intent retained where geometry alone lacks the mechanism."""
+
+    PATH = "PATH"
+    GATE = "GATE"
+    STEP = "STEP"
 
 
 class RegionTreeReason(StrEnum):
@@ -92,6 +107,7 @@ class DeliberateRegionConnection(BaseModel):
     target_region_id: Annotated[str, Field(min_length=1)]
     source_anchor_id: Annotated[str, Field(min_length=1)]
     target_anchor_id: Annotated[str, Field(min_length=1)]
+    connection_type: RegionConnectionType = RegionConnectionType.PATH
     permits_traversal: bool = True
     blocks_visibility: bool = False
     required: bool = True

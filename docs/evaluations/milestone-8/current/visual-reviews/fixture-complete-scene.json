@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.complete-scene",
-  "model_digest": "54c9a794c7c4159094a37e0a730a5b956d6c034f66e3bb9a52a5a7afa566905e",
-  "reviewer_run_id": "codex-m8-site2-v7-original-detail",
+  "model_digest": "4ae80a58bcccd1bb7dc3097e0b287e433752f28eb52a870ed3494756e86a5c4e",
+  "reviewer_run_id": "codex-m8-site3-v7-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
@@ -85,14 +85,14 @@
     }
   ],
   "artifact_digests": {
-    "backyard.png": "8b8054a816d7225e67491fc05ed4b13f9fa7197603df90cf494ab18fc1ae14fc",
-    "cleaning-head.png": "1885abef128ef45533045a16d30c05d326eb2e2c9be1ab54ab7f3a76f583aedb",
-    "contact-sheet.png": "5c71eec099576fd90b2a8e17185d5c914d7a352042083e453e76f09b8f570d27",
-    "facade-normal.png": "3023a5233167c87ef0d77178987552ffbb68068b3fa6a3174e6fedb1f8ea167e",
-    "oblique.png": "041677790fcef77161863f07cf75d227e2623fc049a74d0c3d985442f3603e3e",
-    "overview.png": "609b8fbd74abd1c6ce4d7c841f0544c13d0b1df48e6133de48be4247ac4d1d3f",
-    "robot-height.png": "464da574279d104fd20b4d9af3e019ad10336ee924131535e9de42e50b706cbc",
-    "side-access.png": "2cd30ef6397faa0afca5fb7afbc86da73fd4c04b5bc25a0925bef1bf34f3a475",
-    "street.png": "f5f3d005f033bdc1e959fc1c3a7b5e81a5b586cd31730c823253a4c2c350c27c"
+    "backyard.png": "c1f61811c2a6d6c8e9e781b14f86125ecc686210bec9e68f2c7eab744f583ef5",
+    "cleaning-head.png": "0d7d9e06182f174bd9696e6f8a53ae080bd5d1a1e2cbc336dc99df9138478aff",
+    "contact-sheet.png": "937acb52290edfa2fe1a47cfb970279d560a591cd199a25459665e1ac119d3f3",
+    "facade-normal.png": "8006acb2fa16006c33783ca7fa33f68d6f6aba4335ddcaf414f988db25a1d081",
+    "oblique.png": "545144928158e49177d4eae0f76226b0b7d58f01e19eda729b9a0cc69f0ac660",
+    "overview.png": "49f99df8a54a546c070852033f713b9fe5680568eb1da7abe7e3cd927346f133",
+    "robot-height.png": "f682b54c2b1f89605b3939c53aa87a86c55202aa3b9ff0f4a468d870fad72e3c",
+    "side-access.png": "e9b3ae12c920f7f39438a35c8287fb7b038082bcaf80c08433e4826e0d9b0d6a",
+    "street.png": "f2250bd1bc091a2663ba239a26a018de5db7804a49a7bda3f1857e29027cd65d"
   }
 }

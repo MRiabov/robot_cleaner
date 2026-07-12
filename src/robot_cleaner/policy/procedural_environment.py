@@ -62,6 +62,7 @@ from robot_cleaner.policy.residential_frontages import (
     reference_grammar_profiles,
     sample_frontage,
 )
+from robot_cleaner.policy.residential_garden import compose_garden
 
 
 GENERATOR_REVISION = "p0-residential-grammar-v1"
@@ -611,6 +612,10 @@ class ResidentialSceneGenerator:
             )
         )
         objects = _translate_customer_objects(objects, topology.house_translation)
+        garden, garden_objects = compose_garden(
+            seed, topology, topology.house_translation, profile.difficulty
+        )
+        objects.extend(garden_objects)
         decisions = (
             (
                 f"profile:{profile.profile_id}",
@@ -653,6 +658,7 @@ class ResidentialSceneGenerator:
             terrain=terrain,
             active_lot=lot,
             topology=topology,
+            garden=garden,
             stay_region=stay,
             no_go_regions=no_go,
             safe_completion_pose=Point2D(
@@ -752,12 +758,44 @@ class SceneValidator:
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+        self._validate_garden(scene, identifiers, reject)
         self._validate_composition(scene, identifiers, reject)
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_garden(
+        self,
+        scene: ResidentialSceneSpec,
+        identifiers: set[str],
+        reject: object,
+    ) -> None:
+        """Confirm each generated garden item retains region and support ownership."""
+        if scene.garden is None:
+            return
+        by_id = {item.semantic_id: item for item in scene.objects}
+        regions = {item.region_id: item for item in scene.garden.compiled_tree.regions}
+        for placement in scene.garden.placements:
+            item = by_id.get(placement.object_id)
+            region = regions[placement.region_id]
+            if item is None or item.parent_id != placement.region_id:
+                reject(
+                    SceneValidationReason.GARDEN_OWNERSHIP_FAILURE,
+                    (placement.object_id, placement.region_id),
+                )  # type: ignore[operator]
+                continue
+            xs = tuple(vertex.x_m for vertex in region.polygon.vertices)
+            ys = tuple(vertex.y_m for vertex in region.polygon.vertices)
+            if not (
+                min(xs) <= item.geometry.center_x_m <= max(xs)
+                and min(ys) <= item.geometry.center_y_m <= max(ys)
+            ):
+                reject(
+                    SceneValidationReason.GARDEN_SUPPORT_FAILURE,
+                    (placement.object_id, placement.support_region_id),
+                )  # type: ignore[operator]
 
     def _validate_composition(
         self,

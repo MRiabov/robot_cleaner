@@ -1,5 +1,7 @@
 """Scriptable command-line demonstrations for the P0 runtime foundation."""
 
+from hashlib import sha256
+from json import dumps
 from pathlib import Path
 
 import typer
@@ -454,9 +456,77 @@ def record_m8_fixture_review(
         unit,
         artifact_dir / model_id,
         record_dir / f"fixture-{model_id}.json",
-        "codex-m8-site2-v7-original-detail",
+        "codex-m8-site3-v7-original-detail",
     )
     typer.echo(record.model_dump_json(indent=2))
+
+
+@app.command("evaluate-m8-garden-composition")
+def evaluate_m8_garden_composition(
+    output_path: Path = typer.Option(
+        Path("docs/evaluations/milestone-8/site-3-garden-coverage.json"),
+        "--output-path",
+        help="Destination for deterministic SITE-3 compiled-coverage evidence.",
+    ),
+) -> None:
+    """Write compiled 100-seed-per-family SITE-3 coverage evidence as JSON."""
+    profiles = (
+        "dublin-raised-basement-terrace",
+        "tralee-wide-gated-semi",
+        "dublin-mixed-lawn-drive-row",
+        "tralee-multi-glazed-bungalow",
+    )
+    generator = ResidentialSceneGenerator()
+    families: list[dict[str, object]] = []
+    for profile_id in profiles:
+        scenes = tuple(generator.generate(seed, profile_id) for seed in range(100))
+        gardens = tuple(scene.garden for scene in scenes)
+        if any(garden is None for garden in gardens):
+            raise RuntimeError(f"missing garden evidence for {profile_id}")
+        records = tuple(garden for garden in gardens if garden is not None)
+        regions = tuple(
+            region for garden in records for region in garden.compiled_tree.regions
+        )
+        families.append(
+            {
+                "profile_id": profile_id,
+                "valid_scene_count": sum(
+                    SceneValidator().validate(scene).valid for scene in scenes
+                ),
+                "region_uses": sorted({region.use.value for region in regions}),
+                "materials": sorted({region.material.value for region in regions}),
+                "elevation_bands_m": sorted(
+                    {region.elevation_band.minimum_z_m for region in regions}
+                ),
+                "connection_types": sorted(
+                    {
+                        connection.connection_type.value
+                        for garden in records
+                        for connection in garden.tree.connections
+                    }
+                ),
+                "content_categories": sorted(
+                    {
+                        placement.category.value
+                        for garden in records
+                        for placement in garden.placements
+                    }
+                ),
+                "garden_digest": sha256(
+                    dumps(
+                        [garden.model_dump(mode="json") for garden in records],
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode()
+                ).hexdigest(),
+            }
+        )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"batch_id": "SITE-3", "seed_count_per_family": 100, "families": families}
+    output_path.write_text(
+        dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    typer.echo(dumps(payload, indent=2, sort_keys=True))
 
 
 def _demo_job() -> CleaningJob:

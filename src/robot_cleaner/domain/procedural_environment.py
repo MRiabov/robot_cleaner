@@ -8,6 +8,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+from robot_cleaner.domain.residential_garden import GardenComposition
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
     ExtrudedPolygon,
@@ -18,6 +19,7 @@ from robot_cleaner.domain.scene_geometry import (
 )
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
+from robot_cleaner.domain.surface_materials import SurfaceMaterial
 
 
 class InteractionRole(StrEnum):
@@ -78,29 +80,10 @@ class SceneObjectKind(StrEnum):
     FOOTPATH = "FOOTPATH"
     NEIGHBOUR_HOUSE = "NEIGHBOUR_HOUSE"
     WATER_EXCLUSION = "WATER_EXCLUSION"
-
-
-class SurfaceMaterial(StrEnum):
-    """P0 terrain material semantics, not a calibrated physical soil model."""
-
-    CONCRETE = "CONCRETE"
-    TARMAC = "TARMAC"
-    PAVING = "PAVING"
-    STONE = "STONE"
-    GRAVEL_COMPACT = "GRAVEL_COMPACT"
-    GRAVEL_LOOSE = "GRAVEL_LOOSE"
-    DIRT = "DIRT"
-    MUD_RISK = "MUD_RISK"
-    GRASS = "GRASS"
-    SOIL = "SOIL"
-    DECKING = "DECKING"
-    BRICK = "BRICK"
-    RENDER = "RENDER"
-    SLATE = "SLATE"
-    GLASS = "GLASS"
-    TIMBER = "TIMBER"
-    METAL = "METAL"
-    UPVC = "UPVC"
+    PERGOLA = "PERGOLA"
+    RAISED_BED = "RAISED_BED"
+    CLOTHESLINE = "CLOTHESLINE"
+    COMPOST = "COMPOST"
 
 
 class HeightFieldTerrain(BaseModel):
@@ -331,6 +314,7 @@ class ResidentialSceneSpec(BaseModel):
     terrain: HeightFieldTerrain
     active_lot: Polygon2D
     topology: ResidentialSiteTopology | None = None
+    garden: GardenComposition | None = None
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
@@ -371,6 +355,8 @@ class SceneValidationReason(StrEnum):
     CLEARANCE_FAILURE = "CLEARANCE_FAILURE"
     INCOHERENT_JOIN = "INCOHERENT_JOIN"
     INVALID_PARTIAL_SCENE = "INVALID_PARTIAL_SCENE"
+    GARDEN_OWNERSHIP_FAILURE = "GARDEN_OWNERSHIP_FAILURE"
+    GARDEN_SUPPORT_FAILURE = "GARDEN_SUPPORT_FAILURE"
 
 
 class SupportExpectation(BaseModel):

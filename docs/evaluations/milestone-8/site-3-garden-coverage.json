@@ -1,0 +1,178 @@
+{
+  "batch_id": "SITE-3",
+  "families": [
+    {
+      "connection_types": [
+        "GATE",
+        "PATH",
+        "STEP"
+      ],
+      "content_categories": [
+        "CLUTTER",
+        "STRUCTURE",
+        "UTILITY",
+        "VEGETATION",
+        "WATER_EXCLUSION"
+      ],
+      "elevation_bands_m": [
+        0.0,
+        0.12
+      ],
+      "garden_digest": "3400142c8f246166dd67166477d1c236cbacf5bc02e50931444c830928829811",
+      "materials": [
+        "DECKING",
+        "DIRT",
+        "GRASS",
+        "GRAVEL_COMPACT",
+        "GRAVEL_LOOSE",
+        "MUD_RISK",
+        "PAVING",
+        "SOIL"
+      ],
+      "profile_id": "dublin-raised-basement-terrace",
+      "region_uses": [
+        "DECK",
+        "DIRT",
+        "DRIVE",
+        "FRONT",
+        "GRAVEL",
+        "LAWN",
+        "MUD_RISK",
+        "PATIO",
+        "PLANTED",
+        "SIDE"
+      ],
+      "valid_scene_count": 100
+    },
+    {
+      "connection_types": [
+        "GATE",
+        "PATH",
+        "STEP"
+      ],
+      "content_categories": [
+        "CLUTTER",
+        "STRUCTURE",
+        "UTILITY",
+        "VEGETATION",
+        "WATER_EXCLUSION"
+      ],
+      "elevation_bands_m": [
+        0.0,
+        0.12
+      ],
+      "garden_digest": "168b5a6aa2d5ba628e0470675cb7508eab19f130e5e25512f56aecd5cf3a8f10",
+      "materials": [
+        "DECKING",
+        "DIRT",
+        "GRASS",
+        "GRAVEL_COMPACT",
+        "GRAVEL_LOOSE",
+        "MUD_RISK",
+        "PAVING",
+        "SOIL"
+      ],
+      "profile_id": "tralee-wide-gated-semi",
+      "region_uses": [
+        "DECK",
+        "DIRT",
+        "DRIVE",
+        "FRONT",
+        "GRAVEL",
+        "LAWN",
+        "MUD_RISK",
+        "PATIO",
+        "PLANTED",
+        "SIDE"
+      ],
+      "valid_scene_count": 100
+    },
+    {
+      "connection_types": [
+        "GATE",
+        "PATH",
+        "STEP"
+      ],
+      "content_categories": [
+        "CLUTTER",
+        "STRUCTURE",
+        "UTILITY",
+        "VEGETATION",
+        "WATER_EXCLUSION"
+      ],
+      "elevation_bands_m": [
+        0.0,
+        0.12
+      ],
+      "garden_digest": "b1d7e99356af8b1d5dbaed7f3c68e6c1846d7a659658041c7c64cc57909a991a",
+      "materials": [
+        "DECKING",
+        "DIRT",
+        "GRASS",
+        "GRAVEL_COMPACT",
+        "GRAVEL_LOOSE",
+        "MUD_RISK",
+        "PAVING",
+        "SOIL"
+      ],
+      "profile_id": "dublin-mixed-lawn-drive-row",
+      "region_uses": [
+        "DECK",
+        "DIRT",
+        "DRIVE",
+        "FRONT",
+        "GRAVEL",
+        "LAWN",
+        "MUD_RISK",
+        "PATIO",
+        "PLANTED",
+        "SIDE"
+      ],
+      "valid_scene_count": 100
+    },
+    {
+      "connection_types": [
+        "GATE",
+        "PATH",
+        "STEP"
+      ],
+      "content_categories": [
+        "CLUTTER",
+        "STRUCTURE",
+        "UTILITY",
+        "VEGETATION",
+        "WATER_EXCLUSION"
+      ],
+      "elevation_bands_m": [
+        0.0,
+        0.12
+      ],
+      "garden_digest": "1c799d08b966990b9c87516449271e16ed9660d018f408a1fe12ae2d0638e70c",
+      "materials": [
+        "DECKING",
+        "DIRT",
+        "GRASS",
+        "GRAVEL_COMPACT",
+        "GRAVEL_LOOSE",
+        "MUD_RISK",
+        "PAVING",
+        "SOIL"
+      ],
+      "profile_id": "tralee-multi-glazed-bungalow",
+      "region_uses": [
+        "DECK",
+        "DIRT",
+        "DRIVE",
+        "FRONT",
+        "GRAVEL",
+        "LAWN",
+        "MUD_RISK",
+        "PATIO",
+        "PLANTED",
+        "SIDE"
+      ],
+      "valid_scene_count": 100
+    }
+  ],
+  "seed_count_per_family": 100
+}
