@@ -194,6 +194,15 @@ subdivisions, operating styles, recesses/projections, glazing treatments,
 states, elevations, obstructions, and multi-plane assemblies while preserving
 exact pane geometry and safe skip/unsupported outcomes.
 
+P0 environment generation must also provide a performance-bounded realistic
+rendering pipeline. Generated sites should use recognisable low-resolution
+meshes, coherent residential surface and texture assignments, glass and
+reflective appearance, lighting variation, and foreground-to-neighbourhood LOD
+rules rather than relying on flat-colour debug primitives. Render appearance,
+physical material, collision geometry, and cleanability remain separate
+contracts. This supports review and early perception evaluation without
+claiming photorealism or production sim-to-real transfer.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.

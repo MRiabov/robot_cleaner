@@ -328,6 +328,13 @@ Implement:
   concrete, tarmac, compact and loose gravel, dirt, mud-risk semantics, grass,
   and planted/soil areas, with configurable wet or low-traction semantics
   without claiming production-grade soil or fluid physics.
+- A realistic but performance-bounded rendering pipeline with low-resolution
+  task-recognizable render meshes, asset-specific LOD/HLOD rules, UVs, a
+  versioned residential surface/texture catalog, glass and reflective
+  appearance, seeded weathering and lighting variation, and distinct fast-CI,
+  review, and perception-evaluation profiles. The detailed minimum is the [M8
+  realistic rendering pipeline
+  checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
 - Nearby vehicles and structured clutter such as bins, plant pots, garden
   furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
   storage items, and other residential obstacles selected from a versioned
@@ -408,6 +415,11 @@ Acceptance gate:
   than paths that collide with a strip.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
+- Fixed-seed review scenes satisfy the realistic-rendering checklist across
+  foreground active-property assets and bounded neighbourhood context. Fast
+  and review profiles meet versioned measured budgets for mesh/texture memory,
+  entity/triangle counts, build, step, and render cost; lowering visual LOD
+  cannot change task semantics, collision outcomes, or cleanability geometry.
 - Visual-only neighbourhood context renders and retains semantic ground truth
   while contributing no rigid collision/contact/constraint state. Any context
   object intersecting a conservative robot/task envelope is rejected or

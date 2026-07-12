@@ -31,6 +31,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
 - Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
+- Rendering research input: [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md), based on the official Genesis surfaces/textures contract and the pinned adapter boundary.
 
 ## Dependencies
 
@@ -52,6 +53,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - A compositional window-assembly grammar supporting varied opening shapes,
   frame/pane graphs, operating styles, reveals/projections, glazing treatments,
   states, obstructions, elevations, and multi-plane assemblies.
+- A performance-bounded realistic rendering pipeline covering low-resolution
+  render meshes and LODs, UVs, surfaces/textures, glass, lighting, deterministic
+  renderer profiles, asset provenance, diagnostic overlays, and visual
+  performance evidence.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -62,7 +67,9 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 ## Out Of Scope
 
-- Photorealistic perception-transfer claims or production visual assets.
+- Photorealistic perception-transfer claims or a production-grade visual asset
+  library; M8 still requires licensed, traceable, performance-bounded assets
+  sufficient for its realistic rendering profiles.
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -90,6 +97,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
   difficulty parameters, and ordered generation decisions.
+- Every scene records its visual-catalog, surface/texture-catalog, renderer,
+  lighting, camera, and LOD profile revisions plus every seeded visual choice.
+  Visual appearance remains independent of collision, physical material,
+  traversability, and cleanability ground truth.
 - Stable semantic identifiers must not depend on Genesis entity ordering.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
@@ -214,6 +225,19 @@ credibility.
   scene, the report identifies the seeds that cover it, and missing coverage
   fails the evaluation.
 
+### Scenario: Performance-bounded realistic rendering profiles
+
+- Given: representative fixed seeds containing an active property, mixed
+  ground, windows/glass, vegetation, vehicles, clutter, adjacent lots, and
+  neighbourhood context.
+- When: the same neutral scenes render under the versioned `ci_fast`, `review`,
+  and `perception_eval` profiles.
+- Then: each profile uses its declared mesh LODs, texture channels, lighting,
+  cameras, resolution, and deterministic visual choices; measured build,
+  render, step, memory, triangle, texture, and entity costs satisfy its recorded
+  budgets; and profile/LOD changes preserve semantic IDs, collision outcomes,
+  cleanability geometry, and required camera ownership labels.
+
 ### Scenario: Real-world per-image implementation closure
 
 - Given: the unchecked implementation and policy/evaluation items under every
@@ -326,6 +350,9 @@ implementation rather than invented in advance.
   reachability, and any intentional exceptions.
 - Rendered overview and task-relevant camera views assembled into a contact
   sheet for human review.
+- Fast-CI, realistic review, and perception-evaluation render manifests,
+  performance reports, contact sheets, and diagnostic views for material class,
+  normals, depth, semantics, interaction roles, LODs, and asset provenance.
 - Neighbourhood overview views that show adjacent lots/buildings, road and
   footpath context, trees, and the active semantic work-region boundary.
 - A CLI demonstration that accepts a seed and output directory and exits
@@ -373,6 +400,10 @@ implementation rather than invented in advance.
 - [ ] Procedural window configuration requirements are resolved with grammar,
       geometry-validation, deterministic coverage, rendering, and cleaning
       policy evidence or explicit approved deferral.
+- [ ] Realistic rendering requirements are resolved with licensed/provenanced
+      assets, low-resolution mesh/LOD and surface/texture coverage,
+      deterministic renderer profiles, performance evidence, diagnostic
+      overlays, and review artifacts or explicit approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
