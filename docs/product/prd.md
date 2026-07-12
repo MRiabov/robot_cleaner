@@ -203,6 +203,20 @@ physical material, collision geometry, and cleanability remain separate
 contracts. This supports review and early perception evaluation without
 claiming photorealism or production sim-to-real transfer.
 
+P0 terrain generation must use Genesis terrain facilities to exercise
+stability-relevant ground geometry rather than representing grass, gravel,
+dirt, and sloped gardens as flat labelled planes or hand-building a competing
+lawn mesh generator. Collision-bearing height fields should represent bounded
+slope,
+cross-slope, undulation, roots, ruts, depressions, settlement, and transitions;
+steps, kerbs, retaining structures, drains, and other non-heightfield features
+remain explicit geometry. Grass may use a rigid uneven-terrain approximation
+plus conservative traction/soft-ground semantics. Any deformable-ground trial
+must compose the Genesis terrain profile with a supported Genesis soft body or
+other demonstrated Genesis multi-solver setup and benchmark it rather than
+implement custom physics; P0 does not claim turf, sinkage, mud, or soil-bearing
+fidelity.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.

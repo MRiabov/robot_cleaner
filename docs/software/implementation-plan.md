@@ -328,6 +328,21 @@ Implement:
   concrete, tarmac, compact and loose gravel, dirt, mud-risk semantics, grass,
   and planted/soil areas, with configurable wet or low-traction semantics
   without claiming production-grade soil or fluid physics.
+- A Genesis-backed terrain pipeline configured through simulator-neutral
+  residential profiles rather than a hand-built lawn height-field generator.
+  The adapter uses version-pinned `gs.morphs.Terrain` families/parameters and
+  exports deterministic materialized queries for height, normal,
+  slope/cross-slope, roughness, surface ownership, and support suitability. It
+  covers bounded lawn/grass relief, roots, ruts, depressions, gravel/dirt
+  irregularity, driveway grade/camber, mixed transitions, and explicit
+  non-heightfield structures. The detailed minimum is the [M8 terrain and ground-stability
+  checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
+- A Genesis beyond-rigid-ground decision spike, not a hand-built soft-ground
+  solver. It verifies whether a supported localized MPM/FEM/PBD body composition
+  adds decision-relevant grass/soil compliance over rigid `Terrain`, and records
+  geometry/material compatibility, coupling, timestep/substeps, solver-domain
+  and particle/grid resolution, determinism, memory, and build/step cost. The
+  rigid Genesis terrain profile remains the required fallback.
 - A realistic but performance-bounded rendering pipeline with low-resolution
   task-recognizable render meshes, asset-specific LOD/HLOD rules, UVs, a
   versioned residential surface/texture catalog, glass and reflective
@@ -420,6 +435,12 @@ Acceptance gate:
   and review profiles meet versioned measured budgets for mesh/texture memory,
   entity/triangle counts, build, step, and render cost; lowering visual LOD
   cannot change task semantics, collision outcomes, or cleanability geometry.
+- Terrain acceptance seeds prove stability-relevant differences from a flat
+  approximation across uneven grass, roots/depressions, gravel/dirt, sloped or
+  cambered hardstanding, mixed hard/soft edges, and unequal stabilizer support.
+  Neutral height/normal queries agree with Genesis terrain materialization and
+  contact evidence within versioned tolerances; unsupported terrain fails
+  explicitly rather than flattening.
 - Visual-only neighbourhood context renders and retains semantic ground truth
   while contributing no rigid collision/contact/constraint state. Any context
   object intersecting a conservative robot/task envelope is rejected or
