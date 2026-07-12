@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.sloped-gable",
-  "model_digest": "3ea167fffe94cf4de39b9561a367ebad63b7bf3f968cf688d30a4d881933c4d8",
-  "reviewer_run_id": "codex-qh3-v3-original-detail",
+  "model_digest": "fe419bce0d48b36865f0bc9d0e311cc5f63ab7b2be5fc2417b84d8d15f105757",
+  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
@@ -64,17 +64,7 @@
       "rationale": "canonical artifact opened and inspected at original detail"
     }
   ],
-  "defects": [
-    {
-      "view_id": "contact-sheet",
-      "criterion": "GEOMETRY_COHERENCE",
-      "severity": 2,
-      "description": "v1/v2 canonical cameras did not vary every fixture silhouette.",
-      "affected_semantic_ids": [],
-      "disposition": "RESOLVED",
-      "resolution": "renderer revision v3 varies every isolated fixture camera; v3 views inspected."
-    }
-  ],
+  "defects": [],
   "artifact_digests": {
     "bottom.png": "a317b1c9e5c4796c1418e73c43d59e18dbc8f22398eeb318a146c9dcc4404711",
     "contact-sheet.png": "a403a220439407f695271a700bbf5e2c14c933604b899d41d240b1c0d6eebe70",

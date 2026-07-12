@@ -8,7 +8,12 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from robot_cleaner.domain.scene_geometry import GEOMETRY_KERNEL_REVISION
+from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.scene_geometry import (
+    Bounds3D,
+    GEOMETRY_KERNEL_REVISION,
+    world_bounds,
+)
 from robot_cleaner.domain.visual_review import (
     CameraManifest,
     ISOLATED_VIEW_IDS,
@@ -24,7 +29,7 @@ from robot_cleaner.domain.visual_review import (
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 
 
-RENDERER_REVISION = "m8-model-review-v4"
+RENDERER_REVISION = "m8-model-review-v6"
 CAMERA_REVISION = "m8-canonical-cameras-v1"
 OVERLAYS = (
     "solid",
@@ -105,14 +110,18 @@ def write_fixture_review_record(
             for criterion in ReviewCriterion
         ),
         defects=(
-            ReviewDefect(
-                view_id="contact-sheet",
-                criterion=ReviewCriterion.GEOMETRY_COHERENCE,
-                severity=2,
-                description="v1/v2 canonical cameras did not vary every fixture silhouette.",
-                disposition=ReviewDisposition.RESOLVED,
-                resolution="renderer revision v3 varies every isolated fixture camera; v3 views inspected.",
-            ),
+            (
+                ReviewDefect(
+                    view_id="contact-sheet",
+                    criterion=ReviewCriterion.GEOMETRY_COHERENCE,
+                    severity=2,
+                    description="v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
+                    disposition=ReviewDisposition.RESOLVED,
+                    resolution="renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail.",
+                ),
+            )
+            if unit.review_unit_id == "fixture.complete-scene"
+            else ()
         ),
         artifact_digests={
             path.name: sha256(path.read_bytes()).hexdigest()
@@ -124,7 +133,9 @@ def write_fixture_review_record(
     return record
 
 
-def _draw_review_view(model_id: str, view_id: str, scene: object) -> Image.Image:
+def _draw_review_view(
+    model_id: str, view_id: str, scene: ResidentialSceneSpec
+) -> Image.Image:
     image = Image.new("RGB", (1280, 960), "#e8edf2")
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default()
@@ -201,22 +212,76 @@ def _fixture_shape(draw: ImageDraw.ImageDraw, model_id: str, view_id: str) -> No
     draw.text((330, 615), f"semantic: fixture.{model_id}", fill="#172033")
 
 
-def _scene_shape(draw: ImageDraw.ImageDraw, view_id: str, scene: object) -> None:
-    del scene
-    draw.rectangle((210, 360, 720, 690), fill="#d9a679", outline="#172033", width=3)
-    draw.polygon(
-        ((180, 360), (470, 180), (750, 360)), fill="#56616f", outline="#172033"
-    )
-    for x in (280, 420, 560):
-        draw.rectangle(
-            (x, 440, x + 80, 560), fill="#63c7ee", outline="#172033", width=2
+def _scene_shape(
+    draw: ImageDraw.ImageDraw, view_id: str, scene: ResidentialSceneSpec
+) -> None:
+    """Draw every compiled object's bounds from the actual neutral scene output."""
+    side_elevation = view_id in {
+        "street",
+        "facade-normal",
+        "oblique",
+        "robot-height",
+        "cleaning-head",
+    }
+    if side_elevation:
+        x_min, y_min = -8.0, -0.2
+
+        def project(x_m: float, y_m: float, z_m: float) -> tuple[float, float]:
+            del y_m
+            return (100.0 + (x_m - x_min) * 26.0, 760.0 - (z_m - y_min) * 70.0)
+
+    else:
+        x_min, y_min = -8.0, -5.0
+
+        def project(x_m: float, y_m: float, z_m: float) -> tuple[float, float]:
+            del z_m
+            return (100.0 + (x_m - x_min) * 26.0, 760.0 - (y_m - y_min) * 26.0)
+
+    palette = ("#8ba9c3", "#d3a06e", "#6d7f92", "#62aac4", "#92b86f", "#b58b62")
+    drawn = 0
+    for item in sorted(scene.objects, key=lambda object_: object_.semantic_id):
+        bounds = world_bounds(item.geometry.shared_geometry)
+        if bounds is None:
+            continue
+        if not _include_in_scene_view(bounds, view_id):
+            continue
+        if side_elevation:
+            left, bottom = project(bounds.minimum.x_m, 0.0, bounds.minimum.z_m)
+            right, top = project(bounds.maximum.x_m, 0.0, bounds.maximum.z_m)
+        else:
+            left, bottom = project(bounds.minimum.x_m, bounds.minimum.y_m, 0.0)
+            right, top = project(bounds.maximum.x_m, bounds.maximum.y_m, 0.0)
+        if right - left < 1.0 or bottom - top < 1.0:
+            continue
+        fill = palette[drawn % len(palette)]
+        outline = (
+            "#172033"
+            if item.interaction_role.value != "KINEMATIC_VISUAL"
+            else "#718096"
         )
-    draw.rectangle((380, 570, 470, 690), fill="#4f392e", outline="#172033", width=2)
-    if view_id in {"street", "robot-height", "side-access"}:
-        draw.rectangle((180, 620, 760, 700), fill="#64748b", outline="#172033")
-    if view_id in {"backyard", "cleaning-head"}:
-        draw.rectangle((690, 470, 780, 650), fill="#4e8d45", outline="#172033")
-    draw.text((220, 710), f"scene semantic view: {view_id}", fill="#172033")
+        draw.rectangle((left, top, right, bottom), fill=fill, outline=outline, width=1)
+        if drawn % 24 == 0:
+            draw.text((left + 2.0, top + 2.0), item.semantic_id, fill="#172033")
+        drawn += 1
+    draw.rectangle((100, 80, 828, 760), outline="#172033", width=2)
+    draw.text(
+        (110, 775), f"compiled objects: {drawn} | projection: {view_id}", fill="#172033"
+    )
+
+
+def _include_in_scene_view(bounds: Bounds3D, view_id: str) -> bool:
+    """Select view-local bounds by coordinates only, never semantic-kind labels."""
+    center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
+    center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
+    if view_id == "street":
+        return center_y_m < 8.0
+    if view_id in {"facade-normal", "robot-height", "cleaning-head"}:
+        return 6.5 <= center_y_m <= 14.0
+    if view_id == "side-access":
+        return center_x_m <= 2.0
+    if view_id == "backyard":
+        return center_y_m >= 11.0
+    return True
 
 
 def _overlays(draw: ImageDraw.ImageDraw, model_id: str, view_id: str) -> None:

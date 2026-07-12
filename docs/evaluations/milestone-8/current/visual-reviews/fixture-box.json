@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.box",
-  "model_digest": "f10fe79223aecc8058946cb1ada5e0623a7c7202b725618b72a5d767984e6c7e",
-  "reviewer_run_id": "codex-qh3-v3-original-detail",
+  "model_digest": "400a9baa295fd90ea3bf7c99ba24cb1d14767aaaff0bd2d58499cdf55f2d96e7",
+  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
@@ -64,17 +64,7 @@
       "rationale": "canonical artifact opened and inspected at original detail"
     }
   ],
-  "defects": [
-    {
-      "view_id": "contact-sheet",
-      "criterion": "GEOMETRY_COHERENCE",
-      "severity": 2,
-      "description": "v1/v2 canonical cameras did not vary every fixture silhouette.",
-      "affected_semantic_ids": [],
-      "disposition": "RESOLVED",
-      "resolution": "renderer revision v3 varies every isolated fixture camera; v3 views inspected."
-    }
-  ],
+  "defects": [],
   "artifact_digests": {
     "bottom.png": "9a7ba1a8324d6d40fc23e65d7f89f35ea9332b54be4e160b457ac3c870433f47",
     "contact-sheet.png": "cbe1e3dc284d8da442a6d07aa8feb75af8933cd9cf41af68302eb496ea50f08a",
