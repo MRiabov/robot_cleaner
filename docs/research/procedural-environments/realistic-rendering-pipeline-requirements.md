@@ -54,6 +54,10 @@ record.
 - [ ] Use task-recognizable, low-polygon render meshes with coherent silhouette,
   scale, normals, UVs, and attachment/support points for houses, roofs, windows,
   doors, walls, fences, vehicles, vegetation, street furniture, and clutter.
+- [ ] Normalize and decimate imported cars, shovels, tyres, benches, bins,
+  furniture, tools, toys, and similar clutter through one versioned offline
+  process; record source/derived hashes, processing revision, source/output
+  triangle counts, scale/origin corrections, and visual review evidence.
 - [ ] Define asset-specific LOD chains or equivalent simplification rules for
   foreground/task geometry, active-property context, adjacent lots, and distant
   neighbourhood context; do not impose one polygon budget on every asset type.

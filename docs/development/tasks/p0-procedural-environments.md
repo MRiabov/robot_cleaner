@@ -25,7 +25,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Product requirement: [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance) and [market and site assumptions](../../product/prd.md#7-market-and-site-assumptions).
 - Implementation milestone: [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
 - Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
-- Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md) and [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+- Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md), [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
@@ -48,6 +48,13 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Deterministic seeded selection and constrained placement.
 - Residential building, lot, terrain, access, tree/vegetation, vehicle,
   neighbourhood-context, and clutter composition.
+- Procedural house/window/garden aggregates, rooted ownership and region trees,
+  bounded aggregate-local relationships, and imported asset leaves compiled to
+  one flat immutable scene through a shared geometry contract.
+- A shared imported-asset preparation path for cars, shovels, tyres, benches,
+  bins, tools, toys, furniture, and similar clutter: normalized and decimated
+  render meshes, centrally derived bounds, provenance/hashes, and optional
+  generic coarse collision proxies selected by interaction role.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
@@ -116,6 +123,14 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   Visual appearance remains independent of collision, physical material,
   traversability, and cleanability ground truth.
 - Stable semantic identifiers must not depend on Genesis entity ordering.
+- Semantic kinds do not author bounds or select generic geometry algorithms.
+  Bounds, occupancy, compound extents, and spatial indexes derive centrally from
+  compiled geometry and transforms. Imported asset leaves use data manifests
+  rather than component-specific bounds or materialization code.
+- Reachable or protected imported clutter uses a coarse conservative proxy from
+  the shared geometry vocabulary; provably unreachable context may omit physics
+  geometry. Ordinary imported assets do not require precise triangle collision
+  or asset-specific proxy code.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
@@ -278,6 +293,18 @@ credibility.
 - Then: every minimum catalog family is present in at least one valid rendered
   scene, the report identifies the seeds that cover it, and missing coverage
   fails the evaluation.
+
+### Scenario: Imported clutter uses the shared asset path
+
+- Given: representative car, shovel, tyre, bench, bin, tool, toy, and garden-
+  furniture source assets with provenance and interaction-role assignments.
+- When: the versioned asset preparation and scene compilation pipeline runs.
+- Then: every asset has a normalized decimated render mesh, centrally derived
+  bounds, source/derived hashes, and visual evidence; reachable or protected
+  assets use verified coarse conservative proxies from the shared vocabulary;
+  provably unreachable context omits physics geometry; and adding the assets
+  requires no per-kind bounds, precise triangle collision, or asset-specific
+  Genesis materialization code.
 
 ### Scenario: Performance-bounded realistic rendering profiles
 

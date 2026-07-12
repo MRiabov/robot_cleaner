@@ -186,6 +186,46 @@ requirements cannot be met by the selected adapter and existing dependency set.
 
 #### 5.1.2 Residential Composition
 
+M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):
+procedural aggregates, rooted region trees, and imported asset leaves compile
+into a flat immutable scene. It does not model every semantic element as a peer
+in one universal graph.
+
+A house aggregate owns facades/walls, roof, extensions, doors, and window
+assemblies through an acyclic containment/attachment hierarchy. A window
+assembly owns its bounded internal frame/pane/member graph. A garden or front
+yard owns a rooted containment tree of zones and regions; adjacency, shared
+boundaries, visibility, and ordinary connectivity are derived from compiled
+geometry, while intentional gate/door/step/path connections reference named
+anchors. Vehicles and similar reusable objects are imported catalog leaves, not
+procedural component classes. The same applies to shovels, tyres, benches, bins,
+tools, toys, garden furniture, and other ordinary clutter.
+
+All categories compile to the shared geometry contract. Bounds, broad-phase
+occupancy, compound extents, and spatial-index entries are derived centrally
+from geometry plus transforms; semantic kinds never supply handwritten bounding
+boxes or select generic geometry algorithms. Imported assets provide data
+manifests containing verified scale/origin, mesh/material references,
+provenance, optional generic collision proxies, and anchors. CSG or mesh booleans
+may remain private to an aggregate compiler but are not public component
+contracts, and no equivalent BRep is required.
+
+Imported assets pass through one versioned normalization and decimation pipeline
+that produces low-resolution render meshes and, where collision is required,
+coarse conservative proxies from a small shared primitive/convex vocabulary.
+Bounds and proxy-fit evidence derive from the processed geometry. Reachable or
+protected clutter remains collidable through that coarse proxy; provably
+unreachable visual context may omit physics geometry under the interaction-role
+rules. Precise triangle collision and asset-specific proxy code are not required
+for ordinary clutter.
+
+Terrain/building coherence is expressed through aggregate interfaces rather
+than a universal boolean union: foundations declare footprint, datum, support,
+and intentional embedding; doors expose threshold anchors; steps and paths
+connect to those anchors; extensions attach to building anchors; garden region
+trees respect building and access footprints. These relationships validate
+before the scene is flattened and sent to Genesis.
+
 Use compositional grammars and constrained placement to create plausible
 property topology. The minimum generator catalog covers:
 
@@ -240,12 +280,13 @@ Each individual site should select a coherent subset based on its property
 type and difficulty profile. Requiring every asset in every scene would create
 unrealistic density and weaken rather than improve evaluation.
 
-Garden and outdoor-space layout is a constrained region graph, not a selection
-from a small set of complete templates. Region nodes describe geometry,
-elevation band or height field, surface material, semantic use, contents, and
-traversability. Typed edges describe relationships such as adjacency,
-containment, boundary sharing, vertical transition, access connection,
-visibility/occlusion, and intentional blockage.
+Garden and outdoor-space layout is primarily a rooted region-containment tree,
+not a selection from a small set of complete templates or an arbitrary graph.
+Region nodes describe geometry, elevation band or height field, surface
+material, semantic use, contents, and traversability. Adjacency, boundary
+sharing, visibility/occlusion, and ordinary connectivity are derived from
+compiled geometry. Only deliberate access, vertical-transition, or intentional-
+blockage relationships are stored when derivation alone would lose intent.
 
 Within declared bounds, generation may vary independently:
 

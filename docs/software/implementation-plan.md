@@ -281,6 +281,21 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
+- The aggregate composition model from [Decision
+  0004](../decisions/0004-aggregate-scene-composition.md): houses own structural
+  child trees, windows own bounded internal graphs, gardens/front yards own
+  rooted region trees with derived spatial relationships, and cars or similar
+  reusable objects are imported asset leaves. All compile to a small shared
+  geometry vocabulary with centrally derived bounds; semantic component kinds
+  do not implement bounding boxes, public CSG, equivalent BReps, or generic
+  Genesis materialization logic.
+- A single imported-asset pipeline for cars and ordinary clutter—including
+  shovels, tyres, benches, bins, tools, toys, and garden furniture—that
+  normalizes and decimates render meshes, records provenance and derived hashes,
+  derives bounds centrally, and generates or selects optional coarse
+  conservative collision proxies from a small shared primitive/convex
+  vocabulary. Precise per-triangle collision and per-asset proxy code are not
+  M8 requirements.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars,
   operating style, projection/reveal, glazing treatment, state, elevation,
@@ -414,6 +429,11 @@ Acceptance gate:
 - Scene validation rejects intersections, unsupported/floating assets,
   invalid polygons, out-of-bounds placements, unusable required access, and
   missing semantic or ground-truth references with stable reason codes.
+- Composition validation proves acyclic single-parent aggregate/region trees,
+  valid bounded window relationships and named anchors, coherent
+  foundation/terrain and door/step/path interfaces, geometry-derived bounds,
+  and data-only import of representative vehicle/clutter assets without
+  semantic-kind-specific spatial or materialization code.
 - The evaluation set varies property topology, terrain, surface material,
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
