@@ -34,10 +34,10 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     tmp_path: Path,
 ) -> None:
     profiles = (
-        "dublin-raised-basement-terrace",
-        "dublin-mixed-lawn-drive-row",
-        "tralee-multi-glazed-bungalow",
-        "tralee-mature-tree-gravel",
+        "dublin-reference-01",
+        "dublin-reference-04",
+        "dublin-reference-12",
+        "tralee-reference-10",
     )
     stages = []
     for index, profile_id in enumerate(profiles):
