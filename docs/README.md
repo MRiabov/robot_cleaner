@@ -15,5 +15,8 @@ Documentation is organized by architectural ownership:
 - [Architecture decision records](./decisions/README.md): process and template for consequential implementation decisions.
 - [Procedural-environment research](./research/procedural-environments/): real-world configuration references and decomposition inputs for generated scenarios.
 - [Images](./images/): images referenced by documentation.
+- [WindowCleaner paper](./paper/README.md): IEEE manuscript source and its
+  referenced design figures; it is contextual research material rather than a
+  current implementation contract.
 
 Place a decision in the narrowest document that owns it. Link across boundaries instead of maintaining duplicate definitions.
