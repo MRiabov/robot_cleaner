@@ -165,6 +165,15 @@ records the predicate, matching semantic IDs, seed, and revisions. A requested
 tag with no matching evidence fails instead of appearing in a successful
 coverage report.
 
+Residential site topology is a typed, deterministic neutral contract, separate
+from Genesis: it samples the settlement family, lot dimensions and placement,
+setback, public street/footpath/verge/kerb arrangement, neighbouring dwellings,
+boundary, drive, and gate form. The active customer lot and autonomous
+stay/no-go regions are derived from that topology. Public and neighbour context
+is explicitly owned and remains outside autonomous authority and target-pane
+selection; visual context cannot become task authority through a renderer or
+tag alone.
+
 Each accepted business-job scene also owns an immutable task oracle. It names
 the start and safe completion poses, work-region boundary, target windows and
 panes, candidate routes, cleaning-base and approach poses, protected objects,
