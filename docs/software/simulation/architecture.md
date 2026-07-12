@@ -186,6 +186,10 @@ property topology. The minimum generator catalog covers:
 - Rear extensions, rear work areas, rear or neighbouring houses, boundary
   structures, and surrounding context sufficient to create realistic
   occlusion and site exits.
+- Owner-declared backyard topology and mission coverage from the
+  [backyard requirements checklist](../../research/procedural-environments/backyard-requirements.md),
+  including access/retreat, split levels, rear glazing, outbuildings,
+  vegetation/overhead hazards, utilities, clutter, and protected objects.
 - Natural and manufactured stone, paving, concrete, tarmac, compact or loose
   gravel, dirt, mud-risk areas, grass, and planted/soil surfaces with explicit
   traversability and material semantics.

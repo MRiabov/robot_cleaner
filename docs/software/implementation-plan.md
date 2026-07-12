@@ -304,6 +304,12 @@ Implement:
   other water-feature exclusions, hedges, clotheslines, compost/storage areas,
   and subdivided or multi-level garden zones where selected by the scene
   profile.
+- Owner-declared backyard/rear-garden coverage including side/rear entry,
+  irregular and split-level topology, mixed wet/soft/hard ground, rear facade
+  and extension glazing, outbuildings, trees/overhead obstacles,
+  utility/storage zones, dense transient clutter, and explicit retreat or
+  no-turnaround behavior. The detailed minimum is the
+  [backyard requirements checklist](../research/procedural-environments/backyard-requirements.md).
 - Trees and other vegetation represented with semantic trunks, canopy or branch
   clearance, ground occupancy, occlusion, and mast/navigation exclusion where
   relevant; tree roots may contribute configured local ground irregularity.
@@ -352,6 +358,10 @@ Acceptance gate:
   lot, adjacent occupied drives, wide gated semi-detached drives, car-occluded
   hardstanding, multi-glazed bungalow, hedge-partitioned bungalow, and
   topiary-dense pedestrian-gate site.
+- Fixed backyard profiles cover narrow side access with reverse-only retreat,
+  split levels, rear extension/conservatory geometry, family clutter,
+  utility/outbuilding density, mature-tree soft ground with no valid base pose,
+  and shared/rear-lane boundary enforcement.
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.

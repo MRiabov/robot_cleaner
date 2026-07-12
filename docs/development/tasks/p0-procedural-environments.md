@@ -28,6 +28,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md) and [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
+- Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 
 ## Dependencies
 
@@ -127,6 +128,9 @@ The fixed acceptance suite must collectively cover at least:
   patios, decks, sheds, greenhouses, conservatories, pergolas, raised beds,
   retaining walls, hedges, clotheslines, compost/storage areas, and pond or
   other water-feature exclusion regions.
+- Backyard/rear-garden access, retreat, mixed ground, rear facade/extension
+  glazing, outbuildings, overhead hazards, utilities, dense clutter, and
+  protected-object coverage defined by the owner-declared checklist.
 - Driveways, paths, patios, natural or manufactured stone, paving, concrete,
   tarmac, compact gravel, loose gravel, dirt, mud-risk areas, grass, and
   planted/soil no-go areas.
@@ -200,6 +204,15 @@ credibility.
 - Then: each item links to a supported generator/materializer capability,
   deterministic test, and review artifact, or remains unchecked with an
   explicit scope decision; visual similarity alone cannot close an item.
+
+### Scenario: Owner-declared backyard checklist closure
+
+- Given: the unchecked backyard implementation and policy/evaluation items for
+  which no source images are currently available.
+- When: M8 completion is evaluated.
+- Then: each item links to a supported generator/materializer capability,
+  deterministic test, and review artifact, or remains unchecked with an
+  explicit scope decision; generated visual plausibility alone cannot close it.
 
 ### Scenario: Customer property inside a generated neighbourhood
 
@@ -283,6 +296,8 @@ implementation rather than invented in advance.
 - [ ] Required demonstration or evaluation evidence is reproducible.
 - [ ] Per-image Dublin and Tralee implementation checklists are resolved with
       capability, test, and artifact evidence or explicit approved deferral.
+- [ ] Owner-declared backyard requirements are resolved with capability, test,
+      and artifact evidence or explicit approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
