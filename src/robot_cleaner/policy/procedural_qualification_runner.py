@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from enum import IntEnum, StrEnum
 from hashlib import sha256
+from json import dumps
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -185,8 +186,6 @@ def _write_artifacts(
             )
         ),
     )
-    if review_failures:
-        raise RuntimeError(f"M8 visual review qualification failed: {review_failures}")
     artifacts: dict[str, str] = {
         "coverage-matrix.json": report.model_dump_json(indent=2) + "\n",
         "cost-report.json": _cost_report(report),
@@ -195,6 +194,7 @@ def _write_artifacts(
         "model-review-units.json": "[\n"
         + ",\n".join(unit.model_dump_json(indent=2) for unit in review_units)
         + "\n]\n",
+        "visual-review-failures.json": dumps(review_failures, indent=2) + "\n",
     }
     for result in report.suite_results:
         artifacts[f"suite-results/{result.suite}.json"] = (

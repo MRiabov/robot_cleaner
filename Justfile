@@ -76,3 +76,7 @@ export-m8-p2-usd-fixture output_dir="artifacts/milestone-8/p2-usd-fixture":
 # Compare two independent generated P1 stages through canonical USD inventory digests.
 check-m8-p2-usd-parity output_dir="artifacts/milestone-8/p2-usd-parity":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} check-m8-p2-usd-parity --output-dir {{output_dir}}
+
+# Render actual Genesis runtime meshes plus normal, semantic, collision, and edge passes.
+render-m8-runtime-review scene_id="p1-fixture" output_dir="artifacts/milestone-8/runtime-review":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-runtime-review {{scene_id}} --output-dir {{output_dir}}
