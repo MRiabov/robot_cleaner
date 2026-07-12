@@ -286,6 +286,11 @@ Implement:
   obstruction, cleanability, and multi-plane transforms. The detailed minimum
   is the [procedural window configuration
   checklist](../research/procedural-environments/window-configuration-requirements.md).
+- Decorative strip generation distinguishes true divided lights, projecting
+  exterior applied/bonded strips, removable strips, between-glass strips, and
+  printed/visual grids. Exterior strips contribute collision geometry and
+  split cleanable coverage after cleaning-head clearance dilation; internal or
+  visual strips affect perception evidence without inventing an obstruction.
 - Dublin reference-backed frontage variation including zero/shallow setbacks,
   raised ground floors, lower-ground/basement windows, entrance stairs and
   landings, projecting bays/porches, facade-side access, shared or ambiguous
@@ -397,6 +402,10 @@ Acceptance gate:
   tests and a coverage matrix exercise the declared shape, subdivision,
   operation, depth, glazing, state, elevation, obstruction, and cleanability
   axes, including non-rectangular and multi-plane cleaning targets.
+- Look-alike decorative-grid cases prove that exterior applied strips exclude
+  and segment cleaning paths while between-glass or printed grids do not.
+  Narrow residual regions produce structured skip/manual-review outcomes rather
+  than paths that collide with a strip.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
 - Visual-only neighbourhood context renders and retains semantic ground truth

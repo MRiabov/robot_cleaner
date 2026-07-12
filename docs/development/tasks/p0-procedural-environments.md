@@ -272,6 +272,17 @@ credibility.
   unsupported or unsafe combinations produce structured skip/rejection outcomes
   rather than silent rectangular simplification.
 
+### Scenario: Decorative window-strip cleaning topology
+
+- Given: otherwise similar windows configured as true divided lights, exterior
+  surface-applied strips, and between-glass or printed decorative grids.
+- When: the generator materializes geometry and cleaning policy plans coverage.
+- Then: projecting exterior members contribute collision geometry and split the
+  cleanable surface using the configured head-clearance margin, internal/visual
+  grids do not falsely obstruct the exterior surface, paths never cross an
+  exterior strip, and regions too narrow for the head produce a structured
+  skip/manual-review outcome.
+
 ### Scenario: Customer property inside a generated neighbourhood
 
 - Given: a seed requiring adjacent properties, a street, footpaths, parked

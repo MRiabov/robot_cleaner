@@ -119,7 +119,10 @@ Common site constraints:
 
 - Narrow side gates and passages, provisionally around `0.8 m` clear width but subject to site measurement; downpipes, gate hardware, walls, drains, bins, and turns may reduce the usable envelope.
 - Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
-- Window recesses, deep sills, openable casements, Georgian bars, vents, and frame protrusions.
+- Window recesses, deep sills, openable casements, Georgian bars, exterior
+  surface-applied decorative strips, true divided lights, vents, and frame
+  protrusions. Between-glass or printed grids may look similar but do not create
+  exterior cleaning obstacles; the system must not conflate the cases.
 - Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
 - Rain, mist, wind, low winter light, wet ground, and limited customer access.
 
