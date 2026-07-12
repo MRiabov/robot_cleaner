@@ -690,7 +690,7 @@ ML development therefore continues after integration:
 The final suite is never training, prompt-selection, calibration, threshold, or
 checkpoint-selection data. If sealed qualification fails, its immutable result
 is published and retained, the suite becomes regression data, work returns to
-the earliest owner through M20, and a future candidate uses a fresh
+the earliest owner through M21, and a future candidate uses a fresh
 preregistered suite. Selective retries, oracle completion of missing model
 fields, human rescue, seed removal, and post-result eligibility changes are
 prohibited.
@@ -719,16 +719,20 @@ adaptation, architecture, prompt, representation, checkpoint, or inference
 configuration and records an ablation against the prior candidate. Moving the
 substantive decision back into deterministic code is not model remediation.
 
-M20 repeats training/development/validation cycles until a frozen candidate
-achieves at least 90% overall and per mandatory stratum. M21 is sealed: no
+M21 repeats training/development/validation cycles until a frozen candidate
+achieves at least 90% overall and per mandatory stratum. M22 is sealed: no
 training, prompt selection, checkpoint selection, threshold tuning, or failure
-filtering may use its outcomes. A failed M21 suite becomes regression evidence;
+filtering may use its outcomes. A failed M22 suite becomes regression evidence;
 after remediation, the next qualification uses a fresh held-out suite.
 
 ## 10. Implementation Phases
 
 ### Phase A0: Data-Capture Baseline
 
+- Consume the M9 environment factory, calibrated observation channels,
+  policy/training/evaluator truth separation, raw episode records, population
+  catalog, and `DQA-9` source audit rather than creating a second simulation-data
+  boundary inside model code.
 - Run simulated manual/teleoperated sessions and use already available data where applicable.
 - Store camera, telemetry, commands, and outcomes.
 - Define data schema.

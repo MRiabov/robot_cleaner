@@ -478,7 +478,7 @@ Acceptance gate:
 - The policy handoff includes separate validation and future-qualification
   reservations with at least 100 unique completion-eligible manifests and 20
   eligible attempts per mandatory stratum in each, plus a separate challenge
-  suite, selected without model/policy outcomes and sealable for M21.
+  suite, selected without model/policy outcomes and sealable for M22.
 - The `ENV-012` synthesis run consumes exactly 1,000 preregistered seeds without
   retry or replacement and produces exactly 1,000 valid, materially distinct
   scene manifests. Every scene compiles, materializes, resets, steps, and writes
@@ -538,7 +538,7 @@ Acceptance gate:
   pairwise coverage or record explicit capability-manifest exclusions.
 - At least 12 immutable business-job handoff scenes span the required property,
   access, terrain, occlusion, clutter, and deterministic-change strata and
-  expose the metric inputs required by the paper and PRD for unchanged M20-M21
+  expose the metric inputs required by the paper and PRD for unchanged M21-M22
   use.
 - Generated-test coverage demonstrates that garden topology is not selected
   from a small finite set: region counts, adjacency graphs, shapes, materials,
@@ -583,7 +583,76 @@ Its semantic ground truth supports scenario validation and later model
 evaluation, but it does not itself authorize motion or replace runtime safety
 gates.
 
-### Milestone 9: Policy Contracts And Qualification Foundation
+### Milestone 9: Policy-Ready Simulation And Data Handoff
+
+Branch slug: `feature/p0-policy-ready-simulation-handoff`
+
+Goal: expose completed M8 worlds as deterministic, provenance-complete
+observations and raw episode records that later ML milestones can consume
+without importing Genesis or receiving evaluator-only oracle truth.
+
+Implement:
+
+- An immutable environment factory request naming scene manifest, generator,
+  assets, renderer, terrain, Genesis/backend, sensor rig, robot and task
+  revisions.
+- Simulator-neutral reset, observation, bounded-command, step, termination,
+  fault and outcome envelopes over the existing M3 runtime boundary.
+- Versioned sensor-rig observations with RGB, depth, semantic and normal
+  channels where supported; camera intrinsics/extrinsics; site/robot frames;
+  simulation timestamps; robot state; and source revisions.
+- Three physically separate data views: policy-visible observation,
+  training-only paired ground truth, and evaluator-only task oracle. Tests prove
+  that policy inputs cannot acquire oracle fields by serialization or adapter
+  configuration.
+- Stable object/window/pane/terrain/task identity across cameras and time,
+  explicit missing/occluded/unsupported/stale states, and synchronized dynamic
+  events.
+- Append-only raw episode records aligning observations, bounded commands,
+  command results, faults, environment revisions, events, and evaluator truth,
+  with deterministic replay.
+- A population catalog covering the M8 synthesis, development, validation,
+  future-qualification and challenge reservations, including duplicate and
+  near-duplicate detection without exposing sealed outcomes.
+- Measured scene-load, reset, observation, step, render, recording, storage and
+  replay throughput.
+- A non-learning consumer demonstration that loads representative M8 manifests,
+  executes bounded commands, records/replays episodes, and reconciles policy
+  observations with separately held evaluator truth.
+
+Data adequacy gate: `DQA-9` audits the union of common upstream requirements
+from later DQA gates: provenance/revisions, frames/calibration/timestamps,
+identity, labels and visibility/missingness, multi-view and temporal continuity,
+terrain/support and dynamic truth, observation/action alignment, split leakage,
+failure observability, effective diversity, and downstream derivability. It
+does not claim that a particular model dataset is adequate; consumer-specific
+DQA gates remain authoritative and may reopen M8 or M9.
+
+Acceptance gate:
+
+- Every registered M8 scene can be loaded and exercised through the neutral
+  factory without policy/runtime Genesis imports.
+- Equivalent requests and commands reproduce observation, event, outcome and
+  raw-trace digests within recorded Genesis numeric/image tolerances.
+- Calibration, frames, timestamps, semantic identities and environment
+  revisions remain consistent across views and episode steps.
+- Policy-visible records contain no task-oracle answers, privileged labels,
+  expected outcomes, routes, targets or completion denominators.
+- Later detector, grounding, reconstruction, terrain, estimator, VLM and VLA
+  dataset builders can derive their inputs from versioned M9 records without
+  changing M8 or reading hidden policy inputs.
+- Population overlap, duplicate/near-duplicate leakage, missing channels,
+  stale truth, misalignment and unobservable failures fail with structured
+  reasons.
+- The representative consumer, deterministic replay, throughput report and
+  `just check` pass.
+
+Integration dependency: M9 may define contracts while M8 is in progress, but
+final acceptance requires `M8-FINAL` and its recorded 1,000-environment corpus.
+M9 produces data sources, not model-ready datasets, trajectories, trained
+models, learned policies or policy-quality claims.
+
+### Milestone 10: Policy Contracts And Qualification Foundation
 
 Branch slug: `feature/p0-policy-foundation`
 
@@ -591,12 +660,12 @@ Goal: establish the common state, evidence, proposal, provider, and
 qualification contracts required by every oracle-backed and model-backed policy
 experiment.
 
-Data adequacy gate: `DQA-9` validates the existing fixtures, event/proposal
-plumbing, provenance, revision semantics, and reusable M9 provider examples
+Data adequacy gate: `DQA-10` validates the existing fixtures, event/proposal
+plumbing, provenance, revision semantics, and reusable M10 provider examples
 before they shape canonical contracts. Failure routes to the owning M1-M8 or
-unmerged-M9 source and invalidates dependent fixtures.
+unmerged-M10 source and invalidates dependent fixtures.
 
-Early model evidence: `MLP-9` runs real, deliberately small probes for 2D
+Early model evidence: `MLP-10` runs real, deliberately small probes for 2D
 perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast
 embodied action while contracts are still cheap to change. These probes may
 fail and do not satisfy later capability milestones; they exist to expose model
@@ -640,7 +709,7 @@ Acceptance gate:
   actuation.
 - Schema-valid model output without quality evidence cannot pass capability
   qualification.
-- Every `MLP-9` probe executes a real model/weight or hosted model response,
+- Every `MLP-10` probe executes a real model/weight or hosted model response,
   records failure as evidence, and produces at least one concrete contract or
   data-plan conclusion. A replay or stub cannot satisfy the probe.
 - The minimum model-backed slice includes image-space perception, a
@@ -653,17 +722,17 @@ Acceptance gate:
 - Fixed fixtures serialize deterministically, qualification failures return
   non-zero, and `just check` passes.
 
-### Milestone 10: Oracle Closed-Loop Reference Policy
+### Milestone 11: Oracle Closed-Loop Reference Policy
 
 Branch slug: `feature/p0-oracle-policy-loop`
 
 Goal: implement the complete persistent policy loop against oracle-backed world
 evidence before individual fields or decisions are assigned to models.
 
-Data adequacy gate: `DQA-10` validates the diversity, consistency, identity,
+Data adequacy gate: `DQA-11` validates the diversity, consistency, identity,
 timing, frame, task-denominator, dynamic-event, and failure evidence entering
 the reference loop. One deterministic M8 environment or one happy-path replay
-cannot pass. Failure routes to M8, M9, or the earliest owning runtime/job source.
+cannot pass. Failure routes to M8, M10, or the earliest owning runtime/job source.
 
 Implement:
 
@@ -683,7 +752,7 @@ Implement:
   replanning, and replay behaviour from the robotic policy architecture.
 - A deterministic reference policy that completes normal selection,
   navigation, stabilization, alignment, cleaning, retraction, and safe finish
-  through the M9 proposal boundary.
+  through the M10 proposal boundary.
 - Dynamic reference outcomes for obstruction, occlusion, localization loss,
   contact, stability/load change, resource failure, model unavailability, and
   recovery exhaustion.
@@ -702,16 +771,16 @@ Acceptance gate:
 - Policy code remains simulator-neutral, fixed normal/dynamic replays pass, and
   `just check` passes.
 
-### Milestone 11: First Realistic Evaluations
+### Milestone 12: First Realistic Evaluations
 
 Branch slug: `feature/p0-first-realistic-evaluations`
 
 Goal: make oracle-to-model replacement measurable and reversible one belief
 field or policy responsibility at a time.
 
-Data adequacy gate: `DQA-11` validates paired oracle/candidate inputs, revision
+Data adequacy gate: `DQA-12` validates paired oracle/candidate inputs, revision
 alignment, missingness, comparison coverage, and absence of oracle leakage
-before shadow or activated results are interpreted. Failure routes to M9-M10 or
+before shadow or activated results are interpreted. Failure routes to M10-M11 or
 the provider-specific data source.
 
 Implement:
@@ -738,14 +807,14 @@ Acceptance gate:
   provider failure.
 - Fixed comparison/activation fixtures and `just check` pass.
 
-### Milestone 12: Model-Backed 2D Perception
+### Milestone 13: Model-Backed 2D Perception
 
 Branch slug: `feature/p0-2d-perception`
 
 Goal: replace image-space oracle observations with measured 2D perception for
 task targets, terrain cues, obstacles, and protected objects.
 
-Data adequacy gate: `DQA-12` audits the generated/exported frame dataset after
+Data adequacy gate: `DQA-13` audits the generated/exported frame dataset after
 `DATA-1` and before model qualification. It covers provenance, label and
 visibility correctness, calibration, diversity, balance, split leakage,
 negative examples, degraded views, and downstream decision strata. Failure
@@ -781,21 +850,21 @@ Acceptance gate:
 - Dataset qualification, model artifacts, visual sample review, evaluation
   report, and `just check` pass.
 
-Integration dependency: final M12 acceptance depends on the relevant M8
+Integration dependency: final M13 acceptance depends on the relevant M8
 rendering, window, asset, terrain, and immutable-scene truth. Its harness may be
 implemented earlier against fixed fixtures.
 
-### Milestone 13: 3D Grounding And Persistent Task Identity
+### Milestone 14: 3D Grounding And Persistent Task Identity
 
 Branch slug: `feature/p0-3d-grounding`
 
 Goal: ground selected 2D/model evidence into a common spatial frame and maintain
 stable job identities across views and time.
 
-Data adequacy gate: `DQA-13` validates multi-view calibration, transforms,
+Data adequacy gate: `DQA-14` validates multi-view calibration, transforms,
 timestamps, spatial truth, identity continuity, occlusion/reappearance, and
 association labels before 3D/identity qualification. Failure routes to M8,
-M9-M10, M12, or the grounding export source.
+M10-M11, M13, or the grounding export source.
 
 Implement:
 
@@ -826,7 +895,7 @@ Acceptance gate:
 - Grounding, association, downstream authorization, replay, and `just check`
   tests pass.
 
-### Milestone 14: Reconstruction, Localization, And Dynamic World Model
+### Milestone 15: Reconstruction, Localization, And Dynamic World Model
 
 Branch slug: `feature/p0-spatial-world-model`
 
@@ -834,11 +903,11 @@ Goal: maintain the progressively refined spatial world model required for
 localization, collision queries, traversability, window discovery, and dynamic
 replanning.
 
-Data adequacy gate: `DQA-14` validates camera trajectories, temporal continuity,
+Data adequacy gate: `DQA-15` validates camera trajectories, temporal continuity,
 spatial/dynamic truth, loop/relocalization cases, changed-object events, and
 policy-query coverage before representation selection or reconstruction
-qualification. Failure routes to M8 dynamic/rendering truth, M10 identity, or
-M12-M13 observation/grounding sources.
+qualification. Failure routes to M8 dynamic/rendering truth, M11 identity, or
+M13-M14 observation/grounding sources.
 
 Implement:
 
@@ -872,10 +941,10 @@ Acceptance gate:
 - Fixed replay reproduces policy-visible outputs within documented tolerances,
   dynamic policy scenarios pass, and `just check` passes.
 
-Integration dependency: M14 consumes M8's qualified dynamic events and spatial
-truth plus M13's grounding and identity contracts.
+Integration dependency: M15 consumes M8's qualified dynamic events and spatial
+truth plus M14's grounding and identity contracts.
 
-### Milestone 15: Model-Backed Terrain And Support Estimation
+### Milestone 16: Model-Backed Terrain And Support Estimation
 
 Branch slug: `feature/p0-terrain-estimation`
 
@@ -883,10 +952,10 @@ Goal: supply model-derived terrain, traversability, and stabilizer-support
 evidence without moving deterministic route, support, or stability authority
 into a model.
 
-Data adequacy gate: `DQA-15` validates terrain-family diversity, geometry and
+Data adequacy gate: `DQA-16` validates terrain-family diversity, geometry and
 material truth, route/support footprints, mixed transitions, unequal support,
 uncertainty cases, and class/decision balance before terrain qualification.
-Failure routes to M8 terrain/task truth or M12-M14 perception/spatial sources.
+Failure routes to M8 terrain/task truth or M13-M15 perception/spatial sources.
 
 Implement:
 
@@ -909,14 +978,14 @@ Acceptance gate:
   support or stability rejection.
 - Held-out terrain, route, stabilizer, policy, and `just check` tests pass.
 
-### Milestone 16: Completion, Wind/Contact, Hose, And Water Estimation
+### Milestone 17: Completion, Wind/Contact, Hose, And Water Estimation
 
 Branch slug: `feature/p0-task-estimators`
 
 Goal: replace the remaining task and disturbance oracles needed to evaluate the
 paper's completion, wind, water, and hose claims.
 
-Data adequacy gate: `DQA-16` separately validates completion sequences,
+Data adequacy gate: `DQA-17` separately validates completion sequences,
 wind/load/contact time series, and hose/water state-transition data, including
 failure examples, temporal alignment, denominators, and downstream policy
 effects. Failure routes to M4/M5/M6, M8, or the corresponding collection/export
@@ -948,22 +1017,22 @@ Acceptance gate:
   reachability, resource, recovery, and exhaustion outcomes.
 - Models cannot directly mutate pane state or override resource/stability gates.
 - `UNSUPPORTED` closes an experiment but cannot pass a model capability required
-  by the frozen M9 operating slice. The milestone remains failed/blocked until
+  by the frozen M10 operating slice. The milestone remains failed/blocked until
   the capability is implemented or the implementation plan and paper are
   explicitly re-scoped.
 - Held-out estimator artifacts, policy scenarios, and `just check` pass.
 
-### Milestone 17: Slow VLM/Omnimodal Reasoning Policy
+### Milestone 18: Slow VLM/Omnimodal Reasoning Policy
 
 Branch slug: `feature/p0-slow-vlm-policy`
 
 Goal: implement and evaluate the slower model path for site/job interpretation,
 human instructions, target priority, exceptional planning, and recovery context.
 
-Data adequacy gate: `DQA-17` validates instruction/scene/job episodes,
+Data adequacy gate: `DQA-18` validates instruction/scene/job episodes,
 ambiguities, counterexamples, priority conflicts, recoveries, context revisions,
 and outcome labels before VLM qualification. Failure routes to M8 scenario
-coverage, M10 policy-event construction, or the slow-context data pipeline.
+coverage, M11 policy-event construction, or the slow-context data pipeline.
 
 Implement:
 
@@ -995,10 +1064,10 @@ Acceptance gate:
 - Replayable non-secret request metadata, evaluation artifacts, and
   `just check` pass.
 
-Concurrency: M17 may begin after M10-M11 and relevant M8 fixtures; it does not
+Concurrency: M18 may begin after M11-M12 and relevant M8 fixtures; it does not
 need to wait for the final fast-policy representation decision.
 
-### Milestone 18: Fast Embodied VLA Policy
+### Milestone 19: Fast Embodied VLA Policy
 
 Branch slug: `feature/p0-fast-embodied-policy`
 
@@ -1006,14 +1075,14 @@ Goal: select and evaluate bounded model-backed action generation for
 latency-sensitive navigation, alignment, and cleaning responsibilities without
 reducing embodied policy to LLM tool calling.
 
-Data adequacy gate: `DQA-18` validates embodied trajectories after `FAST-1`
+Data adequacy gate: `DQA-19` validates embodied trajectories after `FAST-1`
 defines the action representation. It covers observation/action alignment,
 history, action rates and limits, demonstrations, negative/unsafe actions,
 contact/recovery transitions, scenario diversity, and held-out leakage. Failure
-routes to M8, M10, M12-M16, or the trajectory-generation/collection source.
+routes to M8, M11, M13-M17, or the trajectory-generation/collection source.
 
 Embodied data: `TRAJ-1` creates the model-ready temporal data required by the
-selected representation before `DQA-18`. It includes navigation, alignment,
+selected representation before `DQA-19`. It includes navigation, alignment,
 cleaning, contact, interruption, recovery, negative, and unsafe-action
 sequences; observation/action history; train/development/held-out splits; and
 trajectory/checkpoint provenance. The fast policy cannot work around missing
@@ -1058,11 +1127,11 @@ Acceptance gate:
   M1-M7 safety invariants remain independent of the model.
 - Decision record, evaluation artifacts, and `just check` pass.
 
-Concurrency: M18 contract and oracle-belief experiments may begin after M10-M11.
-Final model-backed acceptance consumes the M12-M16 belief fields and estimators
+Concurrency: M19 contract and oracle-belief experiments may begin after M11-M12.
+Final model-backed acceptance consumes the M13-M17 belief fields and estimators
 required by its declared slice.
 
-### Milestone 19: Integrated Model-Backed Robotic Policy
+### Milestone 20: Integrated Model-Backed Robotic Policy
 
 Branch slug: `feature/p0-model-backed-policy`
 
@@ -1070,10 +1139,10 @@ Goal: integrate qualified model-derived world belief, slow reasoning, fast
 embodied action, deterministic job state, and authoritative runtime safety into
 one inspectable policy system.
 
-Data adequacy gate: `DQA-19` validates that the integrated business-suite subset
+Data adequacy gate: `DQA-20` validates that the integrated business-suite subset
 has complete, mutually compatible revisions for every active model field and
 policy responsibility, with sufficient cross-capability and failure coverage.
-Failure routes to the earliest M8-M18 owner; oracle filling and silent provider
+Failure routes to the earliest M8-M19 owner; oracle filling and silent provider
 downgrade are prohibited.
 
 Implement:
@@ -1096,7 +1165,7 @@ Acceptance gate:
 - Every variant and run manifest identifies exactly which fields and policy
   responsibilities are oracle, deterministic, sensor/configuration, or
   model-backed.
-- The combined variant meets the minimum model-ownership map frozen in M9. A
+- The combined variant meets the minimum model-ownership map frozen in M10. A
   hybrid cannot pass by delegating every substantive decision/action back to
   deterministic code or by narrowing the operating slice after failures.
 - Required provider failure produces the defined safe autonomous-incomplete
@@ -1108,11 +1177,11 @@ Acceptance gate:
   intervention, or fall back without violating deterministic safety.
 - Fixed-seed variant reports and `just check` pass.
 
-Integration dependency: M19 depends on M12-M18 for the capabilities declared
+Integration dependency: M20 depends on M13-M19 for the capabilities declared
 mandatory by the P0 policy operating slice and on the corresponding qualified
 M8 business scenes.
 
-### Milestone 20: Integrated Reliability Evaluation And Improvement
+### Milestone 21: Integrated Reliability Evaluation And Improvement
 
 Branch slug: `feature/p0-policy-reliability`
 
@@ -1120,7 +1189,7 @@ Goal: measure the complete combined model-backed policy, attribute every failed
 autonomous attempt, and repeat owned remediation until a frozen candidate is
 ready for the sealed 90% qualification.
 
-Data adequacy gate: `DQA-20` validates the exact development and validation
+Data adequacy gate: `DQA-21` validates the exact development and validation
 suites consumed by each reliability cycle. It audits task eligibility,
 denominators, mandatory-stratum quotas, labels/truth, revision compatibility,
 duplicates/leakage, failure capture, and statistical adequacy. A model error may
@@ -1140,9 +1209,9 @@ Implement:
   suite.
 - Freeze disjoint training, development, validation, and future-qualification
   generation/seed reservations. Qualification manifests and outcomes remain
-  inaccessible during M20.
+  inaccessible during M21.
 - Run oracle/reference, model-belief/reference-policy, slow-only, fast-only, and
-  combined variants where defined by M19 so every combined-policy failure can be
+  combined variants where defined by M20 so every combined-policy failure can be
   localized rather than blamed on an undifferentiated model stack.
 - Record exactly one externally initiated attempt per job-manifest/candidate
   pair. Bounded internal policy recovery remains inside that attempt; external
@@ -1158,7 +1227,7 @@ Implement:
   new checkpoint, change policy/runtime logic where owned, rerun upstream gates,
   and preserve all prior regression strata.
 - Repeat frozen candidate evaluation on development and validation data until
-  the combined policy meets the M21 readiness threshold without oracle filling,
+  the combined policy meets the M22 readiness threshold without oracle filling,
   human rescue, seed filtering, result relabeling, or operating-slice reduction.
 
 Acceptance gate:
@@ -1182,10 +1251,10 @@ Acceptance gate:
   threshold tuning, or policy changes.
 - Reproducible reports, regression artifacts, and `just ci` pass.
 
-Integration dependency: M20 requires `M8-FINAL`, M19, and the minimum
-model-backed responsibility/operating-slice decision frozen in M9.
+Integration dependency: M21 requires `M8-FINAL`, M20, and the minimum
+model-backed responsibility/operating-slice decision frozen in M10.
 
-### Milestone 21: 90% Autonomous Completion Qualification And Paper Evidence
+### Milestone 22: 90% Autonomous Completion Qualification And Paper Evidence
 
 Branch slug: `feature/p0-90pct-autonomous-qualification`
 
@@ -1194,13 +1263,13 @@ model-backed candidate, prove at least 90% autonomous completion across the
 paper-faithful operating domain, and close every manuscript claim against the
 result.
 
-Data adequacy gate: `DQA-21` runs after candidate, protocol, and suite freeze but
+Data adequacy gate: `DQA-22` runs after candidate, protocol, and suite freeze but
 before result inspection. It verifies at least 100 unique completion-eligible
 jobs, at least 20 eligible attempts per mandatory stratum, a separately declared
 challenge suite, immutable task truth and denominators, absence of train/dev/
 validation/previous-qualification leakage, compatible revisions, and complete
 per-attempt observability. Failure invalidates the freeze and routes to the
-earliest M8-M20 owner.
+earliest M8-M21 owner.
 
 Implement:
 
@@ -1215,7 +1284,7 @@ Implement:
   failure attribution, latency/resource distributions, and a reproducibility
   bundle containing every non-secret revision and command.
 - If qualification fails, publish and retain the failed result, move that suite
-  into regression data, route remediation back through M20 and the earliest
+  into regression data, route remediation back through M21 and the earliest
   owning milestone, and preregister a fresh never-inspected qualification suite
   for the next candidate. Never tune and requalify on the same sealed suite.
 - After the threshold passes, audit every paper claim and map it to the
@@ -1242,8 +1311,8 @@ Acceptance gate:
   cleaning-quality, or sim-to-real claim.
 - `PAPER-1`, the complete qualification command, and `just ci` pass.
 
-Integration dependency: M21 requires M20 readiness, `M8-FINAL`, M19, and the
-minimum model-backed responsibility/operating-slice decision frozen in M9.
+Integration dependency: M22 requires M21 readiness, `M8-FINAL`, M20, and the
+minimum model-backed responsibility/operating-slice decision frozen in M10.
 Moving a capability to P1 requires an explicit paper, PRD, and implementation-
 plan revision before its qualification data is inspected. A failed result does
 not create permission to shrink the operating domain, alter task eligibility,
@@ -1268,7 +1337,7 @@ broad to satisfy a milestone gate.
 
 The [robotic policy execution
 tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
-Milestones 9 through 21 into 50 initial dependency-ordered, PR-sized batches,
+Milestones 9 through 22 into 56 initial dependency-ordered, PR-sized batches,
 including early real-model probes, an explicit embodied-trajectory batch,
 iterative reliability remediation, sealed 90% qualification, and one data-
 adequacy/upstream-remediation gate for every milestone. The tracker records

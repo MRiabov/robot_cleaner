@@ -73,7 +73,7 @@ later milestones measure:
 The PRD owns these product-facing requirements under `ENV-001` through
 `ENV-012`. M8 supplies deterministic inputs, ground truth, expected outcomes,
 and disjoint development, validation, future-qualification, and challenge
-reservations. M20 executes development/validation reliability cycles; M21 uses
+reservations. M21 executes development/validation reliability cycles; M22 uses
 a separately sealed suite for the final 90% policy qualification and reports
 the result.
 
@@ -540,7 +540,7 @@ credibility.
 - When: the M8 qualification command runs.
 - Then: every task oracle is coherent and all required environment metric inputs
   are present; split reservations do not overlap; the manifests are suitable for
-  unchanged consumption by M20 reliability and M21 sealed qualification.
+  unchanged consumption by M21 reliability and M22 sealed qualification.
 
 ### Scenario: Every 3D model receives visual inspection
 

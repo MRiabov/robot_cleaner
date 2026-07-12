@@ -689,7 +689,7 @@ required but cannot substitute for structural-signature uniqueness.
   tolerances.
 - [ ] The complete synthesis command and `just check` pass.
 
-## Final M8 Qualification Gate
+## M8-FINAL — Final M8 Qualification Gate
 
 After `O1`-`O9` and the 1,000-environment synthesis corpus are accepted,
 `just evaluate-procedural-environments` regenerates, validates, materializes,
