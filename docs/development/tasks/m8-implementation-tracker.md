@@ -933,10 +933,11 @@ Deliver:
 - One deterministic normalization/decimation pipeline.
 - GLB render LODs, deterministic texture resizing/channel preparation, and the
   configured Hugging Face asset-lock identity carried into derived records.
-- Asset-family render ceilings from Decision 0005: car/van `40k/12k/3k`, bicycle
-  `15k/5k/1k`, large prop `8k/3k/800`, small clutter `3k/1k/300`, and vegetation
-  `20k/8k/2k-or-billboard` triangles across near/mid/distant LODs. These are
-  maxima; the pipeline selects the smallest visually accepted output.
+- Asset-family runtime ceilings from Decision 0005: rendered-and-collidable
+  active-property car/van `12k`, bicycle `5k`, large prop `3k`, small clutter
+  `1k`, and vegetation `8k` triangles; distant visual-only equivalents use
+  `3k/1k/800/300/2k-or-billboard`. These are maxima; the pipeline selects the
+  smallest visually and collision-behavior-accepted output.
 
 Acceptance:
 
@@ -949,11 +950,14 @@ Acceptance:
   visual defect and a catalog-specific budget.
 - [ ] Source triangle count exceeds or equals every derived LOD count, LOD counts
   are monotonic, and each output stays under its family ceiling unless its
-  digest-bound visual review and renderer budget approve a catalog exception.
-- [ ] No imported source or render-LOD mesh is registered as collision geometry.
+  digest-bound visual review plus renderer/collision budgets approve a catalog
+  exception.
+- [ ] Source meshes are never loaded by Genesis. A collidable imported object
+  defaults to its decimated runtime GLB for both rendering and collision so
+  policy contact/fall/stuck failures remain physically observable.
 - [ ] Asset-pipeline tests and `just check` pass.
 
-### AST-2 — Generic Bounds And Conservative Collision Proxies
+### AST-2 — Runtime Collision Meshes And Optional Coarse Proxies
 
 Complexity: `L`
 Depends on: `AST-1`, `GEO-2`
@@ -961,31 +965,35 @@ Depends on: `AST-1`, `GEO-2`
 Deliver:
 
 - Bounds derived from processed mesh geometry.
+- Explicit catalog selection of `runtime_mesh`, `proxy`, or `none` collision
+  representation by interaction role and measured cost/behavior.
 - Data-selected box/capsule/cylinder/convex-hull/low-count convex-decomposition
-  proxies with fit evidence and complexity limits.
-- Separate render/proxy materialization: Genesis loads the selected render GLB
-  with collision disabled and the proxy with visualization disabled. Diagnostic
-  overlays may reveal the proxy without changing ordinary RGB or physics.
+  proxies with fit evidence and complexity limits when a separate proxy is
+  justified. Diagnostic overlays show the active collision representation.
 
 Acceptance:
 
-- [ ] Proxy conservatively contains the collision-relevant fixture mesh within
-  recorded fit tolerance; underfit fails.
-- [ ] Ordinary clutter uses one primitive/hull with at most `32` vertices by
-  default and no more than four primitives with recorded need; a car/van uses no
-  more than eight primitives or four hulls of at most `32` vertices each;
-  bicycle/tool/bin/furniture defaults to two primitives and may use four only
-  with recorded clearance evidence.
-- [ ] Reachable/protected leaves require a proxy; provably unreachable context
-  may omit physics through the interaction-role gate.
-- [ ] No precise triangle collision or asset-specific Genesis/proxy branch exists
-  for ordinary clutter.
+- [ ] `STATIC_COLLIDABLE` and collision-relevant `DYNAMIC_RIGID` imports default
+  to `runtime_mesh`: the selected decimated GLB renders and collides, and injected
+  policy failures generate contact rather than passing through the obstacle.
+- [ ] When measured cost or unreliable mesh collision selects `proxy`, it
+  conservatively contains the collision-relevant fixture mesh within recorded
+  fit tolerance; underfit fails and the visible GLB remains rendered.
+- [ ] When `proxy` is selected, ordinary clutter uses one primitive/hull with at
+  most `32` vertices by default and no more than four primitives with recorded
+  need; a car/van uses no more than eight primitives or four hulls of at most
+  `32` vertices each; bicycle/tool/bin/furniture defaults to two primitives and
+  may use four only with recorded clearance evidence.
+- [ ] Reachable/protected leaves require either accepted runtime-mesh collision
+  or a proxy; provably unreachable context omits physics through the interaction-
+  role gate.
+- [ ] No high-detail source collision or asset-specific Genesis/proxy branch
+  exists for ordinary clutter.
 - [ ] `KINEMATIC_VISUAL` imports have zero collision shapes, contact/constraint
-  state, or invisible proxy entities. `STATIC_COLLIDABLE` imports collide only
-  through their proxy; contact tests prove the render mesh contributes no shape.
-- [ ] A test that assigns collision to a source or render GLB, reuses its mesh as
-  the proxy, exceeds proxy complexity, or adds a proxy to visual-only context
-  fails before scene build with a stable reason.
+  state, or invisible proxy entities.
+- [ ] Tests reject a source mesh loaded at runtime, a collidable object configured
+  with `none`, a visual-only object configured with mesh/proxy collision, an
+  over-budget runtime collision mesh, and an over-complex optional proxy.
 - [ ] Asset-proxy tests and `just check` pass.
 
 ### AST-3 — Required Residential Asset Fixtures

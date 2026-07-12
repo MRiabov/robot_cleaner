@@ -71,29 +71,34 @@ passes. Their neutral semantic geometry remains available to rendering,
 ground-truth evaluation, and boundary/perception datasets, but runtime physics
 must not rely on contact with them.
 
-## Imported Render Mesh Versus Collision Proxy
+## Decimated Runtime Collision
 
-An imported object's detailed or decimated render mesh is never its collision
-mesh. The rules are:
+Avoidance intent does not justify removing collision. A policy can fail, and M8
+must observe contacts, falls, entrapment, and protected-property strikes rather
+than allow the robot to pass through an object it should have avoided.
 
-- `KINEMATIC_VISUAL`: render the selected decimated LOD through a kinematic
-  visual entity and create no collision proxy, rigid shape, contact, or
-  constraint state.
-- `STATIC_COLLIDABLE`: render the selected decimated GLB with collision disabled
-  and create a separate invisible conservative primitive/convex proxy for
-  collision. The proxy is deliberately simple because the robot is required to
-  avoid touching the object, not reproduce its detailed contact surface.
-- `DYNAMIC_RIGID`: use only where movement/contact dynamics are an explicit
-  scenario requirement; its collision representation remains a separately
-  reviewed coarse proxy unless a narrower requirement proves more detail is
-  necessary.
+The rules for imported assets are:
 
-Cars do not need collision meshes for mirrors, wheel wells, handles, or body
-creases. Bicycles do not need spoke, chain, pedal, or tube-level collision.
-Trees do not need foliage triangles in physics. Conservative envelopes capture
-the clearance the robot, mast, stabilizers, and tools must preserve. Collision
-proxies are visible only in diagnostic overlays and have separate catalog IDs
-and hashes from the render LOD.
+- `KINEMATIC_VISUAL`: render the selected distant decimated LOD through a
+  kinematic visual entity and create no collision shape, rigid contact, or
+  constraint state. This is allowed only after the full conservative envelope
+  proof above.
+- `STATIC_COLLIDABLE`: load an aggressively decimated runtime GLB that both
+  renders and collides. This is the default for cars, bicycles, trees, bins,
+  furniture, tools, and clutter anywhere normal, fault, or recovery motion could
+  reach.
+- `DYNAMIC_RIGID`: likewise uses a decimated rendered-and-collidable runtime mesh
+  when its motion/contact dynamics are an explicit scenario requirement.
+- `proxy`: an optional exception for a collidable role when the decimated runtime
+  mesh still exceeds a measured collision budget or behaves unreliably. The
+  visible GLB remains and collision moves to a separately reviewed conservative
+  primitive/convex proxy.
+
+The source mesh is never loaded by Genesis. Decimation removes mirrors, wheel-
+well detail, bicycle spokes/chains/pedals, foliage triangles, handles, and other
+contact detail that the avoidance policy does not need. The remaining runtime
+mesh still forms a meaningful obstacle and is visually recognizable. Diagnostic
+overlays show whether `runtime_mesh`, `proxy`, or `none` supplies collision.
 
 ## Raycasting And Perception
 
@@ -132,11 +137,12 @@ than invented in this planning document.
 - [ ] Map `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` inside the Genesis
   adapter only.
 - [ ] Keep visual-only context out of rigid collision/contact/constraint state.
-- [ ] Prove imported render GLBs have collision disabled and collidable imports
-  contact only their separate proxy geometry.
-- [ ] Reject any source/render mesh assigned as collision, any proxy added to
-  `KINEMATIC_VISUAL`, and any proxy exceeding the Decision 0005 complexity
-  limits without an accepted catalog exception.
+- [ ] Prove collidable imported runtime GLBs render and generate contact under an
+  injected policy failure, while visual-only GLBs generate no contact.
+- [ ] Reject a high-detail source mesh loaded at runtime, a collidable import with
+  `none`, visual-only context with mesh/proxy collision, an over-budget runtime
+  mesh, and an optional proxy exceeding Decision 0005 limits without an accepted
+  catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.
 - [ ] Test default and enabled visual-raycasting behavior explicitly.

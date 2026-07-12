@@ -253,13 +253,13 @@ may remain private to an aggregate compiler but are not public component
 contracts, and no equivalent BRep is required.
 
 Imported assets pass through one versioned normalization and decimation pipeline
-that produces low-resolution render meshes and, where collision is required,
-coarse conservative proxies from a small shared primitive/convex vocabulary.
-Bounds and proxy-fit evidence derive from the processed geometry. Reachable or
-protected clutter remains collidable through that coarse proxy; provably
-unreachable visual context may omit physics geometry under the interaction-role
-rules. Precise triangle collision and asset-specific proxy code are not required
-for ordinary clutter.
+that produces aggressively simplified runtime meshes. Reachable or protected
+clutter defaults to using the same runtime mesh for rendering and collision, so
+failed avoidance remains physically observable. A still-coarser conservative
+proxy from the shared primitive/convex vocabulary is optional when measured
+collision cost or unreliable mesh behavior requires it. Bounds and any proxy-fit
+evidence derive from processed geometry. Provably unreachable visual context
+omits physics geometry under the interaction-role rules.
 
 M8 asset acquisition and distribution follow [Decision
 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). During the
@@ -273,14 +273,15 @@ hashes. Runtime and always-on tests never query marketplace APIs; tiny fixtures
 remain local and the complete pack is fetched only by an explicit setup or
 evaluation command.
 
-For imported objects, source, render, and collision representations are always
-separate. Genesis never loads the high-detail source. A selected decimated GLB
-LOD is visualization-only at the morph level and has collision disabled. If the
-object lies inside a conservative interaction envelope, a separate invisible
-primitive/low-count-convex proxy supplies collision; if it is
-`KINEMATIC_VISUAL`, no proxy or physics shape exists. The adapter rejects an
-imported render mesh used as collision geometry. Initial per-family render and
-proxy ceilings are versioned by Decision 0005 and enforced before scene build.
+Genesis never loads an imported high-detail source mesh. An object inside a
+conservative normal/fault/recovery interaction envelope defaults to one
+aggressively decimated runtime GLB that both renders and collides. Collision is
+required even when avoidance is nominal policy behavior so injected failures can
+produce contact, falls, entrapment, and protected-property outcomes. A separate
+still-coarser proxy is optional only when measured collision cost or unreliable
+mesh behavior justifies it. `KINEMATIC_VISUAL` context alone has no collision or
+physics shape. Initial per-family runtime-mesh and optional-proxy ceilings are
+versioned by Decision 0005 and enforced before scene build.
 
 Terrain/building coherence is expressed through aggregate interfaces rather
 than a universal boolean union: foundations declare footprint, datum, support,
@@ -568,12 +569,13 @@ channels. Advanced surface features require an explicit supported profile;
 unsupported channels have recorded fallbacks rather than silently changing
 appearance. Fixed-seed manifests record the complete visual selection.
 
-Collision and render geometry remain separate. Texture or normal-map detail may
-replace only visual detail below the task clearance threshold. Frames, applied
-window strips, steps, kerbs, deep joints, branches, and other features that
-affect silhouette, occlusion, approach, cleaning topology, or collision remain
-geometry. Conversely, detailed render meshes do not become physics collision
-meshes by default.
+Collision and render contracts remain separately declared even when one
+decimated runtime mesh realizes both. Texture or normal-map detail may replace
+only visual detail below the task clearance threshold. Frames, applied window
+strips, steps, kerbs, deep joints, branches, and other features that affect
+silhouette, occlusion, approach, cleaning topology, or collision remain
+geometry. High-detail source meshes never become runtime collision; accepted
+aggressively decimated runtime meshes may render and collide.
 
 Acceptance benchmarks build, render, step, and memory cost together with mesh,
 triangle, texture, and entity counts. Numeric budgets come from the fixed
