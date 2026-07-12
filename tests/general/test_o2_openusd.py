@@ -39,7 +39,7 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
         "dublin-reference-12",
         "tralee-reference-10",
     )
-    stages = []
+    stages: list[dict[str, str]] = []
     for index, profile_id in enumerate(profiles):
         stage = export_o2_house_structural_stage(
             ResidentialSceneGenerator().generate(202 + index, profile_id),
