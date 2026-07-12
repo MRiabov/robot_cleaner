@@ -25,6 +25,12 @@ def build_usd_fixture_scene(
     *,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     build: bool = True,
+    terrain_height_field: np.ndarray | None = None,
+    terrain_horizontal_scale_m: float = 2.0,
+    terrain_vertical_scale_m: float = 0.1,
+    terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
+    terrain_colour: tuple[float, float, float] | None = None,
+    review_reference_position: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     validate_fixture_stage(stage_path, sidecar)
@@ -39,13 +45,33 @@ def build_usd_fixture_scene(
     try:
         scene.add_entity(
             gs.morphs.Terrain(
-                height_field=np.zeros((4, 4), dtype=np.int16),
-                horizontal_scale=2.0,
-                vertical_scale=0.1,
-                pos=(-3.0, -3.0, 0.0),
+                height_field=(
+                    np.zeros((4, 4), dtype=np.int16)
+                    if terrain_height_field is None
+                    else terrain_height_field
+                ),
+                horizontal_scale=terrain_horizontal_scale_m,
+                vertical_scale=terrain_vertical_scale_m,
+                pos=terrain_position,
+            ),
+            surface=(
+                gs.surfaces.Default(color=terrain_colour)
+                if terrain_colour is not None
+                else None
             ),
             name="m8.native.terrain",
         )
+        if review_reference_position is not None:
+            scene.add_entity(
+                gs.morphs.Box(
+                    pos=review_reference_position,
+                    size=(1.0, 0.06, 0.06),
+                    fixed=True,
+                    collision=False,
+                ),
+                surface=gs.surfaces.Default(color=(1.0, 1.0, 1.0)),
+                name="m8.review.one-metre-reference",
+            )
         mapping: dict[str, str] = {}
         for entry in sidecar.entries:
             root = stage.GetPrimAtPath(entry.prim_path)

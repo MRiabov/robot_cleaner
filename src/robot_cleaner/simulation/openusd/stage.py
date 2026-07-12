@@ -7,6 +7,7 @@ from hashlib import sha256
 from json import dumps
 from pathlib import Path
 from time import perf_counter_ns
+from typing import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
 from pxr import Usd, UsdGeom
@@ -107,13 +108,33 @@ def validate_fixture_stage(stage_path: Path, sidecar: UsdStageSidecar) -> None:
 
 def export_fixture_stage(output_dir: Path) -> UsdStageSidecar:
     """Export P1 geometry in stable order; terrain remains on its native Genesis path."""
+    return export_geometry_stage(
+        output_dir,
+        "p1-fixture.usda",
+        p1_fixture_geometry(),
+        {
+            semantic_id: _fixture_role(semantic_id)
+            for semantic_id in p1_fixture_geometry()
+        },
+    )
+
+
+def export_geometry_stage(
+    output_dir: Path,
+    filename: str,
+    geometry_by_id: Mapping[str, SceneGeometry],
+    roles: Mapping[str, InteractionRole],
+) -> UsdStageSidecar:
+    """Export validated neutral geometry through the common root/child USD boundary."""
+    if set(geometry_by_id) != set(roles):
+        raise ValueError("USD_GEOMETRY_ROLE_MAPPING_MISMATCH")
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_path = output_dir / "p1-fixture.usda"
+    stage_path = output_dir / filename
     stage = Usd.Stage.CreateNew(str(stage_path))
     root = UsdGeom.Xform.Define(stage, "/M8")
     stage.SetDefaultPrim(root.GetPrim())
     entries: list[UsdSidecarEntry] = []
-    for semantic_id, geometry in sorted(p1_fixture_geometry().items()):
+    for semantic_id, geometry in sorted(geometry_by_id.items()):
         path = f"/M8/{_escape(semantic_id)}"
         geometry_path = f"{path}/geometry"
         _define_geometry(stage, path, geometry_path, geometry)
@@ -123,7 +144,7 @@ def export_fixture_stage(output_dir: Path) -> UsdStageSidecar:
                 prim_path=path,
                 geometry_prim_path=geometry_path,
                 geometry_digest=_digest(geometry.model_dump(mode="json")),
-                interaction_role=_fixture_role(semantic_id),
+                interaction_role=roles[semantic_id],
                 genesis_locator=_fixture_locator(semantic_id),
             )
         )
@@ -134,7 +155,7 @@ def export_fixture_stage(output_dir: Path) -> UsdStageSidecar:
         stage_inventory_digest=_stage_inventory_digest(stage),
         entries=tuple(entries),
     )
-    (output_dir / "p1-fixture.sidecar.json").write_text(
+    (output_dir / f"{Path(filename).stem}.sidecar.json").write_text(
         sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     validate_fixture_stage(stage_path, sidecar)

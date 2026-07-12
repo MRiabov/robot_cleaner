@@ -39,6 +39,54 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
     assert any(item.reachable is False for item in first.objects)
 
 
+def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    drain = next(
+        item for item in scene.objects if item.semantic_id == "site.drain.frontage"
+    )
+
+    assert drain.kind is SceneObjectKind.DRAIN
+    assert drain.owner == "public"
+    assert drain.interaction_role is InteractionRole.STATIC_COLLIDABLE
+    assert drain.geometry.size_z_m > 0.0
+    assert {"drain", "street-drainage"} <= set(drain.tags)
+
+
+def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
+    generator = ResidentialSceneGenerator()
+    scenes = tuple(
+        generator.generate(seed, "dublin-raised-basement-terrace") for seed in range(7)
+    )
+
+    assert {
+        next(
+            decision
+            for decision in scene.generation_decisions
+            if decision.startswith("terrain_case:")
+        )
+        for scene in scenes
+    } == {
+        "terrain_case:flat",
+        "terrain_case:longitudinal-slope",
+        "terrain_case:cross-slope",
+        "terrain_case:uneven-grass",
+        "terrain_case:gravel-dirt",
+        "terrain_case:cambered-drive",
+        "terrain_case:mixed-edge",
+    }
+    assert len({scene.terrain.height_samples for scene in scenes}) == 7
+    assert scenes[0].terrain.height_at_m(-20.0, -20.0) == 0.0
+    decisions = {
+        next(
+            decision
+            for decision in scene.generation_decisions
+            if decision.startswith("drive_support:")
+        )
+        for scene in scenes
+    }
+    assert decisions == {"drive_support:allowed", "drive_support:grade-rejected"}
+
+
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
     None
 ):
@@ -281,7 +329,7 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
     front_door = by_id["house.door.front"]
-    footpath = by_id["site.footpath"]
+    crossing = by_id["site.driveway.crossing"]
     foundation = by_id["house.foundation.plinth"]
 
     assert scene.terrain.semantic_id == "terrain.site.heightfield"
@@ -289,7 +337,17 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
     assert max(max(row) for row in scene.terrain.height_samples) > 0
     assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
-    assert driveway.geometry.overlaps_xy(footpath.geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["site.footpath"].geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["site.footpath.east"].geometry)
+    assert all(
+        not crossing.geometry.overlaps_xy(item.geometry)
+        for semantic_id, item in by_id.items()
+        if semantic_id.startswith("site.kerb")
+    )
+    assert (
+        crossing.geometry.world_bounds.maximum.y_m
+        == driveway.geometry.world_bounds.minimum.y_m
+    )
     assert entrance_path.geometry.overlaps_xy(driveway.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 
