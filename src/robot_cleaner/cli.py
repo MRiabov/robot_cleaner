@@ -454,7 +454,7 @@ def record_m8_fixture_review(
         unit,
         artifact_dir / model_id,
         record_dir / f"fixture-{model_id}.json",
-        "codex-qh3-v3-original-detail",
+        "codex-m8-cmp3-v6-original-detail",
     )
     typer.echo(record.model_dump_json(indent=2))
 
