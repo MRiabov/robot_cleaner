@@ -1,4 +1,4 @@
-"""Deterministic, simulator-neutral M8 model-review fixture renderer."""
+"""Debug-only projected-bounds renderer; never M8 visual acceptance evidence."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from robot_cleaner.domain.visual_review import (
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 
 
-RENDERER_REVISION = "m8-model-review-v7"
+RENDERER_REVISION = "m8-bounds-diagram-debug-v1"
 CAMERA_REVISION = "m8-canonical-cameras-v1"
 OVERLAYS = (
     "solid",
@@ -44,7 +44,7 @@ FIXTURE_MODEL_IDS = ("box", "sloped-gable", "imported-mesh-proxy", "complete-sce
 
 
 def render_m8_model_review(model_id: str, output_dir: Path) -> ReviewUnit:
-    """Render all applicable canonical views and return their digest-bound unit."""
+    """Render an optional geometry-debug diagram, explicitly excluded from review gates."""
     if model_id not in FIXTURE_MODEL_IDS:
         raise ValueError(f"unknown M8 review model ID: {model_id}")
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
@@ -148,7 +148,10 @@ def _draw_review_view(
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default()
     draw.text(
-        (28, 24), f"M8 review | {model_id} | {view_id}", fill="#172033", font=font
+        (28, 24),
+        f"DEBUG BOUNDS DIAGRAM — NOT 3D EVIDENCE | {model_id} | {view_id}",
+        fill="#172033",
+        font=font,
     )
     _grid(draw)
     if model_id == "complete-scene":
