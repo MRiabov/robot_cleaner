@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "manifest_id": "m8.capabilities",
+  "capability_revision": "m8-qh-1-v1",
+  "capabilities": [
+    {
+      "capability_id": "aggregate.house_tree",
+      "category": "aggregate_relation",
+      "state": "UNSUPPORTED",
+      "description": "Aggregate compiler is introduced by CMP-1.",
+      "limits": []
+    },
+    {
+      "capability_id": "asset.imported_mesh",
+      "category": "asset",
+      "state": "UNSUPPORTED",
+      "description": "Catalog-backed imported meshes are introduced by AST-1.",
+      "limits": []
+    },
+    {
+      "capability_id": "geometry.box",
+      "category": "geometry_form",
+      "state": "SUPPORTED",
+      "description": "Oriented primitive boxes are present in the neutral scene.",
+      "limits": ["Current bounds are transitional until GEO-1."]
+    },
+    {
+      "capability_id": "region.rooted_tree",
+      "category": "region_relation",
+      "state": "UNSUPPORTED",
+      "description": "Rooted site and garden region trees are introduced by SITE-1.",
+      "limits": []
+    },
+    {
+      "capability_id": "renderer.debug_overview",
+      "category": "renderer_profile",
+      "state": "SUPPORTED",
+      "description": "Current deterministic top-down review renderer.",
+      "limits": ["Not an accepted realistic rendering profile."]
+    },
+    {
+      "capability_id": "terrain.compact_gravel",
+      "category": "terrain_material",
+      "state": "SUPPORTED",
+      "description": "Compiled compact-gravel scene objects are supported.",
+      "limits": ["Support semantics are introduced by TER-2."]
+    },
+    {
+      "capability_id": "terrain.paving_drive",
+      "category": "terrain_material",
+      "state": "SUPPORTED",
+      "description": "Compiled paved drive objects are supported.",
+      "limits": ["Support semantics are introduced by TER-2."]
+    },
+    {
+      "capability_id": "window.rectangular_pane",
+      "category": "window_axis",
+      "state": "SUPPORTED",
+      "description": "Current rectangular panes retain semantic identities.",
+      "limits": ["Pane-local geometry is introduced by WIN-1."]
+    }
+  ],
+  "compatible_pairs": [
+    {
+      "first_capability_id": "asset.imported_mesh",
+      "second_capability_id": "renderer.debug_overview",
+      "state": "UNSUPPORTED",
+      "rationale": "Imported mesh rendering is intentionally deferred to AST-1."
+    },
+    {
+      "first_capability_id": "geometry.box",
+      "second_capability_id": "renderer.debug_overview",
+      "state": "SUPPORTED",
+      "rationale": "The existing review renderer consumes primitive box geometry."
+    }
+  ]
+}
