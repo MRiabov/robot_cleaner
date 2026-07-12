@@ -1,0 +1,72 @@
+"""Genesis proof for the prepared GLB runtime asset path."""
+# pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportAttributeAccessIssue=false
+
+from hashlib import sha256
+from json import loads
+from pathlib import Path
+
+import numpy as np
+import pytest
+import trimesh
+from PIL import Image
+from pxr import Usd
+
+from robot_cleaner.simulation.genesis.runtime_assets import (
+    render_prepared_runtime_asset,
+)
+from robot_cleaner.simulation.openusd.assets import (
+    RuntimeAssetRequest,
+    compose_asset_reference,
+    prepare_runtime_asset,
+)
+
+
+pytestmark = [
+    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
+
+def _prepared(tmp_path: Path):
+    source = tmp_path / "source.glb"
+    mesh = trimesh.creation.box(extents=(1.0, 0.5, 0.25))
+    mesh.unmerge_vertices()
+    texture = Image.new("RGB", (2, 2))
+    texture.putdata(((210, 80, 30), (35, 125, 210), (35, 125, 210), (210, 80, 30)))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        uv=np.tile(
+            np.array(
+                ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0))
+            ),
+            (6, 1),
+        ),
+        image=texture,
+    )
+    mesh.export(source, file_type="glb")
+    return prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.textured-box",
+            source_glb=source,
+            source_sha256=sha256(source.read_bytes()).hexdigest(),
+            license_id="PROJECT-OWNED",
+            target_triangles=12,
+        ),
+        tmp_path / "prepared",
+    )
+
+
+def test_genesis_renders_the_exact_prepared_glb_and_composed_stage_references_usd_layer(
+    tmp_path: Path,
+) -> None:
+    prepared = _prepared(tmp_path)
+    manifest_path = render_prepared_runtime_asset(prepared, tmp_path / "render")
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["runtime_glb_sha256"] == prepared.runtime_glb_sha256
+    assert manifest["collision_representation"] == "runtime_mesh"
+    assert (tmp_path / "render" / "fixture.textured-box-runtime.png").is_file()
+    composed = compose_asset_reference(prepared, tmp_path / "composed.usda", "fixture")
+    stage = Usd.Stage.Open(str(composed))
+    assert stage
+    references = stage.GetPrimAtPath("/M8/fixture").GetMetadata("references")
+    assert str(prepared.usd_layer) in str(references)

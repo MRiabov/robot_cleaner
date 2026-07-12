@@ -35,6 +35,11 @@ from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
     verify_fixture_export_parity,
 )
+from robot_cleaner.simulation.openusd.assets import (
+    RuntimeAssetRequest,
+    prepare_runtime_asset,
+)
+from hashlib import sha256
 from robot_cleaner.simulation.genesis.runtime_review import (
     render_runtime_fixture_review,
 )
@@ -493,6 +498,34 @@ def render_m8_runtime_review(
 ) -> None:
     """Render the P2 USD fixture through Genesis with diagnostic runtime passes."""
     typer.echo(render_runtime_fixture_review(output_dir, scene_id=scene_id))
+
+
+@app.command("prepare-m8-runtime-asset")
+def prepare_m8_runtime_asset(
+    source_glb: Path = typer.Argument(
+        help="Local source GLB; keep it under data/ when retained."
+    ),
+    asset_id: str = typer.Option("fixture.runtime-asset", "--asset-id"),
+    target_triangles: int = typer.Option(1000, "--target-triangles", min=1),
+    license_id: str = typer.Option("CC0-1.0", "--license-id"),
+    output_dir: Path = typer.Option(
+        Path("data/m8-runtime-assets/prepared"), "--output-dir"
+    ),
+) -> None:
+    """Prepare one local GLB and derive its reusable USD layer deterministically."""
+    if not source_glb.is_file():
+        raise typer.BadParameter("source GLB does not exist", param_hint="source_glb")
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id=asset_id,
+            source_glb=source_glb,
+            source_sha256=sha256(source_glb.read_bytes()).hexdigest(),
+            license_id=license_id,
+            target_triangles=target_triangles,
+        ),
+        output_dir,
+    )
+    typer.echo(prepared.model_dump_json(indent=2))
 
 
 @app.command("record-m8-fixture-review")

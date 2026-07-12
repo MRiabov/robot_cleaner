@@ -166,6 +166,30 @@ def prepare_runtime_asset(
     return prepared
 
 
+def compose_asset_reference(
+    prepared: PreparedRuntimeAsset, stage_path: Path, semantic_id: str
+) -> Path:
+    """Compose the derived layer by reference; never copy or independently model its mesh."""
+    if not prepared.usd_layer.is_file():
+        raise ValueError("ASSET_DERIVED_LAYER_MISSING")
+    if not semantic_id or "/" in semantic_id:
+        raise ValueError("ASSET_INVALID_SEMANTIC_ID")
+    stage_path.parent.mkdir(parents=True, exist_ok=True)
+    stage = Usd.Stage.CreateNew(str(stage_path))
+    root = UsdGeom.Xform.Define(stage, "/M8")
+    stage.SetDefaultPrim(root.GetPrim())
+    instance = UsdGeom.Xform.Define(stage, f"/M8/{semantic_id}")
+    instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
+    instance.GetPrim().SetCustomDataByKey(
+        "m8:runtime_glb_sha256", prepared.runtime_glb_sha256
+    )
+    instance.GetPrim().SetCustomDataByKey(
+        "m8:usd_layer_sha256", prepared.usd_layer_sha256
+    )
+    stage.GetRootLayer().Save()
+    return stage_path
+
+
 def _write_usd_layer(mesh: trimesh.Trimesh, output_path: Path) -> None:
     """Translate the normalized GLB mesh data into a reusable, referenced USD layer."""
     stage = Usd.Stage.CreateNew(str(output_path))
