@@ -5,6 +5,7 @@ Date: 2026-06-29
 Owner: Maksym Riabov
 Related document: [PRD](../../product/prd.md)
 Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
+Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 Platform companion: [Platform Architecture](../platform/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)

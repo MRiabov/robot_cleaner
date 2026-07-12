@@ -6,6 +6,7 @@ Owner: Maksym Riabov
 Related document: [PRD](../../product/prd.md)
 Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
 Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
+Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
 ## 1. Genesis Simulator

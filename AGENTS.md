@@ -12,6 +12,7 @@ Read the documents that own the area being changed before editing:
 
 - [Product requirements](docs/product/prd.md) own product behavior, priorities, and acceptance criteria.
 - [Software implementation plan](docs/software/implementation-plan.md) owns delivery order, milestone scope, and tactical acceptance gates.
+- [Robotic policy architecture](docs/software/robot-policy/architecture.md) owns closed-loop policy state, hierarchy, action proposals, feedback, replanning, and paper-capability traceability.
 - [Robot runtime architecture](docs/software/robot-runtime/architecture.md) owns runtime state, command authority, safety integration, and hardware-facing contracts.
 - [Simulation architecture](docs/software/simulation/architecture.md) owns Genesis integration, simulation timing, scenarios, dynamics, and transfer boundaries.
 - [AI/ML architecture](docs/software/ai-ml/architecture.md) owns model proposals, perception, reconstruction, reasoning, and evaluation.

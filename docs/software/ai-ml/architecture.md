@@ -5,6 +5,7 @@ Date: 2026-06-29
 Owner: Maksym Riabov
 Related document: [PRD](../../product/prd.md)
 Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
+Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
 
@@ -17,6 +18,13 @@ The software document defines the robot runtime and safety integration. This AI/
 The central design principle is:
 
 AI/ML may propose actions, targets, interpretations, and plans. Deterministic robot software and firmware decide whether those outputs are safe, current, authorized, and executable.
+
+The [robotic policy architecture](../robot-policy/architecture.md) defines how
+these model outputs participate in a persistent closed loop, including the
+world belief, slow and fast policy responsibilities, proposal representations,
+feedback, interruption, replanning, and oracle-to-model substitution. This
+document continues to own the models, perception, reconstruction, reasoning,
+data, and model evaluation that implement those responsibilities.
 
 ## 2. Product Context
 
