@@ -55,7 +55,7 @@ def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -
 def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
     generator = ResidentialSceneGenerator()
     scenes = tuple(
-        generator.generate(seed, "dublin-raised-basement-terrace") for seed in range(6)
+        generator.generate(seed, "dublin-raised-basement-terrace") for seed in range(7)
     )
 
     assert {
@@ -72,8 +72,9 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
         "terrain_case:uneven-grass",
         "terrain_case:gravel-dirt",
         "terrain_case:cambered-drive",
+        "terrain_case:mixed-edge",
     }
-    assert len({scene.terrain.height_samples for scene in scenes}) == 6
+    assert len({scene.terrain.height_samples for scene in scenes}) == 7
     assert scenes[0].terrain.height_at_m(-20.0, -20.0) == 0.0
     decisions = {
         next(
@@ -328,7 +329,7 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
     front_door = by_id["house.door.front"]
-    footpath = by_id["site.footpath"]
+    crossing = by_id["site.driveway.crossing"]
     foundation = by_id["house.foundation.plinth"]
 
     assert scene.terrain.semantic_id == "terrain.site.heightfield"
@@ -336,7 +337,17 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
     assert max(max(row) for row in scene.terrain.height_samples) > 0
     assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
-    assert driveway.geometry.overlaps_xy(footpath.geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["site.footpath"].geometry)
+    assert not crossing.geometry.overlaps_xy(by_id["site.footpath.east"].geometry)
+    assert all(
+        not crossing.geometry.overlaps_xy(item.geometry)
+        for semantic_id, item in by_id.items()
+        if semantic_id.startswith("site.kerb")
+    )
+    assert (
+        crossing.geometry.world_bounds.maximum.y_m
+        == driveway.geometry.world_bounds.minimum.y_m
+    )
     assert entrance_path.geometry.overlaps_xy(driveway.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 

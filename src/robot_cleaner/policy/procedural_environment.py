@@ -253,6 +253,16 @@ class ResidentialSceneGenerator:
         lot = topology.active_lot
         stay = topology.stay_region
         no_go = topology.no_go_regions
+        driveway_center_x_m, driveway_width_m = {
+            "SINGLE": (3.0, 4.2),
+            "SHARED": (3.4, 5.6),
+            "NONE": (5.45, 1.1),
+        }[topology.drive_variant]
+        driveway_world_x_m = driveway_center_x_m + topology.house_translation.x_m
+        street_left_x_m = topology.lot_origin.x_m - 1.0
+        street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
+        crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
+        crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
         add(
             _object(
                 "site.road",
@@ -273,67 +283,96 @@ class ResidentialSceneGenerator:
                 tags=("public", "street"),
             )
         )
-        add(
-            _object(
-                "site.kerb",
-                SceneObjectKind.FOOTPATH,
-                InteractionRole.STATIC_COLLIDABLE,
-                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
-                topology.lot_origin.y_m
-                - topology.footpath_width_m
-                - topology.verge_width_m
-                - topology.kerb_width_m / 2.0,
-                0.08,
-                topology.lot_width_m + 2.0,
-                topology.kerb_width_m,
-                0.16,
-                SurfaceMaterial.STONE,
-                "public",
-                tags=("public", "kerb"),
-            )
-        )
-        if topology.verge_width_m > 0.0:
-            add(
-                _object(
-                    "site.verge",
-                    SceneObjectKind.LAWN,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    topology.lot_origin.x_m + topology.lot_width_m / 2.0,
-                    topology.lot_origin.y_m
-                    - topology.footpath_width_m
-                    - topology.verge_width_m / 2.0,
-                    0.03,
-                    topology.lot_width_m + 2.0,
-                    topology.verge_width_m,
-                    0.06,
-                    SurfaceMaterial.GRASS,
-                    "public",
-                    tags=("public", "verge"),
+        drain_center_x_m = topology.lot_origin.x_m + topology.lot_width_m * 0.72
+        drain_half_width_m = 0.48 / 2.0
+        kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
+        if seed % 2 == 0:
+            kerb_segments.extend(
+                (
+                    (
+                        ".east.west",
+                        crossing_right_x_m,
+                        drain_center_x_m - drain_half_width_m,
+                    ),
+                    (
+                        ".east.east",
+                        drain_center_x_m + drain_half_width_m,
+                        street_right_x_m,
+                    ),
                 )
             )
-        add(
-            _object(
-                "site.footpath",
-                SceneObjectKind.FOOTPATH,
-                InteractionRole.STATIC_COLLIDABLE,
-                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
-                topology.lot_origin.y_m - topology.footpath_width_m / 2.0,
-                0.1,
-                topology.lot_width_m + 2.0,
-                topology.footpath_width_m,
-                0.1,
-                SurfaceMaterial.PAVING,
-                "public",
-                tags=("public", "boundary"),
+        else:
+            kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+        for suffix, left_x_m, right_x_m in kerb_segments:
+            add(
+                _object(
+                    f"site.kerb{suffix}",
+                    SceneObjectKind.FOOTPATH,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    (left_x_m + right_x_m) / 2.0,
+                    topology.lot_origin.y_m
+                    - topology.footpath_width_m
+                    - topology.verge_width_m
+                    - topology.kerb_width_m / 2.0,
+                    0.08,
+                    right_x_m - left_x_m,
+                    topology.kerb_width_m,
+                    0.16,
+                    SurfaceMaterial.STONE,
+                    "public",
+                    tags=("public", "kerb"),
+                )
             )
-        )
+        if topology.verge_width_m > 0.0:
+            for suffix, left_x_m, right_x_m in (
+                ("", street_left_x_m, crossing_left_x_m),
+                (".east", crossing_right_x_m, street_right_x_m),
+            ):
+                add(
+                    _object(
+                        f"site.verge{suffix}",
+                        SceneObjectKind.LAWN,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        (left_x_m + right_x_m) / 2.0,
+                        topology.lot_origin.y_m
+                        - topology.footpath_width_m
+                        - topology.verge_width_m / 2.0,
+                        0.03,
+                        right_x_m - left_x_m,
+                        topology.verge_width_m,
+                        0.06,
+                        SurfaceMaterial.GRASS,
+                        "public",
+                        tags=("public", "verge"),
+                    )
+                )
+        for suffix, left_x_m, right_x_m in (
+            ("", street_left_x_m, crossing_left_x_m),
+            (".east", crossing_right_x_m, street_right_x_m),
+        ):
+            add(
+                _object(
+                    f"site.footpath{suffix}",
+                    SceneObjectKind.FOOTPATH,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    (left_x_m + right_x_m) / 2.0,
+                    topology.lot_origin.y_m - topology.footpath_width_m / 2.0,
+                    0.1,
+                    right_x_m - left_x_m,
+                    topology.footpath_width_m,
+                    0.1,
+                    SurfaceMaterial.PAVING,
+                    "public",
+                    tags=("public", "boundary"),
+                )
+            )
         if seed % 2 == 0:
             add(
                 _object(
                     "site.drain.frontage",
                     SceneObjectKind.DRAIN,
                     InteractionRole.STATIC_COLLIDABLE,
-                    topology.lot_origin.x_m + topology.lot_width_m * 0.72,
+                    drain_center_x_m,
                     topology.lot_origin.y_m
                     - topology.footpath_width_m
                     - topology.verge_width_m
@@ -344,7 +383,7 @@ class ResidentialSceneGenerator:
                     0.03,
                     SurfaceMaterial.METAL,
                     "public",
-                    tags=("public", "drain", "street-drainage"),
+                    tags=("public", "drain", "street-drainage", "kerb-recess"),
                 )
             )
         objects.extend(
@@ -356,25 +395,55 @@ class ResidentialSceneGenerator:
         )
         if recipe is not None:
             objects.extend(build_frontage_context(recipe, seed))
-        driveway_center_x_m, driveway_width_m = {
-            "SINGLE": (3.0, 4.2),
-            "SHARED": (3.4, 5.6),
-            "NONE": (5.45, 1.1),
-        }[topology.drive_variant]
+        driveway_material = (
+            SurfaceMaterial.CONCRETE
+            if random.random() < 0.5
+            else SurfaceMaterial.PAVING
+        )
+        # The old one-piece driveway crossed the active-lot boundary while
+        # retaining customer ownership.  Keep the driveway physically joined,
+        # but compile the public crossing and customer drive as separate
+        # surfaces so ownership remains true for their complete bounds.
+        customer_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
+        customer_drive_start_y_m = topology.lot_origin.y_m
+        customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
+        add(
+            _object(
+                "site.driveway.crossing",
+                SceneObjectKind.DRIVEWAY,
+                InteractionRole.STATIC_COLLIDABLE,
+                driveway_world_x_m,
+                topology.lot_origin.y_m
+                - (
+                    topology.kerb_width_m
+                    + topology.verge_width_m
+                    + topology.footpath_width_m
+                )
+                / 2.0,
+                0.05,
+                driveway_width_m,
+                topology.kerb_width_m
+                + topology.verge_width_m
+                + topology.footpath_width_m,
+                0.1,
+                driveway_material,
+                "public",
+                tags=("public", "driveway-crossing"),
+            )
+        )
         add(
             _object(
                 "terrain.driveway",
                 SceneObjectKind.DRIVEWAY,
                 InteractionRole.STATIC_COLLIDABLE,
                 driveway_center_x_m,
-                3.15,
+                (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
+                - topology.house_translation.y_m,
                 0.05,
                 driveway_width_m,
-                7.8,
+                customer_drive_length_m,
                 0.1,
-                SurfaceMaterial.CONCRETE
-                if random.random() < 0.5
-                else SurfaceMaterial.PAVING,
+                driveway_material,
                 "customer",
                 tags=("traversable", f"drive-form:{topology.drive_variant}"),
             )
@@ -719,7 +788,11 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.UTILITY,
                 InteractionRole.KINEMATIC_VISUAL,
                 -2.0,
-                1.0,
+                topology.lot_origin.y_m
+                - topology.kerb_width_m
+                - topology.verge_width_m
+                - topology.footpath_width_m
+                - topology.road_width_m / 2.0,
                 3.0,
                 0.3,
                 0.3,
@@ -764,11 +837,18 @@ class ResidentialSceneGenerator:
         terrain = _generate_terrain(
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
+        compiled_objects = _compile_generated_objects(objects)
+        driveway = next(
+            item for item in compiled_objects if item.semantic_id == "terrain.driveway"
+        )
         drive_support = SurfaceQueryEngine((), terrain).query(
-            Vec3(x_m=driveway_center_x_m, y_m=3.15, z_m=1.0)
+            Vec3(
+                x_m=driveway.geometry.center_x_m,
+                y_m=driveway.geometry.center_y_m,
+                z_m=1.0,
+            )
         )
         decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
-        compiled_objects = _compile_generated_objects(objects)
         garden = _garden_composition(topology, compiled_objects, garden_materials)
         spec = ResidentialSceneSpec(
             seed=seed,
@@ -1073,7 +1153,8 @@ def _terrain_case(seed: int) -> str:
         "uneven-grass",
         "gravel-dirt",
         "cambered-drive",
-    )[seed % 6]
+        "mixed-edge",
+    )[seed % 7]
 
 
 def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> float:
@@ -1088,6 +1169,10 @@ def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> 
         return scale * (0.15 + 0.35 * abs(sin(x_m * 2.1 + y_m * 0.8)))
     if case == "cambered-drive":
         return scale * min(abs(x_m - 3.0) / 4.0, 1.0)
+    if case == "mixed-edge":
+        return scale * (
+            0.2 * sin((x_m + y_m) * 0.9) + (0.45 if x_m < -2.0 or y_m > 14.0 else 0.0)
+        )
     return 0.0
 
 

@@ -30,6 +30,7 @@ def build_usd_fixture_scene(
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
+    review_reference_position: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     validate_fixture_stage(stage_path, sidecar)
@@ -60,6 +61,17 @@ def build_usd_fixture_scene(
             ),
             name="m8.native.terrain",
         )
+        if review_reference_position is not None:
+            scene.add_entity(
+                gs.morphs.Box(
+                    pos=review_reference_position,
+                    size=(1.0, 0.06, 0.06),
+                    fixed=True,
+                    collision=False,
+                ),
+                surface=gs.surfaces.Default(color=(1.0, 1.0, 1.0)),
+                name="m8.review.one-metre-reference",
+            )
         mapping: dict[str, str] = {}
         for entry in sidecar.entries:
             root = stage.GetPrimAtPath(entry.prim_path)

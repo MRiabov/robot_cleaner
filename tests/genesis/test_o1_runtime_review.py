@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.o1 import render_o1_street_base
+from robot_cleaner.simulation.genesis.o1 import (
+    O1_RUNTIME_VIEW_IDS,
+    render_o1_street_base,
+    render_o1_street_base_review,
+)
 
 
 pytestmark = [
@@ -24,3 +28,21 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     assert image.size == (960, 720)
     assert (tmp_path / "o1-street-base-mapping.json").is_file()
     assert (tmp_path / "stage" / "o1-street-base.usda").is_file()
+    manifest_path = tmp_path / "o1-runtime-review-manifest.json"
+    assert manifest_path.is_file()
+    for view_id in O1_RUNTIME_VIEW_IDS:
+        for pass_id in ("shaded", "semantic-id", "collision", "normal", "edge"):
+            assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
+    assert '"ownership_valid": true' in (
+        tmp_path / "o1-terrain-evidence.json"
+    ).read_text(encoding="utf-8")
+
+
+def test_o1_runtime_review_rejects_too_small_images(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="O1_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL"):
+        render_o1_street_base_review(
+            202,
+            "dublin-raised-basement-terrace",
+            tmp_path,
+            resolution=(63, 720),
+        )
