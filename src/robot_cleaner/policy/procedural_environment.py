@@ -15,7 +15,10 @@ from robot_cleaner.domain.procedural_environment import (
     SceneValidationReport,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.residential_architecture import build_house_shell
+from robot_cleaner.policy.residential_architecture import (
+    build_house_shell,
+    build_neighbour_shell,
+)
 
 
 GENERATOR_REVISION = "p0-residential-grammar-v1"
@@ -411,38 +414,8 @@ class ResidentialSceneGenerator:
                     tags=("hose" if index == 0 else "garden-item",),
                 )
             )
-        add(
-            _object(
-                "neighbour.house.west",
-                SceneObjectKind.NEIGHBOUR_HOUSE,
-                InteractionRole.KINEMATIC_VISUAL,
-                -5.0,
-                12.0,
-                3.0,
-                7.0,
-                7.0,
-                6.0,
-                None,
-                "neighbour",
-                tags=("neighbourhood",),
-            )
-        )
-        add(
-            _object(
-                "neighbour.house.east",
-                SceneObjectKind.NEIGHBOUR_HOUSE,
-                InteractionRole.KINEMATIC_VISUAL,
-                18.0,
-                12.0,
-                3.0,
-                7.0,
-                7.0,
-                6.0,
-                None,
-                "neighbour",
-                tags=("neighbourhood",),
-            )
-        )
+        objects.extend(build_neighbour_shell("neighbour.house.west", -5.0, 12.0))
+        objects.extend(build_neighbour_shell("neighbour.house.east", 18.0, 12.0))
         add(
             _object(
                 "street.utility-pole",
