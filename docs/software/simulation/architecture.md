@@ -147,8 +147,11 @@ entities exist. The specification owns:
 - Buildings, lots, facades, doors, windows, panes, and structural context.
 - Surface regions, paths, access connections, walls, fences, gates, steps,
   stairs, kerbs, slopes, drops, and irregular ground.
-- Vegetation/garden regions, vehicles, residential clutter, protected objects,
-  obstacles, and stabilizer exclusions.
+- Trees and other vegetation, garden regions, vehicles, residential clutter,
+  protected objects, obstacles, and stabilizer exclusions.
+- Bounded neighbourhood context including adjacent property lots/buildings,
+  road and footpath segments, verges, parked vehicles, and street
+  infrastructure.
 - Stable semantic identifiers, ground-truth geometry, reachability labels,
   approach poses, stay/no-go regions, and the safe completion pose.
 - Seed, generator revision, asset-catalog revision, difficulty profile,
@@ -169,13 +172,17 @@ property topology. The minimum generator catalog covers:
   panes, recesses, sills, frames, projections, downpipes, vents, and lights.
 - Front gardens, lawns, planted beds, soil, edging, low vegetation, driveways,
   paths, patios, and mixed maintained or irregular garden areas.
+- Mature and young trees with grounded trunks, crown/canopy extents, branch or
+  mast-clearance semantics, occlusion geometry, protected root/soil regions,
+  and optional local root-driven ground irregularity.
 - Side entrances and passages, gates, walls, fences, corners, protrusions, and
   narrow attached-mast clearance cases.
 - Rear extensions, rear work areas, rear or neighbouring houses, boundary
   structures, and surrounding context sufficient to create realistic
   occlusion and site exits.
-- Paving, concrete, tarmac, compact or loose gravel, grass, and planted/soil
-  surfaces with explicit traversability and material semantics.
+- Natural and manufactured stone, paving, concrete, tarmac, compact or loose
+  gravel, dirt, mud-risk areas, grass, and planted/soil surfaces with explicit
+  traversability and material semantics.
 - Flat regions, longitudinal and cross slopes, local undulation, retaining
   levels, kerbs, steps, stairs, and transitions between elevations.
 - Parked cars or vans near drive routes, stabilizer areas, facades, and mast
@@ -183,6 +190,11 @@ property topology. The minimum generator catalog covers:
 - Bins, pots, garden furniture, hoses, cables, drains, tools, toys, storage
   items, debris, and other ordinary clutter that affects motion, visibility,
   cleaning access, or scene credibility.
+- A bounded neighbourhood around the customer property: adjacent lots and
+  houses, frontages, driveways, walls/fences, streets, footpaths, verges,
+  kerbs, parked vehicles, utility poles, streetlights, signs, drains, and other
+  ordinary street context that affects boundary inference, occlusion, or scene
+  credibility.
 
 This is a minimum extensible catalog, not a complete inventory of residential
 sites. Add ordinary elements when they materially exercise navigation,
@@ -200,7 +212,10 @@ All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;
 walls and fences follow lot or garden boundaries; clutter remains on an owning
-surface unless intentionally attached.
+surface unless intentionally attached. Trees have terrain-supported trunks and
+declared canopy/branch extents. Neighbourhood roads, footpaths, adjacent lots,
+and buildings remain spatially coherent with the active property's frontage
+and boundaries.
 
 Generation validates at least:
 
@@ -214,6 +229,9 @@ Generation validates at least:
   occlusions, hazards, or exceptions.
 - Preservation of semantic boundary buffers and a safe in-region completion
   pose.
+- Separation of the active customer property from public roads/footpaths,
+  neighbouring lots, and non-target buildings; neighbourhood context must not
+  silently become autonomous task space.
 
 A scene that fails these checks is rejected before policy execution with a
 stable structured reason. The generator must never silently repair an invalid
@@ -231,11 +249,15 @@ numerical tolerances.
 Difficulty controls should be orthogonal where practical and include:
 
 - Property topology and building arrangement.
+- Neighbourhood topology, adjacent-property arrangement, street/footpath
+  geometry, and density of surrounding context.
 - Terrain relief, slope, cross-slope, and surface transitions.
 - Side-access width, turns, protrusions, and clearance.
 - Window count, elevation, reachability, occlusion, and approach geometry.
 - Vehicle location and distance to navigation, support, and mast workspaces.
 - Garden, vegetation, obstacle, and clutter density.
+- Tree count, trunk placement, canopy/branch clearance, root-area exclusion,
+  and occlusion.
 - Surface material and configured traction/risk semantics.
 - Nominal, degraded, blocked, and exception task profiles.
 
@@ -252,6 +274,8 @@ The milestone evidence contains:
   semantic identifiers.
 - Overview and task-relevant renders assembled into human-reviewable contact
   sheets.
+- Neighbourhood overview renders showing the active property, adjacent lots,
+  street/footpath context, and the semantic work-region boundary.
 - Genesis reset, step, observation, and render smoke results for representative
   generated sites.
 

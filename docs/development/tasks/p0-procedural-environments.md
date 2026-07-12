@@ -14,10 +14,11 @@ manifests plus visual review evidence.
 
 The delivered environments must exercise the conditions found around actual
 houses rather than assuming an empty concrete plane. Across the acceptance
-suite they include house fronts, front gardens, lawns, nearby cars,
-surrounding buildings, walls, side entrances, rear extensions, rear or
-neighbouring houses, doors, windows, clutter, elevation changes, irregular
-ground, steps or stairs, and garden surroundings.
+suite they include house fronts, front gardens, lawns, mature trees and other
+vegetation, nearby cars, surrounding buildings and neighbourhoods, walls, side
+entrances, rear extensions, rear or neighbouring houses, doors, windows,
+clutter, elevation changes, irregular ground, steps or stairs, garden
+surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 ## Source Requirements
 
@@ -38,8 +39,8 @@ ground, steps or stairs, and garden surroundings.
 
 - Versioned scene, generator, and asset-catalog schemas.
 - Deterministic seeded selection and constrained placement.
-- Residential building, lot, terrain, access, vegetation, vehicle, and clutter
-  composition.
+- Residential building, lot, terrain, access, tree/vegetation, vehicle,
+  neighbourhood-context, and clutter composition.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -51,8 +52,9 @@ ground, steps or stairs, and garden surroundings.
 ## Out Of Scope
 
 - Photorealistic perception-transfer claims or production visual assets.
-- Procedural city generation beyond the local property context required to
-  establish neighbouring buildings, occlusion, exits, and site boundaries.
+- Procedural city generation beyond the bounded neighbourhood context required
+  to establish adjacent properties, streets, footpaths, ordinary street
+  infrastructure, occlusion, exits, and site boundaries.
 - Detailed vegetation deformation, mud, soil mechanics, puddles, rainfall,
   fluid flow, dirt removal, or streak simulation.
 - Physical terrain calibration, CAD parity, HIL, firmware, or sim-to-real
@@ -72,9 +74,10 @@ ground, steps or stairs, and garden surroundings.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
-  vehicles, vegetation, clutter, terrain regions, obstacles, and approach
-  poses expose semantic ground truth suitable for deterministic validation and
-  later provider evaluation.
+  vehicles, trees/vegetation, clutter, terrain regions, neighbourhood roads and
+  footpaths, adjacent properties, street infrastructure, obstacles, and
+  approach poses expose semantic ground truth suitable for deterministic
+  validation and later provider evaluation.
 - Terrain is a height-aware surface, not an assumed flat plane. Slopes,
   cross-slopes, terraces, steps, stairs, kerbs, and irregular patches must
   preserve explicit elevation and surface semantics.
@@ -85,6 +88,10 @@ ground, steps or stairs, and garden surroundings.
 - The generator may intentionally produce blocked routes, unreachable panes,
   occlusions, and hazards only when they are labeled as scenario decisions and
   the scene still satisfies its declared task profile.
+- The active customer property, its allowed work region, public roads and
+  footpaths, neighbouring lots, and non-target buildings remain distinct
+  semantic entities. Surrounding neighbourhood generation cannot expand
+  autonomous authority outside the validated site boundary.
 - Semantic ground truth is evaluation input, not command authority. Boundary,
   collision, stability, and runtime safety gates remain deterministic owners
   of execution decisions.
@@ -97,15 +104,20 @@ The fixed acceptance suite must collectively cover at least:
   context, door placement, window counts, pane layouts, recesses, sills,
   frames, downpipes, vents, lights, and facade projections.
 - Front gardens and lawns with planted beds, shrubs or low vegetation, pots,
-  soil, edging, and mixed maintained/irregular areas.
-- Driveways, paths, patios, paving, concrete, tarmac, compact gravel, loose
-  gravel, grass, and planted/soil no-go areas.
+  soil, edging, mature and young trees, canopy/branch clearance, protected root
+  areas, and mixed maintained/irregular areas.
+- Driveways, paths, patios, natural or manufactured stone, paving, concrete,
+  tarmac, compact gravel, loose gravel, dirt, mud-risk areas, grass, and
+  planted/soil no-go areas.
 - Flat ground, longitudinal and cross slopes, local undulation, kerbs,
   retaining levels, steps, stairs, and transitions between surfaces.
 - Walls, fences, gates, narrow side entrances/passages, corners, protrusions,
   and attached-mast clearance constraints.
 - Rear extensions, rear work areas, neighbouring/rear houses, boundary
   context, and occlusion created by surrounding structures.
+- Bounded neighbourhoods containing adjacent lots and houses, frontages,
+  streets, footpaths, verges, kerbs, driveways, parked vehicles, walls/fences,
+  utility poles, streetlights, signs, drains, and ordinary street context.
 - Parked cars or vans at varied distances from drive paths, stabilizer zones,
   facades, and mast swept volumes.
 - Residential clutter including bins, garden furniture, hoses, cables, tools,
@@ -134,7 +146,8 @@ credibility.
 ### Scenario: Varied terrain and constrained access
 
 - Given: a fixed profile requiring a side entrance, mixed surfaces, elevation
-  change, irregular ground, steps or stairs, walls, clutter, and a nearby car.
+  change, irregular ground, steps or stairs, trees, stone/concrete/dirt surface
+  transitions, neighbourhood context, walls, clutter, and a nearby car.
 - When: the generator validates the property and navigation task.
 - Then: the scene contains a coherent traversable route to at least one
   approach pose, labels blocked or unsafe alternatives, preserves the site
@@ -158,6 +171,15 @@ credibility.
   scene, the report identifies the seeds that cover it, and missing coverage
   fails the evaluation.
 
+### Scenario: Customer property inside a generated neighbourhood
+
+- Given: a seed requiring adjacent properties, a street, footpaths, parked
+  vehicles, trees, and street infrastructure around the active property.
+- When: the scene and semantic operating region are generated.
+- Then: the neighbourhood is spatially coherent and visible in the overview
+  evidence, while public space, neighbouring lots, and non-target buildings
+  remain outside the autonomous work region and cannot contribute target panes.
+
 ## Required Verification
 
 ```bash
@@ -178,6 +200,8 @@ implementation rather than invented in advance.
   reachability, and any intentional exceptions.
 - Rendered overview and task-relevant camera views assembled into a contact
   sheet for human review.
+- Neighbourhood overview views that show adjacent lots/buildings, road and
+  footpath context, trees, and the active semantic work-region boundary.
 - A CLI demonstration that accepts a seed and output directory and exits
   non-zero when generation or validation fails.
 

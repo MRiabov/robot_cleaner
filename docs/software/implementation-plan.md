@@ -280,12 +280,20 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
+- Bounded neighbourhood generation around the active property, including
+  adjacent lots and houses, street segments, footpaths, verges, kerbs,
+  driveways, parked vehicles, walls/fences, utility poles, streetlights, signs,
+  and other context needed to make site boundaries and occlusion realistic.
 - Property and access geometry including front gardens, lawns, driveways,
   paths, walls, fences, gates, steps, stairs, kerbs, level changes, slopes,
   cross-slopes, and irregular ground.
-- Surface variation including paving, concrete, tarmac, compact and loose
-  gravel, grass, planted/soil areas, and configurable wet or low-traction
-  semantics without claiming production-grade soil or fluid physics.
+- Trees and other vegetation represented with semantic trunks, canopy or branch
+  clearance, ground occupancy, occlusion, and mast/navigation exclusion where
+  relevant; tree roots may contribute configured local ground irregularity.
+- Surface variation including natural and manufactured stone, paving,
+  concrete, tarmac, compact and loose gravel, dirt, mud-risk semantics, grass,
+  and planted/soil areas, with configurable wet or low-traction semantics
+  without claiming production-grade soil or fluid physics.
 - Nearby vehicles and structured clutter such as bins, plant pots, garden
   furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
   storage items, and other residential obstacles selected from a versioned
@@ -311,19 +319,25 @@ Acceptance gate:
   same ordered manifest, stable semantic identifiers, and geometry within
   documented numerical tolerances.
 - A checked-in fixed-seed suite collectively demonstrates every required scene
-  family: house fronts, front gardens and lawns, nearby cars, surrounding
-  buildings/environment, walls, side entrances, rear extensions, rear or
-  neighbouring houses, doors, windows/panes, clutter, elevation changes,
-  irregular ground, steps/stairs, and garden surroundings.
+  family: house fronts, front gardens and lawns, mature trees and other
+  vegetation, nearby cars, surrounding buildings and neighbourhood context,
+  walls, side entrances, rear extensions, rear or neighbouring houses, doors,
+  windows/panes, clutter, stone/concrete/dirt and other mixed ground materials,
+  elevation changes, irregular ground, steps/stairs, and garden surroundings.
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.
+- Representative neighbourhood seeds place the active property inside a
+  coherent street and adjacent-lot context while labeling public roads,
+  footpaths, neighbouring property, and non-target buildings outside the
+  autonomous work region.
 - Scene validation rejects intersections, unsupported/floating assets,
   invalid polygons, out-of-bounds placements, unusable required access, and
   missing semantic or ground-truth references with stable reason codes.
 - The evaluation set varies property topology, terrain, surface material,
-  access width, slope/elevation, vehicle placement, obstacle density, and
-  clutter without relying on unseeded randomness.
+  access width, slope/elevation, tree placement and canopy clearance,
+  neighbourhood layout, vehicle placement, obstacle density, and clutter
+  without relying on unseeded randomness.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
 - Review artifacts make scene diversity and coverage inspectable; passing the
@@ -451,7 +465,9 @@ Prefer compositional grammars and constrained placement over unconstrained
 random coordinates. A generated property should look and behave like a
 plausible residential work site: surfaces connect, doors and gates remain
 meaningful, terrain height changes are supported, clutter has an owning
-surface, and at least one required task remains executable. The acceptance
+surface, trees are grounded and participate in occlusion and clearance, the
+active property sits inside a credible bounded neighbourhood, and at least one
+required task remains executable. The acceptance
 suite must cover the complete required asset and hazard catalog collectively;
 each individual seed should contain a coherent subset appropriate to its
 property layout and difficulty profile.

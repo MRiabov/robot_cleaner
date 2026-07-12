@@ -150,12 +150,16 @@ empty concrete scenes. P0 includes deterministic procedural generation of
 varied residential environments so navigation, positioning, stabilization,
 cleaning access, exception handling, and later model proposals are exercised
 against houses and their ordinary surroundings. Across the fixed evaluation
-suite this includes house fronts, front gardens and lawns, nearby vehicles,
-walls and boundaries, side entrances, rear extensions, rear or neighbouring
-houses, doors, windows, clutter, elevation changes, irregular ground, steps or
-stairs, garden surroundings, and mixed traversable and non-traversable
-surfaces. Individual generated sites should contain coherent subsets of these
-features rather than unrealistically forcing every feature into every seed.
+suite this includes house fronts, front gardens and lawns, mature trees and
+other vegetation, nearby vehicles, walls and boundaries, side entrances, rear
+extensions, rear or neighbouring houses, doors, windows, clutter, elevation
+changes, irregular ground, steps or stairs, garden surroundings, and mixed
+traversable and non-traversable stone, concrete, dirt, gravel, grass, and paved
+surfaces. It also includes bounded neighbourhood context such as adjacent
+properties, streets, footpaths, parked vehicles, and street infrastructure so
+the selected customer site is not simulated in isolation. Individual generated
+sites should contain coherent subsets of these features rather than
+unrealistically forcing every feature into every seed.
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
@@ -525,10 +529,11 @@ These priorities describe development sequence, not eventual product or safety c
 - The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
 - The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
 - A reproducible procedural residential environment suite collectively covers
-  realistic building context, gardens and lawns, vehicles, walls and side
-  access, rear structures, doors and windows, clutter, mixed surfaces,
-  elevation changes, irregular ground, and steps or stairs; policy acceptance
-  is not based only on flat, empty, concrete scenes.
+  realistic building and neighbourhood context, gardens, lawns and trees,
+  vehicles, walls and side access, rear structures, doors and windows, clutter,
+  stone/concrete/dirt and other mixed surfaces, elevation changes, irregular
+  ground, and steps or stairs; policy acceptance is not based only on flat,
+  empty, concrete scenes.
 
 ### P2 Controlled Physical Field-Trial Acceptance
 
@@ -642,9 +647,9 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Require no physical robot hardware.
 - Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
 - Build deterministic procedural residential environments with semantic ground
-  truth, varied property layouts, gardens, access constraints, vehicles,
-  clutter, mixed surfaces, and non-trivial terrain for regression and policy
-  evaluation.
+  truth, varied property layouts, bounded neighbourhood surroundings, gardens,
+  trees, access constraints, vehicles, clutter, stone/concrete/dirt and other
+  mixed surfaces, and non-trivial terrain for regression and policy evaluation.
 - Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
 - Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
 - Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
