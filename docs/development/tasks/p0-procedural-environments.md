@@ -20,6 +20,10 @@ entrances, rear extensions, rear or neighbouring houses, doors, windows,
 clutter, elevation changes, irregular ground, steps or stairs, garden
 surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
+Implementation progress is tracked separately in the
+[M8 implementation tracker](./m8-implementation-tracker.md). That tracker
+does not redefine this task's scope or acceptance criteria.
+
 ## Source Requirements
 
 - Product requirement: [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance) and [market and site assumptions](../../product/prd.md#7-market-and-site-assumptions).
