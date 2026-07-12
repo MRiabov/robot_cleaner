@@ -79,6 +79,19 @@ P0 still models the contracts and failure semantics needed to represent later ph
 - Prefer deterministic unit tests for logic, integration tests for delivered behavior, and scenario evaluations for policy/model quality.
 - Name tests after observable requirements or safety invariants.
 - Keep changes within the task scope; do not combine opportunistic refactors with feature work.
+- Stubs may validate serialization, process, timeout, and failure plumbing only;
+  they do not satisfy model-backed perception, reconstruction, reasoning,
+  action, or autonomy work.
+- Every ML task must name the business hypothesis, material model
+  responsibility, model/weight/license provenance, data and splits,
+  training/adaptation/checkpoint method, inference compute/latency, actual
+  deterministic baseline, oracle upper bound, ablations, and downstream policy
+  effects.
+- When model or policy work reveals inadequate scenes, labels, calibration,
+  temporal alignment, trajectories, task truth, or data plumbing, stop the
+  downstream work and repair the earliest owning source. Do not filter failures,
+  inject oracle truth, hard-code examples, or silently narrow scope to keep the
+  current milestone moving.
 
 ## Verification
 

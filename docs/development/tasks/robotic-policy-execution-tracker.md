@@ -1,6 +1,6 @@
 # Robotic Policy Execution Tracker
 
-Status: Proposed; 0 of 44 batches accepted
+Status: Proposed; 0 of 46 batches accepted
 Owner: Maksym Riabov
 Scope owner: [Robotic policy architecture](../../software/robot-policy/architecture.md)
 Milestone owner: [Software implementation plan](../../software/implementation-plan.md)
@@ -36,8 +36,11 @@ entire milestone or the whole policy program in one PR.
 8. Model output never weakens deterministic runtime authority.
 9. `UNSUPPORTED`, `NOT_RUN`, failed, and approved deferred outcomes remain
    visible; absence never means pass.
-10. Stop at the action-representation, world-representation, provider,
-    threshold, and P0/P1 scope decision gates defined by the owning milestones.
+10. Stop at the action-representation, world-representation, provider, and
+    threshold decision gates defined by the owning milestones. The minimum
+    model-backed operating slice frozen by `MLP-9` may change only through an
+    explicit product, paper, and implementation-plan revision before affected
+    downstream qualification; late failure is not a scope decision gate.
 11. Run the owning milestone's `DQA-*` batch against the exact latest data
     revision before downstream qualification. A previously accepted data gate is
     reopened when model error analysis exposes a new systematic data defect.
@@ -120,7 +123,7 @@ its owning tracker and add a named remediation batch such as `<owner>-R1`. Do no
 rewrite history or silently extend the downstream PR. The remediation PR fixes
 the source and updates its regression coverage; only then are derived artifacts
 regenerated and the failed `DQA-*` batch rerun. Remediation batches are appended
-to the initial 44-batch ledger as they are discovered.
+to the initial 46-batch ledger as they are discovered.
 
 Prohibited workarounds include:
 
@@ -144,7 +147,7 @@ milestone.
 
 | Milestone | Capability | Batches | Completion batch |
 | --- | --- | ---: | --- |
-| M9 | Policy contracts and qualification foundation | 4 | `PROP-1` |
+| M9 | Policy contracts and qualification foundation | 5 | `PROP-1` |
 | M10 | Oracle closed-loop reference policy | 5 | `REF-1` |
 | M11 | Shadow comparison and controlled activation | 3 | `ACT-1` |
 | M12 | Model-backed 2D perception | 4 | `P2D-2` |
@@ -153,7 +156,7 @@ milestone.
 | M15 | Terrain and support estimation | 3 | `TERR-2` |
 | M16 | Completion, wind/contact, hose, and water estimation | 4 | `HOSE-1` |
 | M17 | Slow VLM/omnimodal reasoning policy | 3 | `SLOW-2` |
-| M18 | Fast embodied VLA policy | 4 | `FAST-3` |
+| M18 | Fast embodied VLA policy | 5 | `FAST-3` |
 | M19 | Integrated model-backed robotic policy | 3 | `INT-2` |
 | M20 | End-to-end evaluation and paper evidence | 4 | `PAPER-1` |
 
@@ -163,7 +166,8 @@ milestone.
 flowchart TD
     A["PR #40 architecture"] --> QH["QH-1 qualification contracts"]
     QH --> DQ9["DQA-9 data contract and source audit"]
-    DQ9 --> KRN["KRN-1 evidence and revisions"]
+    DQ9 --> MLP["MLP-9 early real-model probes"]
+    MLP --> KRN["KRN-1 evidence and revisions"]
     KRN --> PROP["PROP-1 proposal boundary"]
     KRN --> BEL["BEL-1 world belief"]
     BEL --> ID["ID-1 identity and invalidation"]
@@ -184,13 +188,15 @@ flowchart TD
     GND --> TERR
     ACT --> EST["M16 estimators"]
     ACT --> SLOW["M17 slow policy"]
-    REF --> FAST["M18 fast policy"]
+    REF --> FAST["FAST-1 action decision"]
     ACT --> FAST
+    FAST --> TRAJ["TRAJ-1 embodied sequences"]
+    TRAJ --> FASTPOL["FAST-2/3 model policies"]
     DYN --> INT["M19 integrated policy"]
     TERR --> INT
     EST --> INT
     SLOW --> INT
-    FAST --> INT
+    FASTPOL --> INT
     M8["M8-FINAL"] --> INT
     INT --> EVAL["M20 protocol and runs"]
     EVAL --> PAPER["PAPER-1 claim audit"]
@@ -205,7 +211,8 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `QH-1` | M | PR #40 | Versioned capability manifest, provider kinds, result schema, required-evidence references, and one qualification command. | Removing a mandatory paper capability fails qualification; oracle cannot satisfy model evidence; byte-stable fixture report; non-zero failure exit; `just check`. |
 | [ ] | `DQA-9` | M | `QH-1` | Foundational data-audit/result contract plus audit of existing fixtures, runtime/proposal plumbing, revisions, provenance, and reusable unmerged-M9 examples. | All current sources receive explicit adequacy/failure outcomes; failures name the earliest source owner and invalidated artifacts; no consumer workaround; remediation rerun passes; `just check`. |
-| [ ] | `KRN-1` | M | `DQA-9` | Observation, belief, job, mission, policy, and proposal revisions; simulation-time validity; frames; provenance; confidence/uncertainty; evidence references. | Stale/future/frame-incompatible fixtures fail closed; derived fields trace to source revisions; deterministic serialization/replay; `just check`. |
+| [ ] | `MLP-9` | L | `DQA-9` | Real-model probes for 2D perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast embodied action plus a frozen minimum model-ownership/operating-slice map. | Every probe executes real weights/provider output rather than stub/replay; records model/weight/license, input/output, data needs, latency, failures, and contract conclusions; failure is valid evidence but not capability pass; `just check`. |
+| [ ] | `KRN-1` | M | `MLP-9` | Observation, belief, job, mission, policy, and proposal revisions; simulation-time validity; frames; provenance; confidence/uncertainty; evidence references informed by probe results. | Stale/future/frame-incompatible fixtures fail closed; derived fields trace to source revisions; deterministic serialization/replay; `just check`. |
 | [ ] | `PROP-1` | L | `KRN-1` | Discriminated semantic-goal, spatial-goal, trajectory, and bounded-action-chunk envelope; provider protocol; audit/migration of unmerged M9 work. | Every family round-trips and rejects invalid fields; no open-ended actuation; secrets/raw images excluded from records; one proposal protocol; `just check`. |
 
 ## M10 Batches: Oracle Closed-Loop Reference Policy
@@ -266,7 +273,7 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `DQA-16` | L | `ACT-1`, M4-M6, relevant M8 truth | Separately audit completion sequences, wind/load/contact time series, and hose/water transitions for temporal alignment, failures, denominators, diversity, and policy effects. | Each sub-dataset passes independently; failures route to M4-M8 or collection/export owner and invalidate dependent estimators; one adequate sub-dataset cannot mask another; `just check`. |
 | [ ] | `COMP-1` | L | `P2D-1`, `GND-1`, `DQA-16` | Geometric reference plus visual/reconstructed/hybrid completion provider returning coverage, gaps, outcome proposal, confidence, and provenance. | Completion error, false completion/second pass, occlusion/decorative/contact slices, downstream job effect; error analysis can reopen `DQA-16`; no direct job mutation or real-cleaning claim; `just check`. |
-| [ ] | `WIND-1` | L | `DQA-16`, existing M4 | Measured sensor-fusion/learned wind-load-contact estimate or explicit evidence-backed unsupported result with required future sensor. | Mean/gust/ramp/step/reversal/under-read/delay/stale/contact-loss slices; false-safe and latency metrics; error analysis can reopen `DQA-16`; conservative fallback; `just check`. |
+| [ ] | `WIND-1` | L | `DQA-16`, existing M4 | Measured sensor-fusion/learned wind-load-contact estimate or explicit evidence-backed unsupported result with required future sensor. | Mean/gust/ramp/step/reversal/under-read/delay/stale/contact-loss slices; false-safe and latency metrics; error analysis can reopen `DQA-16`; unsupported mandatory capability blocks the milestone or requires prior explicit plan/paper re-scope; `just check`. |
 | [ ] | `HOSE-1` | L | `DQA-16`, M8 `SITE-5` | Hose anchor/connectivity, length/slack/reach, route interaction, drag/tension/snag, water source/level/flow, and policy effects. | Connected versus tank-reserve reachability; snag/drag consequence; reproducible exhaustion denominator/recovery; error analysis can reopen `DQA-16`; `just check`. |
 
 ## M17 Batches: Slow VLM/Omnimodal Policy
@@ -282,9 +289,10 @@ flowchart TD
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `FAST-1` | L | `PROP-1`, `REF-1`, `SHD-1` | Equivalent action-representation/timing benchmark and decision record per navigation, alignment, and cleaning responsibility. | Same tasks/safety authority; fidelity, latency, observability, compatibility, cost, unsupported cases, horizon/cadence/termination decision; `just check`. |
-| [ ] | `DQA-18` | L | `FAST-1`, M8/M10/M12-M16 sources | Audit embodied sequences for observation/action alignment, history, action semantics/rates/limits, demonstrations, negative/unsafe actions, contact/recovery transitions, diversity, and held-out leakage. | Failures route to the earliest scenario, belief, estimator, or trajectory collector; checkpoints/evaluations invalidate after regeneration; no deterministic hard-code substitutes for missing trajectories; `just check`. |
-| [ ] | `FAST-2` | L | `DQA-18`, `MAP-2`, `TERR-2` | Selected VLA/learned/hybrid navigation and local-obstacle-response policy with history, slow context, authorization, and fallback. | Held-out route/narrow-access/obstacle/boundary/terrain/dynamic/latency results; unsafe reject versus false-safe accept; model errors can reopen `DQA-18`; watchdog failure path; `just check`. |
-| [ ] | `FAST-3` | L | `DQA-18`, `GND-1`, `COMP-1` | Model-backed/hybrid visual alignment, mast/contact movement, and cleaning proposals in the selected representation. | Held-out target/coverage/contact/frame/visibility/force/latency/action-limit results; model errors can reopen `DQA-18`; bounded termination; all deterministic invariants preserved; `just check`. |
+| [ ] | `TRAJ-1` | L | `FAST-1`, M8/M10/M12-M16 sources | Generate and version model-ready navigation, alignment, cleaning, contact, interruption, recovery, negative, and unsafe-action sequences with observation/action history, splits, labels, and trajectory provenance. | Reproducible trajectory manifests; action/frame/time validation; no held-out leakage; actual sequence diversity rather than repeated one-scene rollout; training-ready sample inspection; `just check`. |
+| [ ] | `DQA-18` | L | `TRAJ-1` | Audit embodied sequences for observation/action alignment, history, action semantics/rates/limits, demonstrations, negative/unsafe actions, contact/recovery transitions, diversity, and held-out leakage. | Failures route to the earliest scenario, belief, estimator, or trajectory collector; checkpoints/evaluations invalidate after regeneration; no deterministic hard-code substitutes for missing trajectories; `just check`. |
+| [ ] | `FAST-2` | L | `DQA-18`, `MAP-2`, `TERR-2` | Selected VLA/learned/hybrid navigation and local-obstacle-response policy with complete model work-package record, history, slow context, authorization, and fallback. | Model materially owns the evaluated action rather than endorsing a deterministic action; held-out route/narrow-access/obstacle/boundary/terrain/dynamic/latency results; unsafe reject versus false-safe accept; model errors can reopen `DQA-18`; watchdog failure path; `just check`. |
+| [ ] | `FAST-3` | L | `DQA-18`, `GND-1`, `COMP-1` | Model-backed/hybrid visual alignment, mast/contact movement, and cleaning proposals plus complete model work-package record in the selected representation. | Model materially owns the evaluated motion proposal; held-out target/coverage/contact/frame/visibility/force/latency/action-limit results; model errors can reopen `DQA-18`; bounded termination; all deterministic invariants preserved; `just check`. |
 
 ## M19 Batches: Integrated Model-Backed Policy
 
@@ -325,19 +333,22 @@ flowchart TD
 | Optional natural-language instructions | `SLOW-1` | `SLOW-2` | `INT-2`, `EVAL-2` |
 | Paper metrics and claims | `QH-1` | All capability batches | `EVAL-1`, `EVAL-2`, `PAPER-1` |
 
-No row may be removed because the oracle reference policy succeeds. Moving a
-model-backed capability to P1 requires the M20 P0/P1 scope decision and a
-matching paper/implementation-plan update.
+No row may be removed because the oracle reference policy succeeds. The minimum
+model-backed responsibility map and operating slice are frozen by `MLP-9` before
+downstream qualification. Moving a capability to P1 requires an explicit earlier
+paper/implementation-plan revision; it cannot be decided after final results to
+turn a failed model-backed claim into success.
 
 ## Immediate Execution Horizon
 
-Only the first five actions need active planning now:
+Only the first six actions need active planning now:
 
 1. Merge architecture PR #40.
 2. Implement `QH-1`.
 3. Implement `DQA-9` and repair any fixture/plumbing/source failures it finds.
-4. Implement `KRN-1` only after `DQA-9` passes.
-5. Implement `PROP-1`, including the audit of the unmerged M9 provider work.
+4. Implement `MLP-9` real-model probes and freeze minimum model ownership.
+5. Implement `KRN-1` only after probe findings are recorded.
+6. Implement `PROP-1`, including the audit of the unmerged M9 provider work.
 
 After those contracts merge, `BEL-1` and provider-specific work can proceed
 without creating incompatible state or proposal boundaries.

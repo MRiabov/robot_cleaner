@@ -71,6 +71,35 @@ named tools. Discrete behaviours may be evaluated as one proposal form, but the
 architecture must also permit genuine VLA-style continuous or tokenized action
 generation inside deterministic authority boundaries.
 
+### 2.1 Learned Responsibility Must Be Material
+
+Deterministic safety, job bookkeeping, metric denominators, grounding, and
+low-level execution remain legitimate authority boundaries. Deterministic
+reference policies and oracles remain experiment controls. They must not absorb
+the substantive perception, planning, reconstruction, or action responsibility
+and leave a model only to approve a result already selected for it.
+
+Every model-backed policy variant records a responsibility map answering:
+
+- which observations and history the model receives;
+- which belief field, decision, target, trajectory, or action it produces;
+- which deterministic computation occurs before and after the model;
+- which downstream behaviour changes when the model output changes;
+- what actual deterministic policy forms the non-model baseline; and
+- which oracle result is used only as an upper bound.
+
+A hybrid policy is model-backed only for responsibilities the model materially
+owns. Model ownership cannot be inferred from the presence of a model request in
+the call graph.
+
+The minimum model-backed operating slice is fixed before capability
+qualification. It cannot be narrowed after failures without an approved scope
+change and matching paper revision. For the paper's non-optional system claims,
+the slice includes actual image-space perception, an actual model-backed
+3D/reconstruction path, persistent world updates, slow model reasoning, and
+fast embodied action generation for at least one navigation and one
+alignment/cleaning responsibility.
+
 ## 3. Required Invariants
 
 Every policy implementation preserves these invariants:
@@ -829,8 +858,9 @@ the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
-those milestones into 44 PR-sized batches, including one data-adequacy and
-upstream-remediation gate per milestone, and is the operational status ledger.
+those milestones into 46 PR-sized batches, including early real-model probes,
+explicit embodied-trajectory data, and one data-adequacy/upstream-remediation
+gate per milestone, and is the operational status ledger.
 
 The architecture should be delivered incrementally:
 
