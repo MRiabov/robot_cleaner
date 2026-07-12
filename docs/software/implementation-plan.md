@@ -399,6 +399,19 @@ Implement:
 
 Acceptance gate:
 
+- The [M8 implementation tracker](../development/tasks/m8-implementation-tracker.md)
+  is the code audit and gap-closure execution ledger. M8 cannot be marked complete
+  while an undeferred required item lacks the named capability, derived
+  evidence, deterministic test, and review or benchmark artifact.
+- Product requirements `ENV-001` through `ENV-010` pass. In particular, nominal
+  business-job scenes contain multiple target windows/panes, justified routes
+  and base poses, safe completion, and unambiguous completion denominators;
+  exception scenes have evidence-backed outcomes and safe retreat or explicit
+  recovery behavior.
+- Every distinct generated model/assembly family and imported LOD/proxy has a
+  current digest-bound visual-inspection record covering canonical model views,
+  geometry/collision/task overlays, and resolved defects. Final reference and
+  business scenes have the required independent second review.
 - Regenerating a scene with the same seed and versioned inputs produces the
   same ordered manifest, stable semantic identifiers, and geometry within
   documented numerical tolerances.
@@ -438,6 +451,15 @@ Acceptance gate:
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
   without relying on unseeded randomness.
+- Coverage is derived from compiled geometry, relationships, materials, task
+  state, and reviewed assets. Requested profile tags do not count when their
+  predicates have no matching scene evidence.
+- A neutral property suite runs at least 100 seeds per declared settlement
+  family, and its compatible window and garden/site axes achieve complete
+  pairwise coverage or record explicit capability-manifest exclusions.
+- At least 12 immutable business-job handoff scenes span the required property,
+  access, terrain, occlusion, clutter, and deterministic-change strata and
+  expose the metric inputs required by the paper and PRD for unchanged M10 use.
 - Generated-test coverage demonstrates that garden topology is not selected
   from a small finite set: region counts, adjacency graphs, shapes, materials,
   elevation bands, access connections, structures, vegetation, and clutter
