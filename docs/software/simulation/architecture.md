@@ -191,6 +191,18 @@ authoritative. USD may be reconsidered only through a separate architecture
 decision if measured hierarchy, instancing, interchange, or authoring-tool
 requirements cannot be met by the selected adapter and existing dependency set.
 
+`ResidentialGenerationProfile` is the supplied input contract for scalable
+generation. It declares allowed building forms, required and optional frontage
+features, a bounded optional-feature count, difficulty, and optional source
+provenance. A seed selects one permitted form and feature subset, records those
+decisions in the manifest, and produces one valid neutral specification. The
+checked-in Dublin and Tralee profiles are fixed regression anchors derived from
+the supplied images; they are not one-off scene templates and do not restrict a
+caller from supplying a broader profile and generating a thousand or more
+reproducible variations. The checked-in
+`config/procedural-environments/suburban-mixed-v1.json` is a representative
+external profile input.
+
 #### 5.1.2 Residential Composition
 
 M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):

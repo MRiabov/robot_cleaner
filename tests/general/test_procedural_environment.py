@@ -5,8 +5,10 @@ from math import cos, isclose, radians
 
 from PIL import Image
 from robot_cleaner.domain.procedural_environment import (
+    EnvironmentDifficulty,
     GablePrismGeometry,
     InteractionRole,
+    ResidentialGenerationProfile,
     ResidentialSceneSpec,
     SceneObjectKind,
 )
@@ -15,6 +17,7 @@ from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.policy.residential_frontages import REFERENCE_FRONTAGES
 from robot_cleaner.simulation.procedural_review import (
     render_scene_overview,
     write_coverage_report,
@@ -45,6 +48,132 @@ def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families
     assert {"reverse-retreat", "split-level", "conservatory", "utility"} <= tags
     assert len({profile.profile_id for profile in FIXED_PROFILES}) == len(
         FIXED_PROFILES
+    )
+
+
+def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() -> None:
+    generator = ResidentialSceneGenerator()
+    expected_sources = {
+        *(f"dublin-{index:02d}" for index in range(1, 14)),
+        *(f"tralee-{index:02d}" for index in range(1, 13)),
+    }
+
+    assert {reference.source_reference for reference in REFERENCE_FRONTAGES} == (
+        expected_sources
+    )
+    assert len(REFERENCE_FRONTAGES) == 25
+    assert len({reference.house_form for reference in REFERENCE_FRONTAGES}) >= 12
+
+    for index, reference in enumerate(REFERENCE_FRONTAGES):
+        scene = generator.generate(500 + index, reference.profile_id)
+        reference_objects = [
+            item for item in scene.objects if reference.source_reference in item.tags
+        ]
+
+        assert SceneValidator().validate(scene).valid
+        assert reference.source_reference in scene.coverage_tags
+        assert (
+            f"source_reference:{reference.source_reference}"
+            in scene.generation_decisions
+        )
+        assert reference_objects
+        assert any(item.kind is SceneObjectKind.HOUSE for item in scene.objects)
+
+
+def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> None:
+    generator = ResidentialSceneGenerator()
+    required_kinds = {
+        "dublin-reference-06": {SceneObjectKind.STEP, SceneObjectKind.RAILING},
+        "dublin-reference-08": {SceneObjectKind.BICYCLE, SceneObjectKind.UTILITY},
+        "dublin-reference-09": {SceneObjectKind.WALL, SceneObjectKind.GATE},
+        "dublin-reference-10": {SceneObjectKind.STEP, SceneObjectKind.WALL},
+        "dublin-reference-13": {SceneObjectKind.BAY, SceneObjectKind.RAILING},
+        "tralee-reference-03": {SceneObjectKind.TREE_TRUNK, SceneObjectKind.VEHICLE},
+        "tralee-reference-08": {SceneObjectKind.OVERHEAD_WIRE, SceneObjectKind.UTILITY},
+        "tralee-reference-09": {SceneObjectKind.BAY, SceneObjectKind.FENCE},
+        "tralee-reference-10": {SceneObjectKind.PANE, SceneObjectKind.HEDGE},
+        "tralee-reference-12": {SceneObjectKind.SHRUB, SceneObjectKind.HEDGE},
+    }
+
+    for profile_id, kinds in required_kinds.items():
+        generated_kinds = {
+            item.kind for item in generator.generate(701, profile_id).objects
+        }
+        assert kinds <= generated_kinds
+
+    paired_bay_scene = generator.generate(701, "dublin-reference-13")
+    paired_bay_foundations = [
+        item.geometry.center_x_m
+        for item in paired_bay_scene.objects
+        if item.semantic_id.endswith(".foundation")
+        and item.semantic_id.startswith("house.bay.")
+    ]
+    assert min(paired_bay_foundations) < 6.0 < max(paired_bay_foundations)
+
+
+def test_supplied_morphology_profile_generates_many_distinct_valid_sites() -> None:
+    profile = ResidentialGenerationProfile(
+        profile_id="evaluation-suburban-mixed",
+        building_forms=("detached", "large-semi", "glazed-bungalow", "villa"),
+        required_features=("low-wall",),
+        optional_features=(
+            "hedge",
+            "dense-topiary",
+            "overhead-wire",
+            "near-facade-vehicle",
+            "wide-gate",
+            "glazed-porch",
+            "side-drive",
+        ),
+        min_optional_features=2,
+        max_optional_features=4,
+        difficulty=EnvironmentDifficulty(terrain=2, access=2, occlusion=2),
+    )
+    generator = ResidentialSceneGenerator()
+    scenes = tuple(generator.generate(seed, profile) for seed in range(32))
+
+    assert generator.generate(17, profile) == generator.generate(17, profile)
+    assert all(SceneValidator().validate(scene).valid for scene in scenes)
+    assert {
+        decision
+        for scene in scenes
+        for decision in scene.generation_decisions
+        if decision.startswith("building_form:")
+    } == {
+        "building_form:detached",
+        "building_form:glazed-bungalow",
+        "building_form:large-semi",
+        "building_form:villa",
+    }
+    assert (
+        len(
+            {
+                decision
+                for scene in scenes
+                for decision in scene.generation_decisions
+                if decision.startswith("frontage_features:")
+            }
+        )
+        >= 12
+    )
+
+
+def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
+    profile_path = (
+        Path(__file__).parents[2]
+        / "config"
+        / "procedural-environments"
+        / "suburban-mixed-v1.json"
+    )
+    profile = ResidentialGenerationProfile.model_validate_json(
+        profile_path.read_text(encoding="utf-8")
+    )
+
+    scene = ResidentialSceneGenerator().generate(101, profile)
+
+    assert scene.profile_id == "suburban-mixed-v1"
+    assert any(
+        decision.startswith("building_form:") for decision in scene.generation_decisions
     )
 
 
