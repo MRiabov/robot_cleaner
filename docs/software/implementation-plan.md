@@ -280,6 +280,12 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
+- An open-ended window-assembly grammar rather than a finite template enum. It
+  composes opening shape, frame/pane topology, mullions/transoms/bars,
+  operating style, projection/reveal, glazing treatment, state, elevation,
+  obstruction, cleanability, and multi-plane transforms. The detailed minimum
+  is the [procedural window configuration
+  checklist](../research/procedural-environments/window-configuration-requirements.md).
 - Dublin reference-backed frontage variation including zero/shallow setbacks,
   raised ground floors, lower-ground/basement windows, entrance stairs and
   landings, projecting bays/porches, facade-side access, shared or ambiguous
@@ -387,6 +393,10 @@ Acceptance gate:
   from a small finite set: region counts, adjacency graphs, shapes, materials,
   elevation bands, access connections, structures, vegetation, and clutter
   compositions vary independently within declared compatibility constraints.
+- Window coverage is not satisfied by ten fixed meshes. Generated/property
+  tests and a coverage matrix exercise the declared shape, subdivision,
+  operation, depth, glazing, state, elevation, obstruction, and cleanability
+  axes, including non-rectangular and multi-plane cleaning targets.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
 - Visual-only neighbourhood context renders and retains semantic ground truth

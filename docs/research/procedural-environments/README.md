@@ -7,6 +7,7 @@ criteria for procedural Genesis environments:
 - [Tralee residential frontage references](./tralee-residential-frontages/README.md): 12 supplied Google Maps / Street View screenshots expanding coverage to detached houses, bungalows, deep gardens, wide drives, glazed extensions, mature vegetation, and suburban context.
 - [Backyard procedural requirements](./backyard-requirements.md): owner-declared rear-garden access, topology, surfaces, structures/glazing, vegetation, clutter/utilities, mission, and recovery checklists; no images supplied yet.
 - [Genesis visual-only context research](./genesis-visual-only-context.md): verified `KinematicEntity`/`gs.materials.Kinematic()` semantics, conservative role assignment, raycasting caveat, and benchmark requirements for non-collidable neighbourhood context.
+- [Procedural window configuration requirements](./window-configuration-requirements.md): open-ended opening-shape, pane-topology, operating-style, projection/reveal, glazing, state, semantic, geometry-validation, and coverage checklists.
 
 Research references are evidence inputs, not calibrated geometry or proof of
 physical feasibility. Follow the provenance and usage notes in each reference

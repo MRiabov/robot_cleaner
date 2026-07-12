@@ -185,6 +185,12 @@ outbuildings, trees and overhead obstacles, utilities, dense clutter, protected
 objects, and a validated retreat path. A lawn behind a house is not sufficient
 backyard coverage.
 
+Window generation must not be limited to ten or another small number of whole
+window templates. It must compose varied opening shapes, frame/pane
+subdivisions, operating styles, recesses/projections, glazing treatments,
+states, elevations, obstructions, and multi-plane assemblies while preserving
+exact pane geometry and safe skip/unsupported outcomes.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
