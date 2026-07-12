@@ -60,3 +60,7 @@ ci-rendering: setup test-rendering
 # Run all M8 qualification suites and write deterministic evidence artifacts.
 evaluate-procedural-environments output_dir="artifacts/milestone-8":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} evaluate-procedural-environments --output-dir {{output_dir}}
+
+# Render canonical M8 visual review views for one registered fixture unit.
+render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
