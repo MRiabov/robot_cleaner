@@ -30,6 +30,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
+- Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
 
 ## Dependencies
 
@@ -48,6 +49,9 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
+- A compositional window-assembly grammar supporting varied opening shapes,
+  frame/pane graphs, operating styles, reveals/projections, glazing treatments,
+  states, obstructions, elevations, and multi-plane assemblies.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -94,6 +98,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   footpaths, adjacent properties, street infrastructure, obstacles, and
   approach poses expose semantic ground truth suitable for deterministic
   validation and later provider evaluation.
+- Window opening, frame, cell/pane, operable-member, sill/reveal, and obstruction
+  identities remain stable and separate. Every cleanable pane has exact local
+  geometry, a site transform, outward normal, approach vector, ownership, and
+  cleanability state.
 - Terrain is a height-aware surface, not an assumed flat plane. Slopes,
   cross-slopes, terraces, steps, stairs, kerbs, and irregular patches must
   preserve explicit elevation and surface semantics.
@@ -252,6 +260,18 @@ credibility.
   entity/geometry counts and demonstrates a material cost reduction without
   changing task-relevant collisions, safety decisions, or policy outcomes.
 
+### Scenario: Compositional window configuration coverage
+
+- Given: generated/property-based cases spanning opening shape, aspect ratio,
+  pane subdivision, operating style, reveal/projection, glazing treatment,
+  state, elevation, obstruction, and cleanability.
+- When: the window grammar generates, validates, renders, and supplies targets
+  to cleaning policy.
+- Then: supported combinations retain stable pane identities and exact geometry,
+  non-rectangular/multi-plane paths remain bounded to their pane surfaces, and
+  unsupported or unsafe combinations produce structured skip/rejection outcomes
+  rather than silent rectangular simplification.
+
 ### Scenario: Customer property inside a generated neighbourhood
 
 - Given: a seed requiring adjacent properties, a street, footpaths, parked
@@ -339,6 +359,9 @@ implementation rather than invented in advance.
 - [ ] Visual-only neighbourhood context preserves renders/semantics, excludes
       physics work, passes conservative promotion tests, and has benchmark
       evidence against the all-rigid baseline.
+- [ ] Procedural window configuration requirements are resolved with grammar,
+      geometry-validation, deterministic coverage, rendering, and cleaning
+      policy evidence or explicit approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.

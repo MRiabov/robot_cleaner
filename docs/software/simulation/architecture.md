@@ -178,6 +178,10 @@ property topology. The minimum generator catalog covers:
 
 - House fronts/facades, varied elevations and storeys, doors, windows and
   panes, recesses, sills, frames, projections, downpipes, vents, and lights.
+- Open-ended window assemblies defined by the [procedural window configuration
+  requirements](../../research/procedural-environments/window-configuration-requirements.md),
+  including varied opening boundaries, pane/frame topology, operation,
+  projection/reveal, glazing, state, obstruction, and multi-plane geometry.
 - Bungalows, detached and semi-detached houses, suburban rows, deep lots,
   curved boundaries, side drives, conservatories/glazed extensions, and
   corner/estate-road context.
@@ -248,6 +252,14 @@ Genesis materialization, and CI cost remain tractable. Those implementation
 bounds must be recorded in the generator capability manifest. Adding a new
 valid arrangement of existing regions should normally require configuration or
 grammar composition, not a new whole-garden template in source code.
+
+Windows follow the same compositional rule. A facade opening owns a validated
+frame/pane graph and may combine bounded shape, subdivision, operating,
+projection/reveal, glazing, and state primitives. Stable opening/frame/pane
+identifiers and exact pane-local-to-site transforms remain independent of the
+render mesh. The generator must not silently flatten arches, bays,
+conservatories, open casements, or other supported geometry into rectangular
+textures.
 
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
