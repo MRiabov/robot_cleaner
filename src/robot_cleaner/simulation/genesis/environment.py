@@ -13,6 +13,10 @@ from robot_cleaner.domain.commands import (
     MastPositionCommand,
     WaterSetCommand,
 )
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+)
 from robot_cleaner.domain.results import (
     ActuatorCommandResult,
     CommandResult,
@@ -246,6 +250,7 @@ class GenesisEnvironment:
     seed: int = 0
     time_step_s: float = 0.01
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
+    scene_manifest: ResidentialSceneSpec | None = None
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _robot: GenesisEntityProtocol = field(init=False)
@@ -254,6 +259,7 @@ class GenesisEnvironment:
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
+    _scene_semantic_ids: tuple[str, ...] = field(default=(), init=False)
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -268,7 +274,7 @@ class GenesisEnvironment:
             ),
             show_viewer=False,
         )
-        self._scene.add_entity(gs.morphs.Plane())
+        self._materialize_scene_manifest(gs)
         for asset in self.static_urdf_assets:
             self._scene.add_entity(
                 gs.morphs.URDF(
@@ -295,11 +301,17 @@ class GenesisEnvironment:
             seed=self.seed,
             time_step_s=self.time_step_s,
             robot_description=str(robot_description_path()),
+            scene_manifest_present=self.scene_manifest is not None,
         )
 
     @property
     def faults(self) -> tuple[SimulationFault, ...]:
         return tuple(self._faults)
+
+    @property
+    def scene_semantic_ids(self) -> tuple[str, ...]:
+        """Return M8 semantic IDs materialized with the robot, never Genesis indexes."""
+        return self._scene_semantic_ids
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
@@ -474,6 +486,42 @@ class GenesisEnvironment:
             )
         return bindings
 
+    def _materialize_scene_manifest(self, gs: _GenesisModule) -> None:
+        """Build either the M3 ground plane or one validated M8 scene in this world."""
+        if self.scene_manifest is None:
+            self._scene.add_entity(gs.morphs.Plane())
+            return
+        from robot_cleaner.policy.procedural_environment import SceneValidator
+        from robot_cleaner.simulation.genesis.procedural import morph_for_geometry
+
+        report = SceneValidator().validate(self.scene_manifest)
+        if not report.valid:
+            raise ValueError(f"invalid procedural scene: {report.reasons}")
+        terrain = self.scene_manifest.terrain
+        self._scene.add_entity(
+            gs.morphs.Terrain(
+                height_field=_height_field_array(terrain.height_samples),
+                horizontal_scale=terrain.horizontal_scale_m,
+                vertical_scale=terrain.vertical_scale_m,
+                pos=(terrain.origin_x_m, terrain.origin_y_m, 0.0),
+            ),
+            surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
+            name=terrain.semantic_id,
+        )
+        for item in self.scene_manifest.objects:
+            self._scene.add_entity(
+                morph_for_geometry(gs, item.geometry, item.interaction_role),
+                material=(
+                    gs.materials.Kinematic()
+                    if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+                    else None
+                ),
+                name=item.semantic_id,
+            )
+        self._scene_semantic_ids = tuple(
+            item.semantic_id for item in self.scene_manifest.objects
+        )
+
     def _resolve_link_indices(self) -> dict[SensorId, int]:
         links = {link.name: link.idx_local for link in self._robot.links}
         required_frames = {
@@ -539,6 +587,13 @@ def run_fixed_seed_smoke(
         final_observation=environment.observe(),
         faults=environment.faults,
     )
+
+
+def _height_field_array(height_samples: tuple[tuple[int, ...], ...]) -> object:
+    """Convert the neutral immutable height field only at the Genesis boundary."""
+    import numpy as np
+
+    return np.asarray(height_samples, dtype=np.int16)
 
 
 def robot_description_path() -> Path:
