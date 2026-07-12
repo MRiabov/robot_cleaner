@@ -62,8 +62,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   ground geometry, residential slope/roughness profiles, conservative grass and
   soft-ground semantics, terrain queries, stability evidence, and Genesis
   materialization comparisons.
-- A bounded Genesis beyond-rigid-ground spike comparing required rigid terrain
-  with a supported localized soft-body composition; no custom terrain or
+- A bounded Genesis beyond-rigid-ground evaluation comparing the required rigid
+  terrain baseline with a supported localized soft-body composition across
+  compatibility, coupling, stability outcomes, determinism, timestep/substeps,
+  solver resolution/domain, memory, and build/step cost; no custom terrain or
   deformation solver.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
@@ -422,10 +424,12 @@ implementation rather than invented in advance.
 
 ## Open Decisions And Escalation Points
 
-- Select the neutral scene representation and terrain model only after a spike
-  compares Genesis materialization, validation complexity, height queries,
-  collision behavior, and reproducibility. Record a decision if the choice
-  affects multiple later milestones.
+- Select the neutral scene representation and terrain model only after fixed
+  representative scenes compare Genesis materialization, validation complexity,
+  height-query accuracy, collision behavior, build/reset/step cost, and
+  deterministic regeneration. Record the inputs, measurements, failure cases,
+  and selected alternative in a decision if the choice affects multiple later
+  milestones.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.

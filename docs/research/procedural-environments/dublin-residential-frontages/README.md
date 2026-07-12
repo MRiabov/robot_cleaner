@@ -394,7 +394,8 @@ Observed checklist:
 - [x] Public footpath immediately outside the railings and road immediately beyond
   the kerb, including parking/traffic restrictions.
 - [x] Side wall/road context and effectively no private chassis-sized front garden.
-- [x] Sills, bay roofs, downpipes, railing spikes, and facade ornament/projections.
+- [x] Sills, bay roofs, downpipes, pointed railing finials, and facade
+  ornament/projections.
 
 Implementation checklist:
 

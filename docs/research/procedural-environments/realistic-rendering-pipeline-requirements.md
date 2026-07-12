@@ -153,5 +153,6 @@ requires a versioned neutral visual contract, a licensed and traceable asset
 catalog, low-cost realistic mesh and surface coverage across the required scene
 families, deterministic fast/review/perception profiles, performance evidence,
 diagnostic overlays, and fixed-seed review artifacts. Quality thresholds and
-asset budgets must follow measured implementation spikes and remain explicit in
-the renderer capability manifest.
+asset budgets must follow the fixed representative-scene
+build/render/memory benchmarks and remain explicit in the renderer capability
+manifest.

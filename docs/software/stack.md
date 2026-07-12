@@ -13,7 +13,9 @@ This document defines language, library, tooling, and developer-experience choic
 ### P0 Simulation Baseline
 
 - [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
-- [x] `genesis-world==1.2.2` as the initial Genesis version for the Milestone 3 model/import and contact-stability spike.
+- [x] `genesis-world==1.2.2` as the initial Genesis version validated by the
+  Milestone 3 CPU/headless model-import, named-joint, primitive-collision, and
+  contact-stability tests.
 
 The CPU-only Torch selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
 
