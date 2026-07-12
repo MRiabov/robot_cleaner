@@ -90,6 +90,13 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         "house.entry.step.2",
         "house.entry.step.3",
     } <= by_id.keys()
+    steps = tuple(by_id[f"house.entry.step.{index}"].geometry for index in range(1, 4))
+    assert [step.center_y_m for step in steps] == sorted(
+        (step.center_y_m for step in steps), reverse=True
+    )
+    assert [step.size_z_m for step in steps] == sorted(
+        (step.size_z_m for step in steps), reverse=True
+    )
 
     # A pane must sit in a real opening: no structural front-wall component may
     # overlap its facade-local footprint.
