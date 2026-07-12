@@ -566,6 +566,23 @@ The first AI/ML prototype is acceptable when:
 - Integrated with the runtime and Genesis, it supports completion of a representative end-to-end autonomous simulated job under human supervision without routine human driving or per-pane confirmation.
 - If required AI/ML output is unavailable or rejected, the robot stops safely or enters manual fallback and records the autonomous job as incomplete.
 
+### 9.1 P0 Hosted Provider Contract
+
+The first image-capable provider integration uses OpenRouter through a
+model-configured, schema-validated adapter. The selected model must support
+image input and strict JSON-schema output; the model identifier is configured
+per evaluation and recorded as the provider revision. The adapter sends a
+camera image plus bounded job and candidate-pane context and accepts only a
+pane-selection response containing a normalized image box, confidence, and
+uncertainty. It does not rely on a default model alias.
+
+OpenRouter is a P0 experiment boundary, not a safety authority or a permanent
+deployment choice. A replay provider, stub worker, or later separately executed
+GPU provider implements the same protocol. Every actual provider response is
+locally validated and evaluated against versioned scenario truth. Credentials,
+raw images, and provider-specific unstructured explanations are not stored in
+runtime events or reproducible evaluation records.
+
 ## 10. Implementation Phases
 
 ### Phase A0: Data-Capture Baseline
@@ -590,6 +607,12 @@ The first AI/ML prototype is acceptable when:
 - Route normal-confidence targets through deterministic safety and stability gates; request human confirmation only where the exception policy requires it.
 - Convert target into deterministic robot action.
 - Evaluate repeatability and operator trust.
+
+For the first P0 experiment, run the selected image-capable OpenRouter model
+through the M9 schema boundary and compare its pane proposals with M8 scene
+truth. Do not promote it from experiment to representative-job provider until
+fixed-seed evaluation demonstrates useful target selection and the deterministic
+gate records safe outcomes for stale, uncertain, unavailable, and unsafe cases.
 
 ### Phase A3: Semantic Perception
 

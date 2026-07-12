@@ -484,6 +484,32 @@ Software policy should handle AI/ML output as follows:
 
 AI/ML should produce bounded suggestions. The robot software and firmware remain responsible for state, limits, approval, and execution.
 
+### 11.4 P0 Proposal Boundary
+
+Milestone 9 introduces a typed, simulator-neutral proposal envelope before a
+provider can influence policy. The initial pane-selection request carries a
+stable request ID, job ID, source-observation ID and simulation timestamp, and
+an explicit list of job panes the provider may select. Its response carries the
+provider ID, model revision, source-observation timestamp, normalized image
+box, confidence, uncertainty, and at most one candidate pane. It never carries
+a drive, mast, water, stabilizer, or raw actuator command.
+
+The policy owns source freshness, job-context matching, and current visibility,
+collision, boundary, and stability evidence. It evaluates these independently
+of the provider and returns only `EXECUTE`, `SKIP`, `STOP`,
+`REQUEST_INTERVENTION`, or `MANUAL_FALLBACK` with stable reason codes. An
+`EXECUTE` result permits policy to construct a later bounded action, which is
+still subject to the existing navigation, stability, runtime, and firmware
+gates. It is not an actuator authorization in itself.
+
+Provider timeout, unavailable service, malformed output, or unsupported schema
+support is a typed provider failure and produces `MANUAL_FALLBACK`. Stale,
+future, low-confidence, uncertain, invisible, or job-mismatched proposals
+cannot command motion; unsafe collision, boundary, or stability evidence stops
+the workflow. API secrets and raw image bytes remain transient request input and
+are excluded from deterministic event streams and evaluation records. The
+decision is recorded in [Decision 0004](../../decisions/0004-p0-model-proposal-boundary.md).
+
 ## 12. Stability System
 
 ### 12.1 Design Principle

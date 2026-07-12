@@ -9,5 +9,10 @@ wheels/
 # Virtual environments
 .venv
 
+# Local provider credentials and developer-specific configuration
+.env
+.env.*
+!.env.example
+
 # Local application logs and runtime-event artifacts
 logs/

@@ -44,7 +44,7 @@ Do not add Black, Flake8, isort, mypy, or Pylint for responsibilities already co
 ## Data Validation And Configuration
 
 - [ ] `pydantic` for runtime validation at network, model, file, configuration, and hardware boundaries.
-- [ ] `pydantic-settings` for typed environment and configuration loading when runtime configuration is introduced.
+- [x] `pydantic-settings` for typed environment and configuration loading at the OpenRouter provider boundary; provider credentials remain untracked environment data.
 - [ ] Typed dataclasses or equivalent lightweight types for trusted internal state where runtime validation is unnecessary.
 
 Do not route high-rate image, tensor, or simulation data through Pydantic solely for internal type structure.

@@ -416,6 +416,10 @@ Goal: replace oracle decisions incrementally without changing runtime safety aut
 Implement:
 
 - A common provider interface for oracle, recorded/replay, stub-worker, and later GPU-backed model providers.
+- A model-configured OpenRouter image-provider adapter for the initial
+  pane-selection experiment. It must require image input and strict JSON-schema
+  support from the selected model, while keeping credentials and raw images out
+  of events and evaluation artifacts.
 - Structured proposals containing model revision, source-observation timestamp, target or action, confidence, uncertainty, and debug metadata.
 - Confidence, staleness, visibility, job-context, collision, boundary, and stability gates.
 - Deterministic outcomes: execute, skip, stop, request intervention, or enter manual fallback.
