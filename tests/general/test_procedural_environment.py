@@ -1,9 +1,11 @@
 """M8 deterministic scene grammar, validation, and visual-review acceptance."""
 
 from pathlib import Path
+from math import cos, isclose, radians
 
 from PIL import Image
 from robot_cleaner.domain.procedural_environment import (
+    GablePrismGeometry,
     InteractionRole,
     ResidentialSceneSpec,
     SceneObjectKind,
@@ -90,7 +92,31 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         "house.chimney.main",
         "house.gutter.front",
         "house.downpipe.front.west",
+        "house.roof.ridge",
+        "house.roof.fascia.front.west",
+        "house.roof.fascia.front.east",
+        "house.roof.fascia.rear.west",
+        "house.roof.fascia.rear.east",
+        "house.roof.soffit.front",
+        "house.roof.soffit.rear",
     } <= (by_id.keys())
+    ridge_z_m = by_id["house.roof.ridge"].geometry.center_z_m
+    assert ridge_z_m > max(
+        by_id["house.roof.west"].geometry.center_z_m,
+        by_id["house.roof.east"].geometry.center_z_m,
+    )
+    assert isinstance(by_id["house.gable.front"].geometry, GablePrismGeometry)
+    assert isinstance(by_id["house.gable.rear"].geometry, GablePrismGeometry)
+    west_roof = by_id["house.roof.west"].geometry
+    east_roof = by_id["house.roof.east"].geometry
+    horizontal_run_m = west_roof.size_x_m * cos(radians(abs(west_roof.pitch_deg)))
+    assert isclose(
+        horizontal_run_m, east_roof.size_x_m * cos(radians(east_roof.pitch_deg))
+    )
+    assert isclose(
+        west_roof.center_x_m + horizontal_run_m / 2.0,
+        east_roof.center_x_m - horizontal_run_m / 2.0,
+    )
     assert {
         "house.entry.step.1",
         "house.entry.step.2",

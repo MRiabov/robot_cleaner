@@ -136,6 +136,10 @@ class _MorphsNamespace(Protocol):
         pos: tuple[float, float, float],
     ) -> object: ...
 
+    def Mesh(
+        self, *, file: str, fixed: bool, collision: bool, visualization: bool = True
+    ) -> object: ...
+
     def URDF(
         self,
         *,

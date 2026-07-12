@@ -9,6 +9,7 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     EnvironmentDifficulty,
     HeightFieldTerrain,
+    GablePrismGeometry,
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
@@ -637,5 +638,5 @@ def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2
     )
 
 
-def _intersects_task_envelope(geometry: BoxGeometry) -> bool:
+def _intersects_task_envelope(geometry: BoxGeometry | GablePrismGeometry) -> bool:
     return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5

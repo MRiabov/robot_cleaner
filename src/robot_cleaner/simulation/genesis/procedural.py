@@ -1,14 +1,18 @@
 """Genesis-only materialization of simulator-neutral procedural scene specifications."""
 
 from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
-from typing import Protocol, cast
+from tempfile import gettempdir
+from typing import Any, Protocol, cast
 
 import numpy as np
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
+    GablePrismGeometry,
+    BoxGeometry,
     ResidentialSceneSpec,
 )
 from robot_cleaner.policy.procedural_environment import SceneValidator
@@ -79,13 +83,7 @@ class GenesisProceduralScene:
         )
         for item in self.specification.objects:
             geometry = item.geometry
-            morph = gs.morphs.Box(
-                pos=(geometry.center_x_m, geometry.center_y_m, geometry.center_z_m),
-                size=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
-                euler=geometry.euler_deg,
-                fixed=True,
-                collision=item.interaction_role is not InteractionRole.KINEMATIC_VISUAL,
-            )
+            morph = _morph_for_geometry(gs, geometry, item.interaction_role)
             material = (
                 gs.materials.Kinematic()
                 if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -155,14 +153,7 @@ def render_procedural_scene(
         for item in specification.objects:
             geometry = item.geometry
             scene.add_entity(
-                gs.morphs.Box(
-                    pos=(geometry.center_x_m, geometry.center_y_m, geometry.center_z_m),
-                    size=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
-                    euler=geometry.euler_deg,
-                    fixed=True,
-                    collision=item.interaction_role
-                    is not InteractionRole.KINEMATIC_VISUAL,
-                ),
+                _morph_for_geometry(gs, geometry, item.interaction_role),
                 material=(
                     gs.materials.Kinematic()
                     if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -188,11 +179,66 @@ def render_procedural_scene(
     return output_path
 
 
+def _morph_for_geometry(
+    gs: Any,
+    geometry: BoxGeometry | GablePrismGeometry,
+    interaction_role: InteractionRole,
+) -> object:
+    """Materialize a neutral box or watertight gable mesh at the Genesis edge."""
+    collision = interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    if isinstance(geometry, GablePrismGeometry):
+        return gs.morphs.Mesh(
+            file=str(_gable_mesh_path(geometry)), fixed=True, collision=collision
+        )
+    box = geometry
+    return gs.morphs.Box(
+        pos=(box.center_x_m, box.center_y_m, box.center_z_m),
+        size=(box.size_x_m, box.size_y_m, box.size_z_m),
+        euler=box.euler_deg,
+        fixed=True,
+        collision=collision,
+    )
+
+
+def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
+    """Write one deterministic low-poly watertight OBJ in the local cache."""
+    digest = sha256(geometry.model_dump_json().encode()).hexdigest()[:16]
+    path = Path(gettempdir()) / "robot-cleaner" / "gable-meshes" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    left = geometry.center_x_m - geometry.size_x_m / 2.0
+    right = geometry.center_x_m + geometry.size_x_m / 2.0
+    front = geometry.center_y_m - geometry.size_y_m / 2.0
+    rear = geometry.center_y_m + geometry.size_y_m / 2.0
+    eaves = geometry.center_z_m - geometry.size_z_m / 2.0
+    ridge = geometry.center_z_m + geometry.size_z_m / 2.0
+    vertices = (
+        (left, front, eaves),
+        (right, front, eaves),
+        (geometry.center_x_m, front, ridge),
+        (left, rear, eaves),
+        (right, rear, eaves),
+        (geometry.center_x_m, rear, ridge),
+    )
+    faces = ((1, 2, 3), (4, 6, 5), (1, 4, 5, 2), (1, 3, 6, 4), (2, 5, 6, 3))
+    lines = [
+        *(f"v {x} {y} {z}" for x, y, z in vertices),
+        *("f " + " ".join(map(str, face)) for face in faces),
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def _color(kind: object) -> tuple[float, float, float]:
     colors = {
         "HOUSE": (0.68, 0.42, 0.24),
         "FACADE": (0.75, 0.55, 0.35),
         "ROOF": (0.15, 0.18, 0.22),
+        "ROOF_RIDGE": (0.10, 0.11, 0.13),
+        "ROOF_FASCIA": (0.34, 0.24, 0.16),
+        "ROOF_SOFFIT": (0.82, 0.78, 0.68),
+        "GABLE": (0.62, 0.32, 0.18),
         "WINDOW_FRAME": (0.92, 0.92, 0.88),
         "WINDOW_SILL": (0.60, 0.58, 0.52),
         "BAY": (0.65, 0.41, 0.24),
