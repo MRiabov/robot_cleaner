@@ -39,7 +39,8 @@ def export_o2_house_structural_stage(
     selected = {
         item.semantic_id: item
         for item in specification.objects
-        if item.kind in O1_STREET_BASE_KINDS | _O2_KINDS
+        if item.kind in O1_STREET_BASE_KINDS
+        or (item.owner == "customer" and item.kind in _O2_KINDS)
         or item.semantic_id == "house.foundation.plinth"
     }
     required = {"site.road", "terrain.driveway", "house.main", "house.roof.west"}
