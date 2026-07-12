@@ -31,6 +31,32 @@ dependency set. A later USD decision requires a measured asset hierarchy,
 instancing, interchange, or toolchain limitation plus an explicit architecture
 record.
 
+## Asset Acquisition And Distribution
+
+Asset sourcing follows [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). M8 optimizes
+for a small coherent investor-review portfolio rather than a large asset count:
+`15-30` model families, `16-24` residential material families, and three
+environment-lighting families in the first pack, with a `1 GiB` compressed
+derived-pack ceiling.
+
+- Poly Haven is the primary CC0 source for high-quality models, vegetation,
+  materials, and HDRIs. Current non-commercial PoC tooling may use its public API
+  reasonably to fetch only manifest-selected assets; it must not bulk-mirror the
+  catalog.
+- ambientCG supplies CC0 residential PBR surface gaps. Individually verified
+  CC0 Blendkit/Sketchfab assets or project-authored generic unbranded models may
+  fill missing vehicle, bicycle, or prop categories.
+- An unofficial Hugging Face mirror is not an authoritative source. The project
+  publishes its own processed pack as a public Hugging Face dataset and consumes
+  only an immutable commit revision with expected hashes and allowlisted paths.
+- Derived runtime models use deterministic GLB LODs; foreground textures default
+  to at most `1024 px` per dimension and ordinary/distant textures to `512 px` or
+  less unless measured visual evidence justifies a catalog exception.
+- Tiny fixtures remain checked into Git. Always-on tests do not require network
+  access, and the complete pack is fetched only through an explicit command and
+  reusable verified cache.
+
 ## Neutral Visual Contract Checklist
 
 - [ ] Give every visible asset a stable visual-asset reference, visual variant
@@ -48,6 +74,10 @@ record.
   stable reason codes rather than silently substituting unrelated assets.
 - [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
   batching, atlasing, instancing, and visual-only materialization.
+- [ ] Require every model entirely outside the conservative 3D task interaction
+  region to use a non-collidable `KINEMATIC_VISUAL` LOD. Static or minor seeded
+  visual animation remains outside the region for its full simulation-time
+  trajectory and creates no rigid/contact/constraint state.
 
 ## Render Mesh And LOD Checklist
 
@@ -58,6 +88,11 @@ record.
   furniture, tools, toys, and similar clutter through one versioned offline
   process; record source/derived hashes, processing revision, source/output
   triangle counts, scale/origin corrections, and visual review evidence.
+- [ ] Enforce the Decision 0005 initial runtime triangle ceilings: rendered-and-
+  collidable active-property cars/vans `12k`, bicycles `5k`, large props `3k`,
+  small clutter `1k`, and trees/large vegetation `8k`; distant visual-only
+  equivalents use `3k/1k/800/300/2k-or-billboard`. These are maxima; use the
+  lowest count that passes model, in-scene, and collision-behavior review.
 - [ ] Define asset-specific LOD chains or equivalent simplification rules for
   foreground/task geometry, active-property context, adjacent lots, and distant
   neighbourhood context; do not impose one polygon budget on every asset type.
@@ -68,9 +103,18 @@ record.
 - [ ] Keep geometry whose silhouette, depth, occlusion, collision, cleaning
   topology, or approach clearance matters as explicit geometry. Normal maps
   may replace only sub-clearance visual detail.
-- [ ] Keep render meshes distinct from deliberately simplified collision
-  primitives. A high-detail render mesh must not become collision geometry by
-  default, and an invisible collision proxy must remain reviewable in overlays.
+- [ ] Never load the high-detail source mesh at runtime. A potentially reachable
+  imported obstacle defaults to one aggressively decimated GLB that is both
+  rendered and collidable. Collision remains present because a failed policy
+  must be able to hit, tip over, or become stuck on an object it was supposed to
+  avoid.
+- [ ] Permit a separate still-coarser primitive/convex proxy only when measured
+  collision cost or unreliable runtime-mesh behavior justifies it. The visible
+  decimated GLB remains, the proxy is reviewable in overlays, and both preserve
+  the owning semantic ID.
+- [ ] Provably unreachable `KINEMATIC_VISUAL` context has no collision geometry
+  or physics entity. Do not infer visual-only status merely from the policy's
+  intention to avoid contact; fault and recovery envelopes still count.
 - [ ] Validate finite vertices/normals/UVs, non-degenerate visible triangles,
   expected bounds, grounded placement, intended sidedness, and LOD containment
   or deviation tolerances.

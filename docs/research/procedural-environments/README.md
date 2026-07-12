@@ -11,6 +11,7 @@ criteria for procedural Genesis environments:
 - [Genesis visual-only context research](./genesis-visual-only-context.md): verified `KinematicEntity`/`gs.materials.Kinematic()` semantics, conservative role assignment, raycasting caveat, and benchmark requirements for non-collidable neighbourhood context.
 - [Procedural window configuration requirements](./window-configuration-requirements.md): open-ended opening-shape, pane-topology, operating-style, projection/reveal, glazing, state, semantic, geometry-validation, and coverage checklists.
 - [M8 realistic rendering pipeline requirements](./realistic-rendering-pipeline-requirements.md): simulator-neutral visual contracts, low-resolution render meshes and LODs, surfaces/textures, renderer profiles, asset provenance, performance budgets, and evidence requirements.
+- [Decision 0005: M8 CC0 asset sourcing and Hugging Face distribution](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective PoC acquisition, initial curated-pack bounds, processing/runtime formats, licensing allowlist, and pinned delivery contract.
 - [M8 terrain and ground-stability requirements](./terrain-and-stability-requirements.md): deterministic height fields, residential uneven-ground grammar, conservative grass/soft-ground approximation, resolution validation, stability decisions, and Genesis evidence.
 
 Research references are evidence inputs, not calibrated geometry or proof of

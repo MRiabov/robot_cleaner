@@ -336,7 +336,16 @@ Implement:
   derives bounds centrally, and generates or selects optional coarse
   conservative collision proxies from a small shared primitive/convex
   vocabulary. Precise per-triangle collision and per-asset proxy code are not
-  M8 requirements.
+  M8 requirements. Genesis never loads the high-detail source mesh. Reachable
+  objects default to an aggressively decimated runtime mesh that both renders
+  and collides so failed avoidance produces real contact; a separate proxy is an
+  optional measured-cost fallback. Provably unreachable visual-only context has
+  no collision at all.
+- The CC0 acquisition and pinned distribution boundary from [Decision
+  0005](../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective
+  Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,
+  deterministic low-resolution GLB/texture preparation, and a small
+  project-owned Hugging Face dataset locked to an immutable revision and hashes.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars,
   operating style, projection/reveal, glazing treatment, state, elevation,
@@ -425,11 +434,14 @@ Implement:
   specification; policy, job, navigation, and generation logic must not import
   Genesis APIs.
 - Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
-  interaction roles. Neighbourhood objects that are provably outside all drive,
-  stabilizer, mast, tool, fault, recovery, contact, and collision-test
-  envelopes materialize as visual-only Genesis kinematic entities rather than
-  rigid physics objects. The verified contract and promotion rules are defined
-  in [Genesis visual-only context
+  interaction roles plus a conservative 3D task interaction region containing
+  all normal, fault, recovery, manual-transit, drive, stabilizer, mast/tool/hose,
+  contact, support, collision-test, and sensor-physics envelopes. Every object
+  entirely outside that region materializes as visual-only Genesis kinematic
+  context with no physics state; touching/inside objects remain collidable or
+  dynamic. External context may use deterministic simulation-time visual motion
+  only while its full trajectory stays outside the region. The verified contract
+  and promotion rules are defined in [Genesis visual-only context
   research](../research/procedural-environments/genesis-visual-only-context.md).
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial

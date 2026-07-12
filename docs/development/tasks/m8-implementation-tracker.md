@@ -74,14 +74,14 @@ PR.
 | Site, garden, access, and task grammar | XL | 5 | `CMP-3` | `SITE-5` |
 | Window assembly and cleanability | XL | 5 | `CMP-3`, `QH-1` | `WIN-5` |
 | Terrain and stability evidence | XL | 5 | `GEO-3`, `SITE-1` | `TER-5` |
-| Imported assets | L | 3 | `GEO-2`, `QH-1` | `AST-3` |
+| Imported assets | XL | 4 | `GEO-2`, `QH-1` | `AST-3` |
 | Realistic rendering | XL | 4 | `AST-2`, `WIN-2`, `TER-2` | `REN-4` |
 | Visual-only context and cost proof | L | 2 | `SITE-4`, `AST-2` | `CTX-2` |
 | Occupied-site state changes | L | 2 | `SITE-4`, `AST-2` | `DYN-2` |
 | Reference and business-suite closure | XL | 4 | all area completion batches | `QUAL-4` |
 | Final milestone decision | M | 1 | `QUAL-4` | `M8-FINAL` |
 
-Expected total: 40 coherent PRs. A batch may be split only when its PR exceeds
+Expected total: 41 coherent PRs. A batch may be split only when its PR exceeds
 repository file-size/reviewability limits; the split retains one acceptance gate
 and remains unchecked until all parts merge.
 
@@ -865,10 +865,65 @@ Acceptance:
 
 ## Workstream 5: Imported Assets
 
+Asset acquisition and distribution follow [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). Poly Haven
+and the other providers are upstream sources; the project-owned pinned Hugging
+Face dataset is the processed delivery pack, not an official or complete mirror.
+
+### AST-0 — Curated CC0 Source Pack And Pinned Distribution
+
+Complexity: `M`
+Depends on: `QH-1`
+
+Deliver:
+
+- A selective upstream acquisition manifest. Poly Haven is the primary CC0
+  source for high-quality PoC models, vegetation, materials, and HDRIs;
+  ambientCG supplements residential PBR surfaces; individually verified CC0
+  Blendkit/Sketchfab assets or project-authored generic unbranded models fill
+  vehicle, bicycle, and prop gaps.
+- A source allowlist that defaults external assets to CC0 and rejects unknown,
+  royalty-free, attribution, share-alike, non-commercial, no-derivatives, and
+  editorial entries from the redistributable M8 pack.
+- Reasonable selective Poly Haven API acquisition for the current non-commercial
+  M8 phase. The tool downloads only manifest-named assets and cannot bulk-mirror
+  the upstream library.
+- A locally buildable Hugging Face dataset bundle with the layout, license
+  records, factual provenance, and hashes defined by Decision 0005.
+- `just fetch-m8-assets` using a configured public project-owned Hugging Face
+  dataset ID, immutable commit revision, allowlisted paths, expected SHA-256
+  hashes, and reusable offline cache. Tiny always-on test fixtures remain in Git.
+
+Acceptance:
+
+- [ ] The curated source plan covers `15-30` required model families, `16-24`
+  residential material families, and exactly three environment-lighting
+  families; every external entry is individually verified CC0 or rejected.
+- [ ] The compressed processed dataset is at most `1 GiB`, and each added family
+  maps to a required fixed scene, coverage predicate, or review need.
+- [ ] Acquisition tests prove that unlisted assets, a full-catalog request,
+  changed source hashes, and disallowed/unknown licenses fail before download or
+  preparation.
+- [ ] The public project Hugging Face dataset is published once owner credentials
+  and namespace are available; its immutable revision and file hashes are pinned
+  in the repository asset lock. Fetching by a moving branch is rejected.
+- [ ] Two clean-cache fetches of the pinned revision produce identical manifests
+  and file hashes; offline reuse performs no network request.
+- [ ] Missing Hugging Face credentials may defer only the external publication
+  write. It cannot mark AST-0 complete or substitute an unpinned local directory;
+  the blocking report names the publishable bundle digest and required owner
+  action.
+- [ ] `tests/general/test_m8_asset_acquisition.py`, fetch-command integration
+  tests, and `just check` pass.
+
+Artifacts: source-selection manifest, license records, local bundle manifest,
+published dataset URL/revision, repository asset lock, fetch report, and fixed
+asset contact sheet.
+
 ### AST-1 — Catalog, Provenance, And Deterministic Preparation
 
 Complexity: `M`
-Depends on: `GEO-2`, `QH-1`
+Depends on: `AST-0`, `GEO-2`, `QH-1`
 
 Deliver:
 
@@ -876,6 +931,13 @@ Deliver:
   source/derived hashes, units, orientation, origin, material references, LODs,
   anchors, and interaction eligibility.
 - One deterministic normalization/decimation pipeline.
+- GLB render LODs, deterministic texture resizing/channel preparation, and the
+  configured Hugging Face asset-lock identity carried into derived records.
+- Asset-family runtime ceilings from Decision 0005: rendered-and-collidable
+  active-property car/van `12k`, bicycle `5k`, large prop `3k`, small clutter
+  `1k`, and vegetation `8k` triangles; distant visual-only equivalents use
+  `3k/1k/800/300/2k-or-billboard`. These are maxima; the pipeline selects the
+  smallest visually and collision-behavior-accepted output.
 
 Acceptance:
 
@@ -883,9 +945,19 @@ Acceptance:
 - [ ] Unknown/incompatible license, unit, orientation, or missing provenance
   rejects realistic-review use.
 - [ ] Adding a fixture requires catalog/source data only, not semantic-kind code.
+- [ ] Foreground textures default to at most `1024 px` per dimension and ordinary
+  or distant textures to `512 px` or less; a larger exception requires a measured
+  visual defect and a catalog-specific budget.
+- [ ] Source triangle count exceeds or equals every derived LOD count, LOD counts
+  are monotonic, and each output stays under its family ceiling unless its
+  digest-bound visual review plus renderer/collision budgets approve a catalog
+  exception.
+- [ ] Source meshes are never loaded by Genesis. A collidable imported object
+  defaults to its decimated runtime GLB for both rendering and collision so
+  policy contact/fall/stuck failures remain physically observable.
 - [ ] Asset-pipeline tests and `just check` pass.
 
-### AST-2 — Generic Bounds And Conservative Collision Proxies
+### AST-2 — Runtime Collision Meshes And Optional Coarse Proxies
 
 Complexity: `L`
 Depends on: `AST-1`, `GEO-2`
@@ -893,17 +965,35 @@ Depends on: `AST-1`, `GEO-2`
 Deliver:
 
 - Bounds derived from processed mesh geometry.
+- Explicit catalog selection of `runtime_mesh`, `proxy`, or `none` collision
+  representation by interaction role and measured cost/behavior.
 - Data-selected box/capsule/cylinder/convex-hull/low-count convex-decomposition
-  proxies with fit evidence and complexity limits.
+  proxies with fit evidence and complexity limits when a separate proxy is
+  justified. Diagnostic overlays show the active collision representation.
 
 Acceptance:
 
-- [ ] Proxy conservatively contains the collision-relevant fixture mesh within
-  recorded fit tolerance; underfit fails.
-- [ ] Reachable/protected leaves require a proxy; provably unreachable context
-  may omit physics through the interaction-role gate.
-- [ ] No precise triangle collision or asset-specific Genesis/proxy branch exists
-  for ordinary clutter.
+- [ ] `STATIC_COLLIDABLE` and collision-relevant `DYNAMIC_RIGID` imports default
+  to `runtime_mesh`: the selected decimated GLB renders and collides, and injected
+  policy failures generate contact rather than passing through the obstacle.
+- [ ] When measured cost or unreliable mesh collision selects `proxy`, it
+  conservatively contains the collision-relevant fixture mesh within recorded
+  fit tolerance; underfit fails and the visible GLB remains rendered.
+- [ ] When `proxy` is selected, ordinary clutter uses one primitive/hull with at
+  most `32` vertices by default and no more than four primitives with recorded
+  need; a car/van uses no more than eight primitives or four hulls of at most
+  `32` vertices each; bicycle/tool/bin/furniture defaults to two primitives and
+  may use four only with recorded clearance evidence.
+- [ ] Reachable/protected leaves require either accepted runtime-mesh collision
+  or a proxy; provably unreachable context omits physics through the interaction-
+  role gate.
+- [ ] No high-detail source collision or asset-specific Genesis/proxy branch
+  exists for ordinary clutter.
+- [ ] `KINEMATIC_VISUAL` imports have zero collision shapes, contact/constraint
+  state, or invisible proxy entities.
+- [ ] Tests reject a source mesh loaded at runtime, a collidable object configured
+  with `none`, a visual-only object configured with mesh/proxy collision, an
+  over-budget runtime collision mesh, and an over-complex optional proxy.
 - [ ] Asset-proxy tests and `just check` pass.
 
 ### AST-3 — Required Residential Asset Fixtures
@@ -1028,18 +1118,26 @@ Depends on: `SITE-4`, `AST-2`
 
 Deliver:
 
-- Union of drive, stabilizer, mast/head/tool, hose, fault, recovery, manual-
-  transit, and registered collision/contact-test envelopes derived from task and
-  robot geometry.
+- A simulator-neutral 3D `task_interaction_region`: the conservative union of
+  stay/boundary uncertainty, drive, stabilizer, mast/head/tool, hose, fault,
+  recovery, manual-transit, and registered collision/contact/sensor-physics
+  envelopes derived from task and robot geometry.
 - Deterministic visual-only acceptance, rejection, or promotion with IDs/reasons.
+- Partitioning or conservative collidable retention for meshes/terrain patches
+  that cross the task-region boundary.
 
 Acceptance:
 
 - [ ] Boundary fixtures cover objects just outside, touching, and inside every
   envelope type.
-- [ ] Inside objects are promoted or rejected before Genesis; no task-relevant
-  obstacle lacks collision geometry.
+- [ ] Every object entirely outside the task interaction region is
+  `KINEMATIC_VISUAL`; every touching/inside object is collidable or dynamic.
+  Boundary-spanning geometry is partitioned or remains collidable.
+- [ ] Inside objects are promoted/rebuilt before Genesis or before an expanded
+  task region authorizes motion; no task-relevant obstacle lacks collision.
 - [ ] The validation report's promotion list and reason evidence are populated.
+- [ ] The generated task interaction region contains every registered physical
+  query and normal/fault/recovery swept volume; an omitted envelope fails.
 - [ ] Context-role tests and `just check` pass.
 
 ### CTX-2 — Genesis Semantics And All-Rigid/Tiered Cost Benchmark
@@ -1052,11 +1150,18 @@ Deliver:
 - Genesis evidence that visual-only entities render and retain semantic truth but
   add no rigid collision/contact/constraint state; raycaster behavior recorded.
 - Equivalent all-rigid versus tiered benchmark.
+- Deterministic simulation-time visual animation for selected external trees,
+  vegetation, distant vehicles, lights, or materials without rigid dynamics.
 
 Acceptance:
 
 - [ ] Task-relevant collision, policy, safety, and expected raycast outcomes are
   identical between variants.
+- [ ] Static and minorly animated external context remains outside the task
+  interaction region for its complete visual swept volume and contributes zero
+  rigid collision/contact/constraint state.
+- [ ] A visual trajectory touching the task region is rejected or reclassified as
+  a collidable task scenario object before motion begins.
 - [ ] Entity/geometry counts, memory, build, reset, step, and render costs are
   recorded and tiering reduces at least one material cost without increasing
   another beyond its budget.

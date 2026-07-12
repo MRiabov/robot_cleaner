@@ -113,19 +113,23 @@ provenance, optional generic collision proxy, and named anchors through a data
 manifest. They do not implement component-specific bounding logic.
 
 Imported-asset preparation is a shared offline pipeline: normalize units,
-origin, orientation, and transforms; decimate or otherwise produce the bounded
-low-resolution render mesh; derive bounds; and select or generate a coarse
-collision proxy from a small vocabulary such as box, capsule, cylinder, convex
-hull, or low-count convex decomposition. The manifest records source and derived
-hashes, processing revision, triangle counts, scale, proxy form, and conservative
-fit evidence. Thin or awkward clutter may use an intentionally inflated proxy
-rather than precise triangle collision.
+origin, orientation, and transforms; produce a bounded low-resolution runtime
+mesh; derive bounds; and optionally generate a still-coarser collision proxy
+from a small vocabulary such as box, capsule, cylinder, convex hull, or low-
+count convex decomposition. The manifest records source and derived hashes,
+processing revision, triangle counts, scale, collision representation, proxy
+form where used, and fit evidence.
 
-Collision precision follows interaction role. A reachable or protected imported
-asset remains collidable but normally uses its coarse conservative proxy. An
-asset proven outside every robot/task interaction envelope may be
-`KINEMATIC_VISUAL` and omit physics collision geometry. Visual-only status must
-not be inferred merely because an asset is small, random clutter, or imported.
+Collision follows interaction role. A reachable or protected imported asset
+remains collidable and normally uses its aggressively decimated runtime mesh for
+both rendering and collision. This preserves contact/fall/stuck evidence when an
+avoidance policy fails. A separate conservative proxy is optional when measured
+cost or unreliable mesh collision justifies it. The compiler unions every
+robot/task/fault/recovery envelope into a conservative 3D task interaction
+region. An asset entirely outside that region must be `KINEMATIC_VISUAL` and omit
+physics collision geometry; an asset touching or inside it remains collidable or
+dynamic. Visual-only status must not be inferred merely because policy should
+avoid an asset or because it is small, random clutter, or imported.
 
 CSG or mesh booleans may be private implementation details of an aggregate
 compiler when needed, for example wall aperture generation. No component is
@@ -177,8 +181,8 @@ Validate the decision by demonstrating all of the following:
 - A new car or clutter mesh can be added through an asset manifest without new
   bounds, overlap, or Genesis-materialization code.
 - Representative shovel, tyre, bench, bin, and garden-furniture assets use
-  decimated render meshes and generic coarse proxies whose conservative fit is
-  verified without precise per-triangle collision or asset-specific code.
+  rendered-and-collidable decimated runtime meshes within versioned budgets;
+  optional generic coarse proxies have verified fit and no asset-specific code.
 - A new house arrangement using existing node and geometry forms requires only
   aggregate configuration or local grammar composition.
 - A front/side/rear garden compiles from one rooted region tree; adjacency and
