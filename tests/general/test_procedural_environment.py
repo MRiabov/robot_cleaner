@@ -59,7 +59,11 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
     )
 
     assert {
-        next(decision for decision in scene.generation_decisions if decision.startswith("terrain_case:"))
+        next(
+            decision
+            for decision in scene.generation_decisions
+            if decision.startswith("terrain_case:")
+        )
         for scene in scenes
     } == {
         "terrain_case:flat",
