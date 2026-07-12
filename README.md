@@ -78,6 +78,17 @@ The M6 demonstration completes reachable panes in a deterministic priority and
 cost order, skips the explicitly unreachable pane without resetting the job, and
 writes `logs/job-events.jsonl` with `logs/job-summary.json` by default.
 
+Run M7's fixed-seed, site-bounded two-window navigation evidence scenario:
+
+```bash
+uv run --locked robot-cleaner site-navigation-demo --seed 23
+```
+
+It validates each autonomous trajectory against current oracle site geometry,
+no-go geometry, confidence/freshness, and stop buffers before forwarding a drive
+command. It writes separate navigation and job JSONL streams with a summary and
+manifest to `logs/` by default.
+
 Render the actual checked-in robot model through the headless Genesis camera:
 
 ```bash
