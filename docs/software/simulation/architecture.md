@@ -188,7 +188,7 @@ and the geometry or safety evidence for those outcomes. Reachability is derived
 from connected access, collision clearance, terrain support, stabilizer
 placement, mast workspace, and pane geometry; it is not an unsubstantiated
 boolean label. The oracle defines eligible, required, manual, and skipped pane
-denominators so M20 reliability and M21 qualification metrics remain comparable
+denominators so M21 reliability and M22 qualification metrics remain comparable
 across generated sites. Immutable site/task digests and split reservations keep
 training, development, validation, prior failed qualification, and current
 sealed-qualification evidence disjoint.
@@ -533,6 +533,30 @@ Difficulty controls should be orthogonal where practical and include:
 These controls describe scenario difficulty rather than physical product
 limits. Provisional dimensions from the PRD remain hypotheses until measured.
 
+##### Structural Diversity Identity
+
+The `ENV-012` synthesis corpus assigns each scene a versioned structural-
+diversity signature distinct from its complete manifest digest. The complete
+digest proves exact reproducibility; the structural signature proves that two
+seeds are not counted as different environments merely because IDs, ordering,
+paint, textures, lighting, cameras, or insignificant coordinate values differ.
+
+The signature is computed from the compiled aggregate/region/window graphs,
+quantized task-relevant geometry and elevation, surface/terrain composition,
+placed object categories relative to owning regions, neighbourhood topology,
+interaction roles, and task-oracle structure. It records its schema and
+quantization revision. Quantization thresholds are fixed before corpus
+generation, justified against robot and task geometry, and cannot be reduced
+after observing collisions merely to make signatures unique.
+
+Exactly 1,000 preregistered seeds must yield 1,000 unique structural signatures
+and 1,000 valid complete manifests without retry or replacement. Every scene is
+materialized, reset, stepped, and low-resolution rendered through Genesis. The
+full render index is retained, while manual visual review uses the deterministic
+stratified sample and extrema/outlier rules owned by the M8 delivery plan. This
+corpus is separate from the `ENV-011` validation, future-qualification, and
+challenge populations.
+
 #### 5.1.5 Evidence And Acceptance
 
 The milestone evidence contains:
@@ -614,7 +638,17 @@ open and inspect the images at original detail; render success, hashes, or image
 statistics cannot approve visual quality. Relevant digest changes invalidate
 the review. The final fixed portfolio receives a second visual pass from a fresh
 agent context or human. Exact views, defect fields, sampling rules, and pass
-criteria are owned by the [M8 execution tracker](../../development/tasks/m8-implementation-tracker.md#mandatory-visual-validation-protocol).
+criteria are owned by the [M8 delivery plan](../../development/tasks/m8-implementation-tracker.md#non-negotiable-3d-evidence-contract).
+
+Every accepted view above is a camera render of the actual three-dimensional
+runtime geometry materialized through the Genesis scene path. Neutral or
+diagnostic material overrides may expose edges, normals, semantics, collision,
+or task truth, but the renderer may not replace runtime geometry with projected
+bounds, rectangles, diagrams, SVGs, plotting output, or separately reconstructed
+illustration geometry. Those outputs may remain debug aids and carry no visual-
+acceptance authority. A criterion is `PASS` only when the inspected render
+visibly exposes it; otherwise it is `NOT_IMPLEMENTED`, which blocks the owning
+object batch, or factually `NOT_APPLICABLE`.
 
 #### 5.1.7 Physics And Visual Materialization Tiers
 

@@ -85,7 +85,7 @@ model-owned decisions/actions from deterministic grounding, authorization, and
 execution. If data is inadequate, name and route to the earliest owning source;
 do not encode a downstream workaround in this task.
 
-For work on the M20-M21 critical path, also state whether the task changes job
+For work on the M21-M22 critical path, also state whether the task changes job
 eligibility, a mandatory stratum, the one-attempt record, or terminal success
 semantics. Such changes require the owning PRD/policy contract update and must
 occur before affected qualification outcomes are inspected.

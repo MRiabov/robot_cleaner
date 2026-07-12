@@ -13,7 +13,7 @@ Documentation is organized by architectural ownership:
 - [MVP software stack](./software/stack.md): language, libraries, tooling, and developer-experience choices.
 - [Software quality standards](./software/quality-standards.md): repository-wide implementation and verification standards.
 - [Agent task template](./development/task-template.md): persistent task scope, contracts, acceptance scenarios, and completion criteria for coding agents.
-- [Robotic policy execution tracker](./development/tasks/robotic-policy-execution-tracker.md): 50 initial dependency-ordered delivery batches beneath Milestones 9 through 21, including early real-model probes, embodied-trajectory data, iterative reliability remediation, a sealed 90% autonomous-completion qualification, and one data-adequacy/upstream-remediation gate per policy milestone.
+- [Robotic policy execution tracker](./development/tasks/robotic-policy-execution-tracker.md): 56 initial dependency-ordered delivery batches beneath Milestones 9 through 22, beginning with the policy-ready simulation/data handoff and continuing through real-model probes, embodied-trajectory data, iterative reliability remediation, a sealed 90% autonomous-completion qualification, and one data-adequacy/upstream-remediation gate per milestone.
 - [Architecture decision records](./decisions/README.md): process and template for consequential implementation decisions.
 - [Procedural-environment research](./research/procedural-environments/): real-world configuration references and decomposition inputs for generated scenarios.
 - [Images](./images/): images referenced by documentation.
