@@ -47,6 +47,10 @@ from robot_cleaner.domain.scene_anchors import (
     validate_anchor_interfaces,
 )
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3, world_bounds
+from robot_cleaner.domain.residential_topology import (
+    sample_residential_topology,
+    settlement_family_for_form,
+)
 from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
 from robot_cleaner.policy.residential_architecture import (
@@ -218,21 +222,34 @@ class ResidentialSceneGenerator:
             else None
         )
         random = Random(seed)
+        house_form = (
+            recipe.house_form
+            if recipe is not None
+            else _fallback_house_form(profile.profile_id)
+        )
+        shell_form = recipe.house_form if recipe is not None else None
+        topology = sample_residential_topology(
+            seed, settlement_family_for_form(house_form), house_form
+        )
         objects: list[SceneObject] = []
         add = objects.append
-        lot = _rectangle(0.0, 0.0, 12.0, 18.0)
-        stay = _rectangle(0.8, 0.8, 11.2, 11.5)
-        no_go = (_rectangle(-8.0, -5.0, 20.0, 0.0), _rectangle(12.2, 0.0, 20.0, 18.0))
+        lot = topology.active_lot
+        stay = topology.stay_region
+        no_go = topology.no_go_regions
         add(
             _object(
                 "site.road",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
-                -3.0,
-                -2.5,
+                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
+                topology.lot_origin.y_m
+                - topology.kerb_width_m
+                - topology.verge_width_m
+                - topology.footpath_width_m
+                - topology.road_width_m / 2.0,
                 0.05,
-                30.0,
-                5.0,
+                topology.lot_width_m + 20.0,
+                topology.road_width_m,
                 0.1,
                 SurfaceMaterial.TARMAC,
                 "public",
@@ -241,14 +258,52 @@ class ResidentialSceneGenerator:
         )
         add(
             _object(
+                "site.kerb",
+                SceneObjectKind.FOOTPATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
+                topology.lot_origin.y_m
+                - topology.footpath_width_m
+                - topology.verge_width_m
+                - topology.kerb_width_m / 2.0,
+                0.08,
+                topology.lot_width_m + 2.0,
+                topology.kerb_width_m,
+                0.16,
+                SurfaceMaterial.STONE,
+                "public",
+                tags=("public", "kerb"),
+            )
+        )
+        if topology.verge_width_m > 0.0:
+            add(
+                _object(
+                    "site.verge",
+                    SceneObjectKind.LAWN,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    topology.lot_origin.x_m + topology.lot_width_m / 2.0,
+                    topology.lot_origin.y_m
+                    - topology.footpath_width_m
+                    - topology.verge_width_m / 2.0,
+                    0.03,
+                    topology.lot_width_m + 2.0,
+                    topology.verge_width_m,
+                    0.06,
+                    SurfaceMaterial.GRASS,
+                    "public",
+                    tags=("public", "verge"),
+                )
+            )
+        add(
+            _object(
                 "site.footpath",
                 SceneObjectKind.FOOTPATH,
                 InteractionRole.STATIC_COLLIDABLE,
-                6.0,
+                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
+                topology.lot_origin.y_m - topology.footpath_width_m / 2.0,
                 0.1,
-                0.1,
-                14.0,
-                1.0,
+                topology.lot_width_m + 2.0,
+                topology.footpath_width_m,
                 0.1,
                 SurfaceMaterial.PAVING,
                 "public",
@@ -259,27 +314,32 @@ class ResidentialSceneGenerator:
             build_house_shell(
                 profile.profile_id,
                 seed,
-                house_form=recipe.house_form if recipe is not None else None,
+                house_form=shell_form,
             )
         )
         if recipe is not None:
             objects.extend(build_frontage_context(recipe, seed))
+        driveway_center_x_m, driveway_width_m = {
+            "SINGLE": (3.0, 4.2),
+            "SHARED": (3.4, 5.6),
+            "NONE": (5.45, 1.1),
+        }[topology.drive_variant]
         add(
             _object(
                 "terrain.driveway",
                 SceneObjectKind.DRIVEWAY,
                 InteractionRole.STATIC_COLLIDABLE,
-                3.0,
-                3.75,
+                driveway_center_x_m,
+                3.15,
                 0.05,
-                4.2,
-                6.5,
+                driveway_width_m,
+                7.8,
                 0.1,
                 SurfaceMaterial.CONCRETE
                 if random.random() < 0.5
                 else SurfaceMaterial.PAVING,
                 "customer",
-                tags=("traversable",),
+                tags=("traversable", f"drive-form:{topology.drive_variant}"),
             )
         )
         add(
@@ -298,20 +358,25 @@ class ResidentialSceneGenerator:
                 tags=("traversable", "door-connection"),
             )
         )
+        boundary_kind, boundary_material, boundary_height_m = {
+            "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, 1.1),
+            "HEDGE": (SceneObjectKind.HEDGE, None, 1.45),
+            "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, 1.3),
+        }[topology.boundary_variant]
         add(
             _object(
                 "boundary.front-wall",
-                SceneObjectKind.WALL,
+                boundary_kind,
                 InteractionRole.STATIC_COLLIDABLE,
                 9.6,
                 0.9,
-                0.55,
+                boundary_height_m / 2.0,
                 4.0,
                 0.25,
-                1.1,
-                None,
+                boundary_height_m,
+                boundary_material,
                 "customer",
-                tags=("boundary",),
+                tags=("boundary", f"boundary-form:{topology.boundary_variant}"),
             )
         )
         add(
@@ -362,20 +427,25 @@ class ResidentialSceneGenerator:
                 tags=("boundary", "east", "side-wall"),
             )
         )
+        gate_x_m, gate_y_m, gate_width_m = {
+            "SIDE": (0.45, 9.2, 1.1),
+            "FRONT": (5.45, 0.55, 1.4),
+            "WIDE": (0.45, 9.2, 1.8),
+        }[topology.gate_variant]
         add(
             _object(
                 "access.side-gate",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
-                0.45,
-                9.2,
+                gate_x_m,
+                gate_y_m,
                 1.0,
                 0.25,
-                1.1,
+                gate_width_m,
                 2.0,
                 None,
                 "customer",
-                tags=("side-access",),
+                tags=("customer-access", f"gate-form:{topology.gate_variant}"),
             )
         )
         add(
@@ -514,8 +584,16 @@ class ResidentialSceneGenerator:
                     tags=("hose" if index == 0 else "garden-item",),
                 )
             )
-        objects.extend(build_neighbour_shell("neighbour.house.west", -5.0, 12.0))
-        objects.extend(build_neighbour_shell("neighbour.house.east", 18.0, 12.0))
+        objects.extend(
+            build_neighbour_shell(
+                "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
+            )
+        )
+        objects.extend(
+            build_neighbour_shell(
+                "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
+            )
+        )
         add(
             _object(
                 "street.utility-pole",
@@ -532,11 +610,20 @@ class ResidentialSceneGenerator:
                 tags=("street", "overhead"),
             )
         )
+        objects = _translate_customer_objects(objects, topology.house_translation)
         decisions = (
             (
                 f"profile:{profile.profile_id}",
                 f"seed:{seed}",
                 f"clutter_count:{1 + profile.difficulty.clutter}",
+                f"settlement_family:{topology.settlement_family}",
+                f"lot_width_m:{topology.lot_width_m}",
+                f"lot_depth_m:{topology.lot_depth_m}",
+                f"front_setback_m:{topology.front_setback_m}",
+                f"corner:{topology.corner_condition}",
+                f"boundary_form:{topology.boundary_variant}",
+                f"drive_form:{topology.drive_variant}",
+                f"gate_form:{topology.gate_variant}",
                 "visual_context:outside_task_envelope",
             )
             + (
@@ -553,7 +640,9 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
-        terrain = _generate_terrain(seed, profile.difficulty)
+        terrain = _generate_terrain(
+            seed, profile.difficulty, topology.house_translation
+        )
         compiled_objects = _compile_generated_objects(objects)
         spec = ResidentialSceneSpec(
             seed=seed,
@@ -563,17 +652,28 @@ class ResidentialSceneGenerator:
             difficulty=profile.difficulty,
             terrain=terrain,
             active_lot=lot,
+            topology=topology,
             stay_region=stay,
             no_go_regions=no_go,
-            safe_completion_pose=Point2D(x_m=2.0, y_m=2.0),
+            safe_completion_pose=Point2D(
+                x_m=2.0 + topology.house_translation.x_m,
+                y_m=2.0 + topology.house_translation.y_m,
+            ),
             approach_poses=(
                 WindowApproachPose(
                     window_id="house.window.front.left.pane",
-                    position=Point2D(x_m=3.0, y_m=6.3),
+                    position=Point2D(
+                        x_m=3.0 + topology.house_translation.x_m,
+                        y_m=6.3 + topology.house_translation.y_m,
+                    ),
                 ),
             ),
             objects=compiled_objects,
-            composition=_composition_evidence(compiled_objects),
+            composition=_composition_evidence(
+                compiled_objects,
+                topology.house_translation,
+                Point2D(x_m=gate_x_m, y_m=gate_y_m),
+            ),
             generation_decisions=decisions,
             coverage_tags=profile.coverage_tags
             + (
@@ -749,7 +849,7 @@ class SceneValidator:
 
 
 def _generate_terrain(
-    seed: int, difficulty: EnvironmentDifficulty
+    seed: int, difficulty: EnvironmentDifficulty, house_translation: Point2D
 ) -> HeightFieldTerrain:
     """Generate a reproducible height field with flat hardscape and soft ground.
 
@@ -771,7 +871,7 @@ def _generate_terrain(
         row: list[int] = []
         for y_index in range(sample_count):
             y_m = origin_y_m + y_index * horizontal_scale_m
-            if _is_flat_supported_region(x_m, y_m):
+            if _is_flat_supported_region(x_m, y_m, house_translation):
                 height_m = 0.0
             else:
                 undulation = (
@@ -792,8 +892,12 @@ def _generate_terrain(
     )
 
 
-def _is_flat_supported_region(x_m: float, y_m: float) -> bool:
+def _is_flat_supported_region(
+    x_m: float, y_m: float, house_translation: Point2D
+) -> bool:
     """Keep building and hardscape footprints at a deterministic zero grade."""
+    x_m -= house_translation.x_m
+    y_m -= house_translation.y_m
     return (
         y_m <= 0.6
         or (0.8 <= x_m <= 5.2 and 0.4 <= y_m <= 7.1)
@@ -847,15 +951,33 @@ def _object(
     )
 
 
-def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
-    return Polygon2D(
-        vertices=(
-            Point2D(x_m=left, y_m=bottom),
-            Point2D(x_m=right, y_m=bottom),
-            Point2D(x_m=right, y_m=top),
-            Point2D(x_m=left, y_m=top),
+def _fallback_house_form(profile_id: str) -> str:
+    if "bungalow" in profile_id:
+        return "glazed-bungalow"
+    if "semi" in profile_id:
+        return "semi-detached"
+    if "terrace" in profile_id or "raised-basement" in profile_id:
+        return "terrace"
+    return "detached"
+
+
+def _translate_customer_objects(
+    objects: list[SceneObject], translation: Point2D
+) -> list[SceneObject]:
+    """Apply sampled house placement to customer-owned neutral geometry only."""
+    translated: list[SceneObject] = []
+    for item in objects:
+        if item.owner != "customer" and not item.semantic_id.startswith("house."):
+            translated.append(item)
+            continue
+        geometry = item.geometry.model_copy(
+            update={
+                "center_x_m": item.geometry.center_x_m + translation.x_m,
+                "center_y_m": item.geometry.center_y_m + translation.y_m,
+            }
         )
-    )
+        translated.append(item.model_copy(update={"geometry": geometry}))
+    return translated
 
 
 def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:
@@ -959,16 +1081,25 @@ def _children_by_parent(
     }
 
 
-def _composition_evidence(objects: tuple[SceneObject, ...]) -> SceneCompositionEvidence:
+def _composition_evidence(
+    objects: tuple[SceneObject, ...], translation: Point2D, gate_position: Point2D
+) -> SceneCompositionEvidence:
     """Declare compiled completeness and intentional world-space interface evidence."""
 
     def point(x_m: float, y_m: float, z_m: float) -> Vec3:
+        return Vec3(
+            x_m=x_m + translation.x_m,
+            y_m=y_m + translation.y_m,
+            z_m=z_m,
+        )
+
+    def vector(x_m: float, y_m: float, z_m: float) -> Vec3:
         return Vec3(x_m=x_m, y_m=y_m, z_m=z_m)
 
     up, outward, inward = (
-        point(0.0, 0.0, 1.0),
-        point(0.0, -1.0, 0.0),
-        point(0.0, 1.0, 0.0),
+        vector(0.0, 0.0, 1.0),
+        vector(0.0, -1.0, 0.0),
+        vector(0.0, 1.0, 0.0),
     )
     anchors = (
         FoundationAnchor(
@@ -1016,26 +1147,26 @@ def _composition_evidence(objects: tuple[SceneObject, ...]) -> SceneCompositionE
         GateAnchor(
             anchor_id="gate",
             owner_id="access.side-gate",
-            position=point(0.45, 9.2, 0.0),
+            position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=outward,
         ),
         PathAnchor(
             anchor_id="path-gate",
             owner_id="terrain.entrance-path",
-            position=point(0.45, 9.2, 0.0),
+            position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=inward,
         ),
         ExtensionAttachmentAnchor(
             anchor_id="extension",
             owner_id="rear.extension",
             position=point(6.0, 13.3, 0.0),
-            outward_normal=point(0.0, 1.0, 0.0),
+            outward_normal=vector(0.0, 1.0, 0.0),
         ),
         ExtensionAttachmentAnchor(
             anchor_id="house-extension",
             owner_id="house.main",
             position=point(6.0, 13.3, 0.0),
-            outward_normal=point(0.0, -1.0, 0.0),
+            outward_normal=vector(0.0, -1.0, 0.0),
         ),
     )
     connections = (
