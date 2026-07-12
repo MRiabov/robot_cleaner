@@ -40,6 +40,10 @@ from robot_cleaner.simulation.scenarios.site_navigation import (
     run_site_navigation_scenario,
 )
 from robot_cleaner.simulation.procedural_review import write_coverage_report
+from robot_cleaner.policy.procedural_qualification_runner import (
+    M8SuiteName,
+    evaluate_procedural_environments,
+)
 from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
@@ -391,6 +395,25 @@ def residential_environment_demo(
         f"generated {scene.profile_id} with {len(scene.objects)} semantic objects; "
         f"wrote manifest, validation, coverage, and overview to {artifacts}"
     )
+
+
+@app.command("evaluate-procedural-environments")
+def evaluate_m8_procedural_environments(
+    output_dir: Path = typer.Option(
+        Path("docs/evaluations/milestone-8/generated"),
+        "--output-dir",
+        help="Directory for deterministic M8 qualification artifacts.",
+    ),
+    suite: M8SuiteName | None = typer.Option(
+        None,
+        "--suite",
+        help="One development suite; omit to run all required suites.",
+    ),
+) -> None:
+    """Run M8 qualification suites and return explicit completion truth."""
+    report, exit_code = evaluate_procedural_environments(output_dir, suite)
+    typer.echo(report.model_dump_json(indent=2))
+    raise typer.Exit(code=int(exit_code))
 
 
 def _demo_job() -> CleaningJob:
