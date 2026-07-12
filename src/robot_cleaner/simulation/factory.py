@@ -1,15 +1,18 @@
-"""Neutral M9 environment-factory contracts over the existing M3 boundary.
+"""M9 artifact admission and neutral environment lifecycle contracts.
 
-This module deliberately owns request validation and lifecycle envelopes only.
-It neither imports Genesis nor interprets scene truth for a policy.  A backend
-adapter owns materialization, reset, simulation time, and command execution.
+The factory validates immutable M8 build artifacts before a future ``LOAD-1``
+adapter initializes Genesis.  It deliberately does not materialize a neutral
+scene, parse OpenUSD, resolve a spawn transform, or expose task/simulator truth
+to policy code.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from enum import StrEnum
 from hashlib import sha256
+from pathlib import Path
 from typing import Protocol, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -19,13 +22,53 @@ from robot_cleaner.domain.commands import (
     MastPositionCommand,
     WaterSetCommand,
 )
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
 from robot_cleaner.simulation.contracts import SimulationFault, SimulationObservation
 
 
+_SHA256_PATTERN = r"^[0-9a-f]{64}$"
+
+
+class ArtifactReference(BaseModel):
+    """One immutable file artifact addressed by location and exact content hash."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    artifact_id: str = Field(min_length=1)
+    location: str = Field(min_length=1)
+    sha256: str = Field(pattern=_SHA256_PATTERN)
+
+
+class EnvironmentArtifactBundle(BaseModel):
+    """Closed M8 build inputs required before simulation materialization.
+
+    The stage-inventory digest represents resolved semantic equivalence, while
+    file hashes make the exact replay artifact immutable.  The asset-closure
+    artifact and resolver-context digest prevent a root stage from resolving
+    different referenced layers on another machine or directory.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    neutral_manifest: ArtifactReference
+    openusd_stage: ArtifactReference
+    canonical_stage_inventory_digest: str = Field(pattern=_SHA256_PATTERN)
+    stage_inventory_schema_revision: str = Field(min_length=1)
+    sidecar: ArtifactReference
+    sidecar_schema_revision: str = Field(min_length=1)
+    asset_closure: ArtifactReference
+    resolver_context_digest: str = Field(pattern=_SHA256_PATTERN)
+    openusd_exporter_revision: str = Field(min_length=1)
+    usd_loader_revision: str = Field(min_length=1)
+
+    @property
+    def digest(self) -> str:
+        """Return the canonical artifact-bundle identity."""
+        return canonical_model_digest(self)
+
+
 class EnvironmentRevisionBundle(BaseModel):
-    """Every revision that can change one M9 environment's observable behavior."""
+    """Every non-file revision that can change an environment's behavior."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -40,50 +83,56 @@ class EnvironmentRevisionBundle(BaseModel):
 
 
 class EnvironmentFactoryRequest(BaseModel):
-    """Immutable input required to build one simulator-neutral environment."""
+    """Private runner input for artifact admission and later materialization."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     request_id: str = Field(min_length=1)
-    seed: int = Field(ge=0)
-    scene_manifest: ResidentialSceneSpec
+    simulation_seed: int = Field(ge=0)
+    artifacts: EnvironmentArtifactBundle
     revisions: EnvironmentRevisionBundle
-
-    @model_validator(mode="after")
-    def validate_scene_provenance(self) -> EnvironmentFactoryRequest:
-        """Reject a request that relabels the generated scene's provenance."""
-        if self.revisions.generator_revision != self.scene_manifest.generator_revision:
-            raise ValueError("generator revision must match the scene manifest")
-        if (
-            self.revisions.asset_catalog_revision
-            != self.scene_manifest.asset_catalog_revision
-        ):
-            raise ValueError("asset catalog revision must match the scene manifest")
-        if self.seed != self.scene_manifest.seed:
-            raise ValueError("request seed must match the scene manifest")
-        return self
+    requested_spawn_candidate_id: str | None = Field(default=None, min_length=1)
 
     @property
-    def scene_digest(self) -> str:
-        """Return the stable digest used to select a registered scene manifest."""
-        return _digest(self.scene_manifest)
+    def request_digest(self) -> str:
+        """Identify this external request, including its caller-provided ID."""
+        return canonical_model_digest(self)
 
     @property
-    def digest(self) -> str:
-        """Return the stable identity for an equivalent factory request."""
-        return _digest(self)
+    def environment_configuration_digest(self) -> str:
+        """Identify an equivalent artifact/spawn/backend configuration.
+
+        ``request_id`` is intentionally excluded, so callers can issue distinct
+        requests for one reproducible configuration without manufacturing a new
+        environment identity.
+        """
+        return canonical_sha256(self.model_dump(mode="json", exclude={"request_id"}))
+
+
+class EnvironmentIdentity(BaseModel):
+    """Only policy-safe provenance exposed by a lifecycle session."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    request_digest: str = Field(pattern=_SHA256_PATTERN)
+    environment_configuration_digest: str = Field(pattern=_SHA256_PATTERN)
 
 
 class EnvironmentFactoryRejectionCode(StrEnum):
-    """Stable failure reasons emitted before a backend can be initialized."""
+    """Stable artifact-admission failures emitted before backend startup."""
 
-    SCENE_NOT_REGISTERED = "SCENE_NOT_REGISTERED"
-    SCENE_MANIFEST_MISMATCH = "SCENE_MANIFEST_MISMATCH"
+    NEUTRAL_MANIFEST_NOT_REGISTERED = "NEUTRAL_MANIFEST_NOT_REGISTERED"
+    STAGE_ARTIFACT_MISMATCH = "STAGE_ARTIFACT_MISMATCH"
+    STAGE_INVENTORY_MISMATCH = "STAGE_INVENTORY_MISMATCH"
+    SIDECAR_MISMATCH = "SIDECAR_MISMATCH"
+    ASSET_CLOSURE_MISMATCH = "ASSET_CLOSURE_MISMATCH"
+    LOADER_REVISION_MISMATCH = "LOADER_REVISION_MISMATCH"
     UNSUPPORTED_REVISIONS = "UNSUPPORTED_REVISIONS"
+    UNKNOWN_OR_INCOMPATIBLE_SPAWN = "UNKNOWN_OR_INCOMPATIBLE_SPAWN"
 
 
 class EnvironmentFactoryRejection(BaseModel):
-    """Structured request-validation failure without a backend exception leak."""
+    """Structured admission failure without backend or parser exception leakage."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -92,18 +141,29 @@ class EnvironmentFactoryRejection(BaseModel):
 
 
 class EnvironmentFactoryValidation(BaseModel):
-    """Inspectable factory validation result used before materialization."""
+    """Inspectable admission result, including the private resolved spawn ID."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     accepted: bool
+    resolved_spawn_candidate_id: str | None = None
     rejections: tuple[EnvironmentFactoryRejection, ...] = ()
 
     @model_validator(mode="after")
     def validate_consistency(self) -> EnvironmentFactoryValidation:
         """Keep success and failure result shapes unambiguous."""
-        if self.accepted == bool(self.rejections):
-            raise ValueError("accepted validation must have no rejections")
+        valid_success = (
+            self.accepted
+            and not self.rejections
+            and self.resolved_spawn_candidate_id is not None
+        )
+        valid_failure = (
+            not self.accepted
+            and bool(self.rejections)
+            and self.resolved_spawn_candidate_id is None
+        )
+        if not (valid_success or valid_failure):
+            raise ValueError("factory validation must be a complete success or failure")
         return self
 
 
@@ -115,8 +175,29 @@ class EnvironmentFactoryRejected(ValueError):
         self.validation = validation
 
 
+class RegisteredEnvironmentArtifacts(BaseModel):
+    """Factory-local registration of one M8 artifact bundle and spawn choices."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    artifacts: EnvironmentArtifactBundle
+    qualified_spawn_candidate_ids: tuple[str, ...] = Field(min_length=1)
+    default_spawn_candidate_id: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_spawn_candidates(self) -> RegisteredEnvironmentArtifacts:
+        """Require one unambiguous, qualified deterministic default."""
+        if len(set(self.qualified_spawn_candidate_ids)) != len(
+            self.qualified_spawn_candidate_ids
+        ):
+            raise ValueError("qualified spawn candidate IDs must be unique")
+        if self.default_spawn_candidate_id not in self.qualified_spawn_candidate_ids:
+            raise ValueError("default spawn candidate must be qualified")
+        return self
+
+
 class EnvironmentPhase(StrEnum):
-    """Lifecycle state exposed independently of backend-specific state machines."""
+    """Lifecycle state separate from backend and task outcome state machines."""
 
     READY = "READY"
     TERMINATED = "TERMINATED"
@@ -124,13 +205,13 @@ class EnvironmentPhase(StrEnum):
 
 
 class EnvironmentTerminationReason(StrEnum):
-    """Explicit terminal causes available before M9 outcome/oracle separation."""
+    """Explicit terminal causes available before task-oracle integration."""
 
     REQUESTED = "REQUESTED"
 
 
 class EnvironmentOutcome(BaseModel):
-    """Neutral environment lifecycle status with no task-completion oracle."""
+    """Neutral lifecycle status with no task-completion result or oracle."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -138,14 +219,12 @@ class EnvironmentOutcome(BaseModel):
     termination_reason: EnvironmentTerminationReason | None = None
 
 
-class EnvironmentObservation(BaseModel):
-    """M9 envelope around the existing M3 primitive simulator observation."""
+class EnvironmentRuntimeObservation(BaseModel):
+    """Internal M3 adapter snapshot; this is not a policy observation contract."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    request_digest: str = Field(min_length=1)
-    scene_digest: str = Field(min_length=1)
-    revisions: EnvironmentRevisionBundle
+    identity: EnvironmentIdentity
     observation: SimulationObservation
 
 
@@ -163,103 +242,125 @@ EnvironmentCommand: TypeAlias = (
 EnvironmentCommandResult: TypeAlias = CommandResult | ActuatorCommandResult
 
 
-class EnvironmentCommandEnvelope(BaseModel):
-    """One bounded command, result, observation, and fault snapshot."""
+class EnvironmentRuntimeCommandEnvelope(BaseModel):
+    """Internal command/result snapshot; policy-safe records arrive in ``OBS-1``."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     command: EnvironmentCommand
     result: EnvironmentCommandResult
-    observation: EnvironmentObservation
+    observation: EnvironmentRuntimeObservation
     faults: tuple[SimulationFault, ...]
 
 
 class EnvironmentAdapter(Protocol):
-    """Backend contract required by a policy-ready environment session."""
+    """Backend contract required by a future ``LOAD-1`` materializer."""
 
     @property
-    def faults(self) -> tuple[SimulationFault, ...]:
-        """Return faults since the most recent reset."""
-        ...
+    def faults(self) -> tuple[SimulationFault, ...]: ...
 
-    def reset(self, seed: int | None = None) -> SimulationObservation:
-        """Reset backend state and return its first simulator-time observation."""
-        ...
+    def reset(self, seed: int | None = None) -> SimulationObservation: ...
 
-    def observe(self) -> SimulationObservation:
-        """Return the current simulator-time observation."""
-        ...
+    def observe(self) -> SimulationObservation: ...
 
-    def step(self, steps: int = 1) -> SimulationObservation:
-        """Advance backend simulation time by a bounded explicit step count."""
-        ...
+    def step(self, steps: int = 1) -> SimulationObservation: ...
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        """Execute an already-authorized bounded drive command."""
-        ...
+    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult: ...
 
-    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
-        """Execute an already-authorized bounded mast command."""
-        ...
+    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult: ...
 
-    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
-        """Execute an already-authorized bounded water command."""
-        ...
+    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult: ...
 
-    def halt_motion(self) -> None:
-        """Put the backend in its deterministic safe stopped condition."""
-        ...
+    def halt_motion(self) -> None: ...
 
-    def close(self) -> None:
-        """Release backend resources owned by this environment."""
-        ...
+    def close(self) -> None: ...
 
 
 class EnvironmentAdapterBuilder(Protocol):
-    """Backend-owned materializer kept outside policy and runtime modules."""
+    """A ``LOAD-1`` backend materializer, absent until M8 USD sources exist."""
 
-    def build(self, request: EnvironmentFactoryRequest) -> EnvironmentAdapter:
-        """Materialize the registered scene and robot for one validated request."""
-        ...
+    def build(
+        self,
+        request: EnvironmentFactoryRequest,
+        resolved_spawn_candidate_id: str,
+    ) -> EnvironmentAdapter: ...
 
 
-class PolicyReadyEnvironment:
-    """Neutral lifecycle facade over a validated, backend-owned environment."""
+class ArtifactVerifier(Protocol):
+    """Validate exact artifact bytes without interpreting their domain payload."""
+
+    def verify(
+        self, artifacts: EnvironmentArtifactBundle
+    ) -> tuple[EnvironmentFactoryRejection, ...]: ...
+
+
+class FilesystemArtifactVerifier:
+    """Verify all M8 artifact bytes named by a request before backend startup."""
+
+    def verify(
+        self, artifacts: EnvironmentArtifactBundle
+    ) -> tuple[EnvironmentFactoryRejection, ...]:
+        """Return every missing or hash-mismatched file with a stable reason."""
+        checks = (
+            (
+                artifacts.neutral_manifest,
+                EnvironmentFactoryRejectionCode.NEUTRAL_MANIFEST_NOT_REGISTERED,
+            ),
+            (
+                artifacts.openusd_stage,
+                EnvironmentFactoryRejectionCode.STAGE_ARTIFACT_MISMATCH,
+            ),
+            (artifacts.sidecar, EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH),
+            (
+                artifacts.asset_closure,
+                EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+            ),
+        )
+        return tuple(
+            rejection
+            for reference, code in checks
+            if (rejection := _verify_file_artifact(reference, code)) is not None
+        )
+
+
+class EnvironmentSession:
+    """Internal lifecycle facade that never exposes its full admission request."""
 
     def __init__(
-        self, request: EnvironmentFactoryRequest, adapter: EnvironmentAdapter
+        self,
+        *,
+        identity: EnvironmentIdentity,
+        simulation_seed: int,
+        adapter: EnvironmentAdapter,
     ) -> None:
-        self._request = request
+        self._identity = identity
+        self._simulation_seed = simulation_seed
         self._adapter = adapter
         self._outcome = EnvironmentOutcome(phase=EnvironmentPhase.READY)
 
     @property
-    def request(self) -> EnvironmentFactoryRequest:
-        """Return the immutable request that created this environment."""
-        return self._request
+    def identity(self) -> EnvironmentIdentity:
+        """Return policy-safe identity only, never scene artifacts or spawn truth."""
+        return self._identity
 
     @property
     def outcome(self) -> EnvironmentOutcome:
-        """Return lifecycle state without exposing task-completion truth."""
+        """Return lifecycle state without implying task success or failure."""
         return self._outcome
 
-    def reset(self) -> EnvironmentObservation:
-        """Reset the backend to the request's fixed seed."""
+    def reset(self) -> EnvironmentRuntimeObservation:
         self._require_active()
-        return self._envelope(self._adapter.reset(self._request.seed))
+        return self._envelope(self._adapter.reset(self._simulation_seed))
 
-    def observe(self) -> EnvironmentObservation:
-        """Read the current simulator-owned observation."""
+    def observe(self) -> EnvironmentRuntimeObservation:
         self._require_active()
         return self._envelope(self._adapter.observe())
 
-    def step(self, request: EnvironmentStepRequest) -> EnvironmentObservation:
-        """Advance backend time through an explicit bounded request."""
+    def step(self, request: EnvironmentStepRequest) -> EnvironmentRuntimeObservation:
         self._require_active()
         return self._envelope(self._adapter.step(request.step_count))
 
-    def execute(self, command: EnvironmentCommand) -> EnvironmentCommandEnvelope:
-        """Dispatch one already-bounded semantic command without policy logic."""
+    def execute(self, command: EnvironmentCommand) -> EnvironmentRuntimeCommandEnvelope:
         self._require_active()
         result: EnvironmentCommandResult
         if isinstance(command, DriveVelocityCommand):
@@ -268,7 +369,7 @@ class PolicyReadyEnvironment:
             result = self._adapter.execute_mast(command)
         else:
             result = self._adapter.execute_water(command)
-        return EnvironmentCommandEnvelope(
+        return EnvironmentRuntimeCommandEnvelope(
             command=command,
             result=result,
             observation=self._envelope(self._adapter.observe()),
@@ -276,7 +377,6 @@ class PolicyReadyEnvironment:
         )
 
     def terminate(self) -> EnvironmentOutcome:
-        """Stop motion without implying task success, failure, or evaluator truth."""
         self._require_active()
         self._adapter.halt_motion()
         self._outcome = EnvironmentOutcome(
@@ -286,18 +386,17 @@ class PolicyReadyEnvironment:
         return self._outcome
 
     def close(self) -> EnvironmentOutcome:
-        """Release the backend after termination or direct caller cleanup."""
         if self._outcome.phase is EnvironmentPhase.CLOSED:
             return self._outcome
         self._adapter.close()
         self._outcome = EnvironmentOutcome(phase=EnvironmentPhase.CLOSED)
         return self._outcome
 
-    def _envelope(self, observation: SimulationObservation) -> EnvironmentObservation:
-        return EnvironmentObservation(
-            request_digest=self._request.digest,
-            scene_digest=self._request.scene_digest,
-            revisions=self._request.revisions,
+    def _envelope(
+        self, observation: SimulationObservation
+    ) -> EnvironmentRuntimeObservation:
+        return EnvironmentRuntimeObservation(
+            identity=self._identity,
             observation=observation,
         )
 
@@ -307,39 +406,46 @@ class PolicyReadyEnvironment:
 
 
 class RegisteredEnvironmentFactory:
-    """Factory that admits only registered manifests and exact supported revisions."""
+    """Admit registered artifact bundles before a ``LOAD-1`` adapter can run."""
 
     def __init__(
         self,
         *,
-        registered_scenes: Iterable[ResidentialSceneSpec],
+        registered_environments: Iterable[RegisteredEnvironmentArtifacts],
         supported_revisions: Iterable[EnvironmentRevisionBundle],
+        artifact_verifier: ArtifactVerifier,
         adapter_builder: EnvironmentAdapterBuilder,
     ) -> None:
-        self._registered_scenes = {_digest(scene): scene for scene in registered_scenes}
+        registrations = tuple(registered_environments)
+        self._registered_by_neutral_digest = {
+            item.artifacts.neutral_manifest.sha256: item for item in registrations
+        }
+        if len(self._registered_by_neutral_digest) != len(registrations):
+            raise ValueError("neutral manifest digests must identify one registration")
         self._supported_revisions = tuple(supported_revisions)
+        self._artifact_verifier = artifact_verifier
         self._adapter_builder = adapter_builder
 
     def validate(
         self, request: EnvironmentFactoryRequest
     ) -> EnvironmentFactoryValidation:
-        """Reject unknown scenes and stale revision bundles before backend startup."""
-        registered_scene = self._registered_scenes.get(request.scene_digest)
+        """Verify artifact closure, compatibility, and spawn before materialization."""
+        registered = self._registered_by_neutral_digest.get(
+            request.artifacts.neutral_manifest.sha256
+        )
         rejections: list[EnvironmentFactoryRejection] = []
-        if registered_scene is None:
+        if registered is None:
             rejections.append(
                 EnvironmentFactoryRejection(
-                    code=EnvironmentFactoryRejectionCode.SCENE_NOT_REGISTERED,
-                    detail=f"scene digest {request.scene_digest} is not registered",
+                    code=EnvironmentFactoryRejectionCode.NEUTRAL_MANIFEST_NOT_REGISTERED,
+                    detail="neutral manifest digest is not registered",
                 )
             )
-        elif registered_scene != request.scene_manifest:
-            rejections.append(
-                EnvironmentFactoryRejection(
-                    code=EnvironmentFactoryRejectionCode.SCENE_MANIFEST_MISMATCH,
-                    detail="registered scene digest resolved to a different manifest",
-                )
+        else:
+            rejections.extend(
+                _artifact_mismatches(request.artifacts, registered.artifacts)
             )
+        rejections.extend(self._artifact_verifier.verify(request.artifacts))
         if request.revisions not in self._supported_revisions:
             rejections.append(
                 EnvironmentFactoryRejection(
@@ -347,19 +453,129 @@ class RegisteredEnvironmentFactory:
                     detail="request revision bundle is not supported by this factory",
                 )
             )
+        if registered is not None:
+            resolved_spawn = (
+                request.requested_spawn_candidate_id
+                or registered.default_spawn_candidate_id
+            )
+            if resolved_spawn not in registered.qualified_spawn_candidate_ids:
+                rejections.append(
+                    EnvironmentFactoryRejection(
+                        code=EnvironmentFactoryRejectionCode.UNKNOWN_OR_INCOMPATIBLE_SPAWN,
+                        detail="requested spawn candidate is not qualified for artifacts",
+                    )
+                )
+        else:
+            resolved_spawn = None
+        if rejections:
+            return EnvironmentFactoryValidation(
+                accepted=False, rejections=tuple(rejections)
+            )
+        if resolved_spawn is None:
+            raise RuntimeError("registered environment must resolve a spawn candidate")
         return EnvironmentFactoryValidation(
-            accepted=not rejections,
-            rejections=tuple(rejections),
+            accepted=True,
+            resolved_spawn_candidate_id=resolved_spawn,
         )
 
-    def create(self, request: EnvironmentFactoryRequest) -> PolicyReadyEnvironment:
-        """Build a backend only after structured request validation succeeds."""
+    def create(self, request: EnvironmentFactoryRequest) -> EnvironmentSession:
+        """Build only after artifact admission succeeds; the request stays private."""
         validation = self.validate(request)
         if not validation.accepted:
             raise EnvironmentFactoryRejected(validation)
-        return PolicyReadyEnvironment(request, self._adapter_builder.build(request))
+        resolved_spawn = validation.resolved_spawn_candidate_id
+        if resolved_spawn is None:
+            raise RuntimeError("accepted factory validation must resolve a spawn")
+        return EnvironmentSession(
+            identity=EnvironmentIdentity(
+                request_digest=request.request_digest,
+                environment_configuration_digest=request.environment_configuration_digest,
+            ),
+            simulation_seed=request.simulation_seed,
+            adapter=self._adapter_builder.build(request, resolved_spawn),
+        )
 
 
-def _digest(value: BaseModel) -> str:
-    """Hash canonical JSON-mode model data without incidental Python representation."""
-    return sha256(value.model_dump_json().encode("utf-8")).hexdigest()
+def canonical_model_digest(value: BaseModel) -> str:
+    """Hash a model using sorted-key JSON and finite standard JSON numbers."""
+    return canonical_sha256(value.model_dump(mode="json"))
+
+
+def canonical_sha256(value: object) -> str:
+    """Hash canonical JSON with sorted mappings and no NaN/Infinity representation."""
+    encoded = json.dumps(
+        value,
+        allow_nan=False,
+        ensure_ascii=True,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return sha256(encoded).hexdigest()
+
+
+def _artifact_mismatches(
+    actual: EnvironmentArtifactBundle,
+    expected: EnvironmentArtifactBundle,
+) -> tuple[EnvironmentFactoryRejection, ...]:
+    """Compare every semantic artifact boundary without collapsing failure causes."""
+    checks = (
+        (
+            actual.openusd_stage != expected.openusd_stage,
+            EnvironmentFactoryRejectionCode.STAGE_ARTIFACT_MISMATCH,
+            "OpenUSD stage artifact differs from the registered bundle",
+        ),
+        (
+            actual.canonical_stage_inventory_digest
+            != expected.canonical_stage_inventory_digest
+            or actual.stage_inventory_schema_revision
+            != expected.stage_inventory_schema_revision,
+            EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH,
+            "canonical stage inventory differs from the registered bundle",
+        ),
+        (
+            actual.openusd_exporter_revision != expected.openusd_exporter_revision,
+            EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH,
+            "OpenUSD exporter revision differs from the registered bundle",
+        ),
+        (
+            actual.sidecar != expected.sidecar
+            or actual.sidecar_schema_revision != expected.sidecar_schema_revision,
+            EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH,
+            "sidecar artifact or schema differs from the registered bundle",
+        ),
+        (
+            actual.asset_closure != expected.asset_closure
+            or actual.resolver_context_digest != expected.resolver_context_digest,
+            EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+            "asset closure or resolver context differs from the registered bundle",
+        ),
+        (
+            actual.usd_loader_revision != expected.usd_loader_revision,
+            EnvironmentFactoryRejectionCode.LOADER_REVISION_MISMATCH,
+            "USD/native loader revision differs from the registered bundle",
+        ),
+    )
+    return tuple(
+        EnvironmentFactoryRejection(code=code, detail=detail)
+        for mismatch, code, detail in checks
+        if mismatch
+    )
+
+
+def _verify_file_artifact(
+    reference: ArtifactReference, code: EnvironmentFactoryRejectionCode
+) -> EnvironmentFactoryRejection | None:
+    """Return a stable rejection when a declared immutable artifact is unavailable."""
+    path = Path(reference.location)
+    if not path.is_file():
+        return EnvironmentFactoryRejection(
+            code=code,
+            detail=f"artifact is unavailable: {reference.artifact_id}",
+        )
+    digest = sha256(path.read_bytes()).hexdigest()
+    if digest != reference.sha256:
+        return EnvironmentFactoryRejection(
+            code=code,
+            detail=f"artifact hash differs: {reference.artifact_id}",
+        )
+    return None
