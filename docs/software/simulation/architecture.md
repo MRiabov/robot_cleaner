@@ -171,6 +171,13 @@ or PBR material is overlaid.  Orientation is part of the neutral collision
 geometry for sloped roofs and angled architectural members; it is not an
 adapter-only render transform.
 
+The neutral specification also carries versioned visual-asset, render-mesh LOD,
+surface-profile, texture-set, UV-transform, lighting-profile, renderer-profile,
+and provenance references. These remain distinct from physical material,
+collision geometry, interaction role, traversability, and cleanability. The
+Genesis adapter maps them to the supported Genesis morph/surface/texture and
+renderer APIs without making rendering vocabulary part of policy contracts.
+
 #### 5.1.2 Residential Composition
 
 Use compositional grammars and constrained placement to create plausible
@@ -376,7 +383,38 @@ These sets are engineering inputs, not calibrated scene geometry. Fixed
 profiles must exercise their hard topology classes without copying imagery
 into simulator textures or inferring unobserved dimensions.
 
-#### 5.1.6 Physics And Visual Materialization Tiers
+#### 5.1.6 Realistic Rendering Pipeline
+
+M8 implements the [realistic rendering pipeline
+requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+The pipeline uses task-recognizable low-resolution render meshes, explicit UVs,
+asset-specific LOD or hierarchical context simplification, and a versioned
+residential surface/texture catalog. It covers ground, facade, roof, window,
+door, vegetation, vehicle, clutter, glass, metal, plastic, and weathered or
+wet-looking appearances without treating visual appearance as physical truth.
+
+Rendering has deterministic `ci_fast`, `review`, and `perception_eval`
+profiles. Each pins its supported renderer/backend, resolution, mesh/texture
+budgets, lighting, cameras, surface features, randomization inputs, and output
+channels. Advanced surface features require an explicit supported profile;
+unsupported channels have recorded fallbacks rather than silently changing
+appearance. Fixed-seed manifests record the complete visual selection.
+
+Collision and render geometry remain separate. Texture or normal-map detail may
+replace only visual detail below the task clearance threshold. Frames, applied
+window strips, steps, kerbs, deep joints, branches, and other features that
+affect silhouette, occlusion, approach, cleaning topology, or collision remain
+geometry. Conversely, detailed render meshes do not become physics collision
+meshes by default.
+
+Acceptance benchmarks build, render, step, and memory cost together with mesh,
+triangle, texture, and entity counts. Numeric budgets follow a representative
+spike and are stored in the renderer capability manifest. M8 requires credible
+visual evidence and early perception variation, but does not claim
+photorealism, calibrated weather/material optics, or production sim-to-real
+transfer.
+
+#### 5.1.7 Physics And Visual Materialization Tiers
 
 The neutral scene specification assigns every object one interaction role:
 `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or `KINEMATIC_VISUAL`. This role is
