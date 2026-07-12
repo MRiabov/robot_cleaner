@@ -1,228 +1,1209 @@
-# M8 Procedural Residential Environment Implementation Tracker
+# M8 Procedural Residential Environment Execution Tracker
 
-Status: In progress
+Status: In progress; foundation implemented, milestone not accepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
+Audited code revision: `bb221fe`
 
 ## Purpose
 
-This is the operational tracker for M8 implementation batches, evidence, and
-remaining acceptance work. It does not redefine product requirements,
-architecture, or decisions. Those remain authoritative in the linked task,
-simulation architecture, Decision 0004, and the M8 research requirements.
+This is the single operational execution ledger for M8. It records what exists,
+the dependency-ordered implementation batches, the exact evidence needed to
+close each batch, and the final milestone gate. The PRD, M8 task, simulation
+architecture, and decisions remain authoritative when they conflict with this
+tracker.
 
-Mark an item complete only when its implementation, deterministic tests, and
-required artifact/evidence exist. A merged foundation is not acceptance
-completion unless this tracker says so explicitly.
+This document is intentionally detailed enough for the following instruction:
 
-## Merged Foundations
+> Complete M8 from the execution tracker. Start with the first unchecked batch
+> whose dependencies are complete. Implement its deliverables, run its named
+> checks, publish its evidence, update the tracker, open and merge its PR after
+> required checks pass, rebase the next worktree on `origin/main`, and continue
+> until `M8-FINAL` passes. Stop only at an escalation condition named here or in
+> repository instructions.
 
-- [x] Simulator-neutral scene specification, semantic identifiers, fixed-seed
-  generation, pre-materialization validation, Genesis reset/step smoke path,
-  and review artifact path. Foundation only; it is not yet the required
-  aggregate/region-tree model.
-- [x] Collision-bearing terrain materialization and initial mixed-ground
-  scenarios. Transitional only; this does not satisfy the Genesis terrain
-  family, terrain-query, support-evidence, or soft-ground evaluation gates.
-- [x] Correct pitched-roof placement, watertight gable-end representation, and
-  roof regression checks. The eventual shared geometry contract must express
-  this as generic oriented/extruded geometry rather than preserve a gable-only
-  special case.
-- [x] `ResidentialGenerationProfile`, deterministic profile/seed sampling,
-  Dublin/Tralee regression anchors, and a 1,000-sample validation sweep.
-  This establishes scalable selection, not complete site composition or visual
-  fidelity.
-- [x] Rasterizer panorama compositing for fast human review. It is visual-only
-  and is not the M8 `review` or `perception_eval` rendering pipeline.
+That instruction does not authorize weakening a requirement, inventing a
+physical claim, adding a major framework, accepting unknown asset licensing, or
+silently changing a product threshold. It does authorize the ordinary code,
+test, artifact, documentation, PR, CI-repair, and merge work explicitly listed
+below.
 
-## Active Implementation Checklist
+## How To Execute And Update This Tracker
 
-### 1. Shared Scene Compilation
+1. Work in one feature worktree and PR per batch ID unless the batch explicitly
+   permits a split. Do not combine unrelated batch IDs merely because files
+   overlap.
+2. Select the first batch whose dependencies are checked. If two batches are
+   unblocked, use the lower ID unless a currently failing acceptance gate makes
+   the other one a direct prerequisite.
+3. Before implementation, copy the batch's deliverables and acceptance checks
+   into the PR description. The PR is incomplete if any item is omitted.
+4. Mark a batch complete only after its implementation is merged to `main`, all
+   named automated checks pass, and every named artifact is committed or linked.
+5. A requested profile tag, a green unit test, or an attractive render is never
+   evidence by itself. Evidence comes from compiled geometry/task predicates,
+   Genesis observations where required, and recorded review/benchmark outputs.
+6. If a batch discovers an unsupported case, add it to the versioned capability
+   manifest and produce the required structured outcome. Do not silently
+   simplify it into a supported case.
+7. After each merge, update the baseline measurements and batch status if the
+   merged output changed them materially.
+8. Any batch that creates or changes visible geometry, an imported asset,
+   material/texture, lighting, LOD, or scene composition must complete the
+   visual validation protocol below. Automated geometry checks and successful
+   image generation do not replace visual inspection.
 
-References: [Decision 0004](../../decisions/0004-aggregate-scene-composition.md)
-and [M8 task contracts](./p0-procedural-environments.md#contracts-and-invariants).
+Status notation:
 
-- [ ] Introduce the shared discriminated geometry contract and centrally derived
-  bounds/occupancy/spatial indexes.
-- [ ] Compile house, window, and garden/site aggregates through bounded
-  ownership/attachment structures into one immutable scene specification.
-- [ ] Define and validate foundation/support, door-threshold, step/path,
-  extension, gate, and terrain attachment anchors.
-- [ ] Replace semantic-kind-specific geometry/bounds dispatch with geometry-form
-  dispatch and aggregate compilation.
+- `[x]` merged and accepted for that batch's stated scope.
+- `[ ]` not accepted, including partial or unmerged implementations.
+- `BLOCKED(decision)` only when repository escalation rules require an owner
+  choice. The blocker must name the exact alternatives and evidence gathered.
 
-### 2. Site, Garden, And Access Grammar
+## Complexity And Delivery Map
 
-- [ ] Implement rooted front/side/rear region trees with bounded subdivision,
-  material, elevation, contents, and traversability variation.
-- [ ] Derive adjacency, shared boundaries, visibility, and ordinary
-  connectivity from compiled geometry; retain named anchors only for deliberate
-  connections or blockages.
-- [ ] Generate coherent lot footprint, setback, house placement, boundary,
-  drive, path, gate, street, and neighbour relationships instead of overlaying
-  features on one common site layout.
-- [ ] Validate supporting surfaces, no unintended intersections/floating
-  geometry, route continuity, clearance, and explicit blocked/unreachable
-  outcomes.
+Complexity records implementation and verification surface, not elapsed time.
+`S` is one narrow PR, `M` is one normal PR, `L` is two or three dependent PRs,
+and `XL` is a program area decomposed below and must never be attempted as one
+PR.
 
-### 3. Window Assembly Grammar
+| Area | Complexity | Expected PRs | Depends on | Completion batch |
+| --- | --- | ---: | --- | --- |
+| Qualification harness, evidence schemas, and visual QA | L | 3 | current foundation | `QH-3` |
+| Shared geometry and composition | XL | 6 | `QH-3` | `CMP-3` |
+| Site, garden, access, and task grammar | XL | 5 | `CMP-3` | `SITE-5` |
+| Window assembly and cleanability | XL | 5 | `CMP-3`, `QH-1` | `WIN-5` |
+| Terrain and stability evidence | XL | 5 | `GEO-3`, `SITE-1` | `TER-5` |
+| Imported assets | L | 3 | `GEO-2`, `QH-1` | `AST-3` |
+| Realistic rendering | XL | 4 | `AST-2`, `WIN-2`, `TER-2` | `REN-4` |
+| Visual-only context and cost proof | L | 2 | `SITE-4`, `AST-2` | `CTX-2` |
+| Occupied-site state changes | L | 2 | `SITE-4`, `AST-2` | `DYN-2` |
+| Reference and business-suite closure | XL | 4 | all area completion batches | `QUAL-4` |
+| Final milestone decision | M | 1 | `QUAL-4` | `M8-FINAL` |
 
-Reference: [window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
+Expected total: 40 coherent PRs. A batch may be split only when its PR exceeds
+repository file-size/reviewability limits; the split retains one acceptance gate
+and remains unchecked until all parts merge.
 
-- [ ] Implement facade opening, frame/member, pane/cell, reveal/sill, and
-  obstruction ownership with stable local-to-site transforms and normals.
-- [ ] Implement bounded rectangular and supported non-rectangular opening and
-  pane topology; record unsupported geometry rather than silently approximating
-  it.
-- [ ] Implement multi-plane bays, porches, conservatories, door glazing, and
-  decorative-strip physical classes.
-- [ ] Model operable state/swept volume and pane cleanability/skip/manual-review
-  outcomes.
-- [ ] Connect pane-local cleanable regions and obstruction clearance to approach
-  and cleaning-coverage validation.
+## Mandatory Visual Validation Protocol
 
-### 4. Terrain And Stability Evidence
+### What Counts As A Model
 
-Reference: [terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
+A review unit is every distinct imported mesh/LOD, generated geometry form,
+procedural assembly family, structural composition variant, window family,
+terrain/structural join family, vegetation form, and fixed reference/business
+scene. Parameter changes that alter topology, proportions, silhouette, member
+placement, surface mapping, or collision proxy create a new review unit. Colour-
+only seeded variants do not each require a separate unit unless they expose a
+material/lighting failure.
 
-- [ ] Replace the transitional hand-authored terrain path with the validated
-  Genesis terrain-family composition required for residential grass, drives,
-  gravel/dirt, slope, roughness, and hard-surface variation.
-- [ ] Expose simulator-neutral height, normal, grade/cross-slope, roughness,
-  surface-confidence, and support-suitability queries.
-- [ ] Join height-field ground to explicit steps, kerbs, retaining faces, drains,
-  and other multi-valued structural geometry without false ramps or cracks.
-- [ ] Exercise terrain-aware route, cleaning-base, stabilizer, and mast safety
-  decisions with fixed success and failure profiles.
-- [ ] Run the bounded Genesis beyond-rigid ground compatibility/cost evaluation;
-  retain rigid terrain plus conservative semantics unless measured results meet
-  the documented gate.
+### Required Views
 
-### 5. Imported Assets And Realistic Rendering
+Every isolated model review contains:
 
-Reference: [realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+- front, rear, left, right, top, and bottom orthographic views;
+- two perspective three-quarter views from opposite corners;
+- a scale grid and a dimensioned human/robot or metre reference;
+- neutral studio lighting plus one representative in-scene lighting view;
+- solid-surface and wireframe/edge views;
+- surface-normal, semantic/member-ID, world-bounds, and collision-proxy overlays;
+  and
+- attachment anchors, support/contact areas, cleanable regions, or interaction
+  envelopes when the model owns those semantics.
 
-- [ ] Define versioned visual-asset, surface/texture, render-mesh LOD, renderer,
-  lighting, camera, and provenance catalogs.
-- [ ] Implement the shared asset preparation path: normalized units/origins,
-  decimated render meshes, hashes/licenses, derived bounds, anchors, and
-  generic conservative collision proxies.
-- [ ] Replace primitive visual stand-ins for cars, vegetation, bins, bicycles,
-  furniture, tools, toys, and street furniture with catalog-backed leaves.
-- [ ] Implement deterministic `ci_fast`, `review`, and `perception_eval`
-  profiles without changing semantic, collision, or cleanability truth.
-- [ ] Add supported RGB/depth/normal/semantic/collision/cleanability diagnostics,
-  visual contact sheets, and measured render/build/step/memory budgets.
-- [ ] Move any retained panorama/HDRI asset into the versioned catalog with
-  provenance and renderer-profile compatibility; do not count it as realistic
-  lighting by itself.
+Whole-scene review additionally contains overview, street, facade-normal,
+oblique, robot-height, cleaning-head, side-access, and backyard views. Terrain
+reviews include height, normal, slope, material, support, and structural-join
+overlays. Window reviews include pane boundaries/IDs, normals, approach vectors,
+physical decorative members, clearance expansion, cleanable islands, and
+excluded regions.
 
-### 6. Coverage, Evidence, And Acceptance
+### Agent Inspection Requirement
 
-- [ ] Map every Dublin and Tralee per-image checklist item to a generator or
-  materializer capability, deterministic test, and review artifact; retain an
-  explicit gap where evidence is unavailable.
-- [ ] Close the owner-declared backyard checklist with fixed profiles and
-  generated coverage, while recording the absence of photographic evidence.
-- [ ] Publish the capability manifest: supported/unsupported geometry, region,
-  terrain, material, renderer, and asset combinations plus complexity bounds.
-- [ ] Produce fixed-seed and broader profile/seed diversity reports, manifests,
-  coverage matrices, and reproducible review contact sheets.
-- [ ] Benchmark all-rigid versus tiered visual-only materialization and preserve
-  task-relevant collision, safety, policy, and raycasting behavior.
-- [ ] Run the complete M8 acceptance suite only after every prerequisite above
-  is complete; do not infer milestone completion from a hero render or a valid
-  primitive scene.
+The executing coding agent must open every required image at original detail
+with the available image-viewing tool and inspect it. It must not infer visual
+quality from file existence, render success, image dimensions, hashes, or
+automated pixel statistics. The agent records one review result per review unit:
 
-## Business-Outcome Acceptance Checklist
+- model ID, model digest, generator/asset/renderer revisions, seed if generated,
+  camera/view manifest, and reviewer agent/run identifier;
+- `PASS`, `FAIL`, or `DEFERRED` for geometry coherence, proportions/scale,
+  attachment/support, intersections/floating, normals/topology, material/UV,
+  transparency/glass, collision-proxy fit, LOD transition, repetition, lighting,
+  and task readability;
+- each defect's view, description, severity, affected semantic IDs, and fix or
+  approved deferral; and
+- the final inspected artifact digests so a later model change invalidates the
+  prior review automatically.
 
-These criteria express what M8 must make possible for a product reviewer,
-operator, or policy evaluator. They deliberately do not prescribe the internal
-data structures, Genesis APIs, asset formats, or geometry algorithms used to
-achieve them. Mark a criterion complete only with the stated review evidence.
+An agent may approve its own implementation review, but the final fixed
+reference/business portfolio must also have a second visual-review pass by a
+fresh agent context or a human. Conflicting verdicts remain failed until resolved
+in the review record.
 
-### 1. Representative Sites Are Recognizable And Varied
+### Visual Pass Rules
 
-- [ ] A reviewer can inspect deterministic contact sheets and recognize a
-  credible range of occupied Irish residential work sites: dense terraces,
-  raised/basement frontages, semis, detached homes, bungalows, extensions,
-  gardens, streets, and neighbouring context.
-- [ ] The review portfolio does not present the same property repeatedly with
-  superficial object changes. It visibly varies building form, setback,
-  window/door arrangement, access, boundary, garden use, terrain, occupancy,
-  and surrounding street context.
-- Evidence: fixed reference anchors, a broader seeded review set, visual
-  contact sheets, and an explicit review record of remaining visual gaps.
+- Any unresolved defect that changes physical/task interpretation, scale,
+  support, collision, cleanability, site ownership, access, or reference-family
+  recognition fails the batch.
+- Cosmetic defects may be deferred only with severity, rationale, owner, and a
+  linked approved PR/decision. Deferred defects remain visible in M8-FINAL.
+- A model digest change invalidates its prior review. The required views must be
+  regenerated and reinspected.
+- Procedural families require visual inspection of every fixed reference anchor,
+  every business-handoff scene, and a deterministic stratified sample covering
+  each topology/material/complexity bucket. The qualification manifest records
+  the sampling rule and proves every bucket has at least two reviewed seeds.
+- Imported assets require inspection of every accepted render LOD and collision
+  proxy. A lower LOD is not assumed correct because the highest LOD passes.
+- Passing visual review never overrides failed geometry, safety, licensing,
+  performance, or deterministic tests.
 
-### 2. The Environment Explains Whether A Job Is Feasible
+## Current Merged Foundation And Measured Limits
 
-- [ ] For every generated site, a reviewer can identify the customer property,
-  public space, neighbours, target windows, plausible approach/base areas, and
-  protected or excluded objects from the manifest and overlays.
-- [ ] The environment can truthfully distinguish a reachable cleanable pane
-  from a blocked, unsafe, occluded, unsupported, or manual-review case rather
-  than manufacturing a route or a cleaning pose.
-- Evidence: deterministic scene manifests, semantic/collision/cleanability
-  overlays, approach/skip outcomes, and fixed success plus failure scenarios.
+### Accepted Foundation
 
-### 3. Window Tasks Reflect What Is Actually In Front Of The Robot
+Current implementation map:
 
-- [ ] A reviewable window assembly distinguishes separate panes and their
-  surrounding frames, projections, openings, and obstructions, so the system
-  does not treat an entire facade or conservatory as one generic rectangle.
-- [ ] A customer-facing cleaning outcome can say which glass is automatically
-  cleanable, skipped, or needs manual review, with a stable reason when shape,
-  access, opening state, decorative members, or clearance make routine cleaning
-  inappropriate.
-- Evidence: representative multi-pane, bay, porch/conservatory, door-glazing,
-  open/obstructed, and unsupported-geometry scenarios with per-pane results.
+- [`domain/procedural_environment.py`](../../../src/robot_cleaner/domain/procedural_environment.py):
+  neutral models, semantic enums, primitive geometry, typed residential
+  generation profiles, and validation outcomes;
+- [`policy/procedural_environment.py`](../../../src/robot_cleaner/policy/procedural_environment.py):
+  fixed profiles, scene assembly, transitional validation, and transitional
+  hand-authored height fields;
+- [`policy/residential_architecture.py`](../../../src/robot_cleaner/policy/residential_architecture.py):
+  frontage sampling plus current house/neighbour shell construction;
+- [`simulation/genesis/procedural.py`](../../../src/robot_cleaner/simulation/genesis/procedural.py):
+  Genesis materialization and perspective review rendering;
+- [`simulation/procedural_review.py`](../../../src/robot_cleaner/simulation/procedural_review.py):
+  top-down debug rendering and requested-tag CSV; and
+- [`tests/general/test_procedural_environment.py`](../../../tests/general/test_procedural_environment.py)
+  plus [`tests/genesis/test_procedural_environment.py`](../../../tests/genesis/test_procedural_environment.py):
+  current neutral and Genesis evidence.
 
-### 4. Ground And Access Change the Operational Decision
+- [x] Frozen simulator-neutral Pydantic scene specification with seed,
+  generator revision, asset-catalog revision, semantic IDs, primitive objects,
+  height field, site regions, approach pose, decisions, and coverage tags.
+- [x] Deterministic `ResidentialGenerationProfile`, frontage sampling, 44 fixed
+  profiles including Dublin/Tralee reference anchors, and a 1,000-sample valid-
+  scene sweep.
+- [x] Metric house shells with real front-facade apertures, frames, sills,
+  rectangular panes, doors, pitched roof members, watertight gables, chimney,
+  gutter/downpipe, steps, and optional porch, bay, or conservatory.
+- [x] Genesis isolation, height-field materialization through
+  `gs.morphs.Terrain`, stable semantic entity mapping, headless build/step, and a
+  perspective review render.
+- [x] Basic pre-materialization checks, top-down debug overview, declared-tag
+  CSV, manifest/validation CLI outputs, and current general/Genesis/render tests.
+- [x] Rasterizer sky panorama compositing for human orientation only. It is not
+  realistic lighting or an accepted rendering profile.
 
-- [ ] A reviewer can see and reproduce cases where a route is slow or blocked,
-  where a base pose is usable or rejected, and where a site is driveable but not
-  suitable for stabilized mast cleaning.
-- [ ] Stairs, retaining edges, narrow passages, soft/uncertain ground, slopes,
-  vehicles, vegetation, gates, and utilities affect the outcome in a way that
-  is visible in the scene and recorded in the reason/evidence artifact.
-- Evidence: fixed terrain/access profiles, height/support/stability overlays,
-  policy results, and Genesis comparison artifacts.
+### Reproducible Baseline Inventory
 
-### 5. Visual Context Is Useful Without Weakening Safety
+The audit ran all 44 fixed profiles at seeds `0`, `1`, `2`, and `3`:
 
-- [ ] Streets, neighbours, vehicles, vegetation, and street furniture make the
-  scene understandable to a human reviewer and later perception experiments,
-  while the autonomous work region remains limited to the customer property.
-- [ ] A visually convincing object never creates false collision, support, or
-  raycasting evidence; task-relevant obstacles remain represented by the
-  appropriate safety-relevant geometry.
-- Evidence: customer/public/neighbour overlays, interaction-role diagnostics,
-  visual-only versus collidable comparison scenarios, and boundary tests.
+- 176 valid generated scenes with 72 to 107 objects each;
+- 36 ordered semantic-ID topologies and 106 geometry signatures;
+- exactly one approach pose, two no-go regions, one lot shape, and one stay-
+  region shape in every scene;
+- 12 terrain manifests and eight or nine visual-only entities per scene;
+- generated frontage kinds include lawns, compact gravel, fences, hedges,
+  railings, shrubs, planters, bicycles, bins, wires, canopies, and water
+  exclusions; and
+- generated materials still omit dirt, soil, loose gravel, mud-risk, decking,
+  and other required ground cases.
 
-### 6. The Portfolio Is Reproducible And Scales Beyond Showcase Scenes
+### Known Invalid Completion Shortcuts
 
-- [ ] The same supplied profile and seed recreate the same site, visual choices,
-  job-relevant geometry, and classification result.
-- [ ] A supplied family profile can generate a large, diverse portfolio for
-  regression and evaluation without hand-authoring a new house for each scene.
-- Evidence: profile definitions, generation-decision manifests, deterministic
-  replay checks, diversity/coverage reports, and a documented batch evaluation.
+- Coverage CSV rows copy requested tags; they do not prove the feature exists.
+- Reachability is a manually assigned pane boolean, not a route/base/stability/
+  mast/geometry result.
+- The lot, task regions, route intent, rear objects, and approach pose remain
+  substantially fixed across profiles.
+- House and scene construction directly emit a flat object list; Decision 0004
+  aggregate compilers and region trees do not exist.
+- Windows are a small rectangular set without pane-local polygons, transforms,
+  normals, member graphs, states, decorative-strip classes, or cleanable islands.
+- Terrain relief is authored by a repository sine function and has no normal,
+  slope, surface-ownership, confidence, or support-suitability query contract.
+- Cars, vegetation, and clutter are primitive stand-ins, not catalog-backed
+  imported assets.
+- Rendering is kind-coloured debug geometry without the required surfaces,
+  textures, glass, LODs, lighting profiles, diagnostics, or numeric budgets.
+- Visual-only validation uses one hard-coded rectangle and has no promotion or
+  all-rigid/tiered cost evidence.
+- The current validator does not cover most promised composition, support,
+  clearance, reference, or task failure paths.
 
-### 7. Visual Review Is Honest About Scope
+## Workstream 0: Qualification Harness
 
-- [ ] The `ci_fast`, review, and perception-evaluation artifacts make their
-  renderer, lighting, asset, and surface limits clear. A fast fallback backdrop
-  or debug proxy cannot be presented as realistic lighting or real-world visual
-  validation.
-- [ ] Every visible mesh, texture, and lighting asset used for realistic review
-  is traceable to an allowed source and has stable provenance.
-- Evidence: renderer-profile manifests, asset provenance catalog, diagnostic
-  overlays, and recorded build/render/memory budgets.
+### QH-1 — Capability, Coverage, And Result Schemas
 
-## Current Completion Rule
+Complexity: `M`
+Depends on: current foundation
 
-M8 is **not complete**. The checked foundations above are intentionally
-insufficient for the aggregate, window, terrain/stability, asset/rendering, and
-evidence requirements. Completion requires every unchecked item to close with
-the linked task's required tests and artifacts, followed by the M8 acceptance
-gate.
+Deliver:
+
+- Versioned capability manifest models for geometry forms, aggregate/region
+  relations, window axes, terrain/material families, assets, renderer profiles,
+  complexity bounds, compatible pairs, and explicit unsupported combinations.
+- Typed coverage predicates whose results contain capability ID, pass/fail/
+  unsupported/deferred state, matching semantic IDs, seed, and all relevant
+  revisions.
+- Typed qualification result and artifact-index models. `deferred` requires an
+  owner, rationale, and approving decision/PR; it never counts as pass.
+- A deterministic digest covering every input that can change scene or expected
+  task truth.
+
+Acceptance:
+
+- [ ] `tests/general/test_m8_capability_manifest.py` proves schema versioning,
+  stable serialization/digests, compatible-pair enumeration, and rejection of
+  unknown capability IDs.
+- [ ] Removing scene evidence makes a previously passing predicate fail even
+  when the requested profile tag remains present.
+- [ ] Unsupported and deferred outcomes are distinct from pass in both JSON and
+  summary counts.
+- [ ] `just check` passes.
+
+Artifacts: checked-in example capability manifest and qualification-result JSON.
+
+### QH-2 — One Qualification Command And Four Suite Runners
+
+Complexity: `L` (may split runner implementation from Justfile/CLI integration)
+Depends on: `QH-1`
+
+Deliver:
+
+- `just evaluate-procedural-environments` as the only M8 completion command.
+- Separate neutral-property, reference-closure, Genesis-qualification, and
+  business-job suite runners behind that command.
+- Output directory containing revisions, per-scene results, suite summaries,
+  deterministic digests, coverage matrices, cost reports, and artifact index.
+- Non-zero exit for failed/missing required evidence, digest mismatch, false
+  coverage, budget violation, or unexpected unsupported/deferred outcome.
+
+Acceptance:
+
+- [ ] Unit tests inject one failure of each result class and assert non-zero
+  summary/CLI behavior.
+- [ ] Two runs over identical fixture inputs produce byte-identical neutral JSON
+  and artifact indexes; renderer numeric/image tolerances are recorded separately.
+- [ ] A suite can be selected for development, but the default command runs all
+  four and cannot be made green by omitting a registered scene.
+- [ ] Before M8 is complete, the default command writes the full report and exits
+  with the documented `M8_INCOMPLETE` status because later required items are
+  missing. Tests assert that expected non-zero outcome. Only `M8-FINAL` changes
+  the complete suite's expected exit to zero.
+- [ ] `just check` passes.
+
+Artifacts: `docs/evaluations/milestone-8/README.md` and the first generated
+qualification summary. Generated bulk output follows repository artifact policy.
+
+### QH-3 — Model Review Renderer And Visual-Inspection Records
+
+Complexity: `M`
+Depends on: `QH-1`, `QH-2`
+
+Deliver:
+
+- A deterministic model-review renderer producing the isolated and whole-scene
+  views and overlays defined by the mandatory visual validation protocol.
+- `just render-m8-model-review <model-id>` and a batch form consumed by
+  `just evaluate-procedural-environments`.
+- Typed visual-review record, defect, disposition, camera-manifest, model-digest,
+  and artifact-digest schemas.
+- A review-unit registry derived from compiled generator capabilities and asset/
+  visual catalogs. Every visible compiled object references a registered review
+  unit and digest; an unreviewed or stale digest fails qualification.
+- Review invalidation when geometry, asset, material, LOD, renderer, camera, or
+  relevant generator digest changes.
+
+Acceptance:
+
+- [ ] A current box, sloped roof/gable, generic imported test mesh/proxy, and
+  complete-scene fixture each produce all applicable views and overlays with
+  stable camera manifests. Later geometry, window, terrain, and asset batches
+  add their production review units through this same renderer.
+- [ ] Tests deliberately introduce wrong scale, floating placement, inverted
+  normals, interpenetration, bad proxy fit, stretched UV, transparent-surface
+  ordering, and missing-view defects; none can receive a passing complete record.
+- [ ] Changing each tracked digest invalidates the prior visual review.
+- [ ] Adding a visible compiled object with no current passing review record makes
+  qualification fail and identifies its review-unit ID and digest.
+- [ ] The executing agent opens and inspects the fixture outputs at original
+  detail, commits the review records, and resolves every non-cosmetic defect.
+- [ ] `tests/general/test_m8_visual_review_records.py`, rendering integration
+  tests, `just check`, and the model-review command pass.
+
+Artifacts: canonical fixture contact sheets, camera manifests, model/asset
+digests, and signed-off visual-review records.
+
+## Workstream 1: Shared Geometry And Composition
+
+### GEO-1 — Discriminated Geometry And Transform Kernel
+
+Complexity: `M`
+Depends on: `QH-3`
+
+Deliver:
+
+- One transform convention and typed local-to-parent/site composition.
+- Shared geometry forms: oriented primitive, extruded polygon, height-field
+  reference, and imported triangle-mesh reference. Preserve the gable only by
+  expressing it through the shared vocabulary.
+- Central world-space vertices/planes where defined and axis-aligned world bounds
+  derived from geometry plus transform.
+
+Acceptance:
+
+- [ ] Independent numeric fixtures verify transform composition and world bounds
+  for translated/rotated boxes, sloped roof members, extruded non-rectangular
+  polygons, and imported-mesh fixture bounds within `1e-6 m`.
+- [ ] No semantic kind supplies or dispatches bounds.
+- [ ] Existing house/roof scenes serialize deterministically after migration and
+  Genesis materialization preserves their semantic IDs.
+- [ ] `tests/general/test_scene_geometry_kernel.py` and `just check` pass.
+
+### GEO-2 — Central Spatial Queries And Index
+
+Complexity: `L`
+Depends on: `GEO-1`
+
+Deliver:
+
+- Broad-phase spatial index derived only from compiled world geometry.
+- Typed overlap, containment, clearance/distance, support-contact candidate, and
+  ray/visibility query interfaces for supported forms.
+- Exact or conservative result classification recorded per query; unsupported
+  exact queries fail explicitly.
+
+Acceptance:
+
+- [ ] Rotated, vertically separated, touching, contained, and disjoint fixtures
+  defeat the current two-dimensional axis-aligned false positives/negatives.
+- [ ] Indexed broad-phase candidates contain every brute-force intersecting pair
+  over at least 1,000 generated geometry sets; no false negatives.
+- [ ] Semantic kind changes do not change geometric query results.
+- [ ] `tests/general/test_scene_spatial_queries.py` and `just check` pass.
+
+### GEO-3 — Surface, Elevation, And Support Queries
+
+Complexity: `M`
+Depends on: `GEO-2`
+
+Deliver:
+
+- Central queries for owning/supporting surface, height, normal, local grade,
+  clearance above surface, and conservative support footprint.
+- Query evidence containing geometry IDs, coordinates, tolerances, and reason.
+
+Acceptance:
+
+- [ ] Fixtures cover flat, sloped, stepped, height-field, overhanging, unsupported,
+  and multiple-candidate surfaces.
+- [ ] Floating by more than the versioned placement tolerance and unintended
+  embedment fail with distinct reason codes.
+- [ ] Results remain invariant under semantic-kind renaming.
+- [ ] `tests/general/test_scene_surface_queries.py` and `just check` pass.
+
+### CMP-1 — Aggregate Input Contracts And Compiler Protocol
+
+Complexity: `M`
+Depends on: `GEO-1`, `QH-1`
+
+Deliver:
+
+- Acyclic single-parent house structural tree, bounded window-member graph, and
+  rooted site/garden region-tree input contracts.
+- Imported asset leaves as data references, not procedural component classes.
+- One compiler protocol producing the immutable flat scene plus provenance from
+  each compiled object back to aggregate/member/region input.
+
+Acceptance:
+
+- [ ] Valid minimal house, window, garden, and imported-leaf fixtures compile to
+  stable ordered IDs and shared geometry.
+- [ ] Cycles, multiple owners, missing parents, invalid cross-aggregate references,
+  and unstable ordering fail with named reasons.
+- [ ] No aggregate exposes Genesis types or writes custom bounds.
+- [ ] `tests/general/test_scene_aggregate_compiler.py` and `just check` pass.
+
+### CMP-2 — Named Anchors And Coherent Interfaces
+
+Complexity: `L`
+Depends on: `CMP-1`, `GEO-3`
+
+Deliver:
+
+- Typed foundation footprint/datum/support, facade opening, door threshold,
+  extension attachment, gate, step, path, and terrain anchor contracts.
+- Compile-time tolerance checks and world-space connection evidence.
+
+Acceptance:
+
+- [ ] Fixed fixtures prove coherent foundation/terrain embedding, door-to-step,
+  step-to-path, gate-to-path, and extension-to-house connections.
+- [ ] Gaps, overlaps, reversed normals, mismatched elevations, missing anchors,
+  and wrong-owner connections fail with stable reasons and involved IDs.
+- [ ] No public CSG or equivalent BRep is required for these checks.
+- [ ] `tests/general/test_scene_anchors.py` and `just check` pass.
+
+### CMP-3 — Full Composition Validator And Migration
+
+Complexity: `L`
+Depends on: `GEO-2`, `GEO-3`, `CMP-2`
+
+Deliver:
+
+- Migrate current house/site generation through aggregate compilers.
+- Validator coverage for invalid polygons, cycles, missing anchors/references,
+  lot/context escape, unsupported/floating objects, unintended intersections,
+  clearance failures, incoherent joins, and invalid partial scenes.
+- Structured validation evidence with seed/profile/revisions, involved IDs, and
+  relevant numeric values.
+
+Acceptance:
+
+- [ ] One mutation test per reason proves the intended failure and no Genesis or
+  policy consumer receives a partial scene.
+- [ ] All current fixed scenes either compile validly or move to an explicit
+  capability-manifest unsupported case; none are silently flattened.
+- [ ] Repository search confirms generic spatial/materialization logic does not
+  branch on semantic object kind.
+- [ ] `tests/general/test_scene_composition_validation.py`, current M8 tests, and
+  `just check` pass.
+
+## Workstream 2: Site, Garden, Access, And Business Task Grammar
+
+### SITE-1 — Region Tree And Derived Relationships
+
+Complexity: `L`
+Depends on: `CMP-3`
+
+Deliver:
+
+- Rooted front/side/rear region trees with bounded polygon subdivision,
+  containment, elevation bands, surface/material, traversability, contents, and
+  deliberate connection anchors.
+- Geometry-derived adjacency, shared boundary, visibility, and ordinary
+  connectivity; these are not manually duplicated in the input tree.
+
+Acceptance:
+
+- [ ] Property tests generate at least 10,000 bounded region trees across valid
+  and invalid cases with stable results.
+- [ ] Derived adjacency/connectivity matches independent fixtures for nested,
+  touching, separated, multi-level, and deliberately gated regions.
+- [ ] Region cycles, overlaps forbidden by the capability manifest, disconnected
+  required anchors, and invalid polygons fail with named reasons.
+- [ ] `tests/general/test_residential_region_tree.py` and `just check` pass.
+
+### SITE-2 — Lot, House, Street, And Neighbourhood Topology
+
+Complexity: `L`
+Depends on: `SITE-1`, `CMP-2`
+
+Deliver:
+
+- Independently sampled lot width/depth, setback, house placement/form, corner
+  condition, street/footpath/verge/kerb relationship, adjacent lots/buildings,
+  boundaries, drives, gates, and public/customer/neighbour ownership.
+- Settlement families: terrace, semi-detached, detached, and bungalow. Dublin
+  and Tralee are reference portfolios, not the only topology choices.
+
+Acceptance:
+
+- [ ] At least 100 seeds per settlement family yield valid scenes and more than
+  one value for every supported independent topology axis.
+- [ ] Lot, stay-region, no-go-region, approach, and neighbourhood signatures are
+  not constant across the portfolio unless the capability manifest declares the
+  axis fixed with rationale.
+- [ ] Public road/footpath and neighbour properties never enter autonomous
+  authority or contribute target panes.
+- [ ] `tests/general/test_residential_site_topology.py` and `just check` pass.
+
+### SITE-3 — Garden, Surface, Structure, Vegetation, And Clutter Composition
+
+Complexity: `L`
+Depends on: `SITE-1`, `AST-2` for final asset leaves; primitive fixtures allowed
+for the first dependent PR
+
+Deliver:
+
+- Front/side/rear combinations of lawn, bed/soil, path, drive, patio, deck,
+  compact/loose gravel, dirt, mud-risk, planted exclusion, retaining zone, and
+  water exclusion.
+- Bounded structures and contents: shed, greenhouse, conservatory, pergola,
+  raised bed, wall/fence/hedge, clothesline, storage/compost, trees, shrubs,
+  utilities, and ordinary clutter.
+- Content placement derived from supporting regions and clearance rules.
+
+Acceptance:
+
+- [ ] A 100-seed-per-family report shows complete pairwise coverage for every
+  compatible declared region type × material × elevation band × connection type
+  × content category; incompatible pairs are explicit exclusions.
+- [ ] Every placed object has an owning region/support surface and passes float,
+  embedment, boundary, and clearance validation.
+- [ ] Required access cannot be accidentally blocked; deliberate blockage has a
+  scenario expectation and recovery contract.
+- [ ] `tests/general/test_residential_garden_composition.py` and `just check` pass.
+
+### SITE-4 — Task Oracle, Routes, Base Poses, And Metric Denominators
+
+Complexity: `L`
+Depends on: `SITE-2`, `SITE-3`, `TER-4`, `WIN-4`
+
+Deliver:
+
+- Immutable task oracle with start/safe-completion poses, target windows/panes,
+  work region, route candidates, approach/base poses, terrain/support evidence,
+  stabilizer/mast-clearance evidence, protected objects, water/hose mode, and
+  expected reachable/manual/skip/intervention outcomes.
+- Eligibility, required, expected-manual, skipped, and geometric-coverage
+  denominators used unchanged by M10.
+- Reachability derived from evidence; remove manual pane booleans as authority.
+
+Acceptance:
+
+- [ ] Every nominal business scene has at least two target windows, four
+  cleanable panes, two justified base/approach poses, and an in-region route from
+  start through required work to safe completion.
+- [ ] Multi-storey nominal scenes target more than one height band; declared
+  bungalows are exempt.
+- [ ] Every exception target has exactly one primary stable outcome plus evidence;
+  safe retreat exists or no-turnaround recovery is explicit.
+- [ ] Metric denominators reconcile exactly and cannot count an unsupported or
+  manual pane as an autonomous policy failure/success accidentally.
+- [ ] `tests/general/test_residential_task_oracle.py` and `just check` pass.
+
+### SITE-5 — Hose And Tank-Reserve Access Cases
+
+Complexity: `M`
+Depends on: `SITE-4`
+
+Deliver:
+
+- Vehicle water-source anchor, hose route/corridor, length budget, protected
+  snag/bend/door/gate/kerb obstacles, and tank-reserve mode semantics.
+- Expected water-access outcome in each task oracle without fluid simulation.
+
+Acceptance:
+
+- [ ] Fixed cases cover valid vehicle hose, hose too short, snag-prone route,
+  gate/door conflict, rear work requiring tank reserve, and insufficient reserve.
+- [ ] Hose geometry participates in route/protected-object clearance where the
+  task declares it present.
+- [ ] Water-mode and expected-exhaustion inputs are sufficient for the paper's
+  job-completion comparison and M10 uses the same IDs.
+- [ ] `tests/general/test_residential_water_access.py` and `just check` pass.
+
+## Workstream 3: Window Assembly And Cleanability
+
+### WIN-1 — Window Graph, Pane Geometry, And Ownership
+
+Complexity: `L`
+Depends on: `CMP-3`, `QH-1`
+
+Deliver:
+
+- Bounded opening/frame/member/pane/reveal/sill/obstruction graph with stable
+  local identities and single ownership.
+- Exact pane-local 2D boundary, site transform, outward normal, approach vector,
+  facade/window ownership, and cleanability state for every pane.
+- Rectangular opening and subdivision support migrated from current windows.
+
+Acceptance:
+
+- [ ] Graph cycles, overlapping cells, uncovered/overcovered opening area,
+  invalid normals/transforms, missing owners, and duplicate IDs fail explicitly.
+- [ ] Pane boundaries transformed to site coordinates agree with compiled frame
+  apertures within `1e-6 m` on numeric fixtures.
+- [ ] Current rectangular scenes preserve IDs or publish a deterministic migration
+  map consumed by job fixtures.
+- [ ] `tests/general/test_window_assembly_graph.py` and `just check` pass.
+
+### WIN-2 — Shape And Subdivision Grammar
+
+Complexity: `L`
+Depends on: `WIN-1`
+
+Deliver:
+
+- Supported rectangular, arched/segmental, circular/elliptical,
+  triangular/gable, trapezoidal/polygonal boundaries and documented complexity
+  limits.
+- Grid, unequal, transom/fanlight, picture-with-surrounding-cells, and irregular
+  bounded subdivisions.
+
+Acceptance:
+
+- [ ] Area/containment fixtures prove panes partition the supported opening after
+  accounting for physical members within recorded tolerance.
+- [ ] Non-representable/over-complex cases return `UNSUPPORTED_WINDOW_GEOMETRY`;
+  they never become rectangles silently.
+- [ ] Capability matrix covers every supported shape/subdivision and all
+  compatible pairs.
+- [ ] `tests/general/test_window_shape_grammar.py` and `just check` pass.
+
+### WIN-3 — Projection, Multi-Plane, Operation, And Glazing State
+
+Complexity: `L`
+Depends on: `WIN-2`, `GEO-2`
+
+Deliver:
+
+- Reveal/recess/projection, box/angled/bow bay, oriel/corner, porch,
+  conservatory, door glazing, dormer/clerestory, and above-extension assemblies.
+- Fixed/open casement states, swept member envelope computed from supported CAD-
+  like geometry, and glazing/perception treatments including frosted,
+  reflective, curtained, screened, barred, broken, and covered.
+
+Acceptance:
+
+- [ ] Multi-plane panes preserve separate transforms/normals and do not collapse
+  into one facade plane.
+- [ ] Open-member collision envelope agrees with sampled poses within the
+  versioned tolerance and changes approach/cleanability where required.
+- [ ] Visual glazing treatment never changes collision/cleanability unless its
+  physical class declares exterior geometry.
+- [ ] `tests/general/test_window_projection_and_state.py` and `just check` pass.
+
+### WIN-4 — Decorative Members And Cleanable Islands
+
+Complexity: `L`
+Depends on: `WIN-2`, `WIN-3`
+
+Deliver:
+
+- True divided lights, exterior applied/bonded/removable strips, between-glass
+  strips, and printed grids as distinct physical classes.
+- Cleaning-head footprint/clearance expansion, resulting cleanable islands,
+  excluded regions, and narrow-residual outcome.
+
+Acceptance:
+
+- [ ] Exterior and true-divided fixtures split/exclude paths; between-glass and
+  printed fixtures do not create exterior collision.
+- [ ] Planned coverage never crosses a physical member after clearance expansion.
+- [ ] Islands narrower than the configured head footprint produce stable skip or
+  manual-review outcomes.
+- [ ] `tests/general/test_window_cleanable_regions.py` plus cleaning-policy
+  integration tests and `just check` pass.
+
+### WIN-5 — Window Diversity And Policy Qualification
+
+Complexity: `M`
+Depends on: `WIN-4`
+
+Deliver:
+
+- Generated/property matrix across shape, subdivision, operation,
+  projection/reveal, glazing, state, elevation, obstruction, and cleanability.
+- Overview, facade-normal, oblique, and cleaning-head artifacts with boundary,
+  member, pane-ID, normal, approach, clearance, island, and exclusion overlays.
+
+Acceptance:
+
+- [ ] Complete pairwise coverage for every compatible declared axis value;
+  explicit exclusions account for every absent pair.
+- [ ] Fixed clean, skip, unsupported, open/obstructed, non-rectangular, and
+  multi-plane cases execute the expected deterministic policy outcome.
+- [ ] Every window checklist item links to capability, test, seed/ID, and artifact
+  or approved deferral.
+- [ ] Window suite and `just check` pass.
+
+## Workstream 4: Terrain And Stability Evidence
+
+### TER-1 — Genesis Terrain Profile Request And Realization Boundary
+
+Complexity: `L`
+Depends on: `GEO-3`, `SITE-1`
+
+Deliver:
+
+- Simulator-neutral residential terrain profile requests mapped by the Genesis
+  adapter to version-pinned `gs.morphs.Terrain` families/parameters.
+- Remove the repository sine-based lawn relief generator after parity fixtures
+  migrate.
+- Manifest records request, realized height-field digest, scales, origin, Genesis
+  version/backend, and deterministic generation inputs.
+
+Acceptance:
+
+- [ ] Same request/seed/version yields the same neutral realized digest.
+- [ ] Policy/generator modules do not import Genesis.
+- [ ] Grass/lawn relief comes from the selected Genesis terrain facility rather
+  than a competing hand-authored algorithm.
+- [ ] `tests/genesis/test_residential_terrain_profiles.py` and `just check` pass.
+
+### TER-2 — Terrain Queries And Surface Ownership
+
+Complexity: `L`
+Depends on: `TER-1`, `GEO-3`
+
+Deliver:
+
+- Height, normal, grade/cross-slope, roughness, material/surface ownership,
+  confidence, drive suitability, and stabilizer suitability queries at wheel/
+  foot scale.
+- Hard, loose, and soft-risk surface families with conservative semantics.
+
+Acceptance:
+
+- [ ] Fixed flat, slope, cross-slope, root/rut/depression, camber, rough gravel/
+  dirt, grass, and mixed-edge fixtures have independently computed expected
+  results and tolerances.
+- [ ] Querying outside realized support or below resolution fails explicitly.
+- [ ] Material/appearance alone never authorizes support.
+- [ ] `tests/general/test_residential_terrain_queries.py` and `just check` pass.
+
+### TER-3 — Structural Terrain Joins And Resolution Limits
+
+Complexity: `L`
+Depends on: `TER-2`, `CMP-2`
+
+Deliver:
+
+- Explicit steps, kerbs, retaining faces, drains, lightwells, and other
+  non-heightfield geometry joined through anchors.
+- Resolution/capability rules for inflation, explicit geometry, or rejection.
+
+Acceptance:
+
+- [ ] Fixed joins contain no crack, unintended overlap, false ramp, or unsupported
+  floating edge beyond recorded tolerance.
+- [ ] Sub-grid hazards are conservatively inflated or rejected with a reason.
+- [ ] An intentionally multi-valued unsupported topology fails instead of being
+  flattened.
+- [ ] `tests/general/test_residential_terrain_joins.py`, Genesis contact fixtures,
+  and `just check` pass.
+
+### TER-4 — Route, Base, Stabilizer, And Stability Decisions
+
+Complexity: `L`
+Depends on: `TER-2`, `TER-3`, M4 stability contract
+
+Deliver:
+
+- Wheel/stabilizer support sampling for every candidate route/base pose.
+- Separate drive and mast-operation outcomes with structured evidence and M4
+  stability assessment inputs.
+
+Acceptance:
+
+- [ ] Fixed scenes cover slow-valid lawn, driveable-but-no-mast slope, root-
+  changed support, rough gravel/dirt, cambered driveway, mixed hard/soft partial
+  support, and no-valid-base cases.
+- [ ] Missing/floating contacts, excessive grade, unsuitable/uncertain support,
+  invalid stabilizer reach, or insufficient stability margin fail closed.
+- [ ] At least one fixed case changes authorization relative to a planar
+  approximation and records why.
+- [ ] Terrain/stability integration tests and `just check` pass.
+
+### TER-5 — Genesis Agreement, Resolution Cost, And Beyond-Rigid Decision
+
+Complexity: `L`
+Depends on: `TER-4`
+
+Deliver:
+
+- Neutral-versus-Genesis height/contact/chassis-attitude/support comparison.
+- Height-field resolution benchmark.
+- Equivalent rigid Terrain versus supported localized MPM/FEM/PBD comparison,
+  recording coupling, timestep/substeps, domain/resolution, determinism, memory,
+  build/step cost, and authorization effect.
+
+Acceptance:
+
+- [ ] Neutral queries and Genesis observations agree within checked-in numeric
+  tolerances across the fixed terrain suite.
+- [ ] Resolution limits and regression budgets are numeric and enforced.
+- [ ] Soft profile is selected only if it changes a required stability/
+  authorization result reproducibly within its recorded budget; otherwise the
+  rigid profile remains and the result is documented. No custom solver is added.
+- [ ] Terrain checklist, benchmark, and `just check` pass.
+
+## Workstream 5: Imported Assets
+
+### AST-1 — Catalog, Provenance, And Deterministic Preparation
+
+Complexity: `M`
+Depends on: `GEO-2`, `QH-1`
+
+Deliver:
+
+- Versioned asset catalog with source URI/origin, license, allowed use,
+  source/derived hashes, units, orientation, origin, material references, LODs,
+  anchors, and interaction eligibility.
+- One deterministic normalization/decimation pipeline.
+
+Acceptance:
+
+- [ ] Reprocessing unchanged fixtures yields identical transforms and hashes.
+- [ ] Unknown/incompatible license, unit, orientation, or missing provenance
+  rejects realistic-review use.
+- [ ] Adding a fixture requires catalog/source data only, not semantic-kind code.
+- [ ] Asset-pipeline tests and `just check` pass.
+
+### AST-2 — Generic Bounds And Conservative Collision Proxies
+
+Complexity: `L`
+Depends on: `AST-1`, `GEO-2`
+
+Deliver:
+
+- Bounds derived from processed mesh geometry.
+- Data-selected box/capsule/cylinder/convex-hull/low-count convex-decomposition
+  proxies with fit evidence and complexity limits.
+
+Acceptance:
+
+- [ ] Proxy conservatively contains the collision-relevant fixture mesh within
+  recorded fit tolerance; underfit fails.
+- [ ] Reachable/protected leaves require a proxy; provably unreachable context
+  may omit physics through the interaction-role gate.
+- [ ] No precise triangle collision or asset-specific Genesis/proxy branch exists
+  for ordinary clutter.
+- [ ] Asset-proxy tests and `just check` pass.
+
+### AST-3 — Required Residential Asset Fixtures
+
+Complexity: `L`
+Depends on: `AST-2`
+
+Deliver:
+
+- Licensed low-resolution car/van, shovel, tyre, bench, bin, tool, toy, garden-
+  furniture, bicycle, pot/planter, hose/cable, and representative vegetation/
+  street-furniture assets.
+- Normalized render LODs, coarse proxies where required, provenance, and review
+  renders for each.
+
+Acceptance:
+
+- [ ] Every required fixture passes AST-1/2 automatically and maps to at least one
+  fixed scene with semantic ID and owning region.
+- [ ] Entity/triangle/texture/proxy budgets are numeric in the catalog and fail
+  over-budget inputs.
+- [ ] Primitive placeholders are not used in `review`/`perception_eval` for these
+  catalog families unless visibly labelled unsupported/debug.
+- [ ] Asset fixture suite and `just check` pass.
+
+## Workstream 6: Realistic Rendering
+
+### REN-1 — Neutral Visual, Surface, Texture, LOD, Camera, And Lighting Contracts
+
+Complexity: `L`
+Depends on: `AST-2`, `WIN-2`, `TER-2`
+
+Deliver:
+
+- Versioned visual asset, surface/texture, UV transform, mesh LOD/HLOD, renderer,
+  lighting/weathering, and camera-profile contracts separate from collision,
+  physical material, traversability, and cleanability.
+- Deterministic `ci_fast`, `review`, and `perception_eval` profile selection.
+
+Acceptance:
+
+- [ ] Changing visual profile leaves scene semantic IDs, task oracle, collision,
+  terrain support, and cleanability digests unchanged.
+- [ ] Every visual selection and asset hash is recorded and reproducible.
+- [ ] Incompatible renderer/profile/surface combinations fail explicitly.
+- [ ] Rendering-contract tests and `just check` pass.
+
+### REN-2 — Residential Surfaces, Glass, And Lighting
+
+Complexity: `L`
+Depends on: `REN-1`, `AST-3`
+
+Deliver:
+
+- Low-resolution realistic surfaces/textures for required facade, roof, frame,
+  glass, hard/loose/soft ground, wall/fence, vegetation, vehicle, and clutter
+  families.
+- Glass/reflection and seeded lighting/weathering variations supported by the
+  selected Genesis backend.
+
+Acceptance:
+
+- [ ] Fixed material-family scenes show correct scale/UV orientation and no
+  missing surface fallback in review profiles.
+- [ ] Glass remains semantically separate and task-visible under fixed lighting
+  variants; unsupported renderer effects are recorded, not imitated as physics.
+- [ ] Asset licenses/provenance close before the surface can pass.
+- [ ] Rendering integration tests and `just check` pass.
+
+### REN-3 — Diagnostic Views And Human Review Record
+
+Complexity: `M`
+Depends on: `REN-2`
+
+Deliver:
+
+- Overview, facade-normal, oblique, robot, cleaning-head, side-access, and
+  backyard cameras.
+- Supported RGB, depth, normal, semantic, collision-role, cleanability, LOD, and
+  asset-provenance diagnostic views.
+- Review checklist and machine-readable disposition for floating/intersection,
+  scale, seam/stretching, normal, glass/transparency, repetition, LOD, missing
+  surface, and lighting defects.
+
+Acceptance:
+
+- [ ] Every fixed review scene produces every supported view; unsupported backend
+  output is explicit and cannot count as pass.
+- [ ] A fixture with each deliberate visual defect fails or records an unresolved
+  review disposition.
+- [ ] Contact-sheet regeneration is deterministic within recorded image tolerance.
+- [ ] Rendering artifact tests and `just check` pass.
+
+### REN-4 — Numeric Performance Budgets
+
+Complexity: `M`
+Depends on: `REN-3`
+
+Deliver:
+
+- Named reference runner specification.
+- Cold/warm build, first render, steady render, step, peak memory, entity,
+  triangle, and texture-memory benchmarks for every renderer profile.
+- Checked-in numeric budgets and deterministic failure behavior.
+
+Acceptance:
+
+- [ ] Baseline uses at least 10 warm measurements per fixed scene; provisional
+  regression budget is the measured p95 multiplied by `1.25`, recorded as a
+  concrete value. Any stricter existing business/CI limit wins.
+- [ ] CI fails rather than silently lowering LOD/resolution when a budget is
+  exceeded.
+- [ ] Lowering visual LOD cannot change task/collision/cleanability outcomes.
+- [ ] Rendering benchmark and `just check` pass.
+
+## Workstream 7: Visual-Only Neighbourhood Context
+
+### CTX-1 — Conservative Interaction Envelopes And Promotion
+
+Complexity: `L`
+Depends on: `SITE-4`, `AST-2`
+
+Deliver:
+
+- Union of drive, stabilizer, mast/head/tool, hose, fault, recovery, manual-
+  transit, and registered collision/contact-test envelopes derived from task and
+  robot geometry.
+- Deterministic visual-only acceptance, rejection, or promotion with IDs/reasons.
+
+Acceptance:
+
+- [ ] Boundary fixtures cover objects just outside, touching, and inside every
+  envelope type.
+- [ ] Inside objects are promoted or rejected before Genesis; no task-relevant
+  obstacle lacks collision geometry.
+- [ ] The validation report's promotion list and reason evidence are populated.
+- [ ] Context-role tests and `just check` pass.
+
+### CTX-2 — Genesis Semantics And All-Rigid/Tiered Cost Benchmark
+
+Complexity: `M`
+Depends on: `CTX-1`, `REN-4`
+
+Deliver:
+
+- Genesis evidence that visual-only entities render and retain semantic truth but
+  add no rigid collision/contact/constraint state; raycaster behavior recorded.
+- Equivalent all-rigid versus tiered benchmark.
+
+Acceptance:
+
+- [ ] Task-relevant collision, policy, safety, and expected raycast outcomes are
+  identical between variants.
+- [ ] Entity/geometry counts, memory, build, reset, step, and render costs are
+  recorded and tiering reduces at least one material cost without increasing
+  another beyond its budget.
+- [ ] Benchmark and `just check` pass.
+
+## Workstream 8: Deterministic Occupied-Site Changes
+
+### DYN-1 — Simulation-Time Scene Event Contract
+
+Complexity: `M`
+Depends on: `SITE-4`, `AST-2`
+
+Deliver:
+
+- Typed fixed-seed events for supported door/gate state, vehicle/bin pose, and
+  vegetation/clutter visibility/clearance changes at simulation timestamps.
+- Stable semantic identity and event/result logs.
+
+Acceptance:
+
+- [ ] Replay produces the same event order, object states, digests, and timestamps.
+- [ ] Wall-clock time and iteration-order accidents cannot change outcomes.
+- [ ] Unsupported mutation fails without partially changing the scene.
+- [ ] Dynamic-scene contract tests and `just check` pass.
+
+### DYN-2 — Evidence Invalidation And Expected Replanning Outcomes
+
+Complexity: `M`
+Depends on: `DYN-1`
+
+Deliver:
+
+- Invalidate affected route, base, reachability, visibility, or clearance
+  evidence after an event.
+- Expected replan, skip, stop, or intervention outcome in the task oracle.
+
+Acceptance:
+
+- [ ] Fixed cases cover gate/door closure, vehicle/bin blocking a prior route or
+  base, and vegetation/clutter changing target visibility/clearance.
+- [ ] Stale pre-event evidence cannot authorize action.
+- [ ] Replan/outcome is deterministic and never expands the site boundary.
+- [ ] Dynamic policy integration tests and `just check` pass.
+
+## Workstream 9: Reference And Business Qualification
+
+### QUAL-1 — Dublin Per-Image Closure
+
+Complexity: `L`
+Depends on: `CMP-3`, `SITE-5`, `WIN-5`, `TER-5`, `AST-3`, `REN-4`, `CTX-2`,
+`DYN-2`
+
+Deliver and accept:
+
+- [ ] Every unchecked Dublin item links to capability ID, derived predicate,
+  fixed seed/profile, matching semantic IDs, deterministic test, and review
+  artifact, or an approved deferral.
+- [ ] Fixed scenes include raised-basement terrace, zero-setback bay frontage,
+  occupied shallow drive, high-wall narrow gate, dense hedge, and mixed lawn/
+  driveway row with the task effects described in the reference decomposition.
+- [ ] `just evaluate-procedural-environments` passes the Dublin subset.
+
+### QUAL-2 — Tralee Per-Image Closure
+
+Complexity: `L`
+Depends on: `CMP-3`, `SITE-5`, `WIN-5`, `TER-5`, `AST-3`, `REN-4`, `CTX-2`,
+`DYN-2`
+
+Deliver and accept:
+
+- [ ] Every unchecked Tralee item has the same capability/predicate/seed/ID/test/
+  artifact or approved-deferral chain.
+- [ ] Fixed scenes include mature-tree gravel lot, adjacent occupied drives, wide
+  gated semi, car-occluded hardstanding, multi-glazed bungalow, hedge-partitioned
+  bungalow, and topiary-dense pedestrian gate with task effects.
+- [ ] `just evaluate-procedural-environments` passes the Tralee subset.
+
+### QUAL-3 — Backyard Checklist Closure
+
+Complexity: `L`
+Depends on: `SITE-5`, `TER-5`, `WIN-5`, `AST-3`, `REN-4`, `DYN-2`
+
+Deliver and accept:
+
+- [ ] Fixed cases cover reverse-only narrow side access, split levels, rear
+  extension/conservatory, family clutter, utility/outbuilding density, mature-
+  tree soft-risk ground with no base pose, and shared/rear-lane boundary.
+- [ ] Every backyard checklist item has the capability/predicate/seed/ID/test/
+  artifact or approved-deferral chain.
+- [ ] Absence of photographic backyard evidence remains visible as an evaluation
+  limitation and does not invalidate owner-declared functional coverage.
+- [ ] `just evaluate-procedural-environments` passes the backyard subset.
+
+### QUAL-4 — Neutral, Genesis, And 12-Scene Business Handoff Suites
+
+Complexity: `L`
+Depends on: `QUAL-1`, `QUAL-2`, `QUAL-3`, all completion batches
+
+Deliver:
+
+- Neutral property suite: at least 100 seeds for each terrace, semi-detached,
+  detached, and bungalow family.
+- Minimal fixed Genesis suite covering every geometry form, interaction role,
+  terrain family, renderer profile, and dynamic mechanism.
+- At least 12 immutable business scenes spanning terrace, semi, detached,
+  bungalow, front-only, side/rear access, narrow gate, split level, soft-risk
+  ground, vehicle occlusion, dense clutter, hose/tank distinction, and dynamic
+  blockage. A scene may cover multiple strata, but all strata need two scenes so
+  no result depends on one example.
+- M10 handoff manifest containing immutable scene/task digests and metric fields
+  for job completion, unfinished panes, falls/unsafe support, property contact,
+  terrain stratum, autonomous travel, interventions, water exhaustion, latency,
+  and simulated completion time.
+
+Acceptance:
+
+- [ ] Every neutral scene validates and regenerates identically; expected-invalid
+  mutations cover every registered validation reason.
+- [ ] Compatible window and site/garden axes meet complete pairwise coverage;
+  capability exclusions account for every missing pair.
+- [ ] Every Genesis scene resets, steps, renders, preserves semantic/task IDs,
+  and meets numeric budgets.
+- [ ] Every business task oracle reconciles its denominators and expected
+  outcomes; M10 can load it without adapters or hand-authored corrections.
+- [ ] `just evaluate-procedural-environments` and `just check` pass.
+
+## M8-FINAL — Milestone Acceptance And Merge
+
+Complexity: `M`
+Depends on: `QUAL-4`
+
+Deliver:
+
+- Final qualification summary with generator, asset, capability, terrain,
+  visual, renderer, benchmark, Genesis, and software revisions.
+- Per-scene manifests, validation evidence, task oracles, expected outcomes,
+  coverage matrix, pairwise report, reason-coverage report, performance report,
+  diagnostic/contact-sheet index, and M10 handoff manifest.
+- Updated canonical docs and tracker with no unchecked required item unless it
+  has an approved deferral that the PRD/milestone permits.
+
+Final acceptance:
+
+- [ ] `just check` passes.
+- [ ] `just evaluate-procedural-environments` passes all four suites with zero
+  failed, missing, or unexpected unsupported/deferred requirements.
+- [ ] Product requirements `ENV-001` through `ENV-010` pass with linked evidence.
+- [ ] Every Dublin, Tralee, backyard, window, terrain, rendering, visual-context,
+  asset, composition, dynamic-site, and business-task requirement is traceable
+  to capability, predicate, test, seed/ID, and artifact or allowed deferral.
+- [ ] Review confirms the milestone does not claim photorealism, physical
+  readiness, calibrated soil/turf, real cleaning quality, or sim-to-real transfer.
+- [ ] The final ready PR passes required GitHub checks and is merged to `main`.
+
+Only after all five final boxes are checked may M8 be described as complete.
+
+## Required Artifact Layout
+
+The qualification implementation uses these stable paths so a coding agent does
+not invent a new evidence layout per batch:
+
+```text
+docs/evaluations/milestone-8/current/
+├── README.md
+├── qualification-summary.json
+├── capability-manifest.json
+├── coverage-matrix.json
+├── pairwise-coverage.json
+├── validation-reason-coverage.json
+├── business-job-suite.json
+├── genesis-qualification.json
+├── performance-budgets.json
+├── benchmark-summary.json
+├── artifact-index.json
+├── visual-reviews/
+│   └── <review-unit-id>.json
+└── contact-sheets/
+    └── <review-unit-or-scene-id>.png
+```
+
+Bulk reproducible per-seed manifests and raw renders are written beneath
+`artifacts/milestone-8/<qualification-input-digest>/` and are not committed
+unless repository artifact policy explicitly permits them. The checked-in
+artifact index records their digests and regeneration command. Fixed reference,
+business-scene, diagnostic, and visual-review evidence needed for human review
+is curated under `docs/evaluations/milestone-8/current/`. Replacing `current`
+requires one atomic evidence PR; a partial mixture of revisions fails digest
+validation.

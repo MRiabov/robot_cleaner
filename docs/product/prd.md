@@ -522,6 +522,25 @@ These priorities describe development sequence, not eventual product or safety c
 | COM-004 | P2 | Product shall expose enough usage data for companies to evaluate ROI by job time, robot utilization, skipped windows, and manual interventions. |
 | COM-005 | P2 | Product shall support multiple robots per company account with role-based access for technicians, supervisors, and admins. |
 
+### 11.11 P0 Simulation Environment Qualification
+
+These requirements make the simulated operating domain useful for the product
+decision. They do not claim that generated scenes reproduce the statistical
+frequency of Irish housing or that simulated success proves physical readiness.
+
+| ID | Priority | Requirement |
+| --- | --- | --- |
+| ENV-001 | P0 | Every accepted generated site shall contain a machine-readable task oracle that defines the start and safe completion poses, target windows/panes, work-region boundary, routes and cleaning-base candidates, protected objects, water-supply mode, expected reachable/manual/skip outcomes, and the geometric or safety evidence supporting those outcomes. |
+| ENV-002 | P0 | A nominal generated business job shall contain at least two target windows and four cleanable panes, a valid in-region route to at least two cleaning-base/approach poses, and a safe in-region completion route. Multi-storey properties shall exercise more than one target height band; declared single-storey profiles are exempt from that height-band condition. |
+| ENV-003 | P0 | Deliberate exception scenes shall preserve a safe retreat or explicitly declared no-turnaround recovery contract and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason grounded in access, collision, terrain/support, stabilizer, mast-workspace, pane, water, or boundary evidence. |
+| ENV-004 | P0 | Generated task truth shall define the denominators for eligible panes, required panes, expected manual panes, geometric coverage, and job completion so impossible or out-of-scope panes cannot silently distort business and research metrics. |
+| ENV-005 | P0 | Environment qualification shall collectively exercise front, side, and rear work; representative settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; narrow and obstructed access; hose-connected and tank-reserve work; and deterministic occupied-site changes that require replanning, skipping, stopping, or intervention. |
+| ENV-006 | P0 | Required coverage shall be derived from compiled geometry, relationships, materials, task state, and reviewed assets. Requested profile names or self-declared tags without matching evidence shall not count as coverage. |
+| ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M10 reports policy performance. |
+| ENV-008 | P0 | Fixed seeds, generator/asset/capability revisions, stable semantic identifiers, structured validation reasons, and replayable simulation-time state changes shall make every qualification result reproducible and explainable. |
+| ENV-009 | P0 | Generated environments shall meet checked-in numeric generation, Genesis build/step/render, entity/geometry, and memory budgets on a named reference runner so the suite remains usable for coding-agent regression work and policy evaluation. |
+| ENV-010 | P0 | Every distinct visible generated model/assembly family and every imported render LOD/collision proxy shall pass recorded agent visual inspection from canonical orthographic, perspective, scale-reference, wireframe, normal, semantic, bounds, collision, and task-specific overlay views. A model or relevant renderer digest change invalidates the prior review; the final reference/business portfolio also requires a second visual pass by a fresh agent context or human. |
+
 ## 12. Non-Functional Requirements
 
 ### Safety
@@ -590,6 +609,14 @@ These priorities describe development sequence, not eventual product or safety c
   stone/concrete/dirt and other mixed surfaces, elevation changes, irregular
   ground, and steps or stairs; policy acceptance is not based only on flat,
   empty, concrete scenes.
+- Procedural-environment coverage is accepted only when it is derived from the
+  compiled scene and task oracle. Profile names, requested tags, or a successful
+  render do not prove that a business-relevant condition exists.
+- The fixed M8 business-job suite provides unambiguous task denominators and
+  expected reachable, manual, skip, recovery, water, terrain, and protected-
+  object outcomes. The M10 report uses the same immutable suite to publish job
+  completion, unfinished-pane, safety/property-contact, terrain, intervention,
+  water, latency, and simulated job-time results.
 
 ### P2 Controlled Physical Field-Trial Acceptance
 

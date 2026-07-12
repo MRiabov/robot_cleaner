@@ -1,6 +1,6 @@
 # Agent Task: Procedural Residential Environment Generation
 
-Status: Proposed
+Status: Partially implemented; not accepted
 Owner: Maksym Riabov
 Branch: `feature/p0-procedural-environments`
 Base: `origin/main`
@@ -22,7 +22,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 Implementation progress is tracked separately in the
 [M8 implementation tracker](./m8-implementation-tracker.md). That tracker
-does not redefine this task's scope or acceptance criteria.
+contains the code audit, measured prototype limits, dependency-ordered batches,
+and executable gap-closure criteria, but does not redefine this task's scope or
+acceptance criteria. Prototype scene generation, Genesis materialization, and
+green tests do not by themselves close this task.
 
 ## Source Requirements
 
@@ -45,6 +48,29 @@ does not redefine this task's scope or acceptance criteria.
 - M6 supplies stable job, window, and pane identities.
 - M7 supplies the immutable local site frame, semantic stay/no-go regions,
   approach poses, boundary buffers, and deterministic navigation contracts.
+
+## Business Outcome And Metric Ownership
+
+M8 qualifies the simulated sites on which the business and research questions
+will be asked. It does not pass merely by placing every requested object in a
+render. Each accepted scene must provide an executable task oracle that lets
+later milestones measure:
+
+- percentage of eligible and required panes completed;
+- eligible panes left unfinished or requiring a second pass;
+- falls, unsafe-support authorization, glass/frame/property contact, and other
+  protected-object failures;
+- performance across declared terrain and access strata;
+- autonomous travel share and human intervention count;
+- hose-connected versus tank-reserve completion and water-exhaustion outcomes;
+- proposal/action latency and simulated job completion time; and
+- skip/manual outcomes whose denominators remain distinct from autonomous
+  failures.
+
+The PRD owns these product-facing requirements under `ENV-001` through
+`ENV-010`. M8 supplies deterministic inputs, ground truth, and expected
+outcomes. M10 executes the complete policy over the immutable business-job
+suite and reports the results.
 
 ## In Scope
 
@@ -412,16 +438,79 @@ credibility.
   demonstrates coverage across every declared variation dimension rather than
   only a fixed list of showcase scenes.
 
+### Scenario: Business-meaningful nominal job
+
+- Given: a fixed nominal property profile and seed.
+- When: generation, composition validation, route/base-pose qualification, and
+  task-oracle validation run.
+- Then: the scene contains at least two target windows and four cleanable panes,
+  at least two justified cleaning-base/approach poses, a collision-free route
+  from start through the required work and into the safe completion pose, and
+  unambiguous eligible/required/manual/skip denominators. A multi-storey profile
+  covers more than one target height band.
+
+### Scenario: Business exception remains useful and recoverable
+
+- Given: a fixed target blocked by terrain, access, a protected object, mast
+  clearance, window geometry, water mode, or an occupied-site change.
+- When: qualification runs.
+- Then: the target has a stable evidence-backed skip/manual/intervention reason,
+  the scene preserves a safe retreat or declares its no-turnaround recovery
+  behavior, and the target is not counted as an unexplained policy failure.
+
+### Scenario: Declared coverage must exist
+
+- Given: a profile requests a required feature and a mutation removes its
+  geometry, relationship, material, task state, or reviewed asset evidence.
+- When: derived coverage evaluation runs.
+- Then: the corresponding coverage predicate fails with the affected semantic
+  IDs; the requested profile name and tag cannot keep the scene or suite green.
+
+### Scenario: Deterministic occupied-site change
+
+- Given: a fixed scene with a simulation-time gate/door change, vehicle or bin
+  obstruction, or vegetation/clutter clearance change.
+- When: the event occurs after a route, base pose, or target observation was
+  produced.
+- Then: affected evidence is invalidated and the expected replan, skip, stop,
+  or intervention outcome is deterministic without changing the semantic site
+  boundary.
+
+### Scenario: Business-job handoff suite
+
+- Given: at least 12 immutable fixed scenes spanning terrace, semi-detached,
+  detached, bungalow, front-only, side/rear access, narrow gate, split level,
+  soft-risk ground, vehicle occlusion, dense clutter, and a dynamic blockage.
+- When: the M8 qualification command runs.
+- Then: every task oracle is coherent and all required environment metric inputs
+  are present; the suite manifest is suitable for unchanged consumption by the
+  M10 policy evaluation.
+
+### Scenario: Every 3D model receives visual inspection
+
+- Given: a distinct generated geometry/assembly family, imported render LOD or
+  collision proxy, terrain/structure join, or fixed reference/business scene.
+- When: its implementation or relevant digest changes.
+- Then: the model-review renderer emits the canonical views and overlays defined
+  by the M8 tracker; the executing agent opens and inspects every image at
+  original detail; a digest-bound review record resolves all task-relevant
+  defects; and missing, stale, or failed review prevents qualification. The final
+  reference/business portfolio receives a second pass from a fresh agent context
+  or human.
+
 ## Required Verification
 
 ```bash
 just check
+just evaluate-procedural-environments
 ```
 
-Additional verification should include a deterministic generator/validator
-test, a headless Genesis materialization smoke suite, and a rendering command
-that produces the review contact sheet. Exact commands are added with the
-implementation rather than invented in advance.
+`evaluate-procedural-environments` is a required deliverable. It must run the
+neutral property suite, reference-closure suite, Genesis qualification suite,
+and business-job handoff suite defined by the M8 implementation tracker; write the
+machine-readable artifacts below; and exit non-zero for failed, missing, or
+falsely declared required coverage. Unsupported and explicitly approved-
+deferred requirements remain visible and do not count as passed.
 
 ## Demonstration Or Evaluation Artifacts
 
