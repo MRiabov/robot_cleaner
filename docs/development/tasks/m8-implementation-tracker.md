@@ -74,14 +74,14 @@ PR.
 | Site, garden, access, and task grammar | XL | 5 | `CMP-3` | `SITE-5` |
 | Window assembly and cleanability | XL | 5 | `CMP-3`, `QH-1` | `WIN-5` |
 | Terrain and stability evidence | XL | 5 | `GEO-3`, `SITE-1` | `TER-5` |
-| Imported assets | L | 3 | `GEO-2`, `QH-1` | `AST-3` |
+| Imported assets | XL | 4 | `GEO-2`, `QH-1` | `AST-3` |
 | Realistic rendering | XL | 4 | `AST-2`, `WIN-2`, `TER-2` | `REN-4` |
 | Visual-only context and cost proof | L | 2 | `SITE-4`, `AST-2` | `CTX-2` |
 | Occupied-site state changes | L | 2 | `SITE-4`, `AST-2` | `DYN-2` |
 | Reference and business-suite closure | XL | 4 | all area completion batches | `QUAL-4` |
 | Final milestone decision | M | 1 | `QUAL-4` | `M8-FINAL` |
 
-Expected total: 40 coherent PRs. A batch may be split only when its PR exceeds
+Expected total: 41 coherent PRs. A batch may be split only when its PR exceeds
 repository file-size/reviewability limits; the split retains one acceptance gate
 and remains unchecked until all parts merge.
 
@@ -865,10 +865,65 @@ Acceptance:
 
 ## Workstream 5: Imported Assets
 
+Asset acquisition and distribution follow [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). Poly Haven
+and the other providers are upstream sources; the project-owned pinned Hugging
+Face dataset is the processed delivery pack, not an official or complete mirror.
+
+### AST-0 — Curated CC0 Source Pack And Pinned Distribution
+
+Complexity: `M`
+Depends on: `QH-1`
+
+Deliver:
+
+- A selective upstream acquisition manifest. Poly Haven is the primary CC0
+  source for high-quality PoC models, vegetation, materials, and HDRIs;
+  ambientCG supplements residential PBR surfaces; individually verified CC0
+  Blendkit/Sketchfab assets or project-authored generic unbranded models fill
+  vehicle, bicycle, and prop gaps.
+- A source allowlist that defaults external assets to CC0 and rejects unknown,
+  royalty-free, attribution, share-alike, non-commercial, no-derivatives, and
+  editorial entries from the redistributable M8 pack.
+- Reasonable selective Poly Haven API acquisition for the current non-commercial
+  M8 phase. The tool downloads only manifest-named assets and cannot bulk-mirror
+  the upstream library.
+- A locally buildable Hugging Face dataset bundle with the layout, license
+  records, factual provenance, and hashes defined by Decision 0005.
+- `just fetch-m8-assets` using a configured public project-owned Hugging Face
+  dataset ID, immutable commit revision, allowlisted paths, expected SHA-256
+  hashes, and reusable offline cache. Tiny always-on test fixtures remain in Git.
+
+Acceptance:
+
+- [ ] The curated source plan covers `15-30` required model families, `16-24`
+  residential material families, and exactly three environment-lighting
+  families; every external entry is individually verified CC0 or rejected.
+- [ ] The compressed processed dataset is at most `1 GiB`, and each added family
+  maps to a required fixed scene, coverage predicate, or review need.
+- [ ] Acquisition tests prove that unlisted assets, a full-catalog request,
+  changed source hashes, and disallowed/unknown licenses fail before download or
+  preparation.
+- [ ] The public project Hugging Face dataset is published once owner credentials
+  and namespace are available; its immutable revision and file hashes are pinned
+  in the repository asset lock. Fetching by a moving branch is rejected.
+- [ ] Two clean-cache fetches of the pinned revision produce identical manifests
+  and file hashes; offline reuse performs no network request.
+- [ ] Missing Hugging Face credentials may defer only the external publication
+  write. It cannot mark AST-0 complete or substitute an unpinned local directory;
+  the blocking report names the publishable bundle digest and required owner
+  action.
+- [ ] `tests/general/test_m8_asset_acquisition.py`, fetch-command integration
+  tests, and `just check` pass.
+
+Artifacts: source-selection manifest, license records, local bundle manifest,
+published dataset URL/revision, repository asset lock, fetch report, and fixed
+asset contact sheet.
+
 ### AST-1 — Catalog, Provenance, And Deterministic Preparation
 
 Complexity: `M`
-Depends on: `GEO-2`, `QH-1`
+Depends on: `AST-0`, `GEO-2`, `QH-1`
 
 Deliver:
 
@@ -876,6 +931,8 @@ Deliver:
   source/derived hashes, units, orientation, origin, material references, LODs,
   anchors, and interaction eligibility.
 - One deterministic normalization/decimation pipeline.
+- GLB render LODs, deterministic texture resizing/channel preparation, and the
+  configured Hugging Face asset-lock identity carried into derived records.
 
 Acceptance:
 
@@ -883,6 +940,9 @@ Acceptance:
 - [ ] Unknown/incompatible license, unit, orientation, or missing provenance
   rejects realistic-review use.
 - [ ] Adding a fixture requires catalog/source data only, not semantic-kind code.
+- [ ] Foreground textures default to at most `1024 px` per dimension and ordinary
+  or distant textures to `512 px` or less; a larger exception requires a measured
+  visual defect and a catalog-specific budget.
 - [ ] Asset-pipeline tests and `just check` pass.
 
 ### AST-2 — Generic Bounds And Conservative Collision Proxies

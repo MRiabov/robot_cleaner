@@ -33,6 +33,7 @@ green tests do not by themselves close this task.
 - Implementation milestone: [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
 - Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md), [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
+- Asset acquisition/distribution decision: [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
@@ -85,6 +86,11 @@ suite and reports the results.
   bins, tools, toys, furniture, and similar clutter: normalized and decimated
   render meshes, centrally derived bounds, provenance/hashes, and optional
   generic coarse collision proxies selected by interaction role.
+- A selective CC0 source pack for the non-commercial M8 PoC: Poly Haven as the
+  primary model/material/HDRI source, ambientCG for residential PBR surfaces,
+  individually verified CC0 gap assets or project-authored generic models, and
+  a small processed project-owned Hugging Face dataset pinned by immutable
+  revision and hashes for convenient reproducible fetching.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
@@ -557,9 +563,9 @@ deferred requirements remain visible and do not count as passed.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
-- Determine whether reusable primitive assets are sufficient for initial model
-  evaluation before introducing a major external asset library or generative
-  visual dependency.
+- Asset sourcing and distribution are resolved by Decision 0005. M8 uses a
+  small curated CC0 pack rather than relying on primitives alone or importing a
+  large mixed-license library. Revisit only at the decision's measured triggers.
 - Reconsider OpenUSD only through an explicit architecture decision after fixed
   representative scenes demonstrate that the typed specification and ordinary
   asset catalog cannot meet a concrete hierarchy, instancing, interchange, or
