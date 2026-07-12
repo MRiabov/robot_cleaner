@@ -418,12 +418,16 @@ Deliver:
 
 Acceptance:
 
-- [ ] Fixtures cover flat, sloped, stepped, height-field, overhanging, unsupported,
+- [x] Fixtures cover flat, sloped, stepped, height-field, overhanging, unsupported,
   and multiple-candidate surfaces.
-- [ ] Floating by more than the versioned placement tolerance and unintended
+- [x] Floating by more than the versioned placement tolerance and unintended
   embedment fail with distinct reason codes.
-- [ ] Results remain invariant under semantic-kind renaming.
-- [ ] `tests/general/test_scene_surface_queries.py` and `just check` pass.
+- [x] Results remain invariant under semantic-kind renaming.
+- [x] `tests/general/test_scene_surface_queries.py` and `just check` pass.
+
+Artifacts: deterministic surface/support query evidence in
+[`tests/general/test_scene_surface_queries.py`](../../../tests/general/test_scene_surface_queries.py),
+merged in [PR #45](https://github.com/MRiabov/robot_cleaner/pull/45).
 
 ### CMP-1 — Aggregate Input Contracts And Compiler Protocol
 
