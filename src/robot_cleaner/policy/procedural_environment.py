@@ -48,8 +48,24 @@ from robot_cleaner.domain.scene_anchors import (
 )
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3, world_bounds
 from robot_cleaner.domain.residential_topology import (
+    ResidentialSiteTopology,
     sample_residential_topology,
     settlement_family_for_form,
+)
+from robot_cleaner.domain.residential_garden import (
+    GardenConnectionType,
+    GardenContentCategory,
+    GardenPlacement,
+    ResidentialGardenComposition,
+    select_garden_variants,
+)
+from robot_cleaner.domain.residential_regions import (
+    DeliberateRegionConnection,
+    ElevationBand,
+    RegionUse,
+    ResidentialRegion,
+    ResidentialRegionTree,
+    compile_region_tree,
 )
 from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
@@ -222,6 +238,7 @@ class ResidentialSceneGenerator:
             else None
         )
         random = Random(seed)
+        garden_materials = select_garden_variants(seed)
         house_form = (
             recipe.house_form
             if recipe is not None
@@ -356,6 +373,88 @@ class ResidentialSceneGenerator:
                 SurfaceMaterial.PAVING,
                 "customer",
                 tags=("traversable", "door-connection"),
+            )
+        )
+        grass_material, bed_material, deck_material, rear_material = garden_materials
+        add(
+            _object(
+                "garden.bed",
+                SceneObjectKind.SOIL_BED,
+                InteractionRole.STATIC_COLLIDABLE,
+                9.8,
+                5.4,
+                0.03,
+                2.0,
+                2.0,
+                0.06,
+                bed_material,
+                "customer",
+                tags=("garden-region", "bed"),
+            )
+        )
+        add(
+            _object(
+                "garden.deck",
+                SceneObjectKind.PATIO,
+                InteractionRole.STATIC_COLLIDABLE,
+                8.75,
+                15.0,
+                0.04,
+                3.5,
+                2.0,
+                0.08,
+                deck_material,
+                "customer",
+                tags=("garden-region", "deck-or-patio"),
+            )
+        )
+        add(
+            _object(
+                "garden.rear-ground",
+                SceneObjectKind.GRAVEL,
+                InteractionRole.STATIC_COLLIDABLE,
+                5.8,
+                16.0,
+                0.03,
+                10.4,
+                4.0,
+                0.06,
+                rear_material,
+                "customer",
+                tags=("garden-region", "rear-ground"),
+            )
+        )
+        add(
+            _object(
+                "garden.retaining-edge",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                6.0,
+                13.45,
+                0.25,
+                10.4,
+                0.18,
+                0.5,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("garden-region", "retaining"),
+            )
+        )
+        add(
+            _object(
+                "garden.water-exclusion",
+                SceneObjectKind.WATER_EXCLUSION,
+                InteractionRole.STATIC_COLLIDABLE,
+                10.1,
+                15.3,
+                0.02,
+                1.8,
+                1.8,
+                0.04,
+                grass_material,
+                "customer",
+                protected=True,
+                tags=("garden-region", "water-exclusion"),
             )
         )
         boundary_kind, boundary_material, boundary_height_m = {
@@ -644,6 +743,7 @@ class ResidentialSceneGenerator:
             seed, profile.difficulty, topology.house_translation
         )
         compiled_objects = _compile_generated_objects(objects)
+        garden = _garden_composition(topology, compiled_objects, garden_materials)
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -653,6 +753,7 @@ class ResidentialSceneGenerator:
             terrain=terrain,
             active_lot=lot,
             topology=topology,
+            garden=garden,
             stay_region=stay,
             no_go_regions=no_go,
             safe_completion_pose=Point2D(
@@ -687,7 +788,9 @@ class ResidentialSceneGenerator:
         )
         report = SceneValidator().validate(spec)
         if not report.valid:
-            raise ValueError(f"generated scene invalid: {report.reasons}")
+            raise ValueError(
+                f"generated scene invalid: {report.reasons}; evidence={report.evidence}"
+            )
         return spec
 
 
@@ -753,11 +856,47 @@ class SceneValidator:
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
         self._validate_composition(scene, identifiers, reject)
+        self._validate_garden(scene, identifiers, reject)
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_garden(
+        self,
+        scene: ResidentialSceneSpec,
+        identifiers: set[str],
+        reject: object,
+    ) -> None:
+        """Validate compiled garden ownership against the actual scene records."""
+        if scene.garden is None:
+            reject(SceneValidationReason.INVALID_GARDEN_PLACEMENT)  # type: ignore[operator]
+            return
+        try:
+            scene.garden.validate_placement_evidence()
+        except ValueError:
+            reject(SceneValidationReason.INVALID_GARDEN_PLACEMENT)  # type: ignore[operator]
+            return
+        by_id = {item.semantic_id: item for item in scene.objects}
+        for placement in scene.garden.placements:
+            item = by_id.get(placement.semantic_id)
+            if item is None or placement.semantic_id not in identifiers:
+                reject(
+                    SceneValidationReason.INVALID_GARDEN_PLACEMENT,
+                    (placement.semantic_id,),
+                )  # type: ignore[operator]
+                continue
+            region = scene.garden.region(placement.region_id)
+            centre = Point2D(
+                x_m=item.geometry.center_x_m,
+                y_m=item.geometry.center_y_m,
+            )
+            if not _point_in_polygon(centre, region.polygon):
+                reject(
+                    SceneValidationReason.INVALID_GARDEN_PLACEMENT,
+                    (item.semantic_id, region.region_id),
+                )  # type: ignore[operator]
 
     def _validate_composition(
         self,
@@ -978,6 +1117,207 @@ def _translate_customer_objects(
         )
         translated.append(item.model_copy(update={"geometry": geometry}))
     return translated
+
+
+def _garden_composition(
+    topology: ResidentialSiteTopology,
+    objects: tuple[SceneObject, ...],
+    materials: tuple[SurfaceMaterial, ...],
+) -> ResidentialGardenComposition:
+    """Compile SITE-3 region ownership and support evidence for one site."""
+    grass, bed_material, deck_material, rear_material = materials
+
+    def rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
+        return Polygon2D(
+            vertices=(
+                Point2D(x_m=left, y_m=bottom),
+                Point2D(x_m=right, y_m=bottom),
+                Point2D(x_m=right, y_m=top),
+                Point2D(x_m=left, y_m=top),
+            )
+        )
+
+    by_id = {item.semantic_id: item for item in objects}
+    drive_material = by_id["terrain.driveway"].material
+    if drive_material is None:
+        raise ValueError("driveway must declare a supporting material")
+    regions = (
+        ResidentialRegion(
+            region_id="garden.bed",
+            parent_region_id="site",
+            polygon=rectangle(8.8, 4.4, 10.8, 6.4),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=bed_material,
+            use=RegionUse.BED,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.deck",
+            parent_region_id="site",
+            polygon=rectangle(7.0, 14.0, 10.5, 16.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=deck_material,
+            use=RegionUse.DECK
+            if deck_material is SurfaceMaterial.DECKING
+            else RegionUse.PATIO,
+            traversable=True,
+            anchor_ids=("deck.rear",),
+        ),
+        ResidentialRegion(
+            region_id="garden.drive",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 0.0, 5.8, 7.2),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=drive_material,
+            use=RegionUse.DRIVE,
+            traversable=True,
+            anchor_ids=("drive.entry",),
+        ),
+        ResidentialRegion(
+            region_id="garden.lawn",
+            parent_region_id="site",
+            polygon=rectangle(6.5, 1.0, 11.0, 7.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.LAWN,
+            traversable=True,
+        ),
+        ResidentialRegion(
+            region_id="garden.path",
+            parent_region_id="site",
+            polygon=rectangle(4.8, 6.4, 6.1, 8.2),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.PAVING,
+            use=RegionUse.PATH,
+            traversable=True,
+            anchor_ids=("path.door",),
+        ),
+        ResidentialRegion(
+            region_id="garden.rear-ground",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 13.6, 11.2, 18.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=rear_material,
+            use=RegionUse.GRAVEL,
+            traversable=rear_material is not SurfaceMaterial.MUD_RISK,
+        ),
+        ResidentialRegion(
+            region_id="garden.retaining-zone",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 12.5, 11.2, 14.5),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.STONE,
+            use=RegionUse.RETAINING,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.structure",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 7.0, 11.2, 13.6),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.STONE,
+            use=RegionUse.STRUCTURE,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.water-exclusion",
+            parent_region_id="site",
+            polygon=rectangle(9.2, 14.4, 11.0, 16.2),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.WATER_EXCLUSION,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="site",
+            polygon=topology.active_lot,
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.FRONT,
+            traversable=False,
+        ),
+    )
+    tree = compile_region_tree(
+        ResidentialRegionTree(
+            root_region_id="site",
+            regions=regions,
+            connections=(
+                DeliberateRegionConnection(
+                    connection_id="garden.drive-path",
+                    source_region_id="garden.drive",
+                    target_region_id="garden.path",
+                    source_anchor_id="drive.entry",
+                    target_anchor_id="path.door",
+                ),
+            ),
+        )
+    )
+
+    def placement(
+        semantic_id: str,
+        region_id: str,
+        category: GardenContentCategory,
+        connection_type: GardenConnectionType = GardenConnectionType.WALKABLE,
+        *,
+        deliberately_blocks_access: bool = False,
+    ) -> GardenPlacement:
+        item = by_id[semantic_id]
+        region = next(
+            region for region in tree.regions if region.region_id == region_id
+        )
+        return GardenPlacement(
+            semantic_id=semantic_id,
+            region_id=region_id,
+            category=category,
+            kind=item.kind.value,
+            support_material=region.material,
+            connection_type=connection_type,
+            deliberately_blocks_access=deliberately_blocks_access,
+        )
+
+    composition = ResidentialGardenComposition(
+        regions=tree,
+        placements=(
+            placement(
+                "terrain.driveway", "garden.drive", GardenContentCategory.STRUCTURE
+            ),
+            placement(
+                "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
+            ),
+            placement("garden.bed", "garden.bed", GardenContentCategory.VEGETATION),
+            placement("garden.deck", "garden.deck", GardenContentCategory.STRUCTURE),
+            placement(
+                "garden.rear-ground",
+                "garden.rear-ground",
+                GardenContentCategory.EXCLUSION,
+            ),
+            placement(
+                "garden.retaining-edge",
+                "garden.retaining-zone",
+                GardenContentCategory.STRUCTURE,
+            ),
+            placement(
+                "garden.water-exclusion",
+                "garden.water-exclusion",
+                GardenContentCategory.EXCLUSION,
+            ),
+            placement(
+                "tree.front.trunk", "garden.lawn", GardenContentCategory.VEGETATION
+            ),
+            placement(
+                "rear.shed", "garden.rear-ground", GardenContentCategory.STRUCTURE
+            ),
+            placement(
+                "rear.greenhouse", "garden.rear-ground", GardenContentCategory.STRUCTURE
+            ),
+            placement(
+                "rear.utility", "garden.rear-ground", GardenContentCategory.UTILITY
+            ),
+            placement("clutter.1", "garden.rear-ground", GardenContentCategory.CLUTTER),
+        ),
+    )
+    composition.validate_placement_evidence()
+    return composition
 
 
 def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:

@@ -18,6 +18,8 @@ from robot_cleaner.domain.scene_geometry import (
 )
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
+from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
+from robot_cleaner.domain.surface_material import SurfaceMaterial
 
 
 class InteractionRole(StrEnum):
@@ -78,29 +80,6 @@ class SceneObjectKind(StrEnum):
     FOOTPATH = "FOOTPATH"
     NEIGHBOUR_HOUSE = "NEIGHBOUR_HOUSE"
     WATER_EXCLUSION = "WATER_EXCLUSION"
-
-
-class SurfaceMaterial(StrEnum):
-    """P0 terrain material semantics, not a calibrated physical soil model."""
-
-    CONCRETE = "CONCRETE"
-    TARMAC = "TARMAC"
-    PAVING = "PAVING"
-    STONE = "STONE"
-    GRAVEL_COMPACT = "GRAVEL_COMPACT"
-    GRAVEL_LOOSE = "GRAVEL_LOOSE"
-    DIRT = "DIRT"
-    MUD_RISK = "MUD_RISK"
-    GRASS = "GRASS"
-    SOIL = "SOIL"
-    DECKING = "DECKING"
-    BRICK = "BRICK"
-    RENDER = "RENDER"
-    SLATE = "SLATE"
-    GLASS = "GLASS"
-    TIMBER = "TIMBER"
-    METAL = "METAL"
-    UPVC = "UPVC"
 
 
 class HeightFieldTerrain(BaseModel):
@@ -331,6 +310,7 @@ class ResidentialSceneSpec(BaseModel):
     terrain: HeightFieldTerrain
     active_lot: Polygon2D
     topology: ResidentialSiteTopology | None = None
+    garden: ResidentialGardenComposition | None = None
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
@@ -371,6 +351,7 @@ class SceneValidationReason(StrEnum):
     CLEARANCE_FAILURE = "CLEARANCE_FAILURE"
     INCOHERENT_JOIN = "INCOHERENT_JOIN"
     INVALID_PARTIAL_SCENE = "INVALID_PARTIAL_SCENE"
+    INVALID_GARDEN_PLACEMENT = "INVALID_GARDEN_PLACEMENT"
 
 
 class SupportExpectation(BaseModel):

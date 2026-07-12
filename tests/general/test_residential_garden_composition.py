@@ -1,0 +1,154 @@
+"""Acceptance coverage for M8 SITE-3 garden composition and evidence."""
+
+from __future__ import annotations
+
+import pytest
+
+from robot_cleaner.domain.residential_garden import GardenConnectionType
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.policy.procedural_environment import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
+
+
+_FAMILY_PROFILES = (
+    "dublin-raised-basement-terrace",
+    "tralee-wide-gated-semi",
+    "dublin-mixed-lawn-drive-row",
+    "tralee-multi-glazed-bungalow",
+)
+
+
+@pytest.mark.parametrize("profile_id", _FAMILY_PROFILES)
+def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
+    profile_id: str,
+) -> None:
+    """Every SITE-3 primitive is owned by a compiled region and support material."""
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(seed, profile_id) for seed in range(100)
+    )
+
+    assert all(SceneValidator().validate(scene).valid for scene in scenes)
+    assert all(scene.garden is not None for scene in scenes)
+    gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
+    assert len(gardens) == 100
+    for garden in gardens:
+        garden.validate_placement_evidence()
+        assert {
+            "garden.bed",
+            "garden.deck",
+            "garden.drive",
+            "garden.lawn",
+            "garden.path",
+            "garden.rear-ground",
+            "garden.retaining-zone",
+            "garden.structure",
+            "garden.water-exclusion",
+            "site",
+        } == {region.region_id for region in garden.regions.regions}
+        assert all(
+            placement.connection_type is not GardenConnectionType.BLOCKED
+            or placement.deliberately_blocks_access
+            for placement in garden.placements
+        )
+
+
+def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:
+    """Seeded material variation changes real typed regions, not coverage tags."""
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(seed, "dublin-mixed-lawn-drive-row")
+        for seed in range(100)
+    )
+    gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
+
+    by_region = {
+        region_id: {
+            next(
+                region.material
+                for region in garden.regions.regions
+                if region.region_id == region_id
+            )
+            for garden in gardens
+        }
+        for region_id in ("garden.bed", "garden.deck", "garden.rear-ground")
+    }
+    assert by_region["garden.bed"] == {SurfaceMaterial.SOIL, SurfaceMaterial.DIRT}
+    assert by_region["garden.deck"] == {
+        SurfaceMaterial.PAVING,
+        SurfaceMaterial.CONCRETE,
+        SurfaceMaterial.DECKING,
+    }
+    assert by_region["garden.rear-ground"] == {
+        SurfaceMaterial.GRAVEL_COMPACT,
+        SurfaceMaterial.GRAVEL_LOOSE,
+        SurfaceMaterial.MUD_RISK,
+    }
+    material_pairs = {
+        (
+            next(
+                region.material
+                for region in garden.regions.regions
+                if region.region_id == "garden.bed"
+            ),
+            next(
+                region.material
+                for region in garden.regions.regions
+                if region.region_id == "garden.deck"
+            ),
+        )
+        for garden in gardens
+    }
+    assert material_pairs == {
+        (bed, deck)
+        for bed in (SurfaceMaterial.SOIL, SurfaceMaterial.DIRT)
+        for deck in (
+            SurfaceMaterial.PAVING,
+            SurfaceMaterial.CONCRETE,
+            SurfaceMaterial.DECKING,
+        )
+    }
+
+
+def test_missing_owner_wrong_support_and_silent_blockage_fail_closed() -> None:
+    """Placement evidence cannot encode an unsafe garden arrangement silently."""
+    garden = (
+        ResidentialSceneGenerator().generate(17, "dublin-mixed-lawn-drive-row").garden
+    )
+    assert garden is not None
+
+    missing_owner = garden.model_copy(
+        update={
+            "placements": (
+                garden.placements[0].model_copy(update={"region_id": "missing"}),
+                *garden.placements[1:],
+            )
+        }
+    )
+    wrong_support = garden.model_copy(
+        update={
+            "placements": (
+                garden.placements[0].model_copy(
+                    update={"support_material": SurfaceMaterial.MUD_RISK}
+                ),
+                *garden.placements[1:],
+            )
+        }
+    )
+    silent_blockage = garden.model_copy(
+        update={
+            "placements": (
+                garden.placements[0].model_copy(
+                    update={"connection_type": GardenConnectionType.BLOCKED}
+                ),
+                *garden.placements[1:],
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="missing owning"):
+        missing_owner.validate_placement_evidence()
+    with pytest.raises(ValueError, match="support material"):
+        wrong_support.validate_placement_evidence()
+    with pytest.raises(ValueError, match="silent blocked"):
+        silent_blockage.validate_placement_evidence()
