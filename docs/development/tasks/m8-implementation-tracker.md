@@ -149,7 +149,7 @@ Additional rules:
 
 1. One object batch may use one or two coherent implementation PRs. Do not
    create a status-only PR that merely checks boxes.
-2. `P1`-`P3` are the only foundation-plumbing batches. Each is exercised by a
+2. `P1`-`P4` are the only foundation-plumbing batches. Each is exercised by a
    real 3D fixture and may not expand beyond the contracts named below. Every
    later implementation PR adds named residential 3D objects to the integrated
    scene and produces actual Genesis renders.
@@ -174,22 +174,23 @@ Additional rules:
 
 ## Delivery Map
 
-There are three bounded foundation-plumbing batches followed by nine batches of
+There are four bounded foundation-plumbing batches followed by nine batches of
 named 3D objects. The foundation batches repair the minimum shared paths needed
 to build and trust the objects. They are not invitations to build another
 framework. Every object batch adds visible runtime geometry to the same
 integrated residential scene and makes it coherent with everything already
 delivered.
 
-Expected delivery is approximately 10 to 18 implementation PRs plus independent
+Expected delivery is approximately 11 to 19 implementation PRs plus independent
 visual acceptance reviews.
 
 | Order | Objects added to the integrated scene | Depends on | Status |
 | --- | --- | --- | --- |
 | `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Not accepted |
-| `P2` | Actual Genesis runtime-mesh review and diagnostic renders | `P1` | Not accepted |
-| `P3` | Shared runtime mesh, material, catalog and preparation path | `P2` | Not accepted |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P3` | Not accepted |
+| `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Not accepted |
+| `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Not accepted |
+| `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Not accepted |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Not accepted |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |
@@ -234,9 +235,43 @@ Acceptance:
   IDs and bounds intact.
 - [ ] `just check` and the P1 fixture command pass.
 
-## P2 — Actual Genesis 3D Review Foundation
+## P2 — OpenUSD Delivery And Genesis Stage Import Foundation
 
-This batch owns only how agents inspect the real runtime geometry.
+This batch owns the one-way compiled 3D delivery boundary. It does not move
+procedural, task, terrain, robot, or policy truth into USD.
+
+Deliver:
+
+- deterministic export of the validated P1 fixture to a generated OpenUSD stage
+  and versioned sidecar mapping neutral semantic IDs and digests to stable prim
+  paths, interaction roles, and Genesis outcomes;
+- Genesis 1.2.2 stage loading for supported environment content, assembled with
+  native `gs.morphs.Terrain` and the URDF robot without duplicated/disjoint
+  geometry.
+
+Acceptance:
+
+- [ ] `usd-core` is locked through the selected Genesis USD dependency boundary;
+  `pxr` imports exist only in the exporter/validator and Genesis adapter paths.
+- [ ] Two exports of nested non-commuting transforms, primitives/extrusions,
+  imported mesh, collidable, dynamic and visual-only fixture content produce
+  identical canonical stage-inventory and sidecar digests.
+- [ ] Every fixture semantic ID maps reversibly to one expected prim and Genesis
+  entity or visual-only result. Neutral/USD/Genesis transforms, bounds,
+  geometry, visibility and collision roles agree within declared tolerances;
+  visual-only content has no rigid/contact/constraint state.
+- [ ] Missing/extra prims, path collisions, stale references, unsupported USD
+  features, sidecar changes, terrain/robot duplication, and parity mutations
+  fail with stable reasons before review or policy use.
+- [ ] Cold/warm neutral compile, USD export/open and Genesis build/reset/step/
+  render measurements record time, memory, artifact bytes and
+  prim/entity/mesh/material counts within checked-in fixture budgets.
+- [ ] `just check` and the USD parity command pass.
+
+## P3 — Actual Genesis 3D Review Foundation
+
+This batch owns only how agents inspect the real runtime geometry delivered
+through P2.
 
 Deliver:
 
@@ -251,7 +286,8 @@ Deliver:
 Acceptance:
 
 - [ ] `just render-m8-runtime-review <scene-id>` writes real 3D renders and a
-  manifest mapping visible semantic IDs to Genesis entities and runtime digests.
+  manifest mapping neutral IDs through USD prims to Genesis entities/visuals and
+  runtime digests.
 - [ ] An injected diagram or reconstructed-bounds image is rejected as model
   evidence.
 - [ ] Deliberately inverted normals, floating/intersecting geometry, wrong
@@ -263,7 +299,7 @@ Acceptance:
   records specific observations.
 - [ ] `just check` and the runtime-review command pass.
 
-## P3 — Runtime Mesh And Material Foundation
+## P4 — Runtime Mesh And Material Foundation
 
 This batch owns the shared data path used by later procedural and imported
 objects. It does not curate the complete residential asset pack.
@@ -274,6 +310,9 @@ Deliver:
   provenance, units, orientation, origin, UV/material references and hashes;
 - deterministic GLB normalization, decimation and texture preparation using a
   tiny license-safe fixture;
+- deterministic derivation of a referenced USD asset layer from each normalized
+  GLB, preserving geometry counts, bounds, transforms, UVs, material slots and
+  source/derived hashes without a separately authored mesh;
 - low-resolution facade, roof, glass, hard-ground, soft-ground and neutral
   diagnostic materials sufficient for the first object batches;
 - explicit runtime-mesh, bounded-proxy or no-collision selection by interaction
@@ -283,8 +322,13 @@ Deliver:
 
 Acceptance:
 
-- [ ] The same prepared fixture GLB is rendered by Genesis, inspected in P2 and
-  used for collision unless its catalog explicitly selects a measured proxy.
+- [ ] The same prepared fixture GLB is rendered by Genesis, inspected in P3 and
+  used for collision unless its catalog explicitly selects a measured proxy;
+  the integrated scene references its generated USD asset layer rather than
+  copying or independently remodelling it.
+- [ ] Repeated asset-layer and composed-stage builds preserve asset references/
+  instances, declared variant and LOD selection, material binding, prim mapping,
+  and canonical inventory digests.
 - [ ] High-detail source meshes cannot reach Genesis; changed hashes, unknown
   license, invalid units/orientation, missing UV/material data and over-budget
   outputs fail before materialization.
@@ -301,7 +345,7 @@ Every `O1`-`O9` batch must satisfy all of these rules in addition to its named
 object requirements:
 
 1. The new objects appear as real 3D runtime geometry in the neutral scene and
-   Genesis, with stable semantic IDs.
+   generated USD stage and Genesis, with stable semantic IDs and prim mappings.
 2. Actual Genesis street/overview, two three-quarter, robot-height, and relevant
    close-up views show the objects integrated with every earlier batch.
 3. The batch supplies a recognisable low-resolution visual form and appropriate
@@ -739,6 +783,10 @@ The gate requires:
   policy results did not select, remove or relabel manifests.
 - [ ] Coverage derives from compiled geometry, relationships, materials, task
   truth, Genesis observations and current asset reviews, never requested tags.
+- [ ] Every accepted scene has a valid generated OpenUSD stage and sidecar;
+  neutral-to-USD-to-Genesis identity, transform, geometry/material, visibility,
+  and collision-role parity passes, and native terrain/URDF robot geometry is
+  coherent without duplication.
 - [ ] Deterministic regeneration, Genesis numeric/image tolerances and numeric
   performance budgets pass on the named runner.
 - [ ] A fresh reviewer inspects every fixed business/reference site and the

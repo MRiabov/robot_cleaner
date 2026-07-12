@@ -41,6 +41,7 @@ Evidence:
 - [Blendkit license definitions](https://www.blenderkit.com/docs/licenses/)
 - [Sketchfab download API and attribution guidance](https://sketchfab.com/developers/download-api/guidelines)
 - [Genesis supported mesh formats](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/hello_genesis.html)
+- [Genesis OpenUSD stage import](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html)
 
 ## Decision Drivers
 
@@ -135,8 +136,12 @@ scene or coverage predicate identifies a missing visual family.
   when their CC0 license and pack budget permit; they are not loaded by Genesis.
 - The offline preparation pipeline normalizes real-world metres, origin,
   orientation, mesh/material names, UVs, and texture channels.
-- Derived render assets use GLB because Genesis supports GLB/glTF with associated
-  textures. Every accepted LOD has a stable hash and visual-review record.
+- Derived render assets use normalized GLB as the portable prepared mesh. Every
+  accepted LOD has a stable hash and visual-review record. Under Decision 0004,
+  the same deterministic pipeline derives a reusable USD asset layer for scene
+  references/instances; topology counts, bounds, transforms, UVs, material
+  slots, LOD identity, and hashes must agree with the GLB. The USD layer is not
+  an independently authored model and its failure invalidates the derived asset.
 - Textures are resized and channel-packed only through a versioned deterministic
   process. Foreground review assets provisionally use at most `1024 px` per
   texture dimension; ordinary and distant assets use `512 px` or less unless a
@@ -201,12 +206,13 @@ When a separate collision proxy is justified, its initial maximum complexity is:
 
 Each asset catalog entry declares `runtime_mesh`, `proxy`, or `none` as its
 collision representation. `STATIC_COLLIDABLE` and collision-relevant
-`DYNAMIC_RIGID` assets default to `runtime_mesh`, causing the decimated GLB to
-render and collide. `proxy` keeps the same visible GLB but moves collision to a
-separate invisible bounded-complexity shape. `KINEMATIC_VISUAL` requires `none`.
-Diagnostic profiles show whichever collision representation is active. Source,
-runtime LOD, and optional proxy hashes remain explicit under the owning semantic
-object.
+`DYNAMIC_RIGID` assets default to `runtime_mesh`, causing the selected decimated
+geometry from its referenced USD asset layer to render and collide. `proxy`
+keeps the same visible geometry but moves collision to a separate invisible
+bounded-complexity shape. `KINEMATIC_VISUAL` requires `none`. Diagnostic
+profiles show whichever collision representation is active. Source GLB, runtime
+LOD, derived USD asset layer, and optional proxy hashes remain explicit under
+the owning semantic object.
 
 ### Hugging Face Distribution
 
@@ -228,7 +234,7 @@ The expected dataset layout is:
 manifest.json
 licenses/
 sources/
-models/<asset-id>/{lod0.glb,lod1.glb,lod2.glb,collision.json}
+models/<asset-id>/{lod0.glb,lod1.glb,lod2.glb,lod0.usdc,lod1.usdc,lod2.usdc,collision.json}
 materials/<material-id>/
 hdris/<environment-id>/
 visual-reviews/<review-unit-id>.json

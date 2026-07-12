@@ -1,6 +1,6 @@
 # 0004: Compose Procedural Aggregates And Imported Asset Leaves
 
-Status: Proposed
+Status: Accepted
 Date: 2026-07-12
 Owner: Maksym Riabov
 Related requirements: Software implementation plan, Milestone 8
@@ -31,6 +31,18 @@ The domain has meaningful structural differences:
   similar catalog object is an imported asset instance whose internal modelling
   is opaque to the residential grammar.
 
+The pinned `genesis-world==1.2.2` has a supported OpenUSD boundary:
+`gs.morphs.USD` accepts `.usd`, `.usda`, `.usdc`, and `.usdz`, while
+`scene.add_stage()` discovers rigid entities and imports supported geometry,
+materials, and USD Physics joints. It requires Genesis's optional `usd` extra/
+`usd-core`. See the official [Genesis USD import
+contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
+OpenUSD provides standard stages, layers, references, payloads, instances, and
+variant selections for composed 3D assets; see the official [OpenUSD
+introduction](https://openusd.org/dev/intro.html). Those capabilities now match
+the repeated asset, hierarchy, variant, and inspection work M8 otherwise starts
+to reproduce, but they do not supply residential task semantics or validation.
+
 ## Decision Drivers
 
 - Keep terrain, building, entrances, paths, gardens, and extensions spatially
@@ -40,6 +52,8 @@ The domain has meaningful structural differences:
 - Preserve exact window cleaning geometry and stable semantic ownership.
 - Keep Genesis and asset-format details behind adapters.
 - Avoid a universal graph, public CSG kernel, or public BRep contract.
+- Avoid maintaining a bespoke 3D scene interchange, hierarchy, instancing,
+  variant, and inspection format when Genesis already imports OpenUSD stages.
 
 ## Considered Options
 
@@ -69,9 +83,18 @@ They compile typed parameter records into a shared, small geometry vocabulary.
 Imported assets remain leaf instances. A restricted ownership/attachment
 hierarchy is flattened into an immutable scene after validation.
 
+### Option 5: Option 4 With A Generated OpenUSD Delivery Stage
+
+Keep Option 4 as the typed procedural and task model, validate and flatten its
+shared geometry, then compile that result one-way into OpenUSD for 3D assembly,
+asset references/instances, material and render/collision bindings, inspection,
+and Genesis environment import. USD is a derived delivery artifact rather than
+an editable or parallel source of domain truth.
+
 ## Decision
 
-Use Option 4.
+Use Option 5: retain Option 4 for domain composition and add the generated
+OpenUSD delivery stage after neutral validation.
 
 The composition model has three categories:
 
@@ -136,6 +159,67 @@ compiler when needed, for example wall aperture generation. No component is
 required to expose CSG operations or an equivalent BRep through the public scene
 contract.
 
+### OpenUSD Delivery Boundary
+
+The immutable typed scene specification, aggregate inputs, geometry records,
+task oracle, spawn candidates, generation decisions, interaction roles, and
+validation evidence remain authoritative. They compile in stable semantic-ID
+order into:
+
+1. a generated OpenUSD environment stage containing the composed architectural,
+   garden, vegetation, imported-asset, neighbourhood, render, and collision
+   geometry supported by this boundary; and
+2. a versioned sidecar manifest mapping every semantic ID and geometry/material/
+   collision digest to its USD prim path, source aggregate or asset, interaction
+   role, and expected Genesis entity or visual-only result.
+
+The stage is never accepted as hand-edited input and is never reverse-imported
+to recover generator or task state. No custom USD schema is required in M8.
+Only minimal namespaced `customData` or prim metadata needed for stable mapping,
+provenance, and diagnostics may be emitted; policy, task-oracle, cleanability,
+support/stability, route, spawn-qualification, and authorization semantics stay
+in typed contracts and cannot be inferred from arbitrary USD relationships.
+
+The exporter uses a deterministic root namespace and stable prim paths derived
+from semantic IDs through a recorded reversible escaping rule. It authors prims,
+children, references, instances, variant selections, transforms, material
+bindings, visibility, and render/collision purpose in sorted order. A canonical
+stage-inventory digest covers resolved prim paths, types, transforms, geometry
+and asset hashes, material bindings, selected variants, interaction mappings,
+and references independently of incidental binary-file serialization metadata.
+USDA may be retained for small fixtures and review; USDC may be a derived cached
+representation for larger generated scenes. Neither replaces the neutral
+manifest digest.
+
+Normalized, aggressively decimated GLB remains the portable prepared mesh owned
+by the asset pipeline. The pipeline deterministically derives a reusable USD
+asset layer from that GLB for stage references/instances; geometry counts,
+bounds, transforms, material slots, UVs, and source/derived hashes must agree.
+There is no independently modelled USD copy. High-detail source meshes still
+never reach the generated stage or Genesis.
+
+Genesis 1.2.2 loads supported rigid USD content through `gs.morphs.USD` and
+`scene.add_stage()` inside `src/robot_cleaner/simulation/genesis/`. The adapter
+owns any required USD-to-Genesis conventions, including WXYZ/XYZW quaternion
+conversion, collision/visual prim naming, fixed/dynamic treatment, material
+translation, and stable prim/entity mapping. `KINEMATIC_VISUAL` objects must
+remain renderable without collision, contact, constraints, or rigid-body state;
+the implementation cannot relabel them as fixed physics bodies merely to make
+stage import convenient.
+
+The generated environment stage deliberately does not replace:
+
+- the URDF/Xacro robot description and its stable link/joint contract;
+- neutral height-field truth or native `gs.morphs.Terrain` materialization for
+  collision-bearing continuous terrain;
+- supported localized Genesis beyond-rigid-body ground compositions; or
+- task, policy, observation, training-truth, or evaluator-oracle records.
+
+Genesis therefore assembles the USD environment content, native terrain, robot,
+and supported dynamic/non-rigid elements behind one adapter. The sidecar proves
+that this mixed materialization is one coherent scene rather than disjoint or
+silently duplicated geometry.
+
 ## Consequences
 
 ### Positive
@@ -146,8 +230,11 @@ contract.
 - The garden model remains understandable as a tree while derived adjacency is
   still available for navigation and validation.
 - Complex window topology remains local to the window aggregate.
-- The flattened scene remains simple for Genesis materialization and policy
-  evaluation.
+- OpenUSD supplies standard hierarchy, references/instances, variants,
+  materials, inspection, and portable generated 3D artifacts without taking
+  ownership of residential or task semantics.
+- Genesis can import supported environment content from the generated stage
+  instead of requiring one semantic-kind-specific materializer per object.
 
 ### Negative Or Cost
 
@@ -158,6 +245,12 @@ contract.
   decimation, and optional coarse collision proxies.
 - A genuinely new geometry form affects the shared geometry kernel and requires
   broader tests.
+- `usd-core` becomes an explicit locked M8 dependency and contributors working
+  on the exporter need basic OpenUSD stage/prim/reference knowledge.
+- USD export/import, Genesis support differences, material fidelity, prim/entity
+  identity, and deterministic stage inventory require parity tests.
+- Native terrain, URDF robot, and non-rigid elements remain mixed adapter paths;
+  USD organizes environment geometry but is not the entire simulator state.
 
 ### Follow-Up Work
 
@@ -171,6 +264,11 @@ contract.
   path.
 - Define the offline normalization/decimation and conservative proxy-generation
   pipeline with versioned outputs and quality/performance reports.
+- Implement the deterministic neutral-scene-to-OpenUSD exporter, reusable asset
+  layers, sidecar mapping, stage validator, and Genesis stage loader.
+- Remove the transitional direct semantic-object materializer after every
+  supported M8 geometry and interaction role passes stage/runtime parity; do not
+  maintain both production paths indefinitely.
 - Add static or architectural tests preventing semantic-kind dispatch inside
   bounds and generic geometry materialization code.
 
@@ -191,8 +289,23 @@ Validate the decision by demonstrating all of the following:
   across LOD and asset variants.
 - Foundation/terrain, door/step/path, extension/house, and gate/access interfaces
   pass generic support, attachment, and connection validation.
+- A fixed nested-transform fixture, architectural scene, imported-asset scene,
+  and mixed-role neighbourhood compile to USD and load through Genesis with
+  one-to-one semantic-ID/prim/entity-or-visual mapping.
+- Neutral versus resolved-USD versus Genesis transforms, bounds, geometry
+  digests, material assignments, collision roles, and visibility agree within
+  declared numeric/image tolerances.
+- `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL` retain their
+  required physics behavior; visual-only context acquires no rigid state.
+- Repeated compilation produces the same canonical stage-inventory and sidecar
+  digests. Missing prims, extra prims, stale assets, bad references, unsupported
+  physics/material features, or mapping collisions fail before policy use.
+- Fixed cold/warm comparisons report export, stage-open, Genesis build/reset/
+  step/render time, memory, entity/prim/mesh/material counts, and artifact size;
+  the checked-in M8 budgets remain satisfied.
 
-Revisit if measured authoring or runtime evidence shows that the restricted
-hierarchy cannot express required residential topology, or that another scene
-composition framework materially reduces maintenance without weakening the
-simulator-neutral and deterministic contracts.
+Revisit if Genesis cannot preserve required geometry, role, material, identity,
+or runtime budgets through USD; if deterministic export cannot be achieved; or
+if maintaining USD plus native terrain/robot paths costs more than the removed
+direct environment materialization. Reverting requires the same fixed-scene
+parity evidence and must not weaken the simulator-neutral or task contracts.

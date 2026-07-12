@@ -16,10 +16,23 @@ This document defines language, library, tooling, and developer-experience choic
 - [x] `genesis-world==1.2.2` as the initial Genesis version validated by the
   Milestone 3 CPU/headless model-import, named-joint, primitive-collision, and
   contact-stability tests.
+- [ ] Genesis's `usd` extra and its locked compatible `usd-core`/`pxr` runtime
+  for M8's generated OpenUSD environment stage exporter, validator, and Genesis
+  stage loader. The implementation PR must update `pyproject.toml` and
+  `uv.lock`, record resolved versions and wheel/platform availability, and pass
+  the P2 deterministic export/import, role-parity, visual-only, material,
+  identity, and performance gates before this item is checked.
 
 The CPU-only Torch selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
 
 The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
+
+OpenUSD is a generated environment delivery format rather than an application
+data model. `pxr` imports are allowed only in the M8 exporter/validator and the
+Genesis adapter boundary. Policy, runtime, task, navigation, and generator-domain
+modules continue to use typed simulator-neutral contracts. The robot remains
+URDF/Xacro and collision-bearing continuous terrain remains the neutral
+height-field plus native Genesis Terrain path.
 
 Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
 
