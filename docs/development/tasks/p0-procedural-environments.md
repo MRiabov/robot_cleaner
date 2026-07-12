@@ -29,6 +29,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
+- Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
 
 ## Dependencies
 
@@ -72,6 +73,15 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - The canonical generator output is a simulator-neutral immutable scene
   specification. Genesis APIs and Genesis-local indexes remain confined to
   `src/robot_cleaner/simulation/genesis/`.
+- Every generated object declares `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or
+  `KINEMATIC_VISUAL`. The neutral contract does not expose Genesis classes.
+- `KINEMATIC_VISUAL` is allowed only outside the conservative union of site,
+  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, and
+  collision/contact-test envelopes. Overlap causes rejection or promotion to
+  `STATIC_COLLIDABLE` with a stable reason.
+- Visual-only objects preserve render and semantic/evaluation identity but
+  cannot provide physics collision/contact evidence. Genesis raycaster
+  inclusion is explicit and tested rather than assumed.
 - The site frame follows Decision 0003: right-handed local Cartesian metres,
   `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
@@ -214,6 +224,34 @@ credibility.
   deterministic test, and review artifact, or remains unchecked with an
   explicit scope decision; generated visual plausibility alone cannot close it.
 
+### Scenario: Visual-only neighbourhood materialization
+
+- Given: generated neighbourhood buildings, roofs, vegetation, vehicles, and
+  street context outside every conservative robot/task interaction envelope.
+- When: the Genesis adapter materializes the scene.
+- Then: those objects use visual-only kinematic entities, remain visible with
+  stable semantic identities, contribute no rigid collision/contact/constraint
+  state, and produce the documented default or enabled raycaster behavior.
+
+### Scenario: Context object enters an interaction envelope
+
+- Given: an object initially classified as visual context overlaps a buffered
+  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, or
+  collision-test envelope.
+- When: scene validation runs before Genesis materialization.
+- Then: the scene rejects the role or promotes the object to
+  `STATIC_COLLIDABLE` with a stable reason; policy never executes against
+  missing task-relevant collision geometry.
+
+### Scenario: Tiered materialization performance evidence
+
+- Given: equivalent fixed-seed generated scenes using all-rigid and tiered
+  interaction roles.
+- When: the benchmark runs under recorded Genesis/backend configuration.
+- Then: it reports build/compile, reset/first-render, step, render, memory, and
+  entity/geometry counts and demonstrates a material cost reduction without
+  changing task-relevant collisions, safety decisions, or policy outcomes.
+
 ### Scenario: Customer property inside a generated neighbourhood
 
 - Given: a seed requiring adjacent properties, a street, footpaths, parked
@@ -298,6 +336,9 @@ implementation rather than invented in advance.
       capability, test, and artifact evidence or explicit approved deferral.
 - [ ] Owner-declared backyard requirements are resolved with capability, test,
       and artifact evidence or explicit approved deferral.
+- [ ] Visual-only neighbourhood context preserves renders/semantics, excludes
+      physics work, passes conservative promotion tests, and has benchmark
+      evidence against the all-rigid baseline.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
