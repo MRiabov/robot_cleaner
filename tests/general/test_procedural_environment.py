@@ -76,6 +76,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     left_pane = by_id["house.window.front.left.pane"]
+    upper_left_pane = by_id["house.window.front.upper.left.pane"]
 
     assert by_id["house.window.front.left.frame.west"].protected
     assert by_id["house.window.front.left.sill"].geometry.center_y_m < (
@@ -85,6 +86,11 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         item.kind is SceneObjectKind.ROOF and item.geometry.pitch_deg != 0.0
         for item in scene.objects
     )
+    assert {
+        "house.chimney.main",
+        "house.gutter.front",
+        "house.downpipe.front.west",
+    } <= (by_id.keys())
     assert {
         "house.entry.step.1",
         "house.entry.step.2",
@@ -104,6 +110,12 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         item.kind is SceneObjectKind.FACADE
         and "front-facade" in item.tags
         and item.geometry.overlaps_xy(left_pane.geometry)
+        for item in scene.objects
+    )
+    assert not any(
+        item.kind is SceneObjectKind.FACADE
+        and "front-facade" in item.tags
+        and item.geometry.overlaps_xy(upper_left_pane.geometry)
         for item in scene.objects
     )
 
@@ -150,6 +162,21 @@ def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shel
     assert any(
         item.semantic_id.startswith("house.conservatory.rear.pane")
         for item in tralee.objects
+    )
+    assert not any(
+        item.semantic_id.startswith("house.window.front.upper.")
+        for item in tralee.objects
+    )
+    neighbour_roofs = [
+        item
+        for item in dublin.objects
+        if item.semantic_id.startswith("neighbour.house.")
+        and item.kind is SceneObjectKind.ROOF
+    ]
+    assert len(neighbour_roofs) == 4
+    assert all(
+        item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        for item in neighbour_roofs
     )
 
     rear_face_y_m = (
