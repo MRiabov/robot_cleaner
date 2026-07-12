@@ -444,12 +444,16 @@ Deliver:
 
 Acceptance:
 
-- [ ] Valid minimal house, window, garden, and imported-leaf fixtures compile to
+- [x] Valid minimal house, window, garden, and imported-leaf fixtures compile to
   stable ordered IDs and shared geometry.
-- [ ] Cycles, multiple owners, missing parents, invalid cross-aggregate references,
+- [x] Cycles, multiple owners, missing parents, invalid cross-aggregate references,
   and unstable ordering fail with named reasons.
-- [ ] No aggregate exposes Genesis types or writes custom bounds.
-- [ ] `tests/general/test_scene_aggregate_compiler.py` and `just check` pass.
+- [x] No aggregate exposes Genesis types or writes custom bounds.
+- [x] `tests/general/test_scene_aggregate_compiler.py` and `just check` pass.
+
+Artifacts: deterministic aggregate compiler contracts and named-reason evidence in
+[`tests/general/test_scene_aggregate_compiler.py`](../../../tests/general/test_scene_aggregate_compiler.py),
+merged in [PR #47](https://github.com/MRiabov/robot_cleaner/pull/47).
 
 ### CMP-2 — Named Anchors And Coherent Interfaces
 
