@@ -30,6 +30,7 @@ class HouseShellProfile:
     roof_pitch_deg: float
     front_y_m: float
     storeys: int
+    roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0
     has_porch: bool = False
@@ -182,6 +183,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             floor_z_m=0.1,
             eaves_z_m=5.85,
             roof_pitch_deg=32.0,
+            roof_form="hip" if house_form != "urban-bay-terrace" else "gable",
             front_y_m=7.5,
             storeys=2,
             has_bay=True,
@@ -200,6 +202,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             floor_z_m=0.1,
             eaves_z_m=5.55,
             roof_pitch_deg=31.0,
+            roof_form="flat" if house_form == "detached-extension" else "gable",
             front_y_m=7.7,
             storeys=2,
             has_porch=house_form == "detached-extension",
@@ -317,7 +320,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     for opening in openings:
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
-    _add_gable_roof(objects, profile, centre_x_m)
+    _add_roof(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
         _add_entry_steps(objects, profile, centre_x_m)
@@ -588,6 +591,116 @@ def _add_opening_geometry(
             parent_id="house.main",
             protected=True,
             tags=("projecting-sill",),
+        )
+    )
+
+
+def _add_roof(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Select an explicit structural roof form from the sampled house grammar."""
+    if profile.roof_form == "gable":
+        _add_gable_roof(objects, profile, centre_x_m)
+        return
+    if profile.roof_form == "flat":
+        objects.append(
+            _object(
+                "house.roof.west",
+                SceneObjectKind.ROOF,
+                centre_x_m,
+                profile.front_y_m + profile.depth_m / 2.0,
+                profile.eaves_z_m + 0.1,
+                profile.width_m + 0.45,
+                profile.depth_m + 0.45,
+                0.2,
+                SurfaceMaterial.SLATE,
+                parent_id="house.main",
+                tags=("flat-roof", "bounded-roof"),
+            )
+        )
+        return
+    _add_hip_roof(objects, profile, centre_x_m)
+
+
+def _add_hip_roof(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Create four collidable sloped planes meeting at a finite hip ridge."""
+    rise_m = (
+        min(profile.width_m, profile.depth_m)
+        * tan(radians(profile.roof_pitch_deg))
+        / 2.0
+    )
+    ridge_z_m = profile.eaves_z_m + rise_m
+    for side, x_offset, y_offset, pitch, roll, size_x_m, size_y_m in (
+        (
+            "west",
+            -profile.width_m / 4.0,
+            0.0,
+            -profile.roof_pitch_deg,
+            0.0,
+            profile.width_m / 2.0 + 0.3,
+            profile.depth_m * 0.62,
+        ),
+        (
+            "east",
+            profile.width_m / 4.0,
+            0.0,
+            profile.roof_pitch_deg,
+            0.0,
+            profile.width_m / 2.0 + 0.3,
+            profile.depth_m * 0.62,
+        ),
+        (
+            "front",
+            0.0,
+            -profile.depth_m / 4.0,
+            0.0,
+            profile.roof_pitch_deg,
+            profile.width_m * 0.62,
+            profile.depth_m / 2.0 + 0.3,
+        ),
+        (
+            "rear",
+            0.0,
+            profile.depth_m / 4.0,
+            0.0,
+            -profile.roof_pitch_deg,
+            profile.width_m * 0.62,
+            profile.depth_m / 2.0 + 0.3,
+        ),
+    ):
+        objects.append(
+            _object(
+                f"house.roof.{side}",
+                SceneObjectKind.ROOF,
+                centre_x_m + x_offset,
+                profile.front_y_m + profile.depth_m / 2.0 + y_offset,
+                (profile.eaves_z_m + ridge_z_m) / 2.0,
+                size_x_m,
+                size_y_m,
+                0.16,
+                SurfaceMaterial.SLATE,
+                parent_id="house.main",
+                roll_deg=roll,
+                pitch_deg=pitch,
+                tags=("hipped-roof", side),
+            )
+        )
+    objects.append(
+        _object(
+            "house.roof.ridge",
+            SceneObjectKind.ROOF_RIDGE,
+            centre_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            ridge_z_m,
+            0.22,
+            min(profile.width_m, profile.depth_m) * 0.28,
+            0.18,
+            SurfaceMaterial.METAL,
+            parent_id="house.main",
+            protected=True,
+            tags=("hip-ridge",),
         )
     )
 
