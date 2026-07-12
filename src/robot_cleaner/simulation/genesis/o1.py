@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from json import dumps
+from json import dumps, loads
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -188,6 +188,7 @@ def render_o1_street_base_review(
         "review_revision": O1_RUNTIME_REVIEW_REVISION,
         "seed": seed,
         "profile_id": profile_id,
+        "scene_spec_digest": _scene_spec_digest(specification),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": O1_RUNTIME_VIEW_IDS,
@@ -201,6 +202,61 @@ def render_o1_street_base_review(
     manifest_path = output_dir / "o1-runtime-review-manifest.json"
     manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path
+
+
+def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
+    """Render every fixed O1 terrain case and index their digest-bound portfolios."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cases: list[dict[str, object]] = []
+    for seed in range(7):
+        case_dir = output_dir / f"seed-{seed}"
+        manifest_path = case_dir / "o1-runtime-review-manifest.json"
+        expected_digest = _scene_spec_digest(
+            ResidentialSceneGenerator().generate(seed, profile_id)
+        )
+        if (
+            not manifest_path.is_file()
+            or loads(manifest_path.read_text(encoding="utf-8")).get("scene_spec_digest")
+            != expected_digest
+        ):
+            manifest_path = render_o1_street_base_review(seed, profile_id, case_dir)
+        evidence_path = case_dir / "o1-terrain-evidence.json"
+        evidence = loads(evidence_path.read_text(encoding="utf-8"))
+        cases.append(
+            {
+                "seed": seed,
+                "terrain_case": evidence["terrain_case"],
+                "review_manifest": str(manifest_path.relative_to(output_dir)),
+                "review_manifest_sha256": _digest_file(manifest_path),
+                "terrain_evidence": str(evidence_path.relative_to(output_dir)),
+                "terrain_evidence_sha256": _digest_file(evidence_path),
+            }
+        )
+    if {case["terrain_case"] for case in cases} != {
+        "flat",
+        "longitudinal-slope",
+        "cross-slope",
+        "uneven-grass",
+        "gravel-dirt",
+        "cambered-drive",
+        "mixed-edge",
+    }:
+        raise RuntimeError("O1_RUNTIME_REVIEW_TERRAIN_CASE_PORTFOLIO_INCOMPLETE")
+    portfolio_path = output_dir / "o1-terrain-case-portfolio.json"
+    portfolio_path.write_text(
+        dumps(
+            {
+                "review_revision": O1_RUNTIME_REVIEW_REVISION,
+                "profile_id": profile_id,
+                "cases": cases,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return portfolio_path
 
 
 def _camera_poses(
@@ -377,3 +433,13 @@ def _edge_rgb(normal: np.ndarray) -> np.ndarray:
 
 def _digest_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
+
+
+def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
+    return sha256(
+        dumps(
+            specification.model_dump(mode="json"),
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()

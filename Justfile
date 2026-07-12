@@ -88,3 +88,7 @@ prepare-m8-runtime-asset source_glb asset_id="fixture.runtime-asset" target_tria
 # Render the native height-field plus USD-compiled O1 street/lot base.
 render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-street-base":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-street-base --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render every fixed O1 terrain condition through the native height-field and USD street-base path.
+render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-terrain-cases --profile {{profile}} --output-dir {{output_dir}}
