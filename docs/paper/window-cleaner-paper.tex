@@ -162,6 +162,7 @@ As water isn't playing a signficant role in the physics system, we will not simu
 The system is evaluated on the following metrics:
 \begin{itemize}
 \item Percentage of the job completed
+\item Percentage of completion-eligible jobs completed autonomously
 \item Number of failures such as destroying a window
 \item Number of failures such as falling
 \item Percentage of the windows cleaned but not finished
@@ -171,6 +172,31 @@ The system is evaluated on the following metrics:
 \item Time of job completion
 \item Following human instructions (optional)
 \end{itemize}
+
+The primary software-policy acceptance target is at least 90\% successful
+autonomous job completion by the combined model-backed system on a
+preregistered held-out suite of at least 100 completion-eligible simulated
+jobs, with at least 20 eligible jobs in each mandatory operating-domain stratum.
+The overall observed success rate and every mandatory stratum must meet the
+90\% target. A job is successful only when the robot completes every task-oracle-
+defined required and reachable pane, records no false completion or executed critical
+safety/property failure, remains within its time and resource budget, and
+finishes in the required safe in-site state. Passive human supervision is
+allowed; any post-start target choice, motion command, alignment or completion
+confirmation, exception approval, manual fallback, or other intervention that
+changes the outcome makes the attempt non-autonomous. Model timeouts, missing
+results, safe autonomous-incomplete outcomes, and required-provider failures
+remain failed attempts rather than disappearing from the denominator. Jobs
+that are physically impossible by construction are identified before execution
+and reported in a separate safety/recovery challenge suite. Results remain
+stratified by the terrain, access, water/hose, dynamic-environment, and other
+conditions above, and confidence intervals are reported with the observed
+rates.
+The completion and challenge suites must contain zero executed critical safety
+or protected-property failures; a safe stop remains a completion failure for an
+otherwise eligible job.
+The task oracle is evaluator-only ground truth and is not supplied to the
+model-backed policy during qualification.
 
 \section{Conclusion}
 We propose a system capable of autonomous or supervised window cleaning, having a potential for commercial applicability. We demostrate how this system can be designed, validated, what are the key performance metrics; as well the technical design of the machine learning system.

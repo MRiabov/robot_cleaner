@@ -76,12 +76,19 @@ or data responsibility.
 - Training and inference hardware, memory, cadence/horizon, latency, and cost:
 - Baselines and ablations:
 - Capability and downstream policy/business metrics:
+- Owning autonomous-completion failure slice and expected effect on the PRD's
+  90% overall/per-stratum gate:
 - Owning `DQA-*` gate and currently reopened/remediated sources:
 
 A stub may prove only transport and failure plumbing. A hybrid must distinguish
 model-owned decisions/actions from deterministic grounding, authorization, and
 execution. If data is inadequate, name and route to the earliest owning source;
 do not encode a downstream workaround in this task.
+
+For work on the M20-M21 critical path, also state whether the task changes job
+eligibility, a mandatory stratum, the one-attempt record, or terminal success
+semantics. Such changes require the owning PRD/policy contract update and must
+occur before affected qualification outcomes are inspected.
 
 ## Required Verification
 

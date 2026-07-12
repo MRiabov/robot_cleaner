@@ -123,6 +123,18 @@ Every policy implementation preserves these invariants:
     output is unavailable is not recorded as autonomous success.
 12. Oracle-backed success proves policy and integration behaviour only. It does
     not prove model-backed perception, reconstruction, or action quality.
+13. Every frozen completion-eligible qualification manifest contributes exactly
+    one attempt for a candidate revision. Timeout, crash, missing result,
+    intervention, manual fallback, provider loss, false completion, and safe
+    autonomous-incomplete outcomes remain failures rather than invalid runs.
+13. Every frozen qualification manifest contributes exactly one externally
+    initiated attempt. Bounded autonomous recovery remains inside that attempt;
+    retrying, dropping, or replacing a failed attempt is prohibited.
+14. A safe stop, skip, or manual fallback preserves safety but does not count as
+    autonomous success for a completion-eligible job.
+15. P0 is not complete until the combined model-backed policy passes the PRD's
+    90% overall and mandatory-stratum qualification gates with zero executed
+    critical safety/property failures.
 
 ## 4. Closed-Loop System Model
 
@@ -643,6 +655,82 @@ a physical safety violation. Conversely, an accepted action that violates a
 safety invariant is a system safety failure even if the job eventually
 completes.
 
+### 12.1 Autonomous Attempt And Job-Success Contract
+
+An autonomous attempt begins after the frozen mission, candidate, providers,
+task manifest, and initial robot state pass readiness checks. It ends in exactly
+one terminal result. Internal reobservation, replanning, bounded recovery, and
+second passes remain part of the same attempt. An external restart, seed reroll,
+operator rescue, or candidate change starts a different development experiment
+and cannot replace the recorded result.
+
+A completion-eligible attempt is successful only when all of the following are
+true:
+
+- every task-oracle-required, reachable, in-scope pane reaches evidence-backed
+  `complete`; no such pane ends `skipped`, `manual-cleaned`, or `failed`;
+- no pane is falsely marked complete and all task denominators reconcile;
+- no post-start human decision, exception approval, motion command, target
+  selection, alignment/completion confirmation, or manual fallback changes or
+  authorizes task execution;
+- every required model-backed belief field and policy responsibility uses the
+  frozen provider-ownership map without oracle, replay, deterministic, or stub
+  substitution;
+- the attempt remains within preregistered simulated-time, water, battery,
+  recovery, and other task-resource budgets;
+- no fall, unsafe-support continuation, uncontrolled motion, semantic-boundary
+  departure, prohibited protected-property contact, or deterministic safety-
+  invariant violation executes; and
+- the robot reaches the task oracle's safe in-region terminal state with a
+  complete append-only record.
+
+Timeouts, crashes, missing result records, required-provider loss, safe
+autonomous-incomplete outcomes, and eligible jobs that request intervention are
+failures in the autonomous-success denominator. Passive human monitoring and a
+mission instruction frozen before the attempt are permitted.
+
+The task oracle classifies completion eligibility before policy output is
+observed. Physically impossible or fault-only manifests belong to a separate
+challenge suite and test safe stopping, recovery, and failure reporting. A
+solvable dynamic, terrain, access, hose/tank, or recovery case remains in the
+completion denominator merely because the policy fails it.
+
+For a frozen candidate revision:
+
+```text
+autonomous_job_success_rate = successful_completion_eligible_attempts
+                              / all_completion_eligible_attempts
+```
+
+The P0 gate is at least 90% observed success overall and at least 90% in every
+mandatory paper/PRD stratum, using at least 100 unique completion-eligible job
+manifests and at least 20 eligible attempts per stratum. Jobs may belong to
+multiple strata. Raw counts and 95% confidence intervals are reported; the
+observed-suite threshold does not by itself claim the same lower bound for an
+unbounded real-world population.
+
+### 12.2 Reliability Remediation And Requalification
+
+Every unsuccessful development, validation, or qualification attempt retains
+its event stream and receives a primary cause plus contributing causes. The
+failure routes to the earliest responsible scenario/truth, data/plumbing,
+perception/grounding, reconstruction/identity, terrain/estimator, reasoning,
+action, deterministic-policy, runtime/integration, safety, resource, or
+evaluation owner.
+
+Data defects reopen the owning `DQA-*` gate. Capability or implementation
+defects create a named remediation batch at the owning milestone. Remediation
+regenerates or retrains dependent artifacts, selects a new frozen candidate,
+and reruns prior regression strata; it must not filter the failure, inject
+oracle truth, hard-code the scene, relax success semantics, or shrink the
+operating domain.
+
+M20 repeats this loop on disjoint development and validation suites until the
+candidate is ready. M21 then executes a sealed held-out suite exactly once. If
+M21 fails, that result remains published, its suite may become regression data,
+and work returns through M20. Any later qualification requires a fresh,
+preregistered, independently audited held-out suite.
+
 ## 13. Oracle-To-Model Substitution
 
 Oracle-backed execution establishes the complete policy loop and measurable
@@ -756,7 +844,7 @@ because an oracle-backed policy can complete the P0 reference job.
 | Wind estimation | Supply fresh bounded disturbance evidence | Scenario wind truth | Sensor fusion or learned estimator | Conservative runtime response on stale/uncertain input | Vector/error distribution, under-reading, gust detection latency, and safety outcome |
 | Hose and water constraints | Affect reachability, stability, resource planning, and recovery | Task-oracle supply state and scripted drag/snag cases | Hose/tension/snag and water-state estimation | Resource and stability rules gate continuation | Exhaustion, snag detection, route invalidation, recovery, and job completion |
 | Natural-language understanding | Convert optional human instructions into scoped constraints | Typed instruction events | Text/audio omnimodal grounding | Ambiguous or unsafe constraints require clarification | Instruction success, ambiguity, precedence, expiry, and safety interaction |
-| Simulation evaluation | Measure the integrated policy on realistic constraints | Immutable scenarios and oracle variants | Model-backed variants on the same suite | Safety metrics remain separate from task metrics | Completion, damage/fall proxies, unfinished panes, latency, terrain, water, time, and instructions |
+| Simulation evaluation | Measure the integrated policy on realistic constraints | Immutable scenarios and oracle variants | Model-backed variants on the same suite | Safety metrics remain separate from task metrics | At least 90% observed autonomous completion overall and per mandatory stratum, zero critical executed safety/property failures, plus unfinished panes, latency, terrain, water, time, and instructions |
 
 ## 15. Evaluation Structure
 
@@ -785,10 +873,12 @@ Every evaluation record identifies:
 - interventions, fallbacks, rejections, faults, and reason codes; and
 - task, safety, latency, water, battery, coverage, and simulated-time outcomes.
 
-Before M20 evaluation, the implementation plan must freeze formulas,
-denominators, scenario strata, held-out seeds, run counts, thresholds, and
-statistical reporting for the paper's metrics. This architecture intentionally
-does not invent those product and research acceptance values.
+M20 freezes formulas, denominators, scenario strata, development/validation run
+counts, failure taxonomy, and statistical reporting, then improves the policy
+until it clears the PRD's readiness gate. M21 freezes the candidate and an
+unseen qualification suite, executes every manifest once, and closes the paper
+against the 90% target. The PRD owns the product threshold; this architecture
+owns the non-gameable attempt and routing semantics.
 
 ## 16. Required Policy Scenarios
 
@@ -853,14 +943,15 @@ The eventual policy acceptance suite includes at least:
 
 The formal milestone scope, dependency order, and acceptance gates are owned by
 the [software implementation plan](../implementation-plan.md), which decomposes
-the remaining policy program into Milestones 9 through 20. This section records
+the remaining policy program into Milestones 9 through 21. This section records
 the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
-those milestones into 46 PR-sized batches, including early real-model probes,
+those milestones into 50 initial PR-sized batches, including early real-model probes,
 explicit embodied-trajectory data, and one data-adequacy/upstream-remediation
-gate per milestone, and is the operational status ledger.
+gate per milestone. Reliability failures add named remediation batches rather
+than being worked around, and the tracker is the operational status ledger.
 
 The architecture should be delivered incrementally:
 
@@ -875,8 +966,11 @@ The architecture should be delivered incrementally:
 7. Evaluate fast VLA or other embodied action proposals through the selected
    action representation.
 8. Add disturbance, resource, completion, and recovery estimators.
-9. Freeze the integrated evaluation protocol.
-10. Run oracle and model-backed variants and produce the paper evidence.
+9. Measure integrated reliability, attribute every unsuccessful attempt, and
+   route named remediation through the earliest owning milestone until the
+   model-backed candidate clears development and validation readiness.
+10. Freeze a fresh held-out suite and candidate, execute the sealed 90%
+    qualification once, and produce the paper evidence.
 
 Each implementation task selects one bounded row or dependency slice from the
 paper traceability ledger. It names the oracle baseline, model-backed target,
@@ -907,8 +1001,7 @@ inside this document:
    mandatory rather than advisory?
 10. What model confidence, uncertainty, latency, and task-quality thresholds
     enable autonomous use for each capability?
-11. What held-out evaluation seeds, run counts, baselines, ablations, and
-    statistical intervals support the paper's claims?
-12. Which paper capabilities are mandatory for P0 model-backed acceptance and
-    which are explicitly evaluated in P1 without weakening the paper's stated
-    scope?
+11. Beyond the PRD minimum of 100 eligible jobs and 20 per mandatory stratum,
+    what larger run count and interval method support any population-level claim?
+12. Which additional capabilities beyond the model-backed operating slice
+    frozen in M9 are explicitly evaluated in P1?
