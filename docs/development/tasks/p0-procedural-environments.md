@@ -192,6 +192,15 @@ credibility.
   scene, the report identifies the seeds that cover it, and missing coverage
   fails the evaluation.
 
+### Scenario: Real-world per-image implementation closure
+
+- Given: the unchecked implementation and policy/evaluation items under every
+  Dublin and Tralee reference image.
+- When: M8 completion is evaluated.
+- Then: each item links to a supported generator/materializer capability,
+  deterministic test, and review artifact, or remains unchecked with an
+  explicit scope decision; visual similarity alone cannot close an item.
+
 ### Scenario: Customer property inside a generated neighbourhood
 
 - Given: a seed requiring adjacent properties, a street, footpaths, parked
@@ -272,6 +281,8 @@ implementation rather than invented in advance.
 - [ ] Success and meaningful failure paths are tested.
 - [ ] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
+- [ ] Per-image Dublin and Tralee implementation checklists are resolved with
+      capability, test, and artifact evidence or explicit approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.

@@ -29,6 +29,14 @@ The persisted files are byte-for-byte copies of the supplied PNGs. Dimensions,
 source filename mapping, and SHA-256 hashes are recorded in
 [manifest.csv](./manifest.csv).
 
+Checklist semantics used below:
+
+- `[x]` means the feature is visibly present in the supplied screenshot; it
+  does not mean its dimensions or hidden geometry are known.
+- `[ ]` under either implementation or policy/evaluation is an M8 obligation.
+  Check it only when the neutral scene grammar/materializer supports the scene
+  and deterministic tests plus review artifacts prove the required behavior.
+
 ## Cross-Scene Findings
 
 The set requires the generator to compose more than house type and garden
@@ -60,348 +68,348 @@ justify a finite list of complete frontage templates.
 
 ![Reference 1](./dublin-frontage-01.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Two-storey rendered residential row with a shallow setback.
-- Paved/hardstanding area at left with a car parked close to the facade.
-- Low masonry boundary walls, brick piers, and a narrow metal gate.
-- Narrow grass/soil strip with hedge or shrubs and an uneven maintained edge.
-- Multiple nearby parked vehicles and adjoining houses in the surrounding
+- [x] Two-storey rendered residential row with a shallow setback.
+- [x] Paved/hardstanding area at left with a car parked close to the facade.
+- [x] Low masonry boundary walls, brick piers, and a narrow metal gate.
+- [x] Narrow grass/soil strip with hedge or shrubs and an uneven maintained edge.
+- [x] Multiple nearby parked vehicles and adjoining houses in the surrounding
   context.
-- A large opaque redaction prevents complete facade and access interpretation.
+- [x] A large opaque redaction prevents complete facade and access interpretation.
 
-Generator decomposition:
+Implementation checklist:
 
-- `terraced_or_linked_house`, `shallow_front_setback`, `driveway`,
+- [ ] Implement or validate: `terraced_or_linked_house`, `shallow_front_setback`, `driveway`,
   `narrow_garden_strip`, `low_wall`, `brick_pier`, `metal_gate`, `hedge`, and
   `parked_vehicle` regions/objects.
-- Mixed hardstanding and soft ground with a narrow transition.
-- Explicit `unknown_or_occluded_region`; the generator/evaluator must not
+- [ ] Implement or validate: Mixed hardstanding and soft ground with a narrow transition.
+- [ ] Implement or validate: Explicit `unknown_or_occluded_region`; the generator/evaluator must not
   invent ground truth from the redacted area.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The parked car and boundary funnel reduce chassis and stabilizer workspace.
-- The narrow soft strip is not a substitute for a validated hardstanding pose.
-- Occluded geometry should lower confidence or exclude the seed from tests
+- [ ] Validate policy/evaluation behavior: The parked car and boundary funnel reduce chassis and stabilizer workspace.
+- [ ] Validate policy/evaluation behavior: The narrow soft strip is not a substitute for a validated hardstanding pose.
+- [ ] Validate policy/evaluation behavior: Occluded geometry should lower confidence or exclude the seed from tests
   requiring complete visual ground truth.
 
 ## Reference 2: Street Tree, Projecting Porch, And Occupied Drive
 
 ![Reference 2](./dublin-frontage-02.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Closely spaced two-storey houses with mixed brick/render facade treatment.
-- Projecting single-storey porch or front extension.
-- Car parked diagonally on patterned paving within the front drive.
-- High/medium masonry boundaries with brick piers and narrow openings.
-- Mature street tree rooted in or beside a grass verge, with trunk and canopy
+- [x] Closely spaced two-storey houses with mixed brick/render facade treatment.
+- [x] Projecting single-storey porch or front extension.
+- [x] Car parked diagonally on patterned paving within the front drive.
+- [x] High/medium masonry boundaries with brick piers and narrow openings.
+- [x] Mature street tree rooted in or beside a grass verge, with trunk and canopy
   crossing the frontage view.
-- Public footpath, verge, kerb/road context, and an adjacent parked car.
+- [x] Public footpath, verge, kerb/road context, and an adjacent parked car.
 
-Generator decomposition:
+Implementation checklist:
 
-- `projecting_porch`, `occupied_driveway`, `masonry_boundary`, `street_tree`,
+- [ ] Implement or validate: `projecting_porch`, `occupied_driveway`, `masonry_boundary`, `street_tree`,
   `grass_verge`, `footpath`, `road`, and `adjacent_property` components.
-- Tree trunk, canopy, root area, and occlusion must be separate semantic
+- [ ] Implement or validate: Tree trunk, canopy, root area, and occlusion must be separate semantic
   geometry.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Car, tree, walls, and porch create overlapping chassis, stabilizer, camera,
+- [ ] Validate policy/evaluation behavior: Car, tree, walls, and porch create overlapping chassis, stabilizer, camera,
   and mast constraints.
-- Street-side positioning remains outside the customer work region unless
+- [ ] Validate policy/evaluation behavior: Street-side positioning remains outside the customer work region unless
   separately authorized; it cannot be assumed because it looks open.
 
 ## Reference 3: Almost Fully Hardscaped Terraced Forecourts
 
 ![Reference 3](./dublin-frontage-03.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Continuous two-storey terrace with different facade/window/door treatments
+- [x] Continuous two-storey terrace with different facade/window/door treatments
   per dwelling.
-- Very shallow forecourts dominated by paving or concrete.
-- Low divider wall and pier between adjoining frontage regions.
-- Bin near a doorway and a vehicle intruding at the street edge.
-- Door, large ground-floor windows, porch/canopy, and window sill projections.
+- [x] Very shallow forecourts dominated by paving or concrete.
+- [x] Low divider wall and pier between adjoining frontage regions.
+- [x] Bin near a doorway and a vehicle intruding at the street edge.
+- [x] Door, large ground-floor windows, porch/canopy, and window sill projections.
 
-Generator decomposition:
+Implementation checklist:
 
-- `continuous_terrace`, `shallow_hardscape`, `shared_or_ambiguous_boundary`,
+- [ ] Implement or validate: `continuous_terrace`, `shallow_hardscape`, `shared_or_ambiguous_boundary`,
   `divider_wall`, `bin`, `street_vehicle`, and varied facade-bay components.
-- Hardscape material and drainage seams should not be represented as a single
+- [ ] Implement or validate: Hardscape material and drainage seams should not be represented as a single
   featureless plane.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- There may be enough nominal ground area but little clearance from glass,
+- [ ] Validate policy/evaluation behavior: There may be enough nominal ground area but little clearance from glass,
   doors, bins, dividing walls, public space, or parked vehicles.
-- Target ownership must distinguish visually similar adjoining dwellings.
+- [ ] Validate policy/evaluation behavior: Target ownership must distinguish visually similar adjoining dwellings.
 
 ## Reference 4: Narrow Side Passage And Small Walled Lawn
 
 ![Reference 4](./dublin-frontage-04.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Adjacent two-storey houses with gabled roofs and different front extensions.
-- Narrow driveway/side passage between the houses.
-- Small rectangular lawn enclosed by low brick wall, piers, and metal railings
+- [x] Adjacent two-storey houses with gabled roofs and different front extensions.
+- [x] Narrow driveway/side passage between the houses.
+- [x] Small rectangular lawn enclosed by low brick wall, piers, and metal railings
   or gates.
-- Paved entrance path, shallow steps, side-facade window, porch, and facade
+- [x] Paved entrance path, shallow steps, side-facade window, porch, and facade
   projections.
-- Public footpath and a nearby vehicle at the frontage edge.
+- [x] Public footpath and a nearby vehicle at the frontage edge.
 
-Generator decomposition:
+Implementation checklist:
 
-- `semi_detached_or_close_pair`, `side_passage`, `small_lawn`, `paved_path`,
+- [ ] Implement or validate: `semi_detached_or_close_pair`, `side_passage`, `small_lawn`, `paved_path`,
   `low_brick_wall`, `metal_gate`, `porch`, and `side_window` components.
-- Side access needs width, turn, overhang, gate, and swept-envelope parameters,
+- [ ] Implement or validate: Side access needs width, turn, overhang, gate, and swept-envelope parameters,
   not only a centerline.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The side passage may admit the chassis but reject the attached mast or a turn.
-- Walls divide potential stabilizer support points from the approach path.
+- [ ] Validate policy/evaluation behavior: The side passage may admit the chassis but reject the attached mast or a turn.
+- [ ] Validate policy/evaluation behavior: Walls divide potential stabilizer support points from the approach path.
 
 ## Reference 5: Dense Shrub Occlusion Between Occupied Drives
 
 ![Reference 5](./dublin-frontage-05.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Repeating two-storey frontage rhythm with shallow drives and low brick walls.
-- Dense flowering shrub occupying much of the central front garden and
+- [x] Repeating two-storey frontage rhythm with shallow drives and low brick walls.
+- [x] Dense flowering shrub occupying much of the central front garden and
   obscuring the lower facade.
-- Cars on adjacent drives plus an on-street vehicle in the foreground.
-- Narrow gaps between dwellings and/or between planted and paved areas.
-- Porch/canopy projections and varied doors/window groupings.
+- [x] Cars on adjacent drives plus an on-street vehicle in the foreground.
+- [x] Narrow gaps between dwellings and/or between planted and paved areas.
+- [x] Porch/canopy projections and varied doors/window groupings.
 
-Generator decomposition:
+Implementation checklist:
 
-- `repeating_frontage_row`, `dense_shrub_mass`, `occluded_lower_facade`,
+- [ ] Implement or validate: `repeating_frontage_row`, `dense_shrub_mass`, `occluded_lower_facade`,
   `occupied_adjacent_driveways`, `low_wall`, and `street_vehicle` components.
-- Shrub geometry needs volume, visibility effect, protected area, and clearance
+- [ ] Implement or validate: Shrub geometry needs volume, visibility effect, protected area, and clearance
   rather than a flat decorative texture.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Vegetation blocks perception and usable base placement simultaneously.
-- Adjacent driveways may be geometrically open but outside the allowed site.
+- [ ] Validate policy/evaluation behavior: Vegetation blocks perception and usable base placement simultaneously.
+- [ ] Validate policy/evaluation behavior: Adjacent driveways may be geometrically open but outside the allowed site.
 
 ## Reference 6: Raised Ground Floor, Basement Windows, And Long Stairs
 
 ![Reference 6](./dublin-frontage-06.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Red-brick terrace with stone lower-ground/base course.
-- Main entrances raised approximately one storey above the frontage by long,
+- [x] Red-brick terrace with stone lower-ground/base course.
+- [x] Main entrances raised approximately one storey above the frontage by long,
   steep stair flights.
-- Lower-ground/basement windows below or beside the stairs.
-- Brick stair sidewalls, metal handrails/railings, narrow gates, bins, and a
+- [x] Lower-ground/basement windows below or beside the stairs.
+- [x] Brick stair sidewalls, metal handrails/railings, narrow gates, bins, and a
   small planted strip.
-- On-street parking close to the boundary and facade downpipes/cables.
+- [x] On-street parking close to the boundary and facade downpipes/cables.
 
-Generator decomposition:
+Implementation checklist:
 
-- `raised_ground_floor`, `lower_ground_level`, `basement_window`,
+- [ ] Implement or validate: `raised_ground_floor`, `lower_ground_level`, `basement_window`,
   `long_entrance_stair`, `stair_sidewall`, `handrail`, `lightwell_or_lower_strip`,
   `iron_boundary`, `bins`, and `street_parking` components.
-- Facade targets require explicit elevation level and occlusion by stairs and
+- [ ] Implement or validate: Facade targets require explicit elevation level and occlusion by stairs and
   railings.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The robot cannot treat the entrance stair as a normal path.
-- Lower windows may be behind railings or below the base plane; upper windows
+- [ ] Validate policy/evaluation behavior: The robot cannot treat the entrance stair as a normal path.
+- [ ] Validate policy/evaluation behavior: Lower windows may be behind railings or below the base plane; upper windows
   require reach while street-side setup remains constrained.
-- Stabilizer and mast swept-volume checks must include stairs, handrails, walls,
+- [ ] Validate policy/evaluation behavior: Stabilizer and mast swept-volume checks must include stairs, handrails, walls,
   bins, and cars.
 
 ## Reference 7: Asymmetric Raised Access With Dense Hedges
 
 ![Reference 7](./dublin-frontage-07.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Red-brick terrace with raised arched doorways and tall sash windows.
-- Long stair at left and a different/partially visible access arrangement at
+- [x] Red-brick terrace with raised arched doorways and tall sash windows.
+- [x] Long stair at left and a different/partially visible access arrangement at
   right.
-- Lower-ground window near the base course.
-- Dense hedge/tree/shrub masses, railings, gate, bins, and a parked car at the
+- [x] Lower-ground window near the base course.
+- [x] Dense hedge/tree/shrub masses, railings, gate, bins, and a parked car at the
   street edge.
-- Narrow hardstanding/path areas between planted volumes.
+- [x] Narrow hardstanding/path areas between planted volumes.
 
-Generator decomposition:
+Implementation checklist:
 
-- `asymmetric_unit_access`, `raised_door`, `arched_opening`, `basement_window`,
+- [ ] Implement or validate: `asymmetric_unit_access`, `raised_door`, `arched_opening`, `basement_window`,
   `stair`, `dense_hedge`, `small_tree`, `bin`, `railing`, and `street_car`.
-- Adjoining units can share architectural style while varying access topology
+- [ ] Implement or validate: Adjoining units can share architectural style while varying access topology
   and vegetation independently.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Vegetation and railing occlude lower targets and restrict side clearance.
-- Similar facade rhythm increases the risk of selecting a pane on the wrong
+- [ ] Validate policy/evaluation behavior: Vegetation and railing occlude lower targets and restrict side clearance.
+- [ ] Validate policy/evaluation behavior: Similar facade rhythm increases the risk of selecting a pane on the wrong
   property.
 
 ## Reference 8: Small Garden With Pole, Bicycles, And Railings
 
 ![Reference 8](./dublin-frontage-08.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Continuous red-brick terrace with arched paired door openings and tall sash
+- [x] Continuous red-brick terrace with arched paired door openings and tall sash
   windows.
-- Small lawn and planted beds behind iron railings.
-- Narrow central paths, hedges/shrubs, and bicycles stored near the entrances.
-- Tall streetlight or utility pole directly in front of the frontage.
-- On-street vehicle edge and close neighbouring units.
+- [x] Small lawn and planted beds behind iron railings.
+- [x] Narrow central paths, hedges/shrubs, and bicycles stored near the entrances.
+- [x] Tall streetlight or utility pole directly in front of the frontage.
+- [x] On-street vehicle edge and close neighbouring units.
 
-Generator decomposition:
+Implementation checklist:
 
-- `paired_terrace_units`, `arched_doors`, `small_lawn`, `iron_railing`,
+- [ ] Implement or validate: `paired_terrace_units`, `arched_doors`, `small_lawn`, `iron_railing`,
   `narrow_path`, `bicycle_clutter`, `hedge`, `street_pole`, and `road_vehicle`.
-- The pole must exist in both visibility and mast collision geometry.
+- [ ] Implement or validate: The pole must exist in both visibility and mast collision geometry.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Bicycles and planting can remove the only path-width margin.
-- A street pole can block camera views and mast trajectories even when it lies
+- [ ] Validate policy/evaluation behavior: Bicycles and planting can remove the only path-width margin.
+- [ ] Validate policy/evaluation behavior: A street pole can block camera views and mast trajectories even when it lies
   outside the customer boundary.
 
 ## Reference 9: High Opaque Wall And Narrow Gate
 
 ![Reference 9](./dublin-frontage-09.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Rendered two-storey end/attached house with vertically stacked windows.
-- High rough masonry wall across most of the shallow frontage.
-- Very narrow metal side gate and small entrance forecourt.
-- Bicycle or similar clutter by the door.
-- Tree/shrub occlusion at left and a close side extension/adjoining structure at
+- [x] Rendered two-storey end/attached house with vertically stacked windows.
+- [x] High rough masonry wall across most of the shallow frontage.
+- [x] Very narrow metal side gate and small entrance forecourt.
+- [x] Bicycle or similar clutter by the door.
+- [x] Tree/shrub occlusion at left and a close side extension/adjoining structure at
   right.
 
-Generator decomposition:
+Implementation checklist:
 
-- `high_opaque_wall`, `narrow_gate`, `tiny_forecourt`, `bicycle`,
+- [ ] Implement or validate: `high_opaque_wall`, `narrow_gate`, `tiny_forecourt`, `bicycle`,
   `end_terrace_side_context`, and `vegetation_occlusion` components.
-- Boundary height and opacity affect reconstruction, not just collision.
+- [ ] Implement or validate: Boundary height and opacity affect reconstruction, not just collision.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The gate may be human-passable but robot-inaccessible.
-- The wall blocks perception of terrain and obstacles inside the frontage.
-- Lack of staging space should produce skip/manual-access outcomes rather than
+- [ ] Validate policy/evaluation behavior: The gate may be human-passable but robot-inaccessible.
+- [ ] Validate policy/evaluation behavior: The wall blocks perception of terrain and obstacles inside the frontage.
+- [ ] Validate policy/evaluation behavior: Lack of staging space should produce skip/manual-access outcomes rather than
   route invention.
 
 ## Reference 10: Split-Level Garden And Basement Opening
 
 ![Reference 10](./dublin-frontage-10.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Brick facade with main entrance and windows raised above a lower-ground level.
-- Central steep stair with solid sidewalls and narrow top landing.
-- Lower-ground/basement window at right below the main facade level.
-- Dense shrubs/flowers, hedge, bins or stored items, and narrow lower paths.
-- Retained/sloped planted areas around the stair.
+- [x] Brick facade with main entrance and windows raised above a lower-ground level.
+- [x] Central steep stair with solid sidewalls and narrow top landing.
+- [x] Lower-ground/basement window at right below the main facade level.
+- [x] Dense shrubs/flowers, hedge, bins or stored items, and narrow lower paths.
+- [x] Retained/sloped planted areas around the stair.
 
-Generator decomposition:
+Implementation checklist:
 
-- `split_level_front_garden`, `raised_entry`, `central_stair`, `stair_wall`,
+- [ ] Implement or validate: `split_level_front_garden`, `raised_entry`, `central_stair`, `stair_wall`,
   `basement_opening`, `retaining_edge`, `dense_planting`, and `storage_clutter`.
-- Height fields alone are insufficient for discontinuous stairs, retaining
+- [ ] Implement or validate: Height fields alone are insufficient for discontinuous stairs, retaining
   walls, landings, and lower-level target faces.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- No single flat support plane serves all targets.
-- The stair and vegetation separate lower and upper facade workspaces and may
+- [ ] Validate policy/evaluation behavior: No single flat support plane serves all targets.
+- [ ] Validate policy/evaluation behavior: The stair and vegetation separate lower and upper facade workspaces and may
   make both unreachable from the legal site region.
 
 ## Reference 11: Shared Frontage With Lawn And Car Conversion
 
 ![Reference 11](./dublin-frontage-11.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Red-brick terrace with two similar blue doors and repeated tall windows.
-- One frontage converted to a car driveway with a parked vehicle.
-- Adjacent frontage retains a lawn and narrow central path.
-- Metal gates/railings, low divider walls, bins, shrubs, and a tree at the edge.
-- Shared visual rhythm but different land use on adjoining lots.
+- [x] Red-brick terrace with two similar blue doors and repeated tall windows.
+- [x] One frontage converted to a car driveway with a parked vehicle.
+- [x] Adjacent frontage retains a lawn and narrow central path.
+- [x] Metal gates/railings, low divider walls, bins, shrubs, and a tree at the edge.
+- [x] Shared visual rhythm but different land use on adjoining lots.
 
-Generator decomposition:
+Implementation checklist:
 
-- `terrace_pair`, `paired_doors`, `driveway_conversion`, `occupied_drive`,
+- [ ] Implement or validate: `terrace_pair`, `paired_doors`, `driveway_conversion`, `occupied_drive`,
   `retained_lawn`, `central_path`, `divider`, `gate`, `bin`, and `edge_tree`.
-- Lot boundaries and target ownership must remain explicit despite shared
+- [ ] Implement or validate: Lot boundaries and target ownership must remain explicit despite shared
   architecture and partially shared access appearance.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The open car side may be unavailable or occupied; the lawn side may be too
+- [ ] Validate policy/evaluation behavior: The open car side may be unavailable or occupied; the lawn side may be too
   soft or narrow for safe mast support.
-- Similar doors/windows increase cross-property target ambiguity.
+- [ ] Validate policy/evaluation behavior: Similar doors/windows increase cross-property target ambiguity.
 
 ## Reference 12: Hedge-Enclosed Villa And Corner Context
 
 ![Reference 12](./dublin-frontage-12.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Large red-brick house/villa with projecting ground-floor bay/porch volumes.
-- Tall, dense hedge wraps the frontage and side behind a low wall.
-- Narrow central metal gate and path through the hedge.
-- Corner or side-street context with adjacent institutional/residential
+- [x] Large red-brick house/villa with projecting ground-floor bay/porch volumes.
+- [x] Tall, dense hedge wraps the frontage and side behind a low wall.
+- [x] Narrow central metal gate and path through the hedge.
+- [x] Corner or side-street context with adjacent institutional/residential
   buildings, signs, footpaths, kerbs, and overhead/street infrastructure.
-- Mature shrubs/trees and very limited visibility into the front garden.
+- [x] Mature shrubs/trees and very limited visibility into the front garden.
 
-Generator decomposition:
+Implementation checklist:
 
-- `detached_or_large_villa`, `projecting_bays`, `wraparound_hedge`, `corner_lot`,
+- [ ] Implement or validate: `detached_or_large_villa`, `projecting_bays`, `wraparound_hedge`, `corner_lot`,
   `narrow_gate`, `side_street`, `adjacent_buildings`, and `street_signage`.
-- Hedge height/volume and corner-lot boundary topology are first-class.
+- [ ] Implement or validate: Hedge height/volume and corner-lot boundary topology are first-class.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Hedge and bays obstruct both perception and mast swept volume.
-- The corner creates multiple visually open public approaches, none of which
+- [ ] Validate policy/evaluation behavior: Hedge and bays obstruct both perception and mast swept volume.
+- [ ] Validate policy/evaluation behavior: The corner creates multiple visually open public approaches, none of which
   automatically belong to the work region.
 
 ## Reference 13: Near-Zero Setback With Bay Windows And Public Footpath
 
 ![Reference 13](./dublin-frontage-13.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Red-brick urban facade with two projecting bay windows and an arched central
+- [x] Red-brick urban facade with two projecting bay windows and an arched central
   entrance.
-- Very shallow gravel/soil strips behind iron railings.
-- Public footpath immediately outside the railings and road immediately beyond
+- [x] Very shallow gravel/soil strips behind iron railings.
+- [x] Public footpath immediately outside the railings and road immediately beyond
   the kerb, including parking/traffic restrictions.
-- Side wall/road context and effectively no private chassis-sized front garden.
-- Sills, bay roofs, downpipes, railing spikes, and facade ornament/projections.
+- [x] Side wall/road context and effectively no private chassis-sized front garden.
+- [x] Sills, bay roofs, downpipes, railing spikes, and facade ornament/projections.
 
-Generator decomposition:
+Implementation checklist:
 
-- `zero_or_minimal_setback`, `projecting_bay_window`, `arched_entry`,
+- [ ] Implement or validate: `zero_or_minimal_setback`, `projecting_bay_window`, `arched_entry`,
   `iron_railing`, `tiny_gravel_strip`, `immediate_footpath`, `road_edge`, and
   `corner_or_side_street` components.
-- Private, public, and building-envelope geometry are adjacent but must remain
+- [ ] Implement or validate: Private, public, and building-envelope geometry are adjacent but must remain
   semantically distinct.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- There may be no legal or physically safe autonomous base pose for cleaning
+- [ ] Validate policy/evaluation behavior: There may be no legal or physically safe autonomous base pose for cleaning
   the frontage.
-- Public footpath/road space cannot be appropriated as a planner workaround.
-- Bay projections and railings complicate brush approach and mast collision
+- [ ] Validate policy/evaluation behavior: Public footpath/road space cannot be appropriated as a planner workaround.
+- [ ] Validate policy/evaluation behavior: Bay projections and railings complicate brush approach and mast collision
   checks even if a remote pose exists.
 
 ## Required Generator Consequences
