@@ -1,5 +1,7 @@
 """Versioned, simulator-neutral contracts for generated residential sites."""
 
+from __future__ import annotations
+
 from enum import StrEnum
 from typing import Annotated
 
@@ -22,6 +24,10 @@ class SceneObjectKind(StrEnum):
     HOUSE = "HOUSE"
     FACADE = "FACADE"
     ROOF = "ROOF"
+    ROOF_RIDGE = "ROOF_RIDGE"
+    ROOF_FASCIA = "ROOF_FASCIA"
+    ROOF_SOFFIT = "ROOF_SOFFIT"
+    GABLE = "GABLE"
     WINDOW_FRAME = "WINDOW_FRAME"
     WINDOW_SILL = "WINDOW_SILL"
     BAY = "BAY"
@@ -140,8 +146,36 @@ class BoxGeometry(BaseModel):
         """Return Genesis-compatible intrinsic XYZ Euler angles in degrees."""
         return (self.roll_deg, self.pitch_deg, self.yaw_deg)
 
-    def overlaps_xy(self, other: "BoxGeometry") -> bool:
+    def overlaps_xy(self, other: "BoxGeometry | GablePrismGeometry") -> bool:
         """Return whether two horizontal footprints overlap with positive area."""
+        return (
+            abs(self.center_x_m - other.center_x_m)
+            < (self.size_x_m + other.size_x_m) / 2.0
+            and abs(self.center_y_m - other.center_y_m)
+            < (self.size_y_m + other.size_y_m) / 2.0
+        )
+
+
+class GablePrismGeometry(BaseModel):
+    """Watertight triangular-prism attic/gable geometry in the site frame."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    center_x_m: float
+    center_y_m: float
+    center_z_m: float
+    size_x_m: Annotated[float, Field(gt=0.0)]
+    size_y_m: Annotated[float, Field(gt=0.0)]
+    size_z_m: Annotated[float, Field(gt=0.0)]
+    pitch_deg: float = 0.0
+
+    @property
+    def euler_deg(self) -> tuple[float, float, float]:
+        """Match the oriented-box geometry interface for semantic consumers."""
+        return (0.0, 0.0, 0.0)
+
+    def overlaps_xy(self, other: "BoxGeometry | GablePrismGeometry") -> bool:
+        """Return conservative footprint overlap for validation envelopes."""
         return (
             abs(self.center_x_m - other.center_x_m)
             < (self.size_x_m + other.size_x_m) / 2.0
@@ -158,7 +192,7 @@ class SceneObject(BaseModel):
     semantic_id: Annotated[str, Field(min_length=1)]
     kind: SceneObjectKind
     interaction_role: InteractionRole
-    geometry: BoxGeometry
+    geometry: BoxGeometry | GablePrismGeometry
     material: SurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None

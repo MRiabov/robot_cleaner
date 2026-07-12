@@ -2,12 +2,16 @@
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.genesis.procedural import GenesisProceduralScene
+from robot_cleaner.simulation.genesis.procedural import (
+    GenesisProceduralScene,
+    composite_review_panorama,
+)
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
@@ -49,3 +53,13 @@ def test_cli_writes_a_real_genesis_residential_review_render(tmp_path: Path) -> 
     assert result.exit_code == 0, result.output
     assert (tmp_path / "artifacts" / "residential-scene-manifest.json").is_file()
     assert (tmp_path / "artifacts" / "residential-scene-overview.png").is_file()
+
+
+def test_review_panorama_replaces_only_flat_rasterizer_background() -> None:
+    background = np.array((184, 209, 235), dtype=np.uint8)
+    rendered = np.array([[background, (40, 50, 60)]], dtype=np.uint8)
+
+    composited = composite_review_panorama(rendered)
+
+    assert not np.array_equal(composited[0, 0], background)
+    assert np.array_equal(composited[0, 1], rendered[0, 1])
