@@ -134,6 +134,91 @@ Reference: [realistic rendering pipeline requirements](../../research/procedural
   is complete; do not infer milestone completion from a hero render or a valid
   primitive scene.
 
+## Business-Outcome Acceptance Checklist
+
+These criteria express what M8 must make possible for a product reviewer,
+operator, or policy evaluator. They deliberately do not prescribe the internal
+data structures, Genesis APIs, asset formats, or geometry algorithms used to
+achieve them. Mark a criterion complete only with the stated review evidence.
+
+### 1. Representative Sites Are Recognizable And Varied
+
+- [ ] A reviewer can inspect deterministic contact sheets and recognize a
+  credible range of occupied Irish residential work sites: dense terraces,
+  raised/basement frontages, semis, detached homes, bungalows, extensions,
+  gardens, streets, and neighbouring context.
+- [ ] The review portfolio does not present the same property repeatedly with
+  superficial object changes. It visibly varies building form, setback,
+  window/door arrangement, access, boundary, garden use, terrain, occupancy,
+  and surrounding street context.
+- Evidence: fixed reference anchors, a broader seeded review set, visual
+  contact sheets, and an explicit review record of remaining visual gaps.
+
+### 2. The Environment Explains Whether A Job Is Feasible
+
+- [ ] For every generated site, a reviewer can identify the customer property,
+  public space, neighbours, target windows, plausible approach/base areas, and
+  protected or excluded objects from the manifest and overlays.
+- [ ] The environment can truthfully distinguish a reachable cleanable pane
+  from a blocked, unsafe, occluded, unsupported, or manual-review case rather
+  than manufacturing a route or a cleaning pose.
+- Evidence: deterministic scene manifests, semantic/collision/cleanability
+  overlays, approach/skip outcomes, and fixed success plus failure scenarios.
+
+### 3. Window Tasks Reflect What Is Actually In Front Of The Robot
+
+- [ ] A reviewable window assembly distinguishes separate panes and their
+  surrounding frames, projections, openings, and obstructions, so the system
+  does not treat an entire facade or conservatory as one generic rectangle.
+- [ ] A customer-facing cleaning outcome can say which glass is automatically
+  cleanable, skipped, or needs manual review, with a stable reason when shape,
+  access, opening state, decorative members, or clearance make routine cleaning
+  inappropriate.
+- Evidence: representative multi-pane, bay, porch/conservatory, door-glazing,
+  open/obstructed, and unsupported-geometry scenarios with per-pane results.
+
+### 4. Ground And Access Change the Operational Decision
+
+- [ ] A reviewer can see and reproduce cases where a route is slow or blocked,
+  where a base pose is usable or rejected, and where a site is driveable but not
+  suitable for stabilized mast cleaning.
+- [ ] Stairs, retaining edges, narrow passages, soft/uncertain ground, slopes,
+  vehicles, vegetation, gates, and utilities affect the outcome in a way that
+  is visible in the scene and recorded in the reason/evidence artifact.
+- Evidence: fixed terrain/access profiles, height/support/stability overlays,
+  policy results, and Genesis comparison artifacts.
+
+### 5. Visual Context Is Useful Without Weakening Safety
+
+- [ ] Streets, neighbours, vehicles, vegetation, and street furniture make the
+  scene understandable to a human reviewer and later perception experiments,
+  while the autonomous work region remains limited to the customer property.
+- [ ] A visually convincing object never creates false collision, support, or
+  raycasting evidence; task-relevant obstacles remain represented by the
+  appropriate safety-relevant geometry.
+- Evidence: customer/public/neighbour overlays, interaction-role diagnostics,
+  visual-only versus collidable comparison scenarios, and boundary tests.
+
+### 6. The Portfolio Is Reproducible And Scales Beyond Showcase Scenes
+
+- [ ] The same supplied profile and seed recreate the same site, visual choices,
+  job-relevant geometry, and classification result.
+- [ ] A supplied family profile can generate a large, diverse portfolio for
+  regression and evaluation without hand-authoring a new house for each scene.
+- Evidence: profile definitions, generation-decision manifests, deterministic
+  replay checks, diversity/coverage reports, and a documented batch evaluation.
+
+### 7. Visual Review Is Honest About Scope
+
+- [ ] The `ci_fast`, review, and perception-evaluation artifacts make their
+  renderer, lighting, asset, and surface limits clear. A fast fallback backdrop
+  or debug proxy cannot be presented as realistic lighting or real-world visual
+  validation.
+- [ ] Every visible mesh, texture, and lighting asset used for realistic review
+  is traceable to an allowed source and has stable provenance.
+- Evidence: renderer-profile manifests, asset provenance catalog, diagnostic
+  overlays, and recorded build/render/memory budgets.
+
 ## Current Completion Rule
 
 M8 is **not complete**. The checked foundations above are intentionally
