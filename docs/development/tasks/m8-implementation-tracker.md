@@ -367,13 +367,17 @@ Deliver:
 
 Acceptance:
 
-- [ ] Independent numeric fixtures verify transform composition and world bounds
+- [x] Independent numeric fixtures verify transform composition and world bounds
   for translated/rotated boxes, sloped roof members, extruded non-rectangular
   polygons, and imported-mesh fixture bounds within `1e-6 m`.
-- [ ] No semantic kind supplies or dispatches bounds.
-- [ ] Existing house/roof scenes serialize deterministically after migration and
+- [x] No semantic kind supplies or dispatches bounds.
+- [x] Existing house/roof scenes serialize deterministically after migration and
   Genesis materialization preserves their semantic IDs.
-- [ ] `tests/general/test_scene_geometry_kernel.py` and `just check` pass.
+- [x] `tests/general/test_scene_geometry_kernel.py` and `just check` pass.
+
+Artifacts: v4 geometry-kernel digest-bound review records and canonical views in
+[`docs/evaluations/milestone-8/current/`](../../../evaluations/milestone-8/current/),
+refreshed and inspected in [PR #41](https://github.com/MRiabov/robot_cleaner/pull/41).
 
 ### GEO-2 — Central Spatial Queries And Index
 
