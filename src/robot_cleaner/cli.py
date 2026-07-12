@@ -40,6 +40,10 @@ from robot_cleaner.simulation.scenarios.site_navigation import (
     run_site_navigation_scenario,
 )
 from robot_cleaner.simulation.procedural_review import write_coverage_report
+from robot_cleaner.simulation.model_review import (
+    render_m8_model_review,
+    write_fixture_review_record,
+)
 from robot_cleaner.policy.procedural_qualification_runner import (
     M8SuiteName,
     evaluate_procedural_environments,
@@ -414,6 +418,45 @@ def evaluate_m8_procedural_environments(
     report, exit_code = evaluate_procedural_environments(output_dir, suite)
     typer.echo(report.model_dump_json(indent=2))
     raise typer.Exit(code=int(exit_code))
+
+
+@app.command("render-m8-model-review")
+def render_m8_review(
+    model_id: str = typer.Argument(
+        help="Fixture review unit: box, sloped-gable, imported-mesh-proxy, or complete-scene."
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/model-review"),
+        "--output-dir",
+        help="Directory for canonical review views and camera manifest.",
+    ),
+) -> None:
+    """Render deterministic canonical views for one M8 review unit."""
+    unit = render_m8_model_review(model_id, output_dir / model_id)
+    typer.echo(unit.model_dump_json(indent=2))
+
+
+@app.command("record-m8-fixture-review")
+def record_m8_fixture_review(
+    model_id: str = typer.Argument(help="Previously rendered fixture review unit."),
+    artifact_dir: Path = typer.Option(
+        Path("docs/evaluations/milestone-8/current/contact-sheets"),
+        "--artifact-dir",
+    ),
+    record_dir: Path = typer.Option(
+        Path("docs/evaluations/milestone-8/current/visual-reviews"),
+        "--record-dir",
+    ),
+) -> None:
+    """Record a completed inspection of a canonical fixture portfolio."""
+    unit = render_m8_model_review(model_id, artifact_dir / model_id)
+    record = write_fixture_review_record(
+        unit,
+        artifact_dir / model_id,
+        record_dir / f"fixture-{model_id}.json",
+        "codex-qh3-v3-original-detail",
+    )
+    typer.echo(record.model_dump_json(indent=2))
 
 
 def _demo_job() -> CleaningJob:
