@@ -56,3 +56,7 @@ ci-genesis: setup test-genesis
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup test-rendering
+
+# Run all M8 qualification suites and write deterministic evidence artifacts.
+evaluate-procedural-environments output_dir="docs/evaluations/milestone-8/generated":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} evaluate-procedural-environments --output-dir {{output_dir}}
