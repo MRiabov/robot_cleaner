@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.complete-scene",
-  "model_digest": "b19bb330474f25de623abe00a218d02ac79dc78cdd2d065fd9ee19978510b00a",
-  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
+  "model_digest": "54c9a794c7c4159094a37e0a730a5b956d6c034f66e3bb9a52a5a7afa566905e",
+  "reviewer_run_id": "codex-m8-site2-v7-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
@@ -73,17 +73,26 @@
       "affected_semantic_ids": [],
       "disposition": "RESOLVED",
       "resolution": "renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail."
+    },
+    {
+      "view_id": "cleaning-head",
+      "criterion": "TASK_READABILITY",
+      "severity": 2,
+      "description": "v6 could filter every compiled bound from the cleaning-head view after SITE-2 varied the site's placement and setback.",
+      "affected_semantic_ids": [],
+      "disposition": "RESOLVED",
+      "resolution": "renderer revision v7 keeps the full compiled scene in the cleaning-head projection; all complete-scene views were re-inspected at original detail."
     }
   ],
   "artifact_digests": {
-    "backyard.png": "c23a3bc34a52e6e2b2c70dde9646bd451da34c16dacb547db536f87458ee05c2",
-    "cleaning-head.png": "9e32e15ba292b1488e0f391d374a375fbd0f2d425b46ee80b1a3784139ba24e4",
-    "contact-sheet.png": "809e25a09984993505781971700ebc601021cb708c39729fbde02f53ce3fff12",
-    "facade-normal.png": "450e8b7f29753053d00a08cc8e8a656657d4d540ef1b13ccd86f0973814588de",
-    "oblique.png": "f069b9947773dea994a136103a5d685a0be1721d95b9a1fbaac5b621ea55c6f9",
-    "overview.png": "1e8a2a421a98af029b42dc0ca4ac3c6429b3167fc7d4ffb3140bf5853c632be2",
-    "robot-height.png": "bb45ad9a5bc136da2d33b410338c14c0d81f8679fa14c353d752aa0657205ad8",
-    "side-access.png": "a6884a1e60e8c7dd0f1623ceff7211fe1848a83bc0ea47dd5ac68ec0f1f8a224",
-    "street.png": "9f01df27b9642f5c2048096adbb4dc7497ae5d32888b4653e07e760e1e7c7962"
+    "backyard.png": "8b8054a816d7225e67491fc05ed4b13f9fa7197603df90cf494ab18fc1ae14fc",
+    "cleaning-head.png": "1885abef128ef45533045a16d30c05d326eb2e2c9be1ab54ab7f3a76f583aedb",
+    "contact-sheet.png": "5c71eec099576fd90b2a8e17185d5c914d7a352042083e453e76f09b8f570d27",
+    "facade-normal.png": "3023a5233167c87ef0d77178987552ffbb68068b3fa6a3174e6fedb1f8ea167e",
+    "oblique.png": "041677790fcef77161863f07cf75d227e2623fc049a74d0c3d985442f3603e3e",
+    "overview.png": "609b8fbd74abd1c6ce4d7c841f0544c13d0b1df48e6133de48be4247ac4d1d3f",
+    "robot-height.png": "464da574279d104fd20b4d9af3e019ad10336ee924131535e9de42e50b706cbc",
+    "side-access.png": "2cd30ef6397faa0afca5fb7afbc86da73fd4c04b5bc25a0925bef1bf34f3a475",
+    "street.png": "f5f3d005f033bdc1e959fc1c3a7b5e81a5b586cd31730c823253a4c2c350c27c"
   }
 }
