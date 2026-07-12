@@ -536,7 +536,7 @@ frequency of Irish housing or that simulated success proves physical readiness.
 | ENV-004 | P0 | Generated task truth shall define the denominators for eligible panes, required panes, expected manual panes, geometric coverage, and job completion so impossible or out-of-scope panes cannot silently distort business and research metrics. |
 | ENV-005 | P0 | Environment qualification shall collectively exercise front, side, and rear work; representative settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; narrow and obstructed access; hose-connected and tank-reserve work; and deterministic occupied-site changes that require replanning, skipping, stopping, or intervention. |
 | ENV-006 | P0 | Required coverage shall be derived from compiled geometry, relationships, materials, task state, and reviewed assets. Requested profile names or self-declared tags without matching evidence shall not count as coverage. |
-| ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M10 reports policy performance. |
+| ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M20 reports policy performance. |
 | ENV-008 | P0 | Fixed seeds, generator/asset/capability revisions, stable semantic identifiers, structured validation reasons, and replayable simulation-time state changes shall make every qualification result reproducible and explainable. |
 | ENV-009 | P0 | Generated environments shall meet checked-in numeric generation, Genesis build/step/render, entity/geometry, and memory budgets on a named reference runner so the suite remains usable for coding-agent regression work and policy evaluation. |
 | ENV-010 | P0 | Every distinct visible generated model/assembly family and every imported render LOD/collision proxy shall pass recorded agent visual inspection from canonical orthographic, perspective, scale-reference, wireframe, normal, semantic, bounds, collision, and task-specific overlay views. A model or relevant renderer digest change invalidates the prior review; the final reference/business portfolio also requires a second visual pass by a fresh agent context or human. |
@@ -614,7 +614,7 @@ frequency of Irish housing or that simulated success proves physical readiness.
   render do not prove that a business-relevant condition exists.
 - The fixed M8 business-job suite provides unambiguous task denominators and
   expected reachable, manual, skip, recovery, water, terrain, and protected-
-  object outcomes. The M10 report uses the same immutable suite to publish job
+  object outcomes. The M20 report uses the same immutable suite to publish job
   completion, unfinished-pane, safety/property-contact, terrain, intervention,
   water, latency, and simulated job-time results.
 

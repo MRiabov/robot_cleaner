@@ -69,7 +69,7 @@ later milestones measure:
 
 The PRD owns these product-facing requirements under `ENV-001` through
 `ENV-010`. M8 supplies deterministic inputs, ground truth, and expected
-outcomes. M10 executes the complete policy over the immutable business-job
+outcomes. M20 executes the complete policy over the immutable business-job
 suite and reports the results.
 
 ## In Scope
@@ -484,7 +484,7 @@ credibility.
 - When: the M8 qualification command runs.
 - Then: every task oracle is coherent and all required environment metric inputs
   are present; the suite manifest is suitable for unchanged consumption by the
-  M10 policy evaluation.
+  M20 policy evaluation.
 
 ### Scenario: Every 3D model receives visual inspection
 

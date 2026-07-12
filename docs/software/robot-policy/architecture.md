@@ -8,6 +8,7 @@ Related documents:
 - [Window-cleaning robot PRD](../../product/prd.md)
 - [WindowCleaner paper](../../paper/window-cleaner-paper.tex)
 - [Software implementation plan](../implementation-plan.md)
+- [Robotic policy execution tracker](../../development/tasks/robotic-policy-execution-tracker.md)
 - [Robot runtime architecture](../robot-runtime/architecture.md)
 - [AI/ML architecture](../ai-ml/architecture.md)
 - [Simulation architecture](../simulation/architecture.md)
@@ -701,7 +702,7 @@ Every evaluation record identifies:
 - interventions, fallbacks, rejections, faults, and reason codes; and
 - task, safety, latency, water, battery, coverage, and simulated-time outcomes.
 
-Before M10 evaluation, the implementation plan must freeze formulas,
+Before M20 evaluation, the implementation plan must freeze formulas,
 denominators, scenario strata, held-out seeds, run counts, thresholds, and
 statistical reporting for the paper's metrics. This architecture intentionally
 does not invent those product and research acceptance values.
@@ -766,6 +767,15 @@ The eventual policy acceptance suite includes at least:
   deterministic safety.
 
 ## 17. Delivery Decomposition
+
+The formal milestone scope, dependency order, and acceptance gates are owned by
+the [software implementation plan](../implementation-plan.md), which decomposes
+the remaining policy program into Milestones 9 through 20. This section records
+the corresponding architectural order without duplicating those gates.
+
+The [robotic policy execution
+tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
+those milestones into 32 PR-sized batches and is the operational status ledger.
 
 The architecture should be delivered incrementally:
 
