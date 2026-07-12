@@ -6,6 +6,24 @@ The current repository objective is the P0 software-only robotics-policy milesto
 
 P0 validates runtime behavior, deterministic safety and stability, simulation integration, autonomous policy, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
 
+## Current Delivery Position
+
+- Milestones 1–7 have deterministic, largely oracle-backed runtime and policy
+  reference implementations. They are useful executable baselines, not
+  evidence that a model-backed policy has met the P0 autonomy gate.
+- Milestone 8 is in recovery. Its [delivery tracker](docs/development/tasks/m8-implementation-tracker.md)
+  is authoritative: no 3D object batch is accepted, and earlier schematic
+  review outputs must not be reused as completed Genesis-scene evidence.
+- Milestones 9–22 are the dependency-ordered route from the M8/M9 data handoff
+  through model-backed capabilities, integrated reliability remediation, and
+  the sealed 90% qualification. Their current execution state belongs in the
+  [robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md).
+
+Do not describe deterministic/oracle demos, prototype M8 artifacts, passing
+unit tests, or schema-valid stubs as model-backed policy qualification. The P0
+gate remains unmet until the frozen-suite result satisfies the documented
+denominator and safety requirements.
+
 ## Canonical Documents
 
 Read the documents that own the area being changed before editing:
@@ -19,6 +37,8 @@ Read the documents that own the area being changed before editing:
 - [Hardware architecture](docs/hardware/architecture.md) owns physical geometry, mass, stability inputs, and hardware constraints.
 - [MVP software stack](docs/software/stack.md) owns language and tool choices.
 - [Software quality standards](docs/software/quality-standards.md) own repository-wide verification expectations.
+- [M8 environment delivery tracker](docs/development/tasks/m8-implementation-tracker.md) owns M8's recovery state, delivery order, and 3D acceptance evidence.
+- [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md) owns the M9–M22 delivery batches, data-adequacy gates, remediation routing, and policy-qualification execution state.
 
 Put a decision in the narrowest document that owns it. Link to other documents instead of duplicating their content.
 
