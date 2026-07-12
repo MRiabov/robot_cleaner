@@ -158,3 +158,9 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
     assert ReviewRegistry(
         registry_revision="v1", units=(changed,), records=(record,)
     ).qualification_failures() == ("STALE:fixture.box",)
+    assert ReviewRegistry(
+        registry_revision="v1", units=(unit,), records=(record,)
+    ).visible_semantic_failures(("fixture.box", "scene.new-visible-object")) == (
+        "UNREGISTERED:scene.new-visible-object:"
+        "cb46fc55dc0e6144ee0a7d27a6d749ca9ecf526bcad5617939b0ae7afe7150e7",
+    )

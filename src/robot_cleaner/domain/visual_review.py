@@ -208,3 +208,26 @@ class ReviewRegistry(BaseModel):
             elif record.model_digest != unit.model_digest:
                 failures.append(f"STALE:{unit.review_unit_id}")
         return tuple(failures)
+
+    def visible_semantic_failures(
+        self, visible_semantic_ids: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """Fail closed when a compiled visible semantic object lacks a current unit."""
+        current_units = {
+            unit.review_unit_id: unit
+            for unit in self.units
+            if not any(
+                failure.endswith(unit.review_unit_id)
+                for failure in self.qualification_failures()
+            )
+        }
+        registered_ids = {
+            semantic_id
+            for unit in current_units.values()
+            for semantic_id in unit.semantic_ids
+        }
+        return tuple(
+            f"UNREGISTERED:{semantic_id}:{sha256(semantic_id.encode()).hexdigest()}"
+            for semantic_id in visible_semantic_ids
+            if semantic_id not in registered_ids
+        )

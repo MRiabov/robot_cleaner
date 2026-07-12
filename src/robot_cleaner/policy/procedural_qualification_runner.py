@@ -18,6 +18,7 @@ from robot_cleaner.domain.procedural_qualification import (
     QualificationStatus,
     qualify_scene,
 )
+from robot_cleaner.domain.visual_review import ReviewRegistry, VisualReviewRecord
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.model_review import (
     FIXTURE_MODEL_IDS,
@@ -159,6 +160,33 @@ def _write_artifacts(
         render_m8_model_review(model_id, output_dir / "model-reviews" / model_id)
         for model_id in FIXTURE_MODEL_IDS
     )
+    records = tuple(
+        VisualReviewRecord.model_validate_json(
+            (
+                Path("docs/evaluations/milestone-8/current/visual-reviews")
+                / f"fixture-{model_id}.json"
+            ).read_text(encoding="utf-8")
+        )
+        for model_id in FIXTURE_MODEL_IDS
+    )
+    registry = ReviewRegistry(
+        registry_revision="m8-fixture-review-registry-v1",
+        units=review_units,
+        records=records,
+    )
+    review_failures = (
+        *registry.qualification_failures(),
+        *registry.visible_semantic_failures(
+            tuple(
+                item.semantic_id
+                for item in ResidentialSceneGenerator()
+                .generate(101, "dublin-raised-basement-terrace")
+                .objects
+            )
+        ),
+    )
+    if review_failures:
+        raise RuntimeError(f"M8 visual review qualification failed: {review_failures}")
     artifacts: dict[str, str] = {
         "coverage-matrix.json": report.model_dump_json(indent=2) + "\n",
         "cost-report.json": _cost_report(report),
