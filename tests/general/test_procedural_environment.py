@@ -75,6 +75,15 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
     }
     assert len({scene.terrain.height_samples for scene in scenes}) == 6
     assert scenes[0].terrain.height_at_m(-20.0, -20.0) == 0.0
+    decisions = {
+        next(
+            decision
+            for decision in scene.generation_decisions
+            if decision.startswith("drive_support:")
+        )
+        for scene in scenes
+    }
+    assert decisions == {"drive_support:allowed", "drive_support:grade-rejected"}
 
 
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
