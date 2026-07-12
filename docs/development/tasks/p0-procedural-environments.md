@@ -23,7 +23,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 Implementation progress is tracked separately in the
 [M8 implementation tracker](./m8-implementation-tracker.md). That tracker
-contains the code audit, three bounded foundation batches, dependency-ordered
+contains the code audit, four bounded foundation batches, dependency-ordered
 3D object batches, and executable acceptance criteria, but does not redefine
 this task's scope or acceptance criteria. Prototype scene generation, schematic
 review images, Genesis materialization, and green tests do not by themselves
@@ -40,6 +40,7 @@ close this task.
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
+- OpenUSD implementation boundary: [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the official [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
 - Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
 - Rendering research input: [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md), based on the official Genesis surfaces/textures contract and the pinned adapter boundary.
 - Genesis terrain research and owner priority: [M8 terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md), based on the official height-field and beyond-rigid-bodies guides plus pinned package compatibility.
@@ -93,6 +94,10 @@ challenge populations.
 - Procedural house/window/garden aggregates, rooted ownership and region trees,
   bounded aggregate-local relationships, and imported asset leaves compiled to
   one flat immutable scene through a shared geometry contract.
+- Deterministic one-way compilation of that validated scene into a generated
+  OpenUSD environment stage plus a versioned sidecar mapping stable semantic
+  IDs, geometry/material/asset digests, interaction roles, and source ownership
+  to USD prim paths and Genesis entity-or-visual outcomes.
 - A shared imported-asset preparation path for cars, shovels, tyres, benches,
   bins, tools, toys, furniture, and similar clutter: normalized and decimated
   render meshes, centrally derived bounds, provenance/hashes, and optional
@@ -102,6 +107,10 @@ challenge populations.
   individually verified CC0 gap assets or project-authored generic models, and
   a small processed project-owned Hugging Face dataset pinned by immutable
   revision and hashes for convenient reproducible fetching.
+- Deterministically derived reusable USD asset layers for the selected
+  normalized/decimated GLB meshes. Bounds, transforms, topology counts, UVs,
+  material slots, and source/derived hashes must agree; the USD layer is not a
+  separately authored model.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
@@ -140,10 +149,11 @@ challenge populations.
 - Photorealistic perception-transfer claims or a production-grade visual asset
   library; M8 still requires licensed, traceable, performance-bounded assets
   sufficient for its realistic rendering profiles.
-- OpenUSD/USD as a dependency, canonical scene model, composition framework, or
-  required authoring skill. M8 keeps the typed neutral scene specification
-  authoritative and uses asset formats supported by the selected Genesis
-  adapter and existing dependency set.
+- OpenUSD as the canonical procedural, business, task-oracle, policy, terrain,
+  or robot-description model; hand-edited generated stages; reverse-importing
+  USD into generator truth; custom M8 USD schemas; or requiring every component
+  author to maintain parallel typed and USD representations. USD is only the
+  generated compiled 3D environment delivery format defined by Decision 0004.
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -158,6 +168,29 @@ challenge populations.
 - The canonical generator output is a simulator-neutral immutable scene
   specification. Genesis APIs and Genesis-local indexes remain confined to
   `src/robot_cleaner/simulation/genesis/`.
+- `pxr` APIs remain confined to the OpenUSD exporter/validator and Genesis
+  adapter boundary. Generator, policy, job, navigation, runtime, and evaluator
+  contracts consume the neutral manifest or authorized observations, never USD
+  prim objects.
+- Generated USD stages are one-way, reproducible build artifacts. Stable prim
+  paths derive reversibly from semantic IDs; a canonical resolved-stage
+  inventory and sidecar digest cover prim types, transforms, references,
+  geometry/assets, selected variants, materials, visibility, render purpose,
+  collision/physics declarations, and interaction mapping independently of
+  incidental USDC binary metadata.
+- Every materialized-geometry semantic ID owns one stable root prim and its
+  visual/collision/member children; every emitted geometry prim has exactly one
+  semantic owner. Non-geometric region, task, spawn, route, and evidence IDs do
+  not receive dummy prims. Batching may map several semantic roots into one
+  Genesis entity only when the sidecar preserves an unambiguous per-root
+  subgeometry/runtime locator.
+- Missing/extra prims, path collisions, stale references, unsupported features,
+  sidecar disagreement, or neutral/USD/Genesis transform, bounds, material,
+  visibility, identity, and interaction-role mismatch fail before policy use.
+- USD does not replace URDF/Xacro robot loading, neutral height-field truth,
+  native `gs.morphs.Terrain`, or supported Genesis non-rigid-body composition.
+  The Genesis adapter proves these paths share one coherent site frame and do
+  not duplicate or disconnect geometry.
 - Every generated object declares `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or
   `KINEMATIC_VISUAL`. The neutral contract does not expose Genesis classes.
 - The scene owns a conservative 3D task interaction region containing site/
@@ -308,8 +341,43 @@ credibility.
   residential difficulty profile.
 - When: the generator runs twice and each result is materialized in Genesis.
 - Then: both runs produce the same ordered scene manifest, stable semantic
-  identifiers, ground-truth geometry, task definition, and Genesis-observable
-  initial state within documented numerical tolerances.
+  identifiers, ground-truth geometry, task definition, resolved-USD stage
+  inventory and sidecar digests, and Genesis-observable initial state within
+  documented numerical tolerances.
+
+### Scenario: Neutral-to-USD-to-Genesis parity
+
+- Given: fixed nested-transform, architectural, imported-asset,
+  mixed-interaction-role, and neighbourhood fixtures plus their validated
+  neutral manifests.
+- When: M8 exports each OpenUSD stage, resolves its canonical inventory, loads
+  supported content into Genesis, and assembles native terrain and the URDF
+  robot.
+- Then: every materialized geometry ID owns exactly one semantic root prim and
+  all emitted child prims have an owner; each root has an unambiguous Genesis
+  entity/subgeometry or visual-only locator even when batching is used;
+  transforms, bounds, geometry/asset digests, materials, visibility, collision
+  behavior, and rendered identity agree within declared tolerances; visual-only
+  objects have no rigid/contact/constraint state; native terrain and robot
+  geometry are neither duplicated nor disjoint.
+  Removing or adding a prim, colliding a path, changing an asset reference,
+  dropping a material/collision purpose, or changing the sidecar fails with a
+  structured reason before policy use.
+
+### Scenario: OpenUSD cost and determinism gate
+
+- Given: the fixed fixtures above and one representative integrated residential
+  scene under `ci_fast`, `review`, and `perception_eval` profiles.
+- When: two clean compilations and two warm compilations record neutral compile,
+  USD export/open, Genesis build/reset/step/render, peak memory, artifact bytes,
+  and prim/entity/mesh/material/triangle counts.
+- Then: both runs produce identical neutral, canonical stage-inventory, and
+  sidecar digests; results remain within checked-in profile budgets; USDC binary
+  bytes are not treated as semantic identity; and unsupported or materially
+  slower/larger stage behavior blocks the owning foundation batch. A shared
+  USD/sidecar-driven native-primitive loader is allowed when it preserves
+  primitive collision or performance; an independent semantic-object path that
+  bypasses the compiled artifacts is not.
 
 ### Scenario: Qualified deterministic robot spawn
 
@@ -641,23 +709,22 @@ remain visible and do not count as passed.
 
 ## Open Decisions And Escalation Points
 
-- Select the neutral scene representation and terrain model only after fixed
-  representative scenes compare Genesis materialization, validation complexity,
-  height-query accuracy, collision behavior, build/reset/step cost, and
-  deterministic regeneration. Record the inputs, measurements, failure cases,
-  and selected alternative in a decision if the choice affects multiple later
-  milestones.
+- The neutral scene and OpenUSD delivery boundary are selected by Decision 0004;
+  the native terrain path remains selected by the terrain requirements. Fixed
+  representative scenes must still pass the recorded parity, determinism,
+  identity, physics-role, render, build/reset/step, memory, and artifact-size
+  gates before semantic-object paths that bypass the compiled USD/sidecar are
+  removed. Geometry-form native-primitive import may remain when parity evidence
+  justifies it.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
 - Asset sourcing and distribution are resolved by Decision 0005. M8 uses a
   small curated CC0 pack rather than relying on primitives alone or importing a
   large mixed-license library. Revisit only at the decision's measured triggers.
-- Reconsider OpenUSD only through an explicit architecture decision after fixed
-  representative scenes demonstrate that the typed specification and ordinary
-  asset catalog cannot meet a concrete hierarchy, instancing, interchange, or
-  toolchain requirement. Familiarity or ecosystem popularity alone is not a
-  selection criterion.
+- Reconsider or revert OpenUSD only at Decision 0004's measured triggers; do not
+  keep an undocumented semantic-object materializer that bypasses the compiled
+  stage and sidecar.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 
