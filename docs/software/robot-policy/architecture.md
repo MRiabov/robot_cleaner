@@ -725,10 +725,10 @@ and reruns prior regression strata; it must not filter the failure, inject
 oracle truth, hard-code the scene, relax success semantics, or shrink the
 operating domain.
 
-M20 repeats this loop on disjoint development and validation suites until the
-candidate is ready. M21 then executes a sealed held-out suite exactly once. If
-M21 fails, that result remains published, its suite may become regression data,
-and work returns through M20. Any later qualification requires a fresh,
+M21 repeats this loop on disjoint development and validation suites until the
+candidate is ready. M22 then executes a sealed held-out suite exactly once. If
+M22 fails, that result remains published, its suite may become regression data,
+and work returns through M21. Any later qualification requires a fresh,
 preregistered, independently audited held-out suite.
 
 ## 13. Oracle-To-Model Substitution
@@ -773,6 +773,12 @@ start of the program. It is re-evaluated after schemas, renderers, labels,
 calibration, scenario distributions, policy action representations, or observed
 model failures change.
 
+M9 owns the common upstream supply boundary inferred from these gates:
+environment loading, calibrated observations, strict policy/training/evaluator
+truth separation, synchronized raw episode recording/replay, population
+provenance, and the `DQA-9` audit. Later DQA gates remain consumer-specific and
+may reopen M8 or M9 when model evidence exposes a missing source condition.
+
 The gate evaluates at least:
 
 - provenance, immutable revisions, and reproducible generation;
@@ -791,7 +797,7 @@ The gate evaluates at least:
 
 A failed data gate stops downstream qualification. It returns a structured
 failure class and the earliest owning source, such as M8 scene generation or
-rendering, M9 evidence/schema plumbing, M10 identity or belief construction, a
+rendering, M10 evidence/schema plumbing, M11 identity or belief construction, a
 model-specific export/label pipeline, or the current action/observation data
 collector. Remediation happens at that source, regenerates affected artifacts,
 invalidates dependent dataset/model/checkpoint/evaluation digests, and reruns
@@ -873,9 +879,9 @@ Every evaluation record identifies:
 - interventions, fallbacks, rejections, faults, and reason codes; and
 - task, safety, latency, water, battery, coverage, and simulated-time outcomes.
 
-M20 freezes formulas, denominators, scenario strata, development/validation run
+M21 freezes formulas, denominators, scenario strata, development/validation run
 counts, failure taxonomy, and statistical reporting, then improves the policy
-until it clears the PRD's readiness gate. M21 freezes the candidate and an
+until it clears the PRD's readiness gate. M22 freezes the candidate and an
 unseen qualification suite, executes every manifest once, and closes the paper
 against the 90% target. The PRD owns the product threshold; this architecture
 owns the non-gameable attempt and routing semantics.
@@ -943,12 +949,13 @@ The eventual policy acceptance suite includes at least:
 
 The formal milestone scope, dependency order, and acceptance gates are owned by
 the [software implementation plan](../implementation-plan.md), which decomposes
-the remaining policy program into Milestones 9 through 21. This section records
+the remaining data and policy program into Milestones 9 through 22. This section records
 the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
-those milestones into 50 initial PR-sized batches, including early real-model probes,
+those milestones into 56 initial PR-sized batches, including the M9 data handoff,
+early real-model probes,
 explicit embodied-trajectory data, and one data-adequacy/upstream-remediation
 gate per milestone. Reliability failures add named remediation batches rather
 than being worked around, and the tracker is the operational status ledger.
@@ -1004,4 +1011,4 @@ inside this document:
 11. Beyond the PRD minimum of 100 eligible jobs and 20 per mandatory stratum,
     what larger run count and interval method support any population-level claim?
 12. Which additional capabilities beyond the model-backed operating slice
-    frozen in M9 are explicitly evaluated in P1?
+    frozen in M10 are explicitly evaluated in P1?
