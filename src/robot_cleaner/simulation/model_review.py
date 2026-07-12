@@ -110,14 +110,18 @@ def write_fixture_review_record(
             for criterion in ReviewCriterion
         ),
         defects=(
-            ReviewDefect(
-                view_id="contact-sheet",
-                criterion=ReviewCriterion.GEOMETRY_COHERENCE,
-                severity=2,
-                description="v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
-                disposition=ReviewDisposition.RESOLVED,
-                resolution="renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail.",
-            ),
+            (
+                ReviewDefect(
+                    view_id="contact-sheet",
+                    criterion=ReviewCriterion.GEOMETRY_COHERENCE,
+                    severity=2,
+                    description="v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
+                    disposition=ReviewDisposition.RESOLVED,
+                    resolution="renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail.",
+                ),
+            )
+            if unit.review_unit_id == "fixture.complete-scene"
+            else ()
         ),
         artifact_digests={
             path.name: sha256(path.read_bytes()).hexdigest()
