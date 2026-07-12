@@ -46,6 +46,18 @@ class MaterialCatalogEntry(BaseModel):
     texture_max_px: int = Field(ge=1, le=1024)
 
 
+class RuntimeProfileManifest(BaseModel):
+    """Deterministic P4 render profile contract shared by subsequent scene batches."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    profile: RuntimeRenderProfile
+    resolution: tuple[int, int]
+    texture_max_px: int = Field(ge=1, le=1024)
+    diagnostics: tuple[str, ...]
+    materials: tuple[MaterialCatalogEntry, ...]
+
+
 class RuntimeAssetRequest(BaseModel):
     """A local source asset and its explicit runtime policy; source data stays under data/."""
 
@@ -102,6 +114,60 @@ class RuntimeAssetCatalogEntry(BaseModel):
             and self.collision_representation is CollisionRepresentation.NONE
         ):
             raise ValueError("ASSET_COLLIDABLE_REQUIRES_MESH_OR_PROXY")
+
+
+def runtime_profile_manifest(profile: RuntimeRenderProfile) -> RuntimeProfileManifest:
+    """Return one stable low-resolution material/profile manifest without external assets."""
+    texture_max_px, resolution = {
+        RuntimeRenderProfile.CI_FAST: (512, (640, 480)),
+        RuntimeRenderProfile.REVIEW: (1024, (1280, 960)),
+        RuntimeRenderProfile.PERCEPTION_EVAL: (512, (1024, 768)),
+    }[profile]
+    materials = (
+        MaterialCatalogEntry(
+            material_id="facade.render",
+            family="facade",
+            base_colour=(0.68, 0.61, 0.52),
+            texture_max_px=texture_max_px,
+        ),
+        MaterialCatalogEntry(
+            material_id="roof.slate",
+            family="roof",
+            base_colour=(0.17, 0.20, 0.24),
+            texture_max_px=texture_max_px,
+        ),
+        MaterialCatalogEntry(
+            material_id="glass.clear",
+            family="glass",
+            base_colour=(0.42, 0.62, 0.72),
+            texture_max_px=texture_max_px,
+        ),
+        MaterialCatalogEntry(
+            material_id="ground.paving",
+            family="hard-ground",
+            base_colour=(0.40, 0.40, 0.37),
+            texture_max_px=texture_max_px,
+        ),
+        MaterialCatalogEntry(
+            material_id="ground.grass",
+            family="soft-ground",
+            base_colour=(0.23, 0.40, 0.18),
+            texture_max_px=texture_max_px,
+        ),
+        MaterialCatalogEntry(
+            material_id="neutral.diagnostic",
+            family="neutral",
+            base_colour=(0.52, 0.56, 0.62),
+            texture_max_px=texture_max_px,
+        ),
+    )
+    return RuntimeProfileManifest(
+        profile=profile,
+        resolution=resolution,
+        texture_max_px=texture_max_px,
+        diagnostics=("normal", "semantic-id", "collision", "edge"),
+        materials=materials,
+    )
 
 
 def prepare_runtime_asset(
