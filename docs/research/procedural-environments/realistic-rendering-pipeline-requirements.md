@@ -24,6 +24,13 @@ plus colour and image textures. M8 preserves that separation in a
 simulator-neutral scene specification; only the Genesis adapter constructs
 Genesis surface and texture objects.
 
+M8 does not require OpenUSD/USD, its composition engine, custom schemas, or USD
+authoring knowledge. Visual assets remain catalog entries behind the neutral
+contract and use formats supported by the selected Genesis adapter and existing
+dependency set. A later USD decision requires a measured asset hierarchy,
+instancing, interchange, or toolchain limitation plus an explicit architecture
+record.
+
 ## Neutral Visual Contract Checklist
 
 - [ ] Give every visible asset a stable visual-asset reference, visual variant

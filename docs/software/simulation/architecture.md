@@ -178,6 +178,12 @@ collision geometry, interaction role, traversability, and cleanability. The
 Genesis adapter maps them to the supported Genesis morph/surface/texture and
 renderer APIs without making rendering vocabulary part of policy contracts.
 
+M8 does not introduce OpenUSD/USD as a dependency, canonical scene model, or
+composition framework. The typed neutral specification and asset catalog remain
+authoritative. USD may be reconsidered only through a separate architecture
+decision if measured hierarchy, instancing, interchange, or authoring-tool
+requirements cannot be met by the selected adapter and existing dependency set.
+
 #### 5.1.2 Residential Composition
 
 Use compositional grammars and constrained placement to create plausible
