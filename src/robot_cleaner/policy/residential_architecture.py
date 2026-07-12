@@ -6,10 +6,12 @@ metric dimensions.  Genesis receives these objects only through its adapter.
 """
 
 from dataclasses import dataclass
+from math import cos, radians, tan
 from random import Random
 
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
+    GablePrismGeometry,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -504,26 +506,118 @@ def _add_opening_geometry(
 def _add_gable_roof(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
-    """Create two collidable pitched roof planes with a real slope transform."""
+    """Create a closed gable roof with planes, ridge, fascia and soffit.
+
+    The roof planes provide the weather surface and collision envelope. Ridge,
+    fascia and soffit members close the exposed visual silhouette so the roof is
+    an architectural assembly rather than two isolated rotated slabs.
+    """
     roof_thickness_m = 0.16
     half_width_m = profile.width_m / 2.0
-    pitch_rise_m = half_width_m * 0.55
-    roof_z_m = profile.eaves_z_m + pitch_rise_m / 2.0
+    overhang_x_m = 0.32
+    overhang_y_m = 0.25
+    pitch_rad = radians(profile.roof_pitch_deg)
+    wall_rise_m = half_width_m * tan(pitch_rad)
+    outer_run_m = half_width_m + overhang_x_m
+    outer_eave_z_m = profile.eaves_z_m - overhang_x_m * tan(pitch_rad)
+    slope_length_m = outer_run_m / cos(pitch_rad)
+    roof_z_m = (
+        outer_eave_z_m + profile.eaves_z_m + wall_rise_m
+    ) / 2.0 + roof_thickness_m * cos(pitch_rad) / 2.0
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             _object(
                 f"house.roof.{side}",
                 SceneObjectKind.ROOF,
-                centre_x_m + direction * half_width_m / 4.0,
+                centre_x_m + direction * outer_run_m / 2.0,
                 profile.front_y_m + profile.depth_m / 2.0,
                 roof_z_m,
-                half_width_m + 0.32,
-                profile.depth_m + 0.5,
+                slope_length_m,
+                profile.depth_m + 2.0 * overhang_y_m,
                 roof_thickness_m,
                 SurfaceMaterial.SLATE,
                 parent_id="house.main",
                 pitch_deg=direction * profile.roof_pitch_deg,
                 tags=("pitched-roof", side),
+            )
+        )
+    for end, y_m in (
+        ("front", profile.front_y_m + 0.12),
+        ("rear", profile.front_y_m + profile.depth_m - 0.12),
+    ):
+        objects.append(
+            SceneObject(
+                semantic_id=f"house.gable.{end}",
+                kind=SceneObjectKind.GABLE,
+                interaction_role=InteractionRole.STATIC_COLLIDABLE,
+                geometry=GablePrismGeometry(
+                    center_x_m=centre_x_m,
+                    center_y_m=y_m,
+                    center_z_m=profile.eaves_z_m + wall_rise_m / 2.0,
+                    size_x_m=profile.width_m,
+                    size_y_m=0.24,
+                    size_z_m=wall_rise_m,
+                    pitch_deg=profile.roof_pitch_deg,
+                ),
+                material=SurfaceMaterial.BRICK,
+                owner="customer",
+                parent_id="house.main",
+                protected=True,
+                tags=("gable", "watertight-gable-prism", end),
+            )
+        )
+    objects.append(
+        _object(
+            "house.roof.ridge",
+            SceneObjectKind.ROOF_RIDGE,
+            centre_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            profile.eaves_z_m + wall_rise_m + roof_thickness_m * cos(pitch_rad),
+            0.18,
+            profile.depth_m + 2.0 * overhang_y_m + 0.08,
+            0.18,
+            SurfaceMaterial.METAL,
+            parent_id="house.main",
+            protected=True,
+            tags=("roof-ridge", "weatherproofing"),
+        )
+    )
+    for end, y_m in (
+        ("front", profile.front_y_m - overhang_y_m),
+        ("rear", profile.front_y_m + profile.depth_m + overhang_y_m),
+    ):
+        for side, direction in (("west", -1.0), ("east", 1.0)):
+            objects.append(
+                _object(
+                    f"house.roof.fascia.{end}.{side}",
+                    SceneObjectKind.ROOF_FASCIA,
+                    centre_x_m + direction * outer_run_m / 2.0,
+                    y_m,
+                    roof_z_m,
+                    slope_length_m + 0.04,
+                    0.12,
+                    0.22,
+                    SurfaceMaterial.TIMBER,
+                    parent_id="house.main",
+                    protected=True,
+                    pitch_deg=direction * profile.roof_pitch_deg,
+                    tags=("roof-fascia", end, side),
+                )
+            )
+        objects.append(
+            _object(
+                f"house.roof.soffit.{end}",
+                SceneObjectKind.ROOF_SOFFIT,
+                centre_x_m,
+                y_m,
+                profile.eaves_z_m - 0.06,
+                profile.width_m + 2.0 * overhang_x_m,
+                0.28,
+                0.12,
+                SurfaceMaterial.RENDER,
+                parent_id="house.main",
+                protected=True,
+                tags=("roof-soffit", end),
             )
         )
 
@@ -582,7 +676,7 @@ def _add_eaves_and_chimney(
             ),
         )
     )
-    roof_rise_m = profile.width_m * 0.55 / 2.0
+    roof_rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
     objects.append(
         _object(
             "house.chimney.main",
