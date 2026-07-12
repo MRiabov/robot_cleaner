@@ -1,0 +1,119 @@
+"""Acceptance fixtures for generic M8 spatial index and query semantics."""
+
+from random import Random
+
+from robot_cleaner.domain.scene_geometry import OrientedBox, Transform3D, Vec3
+from robot_cleaner.domain.spatial_queries import (
+    QueryClassification,
+    SpatialEntry,
+    SpatialIndex,
+)
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+
+
+def _box(
+    identifier: str, x_m: float, y_m: float, z_m: float, *, yaw_deg: float = 0.0
+) -> SpatialEntry:
+    return SpatialEntry(
+        geometry_id=identifier,
+        geometry=OrientedBox(
+            size_x_m=2.0,
+            size_y_m=1.0,
+            size_z_m=1.0,
+            transform=Transform3D(
+                translation=Vec3(x_m=x_m, y_m=y_m, z_m=z_m), yaw_deg=yaw_deg
+            ),
+        ),
+    )
+
+
+def test_exact_oriented_queries_distinguish_rotated_vertical_touching_contained_and_disjoint() -> (
+    None
+):
+    first = _box("first", 0.0, 0.0, 0.0)
+    rotated = _box("rotated", 1.2, 0.0, 0.0, yaw_deg=45.0)
+    separated = _box("separated", 0.0, 0.0, 2.0)
+    touching = _box("touching", 2.0, 0.0, 0.0)
+    disjoint = _box("disjoint", 5.0, 0.0, 0.0)
+    contained = SpatialEntry(
+        geometry_id="contained",
+        geometry=OrientedBox(
+            size_x_m=0.5,
+            size_y_m=0.5,
+            size_z_m=0.5,
+            transform=Transform3D(),
+        ),
+    )
+    index = SpatialIndex((first, rotated, separated, touching, disjoint, contained))
+
+    assert index.query("first", "rotated").intersects
+    assert not index.query("first", "separated").intersects
+    assert index.query("first", "touching").intersects
+    assert index.query("first", "contained").intersects
+    result = index.query("first", "disjoint")
+    assert result.classification is QueryClassification.EXACT
+    assert not result.intersects
+    assert result.distance_m > 0.0
+
+
+def test_broad_phase_contains_every_exact_intersection_over_one_thousand_sets() -> None:
+    random = Random(20260712)
+    for set_index in range(1_000):
+        entries = tuple(
+            _box(
+                f"{set_index}.{index}",
+                random.uniform(-5.0, 5.0),
+                random.uniform(-5.0, 5.0),
+                random.uniform(-1.0, 1.0),
+                yaw_deg=random.uniform(-90.0, 90.0),
+            )
+            for index in range(5)
+        )
+        index = SpatialIndex(entries)
+        candidate_ids = {
+            (first.geometry_id, second.geometry_id)
+            for first, second in index.broad_phase_pairs()
+        }
+        for first_index, first in enumerate(entries):
+            for second in entries[first_index + 1 :]:
+                result = index.query(first.geometry_id, second.geometry_id)
+                if result.intersects:
+                    assert (first.geometry_id, second.geometry_id) in candidate_ids
+
+
+def test_generic_query_results_do_not_depend_on_semantic_labels() -> None:
+    first = _box("geometry-a", 0.0, 0.0, 0.0)
+    second = _box("geometry-b", 3.0, 0.0, 0.0)
+    renamed_first = _box("customer-car-or-window", 0.0, 0.0, 0.0)
+    renamed_second = _box("garden-shed-or-pane", 3.0, 0.0, 0.0)
+
+    original = SpatialIndex((first, second)).query("geometry-a", "geometry-b")
+    renamed = SpatialIndex((renamed_first, renamed_second)).query(
+        "customer-car-or-window", "garden-shed-or-pane"
+    )
+
+    assert (original.classification, original.intersects, original.distance_m) == (
+        renamed.classification,
+        renamed.intersects,
+        renamed.distance_m,
+    )
+
+
+def test_index_derives_current_generated_scene_entries_without_semantic_bounds() -> (
+    None
+):
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    index = SpatialIndex(
+        tuple(
+            SpatialEntry(
+                geometry_id=item.semantic_id,
+                geometry=item.geometry.shared_geometry,
+            )
+            for item in scene.objects
+        )
+    )
+
+    candidates = index.broad_phase_pairs()
+
+    assert candidates
+    assert all(first.geometry_id != second.geometry_id for first, second in candidates)
