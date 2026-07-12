@@ -28,3 +28,26 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
         "house.foundation.plinth",
         "site.road",
     } <= semantic_ids
+
+
+def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
+    tmp_path: Path,
+) -> None:
+    profiles = (
+        "dublin-raised-basement-terrace",
+        "dublin-mixed-lawn-drive-row",
+        "tralee-multi-glazed-bungalow",
+        "tralee-mature-tree-gravel",
+    )
+    stages = []
+    for index, profile_id in enumerate(profiles):
+        stage = export_o2_house_structural_stage(
+            ResidentialSceneGenerator().generate(202 + index, profile_id),
+            tmp_path / profile_id,
+        )
+        stages.append(
+            {entry.semantic_id: entry.geometry_digest for entry in stage.entries}
+        )
+
+    assert len({tuple(sorted(stage.items())) for stage in stages}) == len(profiles)
+    assert all("house.roof.west" in stage for stage in stages)
