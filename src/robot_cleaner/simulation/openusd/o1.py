@@ -1,0 +1,70 @@
+"""O1 street/base geometry compiled through the common OpenUSD delivery boundary."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObjectKind,
+)
+from robot_cleaner.domain.scene_geometry import OrientedBox, Transform3D, Vec3
+from robot_cleaner.simulation.openusd.stage import (
+    UsdStageSidecar,
+    export_geometry_stage,
+)
+
+
+_O1_KINDS = frozenset(
+    {
+        SceneObjectKind.ROAD,
+        SceneObjectKind.FOOTPATH,
+        SceneObjectKind.DRAIN,
+        SceneObjectKind.DRIVEWAY,
+        SceneObjectKind.PATH,
+        SceneObjectKind.LAWN,
+    }
+)
+
+
+def export_o1_street_base_stage(
+    specification: ResidentialSceneSpec, output_dir: Path
+) -> UsdStageSidecar:
+    """Export street/lot base primitives while the height field remains native Genesis terrain."""
+    selected = {
+        item.semantic_id: item
+        for item in specification.objects
+        if item.kind in _O1_KINDS or item.semantic_id == "house.foundation.plinth"
+    }
+    if "site.road" not in selected or "terrain.driveway" not in selected:
+        raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")
+    geometry = {
+        semantic_id: _oriented_box(item.geometry)
+        for semantic_id, item in selected.items()
+        if isinstance(item.geometry, BoxGeometry)
+    }
+    if len(geometry) != len(selected):
+        raise ValueError("O1_UNSUPPORTED_BASE_GEOMETRY")
+    return export_geometry_stage(
+        output_dir,
+        "o1-street-base.usda",
+        geometry,
+        {semantic_id: item.interaction_role for semantic_id, item in selected.items()},
+    )
+
+
+def _oriented_box(box: BoxGeometry) -> OrientedBox:
+    return OrientedBox(
+        size_x_m=box.size_x_m,
+        size_y_m=box.size_y_m,
+        size_z_m=box.size_z_m,
+        transform=Transform3D(
+            translation=Vec3(
+                x_m=box.center_x_m, y_m=box.center_y_m, z_m=box.center_z_m
+            ),
+            roll_deg=box.roll_deg,
+            pitch_deg=box.pitch_deg,
+            yaw_deg=box.yaw_deg,
+        ),
+    )

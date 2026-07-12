@@ -1,0 +1,246 @@
+"""Typed O1 terrain, ownership, support, and join evidence.
+
+This module deliberately operates on the simulator-neutral scene specification.
+The paired Genesis review renders the same specification through the O1 USD
+stage; neither source can certify the other by tags alone.
+"""
+
+from __future__ import annotations
+
+from math import sqrt
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from robot_cleaner.domain.procedural_environment import (
+    HeightFieldTerrain,
+    ResidentialSceneSpec,
+    SceneObjectKind,
+)
+from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
+from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
+
+
+O1_EVIDENCE_REVISION = "m8-o1-terrain-evidence-v1"
+_JOIN_TOLERANCE_M = 0.002
+_GROUND_KINDS = frozenset(
+    {
+        SceneObjectKind.ROAD,
+        SceneObjectKind.FOOTPATH,
+        SceneObjectKind.DRIVEWAY,
+        SceneObjectKind.PATH,
+        SceneObjectKind.LAWN,
+        SceneObjectKind.DRAIN,
+    }
+)
+
+
+class O1TerrainProbe(BaseModel):
+    """A terrain sample observed through the shared surface-query contract."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    probe_id: str
+    coordinate: Vec3
+    height_m: float
+    normal: Vec3
+    grade_rad: float = Field(ge=0.0)
+    support_reason: SurfaceReason
+
+
+class O1JoinEvidence(BaseModel):
+    """Measured ground and foundation joins, with touching rather than overlap."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    join_id: str
+    separation_m: float
+    tolerance_m: float = Field(gt=0.0)
+    valid: bool
+
+
+class O1TerrainEvidence(BaseModel):
+    """Machine-readable O1 acceptance evidence bound to compiled geometry."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    evidence_revision: str
+    seed: int
+    profile_id: str
+    terrain_case: str
+    terrain_height_range_m: float = Field(ge=0.0)
+    terrain_roughness_rms_m: float = Field(ge=0.0)
+    probes: tuple[O1TerrainProbe, ...]
+    public_ground_ids: tuple[str, ...]
+    customer_ground_ids: tuple[str, ...]
+    ownership_valid: bool
+    public_surface_overlap_valid: bool
+    joins: tuple[O1JoinEvidence, ...]
+    drive_support_decision: str
+
+
+def collect_o1_terrain_evidence(
+    specification: ResidentialSceneSpec,
+) -> O1TerrainEvidence:
+    """Measure O1 terrain and surface joins, failing closed on ownership drift."""
+    objects = {item.semantic_id: item for item in specification.objects}
+    required = {
+        "site.road",
+        "site.kerb",
+        "site.footpath",
+        "site.driveway.crossing",
+        "terrain.driveway",
+        "house.foundation.plinth",
+    }
+    if missing := required - set(objects):
+        raise ValueError(f"O1_EVIDENCE_MISSING_OBJECTS:{','.join(sorted(missing))}")
+    topology = specification.topology
+    if topology is None:
+        raise ValueError("O1_EVIDENCE_MISSING_TOPOLOGY")
+    terrain_case = _decision(specification.generation_decisions, "terrain_case:")
+    drive_decision = _decision(specification.generation_decisions, "drive_support:")
+    terrain = specification.terrain
+    samples_m = tuple(
+        sample * terrain.vertical_scale_m
+        for row in terrain.height_samples
+        for sample in row
+    )
+    mean = sum(samples_m) / len(samples_m)
+    roughness = sqrt(sum((sample - mean) ** 2 for sample in samples_m) / len(samples_m))
+    engine = SurfaceQueryEngine((), terrain)
+    probes = tuple(
+        _probe(engine, terrain, probe_id, x_m, y_m)
+        for probe_id, x_m, y_m in (
+            ("soft-ground-south-west", -20.0, -20.0),
+            ("soft-ground-north-west", -18.0, 17.0),
+            ("soft-ground-north-east", 18.0, 18.0),
+        )
+    )
+    public_ground_ids = tuple(
+        sorted(
+            item.semantic_id
+            for item in objects.values()
+            if item.owner == "public" and item.kind in _GROUND_KINDS
+        )
+    )
+    customer_ground_ids = tuple(
+        sorted(
+            item.semantic_id
+            for item in objects.values()
+            if item.owner == "customer" and item.kind in _GROUND_KINDS
+        )
+    )
+    customer_drive = objects["terrain.driveway"].geometry.world_bounds
+    public_crossing = objects["site.driveway.crossing"].geometry.world_bounds
+    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    foundation_contact_error = max(
+        abs(terrain.height_at_m(x_m, y_m) - foundation.minimum.z_m)
+        for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
+        for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
+    )
+    joins = (
+        _join(
+            "public-crossing-to-customer-drive",
+            public_crossing.maximum.y_m - customer_drive.minimum.y_m,
+        ),
+        _join("foundation-to-terrain", foundation_contact_error),
+    )
+    public_surface_overlap_valid = not any(
+        _has_positive_xy_overlap(
+            objects["site.driveway.crossing"].geometry.world_bounds,
+            objects[semantic_id].geometry.world_bounds,
+        )
+        for semantic_id in public_ground_ids
+        if semantic_id != "site.driveway.crossing"
+    )
+    ownership_valid = (
+        all(
+            objects[semantic_id].geometry.world_bounds.maximum.y_m
+            <= topology.lot_origin.y_m + _JOIN_TOLERANCE_M
+            for semantic_id in public_ground_ids
+        )
+        and all(
+            objects[semantic_id].geometry.world_bounds.minimum.x_m
+            >= topology.lot_origin.x_m - _JOIN_TOLERANCE_M
+            and objects[semantic_id].geometry.world_bounds.maximum.x_m
+            <= topology.lot_origin.x_m + topology.lot_width_m + _JOIN_TOLERANCE_M
+            and objects[semantic_id].geometry.world_bounds.minimum.y_m
+            >= topology.lot_origin.y_m - _JOIN_TOLERANCE_M
+            and objects[semantic_id].geometry.world_bounds.maximum.y_m
+            <= topology.lot_origin.y_m + topology.lot_depth_m + _JOIN_TOLERANCE_M
+            for semantic_id in customer_ground_ids
+        )
+        and all(join.valid for join in joins)
+        and public_surface_overlap_valid
+    )
+    if not ownership_valid:
+        raise ValueError("O1_EVIDENCE_GROUND_OWNERSHIP_OR_JOIN_INVALID")
+    return O1TerrainEvidence(
+        evidence_revision=O1_EVIDENCE_REVISION,
+        seed=specification.seed,
+        profile_id=specification.profile_id,
+        terrain_case=terrain_case.removeprefix("terrain_case:"),
+        terrain_height_range_m=max(samples_m) - min(samples_m),
+        terrain_roughness_rms_m=roughness,
+        probes=probes,
+        public_ground_ids=public_ground_ids,
+        customer_ground_ids=customer_ground_ids,
+        ownership_valid=ownership_valid,
+        public_surface_overlap_valid=public_surface_overlap_valid,
+        joins=joins,
+        drive_support_decision=drive_decision,
+    )
+
+
+def _probe(
+    engine: SurfaceQueryEngine,
+    terrain: HeightFieldTerrain,
+    probe_id: str,
+    x_m: float,
+    y_m: float,
+) -> O1TerrainProbe:
+    # The engine remains the authority for both terrain height and normal
+    # selection; the direct height call supplies a zero-clearance query point.
+    height_m = terrain.height_at_m(x_m, y_m)
+    evidence = engine.query(Vec3(x_m=x_m, y_m=y_m, z_m=height_m))
+    if (
+        evidence.height_m is None
+        or evidence.normal is None
+        or evidence.grade_rad is None
+        or evidence.reason is not SurfaceReason.SUPPORTED
+    ):
+        raise ValueError("O1_EVIDENCE_TERRAIN_PROBE_UNSUPPORTED")
+    return O1TerrainProbe(
+        probe_id=probe_id,
+        coordinate=evidence.coordinate,
+        height_m=evidence.height_m,
+        normal=evidence.normal,
+        grade_rad=evidence.grade_rad,
+        support_reason=evidence.reason,
+    )
+
+
+def _join(join_id: str, separation_m: float) -> O1JoinEvidence:
+    return O1JoinEvidence(
+        join_id=join_id,
+        separation_m=separation_m,
+        tolerance_m=_JOIN_TOLERANCE_M,
+        valid=abs(separation_m) <= _JOIN_TOLERANCE_M,
+    )
+
+
+def _decision(decisions: tuple[str, ...], prefix: str) -> str:
+    try:
+        return next(decision for decision in decisions if decision.startswith(prefix))
+    except StopIteration as error:
+        raise ValueError(f"O1_EVIDENCE_MISSING_DECISION:{prefix}") from error
+
+
+def _has_positive_xy_overlap(first: Bounds3D, second: Bounds3D) -> bool:
+    return (
+        min(first.maximum.x_m, second.maximum.x_m)
+        - max(first.minimum.x_m, second.minimum.x_m)
+        > _JOIN_TOLERANCE_M
+        and min(first.maximum.y_m, second.maximum.y_m)
+        - max(first.minimum.y_m, second.minimum.y_m)
+        > _JOIN_TOLERANCE_M
+    )
