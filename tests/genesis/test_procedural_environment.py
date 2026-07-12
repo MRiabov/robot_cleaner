@@ -23,6 +23,7 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
     scene = GenesisProceduralScene(specification)
     try:
         scene.step()
+        assert scene.terrain_entity is not None
         assert tuple(scene.semantic_entities) == tuple(
             item.semantic_id for item in specification.objects
         )

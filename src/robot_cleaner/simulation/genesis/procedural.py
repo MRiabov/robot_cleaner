@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, cast
 
+import numpy as np
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import (
@@ -48,6 +49,7 @@ class GenesisProceduralScene:
 
     specification: ResidentialSceneSpec
     _scene: GenesisSceneProtocol = field(init=False)
+    terrain_entity: object = field(init=False)
     semantic_entities: dict[str, object] = field(init=False, default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -58,6 +60,22 @@ class GenesisProceduralScene:
         self._scene = gs.Scene(
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             show_viewer=False,
+        )
+        self.terrain_entity = self._scene.add_entity(
+            gs.morphs.Terrain(
+                height_field=np.asarray(
+                    self.specification.terrain.height_samples, dtype=np.int16
+                ),
+                horizontal_scale=self.specification.terrain.horizontal_scale_m,
+                vertical_scale=self.specification.terrain.vertical_scale_m,
+                pos=(
+                    self.specification.terrain.origin_x_m,
+                    self.specification.terrain.origin_y_m,
+                    0.0,
+                ),
+            ),
+            surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
+            name=self.specification.terrain.semantic_id,
         )
         for item in self.specification.objects:
             geometry = item.geometry
@@ -110,7 +128,7 @@ def render_procedural_scene(
     )
     camera = scene.add_camera(
         res=(960, 720),
-        pos=(28.0, -26.0, 21.0),
+        pos=(19.0, -17.0, 16.0),
         lookat=(6.0, 8.0, 2.0),
         up=(0.0, 0.0, 1.0),
         fov=45.0,
@@ -118,6 +136,22 @@ def render_procedural_scene(
         far=100.0,
     )
     try:
+        scene.add_entity(
+            gs.morphs.Terrain(
+                height_field=np.asarray(
+                    specification.terrain.height_samples, dtype=np.int16
+                ),
+                horizontal_scale=specification.terrain.horizontal_scale_m,
+                vertical_scale=specification.terrain.vertical_scale_m,
+                pos=(
+                    specification.terrain.origin_x_m,
+                    specification.terrain.origin_y_m,
+                    0.0,
+                ),
+            ),
+            surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
+            name=specification.terrain.semantic_id,
+        )
         for item in specification.objects:
             geometry = item.geometry
             scene.add_entity(

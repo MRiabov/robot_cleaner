@@ -123,16 +123,17 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
 def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
-    substrate = by_id["terrain.context.substrate"]
-    customer_lot = by_id["terrain.customer-lot"]
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
     front_door = by_id["house.door.front"]
     footpath = by_id["site.footpath"]
+    foundation = by_id["house.foundation.plinth"]
 
-    assert substrate.kind is SceneObjectKind.TERRAIN
-    assert substrate.geometry.center_z_m + substrate.geometry.size_z_m / 2.0 == 0.0
-    assert customer_lot.geometry.overlaps_xy(driveway.geometry)
+    assert scene.terrain.semantic_id == "terrain.site.heightfield"
+    assert scene.terrain.height_at_m(3.0, 3.75) == 0.0
+    assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
+    assert max(max(row) for row in scene.terrain.height_samples) > 0
+    assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
     assert driveway.geometry.overlaps_xy(footpath.geometry)
     assert entrance_path.geometry.overlaps_xy(driveway.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)

@@ -252,6 +252,13 @@ grammar composition, not a new whole-garden template in source code.
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
 Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
+The neutral scene owns an immutable sampled height field with origin, horizontal
+and vertical scale, and integral height samples. Genesis materializes that
+height field through `gs.morphs.Terrain`, so the same terrain supplies rendered
+ground and rigid collision/SDF queries. Building foundations, street,
+footpath, drive and declared hardscape zones are level, attached regions of
+that field; grass and unpaved zones may carry bounded slope and unevenness.
+Flat display slabs are not an alternative terrain authority.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;

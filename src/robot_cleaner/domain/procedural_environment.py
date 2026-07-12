@@ -79,6 +79,42 @@ class SurfaceMaterial(StrEnum):
     UPVC = "UPVC"
 
 
+class HeightFieldTerrain(BaseModel):
+    """Deterministic local-frame terrain sampled for rendering and collision.
+
+    Samples are signed integral height units.  `vertical_scale_m` converts them
+    into metres, keeping the scene manifest compact and avoiding simulator
+    specific terrain handles in policy code.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    semantic_id: Annotated[str, Field(min_length=1)]
+    origin_x_m: float
+    origin_y_m: float
+    horizontal_scale_m: Annotated[float, Field(gt=0.0)]
+    vertical_scale_m: Annotated[float, Field(gt=0.0)]
+    height_samples: tuple[tuple[int, ...], ...]
+
+    @model_validator(mode="after")
+    def validate_height_samples(self) -> "HeightFieldTerrain":
+        """Require a rectangular grid suitable for Genesis height-field input."""
+        if len(self.height_samples) < 2 or len(self.height_samples[0]) < 2:
+            raise ValueError("terrain height field must contain at least a 2 by 2 grid")
+        width = len(self.height_samples[0])
+        if any(len(row) != width for row in self.height_samples):
+            raise ValueError("terrain height field rows must have equal width")
+        return self
+
+    def height_at_m(self, x_m: float, y_m: float) -> float:
+        """Return the nearest deterministic terrain sample in metres."""
+        x_index = round((x_m - self.origin_x_m) / self.horizontal_scale_m)
+        y_index = round((y_m - self.origin_y_m) / self.horizontal_scale_m)
+        x_index = min(max(x_index, 0), len(self.height_samples) - 1)
+        y_index = min(max(y_index, 0), len(self.height_samples[0]) - 1)
+        return self.height_samples[x_index][y_index] * self.vertical_scale_m
+
+
 class BoxGeometry(BaseModel):
     """Local-frame box with an explicit orientation for architectural members.
 
@@ -154,6 +190,7 @@ class ResidentialSceneSpec(BaseModel):
     profile_id: Annotated[str, Field(min_length=1)]
     frame_id: Annotated[str, Field(min_length=1)] = "site.local"
     difficulty: EnvironmentDifficulty
+    terrain: HeightFieldTerrain
     active_lot: Polygon2D
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]

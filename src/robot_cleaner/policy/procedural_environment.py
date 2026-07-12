@@ -1,12 +1,14 @@
 """Seeded, compositional residential scene generation and deterministic validation."""
 
 from dataclasses import dataclass
+from math import cos, sin
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     EnvironmentDifficulty,
+    HeightFieldTerrain,
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
@@ -149,38 +151,6 @@ class ResidentialSceneGenerator:
         no_go = (_rectangle(-8.0, -5.0, 20.0, 0.0), _rectangle(12.2, 0.0, 20.0, 18.0))
         add(
             _object(
-                "terrain.context.substrate",
-                SceneObjectKind.TERRAIN,
-                InteractionRole.STATIC_COLLIDABLE,
-                0.0,
-                0.0,
-                -0.05,
-                200.0,
-                200.0,
-                0.1,
-                SurfaceMaterial.SOIL,
-                "site",
-                tags=("continuous-ground", "support-surface"),
-            )
-        )
-        add(
-            _object(
-                "terrain.customer-lot",
-                SceneObjectKind.TERRAIN,
-                InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                9.0,
-                0.01,
-                12.0,
-                18.0,
-                0.02,
-                SurfaceMaterial.GRASS,
-                "customer",
-                tags=("continuous-property-ground", "support-surface"),
-            )
-        )
-        add(
-            _object(
                 "site.road",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -228,22 +198,6 @@ class ResidentialSceneGenerator:
                 else SurfaceMaterial.PAVING,
                 "customer",
                 tags=("traversable",),
-            )
-        )
-        add(
-            _object(
-                "terrain.lawn",
-                SceneObjectKind.LAWN,
-                InteractionRole.STATIC_COLLIDABLE,
-                8.7,
-                3.9,
-                0.02,
-                5.0,
-                5.8,
-                0.04,
-                SurfaceMaterial.GRASS,
-                "customer",
-                tags=("soft-ground",),
             )
         )
         add(
@@ -508,6 +462,7 @@ class ResidentialSceneGenerator:
             asset_catalog_revision=ASSET_CATALOG_REVISION,
             profile_id=profile.profile_id,
             difficulty=profile.difficulty,
+            terrain=_generate_terrain(seed, profile.difficulty),
             active_lot=lot,
             stay_region=stay,
             no_go_regions=no_go,
@@ -570,6 +525,60 @@ class SceneValidator:
         return SceneValidationReport(
             valid=not reasons, reasons=tuple(sorted(set(reasons), key=str))
         )
+
+
+def _generate_terrain(
+    seed: int, difficulty: EnvironmentDifficulty
+) -> HeightFieldTerrain:
+    """Generate a reproducible height field with flat hardscape and soft ground.
+
+    The terrain—not a display box—is the supporting collision surface.  The
+    street, footpath, driveway, entry path and building foundation are held at
+    grade; grass and unpaved ground receive bounded low-frequency variation.
+    """
+    origin_x_m = -25.0
+    origin_y_m = -25.0
+    horizontal_scale_m = 0.5
+    vertical_scale_m = 0.002
+    sample_count = 101
+    phase_x = (seed % 17) * 0.19
+    phase_y = (seed % 23) * 0.13
+    amplitude_m = difficulty.terrain * 0.012
+    samples: list[tuple[int, ...]] = []
+    for x_index in range(sample_count):
+        x_m = origin_x_m + x_index * horizontal_scale_m
+        row: list[int] = []
+        for y_index in range(sample_count):
+            y_m = origin_y_m + y_index * horizontal_scale_m
+            if _is_flat_supported_region(x_m, y_m):
+                height_m = 0.0
+            else:
+                undulation = (
+                    0.5
+                    + 0.3 * sin(x_m * 0.7 + phase_x)
+                    + 0.2 * cos(y_m * 0.55 + phase_y)
+                )
+                height_m = max(0.0, amplitude_m * undulation)
+            row.append(round(height_m / vertical_scale_m))
+        samples.append(tuple(row))
+    return HeightFieldTerrain(
+        semantic_id="terrain.site.heightfield",
+        origin_x_m=origin_x_m,
+        origin_y_m=origin_y_m,
+        horizontal_scale_m=horizontal_scale_m,
+        vertical_scale_m=vertical_scale_m,
+        height_samples=tuple(samples),
+    )
+
+
+def _is_flat_supported_region(x_m: float, y_m: float) -> bool:
+    """Keep building and hardscape footprints at a deterministic zero grade."""
+    return (
+        y_m <= 0.6
+        or (0.8 <= x_m <= 5.2 and 0.4 <= y_m <= 7.1)
+        or (4.8 <= x_m <= 6.1 and 6.4 <= y_m <= 8.1)
+        or (0.8 <= x_m <= 11.2 and 7.5 <= y_m <= 13.5)
+    )
 
 
 def _object(
