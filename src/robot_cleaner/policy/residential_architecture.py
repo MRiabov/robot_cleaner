@@ -148,8 +148,8 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     right_x_m = centre_x_m + profile.width_m / 2.0
     rear_y_m = profile.front_y_m + profile.depth_m
     wall_thickness_m = 0.24
-    wall_height_m = profile.eaves_z_m - profile.floor_z_m
-    wall_centre_z_m = profile.floor_z_m + wall_height_m / 2.0
+    wall_height_m = profile.eaves_z_m
+    wall_centre_z_m = wall_height_m / 2.0
 
     # The main semantic object is the rear structural wall.  Front-wall geometry
     # is emitted as individual components so panes are genuine apertures.
@@ -167,6 +167,22 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             tags=("customer-building", "rear-wall"),
         )
     )
+    if profile.floor_z_m > 0.11:
+        add(
+            _object(
+                "house.foundation.plinth",
+                SceneObjectKind.HOUSE,
+                centre_x_m,
+                profile.front_y_m + profile.depth_m / 2.0,
+                profile.floor_z_m / 2.0,
+                profile.width_m,
+                profile.depth_m,
+                profile.floor_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=("foundation", "terrain-supported", "raised-ground-floor"),
+            )
+        )
     for side, x_m in (("west", left_x_m), ("east", right_x_m)):
         add(
             _object(
@@ -254,7 +270,7 @@ def _front_openings(
             "house.door.front",
             centre_x_m - 0.25,
             1.05,
-            profile.floor_z_m,
+            0.0,
             2.1,
             is_door=True,
         ),
@@ -309,7 +325,7 @@ def _add_front_aperture_wall(
     front_wall_y_m = profile.front_y_m + wall_thickness_m / 2.0
     elevations = sorted(
         {
-            profile.floor_z_m,
+            0.0,
             profile.eaves_z_m,
             *(opening.bottom_z_m for opening in openings),
             *(opening.bottom_z_m + opening.height_m for opening in openings),

@@ -127,6 +127,15 @@ class _MorphsNamespace(Protocol):
         collision: bool,
     ) -> object: ...
 
+    def Terrain(
+        self,
+        *,
+        height_field: object,
+        horizontal_scale: float,
+        vertical_scale: float,
+        pos: tuple[float, float, float],
+    ) -> object: ...
+
     def URDF(
         self,
         *,
