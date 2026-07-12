@@ -92,7 +92,7 @@ class GenesisProceduralScene:
         )
         for item in self.specification.objects:
             geometry = item.geometry
-            morph = _morph_for_geometry(gs, geometry, item.interaction_role)
+            morph = morph_for_geometry(gs, geometry, item.interaction_role)
             material = (
                 gs.materials.Kinematic()
                 if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -162,7 +162,7 @@ def render_procedural_scene(
         for item in specification.objects:
             geometry = item.geometry
             scene.add_entity(
-                _morph_for_geometry(gs, geometry, item.interaction_role),
+                morph_for_geometry(gs, geometry, item.interaction_role),
                 material=(
                     gs.materials.Kinematic()
                     if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -213,7 +213,7 @@ def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:
     return rendered
 
 
-def _morph_for_geometry(
+def morph_for_geometry(
     gs: Any,
     geometry: BoxGeometry | GablePrismGeometry,
     interaction_role: InteractionRole,
