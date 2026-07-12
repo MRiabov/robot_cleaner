@@ -321,6 +321,18 @@ The robot should not require an operator to draw, map, or approve a boundary on 
 
 The deterministic motion planner/safety gate checks every autonomous and remote-assisted trajectory against that geometry with a configured stop buffer. The prompt defines what is forbidden, reconstruction estimates where it is, and deterministic software enforces the resulting constraint. Prompt compliance alone is not the motion safety mechanism.
 
+Milestone 7 defines the simulator-neutral enforcement contract: immutable local
+site-frame `stay_region` and `no_go_region` polygons, semantic and localization
+confidence plus observation timestamps, a boundary buffer, and stable window
+approach poses. The gate fails closed on a frame mismatch, stale or future
+input, low confidence, leaving the stay region, intersecting a no-go region, or
+entering either buffer. It checks each proposed line segment directly against
+polygon boundaries; it does not depend on sampling rate or a Genesis API.
+Oracle geometry is permitted only as an early provider through that same
+contract. Every rejected proposal pauses in place with a structured reason, and
+the only autonomous completion target is a separately validated safe in-region
+pose. The coordinate convention is recorded in [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+
 The robot agent owns semantic boundary enforcement because firmware does not have a trustworthy scene map. Firmware remains the final actuator/speed/interlock controller and its command watchdog stops motion if robot-agent boundary enforcement or command delivery fails.
 
 The boundary is an operational safety constraint, not a legal cadastral map. Consumer GNSS should not be the sole enforcement source near houses. Reconstruction may combine visual/depth geometry, semantic labels, odometry, reusable site landmarks, and prior site maps. If semantic-boundary confidence or localization freshness cannot prove that the stop buffer is preserved, autonomous movement toward that edge is rejected without asking the operator to map it.
