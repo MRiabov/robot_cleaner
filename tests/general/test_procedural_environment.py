@@ -3,7 +3,11 @@
 from pathlib import Path
 
 from PIL import Image
-from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObjectKind,
+)
 from robot_cleaner.policy.procedural_environment import (
     FIXED_PROFILES,
     ResidentialSceneGenerator,
@@ -66,6 +70,92 @@ def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() ->
 
     assert not report.valid
     assert report.reasons[0].value == "VISUAL_ROLE_INTERSECTION"
+
+
+def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    left_pane = by_id["house.window.front.left.pane"]
+
+    assert by_id["house.window.front.left.frame.west"].protected
+    assert by_id["house.window.front.left.sill"].geometry.center_y_m < (
+        left_pane.geometry.center_y_m
+    )
+    assert any(
+        item.kind is SceneObjectKind.ROOF and item.geometry.pitch_deg != 0.0
+        for item in scene.objects
+    )
+    assert {
+        "house.entry.step.1",
+        "house.entry.step.2",
+        "house.entry.step.3",
+    } <= by_id.keys()
+
+    # A pane must sit in a real opening: no structural front-wall component may
+    # overlap its facade-local footprint.
+    assert not any(
+        item.kind is SceneObjectKind.FACADE
+        and "front-facade" in item.tags
+        and item.geometry.overlaps_xy(left_pane.geometry)
+        for item in scene.objects
+    )
+
+
+def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    substrate = by_id["terrain.context.substrate"]
+    driveway = by_id["terrain.driveway"]
+    entrance_path = by_id["terrain.entrance-path"]
+    front_door = by_id["house.door.front"]
+
+    assert substrate.kind is SceneObjectKind.TERRAIN
+    assert substrate.geometry.center_z_m + substrate.geometry.size_z_m / 2.0 == 0.0
+    assert entrance_path.geometry.overlaps_xy(driveway.geometry)
+    assert entrance_path.geometry.overlaps_xy(front_door.geometry)
+
+
+def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shell() -> (
+    None
+):
+    generator = ResidentialSceneGenerator()
+    dublin = generator.generate(101, "dublin-raised-basement-terrace")
+    tralee = generator.generate(101, "tralee-multi-glazed-bungalow")
+    rear = generator.generate(101, "rear-conservatory")
+
+    def shell_signature(
+        specification: ResidentialSceneSpec,
+    ) -> tuple[tuple[object, ...], ...]:
+        return tuple(
+            (
+                item.semantic_id,
+                item.geometry.size_x_m,
+                item.geometry.size_y_m,
+                item.geometry.size_z_m,
+                item.geometry.pitch_deg,
+            )
+            for item in specification.objects
+            if item.semantic_id.startswith("house.")
+        )
+
+    assert shell_signature(dublin) != shell_signature(tralee)
+    assert shell_signature(tralee) != shell_signature(rear)
+    assert any(
+        item.semantic_id.startswith("house.conservatory.rear.pane")
+        for item in tralee.objects
+    )
+
+    rear_face_y_m = (
+        next(
+            item for item in rear.objects if item.semantic_id == "house.main"
+        ).geometry.center_y_m
+        + 0.12
+    )
+    assert all(
+        item.geometry.center_y_m - item.geometry.size_y_m / 2.0 >= rear_face_y_m
+        for item in rear.objects
+        if item.semantic_id.startswith("rear.")
+    )
 
 
 def test_review_artifacts_and_cli_are_reproducible(tmp_path: Path) -> None:
