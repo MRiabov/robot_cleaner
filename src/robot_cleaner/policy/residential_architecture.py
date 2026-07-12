@@ -440,7 +440,10 @@ def _add_entry_steps(
 ) -> None:
     """Model raised-basement stairs as physical risers, not a painted slope."""
     for index in range(3):
-        height_m = (index + 1) * profile.floor_z_m / 3.0
+        # Index zero is nearest the facade.  It must be the highest riser so a
+        # pedestrian travelling out toward the street descends rather than
+        # climbing away from the front door.
+        height_m = (3 - index) * profile.floor_z_m / 3.0
         objects.append(
             _object(
                 f"house.entry.step.{index + 1}",
