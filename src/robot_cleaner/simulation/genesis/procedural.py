@@ -7,7 +7,7 @@ from tempfile import gettempdir
 from typing import Any, Protocol, cast
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
@@ -19,6 +19,14 @@ from robot_cleaner.policy.procedural_environment import SceneValidator
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
+)
+
+
+_SKY_DOME_TEXTURE = (
+    Path(__file__).resolve().parents[4]
+    / "assets"
+    / "environment"
+    / "irish-overcast-sky-dome-v1.png"
 )
 
 
@@ -173,10 +181,35 @@ def render_procedural_scene(
         if rgb is None:
             raise RuntimeError("Genesis camera did not return an RGB image")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(cast(_ImageArray, rgb)).save(output_path)
+        Image.fromarray(composite_review_panorama(cast(_ImageArray, rgb))).save(
+            output_path
+        )
     finally:
         scene.destroy()
     return output_path
+
+
+def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:
+    """Apply the review panorama where Rasterizer emitted its flat background.
+
+    Genesis Rasterizer has no HDRI environment-map contract.  The panorama is
+    intentionally post-composited for human visual review only: it cannot
+    affect scene lighting, collision geometry, terrain, sensors, or safety.
+    """
+    if not _SKY_DOME_TEXTURE.is_file():
+        raise FileNotFoundError(f"missing review sky texture: {_SKY_DOME_TEXTURE}")
+    rendered = np.asarray(rgb).copy()
+    with Image.open(_SKY_DOME_TEXTURE) as source:
+        panorama = ImageOps.fit(
+            source.convert("RGB"),
+            (rendered.shape[1], rendered.shape[0]),
+            centering=(0.5, 0.35),
+        )
+    backdrop = np.asarray(panorama)
+    background = np.array((184, 209, 235), dtype=np.uint8)
+    mask = np.max(np.abs(rendered.astype(np.int16) - background), axis=2) <= 2
+    rendered[mask] = backdrop[mask]
+    return rendered
 
 
 def _morph_for_geometry(
