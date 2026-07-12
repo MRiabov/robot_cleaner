@@ -5,7 +5,7 @@ description = "P0 simulator-neutral runtime foundations for a window-cleaning ro
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "genesis-world==1.2.2",
+    "genesis-world[usd]==1.2.2",
     "pillow>=11.3.0",
     "pydantic>=2.13.4",
     "pydantic-settings>=2.14.2",

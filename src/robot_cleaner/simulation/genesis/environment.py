@@ -140,6 +140,10 @@ class _MorphsNamespace(Protocol):
         self, *, file: str, fixed: bool, collision: bool, visualization: bool = True
     ) -> object: ...
 
+    def USD(
+        self, *, file: str, fixed: bool, collision: bool, prim_path: str | None = None
+    ) -> object: ...
+
     def URDF(
         self,
         *,
