@@ -318,6 +318,10 @@ object requirements:
    or human accepts the batch.
 8. `just check`, the batch render command, and its object-specific integration
    tests pass.
+9. From `O5` onward, any geometry or task change that can affect a qualified
+   spawn reruns spawn support, stability, clearance, boundary and route/retreat
+   qualification. Failure invalidates the scene or candidate with a stable
+   reason; it never moves the robot implicitly.
 
 ## O1 — Terrain And Street Base Objects
 
@@ -446,7 +450,10 @@ Add these 3D objects:
 Make them coherent with the O1 terrain/lot, O2 facade, and O3 doors. Region
 subdivision owns complete geometry and surfaces; paths join gates to thresholds;
 boundaries follow the lot; steps join actual elevation bands; required access
-preserves robot clearance.
+preserves robot clearance. This batch introduces qualified robot spawn
+candidates and the deterministic default: each is anchored to the access/ground
+geometry and carries the complete M8 spawn contract rather than an unvalidated
+point or route label.
 
 Batch-specific acceptance:
 
@@ -456,8 +463,13 @@ Batch-specific acceptance:
   configuration changes alter physical geometry and route evidence.
 - [ ] Full bounds/support checks reject objects outside their region, floating
   planters, disconnected paths, blocked nominal access and incoherent stairs.
+- [ ] The nominal scene has at least one stable-ID spawn whose
+  `T_site_chassis`, robot revision and complete initial state pass full-robot
+  support, stability, unintended-contact, boundary and route/retreat checks;
+  deterministic selection names one default.
 - [ ] A nominal route from O1 entry through a gate/path to two O3/O4 approach
-  poses and back to a safe pose is geometrically valid.
+  poses and back to a safe pose begins at that qualified spawn and is
+  geometrically valid.
 
 ## O6 — Side, Rear And Backyard Objects
 
@@ -627,7 +639,8 @@ Each environment has a versioned structural-diversity signature derived from:
 - vegetation and imported-asset categories, counts and quantized placement
   relative to their owning support/task regions;
 - neighbourhood lot/building/street/context topology and interaction roles; and
-- task-oracle route, base/approach, target, water and expected-outcome structure.
+- task-oracle spawn/default, route, base/approach, target, water and
+  expected-outcome structure.
 
 The signature excludes the seed itself, semantic-ID spelling, object ordering,
 camera choices, colour, texture variant, lighting/weather, and differences below
@@ -660,8 +673,8 @@ required but cannot substitute for structural-signature uniqueness.
 ### Runtime and visual evidence
 
 - All 1,000 scenes compile and pass complete geometry/task validation.
-- All 1,000 materialize, reset and step in Genesis and retain stable semantic
-  entity mapping.
+- All 1,000 materialize, reset at their qualified deterministic default spawn,
+  and step in Genesis while retaining stable semantic entity mapping.
 - Every scene writes at least one low-resolution actual-3D Genesis overview plus
   its camera, renderer, runtime-geometry and artifact digests.
 - The command records per-scene and aggregate build, reset, step, render,
@@ -701,9 +714,18 @@ The gate requires:
 
 - [ ] The complete `ENV-012` 1,000-environment synthesis corpus passes and its
   corpus digest is recorded without overlapping any `ENV-011` population.
-- [ ] Every accepted scene owns an immutable task oracle with start/safe poses,
-  target panes, routes and base/approach poses, support/stability/mast evidence,
+- [ ] Every accepted scene owns an immutable task oracle with qualified spawn
+  candidates, one deterministic default spawn, safe completion pose, target
+  panes, routes and base/approach poses, support/stability/mast evidence,
   protected objects, water mode, expected outcomes and metric denominators.
+- [ ] Every spawn has a stable ID; `T_site_chassis` XYZ metres and normalized
+  XYZW quaternion; a bound robot-description revision; zero initial
+  linear/angular base velocity; and stable-actuator-ID-keyed initial
+  mast/joint/stabilizer values in declared SI units plus operating mode.
+  Complete reset-state geometry has no unintended penetration/contact, has
+  valid intended support contacts, is stable, is inside the task region/site
+  boundary, and is connected to the profile-required route or retreat; mutation
+  tests reject every violation with structured reasons.
 - [ ] Nominal jobs contain at least two target windows, four cleanable panes,
   two justified bases/approaches, a complete in-region route and multiple target
   height bands except declared bungalows.
