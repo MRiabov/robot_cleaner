@@ -29,7 +29,7 @@ from robot_cleaner.domain.visual_review import (
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 
 
-RENDERER_REVISION = "m8-model-review-v6"
+RENDERER_REVISION = "m8-model-review-v7"
 CAMERA_REVISION = "m8-canonical-cameras-v1"
 OVERLAYS = (
     "solid",
@@ -118,6 +118,14 @@ def write_fixture_review_record(
                     description="v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
                     disposition=ReviewDisposition.RESOLVED,
                     resolution="renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail.",
+                ),
+                ReviewDefect(
+                    view_id="cleaning-head",
+                    criterion=ReviewCriterion.TASK_READABILITY,
+                    severity=2,
+                    description="v6 could filter every compiled bound from the cleaning-head view after SITE-2 varied the site's placement and setback.",
+                    disposition=ReviewDisposition.RESOLVED,
+                    resolution="renderer revision v7 keeps the full compiled scene in the cleaning-head projection; all complete-scene views were re-inspected at original detail.",
                 ),
             )
             if unit.review_unit_id == "fixture.complete-scene"
@@ -275,7 +283,9 @@ def _include_in_scene_view(bounds: Bounds3D, view_id: str) -> bool:
     center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
     if view_id == "street":
         return center_y_m < 8.0
-    if view_id in {"facade-normal", "robot-height", "cleaning-head"}:
+    if view_id == "cleaning-head":
+        return True
+    if view_id in {"facade-normal", "robot-height"}:
         return 6.5 <= center_y_m <= 14.0
     if view_id == "side-access":
         return center_x_m <= 2.0

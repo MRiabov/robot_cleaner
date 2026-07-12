@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.box",
-  "model_digest": "400a9baa295fd90ea3bf7c99ba24cb1d14767aaaff0bd2d58499cdf55f2d96e7",
-  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
+  "model_digest": "1fa40ba63cd9b602ed17ddf6f0176674fea803c9567c623774e10c3dec576e27",
+  "reviewer_run_id": "codex-m8-site2-v7-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",

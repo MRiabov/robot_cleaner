@@ -17,6 +17,7 @@ from robot_cleaner.domain.scene_geometry import (
     world_bounds,
 )
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
+from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 
 
 class InteractionRole(StrEnum):
@@ -329,6 +330,7 @@ class ResidentialSceneSpec(BaseModel):
     difficulty: EnvironmentDifficulty
     terrain: HeightFieldTerrain
     active_lot: Polygon2D
+    topology: ResidentialSiteTopology | None = None
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D

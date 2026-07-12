@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.sloped-gable",
-  "model_digest": "fe419bce0d48b36865f0bc9d0e311cc5f63ab7b2be5fc2417b84d8d15f105757",
-  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
+  "model_digest": "4b5a564356e97de157158a7bfb36ba15a04cb0b52e27ddd8fe424b2225df0d3f",
+  "reviewer_run_id": "codex-m8-site2-v7-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
