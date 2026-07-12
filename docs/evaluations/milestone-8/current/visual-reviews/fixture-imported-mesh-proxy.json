@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.imported-mesh-proxy",
-  "model_digest": "94d1d301e9e105b89cc737bfca87ea4427522378a72906feafb266b47ee37ae0",
-  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
+  "model_digest": "da239e603367b4de26281c4c1bd1e8e80e3ace5d0e33ff73fd70532240442a24",
+  "reviewer_run_id": "codex-m8-site2-v7-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
