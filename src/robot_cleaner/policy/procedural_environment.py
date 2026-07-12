@@ -764,6 +764,10 @@ class ResidentialSceneGenerator:
         terrain = _generate_terrain(
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
+        drive_support = SurfaceQueryEngine((), terrain).query(
+            Vec3(x_m=driveway_center_x_m, y_m=3.15, z_m=1.0)
+        )
+        decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
         compiled_objects = _compile_generated_objects(objects)
         garden = _garden_composition(topology, compiled_objects, garden_materials)
         spec = ResidentialSceneSpec(
@@ -1085,6 +1089,16 @@ def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> 
     if case == "cambered-drive":
         return scale * min(abs(x_m - 3.0) / 4.0, 1.0)
     return 0.0
+
+
+def _drive_support_decision(grade_rad: float | None) -> str:
+    if grade_rad is None:
+        return "drive_support:unsupported"
+    return (
+        "drive_support:allowed"
+        if grade_rad <= 0.0001
+        else "drive_support:grade-rejected"
+    )
 
 
 def _is_flat_supported_region(
