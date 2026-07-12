@@ -1,6 +1,7 @@
 """Scriptable command-line demonstrations for the P0 runtime foundation."""
 
 from pathlib import Path
+from sys import executable
 
 import typer
 
@@ -14,6 +15,7 @@ from robot_cleaner.models.openrouter import (
     OpenRouterSettings,
 )
 from robot_cleaner.models.protocol import CameraFrame, ImageMediaType
+from robot_cleaner.models.worker import SubprocessPaneProposalProvider
 from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -38,7 +40,9 @@ from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
 from robot_cleaner.simulation.scenarios.single_pane import (
+    ModelProposalScenarioRun,
     SinglePaneScenarioRun,
+    run_model_selected_single_pane_scenario,
     run_single_pane_genesis_scenario,
     run_single_pane_scenario,
 )
@@ -455,6 +459,37 @@ def pane_proposal_eval(
     )
 
 
+@app.command("model-integration-demo")
+def model_integration_demo(
+    context: typer.Context,
+    seed: int = typer.Option(
+        31, "--seed", min=0, help="Fixed model-integration scenario seed."
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output-dir",
+        help="M9 event, manifest, and evaluation-record directory; defaults to logs/.",
+    ),
+) -> None:
+    """Run an isolated stub worker through the M9 gate and M5 cleaning workflow."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    artifacts = output_dir or context.obj
+    run = run_model_selected_single_pane_scenario(
+        seed,
+        SubprocessPaneProposalProvider(
+            (executable, "-m", "robot_cleaner.models.stub_worker")
+        ),
+    )
+    _write_model_proposal_artifacts(run, artifacts)
+    typer.echo(
+        f"completed {run.manifest.scenario_id}: {run.manifest.authorization.outcome}; "
+        f"autonomous_job_complete={run.manifest.autonomous_job_complete}; "
+        f"wrote artifacts to {artifacts}"
+    )
+
+
 def _demo_job() -> CleaningJob:
     """Return a static job that makes the M6 output reproducible without Genesis."""
     return CleaningJob(
@@ -528,6 +563,23 @@ def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) 
     manifest_path = output_path.with_suffix(".manifest.json")
     manifest_path.write_text(
         run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def _write_model_proposal_artifacts(
+    run: ModelProposalScenarioRun, output_dir: Path
+) -> None:
+    """Write M9 evidence without including the transient image or API credentials."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "model-proposal-events.jsonl").write_text(
+        "".join(event.model_dump_json() + "\n" for event in run.events),
+        encoding="utf-8",
+    )
+    (output_dir / "model-proposal-manifest.json").write_text(
+        run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    (output_dir / "model-proposal-evaluation.json").write_text(
+        run.resolution.evaluation.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
 
 

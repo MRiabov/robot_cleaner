@@ -2,12 +2,17 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
+from sys import executable
 from typing import cast
 
 import pytest
 from pydantic import SecretStr
+from typer.testing import CliRunner
 
+from robot_cleaner.cli import app
 from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
+from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.proposals import (
     NormalizedImageBox,
     PaneCandidate,
@@ -30,9 +35,13 @@ from robot_cleaner.models.openrouter import (
 from robot_cleaner.models.protocol import CameraFrame
 from robot_cleaner.models.replay import ReplayPaneProposalProvider
 from robot_cleaner.models.stub import StubPaneProposalProvider
+from robot_cleaner.models.worker import SubprocessPaneProposalProvider
 from robot_cleaner.policy.model_integration import ModelBackedPaneTargetResolver
 from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider
 from robot_cleaner.policy.proposals import DeterministicProposalGate
+from robot_cleaner.simulation.scenarios.single_pane import (
+    run_model_selected_single_pane_scenario,
+)
 
 
 def candidate() -> PaneCandidate:
@@ -224,6 +233,83 @@ def test_model_backed_resolver_uses_m5_geometry_only_after_authorization() -> No
     assert resolution.authorization.outcome is ProposalOutcome.EXECUTE
     assert resolution.target == target
     assert resolution.evaluation.target_matches_oracle
+
+
+def test_subprocess_stub_worker_uses_jsonl_boundary_and_local_revalidation() -> None:
+    provider = SubprocessPaneProposalProvider(
+        (executable, "-m", "robot_cleaner.models.stub_worker")
+    )
+
+    result = provider.propose(
+        request(), CameraFrame(media_type="image/png", data=b"fixture-image")
+    )
+
+    assert isinstance(result, PaneProposalEnvelope)
+    assert result.provider_id == "stub-worker"
+    assert result.content.candidate == candidate()
+
+
+def test_model_selected_scenario_executes_m5_only_after_valid_proposal() -> None:
+    scenario_target = PaneCandidate(
+        pane_id="pane.front.upstairs.left", window_id="window.front.upstairs.left"
+    )
+    scenario_content = PaneSelectionContent(
+        decision=PaneSelectionDecision.SELECT,
+        candidate=scenario_target,
+        image_box=NormalizedImageBox(left=0.2, top=0.1, width=0.5, height=0.6),
+        confidence=0.95,
+        uncertainty=0.05,
+    )
+    run = run_model_selected_single_pane_scenario(
+        31, StubPaneProposalProvider(scenario_content)
+    )
+
+    assert run.manifest.autonomous_job_complete
+    assert run.result is not None
+    assert run.resolution.authorization.outcome is ProposalOutcome.EXECUTE
+    assert EventName.MODEL_PROPOSAL_RECEIVED in {
+        event.event_name for event in run.events
+    }
+    assert EventName.CLEANING_RESULT in {event.event_name for event in run.events}
+
+
+def test_unavailable_provider_records_incomplete_autonomous_job_without_cleaning() -> (
+    None
+):
+    run = run_model_selected_single_pane_scenario(31, ReplayPaneProposalProvider({}))
+
+    assert not run.manifest.autonomous_job_complete
+    assert run.result is None
+    assert run.resolution.authorization.outcome is ProposalOutcome.MANUAL_FALLBACK
+    names = {event.event_name for event in run.events}
+    assert EventName.MODEL_PROVIDER_FAILURE in names
+    assert EventName.CLEANING_RESULT not in names
+
+
+def test_model_integration_demo_writes_replayable_worker_and_cleaning_evidence(
+    tmp_path: Path,
+) -> None:
+    result = CliRunner().invoke(
+        app,
+        [
+            "--logs-dir",
+            str(tmp_path / "logs"),
+            "model-integration-demo",
+            "--seed",
+            "31",
+            "--output-dir",
+            str(tmp_path / "artifacts"),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "autonomous_job_complete=True" in result.output
+    manifest = tmp_path / "artifacts" / "model-proposal-manifest.json"
+    evaluation = tmp_path / "artifacts" / "model-proposal-evaluation.json"
+    events = tmp_path / "artifacts" / "model-proposal-events.jsonl"
+    assert '"provider_id": "stub-worker"' in manifest.read_text(encoding="utf-8")
+    assert '"target_matches_oracle": true' in evaluation.read_text(encoding="utf-8")
+    assert '"model.proposal_decision"' in events.read_text(encoding="utf-8")
 
 
 @dataclass

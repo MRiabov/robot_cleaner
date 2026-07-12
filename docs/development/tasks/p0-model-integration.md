@@ -33,6 +33,8 @@ without allowing model output to command an actuator directly.
 - Immutable provider request, response, failure, safety-evidence, and evaluation contracts.
 - An OpenRouter image provider using strict JSON-schema output.
 - Replay and deterministic stub providers through the same protocol.
+- A subprocess JSONL worker adapter and executable stub worker that prove the
+  separately executed provider boundary without requiring a GPU or credential.
 - Fail-closed proposal outcomes: execute, skip, stop, request intervention, or manual fallback.
 - Tests, a credential-free fixture transport, and a reproducible evaluation record.
 - Configuration that reads an untracked `OPENROUTER_API_KEY` and model identifier.
@@ -83,3 +85,8 @@ The M9 evaluation writes a machine-readable record containing the provider and
 model revision, request and source-observation identities, proposal metadata,
 oracle target identity, safety-gate outcome, and stable reasons. It does not
 store a secret or raw camera image.
+
+`robot-cleaner model-integration-demo --seed 31` runs the subprocess stub
+worker through the M9 gate and the existing M5 cleaning workflow. It writes a
+proposal event stream, manifest, and evaluation record, including whether the
+autonomous job was completed or fell back safely.

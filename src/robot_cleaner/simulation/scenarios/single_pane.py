@@ -6,8 +6,15 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
-from robot_cleaner.domain.events import RuntimeEvent
+from robot_cleaner.domain.events import EventName, RuntimeEvent
 from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.proposals import (
+    PaneCandidate,
+    PaneProposalEnvelope,
+    PaneProposalRequest,
+    ProposalAuthorization,
+    ProposalSafetyEvidence,
+)
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.domain.stability import (
     MastMassCase,
@@ -20,16 +27,22 @@ from robot_cleaner.domain.stability import (
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning_safety import M4CleaningSafetyGate
 from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider
+from robot_cleaner.policy.model_integration import (
+    ModelBackedPaneTargetResolver,
+    PaneTargetResolution,
+)
 from robot_cleaner.policy.pane_cleaning import (
     PaneCleaningPhase,
     PaneCleaningResult,
     PaneCleaningWorkflow,
 )
+from robot_cleaner.policy.proposals import DeterministicProposalGate
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.runtime.stability import (
     StabilityEvaluator,
     load_stability_parameters,
 )
+from robot_cleaner.models.protocol import CameraFrame, PaneProposalProvider
 from robot_cleaner.simulation.clock import FakeSimulationClock, SimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import (
@@ -63,6 +76,29 @@ class SinglePaneScenarioRun:
 
     manifest: SinglePaneScenarioManifest
     result: PaneCleaningResult
+    events: tuple[RuntimeEvent, ...]
+
+
+class ModelProposalScenarioManifest(BaseModel):
+    """Fixed-seed evidence linking one M9 provider decision to the M5 workflow."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    scenario_id: str = "model-selected-single-pane-v1"
+    seed: int = Field(ge=0)
+    provider_id: str
+    model_revision: str
+    authorization: ProposalAuthorization
+    autonomous_job_complete: bool
+
+
+@dataclass(frozen=True)
+class ModelProposalScenarioRun:
+    """M9 provider decision plus the full M5 outcome when it is authorized."""
+
+    manifest: ModelProposalScenarioManifest
+    resolution: PaneTargetResolution
+    result: PaneCleaningResult | None
     events: tuple[RuntimeEvent, ...]
 
 
@@ -124,6 +160,159 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
         result=workflow.result(),
         events=tuple(runtime.event_log.events),
     )
+
+
+def run_model_selected_single_pane_scenario(
+    seed: int, provider: PaneProposalProvider
+) -> ModelProposalScenarioRun:
+    """Run model selection through M9 before executing the existing M5 workflow."""
+    parameters = load_stability_parameters(stability_parameter_path())
+    planner = _planner()
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.01)
+    runtime = RuntimeController(
+        environment=environment,
+        clock=clock,
+        safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
+    )
+    runtime.record_run_seed(seed)
+    _prepare_for_stabilized_autonomy(runtime, clock)
+    target = _target()
+    geometry_provider = DeterministicOraclePaneProvider(target)
+    safety_gate = M4CleaningSafetyGate(
+        evaluator=StabilityEvaluator(parameters),
+        input_provider=SinglePaneStabilityInputProvider(parameters),
+    )
+    candidate = PaneCandidate(
+        pane_id=target.geometry.pane_id, window_id="window.front.upstairs.left"
+    )
+    request = PaneProposalRequest(
+        request_id=f"model-selection-{seed}",
+        job_id="p0.model-selected-single-pane",
+        simulation_time_s=clock.now_s,
+        source_observation_id=f"camera.cleaning-head.seed-{seed}",
+        source_observed_at_s=clock.now_s,
+        planned_target=candidate,
+        candidates=(candidate,),
+    )
+    stability = safety_gate.evaluate(
+        pane_id=target.geometry.pane_id,
+        target_pose=target.cleaning_start_pose,
+        simulation_time_s=clock.now_s,
+    )
+    resolution = ModelBackedPaneTargetResolver(
+        proposal_provider=provider,
+        proposal_gate=DeterministicProposalGate(),
+        geometry_provider=geometry_provider,
+    ).resolve(
+        request=request,
+        image=CameraFrame(media_type="image/png", data=b"seeded-scenario-image"),
+        evidence=ProposalSafetyEvidence(
+            visibility_observed_at_s=clock.now_s,
+            target_visible=True,
+            collision_observed_at_s=clock.now_s,
+            collision_free=True,
+            boundary_observed_at_s=clock.now_s,
+            within_boundary=True,
+            stability_observed_at_s=clock.now_s,
+            stability_safe=stability.safe_to_clean,
+        ),
+        simulation_time_s=clock.now_s,
+    )
+    _emit_model_proposal_events(runtime, resolution)
+    result: PaneCleaningResult | None = None
+    if resolution.target is not None:
+        workflow = PaneCleaningWorkflow(
+            runtime=runtime,
+            pane_provider=geometry_provider,
+            safety_gate=safety_gate,
+            planner=planner,
+        )
+        workflow.start(resolution.target.geometry.pane_id)
+        for _ in range(20):
+            if workflow.phase is PaneCleaningPhase.COMPLETED:
+                break
+            workflow.advance()
+        if workflow.phase is not PaneCleaningPhase.COMPLETED:
+            raise RuntimeError("model-selected single-pane scenario did not complete")
+        result = workflow.result()
+    provider_id, model_revision = _model_metadata(resolution)
+    manifest = ModelProposalScenarioManifest(
+        seed=seed,
+        provider_id=provider_id,
+        model_revision=model_revision,
+        authorization=resolution.authorization,
+        autonomous_job_complete=result is not None,
+    )
+    return ModelProposalScenarioRun(
+        manifest=manifest,
+        resolution=resolution,
+        result=result,
+        events=tuple(runtime.event_log.events),
+    )
+
+
+def _emit_model_proposal_events(
+    runtime: RuntimeController, resolution: PaneTargetResolution
+) -> None:
+    """Record proposal metadata and safe decision without retaining image bytes."""
+    proposal = resolution.evaluation.proposal
+    if proposal is not None:
+        _emit_received_proposal(runtime, proposal)
+    else:
+        failure = resolution.evaluation.provider_failure
+        if failure is None:
+            raise RuntimeError("model resolution did not retain a provider result")
+        runtime.event_log.emit(
+            EventName.MODEL_PROVIDER_FAILURE,
+            runtime.clock.now_s,
+            {
+                "request_id": failure.request_id,
+                "provider_id": failure.provider_id,
+                "reason": failure.reason.value,
+                "retryable": failure.retryable,
+            },
+        )
+    runtime.event_log.emit(
+        EventName.MODEL_PROPOSAL_DECISION,
+        runtime.clock.now_s,
+        {
+            "outcome": resolution.authorization.outcome.value,
+            "reasons": ",".join(
+                reason.value for reason in resolution.authorization.reasons
+            ),
+        },
+    )
+
+
+def _emit_received_proposal(
+    runtime: RuntimeController, proposal: PaneProposalEnvelope
+) -> None:
+    """Emit bounded provider metadata that can be compared without the raw image."""
+    candidate = proposal.content.candidate
+    runtime.event_log.emit(
+        EventName.MODEL_PROPOSAL_RECEIVED,
+        runtime.clock.now_s,
+        {
+            "request_id": proposal.request_id,
+            "provider_id": proposal.provider_id,
+            "model_revision": proposal.model_revision,
+            "confidence": proposal.content.confidence,
+            "uncertainty": proposal.content.uncertainty,
+            "pane_id": candidate.pane_id if candidate is not None else "",
+        },
+    )
+
+
+def _model_metadata(resolution: PaneTargetResolution) -> tuple[str, str]:
+    """Return provider identity for both a normal response and typed failure."""
+    proposal = resolution.evaluation.proposal
+    if proposal is not None:
+        return proposal.provider_id, proposal.model_revision
+    failure = resolution.evaluation.provider_failure
+    if failure is None:
+        raise RuntimeError("model resolution did not retain a provider result")
+    return failure.provider_id, "unavailable"
 
 
 def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:

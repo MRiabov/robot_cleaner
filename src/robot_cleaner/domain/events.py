@@ -34,6 +34,9 @@ class EventName(StrEnum):
     NAVIGATION_DECISION = "navigation.decision"
     NAVIGATION_ARRIVED = "navigation.arrived"
     NAVIGATION_STOP = "navigation.stop"
+    MODEL_PROPOSAL_RECEIVED = "model.proposal_received"
+    MODEL_PROPOSAL_DECISION = "model.proposal_decision"
+    MODEL_PROVIDER_FAILURE = "model.provider_failure"
 
 
 class RuntimeEvent(BaseModel):
