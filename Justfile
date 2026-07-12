@@ -80,3 +80,7 @@ check-m8-p2-usd-parity output_dir="artifacts/milestone-8/p2-usd-parity":
 # Render actual Genesis runtime meshes plus normal, semantic, collision, and edge passes.
 render-m8-runtime-review scene_id="p1-fixture" output_dir="artifacts/milestone-8/runtime-review":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-runtime-review {{scene_id}} --output-dir {{output_dir}}
+
+# Prepare a local GLB under data/ and derive the runtime GLB plus referenced USD layer.
+prepare-m8-runtime-asset source_glb asset_id="fixture.runtime-asset" target_triangles="1000" output_dir="data/m8-runtime-assets/prepared":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} prepare-m8-runtime-asset {{source_glb}} --asset-id {{asset_id}} --target-triangles {{target_triangles}} --output-dir {{output_dir}}

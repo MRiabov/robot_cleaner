@@ -1865,6 +1865,7 @@ dependencies = [
     { name = "structlog" },
     { name = "torch", version = "2.13.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.13.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+    { name = "trimesh" },
     { name = "typer" },
 ]
 
@@ -1889,6 +1890,7 @@ requires-dist = [
     { name = "seaborn", specifier = ">=0.13.2" },
     { name = "structlog", specifier = ">=26.1.0" },
     { name = "torch", specifier = "==2.13.0", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "trimesh", specifier = "==4.12.2" },
     { name = "typer", specifier = ">=0.26.8" },
 ]
 
