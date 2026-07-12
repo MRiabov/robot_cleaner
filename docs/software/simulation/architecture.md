@@ -614,7 +614,17 @@ open and inspect the images at original detail; render success, hashes, or image
 statistics cannot approve visual quality. Relevant digest changes invalidate
 the review. The final fixed portfolio receives a second visual pass from a fresh
 agent context or human. Exact views, defect fields, sampling rules, and pass
-criteria are owned by the [M8 execution tracker](../../development/tasks/m8-implementation-tracker.md#mandatory-visual-validation-protocol).
+criteria are owned by the [M8 delivery plan](../../development/tasks/m8-implementation-tracker.md#non-negotiable-3d-evidence-contract).
+
+Every accepted view above is a camera render of the actual three-dimensional
+runtime geometry materialized through the Genesis scene path. Neutral or
+diagnostic material overrides may expose edges, normals, semantics, collision,
+or task truth, but the renderer may not replace runtime geometry with projected
+bounds, rectangles, diagrams, SVGs, plotting output, or separately reconstructed
+illustration geometry. Those outputs may remain debug aids and carry no visual-
+acceptance authority. A criterion is `PASS` only when the inspected render
+visibly exposes it; otherwise it is `NOT_IMPLEMENTED`, which blocks the owning
+object batch, or factually `NOT_APPLICABLE`.
 
 #### 5.1.7 Physics And Visual Materialization Tiers
 

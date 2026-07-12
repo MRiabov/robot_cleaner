@@ -9,8 +9,9 @@ Base: `origin/main`
 
 A deterministic generator produces diverse, coherent residential work sites
 as simulator-neutral scene specifications, validates their geometry and
-semantic ground truth, materializes them in Genesis, and writes reproducible
-manifests plus visual review evidence.
+semantic ground truth, materializes their actual three-dimensional runtime
+geometry in Genesis, and writes reproducible manifests plus camera-rendered
+visual review evidence from that same runtime geometry.
 
 The delivered environments must exercise the conditions found around actual
 houses rather than assuming an empty concrete plane. Across the acceptance
@@ -22,10 +23,11 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 Implementation progress is tracked separately in the
 [M8 implementation tracker](./m8-implementation-tracker.md). That tracker
-contains the code audit, measured prototype limits, dependency-ordered batches,
-and executable gap-closure criteria, but does not redefine this task's scope or
-acceptance criteria. Prototype scene generation, Genesis materialization, and
-green tests do not by themselves close this task.
+contains the code audit, three bounded foundation batches, dependency-ordered
+3D object batches, and executable acceptance criteria, but does not redefine
+this task's scope or acceptance criteria. Prototype scene generation, schematic
+review images, Genesis materialization, and green tests do not by themselves
+close this task.
 
 ## Source Requirements
 
@@ -117,6 +119,10 @@ the result.
 - Scene validation before Genesis materialization.
 - Genesis materialization, representative rendering, and reset/step smoke
   scenarios.
+- Actual 3D model review in which Genesis cameras render the same runtime
+  geometry used by the scene. Bounds projections, diagrams, SVGs, plotting
+  output, or separately reconstructed illustration geometry remain debug-only
+  and cannot approve a model or scene.
 - Fixed regression seeds, deterministic evaluation seeds, coverage reports,
   manifests, and review contact sheets.
 
@@ -167,6 +173,10 @@ the result.
   lighting, camera, and LOD profile revisions plus every seeded visual choice.
   Visual appearance remains independent of collision, physical material,
   traversability, and cleanability ground truth.
+- Every accepted review image that makes a 3D quality claim is rendered from the
+  actual Genesis runtime entities. A diagnostic pass may override materials but
+  may not replace the runtime mesh with bounds, rectangles, or independently
+  authored illustration geometry.
 - Stable semantic identifiers must not depend on Genesis entity ordering.
 - Semantic kinds do not author bounds or select generic geometry algorithms.
   Bounds, occupancy, compound extents, and spatial indexes derive centrally from
