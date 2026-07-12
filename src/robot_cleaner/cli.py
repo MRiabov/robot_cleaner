@@ -7,6 +7,7 @@ import typer
 from robot_cleaner.domain.commands import DriveVelocityCommand
 from robot_cleaner.domain.job import CleaningJob, JobPane, JobWindow, PaneJobStatus
 from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.procedural_environment import ResidentialGenerationProfile
 from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -345,6 +346,13 @@ def residential_environment_demo(
         "--profile",
         help="Fixed compositional residential profile identifier.",
     ),
+    profile_spec: Path | None = typer.Option(
+        None,
+        "--profile-spec",
+        exists=True,
+        readable=True,
+        help="JSON ResidentialGenerationProfile; overrides --profile.",
+    ),
     output_dir: Path | None = typer.Option(
         None,
         "--output-dir",
@@ -357,7 +365,14 @@ def residential_environment_demo(
         raise RuntimeError(msg)
     artifacts = output_dir or context.obj
     try:
-        scene = ResidentialSceneGenerator().generate(seed, profile)
+        selected_profile = (
+            ResidentialGenerationProfile.model_validate_json(
+                profile_spec.read_text(encoding="utf-8")
+            )
+            if profile_spec is not None
+            else profile
+        )
+        scene = ResidentialSceneGenerator().generate(seed, selected_profile)
     except StopIteration as error:
         raise typer.BadParameter(f"unknown procedural profile: {profile}") from error
     report = SceneValidator().validate(scene)

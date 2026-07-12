@@ -1,0 +1,30 @@
+{
+  "profile_id": "suburban-mixed-v1",
+  "building_forms": [
+    "detached",
+    "large-semi",
+    "glazed-bungalow",
+    "villa"
+  ],
+  "required_features": [
+    "low-wall"
+  ],
+  "optional_features": [
+    "hedge",
+    "dense-topiary",
+    "overhead-wire",
+    "near-facade-vehicle",
+    "wide-gate",
+    "glazed-porch",
+    "side-drive"
+  ],
+  "min_optional_features": 2,
+  "max_optional_features": 4,
+  "difficulty": {
+    "terrain": 2,
+    "access": 2,
+    "occlusion": 2,
+    "clutter": 1,
+    "vehicle_proximity": 2
+  }
+}

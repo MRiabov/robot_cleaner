@@ -31,18 +31,21 @@ class HouseShellProfile:
     front_y_m: float
     storeys: int
     has_bay: bool = False
+    bay_count: int = 0
     has_porch: bool = False
     has_raised_entry: bool = False
     has_rear_conservatory: bool = False
 
 
-def build_house_shell(profile_id: str, seed: int) -> tuple[SceneObject, ...]:
+def build_house_shell(
+    profile_id: str, seed: int, *, house_form: str | None = None
+) -> tuple[SceneObject, ...]:
     """Return the stable, metric customer-house shell selected by a profile.
 
     Variations affect actual dimensions and component topology.  They do not
     merely change coverage tags or material colours.
     """
-    profile = _shell_profile(profile_id, seed)
+    profile = _shell_profile(profile_id, seed, house_form=house_form)
     return _build(profile)
 
 
@@ -96,10 +99,14 @@ def build_neighbour_shell(
     return (wall, *roofs)
 
 
-def _shell_profile(profile_id: str, seed: int) -> HouseShellProfile:
+def _shell_profile(
+    profile_id: str, seed: int, *, house_form: str | None = None
+) -> HouseShellProfile:
     """Choose a constrained profile family with small deterministic variation."""
     random = Random(f"architecture:{profile_id}:{seed}")
     width_offset = random.choice((-0.2, 0.0, 0.2))
+    if house_form is not None:
+        return _reference_shell_profile(house_form, width_offset)
     if profile_id.startswith("dublin-"):
         return HouseShellProfile(
             width_m=9.8 + width_offset,
@@ -110,6 +117,7 @@ def _shell_profile(profile_id: str, seed: int) -> HouseShellProfile:
             front_y_m=7.8,
             storeys=2,
             has_bay=("bay" in profile_id or "mixed-lawn" in profile_id),
+            bay_count=1 if ("bay" in profile_id or "mixed-lawn" in profile_id) else 0,
             has_porch="zero-setback" in profile_id,
             has_raised_entry="raised-basement" in profile_id,
         )
@@ -124,6 +132,7 @@ def _shell_profile(profile_id: str, seed: int) -> HouseShellProfile:
             front_y_m=7.7,
             storeys=1 if bungalow else 2,
             has_bay="car-occluded" in profile_id,
+            bay_count=1 if "car-occluded" in profile_id else 0,
             has_porch="wide-gated" in profile_id,
             has_rear_conservatory="multi-glazed" in profile_id,
         )
@@ -136,8 +145,87 @@ def _shell_profile(profile_id: str, seed: int) -> HouseShellProfile:
         front_y_m=7.8,
         storeys=2,
         has_bay="split-level" in profile_id,
+        bay_count=1 if "split-level" in profile_id else 0,
         has_porch="reverse-only" in profile_id,
         has_rear_conservatory="conservatory" in profile_id,
+    )
+
+
+def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShellProfile:
+    """Translate reference morphology into metric shell, level, and roof choices."""
+    if house_form in {"raised-basement-terrace"}:
+        return HouseShellProfile(
+            width_m=9.5 + width_offset,
+            depth_m=5.6,
+            floor_z_m=1.05,
+            eaves_z_m=6.1,
+            roof_pitch_deg=33.0,
+            front_y_m=7.8,
+            storeys=2,
+            has_raised_entry=True,
+        )
+    if house_form in {"glazed-bungalow", "partitioned-bungalow", "topiary-bungalow"}:
+        return HouseShellProfile(
+            width_m=(11.6 if house_form == "glazed-bungalow" else 10.8) + width_offset,
+            depth_m=6.0,
+            floor_z_m=0.1,
+            eaves_z_m=3.35,
+            roof_pitch_deg=29.0,
+            front_y_m=7.65,
+            storeys=1,
+            has_porch=house_form == "glazed-bungalow",
+        )
+    if house_form in {"villa", "urban-bay-terrace", "glazed-bay-detached"}:
+        return HouseShellProfile(
+            width_m=(12.0 if house_form == "villa" else 10.8) + width_offset,
+            depth_m=6.5,
+            floor_z_m=0.1,
+            eaves_z_m=5.85,
+            roof_pitch_deg=32.0,
+            front_y_m=7.5,
+            storeys=2,
+            has_bay=True,
+            bay_count=2,
+            has_porch=house_form == "glazed-bay-detached",
+        )
+    if house_form in {
+        "detached-extension",
+        "detached-pair",
+        "detached",
+        "gabled-detached",
+    }:
+        return HouseShellProfile(
+            width_m=10.8 + width_offset,
+            depth_m=6.7,
+            floor_z_m=0.1,
+            eaves_z_m=5.55,
+            roof_pitch_deg=31.0,
+            front_y_m=7.7,
+            storeys=2,
+            has_porch=house_form == "detached-extension",
+        )
+    if house_form in {"paired-terrace", "semi-detached", "large-semi", "compact-semi"}:
+        return HouseShellProfile(
+            width_m=(11.8 if house_form == "large-semi" else 10.1) + width_offset,
+            depth_m=5.8,
+            floor_z_m=0.1,
+            eaves_z_m=5.5,
+            roof_pitch_deg=32.0,
+            front_y_m=7.75,
+            storeys=2,
+            has_porch=house_form in {"large-semi", "compact-semi"},
+        )
+    return HouseShellProfile(
+        width_m=(9.4 if house_form == "terrace" else 10.0) + width_offset,
+        depth_m=5.4,
+        floor_z_m=0.1,
+        eaves_z_m=5.45,
+        roof_pitch_deg=33.0,
+        front_y_m=7.8,
+        storeys=2,
+        has_porch=house_form in {"linked-porch", "linked-projection"},
+        has_bay=house_form in {"linked-projection", "end-terrace"},
+        bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
     )
 
 
@@ -236,7 +324,8 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_porch:
         _add_porch(objects, profile, centre_x_m)
     if profile.has_bay:
-        _add_box_bay(objects, profile, centre_x_m)
+        for side in ("east",) if profile.bay_count < 2 else ("west", "east"):
+            _add_box_bay(objects, profile, centre_x_m, side)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
     return tuple(objects)
@@ -771,16 +860,21 @@ def _add_porch(
 
 
 def _add_box_bay(
-    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+    objects: list[SceneObject],
+    profile: HouseShellProfile,
+    centre_x_m: float,
+    side: str,
 ) -> None:
     """Model a projecting box bay with separate front and angled side glazing."""
-    bay_x_m = centre_x_m + profile.width_m * 0.29
+    direction = -1.0 if side == "west" else 1.0
+    bay_x_m = centre_x_m + direction * profile.width_m * 0.29
     bay_y_m = profile.front_y_m - 0.62
     bottom_z_m = profile.floor_z_m + 0.85
+    prefix = "house.bay" if profile.bay_count < 2 else f"house.bay.{side}"
     objects.extend(
         (
             _object(
-                "house.bay.foundation",
+                f"{prefix}.foundation",
                 SceneObjectKind.BAY,
                 bay_x_m,
                 bay_y_m + 0.35,
@@ -793,7 +887,7 @@ def _add_box_bay(
                 tags=("box-bay", "foundation"),
             ),
             _object(
-                "house.bay.front.pane",
+                f"{prefix}.front.pane",
                 SceneObjectKind.PANE,
                 bay_x_m,
                 bay_y_m,
@@ -808,12 +902,12 @@ def _add_box_bay(
             ),
         )
     )
-    for side, direction in (("west", -1.0), ("east", 1.0)):
+    for side_name, side_direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             _object(
-                f"house.bay.side.{side}",
+                f"{prefix}.side.{side_name}",
                 SceneObjectKind.FACADE,
-                bay_x_m + direction * 1.05,
+                bay_x_m + side_direction * 1.05,
                 bay_y_m + 0.38,
                 bottom_z_m + 0.82,
                 0.18,
@@ -821,7 +915,7 @@ def _add_box_bay(
                 1.65,
                 SurfaceMaterial.RENDER,
                 parent_id="house.main",
-                yaw_deg=direction * 32.0,
+                yaw_deg=side_direction * 32.0,
                 tags=("box-bay", "angled-side"),
             )
         )
