@@ -29,6 +29,15 @@ The P0 outcome is a representative end-to-end autonomous job in Genesis, complet
 6. Use simulation time inside policy and scenario code. Wall-clock time must not determine reproducible simulation behavior.
 7. Record structured events from the first executable capability so failures can be replayed and evaluated.
 8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging, operator applications, platform services, and sim-to-real validation remain P2.
+9. Treat data adequacy as a repeated milestone gate, not a one-time dataset
+   assumption. If observations, labels, calibration, scene diversity,
+   trajectories, task truth, or data plumbing are inadequate, stop downstream
+   qualification, repair the earliest owning source, invalidate dependent
+   artifacts, and rerun the gate. Do not filter failures, inject oracle truth,
+   hard-code scenes, or narrow the operating slice to keep a model milestone
+   moving. If a previously accepted source is defective, reopen it through a
+   named remediation batch and route work back rather than hiding the repair in
+   the downstream consumer.
 
 ## 3. Intended Dependency Direction
 
@@ -512,6 +521,11 @@ Goal: establish the common state, evidence, proposal, provider, and
 qualification contracts required by every oracle-backed and model-backed policy
 experiment.
 
+Data adequacy gate: `DQA-9` validates the existing fixtures, event/proposal
+plumbing, provenance, revision semantics, and reusable M9 provider examples
+before they shape canonical contracts. Failure routes to the owning M1-M8 or
+unmerged-M9 source and invalidates dependent fixtures.
+
 Implement:
 
 - Stable observation, belief, job, mission-context, policy-context, and proposal
@@ -553,6 +567,11 @@ Branch slug: `feature/p0-oracle-policy-loop`
 
 Goal: implement the complete persistent policy loop against oracle-backed world
 evidence before individual fields or decisions are assigned to models.
+
+Data adequacy gate: `DQA-10` validates the diversity, consistency, identity,
+timing, frame, task-denominator, dynamic-event, and failure evidence entering
+the reference loop. One deterministic M8 environment or one happy-path replay
+cannot pass. Failure routes to M8, M9, or the earliest owning runtime/job source.
 
 Implement:
 
@@ -598,6 +617,11 @@ Branch slug: `feature/p0-model-shadow-mode`
 Goal: make oracle-to-model replacement measurable and reversible one belief
 field or policy responsibility at a time.
 
+Data adequacy gate: `DQA-11` validates paired oracle/candidate inputs, revision
+alignment, missingness, comparison coverage, and absence of oracle leakage
+before shadow or activated results are interpreted. Failure routes to M9-M10 or
+the provider-specific data source.
+
 Implement:
 
 - Shadow-mode comparison for belief fields, persistent identities, slow-policy
@@ -628,6 +652,12 @@ Branch slug: `feature/p0-2d-perception`
 
 Goal: replace image-space oracle observations with measured 2D perception for
 task targets, terrain cues, obstacles, and protected objects.
+
+Data adequacy gate: `DQA-12` audits the generated/exported frame dataset after
+`DATA-1` and before model qualification. It covers provenance, label and
+visibility correctness, calibration, diversity, balance, split leakage,
+negative examples, degraded views, and downstream decision strata. Failure
+routes to the relevant M8 renderer/generator/asset batch or `DATA-1`.
 
 Implement:
 
@@ -669,6 +699,11 @@ Branch slug: `feature/p0-3d-grounding`
 Goal: ground selected 2D/model evidence into a common spatial frame and maintain
 stable job identities across views and time.
 
+Data adequacy gate: `DQA-13` validates multi-view calibration, transforms,
+timestamps, spatial truth, identity continuity, occlusion/reappearance, and
+association labels before 3D/identity qualification. Failure routes to M8,
+M9-M10, M12, or the grounding export source.
+
 Implement:
 
 - A calibrated path from camera/model evidence to site/robot-frame points,
@@ -702,6 +737,12 @@ Branch slug: `feature/p0-spatial-world-model`
 Goal: maintain the progressively refined spatial world model required for
 localization, collision queries, traversability, window discovery, and dynamic
 replanning.
+
+Data adequacy gate: `DQA-14` validates camera trajectories, temporal continuity,
+spatial/dynamic truth, loop/relocalization cases, changed-object events, and
+policy-query coverage before representation selection or reconstruction
+qualification. Failure routes to M8 dynamic/rendering truth, M10 identity, or
+M12-M13 observation/grounding sources.
 
 Implement:
 
@@ -743,6 +784,11 @@ Goal: supply model-derived terrain, traversability, and stabilizer-support
 evidence without moving deterministic route, support, or stability authority
 into a model.
 
+Data adequacy gate: `DQA-15` validates terrain-family diversity, geometry and
+material truth, route/support footprints, mixed transitions, unequal support,
+uncertainty cases, and class/decision balance before terrain qualification.
+Failure routes to M8 terrain/task truth or M12-M14 perception/spatial sources.
+
 Implement:
 
 - Fused terrain class, geometry, slope/cross-slope, roughness, traction or
@@ -770,6 +816,12 @@ Branch slug: `feature/p0-task-estimators`
 
 Goal: replace the remaining task and disturbance oracles needed to evaluate the
 paper's completion, wind, water, and hose claims.
+
+Data adequacy gate: `DQA-16` separately validates completion sequences,
+wind/load/contact time series, and hose/water state-transition data, including
+failure examples, temporal alignment, denominators, and downstream policy
+effects. Failure routes to M4/M5/M6, M8, or the corresponding collection/export
+source; one adequate estimator dataset cannot mask another inadequate one.
 
 Implement:
 
@@ -804,6 +856,11 @@ Branch slug: `feature/p0-slow-vlm-policy`
 
 Goal: implement and evaluate the slower model path for site/job interpretation,
 human instructions, target priority, exceptional planning, and recovery context.
+
+Data adequacy gate: `DQA-17` validates instruction/scene/job episodes,
+ambiguities, counterexamples, priority conflicts, recoveries, context revisions,
+and outcome labels before VLM qualification. Failure routes to M8 scenario
+coverage, M10 policy-event construction, or the slow-context data pipeline.
 
 Implement:
 
@@ -841,6 +898,12 @@ Branch slug: `feature/p0-fast-embodied-policy`
 Goal: select and evaluate bounded model-backed action generation for
 latency-sensitive navigation, alignment, and cleaning responsibilities without
 reducing embodied policy to LLM tool calling.
+
+Data adequacy gate: `DQA-18` validates embodied trajectories after `FAST-1`
+defines the action representation. It covers observation/action alignment,
+history, action rates and limits, demonstrations, negative/unsafe actions,
+contact/recovery transitions, scenario diversity, and held-out leakage. Failure
+routes to M8, M10, M12-M16, or the trajectory-generation/collection source.
 
 Implement:
 
@@ -884,6 +947,12 @@ Goal: integrate qualified model-derived world belief, slow reasoning, fast
 embodied action, deterministic job state, and authoritative runtime safety into
 one inspectable policy system.
 
+Data adequacy gate: `DQA-19` validates that the integrated business-suite subset
+has complete, mutually compatible revisions for every active model field and
+policy responsibility, with sufficient cross-capability and failure coverage.
+Failure routes to the earliest M8-M18 owner; oracle filling and silent provider
+downgrade are prohibited.
+
 Implement:
 
 - A model-derived-belief/deterministic-policy variant that isolates perception
@@ -924,6 +993,13 @@ Branch slug: `feature/p0-policy-evaluation`
 Goal: freeze and execute the final P0 experiment so the repository and paper can
 distinguish proposed architecture, oracle reference behaviour, model-backed
 results, limitations, and future work.
+
+Data adequacy gate: `DQA-20` runs after protocol freeze and before final held-out
+execution. It audits immutable-suite coverage, leakage, duplicates, labels,
+denominators, revision compatibility, missing strata, and statistical adequacy.
+Failure routes to the earliest owning milestone, invalidates affected frozen
+artifacts, and requires a documented protocol revision and refreeze before the
+final run.
 
 Implement:
 
@@ -986,7 +1062,8 @@ broad to satisfy a milestone gate.
 
 The [robotic policy execution
 tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
-Milestones 9 through 20 into 32 dependency-ordered, PR-sized batches. The
+Milestones 9 through 20 into 44 dependency-ordered, PR-sized batches, including
+one data-adequacy and upstream-remediation gate for every milestone. The
 tracker records execution status; this plan remains authoritative for milestone
 scope and acceptance.
 
@@ -1096,6 +1173,10 @@ Every delivery milestone must:
 - Emit structured faults and rejection reasons rather than relying on formatted messages.
 - Avoid committing secrets, runtime state, generated caches, large simulation output, or model artifacts.
 - Include an executable demonstration or evaluation artifact for the feature delivered.
+- Pass its owning `DQA-*` data-adequacy gate against the exact latest consumed
+  data revisions. If error analysis reopens the gate, downstream acceptance is
+  suspended until the earliest source defect is fixed, dependent artifacts are
+  regenerated, and the gate passes again.
 
 The canonical local quality gate is:
 
