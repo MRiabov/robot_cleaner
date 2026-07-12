@@ -16,6 +16,7 @@ from robot_cleaner.domain.scene_geometry import (
     Vec3,
     world_bounds,
 )
+from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 
 
 class InteractionRole(StrEnum):
@@ -333,6 +334,7 @@ class ResidentialSceneSpec(BaseModel):
     safe_completion_pose: Point2D
     approach_poses: tuple[WindowApproachPose, ...]
     objects: tuple[SceneObject, ...]
+    composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
     coverage_tags: tuple[str, ...]
 
@@ -357,6 +359,61 @@ class SceneValidationReason(StrEnum):
     INVALID_APPROACH_POSE = "INVALID_APPROACH_POSE"
     MISSING_REACHABLE_PANE = "MISSING_REACHABLE_PANE"
     MISSING_UNREACHABLE_PANE = "MISSING_UNREACHABLE_PANE"
+    INVALID_POLYGON = "INVALID_POLYGON"
+    COMPOSITION_CYCLE = "COMPOSITION_CYCLE"
+    MISSING_REFERENCE = "MISSING_REFERENCE"
+    LOT_CONTEXT_ESCAPE = "LOT_CONTEXT_ESCAPE"
+    UNSUPPORTED_OBJECT = "UNSUPPORTED_OBJECT"
+    FLOATING_OBJECT = "FLOATING_OBJECT"
+    UNINTENDED_INTERSECTION = "UNINTENDED_INTERSECTION"
+    CLEARANCE_FAILURE = "CLEARANCE_FAILURE"
+    INCOHERENT_JOIN = "INCOHERENT_JOIN"
+    INVALID_PARTIAL_SCENE = "INVALID_PARTIAL_SCENE"
+
+
+class SupportExpectation(BaseModel):
+    """One object contact expected to rest on a named central support surface."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    object_id: Annotated[str, Field(min_length=1)]
+    support_geometry_id: Annotated[str, Field(min_length=1)]
+    contact_point: Vec3
+    tolerance_m: Annotated[float, Field(gt=0.0)] = 0.02
+
+
+class ClearanceExpectation(BaseModel):
+    """A required generic geometric clearance between two compiled objects."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    first_object_id: Annotated[str, Field(min_length=1)]
+    second_object_id: Annotated[str, Field(min_length=1)]
+    minimum_clearance_m: Annotated[float, Field(ge=0.0)]
+
+
+class SceneCompositionEvidence(BaseModel):
+    """Immutable aggregate and interface evidence validated before any consumer runs."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    compiled_object_ids: tuple[Annotated[str, Field(min_length=1)], ...]
+    anchors: tuple[ResidentialAnchor, ...] = ()
+    connections: tuple[AnchorConnection, ...] = ()
+    support_expectations: tuple[SupportExpectation, ...] = ()
+    exclusive_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
+    clearance_expectations: tuple[ClearanceExpectation, ...] = ()
+    context_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
+
+
+class SceneValidationEvidence(BaseModel):
+    """Structured reason, involved IDs, and numeric values for a composition check."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    reason: SceneValidationReason
+    involved_ids: tuple[str, ...]
+    numeric_values: dict[str, float] = Field(default_factory=dict)
 
 
 class SceneValidationReport(BaseModel):
@@ -366,4 +423,5 @@ class SceneValidationReport(BaseModel):
 
     valid: bool
     reasons: tuple[SceneValidationReason, ...] = ()
+    evidence: tuple[SceneValidationEvidence, ...] = ()
     promoted_visual_ids: tuple[str, ...] = ()

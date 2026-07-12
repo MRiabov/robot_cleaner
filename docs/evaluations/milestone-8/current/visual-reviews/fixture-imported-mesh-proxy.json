@@ -1,7 +1,7 @@
 {
   "review_unit_id": "fixture.imported-mesh-proxy",
-  "model_digest": "b5b38ef2b487baeeec3b713f2da05bd38d54ecae7cefd84d42c0242463a0c6c5",
-  "reviewer_run_id": "codex-qh3-v3-original-detail",
+  "model_digest": "94d1d301e9e105b89cc737bfca87ea4427522378a72906feafb266b47ee37ae0",
+  "reviewer_run_id": "codex-m8-cmp3-v6-original-detail",
   "checks": [
     {
       "criterion": "GEOMETRY_COHERENCE",
@@ -69,10 +69,10 @@
       "view_id": "contact-sheet",
       "criterion": "GEOMETRY_COHERENCE",
       "severity": 2,
-      "description": "v1/v2 canonical cameras did not vary every fixture silhouette.",
+      "description": "v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
       "affected_semantic_ids": [],
       "disposition": "RESOLVED",
-      "resolution": "renderer revision v3 varies every isolated fixture camera; v3 views inspected."
+      "resolution": "renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail."
     }
   ],
   "artifact_digests": {
