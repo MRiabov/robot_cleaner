@@ -652,13 +652,15 @@ final acceptance requires `M8-FINAL` and its recorded 1,000-environment corpus.
 M9 produces data sources, not model-ready datasets, trajectories, trained
 models, learned policies or policy-quality claims.
 
-### Milestone 10: Policy Contracts And Qualification Foundation
+### Milestone 10: Policy Contracts And Evidence Foundation
 
 Branch slug: `feature/p0-policy-foundation`
 
-Goal: establish the common state, evidence, proposal, provider, and
-qualification contracts required by every oracle-backed and model-backed policy
-experiment.
+Goal: establish the common state, evidence, proposal, provider, and result
+contracts required by every oracle-backed and model-backed policy experiment.
+The paper-capability closure matrix in the execution tracker remains the sole
+human-maintained capability ledger; M10 does not create a duplicate checklist
+or a placeholder end-to-end qualification runner.
 
 Data adequacy gate: `DQA-10` validates the existing fixtures, event/proposal
 plumbing, provenance, revision semantics, and reusable M10 provider examples
@@ -683,12 +685,10 @@ Implement:
   policy action representation.
 - A common provider interface for oracle, recorded/replay, stub-worker,
   deterministic, model-backed, and hybrid providers.
-- Versioned capability and evaluation result schemas that distinguish transport
-  success, capability quality, downstream policy effect, authorization outcome,
-  and integrated job outcome.
-- One qualification command that reports missing, failed, unsupported, deferred,
-  and passing evidence without allowing an oracle result to satisfy a
-  model-backed requirement.
+- Versioned provider-kind, provenance, artifact-identity, evidence-reference,
+  and capability/evaluation-result schemas that distinguish transport success,
+  capability quality, downstream policy effect, authorization outcome, and
+  integrated job outcome without duplicating the paper-capability ledger.
 - An audit and migration of reusable work from the unmerged
   `feature/p0-model-integration` branch; the repository must not retain competing
   proposal protocols.
@@ -719,8 +719,9 @@ Acceptance gate:
   revised before downstream qualification.
 - Raw images, credentials, and unstructured model reasoning are absent from
   persistent proposal and evaluation records.
-- Fixed fixtures serialize deterministically, qualification failures return
-  non-zero, and `just check` passes.
+- Fixed fixtures serialize deterministically; missing, failed, unsupported, and
+  deferred evidence remains explicit; oracle evidence cannot satisfy a
+  model-backed requirement; and `just check` passes.
 
 ### Milestone 11: Oracle Closed-Loop Reference Policy
 
@@ -771,41 +772,48 @@ Acceptance gate:
 - Policy code remains simulator-neutral, fixed normal/dynamic replays pass, and
   `just check` passes.
 
+The accepted reference policy is an executable specification, oracle upper
+bound, regression baseline, and trajectory source. It does not satisfy any
+model-backed capability or autonomous-completion claim. After this gate, extend
+it only for an attributed deterministic-policy defect or required baseline—not
+to replace delayed model work.
+
 ### Milestone 12: First Realistic Evaluations
 
 Branch slug: `feature/p0-first-realistic-evaluations`
 
-Goal: make oracle-to-model replacement measurable and reversible one belief
-field or policy responsibility at a time.
+Goal: make provider impact measurable and assign actual model ownership one
+belief field or policy responsibility at a time.
 
 Data adequacy gate: `DQA-12` validates paired oracle/candidate inputs, revision
 alignment, missingness, comparison coverage, and absence of oracle leakage
-before shadow or activated results are interpreted. Failure routes to M10-M11 or
+before paired comparisons or active-ownership results are interpreted. Failure routes to M10-M11 or
 the provider-specific data source.
 
 Implement:
 
-- Shadow-mode comparison for belief fields, persistent identities, slow-policy
-  context, and fast-policy proposals.
+- Paired provider-impact comparison for belief fields, persistent identities,
+  slow-policy context, and fast-policy proposals. Candidate output is
+  comparison-only in this path and cannot control execution.
 - Separate capability delta, downstream-decision delta, deterministic
   authorization delta, and expected job-effect records.
-- Versioned configuration selecting provider ownership by field, semantic
+- Versioned configuration assigning actual provider ownership by field, semantic
   class, policy responsibility, and evaluated operating slice.
-- Quality-evidence revision and expiry requirements for activating a model
+- Quality-evidence revision and expiry requirements for assigning a model
   provider.
 - Explicit stop, skip, intervention, fallback, and autonomous-incomplete
   behaviour when an active provider is unavailable or invalid.
 
 Acceptance gate:
 
-- Shadow output cannot influence execution and remains independently traceable
+- Comparison-only output cannot influence execution and remains independently traceable
   from oracle output.
 - Switching one field or policy responsibility does not switch unrelated state
   implicitly.
-- Activation without matching current qualification evidence is rejected.
+- Model ownership without matching current qualification evidence is rejected.
 - A model-backed acceptance run cannot silently substitute oracle truth after
   provider failure.
-- Fixed comparison/activation fixtures and `just check` pass.
+- Fixed comparison/ownership fixtures and `just check` pass.
 
 ### Milestone 13: Model-Backed 2D Perception
 
@@ -833,8 +841,13 @@ Implement:
 - Measured 2D evidence for terrain/surface classes, people, cars, animals,
   doors, steps/drops, hoses/cables, debris, and protected objects required by
   the same slice.
-- Visibility-aware negative/unknown output, confidence calibration, and shadow
-  reporting of changed target, route, stabilizer, and safety decisions.
+- Visibility-aware negative/unknown output, confidence calibration, and paired
+  provider-impact reporting of changed target, route, stabilizer, and safety
+  decisions.
+- The broad scene-evidence responsibility may use one multi-task provider or
+  explicitly linked provider sub-batches when `MLP-10` shows materially
+  different models, datasets, or operating characteristics. Each provider keeps
+  its own work-package evidence and slice metrics.
 
 Acceptance gate:
 
@@ -923,8 +936,14 @@ Implement:
   than visual quality alone.
 - Initialization, incremental reconstruction, localization, relocalization,
   drift, map-consistency, and task-query behaviour.
-- Online updates for doors/gates, vehicles/bins, people, vegetation, clutter,
-  visibility, and other supported occupied-site changes.
+- An explicit ownership map stating which selected learned or hybrid provider
+  materially produces reconstruction/localization outputs and which operations
+  remain deterministic fusion or query logic. Oracle geometry and perfect
+  simulator depth remain baseline-only in the qualified model path.
+- Online model-evidence-driven updates for doors/gates, vehicles/bins, people,
+  vegetation, clutter, visibility, and other supported occupied-site changes;
+  policy-visible change detection cannot read scripted change events or
+  evaluator truth.
 - Stable identity retention and targeted policy-evidence invalidation after
   observed changes.
 
@@ -932,6 +951,9 @@ Acceptance gate:
 
 - Candidate representations are compared on equivalent fixed observations and
   unsupported cases remain explicit.
+- The selected qualified path contains material learned responsibility for the
+  reconstruction/localization output declared in M10. A geometric-only result
+  remains a baseline and cannot silently close that model-backed requirement.
 - Held-out localization, drift, relocalization, geometry/query, update-latency,
   memory, and runtime results meet predeclared thresholds.
 - Unlocalized, inconsistent, stale, or insufficiently certain map state cannot
@@ -999,9 +1021,10 @@ Implement:
 - At least one measured sensor-fusion or learned wind/load/contact estimate for
   the evaluated policy slice, or an explicit evidence-backed unsupported result
   identifying the sensor/capability required later.
-- Hose anchor, connected/detached state, length/slack or reachable region,
-  route interaction, drag/tension/snag evidence, and water source/level/flow
-  state for the evaluated slice.
+- An explicit separation between configured or directly observed hose/water
+  fields and model- or estimator-owned anchor, connected/detached state,
+  length/slack or reachable region, route interaction, drag/tension/snag
+  evidence, and water source/level/flow fields for the evaluated slice.
 - Policy consequences for false completion, wind under-reading, contact loss,
   hose snag/drag/wrap, disconnection, low flow, and exhaustion.
 
@@ -1015,6 +1038,8 @@ Acceptance gate:
   under-reading and detection latency are first-class metrics.
 - Hose-connected and tank-reserve jobs have reproducible evidence-backed
   reachability, resource, recovery, and exhaustion outcomes.
+- Every inferred hose/water field has model/provider work-package evidence, and
+  the policy-visible path cannot read evaluator-only task truth.
 - Models cannot directly mutate pane state or override resource/stability gates.
 - `UNSUPPORTED` closes an experiment but cannot pass a model capability required
   by the frozen M10 operating slice. The milestone remains failed/blocked until
@@ -1048,8 +1073,9 @@ Implement:
   upper bound, and business-effect measures.
 - Structured mission-constraint proposals; free-form text never directly
   constrains or authorizes motion.
-- Shadow and activated evaluation of instruction, planning, scene-change,
-  ambiguity, latency, invalid-output, and provider-failure behaviour.
+- Paired provider-impact and active-ownership evaluation of instruction,
+  planning, scene-change, ambiguity, latency, invalid-output, and
+  provider-failure behaviour.
 
 Acceptance gate:
 
@@ -1102,6 +1128,10 @@ Implement:
 - Model-backed or measured hybrid proposals for visual alignment, coordinated
   mast motion, contact-sensitive motion, or cleaning movement inside the
   declared operating slice.
+- Alignment/contact and cleaning-motion delivery may use explicitly linked
+  sub-batches when their selected models, data, or control rates differ; every
+  evaluated responsibility retains a separate model work package and cannot be
+  closed by endorsing a geometric reference trajectory.
 - Observation/action history, slow-context input, expected progress, visibility
   loss, contact, latency, interruption, and deterministic fallback behaviour.
 - A complete model work-package record covering model/weights/license,
@@ -1153,8 +1183,8 @@ Implement:
   combined slow/fast policy variants where technically meaningful.
 - Explicit provider ownership for every policy-critical belief field and policy
   responsibility in the declared operating slice.
-- Oracle shadow comparison for evaluation only; no undeclared oracle input in
-  the autonomous decision path.
+- Paired oracle/provider comparison for evaluation only; no undeclared oracle
+  input in the autonomous decision path.
 - Dynamic interruption, recovery, model disagreement/failure, latency, and
   human-instruction cases.
 - Reconciliation from capability-level and downstream decision errors to job,
@@ -1173,6 +1203,8 @@ Acceptance gate:
 - The combined model-backed variant completes the declared fixed business-suite
   subset without routine human driving, target selection, alignment
   confirmation, or per-pane completion confirmation.
+- The subset is the one preregistered from the M10 responsibility map. It cannot
+  be narrowed, relabeled, or exchanged after integrated failures are observed.
 - Dynamic and degraded cases stop, reobserve, replan, recover, skip, request
   intervention, or fall back without violating deterministic safety.
 - Fixed-seed variant reports and `just check` pass.
@@ -1203,6 +1235,10 @@ Implement:
   contact, boundary departure, terrain adaptability, autonomous travel,
   interventions, water exhaustion, action latency, and simulated completion
   time.
+- Implement one executable evaluation/qualification entry point that consumes
+  a versioned candidate and manifest, validates required evidence, retains every
+  attempt outcome, returns non-zero for missing/failed/unsupported mandatory
+  evidence, and emits the canonical per-attempt and aggregate result schemas.
 - Define completion-eligible versus challenge-only jobs from task-oracle truth
   before policy execution. Solvable dynamic and recovery cases remain eligible;
   physically impossible/fault-only cases remain visible in a separate challenge
@@ -1254,6 +1290,11 @@ Acceptance gate:
 Integration dependency: M21 requires `M8-FINAL`, M20, and the minimum
 model-backed responsibility/operating-slice decision frozen in M10.
 
+The execution tracker's `REL-GATE` represents this repeated convergence loop;
+it is not a single large PR. Each discovered repair is a separately named,
+reviewable remediation batch at the earliest owner. The gate closes only after
+all generated remediation batches and the readiness criteria pass.
+
 ### Milestone 22: 90% Autonomous Completion Qualification And Paper Evidence
 
 Branch slug: `feature/p0-90pct-autonomous-qualification`
@@ -1273,7 +1314,8 @@ earliest M8-M21 owner.
 
 Implement:
 
-- Preregister and freeze the candidate software, policy, provider ownership,
+- Bind the M21 executable qualification entry point to, preregister, and freeze
+  the candidate software, policy, provider ownership,
   model weights/checkpoints, prompts, thresholds, parameters, simulator,
   generator, assets, task manifests, strata, run command, aggregation code,
   confidence-interval method, and missing-result treatment.
@@ -1331,15 +1373,19 @@ goals, trajectories, and bounded action chunks remain candidate representations
 behind deterministic runtime authority.
 
 Implement oracle-backed policy behaviour first, then replace individual belief
-fields or policy responsibilities through shadow-mode comparisons and explicit
-model acceptance evidence. A task named only "replace the oracle with AI" is too
-broad to satisfy a milestone gate.
+fields or policy responsibilities through paired provider-impact comparisons,
+explicit model-ownership assignments, and model acceptance evidence. A task
+named only "replace the oracle with AI" is too broad to satisfy a milestone
+gate.
 
 The [robotic policy execution
 tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
-Milestones 9 through 22 into 56 initial dependency-ordered, PR-sized batches,
-including early real-model probes, an explicit embodied-trajectory batch,
-iterative reliability remediation, sealed 90% qualification, and one data-
+Milestones 9 through 22 into 56 initial dependency-ordered ledger items: 55
+delivery batches plus one iterative reliability-convergence gate. It classifies
+foundation, data, decision, comparison, model-capability, integration,
+evaluation, and qualification work so enabling work cannot be reported as
+autonomous capability. The tracker also includes early real-model probes, an
+explicit embodied-trajectory batch, sealed 90% qualification, and one data-
 adequacy/upstream-remediation gate for every milestone. The tracker records
 execution status; this plan remains authoritative for milestone scope and
 acceptance.
