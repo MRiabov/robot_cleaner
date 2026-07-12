@@ -141,44 +141,42 @@ scene or coverage predicate identifies a missing visual family.
   process. Foreground review assets provisionally use at most `1024 px` per
   texture dimension; ordinary and distant assets use `512 px` or less unless a
   measured review defect justifies an exception.
-- Collision remains separate: reachable or protected objects use coarse shared
-  primitive/convex proxies, while context outside every interaction envelope is
-  visual-only.
+- Collision remains an explicit catalog decision: reachable or protected objects
+  default to their aggressively decimated rendered runtime mesh as collision and
+  may use a still-coarser proxy only when measured cost or behavior requires it;
+  context outside every interaction envelope is visual-only.
 
-Imported ordinary objects always have three conceptually separate
-representations:
+Imported ordinary objects have a high-quality source asset and one or more
+aggressively decimated runtime meshes. Genesis never loads the source asset. For
+an object inside any normal, fault, or recovery interaction envelope, the
+selected runtime mesh is both rendered and collidable. Collision is necessary
+even though the policy is expected not to touch the object: a failed policy must
+be able to strike the car, bicycle, tree, bin, or clutter, become stuck, tip, or
+record protected-property contact instead of passing through it.
 
-1. **Source asset:** retained only for deterministic offline preparation and
-   provenance. Genesis never loads it.
-2. **Decimated render LOD:** preserves recognizable silhouette, scale, normals,
-   UVs, and materials. It is always materialized with collision disabled.
-3. **Optional coarse collision proxy:** exists only when a conservative robot,
-   mast, stabilizer, hose/tool, fault, or recovery envelope could reach the
-   object. It is invisible outside diagnostic overlays and supplies collision
-   without the render mesh.
+Only context proven outside every interaction envelope is
+`KINEMATIC_VISUAL` and non-collidable. An optional still-coarser primitive or
+convex proxy may replace runtime-mesh collision when the decimated mesh exceeds a
+measured collision budget or behaves unreliably, but a separate proxy is not the
+default or a universal requirement.
 
-There is no benefit in precise collision for an obstacle the robot must avoid
-touching. The proxy deliberately over-approximates the protected object by its
-configured clearance margin. It needs enough shape to support safe route and
-mast-clearance decisions, not enough detail to reproduce handles, spokes,
-mirrors, foliage, or surface dents.
+Initial maximum runtime triangle budgets are:
 
-Initial maximum render triangle budgets are:
-
-| Imported family | Near/review LOD | Active-property mid LOD | Distant LOD |
-| --- | ---: | ---: | ---: |
-| Car or van | `40,000` | `12,000` | `3,000` |
-| Bicycle | `15,000` | `5,000` | `1,000` |
-| Bin, bench, table, large planter or large tool | `8,000` | `3,000` | `800` |
-| Shovel, tyre, toy, pot or small clutter | `3,000` | `1,000` | `300` |
-| Tree or large vegetation cluster | `20,000` | `8,000` | `2,000` or billboard |
+| Imported family | Active-property rendered-and-collidable mesh | Distant visual-only mesh |
+| --- | ---: | ---: |
+| Car or van | `12,000` | `3,000` |
+| Bicycle | `5,000` | `1,000` |
+| Bin, bench, table, large planter or large tool | `3,000` | `800` |
+| Shovel, tyre, toy, pot or small clutter | `1,000` | `300` |
+| Tree or large vegetation cluster | `8,000` | `2,000` or billboard |
 
 These are ceilings, not targets. The preparation pipeline uses fewer triangles
-when the required review cameras retain the recognizable silhouette. An
-asset-specific exception requires a failed visual review at the ceiling plus a
-measured renderer-budget allowance; it never enables render-mesh collision.
+when the required review cameras retain the recognizable silhouette and the
+collision result still represents a meaningful obstacle. An asset-specific
+exception requires a failed visual review at the ceiling plus measured renderer
+and collision-budget allowance.
 
-Initial maximum collision-proxy complexity is:
+When a separate collision proxy is justified, its initial maximum complexity is:
 
 - ordinary clutter: one primitive or one convex hull with at most `32` vertices;
   at most four primitives only when one cannot conservatively express the
@@ -192,11 +190,14 @@ Initial maximum collision-proxy complexity is:
 - `KINEMATIC_VISUAL` context: zero collision primitives, hulls, contacts, or
   constraints.
 
-For a collidable imported object, the Genesis adapter materializes the selected
-render GLB with collision disabled and the separate proxy with visualization
-disabled. A diagnostic profile may render the proxy as an overlay, but ordinary
-RGB output may not. The source mesh, render GLB, and proxy have separate hashes
-and catalog fields under one owning semantic object.
+Each asset catalog entry declares `runtime_mesh`, `proxy`, or `none` as its
+collision representation. `STATIC_COLLIDABLE` and collision-relevant
+`DYNAMIC_RIGID` assets default to `runtime_mesh`, causing the decimated GLB to
+render and collide. `proxy` keeps the same visible GLB but moves collision to a
+separate invisible bounded-complexity shape. `KINEMATIC_VISUAL` requires `none`.
+Diagnostic profiles show whichever collision representation is active. Source,
+runtime LOD, and optional proxy hashes remain explicit under the owning semantic
+object.
 
 ### Hugging Face Distribution
 

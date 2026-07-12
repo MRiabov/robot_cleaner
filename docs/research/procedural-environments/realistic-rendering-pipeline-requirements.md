@@ -84,11 +84,11 @@ derived-pack ceiling.
   furniture, tools, toys, and similar clutter through one versioned offline
   process; record source/derived hashes, processing revision, source/output
   triangle counts, scale/origin corrections, and visual review evidence.
-- [ ] Enforce the Decision 0005 initial triangle ceilings for near/mid/distant
-  render LODs: cars/vans `40k/12k/3k`, bicycles `15k/5k/1k`, large props
-  `8k/3k/800`, small clutter `3k/1k/300`, and trees/large vegetation
-  `20k/8k/2k-or-billboard`. These are maxima; use the lowest count that passes
-  the required model and in-scene visual reviews.
+- [ ] Enforce the Decision 0005 initial runtime triangle ceilings: rendered-and-
+  collidable active-property cars/vans `12k`, bicycles `5k`, large props `3k`,
+  small clutter `1k`, and trees/large vegetation `8k`; distant visual-only
+  equivalents use `3k/1k/800/300/2k-or-billboard`. These are maxima; use the
+  lowest count that passes model, in-scene, and collision-behavior review.
 - [ ] Define asset-specific LOD chains or equivalent simplification rules for
   foreground/task geometry, active-property context, adjacent lots, and distant
   neighbourhood context; do not impose one polygon budget on every asset type.
@@ -99,18 +99,18 @@ derived-pack ceiling.
 - [ ] Keep geometry whose silhouette, depth, occlusion, collision, cleaning
   topology, or approach clearance matters as explicit geometry. Normal maps
   may replace only sub-clearance visual detail.
-- [ ] Keep render meshes distinct from deliberately simplified collision
-  primitives. A high-detail render mesh must not become collision geometry by
-  default, and an invisible collision proxy must remain reviewable in overlays.
-- [ ] Never enable collision on an imported source mesh or decimated render LOD.
-  A potentially reachable imported obstacle renders through its GLB with
-  collision disabled and collides through a separate invisible primitive/convex
-  proxy. Provably unreachable `KINEMATIC_VISUAL` context has no collision proxy
-  or physics entity at all.
-- [ ] Prefer conservative clearance proxies over geometric fidelity for objects
-  the robot must not touch: one primitive/hull for ordinary clutter where
-  possible, at most four primitives for ordinary objects with recorded need,
-  and at most eight primitives or four low-vertex hulls for a car/van.
+- [ ] Never load the high-detail source mesh at runtime. A potentially reachable
+  imported obstacle defaults to one aggressively decimated GLB that is both
+  rendered and collidable. Collision remains present because a failed policy
+  must be able to hit, tip over, or become stuck on an object it was supposed to
+  avoid.
+- [ ] Permit a separate still-coarser primitive/convex proxy only when measured
+  collision cost or unreliable runtime-mesh behavior justifies it. The visible
+  decimated GLB remains, the proxy is reviewable in overlays, and both preserve
+  the owning semantic ID.
+- [ ] Provably unreachable `KINEMATIC_VISUAL` context has no collision geometry
+  or physics entity. Do not infer visual-only status merely from the policy's
+  intention to avoid contact; fault and recovery envelopes still count.
 - [ ] Validate finite vertices/normals/UVs, non-degenerate visible triangles,
   expected bounds, grounded placement, intended sidedness, and LOD containment
   or deviation tolerances.

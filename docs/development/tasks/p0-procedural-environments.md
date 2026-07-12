@@ -163,14 +163,16 @@ suite and reports the results.
   Bounds, occupancy, compound extents, and spatial indexes derive centrally from
   compiled geometry and transforms. Imported asset leaves use data manifests
   rather than component-specific bounds or materialization code.
-- Reachable or protected imported clutter uses a coarse conservative proxy from
-  the shared geometry vocabulary; provably unreachable context may omit physics
-  geometry. Ordinary imported assets do not require precise triangle collision
-  or asset-specific proxy code.
-- Imported source meshes and decimated render LODs never contribute collision
-  shapes. A collidable import renders with collision disabled and uses a separate
-  invisible bounded-complexity proxy; `KINEMATIC_VISUAL` imports have no proxy,
-  contact, constraint, or rigid physics state.
+- Reachable or protected imported clutter defaults to an aggressively decimated
+  runtime mesh that both renders and collides; an optional still-coarser proxy
+  from the shared geometry vocabulary requires measured need. Provably
+  unreachable context may omit physics geometry. High-detail source collision
+  and asset-specific proxy code are not required.
+- Imported high-detail source meshes never reach Genesis. A collidable import
+  defaults to one aggressively decimated runtime mesh that both renders and
+  collides so policy failures remain observable; a separate bounded-complexity
+  proxy is optional only after measured need. `KINEMATIC_VISUAL` imports have no
+  proxy, contact, constraint, or rigid physics state.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
@@ -339,12 +341,12 @@ credibility.
 - Given: representative car, shovel, tyre, bench, bin, tool, toy, and garden-
   furniture source assets with provenance and interaction-role assignments.
 - When: the versioned asset preparation and scene compilation pipeline runs.
-- Then: every asset has a normalized decimated render mesh, centrally derived
+- Then: every asset has a normalized decimated runtime mesh, centrally derived
   bounds, source/derived hashes, and visual evidence; reachable or protected
-  assets use verified coarse conservative proxies from the shared vocabulary;
-  provably unreachable context omits physics geometry; and adding the assets
-  requires no per-kind bounds, precise triangle collision, or asset-specific
-  Genesis materialization code.
+  assets render and collide through that accepted runtime mesh unless measured
+  evidence selects a verified coarse proxy; provably unreachable context omits
+  physics geometry; and adding assets requires no per-kind bounds or asset-
+  specific Genesis materialization code.
 
 ### Scenario: Performance-bounded realistic rendering profiles
 
