@@ -64,3 +64,7 @@ evaluate-procedural-environments output_dir="artifacts/milestone-8":
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
+
+# Render the actual Genesis fixture that proves the P1 shared geometry path.
+render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
