@@ -18,6 +18,34 @@ runtime meshes are assembled into useful sites, rendered through the real 3D
 path, validated geometrically and visually, and accompanied by executable task
 truth.
 
+## Visual Review Log
+
+### 2026-07-12T17:48:33+01:00 — Unsatisfactory current-development diversity review
+
+Verdict: `FAIL`; this is review evidence only and changes no object-batch
+acceptance status.
+
+The reviewer opened current Genesis overview renders generated from these fixed
+development inputs:
+
+- seed `101`, `dublin-raised-basement-terrace`;
+- seed `202`, `tralee-multi-glazed-bungalow`; and
+- seed `303`, `tralee-mature-tree-gravel`.
+
+Although their manifests name different profile families and constraints, the
+overview renders remained visually too similar to establish that the declared
+residential forms, glazing, vegetation, gravel, access, and occlusion axes are
+materially expressed in the runtime scene. This does not prove that the manifest
+or generator is wrong; it proves that the current review portfolio cannot yet
+support a diversity or scene-quality acceptance claim.
+
+M8 remediation must identify whether the loss of distinction comes from scene
+assembly, feature placement, runtime materialization, or camera coverage, then
+provide controlled Genesis render comparisons in which each changed profile axis
+is visibly and semantically inspectable. Do not replace this with profile tags,
+manifest-only assertions, or a status change. Re-run independent visual review
+after the corrected evidence is available.
+
 The product requirements, M8 task, simulation architecture, and Decisions 0004
 and 0005 remain authoritative. This document owns delivery order, current
 acceptance state, and the evidence required to call an object batch
