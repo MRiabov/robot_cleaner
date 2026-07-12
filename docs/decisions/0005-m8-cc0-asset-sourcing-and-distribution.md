@@ -144,7 +144,8 @@ scene or coverage predicate identifies a missing visual family.
 - Collision remains an explicit catalog decision: reachable or protected objects
   default to their aggressively decimated rendered runtime mesh as collision and
   may use a still-coarser proxy only when measured cost or behavior requires it;
-  context outside every interaction envelope is visual-only.
+  every object entirely outside the compiled task interaction region is visual-
+  only and non-collidable.
 
 Imported ordinary objects have a high-quality source asset and one or more
 aggressively decimated runtime meshes. Genesis never loads the source asset. For
@@ -154,11 +155,19 @@ even though the policy is expected not to touch the object: a failed policy must
 be able to strike the car, bicycle, tree, bin, or clutter, become stuck, tip, or
 record protected-property contact instead of passing through it.
 
-Only context proven outside every interaction envelope is
-`KINEMATIC_VISUAL` and non-collidable. An optional still-coarser primitive or
+The compiler unions every interaction envelope into the conservative 3D task
+interaction region. Every object entirely outside that region is
+`KINEMATIC_VISUAL` and non-collidable; any touching/inside object remains
+collidable or dynamic. An optional still-coarser primitive or
 convex proxy may replace runtime-mesh collision when the decimated mesh exceeds a
 measured collision budget or behaves unreliably, but a separate proxy is not the
 default or a universal requirement.
+
+External assets may be visually static or use deterministic simulation-time
+kinematic/render animation while their complete swept visual volume stays outside
+the task interaction region. They never acquire collision or rigid dynamics for
+visual motion. A trajectory that would touch the region is a collidable scenario
+object, not external visual context.
 
 Initial maximum runtime triangle budgets are:
 

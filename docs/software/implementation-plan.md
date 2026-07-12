@@ -393,11 +393,14 @@ Implement:
   specification; policy, job, navigation, and generation logic must not import
   Genesis APIs.
 - Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
-  interaction roles. Neighbourhood objects that are provably outside all drive,
-  stabilizer, mast, tool, fault, recovery, contact, and collision-test
-  envelopes materialize as visual-only Genesis kinematic entities rather than
-  rigid physics objects. The verified contract and promotion rules are defined
-  in [Genesis visual-only context
+  interaction roles plus a conservative 3D task interaction region containing
+  all normal, fault, recovery, manual-transit, drive, stabilizer, mast/tool/hose,
+  contact, support, collision-test, and sensor-physics envelopes. Every object
+  entirely outside that region materializes as visual-only Genesis kinematic
+  context with no physics state; touching/inside objects remain collidable or
+  dynamic. External context may use deterministic simulation-time visual motion
+  only while its full trajectory stays outside the region. The verified contract
+  and promotion rules are defined in [Genesis visual-only context
   research](../research/procedural-environments/genesis-visual-only-context.md).
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial

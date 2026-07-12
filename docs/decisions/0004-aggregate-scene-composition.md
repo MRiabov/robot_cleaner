@@ -124,11 +124,12 @@ Collision follows interaction role. A reachable or protected imported asset
 remains collidable and normally uses its aggressively decimated runtime mesh for
 both rendering and collision. This preserves contact/fall/stuck evidence when an
 avoidance policy fails. A separate conservative proxy is optional when measured
-cost or unreliable mesh collision justifies it. An asset proven outside every
-robot/task/fault/recovery interaction envelope may be `KINEMATIC_VISUAL` and omit
-physics collision geometry. Visual-only status must not be inferred merely
-because policy should avoid an asset or because it is small, random clutter, or
-imported.
+cost or unreliable mesh collision justifies it. The compiler unions every
+robot/task/fault/recovery envelope into a conservative 3D task interaction
+region. An asset entirely outside that region must be `KINEMATIC_VISUAL` and omit
+physics collision geometry; an asset touching or inside it remains collidable or
+dynamic. Visual-only status must not be inferred merely because policy should
+avoid an asset or because it is small, random clutter, or imported.
 
 CSG or mesh booleans may be private implementation details of an aggregate
 compiler when needed, for example wall aperture generation. No component is

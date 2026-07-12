@@ -1118,18 +1118,26 @@ Depends on: `SITE-4`, `AST-2`
 
 Deliver:
 
-- Union of drive, stabilizer, mast/head/tool, hose, fault, recovery, manual-
-  transit, and registered collision/contact-test envelopes derived from task and
-  robot geometry.
+- A simulator-neutral 3D `task_interaction_region`: the conservative union of
+  stay/boundary uncertainty, drive, stabilizer, mast/head/tool, hose, fault,
+  recovery, manual-transit, and registered collision/contact/sensor-physics
+  envelopes derived from task and robot geometry.
 - Deterministic visual-only acceptance, rejection, or promotion with IDs/reasons.
+- Partitioning or conservative collidable retention for meshes/terrain patches
+  that cross the task-region boundary.
 
 Acceptance:
 
 - [ ] Boundary fixtures cover objects just outside, touching, and inside every
   envelope type.
-- [ ] Inside objects are promoted or rejected before Genesis; no task-relevant
-  obstacle lacks collision geometry.
+- [ ] Every object entirely outside the task interaction region is
+  `KINEMATIC_VISUAL`; every touching/inside object is collidable or dynamic.
+  Boundary-spanning geometry is partitioned or remains collidable.
+- [ ] Inside objects are promoted/rebuilt before Genesis or before an expanded
+  task region authorizes motion; no task-relevant obstacle lacks collision.
 - [ ] The validation report's promotion list and reason evidence are populated.
+- [ ] The generated task interaction region contains every registered physical
+  query and normal/fault/recovery swept volume; an omitted envelope fails.
 - [ ] Context-role tests and `just check` pass.
 
 ### CTX-2 — Genesis Semantics And All-Rigid/Tiered Cost Benchmark
@@ -1142,11 +1150,18 @@ Deliver:
 - Genesis evidence that visual-only entities render and retain semantic truth but
   add no rigid collision/contact/constraint state; raycaster behavior recorded.
 - Equivalent all-rigid versus tiered benchmark.
+- Deterministic simulation-time visual animation for selected external trees,
+  vegetation, distant vehicles, lights, or materials without rigid dynamics.
 
 Acceptance:
 
 - [ ] Task-relevant collision, policy, safety, and expected raycast outcomes are
   identical between variants.
+- [ ] Static and minorly animated external context remains outside the task
+  interaction region for its complete visual swept volume and contributes zero
+  rigid collision/contact/constraint state.
+- [ ] A visual trajectory touching the task region is rejected or reclassified as
+  a collidable task scenario object before motion begins.
 - [ ] Entity/geometry counts, memory, build, reset, step, and render costs are
   recorded and tiering reduces at least one material cost without increasing
   another beyond its budget.
