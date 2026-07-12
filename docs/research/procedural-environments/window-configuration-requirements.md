@@ -53,8 +53,15 @@ composition, not another hard-coded whole-window type.
 - [ ] Support central picture panes surrounded by smaller operable or fixed
   panes.
 - [ ] Support paired, tripled, ribbon, clerestory, and stacked window groups.
-- [ ] Support Georgian/astragal bars, leaded/decorative grids, and configurable
-  bar density as frame/visual geometry with cleanable-cell semantics.
+- [ ] Support true divided lights, Georgian/astragal bars, leaded grids, and
+  other decorative strip layouts with configurable bar count, width, depth,
+  profile, orientation, spacing, intersections, and irregularity.
+- [ ] Distinguish structural glazing bars, exterior surface-applied or bonded
+  strips, removable/snap-on strips, between-glass strips, and purely printed or
+  visual grids. Do not infer physical cleaning geometry from appearance alone.
+- [ ] Materialize exterior surface-applied strips as projecting collision and
+  protected-object geometry; materialize between-glass or printed decoration
+  as visual-only detail that does not falsely obstruct the exterior glass.
 - [ ] Support bay, box-bay, bow, oriel, corner, and other multi-plane assemblies
   with stable pane transforms and projection depth.
 - [ ] Support conservatory, sunroom, porch, curtain-wall, and glazed-extension
@@ -102,6 +109,9 @@ composition, not another hard-coded whole-window type.
 - [ ] Support curtains, blinds, shutters, screens, bars/grilles, stickers,
   interior darkness/lighting, and partial visual occlusion independently of
   physical pane geometry.
+- [ ] Vary decorative-strip colour, finish, weathering, bevel/profile, sealant,
+  and contrast while preserving whether the strip is exterior, internal, or
+  between glazing layers as ground truth.
 - [ ] Support clean, dirty, wet, sprayed, glare/reflection-heavy, and
   low-visibility visual conditions for later perception evaluation without
   claiming physical dirt-removal realism.
@@ -134,10 +144,18 @@ composition, not another hard-coded whole-window type.
   transform, outward normal, approach vector, and owning structure/facade.
 - [ ] Keep frame and bar regions outside cleanable glass coverage while allowing
   a separate frame-cleaning policy later.
+- [ ] Subtract exterior surface-mounted strip footprints plus the configured
+  head-clearance margin from cleanable glass, yielding separate bounded regions
+  or islands even when the underlying sheet of glass is physically continuous.
+- [ ] Keep between-glass and printed decorative strips inside the cleanable
+  exterior surface while retaining their visual labels for perception tests.
 - [ ] Generate bounded start/retraction poses and candidate approach regions per
   pane or multi-pane assembly rather than per facade only.
 - [ ] Validate brush/head footprint, overlap, and path clipping against
   non-rectangular and multi-cell glass geometry.
+- [ ] Reject any cleaning path that crosses or contacts an exterior decorative
+  strip, and return a structured skip/manual-review outcome when the residual
+  glass channels or islands cannot accommodate the cleaning-head footprint.
 - [ ] Validate swept volume against reveals, sills, frames, open casements,
   bars, bay roofs, adjacent panes, railings, vegetation, and facade fixtures.
 - [ ] Treat glass on different bay/conservatory planes as separate targets even
@@ -177,6 +195,9 @@ the following families, with multiple dimensional and state variants:
 - [ ] Horizontal sliding and tilt/turn arrangements.
 - [ ] Top-hung awning, bottom-hung hopper, and pivot arrangements.
 - [ ] Georgian/leaded multi-light window.
+- [ ] Visually similar comparison cases for true divided lights, exterior
+  surface-applied strips, and between-glass/printed grids, proving that only
+  physically projecting exterior members split or exclude cleaning coverage.
 - [ ] Arched or segmental-arched window and separate fanlight/toplight.
 - [ ] Circular, elliptical, triangular/gable, trapezoidal, or polygonal window.
 - [ ] Large central picture pane with smaller surrounding cells.
@@ -204,7 +225,8 @@ the following families, with multiple dimensional and state variants:
 - [ ] Produce overview, facade-normal, oblique, and cleaning-head camera renders
   for representative assemblies.
 - [ ] Produce geometry overlays showing opening boundary, frames, pane IDs,
-  outward normals, approach vectors, and excluded regions.
+  outward normals, approach vectors, decorative-strip physical class,
+  head-clearance dilation, resulting cleanable islands, and excluded regions.
 - [ ] Demonstrate deterministic regeneration and stable identities for every
   fixed profile.
 - [ ] Demonstrate planning/coverage on non-rectangular and multi-plane targets,

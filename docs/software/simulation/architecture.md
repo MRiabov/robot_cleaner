@@ -261,6 +261,14 @@ render mesh. The generator must not silently flatten arches, bays,
 conservatories, open casements, or other supported geometry into rectangular
 textures.
 
+Decorative grids have an explicit physical class. True divided lights and
+exterior surface-applied, bonded, or removable strips are geometric members;
+projecting exterior members participate in collision/protected-object checks
+and their footprint plus cleaning-head clearance is removed from cleanable
+glass. Between-glass strips and printed grids remain visual/perception detail
+on a continuous exterior cleaning surface. Visually similar members must not
+share cleaning semantics merely because their render assets look alike.
+
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
 Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
