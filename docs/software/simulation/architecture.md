@@ -604,8 +604,13 @@ The neutral scene specification assigns every object one interaction role:
 simulator-neutral semantic data; only the Genesis adapter maps it to a Genesis
 material/entity type.
 
-`KINEMATIC_VISUAL` is the default for neighbourhood context that the robot can
-never touch and that no contact/collision scenario exercises. On the pinned
+The neutral scene also owns a conservative 3D `task_interaction_region` that
+contains the stay/boundary-uncertainty volume and every normal, fault, recovery,
+manual-transit, chassis, stabilizer, mast/head/tool, hose, contact, support,
+collision-test, and registered sensor-physics envelope.
+
+`KINEMATIC_VISUAL` is mandatory for every object entirely outside the task
+interaction region. On the pinned
 `genesis-world==1.2.2`, the adapter maps this role to
 `gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered but
 does not participate in physics simulation, collision detection, or constraint
@@ -614,14 +619,20 @@ solving. This follows the Genesis collaborator recommendation in [discussion
 and the merged [`gs view` kinematic migration
 #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
 
-Classification is conservative. An object remains `STATIC_COLLIDABLE` if it
-intersects or could enter the buffered site region, chassis path, stabilizer
-deployment, mast/head/hose swept volume, fault/recovery envelope, manual-transit
-envelope represented by the scenario, or any test that requires physical
-collision/contact evidence. Neighbour ownership or non-target status alone is
-not enough to make geometry visual-only. The detailed rule and evidence
-requirements are recorded in [Genesis visual-only context
-research](../../research/procedural-environments/genesis-visual-only-context.md).
+Classification is exhaustive. An object touching or inside the task interaction
+region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh or
+terrain patch is partitioned or remains collidable. Neighbour ownership,
+non-target status, or nominal avoidance is not enough to make reachable geometry
+visual-only. The detailed construction, promotion, and evidence rules are
+recorded in [Genesis visual-only context research](../../research/procedural-environments/genesis-visual-only-context.md).
+
+External context may be static or have seeded minor kinematic visual animation,
+such as tree movement or distant traffic. Its complete visual swept volume stays
+outside the task interaction region and contributes no collision, contact,
+support, constraint, or rigid dynamics. Animation uses simulation time and
+recorded parameters. A trajectory that would touch the region is reclassified as
+a collidable scenario object before it begins; expansion of the task region
+promotes/rebuilds affected context before further motion is authorized.
 
 Rendered camera visibility, collision participation, and sensor raycasting are
 separate contracts. Kinematic visual entities must remain visible in required

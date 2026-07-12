@@ -143,13 +143,20 @@ suite and reports the results.
   `src/robot_cleaner/simulation/genesis/`.
 - Every generated object declares `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or
   `KINEMATIC_VISUAL`. The neutral contract does not expose Genesis classes.
-- `KINEMATIC_VISUAL` is allowed only outside the conservative union of site,
-  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, and
-  collision/contact-test envelopes. Overlap causes rejection or promotion to
-  `STATIC_COLLIDABLE` with a stable reason.
+- The scene owns a conservative 3D task interaction region containing site/
+  boundary uncertainty, chassis, stabilizer, mast/head/hose, fault, recovery,
+  manual-transit, collision/contact/support, and registered sensor-physics
+  envelopes. Geometry entirely outside it must be `KINEMATIC_VISUAL`; geometry
+  touching or inside it must be collidable/dynamic. Boundary-spanning geometry
+  is partitioned or remains collidable.
 - Visual-only objects preserve render and semantic/evaluation identity but
   cannot provide physics collision/contact evidence. Genesis raycaster
   inclusion is explicit and tested rather than assumed.
+- External visual context may be static or use seeded simulation-time kinematic/
+  renderer animation only while its full visual swept volume stays outside the
+  task interaction region. It contributes no rigid dynamics, support, contact,
+  collision, or constraints; a trajectory that touches the region is promoted to
+  a collidable scenario object before motion.
 - The site frame follows Decision 0003: right-handed local Cartesian metres,
   `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
@@ -382,21 +389,23 @@ credibility.
 ### Scenario: Visual-only neighbourhood materialization
 
 - Given: generated neighbourhood buildings, roofs, vegetation, vehicles, and
-  street context outside every conservative robot/task interaction envelope.
+  street context entirely outside the compiled 3D task interaction region.
 - When: the Genesis adapter materializes the scene.
 - Then: those objects use visual-only kinematic entities, remain visible with
   stable semantic identities, contribute no rigid collision/contact/constraint
   state, and produce the documented default or enabled raycaster behavior.
+  Seeded minor visual animation remains kinematic, deterministic in simulation
+  time, and outside the region for its full trajectory.
 
-### Scenario: Context object enters an interaction envelope
+### Scenario: Context object touches or enters the task region
 
-- Given: an object initially classified as visual context overlaps a buffered
-  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, or
-  collision-test envelope.
+- Given: an object or its visual-animation swept volume initially classified as
+  external context touches or enters the task interaction region, or the task
+  region expands to include it.
 - When: scene validation runs before Genesis materialization.
 - Then: the scene rejects the role or promotes the object to
-  `STATIC_COLLIDABLE` with a stable reason; policy never executes against
-  missing task-relevant collision geometry.
+  `STATIC_COLLIDABLE`/`DYNAMIC_RIGID` with a stable reason before relevant motion;
+  policy never executes against missing task-relevant collision geometry.
 
 ### Scenario: Tiered materialization performance evidence
 

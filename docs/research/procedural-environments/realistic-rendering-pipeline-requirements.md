@@ -74,6 +74,10 @@ derived-pack ceiling.
   stable reason codes rather than silently substituting unrelated assets.
 - [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
   batching, atlasing, instancing, and visual-only materialization.
+- [ ] Require every model entirely outside the conservative 3D task interaction
+  region to use a non-collidable `KINEMATIC_VISUAL` LOD. Static or minor seeded
+  visual animation remains outside the region for its full simulation-time
+  trajectory and creates no rigid/contact/constraint state.
 
 ## Render Mesh And LOD Checklist
 
