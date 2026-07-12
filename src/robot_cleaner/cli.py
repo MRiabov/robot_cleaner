@@ -400,7 +400,7 @@ def residential_environment_demo(
 @app.command("evaluate-procedural-environments")
 def evaluate_m8_procedural_environments(
     output_dir: Path = typer.Option(
-        Path("docs/evaluations/milestone-8/generated"),
+        Path("artifacts/milestone-8"),
         "--output-dir",
         help="Directory for deterministic M8 qualification artifacts.",
     ),
