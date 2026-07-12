@@ -18,6 +18,7 @@ from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetCatalogEntry,
     RuntimeRenderProfile,
     prepare_runtime_asset,
+    runtime_profile_manifest,
 )
 
 
@@ -80,6 +81,19 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
             ),
             tmp_path / "output",
         )
+    no_uv = tmp_path / "no-uv.glb"
+    trimesh.creation.box().export(no_uv, file_type="glb")
+    with pytest.raises(ValueError, match="ASSET_MISSING_UV"):
+        prepare_runtime_asset(
+            RuntimeAssetRequest(
+                asset_id="fixture.no-uv",
+                source_glb=no_uv,
+                source_sha256=sha256(no_uv.read_bytes()).hexdigest(),
+                license_id="PROJECT-OWNED",
+                target_triangles=12,
+            ),
+            tmp_path / "output-no-uv",
+        )
 
 
 def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
@@ -118,3 +132,30 @@ def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             collision_representation=CollisionRepresentation.RUNTIME_MESH,
         )
+
+
+def test_profile_manifests_have_all_required_material_families_and_stable_budgets() -> (
+    None
+):
+    manifests = tuple(
+        runtime_profile_manifest(profile) for profile in RuntimeRenderProfile
+    )
+
+    assert {manifest.profile for manifest in manifests} == set(RuntimeRenderProfile)
+    for manifest in manifests:
+        assert {material.family for material in manifest.materials} == {
+            "facade",
+            "roof",
+            "glass",
+            "hard-ground",
+            "soft-ground",
+            "neutral",
+        }
+        assert set(manifest.diagnostics) == {
+            "normal",
+            "semantic-id",
+            "collision",
+            "edge",
+        }
+    assert runtime_profile_manifest(RuntimeRenderProfile.CI_FAST).texture_max_px == 512
+    assert runtime_profile_manifest(RuntimeRenderProfile.REVIEW).texture_max_px == 1024
