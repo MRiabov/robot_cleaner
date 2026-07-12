@@ -80,6 +80,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Photorealistic perception-transfer claims or a production-grade visual asset
   library; M8 still requires licensed, traceable, performance-bounded assets
   sufficient for its realistic rendering profiles.
+- OpenUSD/USD as a dependency, canonical scene model, composition framework, or
+  required authoring skill. M8 keeps the typed neutral scene specification
+  authoritative and uses asset formats supported by the selected Genesis
+  adapter and existing dependency set.
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -436,6 +440,11 @@ implementation rather than invented in advance.
 - Determine whether reusable primitive assets are sufficient for initial model
   evaluation before introducing a major external asset library or generative
   visual dependency.
+- Reconsider OpenUSD only through an explicit architecture decision after fixed
+  representative scenes demonstrate that the typed specification and ordinary
+  asset catalog cannot meet a concrete hierarchy, instancing, interchange, or
+  toolchain requirement. Familiarity or ecosystem popularity alone is not a
+  selection criterion.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 
