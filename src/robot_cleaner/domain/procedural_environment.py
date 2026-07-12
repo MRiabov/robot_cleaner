@@ -8,6 +8,14 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+from robot_cleaner.domain.scene_geometry import (
+    Bounds3D,
+    ExtrudedPolygon,
+    OrientedBox,
+    Transform3D,
+    Vec3,
+    world_bounds,
+)
 
 
 class InteractionRole(StrEnum):
@@ -154,6 +162,31 @@ class BoxGeometry(BaseModel):
         """Return Genesis-compatible intrinsic XYZ Euler angles in degrees."""
         return (self.roll_deg, self.pitch_deg, self.yaw_deg)
 
+    @property
+    def shared_geometry(self) -> OrientedBox:
+        """Expose the transitional box through the shared GEO-1 vocabulary."""
+        return OrientedBox(
+            size_x_m=self.size_x_m,
+            size_y_m=self.size_y_m,
+            size_z_m=self.size_z_m,
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=self.center_x_m, y_m=self.center_y_m, z_m=self.center_z_m
+                ),
+                roll_deg=self.roll_deg,
+                pitch_deg=self.pitch_deg,
+                yaw_deg=self.yaw_deg,
+            ),
+        )
+
+    @property
+    def world_bounds(self) -> Bounds3D:
+        """Return centrally-derived bounds rather than a semantic-specific cache."""
+        bounds = world_bounds(self.shared_geometry)
+        if bounds is None:
+            raise RuntimeError("oriented box must define world bounds")
+        return bounds
+
     def overlaps_xy(self, other: "BoxGeometry | GablePrismGeometry") -> bool:
         """Return whether two horizontal footprints overlap with positive area."""
         return (
@@ -181,6 +214,29 @@ class GablePrismGeometry(BaseModel):
     def euler_deg(self) -> tuple[float, float, float]:
         """Match the oriented-box geometry interface for semantic consumers."""
         return (0.0, 0.0, 0.0)
+
+    @property
+    def shared_geometry(self) -> ExtrudedPolygon:
+        """Represent the transitional gable through a shared extruded polygon."""
+        half_x = self.size_x_m / 2.0
+        half_y = self.size_y_m / 2.0
+        return ExtrudedPolygon(
+            vertices_xy_m=((-half_x, -half_y), (half_x, -half_y), (0.0, half_y)),
+            height_m=self.size_z_m,
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=self.center_x_m, y_m=self.center_y_m, z_m=self.center_z_m
+                )
+            ),
+        )
+
+    @property
+    def world_bounds(self) -> Bounds3D:
+        """Return the centrally-derived envelope used by later generic queries."""
+        bounds = world_bounds(self.shared_geometry)
+        if bounds is None:
+            raise RuntimeError("extruded gable polygon must define world bounds")
+        return bounds
 
     def overlaps_xy(self, other: "BoxGeometry | GablePrismGeometry") -> bool:
         """Return conservative footprint overlap for validation envelopes."""
