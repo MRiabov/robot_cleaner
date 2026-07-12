@@ -163,6 +163,13 @@ shapes, materials, contacts, cameras, and rendering, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
 evaluation code must not import Genesis APIs.
 
+The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
+asset only to replace its flat background in exported review images. It is a
+visual post-composite: it supplies neither environment lighting nor geometry,
+collision, terrain, sensor, or safety input. A future photorealistic/Nyx
+evaluation path may use an HDRI environment map, but must declare its lighting
+and visual-transfer assumptions separately from the neutral scene truth.
+
 The active house is an architectural shell, not a decorative building asset.
 The neutral geometry records structural walls with explicit apertures, panes,
 frames, sills, doors, pitched roof members, bays, porches, and entrance steps.
