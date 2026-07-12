@@ -216,7 +216,7 @@ not mean that the robot acquired another autonomous capability.
 
 | Role | Ledger items | What acceptance means |
 | --- | --- | --- |
-| Simulation/data foundation | `ENVF-1`, `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DATA-1`, `TRAJ-1` | Reproducible sources or datasets exist for later capability work; no model or autonomy claim is closed. |
+| Simulation/data foundation | `ENVF-1`, `LOAD-1`, `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DATA-1`, `TRAJ-1` | Reproducible sources or datasets exist for later capability work; no model or autonomy claim is closed. |
 | Policy/evidence foundation | `EVID-1`, `KRN-1`, `PROP-1`, `BEL-1`, `ID-1`, `LOOP-1`, `OWN-1` | Typed policy state, evidence, ownership, and execution semantics exist; no learned capability is implied. |
 | Reopenable data gate | `DQA-9`, `DQA-10`, `DQA-11`, `DQA-12`, `DQA-13`, `DQA-14`, `DQA-15`, `DQA-16`, `DQA-17`, `DQA-18`, `DQA-19`, `DQA-20`, `DQA-21`, `DQA-22` | The exact current consumer data is adequate. Later error analysis may reopen the gate and invalidate dependent evidence. |
 | Real-model risk investigation | `MLP-10` | Real weights/providers expose feasibility, data, I/O, latency, and ownership constraints; probe success does not close the later capability. |
@@ -253,8 +253,9 @@ not mean that the robot acquired another autonomous capability.
 
 ```mermaid
 flowchart TD
-    M8SRC["M8 worlds and truth"] --> ENVF["ENVF-1 environment factory"]
-    ENVF --> OBS["OBS-1 calibrated observations"]
+    M8SRC["M8 worlds and truth"] --> ENVF["ENVF-1 artifact admission"]
+    ENVF --> LOAD["LOAD-1 USD/Genesis materialization"]
+    LOAD --> OBS["OBS-1 calibrated observations"]
     OBS --> SEP["TRUTH-1 separated truth views"]
     SEP --> TRACE["TRACE-1 raw episode replay"]
     TRACE --> POP["POP-1 population catalog"]
@@ -307,8 +308,9 @@ flowchart TD
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `ENVF-1` | L | M3, M8 manifests | Immutable environment-factory request naming neutral manifest, OpenUSD exporter/stage-inventory/sidecar digests, complete asset/terrain/robot/Genesis revisions, and a qualified M8 spawn ID (or its deterministic default), plus the neutral reset/observe/bounded-command/step/termination/fault/outcome interface. Reset instantiates `T_site_chassis` and the declared initial base/mast/joint/stabilizer/mode state without relocation; reset/trace envelopes record the resolved ID. | Every registered M8 manifest verifies neutral/USD/sidecar/runtime compatibility and resets at its requested/default spawn; equivalent resets reproduce mapping, spawn ID, XYZ/quaternion ground-truth transform and complete initial state; unknown IDs, stale stage/assets, mapping/revision mismatches and invalidated clearance/support fail structurally; no policy Genesis/`pxr` imports or fallback relocation; `just check`. |
-| [ ] | `OBS-1` | L | `ENVF-1` | Versioned sensor rig with synchronized RGB/depth/semantic/normal channels where supported, calibration, site/robot frames, simulation timestamps, policy-visible localization and measured robot state, missingness, and semantic identity. Sensor world poses derive from the instantiated robot transform and versioned extrinsics. | Cross-view calibration/ID/time/transform fixtures; initial localization is explicitly distinct from exact simulator pose; missing/occluded/unsupported/stale states remain distinct; Genesis observations match manifests; `just check`. |
+| [ ] | `ENVF-1` | M | M3, M8 manifest/export contracts | Immutable request and admission for neutral-manifest, OpenUSD-stage, canonical stage-inventory, sidecar, asset-closure and resolver-context artifacts; exporter/loader and complete revision bundle; requested spawn ID; separate request and environment-configuration digests; and neutral lifecycle ownership. It accepts artifact references, not scene/task truth, and exposes only policy-safe identity. | Exact hashes and canonical inventory/sidecar/closure/resolver metadata are registered and verified before backend initialization; equivalent configurations retain one configuration digest despite distinct request IDs; missing/stale/mismatched artifacts, schemas, revisions, or requested spawn IDs fail structurally; no policy Genesis/`pxr` import or full request leakage; `just check`. |
+| [ ] | `LOAD-1` | L | `ENVF-1`, M8 P2, qualified M8 spawn source | Verify the admitted bundle before Genesis initialization; load the precompiled stage without re-export/repair; assemble stage, native terrain, URDF robot and role-specific primitives; instantiate the resolved qualified spawn and initial state; and produce the semantic-root/prim/runtime mapping. | Every current compatible M8 bundle resets at the requested/default qualified spawn with the recorded complete initial state and mapping; mapping, role, asset, support, clearance, revision and spawn disagreement fail; no fallback relocation or silent re-export; `just check`. |
+| [ ] | `OBS-1` | L | `LOAD-1` | Versioned sensor rig with synchronized RGB/depth/semantic/normal channels where supported, calibration, site/robot frames, simulation timestamps, policy-visible localization and measured robot state, missingness, and semantic identity. Every frame carries the environment-configuration, stage-inventory, sidecar, runtime-mapping and sensor-rig revisions. Sensor world poses derive from the instantiated robot transform and versioned extrinsics. | Cross-view calibration/ID/time/transform fixtures; initial localization is explicitly distinct from exact simulator pose; missing/occluded/unsupported/stale states remain distinct; Genesis observations match manifests; `just check`. |
 | [ ] | `TRUTH-1` | M | `OBS-1`, M8 task truth | Physically separate policy-visible observations and localization, training-only paired simulator pose/truth, and evaluator-only spawn qualification/task oracle/outcomes. | Serialization/configuration mutations prove zero exact-spawn or oracle leakage; training/evaluator joins require explicit stable frame/scene/time IDs; `just check`. |
 | [ ] | `TRACE-1` | L | `TRUTH-1` | Append-only raw episode record aligning observations, bounded commands/results, faults, revisions, dynamic events, and separately held evaluator truth, plus deterministic replay. | Fixed episodes reproduce trace/outcome digests; temporal/frame/action misalignment and unobservable failures fail; no model-ready transformation is hidden here; `just check`. |
 | [ ] | `POP-1` | M | `TRACE-1`, M8 populations | Catalog for synthesis, development, validation, future-qualification, and challenge reservations with provenance, hashes, duplicate/near-duplicate checks, and throughput. | Population overlap/leakage and near duplicates fail; sealed outcomes remain inaccessible; representative consumer executes/replays mandatory strata; budgets and `just check` pass. |
@@ -462,7 +464,9 @@ turn a failed model-backed claim into success.
 The initial execution horizon is:
 
 1. Merge architecture PR #40.
-2. Implement M9 `ENVF-1`, `OBS-1`, and `TRUTH-1` against available M8 fixtures.
+2. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when M8 P2 and
+   qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against that
+   materialized boundary.
 3. Implement `TRACE-1` and `POP-1`, then accept them against `M8-FINAL` sources.
 4. Run `DQA-9` and repair every common source failure in M8 or M9.
 5. Implement M10 `EVID-1` and `DQA-10` against the accepted M9 handoff. Do not

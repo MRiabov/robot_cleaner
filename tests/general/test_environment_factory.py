@@ -1,17 +1,13 @@
-"""Acceptance tests for the first M9 neutral environment-factory contract."""
+"""Acceptance tests for M9 OpenUSD artifact admission before ``LOAD-1``."""
 
 from dataclasses import dataclass, field
+from hashlib import sha256
+from pathlib import Path
 
 import pytest
 
-from robot_cleaner.domain.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
-    WaterSetCommand,
-)
+from robot_cleaner.domain.commands import DriveVelocityCommand, WaterSetCommand
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
     SensorId,
@@ -19,38 +15,39 @@ from robot_cleaner.simulation.contracts import (
     SimulationObservation,
 )
 from robot_cleaner.simulation.factory import (
+    ArtifactReference,
+    EnvironmentArtifactBundle,
     EnvironmentFactoryRejected,
     EnvironmentFactoryRejectionCode,
     EnvironmentFactoryRequest,
     EnvironmentPhase,
     EnvironmentRevisionBundle,
     EnvironmentStepRequest,
+    FilesystemArtifactVerifier,
+    RegisteredEnvironmentArtifacts,
     RegisteredEnvironmentFactory,
+    canonical_sha256,
 )
 
 
 @dataclass
 class RecordingAdapter:
-    """Minimal backend double proving that the factory owns no simulator behavior."""
+    """Small M3-compatible adapter used without OpenUSD or Genesis imports."""
 
-    seed: int = 0
     sequence_id: int = 0
     simulation_time_s: float = 0.0
     commands: list[object] = field(default_factory=list)
     halt_count: int = 0
     close_count: int = 0
-    _faults: tuple[SimulationFault, ...] = ()
 
     @property
     def faults(self) -> tuple[SimulationFault, ...]:
-        return self._faults
+        return ()
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
-        if seed is not None:
-            self.seed = seed
+        del seed
         self.sequence_id = 0
         self.simulation_time_s = 0.0
-        self._faults = ()
         return self.observe()
 
     def observe(self) -> SimulationObservation:
@@ -92,11 +89,11 @@ class RecordingAdapter:
             applied_angular_velocity_radps=command.angular_velocity_radps,
         )
 
-    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
+    def execute_mast(self, command: object) -> ActuatorCommandResult:
         self.commands.append(command)
         self.step()
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            command_sequence_id=1,
             completed_at_s=self.simulation_time_s,
             command_type="mast_position",
         )
@@ -119,60 +116,102 @@ class RecordingAdapter:
 
 @dataclass
 class RecordingBuilder:
-    """Isolated adapter seam for neutral factory contract tests."""
+    """Captures private factory inputs that must not reach a session consumer."""
 
     adapter: RecordingAdapter = field(default_factory=RecordingAdapter)
-    requests: list[EnvironmentFactoryRequest] = field(default_factory=list)
+    admissions: list[tuple[EnvironmentFactoryRequest, str]] = field(
+        default_factory=list
+    )
 
-    def build(self, request: EnvironmentFactoryRequest) -> RecordingAdapter:
-        self.requests.append(request)
+    def build(
+        self, request: EnvironmentFactoryRequest, resolved_spawn_candidate_id: str
+    ) -> RecordingAdapter:
+        self.admissions.append((request, resolved_spawn_candidate_id))
         return self.adapter
 
 
-def revision_bundle(scene: ResidentialSceneSpec) -> EnvironmentRevisionBundle:
-    """Return the complete explicit revision set for the currently generated fixture."""
-    return EnvironmentRevisionBundle(
-        generator_revision=scene.generator_revision,
-        asset_catalog_revision=scene.asset_catalog_revision,
-        renderer_revision="m8-genesis-rasterizer-v1",
-        terrain_revision="m8-heightfield-v1",
-        backend_revision="genesis-1.2.2-cpu",
-        sensor_rig_revision="m9-pending-obs-1",
-        robot_revision="m3-robot-urdf-v1",
-        task_revision="m8-task-geometry-v1",
+def _artifact(tmp_path: Path, name: str, content: str) -> ArtifactReference:
+    path = tmp_path / name
+    path.write_text(content, encoding="utf-8")
+    return ArtifactReference(
+        artifact_id=name,
+        location=str(path),
+        sha256=sha256(content.encode("utf-8")).hexdigest(),
     )
 
 
-def request(*, request_id: str = "fixture-001") -> EnvironmentFactoryRequest:
-    """Build a complete request from an available deterministic M8 fixture."""
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
+    """Create a closed, content-addressed M8-like bundle for admission tests."""
+    return EnvironmentArtifactBundle(
+        neutral_manifest=_artifact(tmp_path, "scene.json", "neutral-scene-v1"),
+        openusd_stage=_artifact(tmp_path, "scene.usda", "openusd-stage-v1"),
+        canonical_stage_inventory_digest=sha256(b"inventory-v1").hexdigest(),
+        stage_inventory_schema_revision="m8-stage-inventory-v1",
+        sidecar=_artifact(tmp_path, "scene.sidecar.json", "sidecar-v1"),
+        sidecar_schema_revision="m8-sidecar-v1",
+        asset_closure=_artifact(tmp_path, "assets.json", "asset-closure-v1"),
+        resolver_context_digest=sha256(b"resolver-context-v1").hexdigest(),
+        openusd_exporter_revision="m8-openusd-exporter-v1",
+        usd_loader_revision="m8-usd-native-loader-v1",
+    )
+
+
+def revisions() -> EnvironmentRevisionBundle:
+    return EnvironmentRevisionBundle(
+        generator_revision="m8-generator-v1",
+        asset_catalog_revision="m8-assets-v1",
+        renderer_revision="m8-renderer-v1",
+        terrain_revision="m8-terrain-v1",
+        backend_revision="genesis-1.2.2-cpu",
+        sensor_rig_revision="m9-obs-pending",
+        robot_revision="m8-robot-v1",
+        task_revision="m8-task-v1",
+    )
+
+
+def request(
+    tmp_path: Path,
+    *,
+    request_id: str = "run-001",
+    requested_spawn_candidate_id: str | None = None,
+) -> EnvironmentFactoryRequest:
     return EnvironmentFactoryRequest(
         request_id=request_id,
-        seed=scene.seed,
-        scene_manifest=scene,
-        revisions=revision_bundle(scene),
+        simulation_seed=17,
+        artifacts=artifacts(tmp_path),
+        revisions=revisions(),
+        requested_spawn_candidate_id=requested_spawn_candidate_id,
     )
 
 
 def factory(
     builder: RecordingBuilder, request_value: EnvironmentFactoryRequest
 ) -> RegisteredEnvironmentFactory:
-    """Create a factory that recognizes exactly the supplied M8 fixture revision."""
     return RegisteredEnvironmentFactory(
-        registered_scenes=(request_value.scene_manifest,),
+        registered_environments=(
+            RegisteredEnvironmentArtifacts(
+                artifacts=request_value.artifacts,
+                qualified_spawn_candidate_ids=("spawn.default", "spawn.side"),
+                default_spawn_candidate_id="spawn.default",
+            ),
+        ),
         supported_revisions=(request_value.revisions,),
+        artifact_verifier=FilesystemArtifactVerifier(),
         adapter_builder=builder,
     )
 
 
-def test_equivalent_registered_requests_keep_provenance_across_lifecycle() -> None:
-    """Reset, command, and step envelopes retain one exact request/scene binding."""
-    first_request = request()
+def test_equivalent_configurations_have_one_identity_but_distinct_request_ids(
+    tmp_path: Path,
+) -> None:
+    """Request identity cannot manufacture a distinct environment configuration."""
+    first_request = request(tmp_path, request_id="run-001")
+    second_request = first_request.model_copy(update={"request_id": "run-002"})
     builder = RecordingBuilder()
-    environment = factory(builder, first_request).create(request())
+    session = factory(builder, first_request).create(second_request)
 
-    reset = environment.reset()
-    command = environment.execute(
+    reset = session.reset()
+    command = session.execute(
         DriveVelocityCommand(
             sequence_id=1,
             issued_at_s=0.0,
@@ -180,81 +219,131 @@ def test_equivalent_registered_requests_keep_provenance_across_lifecycle() -> No
             angular_velocity_radps=0.0,
         )
     )
-    stepped = environment.step(EnvironmentStepRequest(step_count=3))
+    stepped = session.step(EnvironmentStepRequest(step_count=3))
 
-    assert builder.requests == [first_request]
+    assert first_request.request_digest != second_request.request_digest
     assert (
-        reset.request_digest
-        == command.observation.request_digest
-        == stepped.request_digest
+        first_request.environment_configuration_digest
+        == second_request.environment_configuration_digest
     )
-    assert (
-        reset.scene_digest == command.observation.scene_digest == stepped.scene_digest
-    )
-    assert reset.revisions == command.observation.revisions == stepped.revisions
+    assert builder.admissions == [(second_request, "spawn.default")]
+    assert reset.identity == command.observation.identity == stepped.identity
+    assert session.identity.model_dump().keys() == {
+        "request_digest",
+        "environment_configuration_digest",
+    }
+    assert not hasattr(session, "request")
     assert command.observation.observation.sequence_id == 1
     assert stepped.observation.sequence_id == 4
 
 
-def test_factory_rejects_unknown_scene_before_backend_initialization() -> None:
-    """A manifest outside the registered M8 population cannot reach a backend."""
+def test_stage_mismatch_fails_before_builder_initialization(tmp_path: Path) -> None:
+    """A different valid USD file cannot substitute for the registered stage."""
+    registered_request = request(tmp_path)
+    alternate_stage = _artifact(tmp_path, "alternate.usda", "openusd-stage-v2")
+    mismatched = registered_request.model_copy(
+        update={
+            "artifacts": registered_request.artifacts.model_copy(
+                update={"openusd_stage": alternate_stage}
+            )
+        }
+    )
     builder = RecordingBuilder()
-    registered_request = request()
-    unknown_scene = ResidentialSceneGenerator().generate(
-        102, "dublin-raised-basement-terrace"
-    )
-    unknown_request = EnvironmentFactoryRequest(
-        request_id="fixture-002",
-        seed=102,
-        scene_manifest=unknown_scene,
-        revisions=revision_bundle(unknown_scene),
-    )
 
     with pytest.raises(EnvironmentFactoryRejected) as raised:
-        factory(builder, registered_request).create(unknown_request)
+        factory(builder, registered_request).create(mismatched)
 
     assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.SCENE_NOT_REGISTERED
+        EnvironmentFactoryRejectionCode.STAGE_ARTIFACT_MISMATCH
     )
-    assert builder.requests == []
+    assert builder.admissions == []
 
 
-def test_factory_rejects_stale_or_incompatible_revisions_before_building() -> None:
-    """A caller cannot relabel a manifest with a backend revision it did not use."""
+def test_stale_asset_bytes_fail_before_builder_initialization(tmp_path: Path) -> None:
+    """Exact replay refuses an artifact whose path resolves to changed contents."""
+    request_value = request(tmp_path)
+    Path(request_value.artifacts.asset_closure.location).write_text(
+        "asset-closure-v2", encoding="utf-8"
+    )
     builder = RecordingBuilder()
-    valid_request = request()
-    incompatible = valid_request.model_copy(
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, request_value).create(request_value)
+
+    assert raised.value.validation.rejections[0].code is (
+        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+    )
+    assert builder.admissions == []
+
+
+def test_loader_revision_mismatch_fails_before_builder_initialization(
+    tmp_path: Path,
+) -> None:
+    """A later loader cannot consume an artifact bundle it did not qualify."""
+    registered_request = request(tmp_path)
+    incompatible = registered_request.model_copy(
         update={
-            "revisions": valid_request.revisions.model_copy(
+            "artifacts": registered_request.artifacts.model_copy(
+                update={"usd_loader_revision": "m8-usd-native-loader-v2"}
+            )
+        }
+    )
+    builder = RecordingBuilder()
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, registered_request).create(incompatible)
+
+    assert raised.value.validation.rejections[0].code is (
+        EnvironmentFactoryRejectionCode.LOADER_REVISION_MISMATCH
+    )
+    assert builder.admissions == []
+
+
+def test_unknown_spawn_and_incompatible_revisions_fail_structurally(
+    tmp_path: Path,
+) -> None:
+    """Factory admission never falls back to another spawn or backend revision."""
+    request_value = request(tmp_path, requested_spawn_candidate_id="spawn.unqualified")
+    incompatible = request_value.model_copy(
+        update={
+            "revisions": request_value.revisions.model_copy(
                 update={"backend_revision": "genesis-1.2.3-cpu"}
             )
         }
     )
+    builder = RecordingBuilder()
 
     with pytest.raises(EnvironmentFactoryRejected) as raised:
-        factory(builder, valid_request).create(incompatible)
+        factory(builder, request_value).create(incompatible)
 
-    assert raised.value.validation.rejections[0].code is (
-        EnvironmentFactoryRejectionCode.UNSUPPORTED_REVISIONS
+    assert {item.code for item in raised.value.validation.rejections} == {
+        EnvironmentFactoryRejectionCode.UNKNOWN_OR_INCOMPATIBLE_SPAWN,
+        EnvironmentFactoryRejectionCode.UNSUPPORTED_REVISIONS,
+    }
+    assert builder.admissions == []
+
+
+def test_canonical_digest_sorts_mapping_keys_and_rejects_nonfinite_numbers() -> None:
+    """Digest semantics are defined independently of Python mapping insertion order."""
+    assert canonical_sha256({"b": 2, "a": {"y": 1, "x": 0}}) == canonical_sha256(
+        {"a": {"x": 0, "y": 1}, "b": 2}
     )
-    assert builder.requests == []
+    with pytest.raises(ValueError, match="Out of range float values"):
+        canonical_sha256({"invalid": float("nan")})
 
 
-def test_termination_is_not_a_task_outcome_and_prevents_further_execution() -> None:
-    """Termination halts the adapter but never manufactures evaluator-only truth."""
-    request_value = request()
+def test_termination_does_not_report_task_outcome(tmp_path: Path) -> None:
+    """Lifecycle termination stops the adapter without manufacturing task truth."""
+    request_value = request(tmp_path)
     builder = RecordingBuilder()
-    environment = factory(builder, request_value).create(request_value)
+    session = factory(builder, request_value).create(request_value)
 
-    outcome = environment.terminate()
+    outcome = session.terminate()
 
     assert outcome.phase is EnvironmentPhase.TERMINATED
     assert outcome.termination_reason == "REQUESTED"
     assert builder.adapter.halt_count == 1
     with pytest.raises(RuntimeError, match="not active"):
-        environment.execute(
-            WaterSetCommand(sequence_id=1, issued_at_s=0.0, enabled=False)
-        )
-    assert environment.close().phase is EnvironmentPhase.CLOSED
-    assert environment.close().phase is EnvironmentPhase.CLOSED
+        session.execute(WaterSetCommand(sequence_id=1, issued_at_s=0.0, enabled=False))
+    assert session.close().phase is EnvironmentPhase.CLOSED
     assert builder.adapter.close_count == 1
