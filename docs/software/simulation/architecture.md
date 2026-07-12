@@ -174,6 +174,12 @@ is explicitly owned and remains outside autonomous authority and target-pane
 selection; visual context cannot become task authority through a renderer or
 tag alone.
 
+Garden composition is stored as compiled rooted regions plus per-object
+placement evidence. Each placement names an owning region, typed supporting
+material, content category, and access connection intent. Validation rejects a
+missing owner, material mismatch, silent access blockage, or an object centre
+outside its owning region before Genesis materialization.
+
 Each accepted business-job scene also owns an immutable task oracle. It names
 the start and safe completion poses, work-region boundary, target windows and
 panes, candidate routes, cleaning-base and approach poses, protected objects,
