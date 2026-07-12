@@ -84,3 +84,7 @@ render-m8-runtime-review scene_id="p1-fixture" output_dir="artifacts/milestone-8
 # Prepare a local GLB under data/ and derive the runtime GLB plus referenced USD layer.
 prepare-m8-runtime-asset source_glb asset_id="fixture.runtime-asset" target_triangles="1000" output_dir="data/m8-runtime-assets/prepared":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} prepare-m8-runtime-asset {{source_glb}} --asset-id {{asset_id}} --target-triangles {{target_triangles}} --output-dir {{output_dir}}
+
+# Render the native height-field plus USD-compiled O1 street/lot base.
+render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-street-base":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-street-base --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
