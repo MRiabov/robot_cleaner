@@ -327,6 +327,26 @@ class ResidentialSceneGenerator:
                 tags=("public", "boundary"),
             )
         )
+        if seed % 2 == 0:
+            add(
+                _object(
+                    "site.drain.frontage",
+                    SceneObjectKind.DRAIN,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    topology.lot_origin.x_m + topology.lot_width_m * 0.72,
+                    topology.lot_origin.y_m
+                    - topology.footpath_width_m
+                    - topology.verge_width_m
+                    - topology.kerb_width_m / 2.0,
+                    0.085,
+                    0.48,
+                    topology.kerb_width_m * 1.15,
+                    0.03,
+                    SurfaceMaterial.METAL,
+                    "public",
+                    tags=("public", "drain", "street-drainage"),
+                )
+            )
         objects.extend(
             build_house_shell(
                 profile.profile_id,

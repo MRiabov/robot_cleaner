@@ -39,6 +39,19 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
     assert any(item.reachable is False for item in first.objects)
 
 
+def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    drain = next(
+        item for item in scene.objects if item.semantic_id == "site.drain.frontage"
+    )
+
+    assert drain.kind is SceneObjectKind.DRAIN
+    assert drain.owner == "public"
+    assert drain.interaction_role is InteractionRole.STATIC_COLLIDABLE
+    assert drain.geometry.size_z_m > 0.0
+    assert {"drain", "street-drainage"} <= set(drain.tags)
+
+
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
     None
 ):
