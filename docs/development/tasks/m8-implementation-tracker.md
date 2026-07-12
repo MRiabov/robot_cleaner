@@ -394,12 +394,16 @@ Deliver:
 
 Acceptance:
 
-- [ ] Rotated, vertically separated, touching, contained, and disjoint fixtures
+- [x] Rotated, vertically separated, touching, contained, and disjoint fixtures
   defeat the current two-dimensional axis-aligned false positives/negatives.
-- [ ] Indexed broad-phase candidates contain every brute-force intersecting pair
+- [x] Indexed broad-phase candidates contain every brute-force intersecting pair
   over at least 1,000 generated geometry sets; no false negatives.
-- [ ] Semantic kind changes do not change geometric query results.
-- [ ] `tests/general/test_scene_spatial_queries.py` and `just check` pass.
+- [x] Semantic kind changes do not change geometric query results.
+- [x] `tests/general/test_scene_spatial_queries.py` and `just check` pass.
+
+Artifacts: deterministic query evidence and 1,000-set broad-phase coverage in
+[`tests/general/test_scene_spatial_queries.py`](../../../tests/general/test_scene_spatial_queries.py),
+merged in [PR #43](https://github.com/MRiabov/robot_cleaner/pull/43).
 
 ### GEO-3 — Surface, Elevation, And Support Queries
 
