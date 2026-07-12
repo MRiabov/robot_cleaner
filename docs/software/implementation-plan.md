@@ -287,6 +287,15 @@ Implement:
 - Property and access geometry including front gardens, lawns, driveways,
   paths, walls, fences, gates, steps, stairs, kerbs, level changes, slopes,
   cross-slopes, and irregular ground.
+- An expressive garden/site layout grammar based on parameterized regions and
+  relationships rather than a fixed list of whole-garden templates. It must
+  support variable counts, shapes, extents, orientations, adjacency, nesting,
+  connectivity, elevation, materials, contents, and front/side/rear placement.
+- Ordinary garden structures and arrangements including patios, decks, sheds,
+  greenhouses, conservatories, pergolas, raised beds, retaining walls, ponds or
+  other water-feature exclusions, hedges, clotheslines, compost/storage areas,
+  and subdivided or multi-level garden zones where selected by the scene
+  profile.
 - Trees and other vegetation represented with semantic trunks, canopy or branch
   clearance, ground occupancy, occlusion, and mast/navigation exclusion where
   relevant; tree roots may contribute configured local ground irregularity.
@@ -338,6 +347,10 @@ Acceptance gate:
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
   without relying on unseeded randomness.
+- Generated-test coverage demonstrates that garden topology is not selected
+  from a small finite set: region counts, adjacency graphs, shapes, materials,
+  elevation bands, access connections, structures, vegetation, and clutter
+  compositions vary independently within declared compatibility constraints.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
 - Review artifacts make scene diversity and coverage inspectable; passing the
@@ -471,6 +484,14 @@ required task remains executable. The acceptance
 suite must cover the complete required asset and hazard catalog collectively;
 each individual seed should contain a coherent subset appropriate to its
 property layout and difficulty profile.
+
+Do not implement garden diversity as a short enum of complete layouts such as
+`LAWN`, `PATIO`, or `DRIVEWAY`. Compose a site from typed regions and explicit
+relationships such as adjacent-to, contains, connects, borders, above/below,
+and blocks-access-to. Counts and geometry remain bounded for validation and
+runtime cost, but the grammar should permit new combinations without adding a
+new hard-coded whole-site template. Record unsupported combinations and
+generator limits in the versioned capability manifest.
 
 Keep visual diversity distinct from physics claims. P0 may use parameterized
 primitive or reusable low-detail assets with material and semantic variation.

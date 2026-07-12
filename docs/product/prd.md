@@ -161,6 +161,16 @@ the selected customer site is not simulated in isolation. Individual generated
 sites should contain coherent subsets of these features rather than
 unrealistically forcing every feature into every seed.
 
+Garden and outdoor-space generation must be broadly compositional rather than
+limited to a few fixed layouts. Within the supported geometry primitives, the
+generator should vary the number, shape, size, orientation, adjacency,
+elevation, material, connectivity, and contents of front, side, and rear
+regions so it can represent essentially any plausible arrangement assembled
+from lawns, beds, trees, paths, driveways, patios, walls, fences, steps,
+outbuildings, clutter, and similar residential features. Unsupported geometry
+must be explicit in the generator capability manifest rather than hidden by a
+small collection of preferred templates.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
