@@ -31,6 +31,10 @@ from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
 from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
+from robot_cleaner.simulation.openusd.stage import (
+    export_fixture_stage,
+    verify_fixture_export_parity,
+)
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -447,6 +451,30 @@ def render_m8_p1_fixture(
 ) -> None:
     """Render the P1 shared-geometry fixture through Genesis."""
     typer.echo(render_p1_fixture(output_dir))
+
+
+@app.command("export-m8-p2-usd-fixture")
+def export_m8_p2_usd_fixture(
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/p2-usd-fixture"),
+        "--output-dir",
+        help="Directory for generated P2 OpenUSD fixture evidence.",
+    ),
+) -> None:
+    """Export deterministic P1 fixture geometry to USDA and a sidecar mapping."""
+    typer.echo(export_fixture_stage(output_dir).model_dump_json(indent=2))
+
+
+@app.command("check-m8-p2-usd-parity")
+def check_m8_p2_usd_parity(
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/p2-usd-parity"),
+        "--output-dir",
+        help="Directory for deterministic P2 USD parity evidence.",
+    ),
+) -> None:
+    """Verify two independent generated fixture stages have identical inventory."""
+    typer.echo(verify_fixture_export_parity(output_dir).model_dump_json(indent=2))
 
 
 @app.command("record-m8-fixture-review")
