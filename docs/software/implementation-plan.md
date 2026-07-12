@@ -264,7 +264,79 @@ Acceptance gate:
 - Degraded confidence or stale localization stops motion inside the configured buffer.
 - Completion, fault, recovery, and connectivity-loss scenarios never trigger autonomous site exit.
 
-### Milestone 8: AI Proposal Integration
+### Milestone 8: Procedural Residential Environment Generation
+
+Branch slug: `feature/p0-procedural-environments`
+
+Goal: generate diverse, reproducible residential Genesis sites that resemble
+real operating environments rather than clean, flat, empty concrete test pads.
+
+Implement:
+
+- A simulator-neutral, versioned scene specification and generator manifest
+  containing the seed, generator revision, asset-catalog revision, dimensions,
+  semantic labels, ground-truth geometry, and generation decisions.
+- A compositional residential-property grammar covering detached,
+  semi-detached, and terraced arrangements where practical, including house
+  fronts/facades, multiple elevations, doors, windows and panes, side
+  entrances/passages, rear extensions, and neighbouring or rear houses.
+- Property and access geometry including front gardens, lawns, driveways,
+  paths, walls, fences, gates, steps, stairs, kerbs, level changes, slopes,
+  cross-slopes, and irregular ground.
+- Surface variation including paving, concrete, tarmac, compact and loose
+  gravel, grass, planted/soil areas, and configurable wet or low-traction
+  semantics without claiming production-grade soil or fluid physics.
+- Nearby vehicles and structured clutter such as bins, plant pots, garden
+  furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
+  storage items, and other residential obstacles selected from a versioned
+  catalog.
+- Stable semantic identities and geometry for buildings, facade elements,
+  panes, approach poses, traversable surfaces, stay/no-go regions, steps,
+  drops, obstacles, protected objects, stabilizer exclusions, and clutter.
+- Constraint-aware placement so generated assets do not silently intersect,
+  float, block every route, invalidate required doors/windows, or create
+  physically incoherent property layouts.
+- Generation controls for density, terrain difficulty, access width,
+  occlusion, clutter, parked-car proximity, reachable/unreachable panes, and
+  nominal versus exception scenarios.
+- A Genesis materialization boundary that consumes the neutral scene
+  specification; policy, job, navigation, and generation logic must not import
+  Genesis APIs.
+- Fixed regression seeds, a broader deterministic evaluation seed set, scene
+  manifests, validation reports, and rendered review sheets.
+
+Acceptance gate:
+
+- Regenerating a scene with the same seed and versioned inputs produces the
+  same ordered manifest, stable semantic identifiers, and geometry within
+  documented numerical tolerances.
+- A checked-in fixed-seed suite collectively demonstrates every required scene
+  family: house fronts, front gardens and lawns, nearby cars, surrounding
+  buildings/environment, walls, side entrances, rear extensions, rear or
+  neighbouring houses, doors, windows/panes, clutter, elevation changes,
+  irregular ground, steps/stairs, and garden surroundings.
+- Generated scenes contain coherent navigation and cleaning tasks, including
+  reachable and unreachable panes, at least one valid window approach route,
+  meaningful obstacles or exceptions, and a safe in-region completion pose.
+- Scene validation rejects intersections, unsupported/floating assets,
+  invalid polygons, out-of-bounds placements, unusable required access, and
+  missing semantic or ground-truth references with stable reason codes.
+- The evaluation set varies property topology, terrain, surface material,
+  access width, slope/elevation, vehicle placement, obstacle density, and
+  clutter without relying on unseeded randomness.
+- Genesis can reset, step, and render representative generated scenes while
+  preserving stable identifiers and simulator-neutral runtime contracts.
+- Review artifacts make scene diversity and coverage inspectable; passing the
+  gate does not claim photorealism, real cleaning quality, or sim-to-real
+  perception transfer.
+
+Integration dependency: M8 builds on M3's Genesis boundary and M7's local site
+frame, semantic-region, approach-pose, and deterministic navigation contracts.
+Its semantic ground truth supports scenario validation and later model
+evaluation, but it does not itself authorize motion or replace runtime safety
+gates.
+
+### Milestone 9: AI Proposal Integration
 
 Branch slug: `feature/p0-model-integration`
 
@@ -285,7 +357,7 @@ Acceptance gate:
 - Model unavailability produces a safe stopped or manual-fallback workflow and records the autonomous job as incomplete.
 - Switching providers requires configuration, not policy or safety rewrites.
 
-### Milestone 9: End-To-End Autonomous Job Validation
+### Milestone 10: End-To-End Autonomous Job Validation
 
 Branch slug: `feature/p0-reference-scenario`
 
@@ -293,7 +365,7 @@ Goal: integrate the prior milestones into the P0 product acceptance run.
 
 Implement:
 
-- A representative site with multiple reachable panes, at least one obstacle or exception, semantic site limits, and wind/load variation.
+- A procedurally generated representative residential site from M8 with multiple reachable panes, at least one obstacle or exception, non-trivial terrain and clutter, semantic site limits, and wind/load variation.
 - Autonomous site inference or the selected model-backed approximation replacing the oracle boundary where feasible.
 - Autonomous navigation, sequencing, stabilization, alignment, cleaning, completion handling, and safe in-region finish.
 - Intervention, unsafe-proposal rejection, latency, failure, water, battery, coverage, and runtime metrics.
@@ -365,6 +437,31 @@ Use providers in this order:
 4. Actual pointing, VLA, perception, or reconstruction experiment selected by measured capability gaps.
 
 This ordering validates autonomous mission behavior before model quality is available while preserving the final safety boundary.
+
+### 6.9 Procedural Residential Environments
+
+Separate the neutral scene description from Genesis materialization. The
+generator owns coherent site topology, semantic ground truth, difficulty
+controls, and deterministic placement. The Genesis adapter owns simulator
+entities, materials, contacts, and rendering. Policy code consumes the same
+stable pane, approach-pose, obstacle, surface, and site-region contracts used
+by hand-authored scenarios.
+
+Prefer compositional grammars and constrained placement over unconstrained
+random coordinates. A generated property should look and behave like a
+plausible residential work site: surfaces connect, doors and gates remain
+meaningful, terrain height changes are supported, clutter has an owning
+surface, and at least one required task remains executable. The acceptance
+suite must cover the complete required asset and hazard catalog collectively;
+each individual seed should contain a coherent subset appropriate to its
+property layout and difficulty profile.
+
+Keep visual diversity distinct from physics claims. P0 may use parameterized
+primitive or reusable low-detail assets with material and semantic variation.
+Photorealistic domain transfer, production asset scanning, detailed vegetation
+physics, deformable soil, accumulated water, and real-world terrain
+calibration remain later measured work unless a model experiment demonstrates
+a specific P0 blocker.
 
 ## 7. Cross-Cutting Definition Of Done
 
