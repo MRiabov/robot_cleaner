@@ -131,6 +131,137 @@ Minimum simulation scenarios:
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head force spike near frame.
 
+### 5.1 P0 Procedural Residential Environment Generation
+
+P0 requires a family of generated residential sites, not only hand-authored
+flat test scenes. Generation should make policy and safety behavior measurable
+across ordinary property variation while remaining deterministic,
+simulator-neutral, inspectable, and cheap enough for regression tests.
+
+#### 5.1.1 Generation Boundary
+
+The generator produces an immutable neutral scene specification before Genesis
+entities exist. The specification owns:
+
+- Local site-frame dimensions and height-aware terrain.
+- Buildings, lots, facades, doors, windows, panes, and structural context.
+- Surface regions, paths, access connections, walls, fences, gates, steps,
+  stairs, kerbs, slopes, drops, and irregular ground.
+- Vegetation/garden regions, vehicles, residential clutter, protected objects,
+  obstacles, and stabilizer exclusions.
+- Stable semantic identifiers, ground-truth geometry, reachability labels,
+  approach poses, stay/no-go regions, and the safe completion pose.
+- Seed, generator revision, asset-catalog revision, difficulty profile,
+  generation decisions, and required coverage tags.
+
+Genesis materialization consumes this specification inside
+`src/robot_cleaner/simulation/genesis/`. It owns simulator entities, collision
+shapes, materials, contacts, cameras, and rendering, but it does not redefine
+semantic identities or scenario truth. The generator, policy, runtime, and
+evaluation code must not import Genesis APIs.
+
+#### 5.1.2 Residential Composition
+
+Use compositional grammars and constrained placement to create plausible
+property topology. The minimum generator catalog covers:
+
+- House fronts/facades, varied elevations and storeys, doors, windows and
+  panes, recesses, sills, frames, projections, downpipes, vents, and lights.
+- Front gardens, lawns, planted beds, soil, edging, low vegetation, driveways,
+  paths, patios, and mixed maintained or irregular garden areas.
+- Side entrances and passages, gates, walls, fences, corners, protrusions, and
+  narrow attached-mast clearance cases.
+- Rear extensions, rear work areas, rear or neighbouring houses, boundary
+  structures, and surrounding context sufficient to create realistic
+  occlusion and site exits.
+- Paving, concrete, tarmac, compact or loose gravel, grass, and planted/soil
+  surfaces with explicit traversability and material semantics.
+- Flat regions, longitudinal and cross slopes, local undulation, retaining
+  levels, kerbs, steps, stairs, and transitions between elevations.
+- Parked cars or vans near drive routes, stabilizer areas, facades, and mast
+  swept volumes.
+- Bins, pots, garden furniture, hoses, cables, drains, tools, toys, storage
+  items, debris, and other ordinary clutter that affects motion, visibility,
+  cleaning access, or scene credibility.
+
+This is a minimum extensible catalog, not a complete inventory of residential
+sites. Add ordinary elements when they materially exercise navigation,
+perception, positioning, stabilization, mast motion, or cleaning access.
+
+The fixed acceptance suite must exercise every catalog family collectively.
+Each individual site should select a coherent subset based on its property
+type and difficulty profile. Requiring every asset in every scene would create
+unrealistic density and weaken rather than improve evaluation.
+
+#### 5.1.3 Terrain, Topology, And Placement Validity
+
+Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
+All placed objects have a supporting surface or an explicit attachment to an
+owning structure. Doors and windows belong to valid facade regions; stairs and
+steps connect declared levels; paths and gates connect meaningful regions;
+walls and fences follow lot or garden boundaries; clutter remains on an owning
+surface unless intentionally attached.
+
+Generation validates at least:
+
+- Finite, in-bounds geometry and valid polygon topology.
+- No unintended solid intersections or floating/unsupported objects.
+- Pane containment within its owning facade and stable object references.
+- Surface and elevation continuity where a route is declared traversable.
+- Required clearance for each declared valid route and approach pose.
+- At least one executable task path for nominal profiles.
+- Explicit labels for intentionally blocked routes, unreachable panes,
+  occlusions, hazards, or exceptions.
+- Preservation of semantic boundary buffers and a safe in-region completion
+  pose.
+
+A scene that fails these checks is rejected before policy execution with a
+stable structured reason. The generator must never silently repair an invalid
+scene in a way that is absent from the recorded generation decisions.
+
+#### 5.1.4 Determinism And Difficulty Controls
+
+All randomness comes from an explicitly passed seed and deterministic random
+source. Generation must not depend on wall-clock time, module-global random
+state, filesystem ordering, Genesis entity ordering, or parallel scheduling.
+The same seed and versioned inputs produce the same ordered manifest, semantic
+identifiers, geometry, task definition, and initial state within documented
+numerical tolerances.
+
+Difficulty controls should be orthogonal where practical and include:
+
+- Property topology and building arrangement.
+- Terrain relief, slope, cross-slope, and surface transitions.
+- Side-access width, turns, protrusions, and clearance.
+- Window count, elevation, reachability, occlusion, and approach geometry.
+- Vehicle location and distance to navigation, support, and mast workspaces.
+- Garden, vegetation, obstacle, and clutter density.
+- Surface material and configured traction/risk semantics.
+- Nominal, degraded, blocked, and exception task profiles.
+
+These controls describe scenario difficulty rather than physical product
+limits. Provisional dimensions from the PRD remain hypotheses until measured.
+
+#### 5.1.5 Evidence And Acceptance
+
+The milestone evidence contains:
+
+- Fixed regression seeds and a broader deterministic evaluation seed set.
+- Machine-readable scene manifests and validation results.
+- A coverage matrix mapping every required catalog family to scene seeds and
+  semantic identifiers.
+- Overview and task-relevant renders assembled into human-reviewable contact
+  sheets.
+- Genesis reset, step, observation, and render smoke results for representative
+  generated sites.
+
+Acceptance requires deterministic regeneration, complete catalog coverage,
+valid geometry/topology, mixed terrain and access difficulty, coherent
+reachable and unreachable task cases, and preservation of the simulator
+boundary. It does not claim photorealism, production perception transfer,
+detailed soil or vegetation dynamics, real cleaning quality, or sim-to-real
+validation.
+
 ## 6. Hardware-In-The-Loop
 
 Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:

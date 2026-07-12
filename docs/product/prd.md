@@ -145,6 +145,18 @@ The first implementation iteration is software-only and requires no physical rob
 
 This iteration is Python-only at the application layer, including separately executed GPU/model workers; native numerical or robotics libraries may be consumed through Python bindings. Raspberry Pi deployment, physical firmware, board-specific integration, and non-Python production services are explicitly deferred until the Python implementation validates the core autonomy, simulation, safety/stability, and business workflows.
 
+Policy validation must not assume that target properties are clean, flat,
+empty concrete scenes. P0 includes deterministic procedural generation of
+varied residential environments so navigation, positioning, stabilization,
+cleaning access, exception handling, and later model proposals are exercised
+against houses and their ordinary surroundings. Across the fixed evaluation
+suite this includes house fronts, front gardens and lawns, nearby vehicles,
+walls and boundaries, side entrances, rear extensions, rear or neighbouring
+houses, doors, windows, clutter, elevation changes, irregular ground, steps or
+stairs, garden surroundings, and mixed traversable and non-traversable
+surfaces. Individual generated sites should contain coherent subsets of these
+features rather than unrealistically forcing every feature into every seed.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
@@ -512,6 +524,11 @@ These priorities describe development sequence, not eventual product or safety c
 - The software completes a representative end-to-end autonomous job in Genesis under human supervision without routine human driving, target selection, or per-pane confirmation.
 - The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
 - The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
+- A reproducible procedural residential environment suite collectively covers
+  realistic building context, gardens and lawns, vehicles, walls and side
+  access, rear structures, doors and windows, clutter, mixed surfaces,
+  elevation changes, irregular ground, and steps or stairs; policy acceptance
+  is not based only on flat, empty, concrete scenes.
 
 ### P2 Controlled Physical Field-Trial Acceptance
 
@@ -624,6 +641,10 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 - Require no physical robot hardware.
 - Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
+- Build deterministic procedural residential environments with semantic ground
+  truth, varied property layouts, gardens, access constraints, vehicles,
+  clutter, mixed surfaces, and non-trivial terrain for regression and policy
+  evaluation.
 - Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
 - Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
 - Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
