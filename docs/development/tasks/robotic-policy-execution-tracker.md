@@ -149,7 +149,7 @@ milestone.
 | --- | --- | ---: | --- |
 | M9 | Policy contracts and qualification foundation | 5 | `PROP-1` |
 | M10 | Oracle closed-loop reference policy | 5 | `REF-1` |
-| M11 | Shadow comparison and controlled activation | 3 | `ACT-1` |
+| M11 | First realistic evaluations | 3 | `ACT-1` |
 | M12 | Model-backed 2D perception | 4 | `P2D-2` |
 | M13 | 3D grounding and persistent identity | 3 | `ASSOC-1` |
 | M14 | Reconstruction, localization, and dynamic world model | 4 | `DYN-1` |
@@ -225,7 +225,7 @@ flowchart TD
 | [ ] | `LOOP-1` | L | `ID-1`, `PROP-1` | Policy history, update order, interrupt arbitration, progress/outcome feedback, bounded recovery, and append-only replay events. | All interrupt classes obey priority; fixed streams reconstruct identical policy-visible state; no model memory is authoritative; generated tests; `just check`. |
 | [ ] | `REF-1` | L | `LOOP-1`, M1-M7 | Deterministic oracle reference policy for normal multi-window work plus dynamic obstruction, occlusion, contact, stability, resource, provider, and recovery failures. | Fixed normal job completes; dynamic cases invalidate stale evidence and terminate safely without unbounded retries; fake/Genesis-neutral contract tests; artifacts; `just check`. |
 
-## M11 Batches: Shadow Comparison And Controlled Activation
+## M11 Batches: First Realistic Evaluations
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
