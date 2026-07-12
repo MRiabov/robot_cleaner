@@ -123,6 +123,8 @@ challenge populations.
   deformation solver.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
+- Qualified robot spawn candidates and one deterministic default spawn per
+  accepted scene, bound to the robot description and reset configuration.
 - Scene validation before Genesis materialization.
 - Genesis materialization, representative rendering, and reset/step smoke
   scenarios.
@@ -204,8 +206,19 @@ challenge populations.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
   vehicles, trees/vegetation, clutter, terrain regions, neighbourhood roads and
   footpaths, adjacent properties, street infrastructure, obstacles, and
-  approach poses expose semantic ground truth suitable for deterministic
-  validation and later provider evaluation.
+  spawn/base/approach poses expose semantic ground truth suitable for
+  deterministic validation and later provider evaluation.
+- Every accepted scene has at least one qualified robot spawn candidate and
+  names one deterministic default. Each candidate records a stable semantic ID;
+  `T_site_chassis` as XYZ metres plus a normalized XYZW quaternion; the
+  robot-description revision; zero initial linear/angular base velocity; and
+  initial mast, joint and stabilizer values keyed by stable actuator IDs in
+  declared SI units plus the operating mode used for qualification. Validation
+  uses the complete reset-state robot geometry and rejects unintended
+  penetration/contact, inadequate intended wheel/support contact or stability,
+  task-region/site-boundary escape, and missing profile-required route or
+  retreat. A spawn is not a cleaning-base pose: exception scenes may have no
+  valid cleaning base but still require a safe reset location.
 - Window opening, frame, cell/pane, operable-member, sill/reveal, and obstruction
   identities remain stable and separate. Every cleanable pane has exact local
   geometry, a site transform, outward normal, approach vector, ownership, and
@@ -297,6 +310,22 @@ credibility.
 - Then: both runs produce the same ordered scene manifest, stable semantic
   identifiers, ground-truth geometry, task definition, and Genesis-observable
   initial state within documented numerical tolerances.
+
+### Scenario: Qualified deterministic robot spawn
+
+- Given: an accepted scene manifest, its bound robot-description revision, and
+  its declared reset configuration.
+- When: M8 qualifies every spawn candidate and the scene is reset repeatedly in
+  Genesis using its deterministic default spawn.
+- Then: the same stable spawn ID, `T_site_chassis` XYZ metres and normalized
+  XYZW quaternion, zero linear/angular base velocity, stable-ID-keyed
+  mast/joint/stabilizer state, and operating mode are produced; the complete
+  reset-state robot has no unintended penetration/contact, has valid intended
+  support contacts, is stable, is inside the task region and autonomous site
+  boundary, and is connected to the
+  profile-required route or safe retreat. Mutating the robot revision,
+  transform, support, clearance, boundary, or required connectivity fails with
+  a structured reason rather than relocating the robot.
 
 ### Scenario: Varied terrain and constrained access
 
@@ -485,9 +514,9 @@ credibility.
   task-oracle validation run.
 - Then: the scene contains at least two target windows and four cleanable panes,
   at least two justified cleaning-base/approach poses, a collision-free route
-  from start through the required work and into the safe completion pose, and
-  unambiguous eligible/required/manual/skip denominators. A multi-storey profile
-  covers more than one target height band.
+  from the selected qualified spawn through the required work and into the safe
+  completion pose, and unambiguous eligible/required/manual/skip denominators.
+  A multi-storey profile covers more than one target height band.
 
 ### Scenario: Business exception remains useful and recoverable
 
@@ -522,8 +551,9 @@ credibility.
   generator, capability, asset, material, renderer, Genesis, and task revisions.
 - When: the M8 synthesis command runs without seed replacement, retry, or
   post-result filtering.
-- Then: all 1,000 environments compile and validate, materialize/reset/step in
-  Genesis, and produce an actual low-resolution 3D overview render. Every
+- Then: all 1,000 environments compile and validate, materialize, reset at their
+  qualified deterministic default spawn, and step in Genesis, producing an
+  actual low-resolution 3D overview render. Every
   environment has a unique structural-diversity signature derived from
   task-relevant building/lot, window, garden, terrain, access, object,
   neighbourhood, and task composition; colour, lighting, identifiers, seed
