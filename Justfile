@@ -68,3 +68,11 @@ render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
+
+# Export and validate the generated P1 OpenUSD stage and semantic sidecar.
+export-m8-p2-usd-fixture output_dir="artifacts/milestone-8/p2-usd-fixture":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} export-m8-p2-usd-fixture --output-dir {{output_dir}}
+
+# Compare two independent generated P1 stages through canonical USD inventory digests.
+check-m8-p2-usd-parity output_dir="artifacts/milestone-8/p2-usd-parity":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} check-m8-p2-usd-parity --output-dir {{output_dir}}
