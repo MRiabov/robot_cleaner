@@ -5,15 +5,45 @@ from __future__ import annotations
 
 from hashlib import sha256
 from pathlib import Path
+from enum import StrEnum
 
 import numpy as np
 import trimesh
 from pydantic import BaseModel, ConfigDict, Field
 from pxr import Sdf, Usd, UsdGeom, UsdShade
 
+from robot_cleaner.domain.procedural_environment import InteractionRole
+
 
 ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v1"
 _ALLOWED_LICENSES = frozenset({"CC0-1.0", "PROJECT-OWNED"})
+
+
+class RuntimeRenderProfile(StrEnum):
+    """The fixed asset profiles later site compilers extend instead of replacing."""
+
+    CI_FAST = "ci_fast"
+    REVIEW = "review"
+    PERCEPTION_EVAL = "perception_eval"
+
+
+class CollisionRepresentation(StrEnum):
+    RUNTIME_MESH = "runtime_mesh"
+    BOUNDED_PROXY = "bounded_proxy"
+    NONE = "none"
+
+
+class MaterialCatalogEntry(BaseModel):
+    """Low-resolution material facts; texture files remain separately hash-bound assets."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    material_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
+    family: str = Field(
+        pattern=r"^(facade|roof|glass|hard-ground|soft-ground|neutral)$"
+    )
+    base_colour: tuple[float, float, float]
+    texture_max_px: int = Field(ge=1, le=1024)
 
 
 class RuntimeAssetRequest(BaseModel):
@@ -48,6 +78,30 @@ class PreparedRuntimeAsset(BaseModel):
     has_uv: bool
     bounds_min_m: tuple[float, float, float]
     bounds_max_m: tuple[float, float, float]
+
+
+class RuntimeAssetCatalogEntry(BaseModel):
+    """One prepared mesh plus its explicit interaction/collision decision."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    asset: PreparedRuntimeAsset
+    material: MaterialCatalogEntry
+    profile: RuntimeRenderProfile
+    interaction_role: InteractionRole
+    collision_representation: CollisionRepresentation
+
+    def model_post_init(self, __context: object) -> None:
+        if (
+            self.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            and self.collision_representation is not CollisionRepresentation.NONE
+        ):
+            raise ValueError("ASSET_VISUAL_ONLY_COLLISION_FORBIDDEN")
+        if (
+            self.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            and self.collision_representation is CollisionRepresentation.NONE
+        ):
+            raise ValueError("ASSET_COLLIDABLE_REQUIRES_MESH_OR_PROXY")
 
 
 def prepare_runtime_asset(

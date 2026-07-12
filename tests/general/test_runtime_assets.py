@@ -10,8 +10,13 @@ import trimesh
 from PIL import Image
 from pxr import Usd, UsdGeom
 
+from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.simulation.openusd.assets import (
+    CollisionRepresentation,
+    MaterialCatalogEntry,
     RuntimeAssetRequest,
+    RuntimeAssetCatalogEntry,
+    RuntimeRenderProfile,
     prepare_runtime_asset,
 )
 
@@ -74,4 +79,42 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
                 update={"license_id": "PROJECT-OWNED", "source_sha256": "0" * 64}
             ),
             tmp_path / "output",
+        )
+
+
+def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source.glb"
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.textured-box",
+            source_glb=source,
+            source_sha256=_source_glb(source),
+            license_id="PROJECT-OWNED",
+            target_triangles=12,
+        ),
+        tmp_path / "prepared",
+    )
+    material = MaterialCatalogEntry(
+        material_id="neutral.fixture",
+        family="neutral",
+        base_colour=(0.5, 0.5, 0.5),
+        texture_max_px=512,
+    )
+    valid = RuntimeAssetCatalogEntry(
+        asset=prepared,
+        material=material,
+        profile=RuntimeRenderProfile.CI_FAST,
+        interaction_role=InteractionRole.STATIC_COLLIDABLE,
+        collision_representation=CollisionRepresentation.RUNTIME_MESH,
+    )
+    assert valid.asset.runtime_glb.is_file()
+    with pytest.raises(ValueError, match="ASSET_VISUAL_ONLY_COLLISION_FORBIDDEN"):
+        RuntimeAssetCatalogEntry(
+            asset=prepared,
+            material=material,
+            profile=RuntimeRenderProfile.REVIEW,
+            interaction_role=InteractionRole.KINEMATIC_VISUAL,
+            collision_representation=CollisionRepresentation.RUNTIME_MESH,
         )
