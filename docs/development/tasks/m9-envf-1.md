@@ -1,79 +1,90 @@
-# Agent Task: M9 ENVF-1 Neutral Environment Factory
+# Agent Task: M9 ENVF-1 OpenUSD Artifact Admission
 
-Status: In progress
+Status: In progress; not accepted
 Owner: Maksym Riabov
-Branch: `feature/m9-envf-1`
+Branch: `feature/m9-openusd-admission`
 Base: `origin/main`
 
 ## Outcome
 
-M9 has an immutable, simulator-neutral factory request and lifecycle facade for
-registered M8 scene manifests. A factory validates the full scene and revision
-bundle before any backend is initialized, then exposes only reset, observation,
-bounded-command dispatch, bounded step, termination, faults, and outcome state.
+`ENVF-1` admits one immutable M8 build bundle before any simulator backend can
+start. The request contains content-addressed neutral-manifest, OpenUSD stage,
+sidecar, asset-closure and resolver-context artifacts; their exporter, loader,
+schema and runtime revisions; and an optional spawn-candidate selection. It
+creates separate request and equivalent-environment identities and exposes only
+the latter provenance, never the scene, stage paths, sidecar geometry, spawn
+qualification, or exact simulator state to a policy-facing consumer.
 
-This batch intentionally does not create observation sensors, training truth,
-evaluator truth, raw episode records, population splits, or dataset exports.
-Those are `OBS-1`, `TRUTH-1`, `TRACE-1`, and `POP-1` respectively. The current
-factory contract is also backend-agnostic. The current Genesis builder
-materializes the available manifest terrain and semantic objects in the same
-world as the M3 robot; final acceptance across all accepted M8 scenes remains
-dependent on M8's integrated runtime world and recorded corpus.
+`LOAD-1` owns the next step: stage loading, native terrain/robot assembly,
+qualified-spawn instantiation, initial-state application and the resolved
+semantic-root/prim/runtime mapping. It cannot begin until M8 P2 has delivered
+the actual exporter/sidecar and M8 has a qualified spawn source. `OBS-1` then
+owns policy-visible observations; raw M3 adapter snapshots in this batch remain
+explicitly internal.
 
 ## Source Requirements
 
 - [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
-- [`ENVF-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
-- [Simulation architecture](../../software/simulation/architecture.md).
-- [M8 task and manifest contract](./p0-procedural-environments.md).
+- [`ENVF-1` and `LOAD-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
+- [OpenUSD delivery boundary](../../decisions/0004-aggregate-scene-composition.md#openusd-delivery-boundary).
+- [M8 P2 delivery contract](./m8-implementation-tracker.md#p2--openusd-delivery-and-genesis-stage-import-foundation).
+- [M8 spawn contract](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 
 ## Contracts And Invariants
 
-- The request is frozen Pydantic data and names the M8 manifest plus generator,
-  assets, renderer, terrain, backend, sensor rig, robot, and task revisions.
-- The request seed and source generator/asset revisions must equal the immutable
-  scene manifest values; a registered factory rejects unknown manifests and
-  unsupported revision combinations with stable reason codes.
-- The factory owns no Genesis import and exposes no Genesis type or index.
-  A backend adapter alone owns materialization, reset, stepping, and cleanup.
-- Simulation time remains backend-owned. `step` requires an explicit bounded
-  count, and the facade performs no wall-clock work.
-- Command dispatch accepts only the existing bounded semantic drive, mast, and
-  water commands. It does not authorize them or decide task outcomes.
-- Lifecycle outcome is deliberately distinct from task outcome. M9's evaluator
-  oracle is deferred to `TRUTH-1` and therefore cannot appear in this API.
+- Every file artifact is addressed by immutable SHA-256 bytes. The stage also
+  has a canonical resolved-stage inventory digest, so semantically equivalent
+  USDA/USDC serializations are not mistaken for distinct environments.
+- An asset-closure artifact and resolver-context digest are mandatory. A root
+  stage hash alone cannot admit a dependency graph whose references resolve
+  differently on another machine.
+- Canonical digests use sorted-key, compact JSON with standard finite JSON
+  numbers only. `request_id` belongs to `request_digest` but is excluded from
+  `environment_configuration_digest`.
+- The factory verifies registered artifact metadata, exact file bytes, supported
+  revisions and qualified/default spawn selection before it calls a backend
+  builder. It does not re-export, repair, relocate or select an alternate spawn.
+- A lifecycle session exposes only its two digests. It has no public factory
+  request. Its current raw M3 observation envelope is explicitly internal and
+  must not be used as the eventual policy-observation API.
+- `ENVF-1` has no Genesis or `pxr` dependency. `LOAD-1` will own the adapter and
+  may consume the private admitted request plus resolved spawn ID.
 
 ## Acceptance Scenarios
 
-### Equivalent registered request
+### Equivalent configuration, distinct request
 
-Given the same registered M8 scene and complete matching revision bundle, a
-factory accepts the request. Reset, observation, bounded command dispatch, and
-bounded stepping retain the same request/scene digests and revision bundle.
+Given two request IDs naming the same registered files, metadata, revisions and
+spawn selection, then both requests have different request digests and the same
+environment-configuration digest; the admitted lifecycle session exposes only
+those identities.
 
-### Unknown or stale input
+### Artifact or closure mutation
 
-Given an unregistered scene or an incompatible revision bundle, the factory
-rejects it before calling the backend builder and preserves structured reason
-codes for the caller.
+Given a different stage, inventory, sidecar/schema, asset closure/resolver
+context, or changed file bytes, then admission fails with the narrow structured
+reason before the builder is called.
 
-### Neutral termination
+### Spawn and revision disagreement
 
-Given an active environment, termination stops motion and records only a
-requested lifecycle terminal state. It never reports a cleaning/job result.
+Given an unsupported backend/robot/etc. revision or a spawn not qualified for
+the registered bundle, then admission fails without an alternate-spawn fallback.
 
 ## Required Verification
 
 ```bash
 just check
+PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis/test_genesis_environment.py tests/genesis/test_procedural_environment.py -q
 ```
 
 ## Demonstration Or Evaluation Artifacts
 
-Not applicable for this contract-only start. `TRACE-1` will own persistent raw
-episode artifacts and replay.
+The unit fixture produces a closed content-addressed bundle with stage, sidecar
+and asset-closure files. It is contract evidence only—not an M8 OpenUSD export,
+Genesis stage-load demonstration, policy data source or model-quality claim.
 
 ## Documentation Impact
 
-This task documents an implementation of the already-approved M9 contract; it
-does not change product or architecture behavior.
+The M9 execution tracker splits admission from materialization so dependency
+order matches M8's OpenUSD P2 delivery. The milestone objective and numbering
+are unchanged.
