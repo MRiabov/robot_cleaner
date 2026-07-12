@@ -122,6 +122,7 @@ class _MorphsNamespace(Protocol):
         *,
         pos: tuple[float, float, float],
         size: tuple[float, float, float],
+        euler: tuple[float, float, float] | None = None,
         fixed: bool,
         collision: bool,
     ) -> object: ...

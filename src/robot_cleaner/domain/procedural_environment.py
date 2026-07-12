@@ -21,6 +21,12 @@ class SceneObjectKind(StrEnum):
 
     HOUSE = "HOUSE"
     FACADE = "FACADE"
+    ROOF = "ROOF"
+    WINDOW_FRAME = "WINDOW_FRAME"
+    WINDOW_SILL = "WINDOW_SILL"
+    BAY = "BAY"
+    PORCH = "PORCH"
+    TERRAIN = "TERRAIN"
     PANE = "PANE"
     DOOR = "DOOR"
     EXTENSION = "EXTENSION"
@@ -61,10 +67,22 @@ class SurfaceMaterial(StrEnum):
     GRASS = "GRASS"
     SOIL = "SOIL"
     DECKING = "DECKING"
+    BRICK = "BRICK"
+    RENDER = "RENDER"
+    SLATE = "SLATE"
+    GLASS = "GLASS"
+    TIMBER = "TIMBER"
+    METAL = "METAL"
+    UPVC = "UPVC"
 
 
 class BoxGeometry(BaseModel):
-    """Axis-aligned local-frame box used for deterministic placement and review."""
+    """Local-frame box with an explicit orientation for architectural members.
+
+    The box remains the collision proxy primitive.  Its `roll_deg` and `pitch_deg`
+    support physically modelled pitched roofs and sloped architectural members;
+    they are not a visual-only transform.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -74,6 +92,14 @@ class BoxGeometry(BaseModel):
     size_x_m: Annotated[float, Field(gt=0.0)]
     size_y_m: Annotated[float, Field(gt=0.0)]
     size_z_m: Annotated[float, Field(gt=0.0)]
+    roll_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
+    pitch_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
+    yaw_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
+
+    @property
+    def euler_deg(self) -> tuple[float, float, float]:
+        """Return Genesis-compatible intrinsic XYZ Euler angles in degrees."""
+        return (self.roll_deg, self.pitch_deg, self.yaw_deg)
 
     def overlaps_xy(self, other: "BoxGeometry") -> bool:
         """Return whether two horizontal footprints overlap with positive area."""

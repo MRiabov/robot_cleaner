@@ -64,6 +64,7 @@ class GenesisProceduralScene:
             morph = gs.morphs.Box(
                 pos=(geometry.center_x_m, geometry.center_y_m, geometry.center_z_m),
                 size=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
+                euler=geometry.euler_deg,
                 fixed=True,
                 collision=item.interaction_role is not InteractionRole.KINEMATIC_VISUAL,
             )
@@ -123,6 +124,7 @@ def render_procedural_scene(
                 gs.morphs.Box(
                     pos=(geometry.center_x_m, geometry.center_y_m, geometry.center_z_m),
                     size=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
+                    euler=geometry.euler_deg,
                     fixed=True,
                     collision=item.interaction_role
                     is not InteractionRole.KINEMATIC_VISUAL,
@@ -156,8 +158,15 @@ def _color(kind: object) -> tuple[float, float, float]:
     colors = {
         "HOUSE": (0.68, 0.42, 0.24),
         "FACADE": (0.75, 0.55, 0.35),
+        "ROOF": (0.15, 0.18, 0.22),
+        "WINDOW_FRAME": (0.92, 0.92, 0.88),
+        "WINDOW_SILL": (0.60, 0.58, 0.52),
+        "BAY": (0.65, 0.41, 0.24),
+        "PORCH": (0.46, 0.44, 0.39),
+        "TERRAIN": (0.40, 0.34, 0.23),
         "PANE": (0.15, 0.65, 0.9),
         "DRIVEWAY": (0.38, 0.38, 0.38),
+        "PATH": (0.65, 0.62, 0.55),
         "LAWN": (0.18, 0.55, 0.2),
         "TREE_TRUNK": (0.26, 0.13, 0.06),
         "TREE_CANOPY": (0.08, 0.38, 0.12),

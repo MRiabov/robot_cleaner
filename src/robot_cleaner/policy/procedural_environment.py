@@ -15,6 +15,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneValidationReport,
     SurfaceMaterial,
 )
+from robot_cleaner.policy.residential_architecture import build_house_shell
 
 
 GENERATOR_REVISION = "p0-residential-grammar-v1"
@@ -145,12 +146,28 @@ class ResidentialSceneGenerator:
         no_go = (_rectangle(-8.0, -5.0, 20.0, 0.0), _rectangle(12.2, 0.0, 20.0, 18.0))
         add(
             _object(
+                "terrain.context.substrate",
+                SceneObjectKind.TERRAIN,
+                InteractionRole.STATIC_COLLIDABLE,
+                2.0,
+                9.0,
+                -0.25,
+                42.0,
+                30.0,
+                0.5,
+                SurfaceMaterial.SOIL,
+                "site",
+                tags=("continuous-ground", "support-surface"),
+            )
+        )
+        add(
+            _object(
                 "site.road",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
                 -3.0,
                 -2.5,
-                0.0,
+                0.05,
                 30.0,
                 5.0,
                 0.1,
@@ -166,7 +183,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 6.0,
                 0.1,
-                0.05,
+                0.1,
                 14.0,
                 1.0,
                 0.1,
@@ -175,84 +192,17 @@ class ResidentialSceneGenerator:
                 tags=("public", "boundary"),
             )
         )
-        add(
-            _object(
-                "house.main",
-                SceneObjectKind.HOUSE,
-                InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                15.5,
-                3.0,
-                10.0,
-                0.6,
-                6.0,
-                None,
-                "customer",
-                tags=("front-facade", "rear-facade"),
-            )
-        )
-        add(
-            _object(
-                "house.facade.front",
-                SceneObjectKind.FACADE,
-                InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                15.15,
-                3.0,
-                10.0,
-                0.2,
-                6.0,
-                None,
-                "customer",
-                parent_id="house.main",
-            )
-        )
-        add(
-            _object(
-                "house.door.front",
-                SceneObjectKind.DOOR,
-                InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                14.95,
-                1.1,
-                1.0,
-                0.15,
-                2.2,
-                None,
-                "customer",
-                parent_id="house.facade.front",
-            )
-        )
-        for index, x_m in enumerate((2.5, 4.5, 7.5, 9.5)):
-            reachable = index != 3
-            add(
-                _object(
-                    f"pane.front.{index + 1}",
-                    SceneObjectKind.PANE,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    x_m,
-                    14.9,
-                    3.4,
-                    1.4,
-                    0.12,
-                    1.4,
-                    None,
-                    "customer",
-                    parent_id="house.facade.front",
-                    reachable=reachable,
-                    tags=("cleanable",),
-                )
-            )
+        objects.extend(build_house_shell(profile.profile_id, seed))
         add(
             _object(
                 "terrain.driveway",
                 SceneObjectKind.DRIVEWAY,
                 InteractionRole.STATIC_COLLIDABLE,
                 3.0,
-                7.2,
-                0.0,
+                3.9,
+                0.05,
                 4.2,
-                12.8,
+                6.2,
                 0.1,
                 SurfaceMaterial.CONCRETE
                 if random.random() < 0.5
@@ -267,14 +217,30 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.LAWN,
                 InteractionRole.STATIC_COLLIDABLE,
                 8.7,
-                7.3,
-                -0.03,
+                3.9,
+                0.02,
                 5.0,
-                10.5,
-                0.06,
+                5.8,
+                0.04,
                 SurfaceMaterial.GRASS,
                 "customer",
                 tags=("soft-ground",),
+            )
+        )
+        add(
+            _object(
+                "terrain.entrance-path",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                5.45,
+                7.3,
+                0.05,
+                1.1,
+                1.5,
+                0.1,
+                SurfaceMaterial.PAVING,
+                "customer",
+                tags=("traversable", "door-connection"),
             )
         )
         add(
@@ -299,7 +265,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
                 0.7,
-                9.5,
+                9.2,
                 1.0,
                 0.25,
                 1.1,
@@ -315,7 +281,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.VEHICLE,
                 InteractionRole.STATIC_COLLIDABLE,
                 3.2,
-                5.0,
+                3.6,
                 0.8,
                 1.9,
                 4.2,
@@ -332,7 +298,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.TREE_TRUNK,
                 InteractionRole.STATIC_COLLIDABLE,
                 10.4,
-                9.0,
+                5.4,
                 2.0,
                 0.5,
                 0.5,
@@ -349,7 +315,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.TREE_CANOPY,
                 InteractionRole.STATIC_COLLIDABLE,
                 10.4,
-                9.0,
+                5.4,
                 5.0,
                 4.0,
                 4.0,
@@ -366,7 +332,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.EXTENSION,
                 InteractionRole.STATIC_COLLIDABLE,
                 6.0,
-                17.7,
+                14.3,
                 1.5,
                 5.0,
                 2.0,
@@ -383,7 +349,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.SHED,
                 InteractionRole.STATIC_COLLIDABLE,
                 2.0,
-                16.0,
+                16.2,
                 1.2,
                 2.0,
                 2.0,
@@ -416,7 +382,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
                 1.5,
-                13.0,
+                14.6,
                 0.7,
                 0.8,
                 0.5,
@@ -434,7 +400,7 @@ class ResidentialSceneGenerator:
                     SceneObjectKind.CLUTTER,
                     InteractionRole.STATIC_COLLIDABLE,
                     5.0 + index * 0.8,
-                    10.0 + (index % 2) * 1.2,
+                    15.0 + (index % 2) * 1.2,
                     0.35,
                     0.5,
                     0.5,
@@ -511,7 +477,8 @@ class ResidentialSceneGenerator:
             safe_completion_pose=Point2D(x_m=2.0, y_m=2.0),
             approach_poses=(
                 WindowApproachPose(
-                    window_id="window.front", position=Point2D(x_m=3.0, y_m=10.5)
+                    window_id="house.window.front.left.pane",
+                    position=Point2D(x_m=3.0, y_m=6.3),
                 ),
             ),
             objects=tuple(objects),
@@ -544,10 +511,7 @@ class SceneValidator:
         for item in scene.objects:
             if item.parent_id is not None and item.parent_id not in identifiers:
                 reasons.append(SceneValidationReason.MISSING_PARENT)
-            if (
-                item.kind is SceneObjectKind.PANE
-                and item.parent_id != "house.facade.front"
-            ):
+            if item.kind is SceneObjectKind.PANE and item.parent_id != "house.main":
                 reasons.append(SceneValidationReason.PANE_OUTSIDE_FACADE)
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -587,6 +551,9 @@ def _object(
     parent_id: str | None = None,
     protected: bool = False,
     reachable: bool | None = None,
+    roll_deg: float = 0.0,
+    pitch_deg: float = 0.0,
+    yaw_deg: float = 0.0,
     tags: tuple[str, ...] = (),
 ) -> SceneObject:
     return SceneObject(
@@ -600,6 +567,9 @@ def _object(
             size_x_m=sx_m,
             size_y_m=sy_m,
             size_z_m=sz_m,
+            roll_deg=roll_deg,
+            pitch_deg=pitch_deg,
+            yaw_deg=yaw_deg,
         ),
         material=material,
         owner=owner,
