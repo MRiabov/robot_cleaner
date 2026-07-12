@@ -327,23 +327,27 @@ Deliver:
 
 Acceptance:
 
-- [ ] A current box, sloped roof/gable, generic imported test mesh/proxy, and
+- [x] A current box, sloped roof/gable, generic imported test mesh/proxy, and
   complete-scene fixture each produce all applicable views and overlays with
   stable camera manifests. Later geometry, window, terrain, and asset batches
   add their production review units through this same renderer.
-- [ ] Tests deliberately introduce wrong scale, floating placement, inverted
+- [x] Tests deliberately introduce wrong scale, floating placement, inverted
   normals, interpenetration, bad proxy fit, stretched UV, transparent-surface
   ordering, and missing-view defects; none can receive a passing complete record.
-- [ ] Changing each tracked digest invalidates the prior visual review.
-- [ ] Adding a visible compiled object with no current passing review record makes
+- [x] Changing each tracked digest invalidates the prior visual review.
+- [x] Adding a visible compiled object with no current passing review record makes
   qualification fail and identifies its review-unit ID and digest.
-- [ ] The executing agent opens and inspects the fixture outputs at original
+- [x] The executing agent opens and inspects the fixture outputs at original
   detail, commits the review records, and resolves every non-cosmetic defect.
-- [ ] `tests/general/test_m8_visual_review_records.py`, rendering integration
+- [x] `tests/general/test_m8_visual_review_records.py`, rendering integration
   tests, `just check`, and the model-review command pass.
 
 Artifacts: canonical fixture contact sheets, camera manifests, model/asset
-digests, and signed-off visual-review records.
+digests, and signed-off visual-review records in
+[`docs/evaluations/milestone-8/current/`](../../../evaluations/milestone-8/current/),
+implemented in [PR #37](https://github.com/MRiabov/robot_cleaner/pull/37) and
+bound to compiled visible semantics in
+[PR #38](https://github.com/MRiabov/robot_cleaner/pull/38).
 
 ## Workstream 1: Shared Geometry And Composition
 
