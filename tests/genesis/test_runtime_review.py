@@ -1,0 +1,53 @@
+"""P3 proof that review images are camera renders of Genesis runtime geometry."""
+
+from json import loads
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from robot_cleaner.simulation.genesis.runtime_review import (
+    render_runtime_fixture_review,
+)
+
+
+pytestmark = [
+    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
+
+def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
+    tmp_path: Path,
+) -> None:
+    manifest_path = render_runtime_fixture_review(tmp_path, resolution=(320, 240))
+
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["scene_id"] == "p1-fixture"
+    assert len(manifest["runtime_mapping"]) == 5
+    assert set(manifest["passes"]) == {
+        "shaded",
+        "semantic-id",
+        "collision",
+        "normal",
+        "edge",
+    }
+    shaded = np.asarray(Image.open(tmp_path / "perspective-north-east-shaded.png"))
+    normal = np.asarray(Image.open(tmp_path / "perspective-north-east-normal.png"))
+    semantic = np.asarray(
+        Image.open(tmp_path / "perspective-north-east-semantic-id.png")
+    )
+    collision = np.asarray(
+        Image.open(tmp_path / "perspective-north-east-collision.png")
+    )
+    assert len(np.unique(shaded.reshape(-1, 3), axis=0)) > 8
+    assert len(np.unique(normal.reshape(-1, 3), axis=0)) > 8
+    assert not np.array_equal(semantic, collision)
+    assert "NOT_APPLICABLE" in manifest["eligibility"]["MATERIAL_UV"]
+
+
+def test_runtime_review_rejects_unknown_scene(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="RUNTIME_REVIEW_UNKNOWN_SCENE"):
+        render_runtime_fixture_review(tmp_path, scene_id="schematic")
