@@ -139,9 +139,10 @@ scene or coverage predicate identifies a missing visual family.
 - Derived render assets use normalized GLB as the portable prepared mesh. Every
   accepted LOD has a stable hash and visual-review record. Under Decision 0004,
   the same deterministic pipeline derives a reusable USD asset layer for scene
-  references/instances; topology counts, bounds, transforms, UVs, material
-  slots, LOD identity, and hashes must agree with the GLB. The USD layer is not
-  an independently authored model and its failure invalidates the derived asset.
+  references and any importer-parity-approved instances; topology counts,
+  bounds, transforms, UVs, material slots, LOD identity, and hashes must agree
+  with the GLB. The USD layer is not an independently authored model and its
+  failure invalidates the derived asset.
 - Textures are resized and channel-packed only through a versioned deterministic
   process. Foreground review assets provisionally use at most `1024 px` per
   texture dimension; ordinary and distant assets use `512 px` or less unless a

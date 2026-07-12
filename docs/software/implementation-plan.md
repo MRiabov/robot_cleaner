@@ -460,12 +460,14 @@ Implement:
   nominal versus exception scenarios.
 - A generated OpenUSD environment stage and sidecar mapping between the
   validated neutral scene and Genesis. The stage owns composed 3D hierarchy,
-  stable prim paths, reusable asset references/instances, selected declared
-  variants, transforms, material bindings, visibility, and render/collision
-  purpose; the sidecar maps them to semantic IDs, source/derived digests,
-  interaction roles, and Genesis entity or visual-only outcomes. The stage is
-  not hand edited or reverse-imported and carries no task-oracle authority or
-  custom M8 USD schema.
+  stable prim paths, reusable asset references and parity-approved instances,
+  selected declared variants, transforms, material bindings, visibility, render
+  purpose, and collision/physics declarations. Each materialized-geometry
+  semantic ID owns one stable root prim and its children; non-geometric IDs stay
+  manifest-only. The sidecar maps roots and children to semantic IDs,
+  source/derived digests, interaction roles, and unambiguous Genesis
+  entity/subgeometry or visual-only outcomes. The stage is not hand edited or
+  reverse-imported and carries no task-oracle authority or custom M8 USD schema.
 - A Genesis materialization boundary that loads supported environment content
   from the USD stage, native collision-bearing height fields through
   `gs.morphs.Terrain`, the robot through URDF/Xacro, and supported dynamic or
@@ -560,13 +562,21 @@ Acceptance gate:
   and data-only import of representative vehicle/clutter assets without
   semantic-kind-specific spatial or materialization code.
 - Fixed nested-transform, architectural, imported-asset, mixed-interaction-role,
-  and neighbourhood fixtures prove one-to-one neutral semantic ID to USD prim to
-  Genesis entity-or-visual mapping. Resolved USD and Genesis transforms, bounds,
-  geometry/asset digests, materials, visibility, collision roles, and rendered
-  identity agree with neutral truth within declared tolerances.
+  and neighbourhood fixtures prove one semantic root per materialized geometry
+  ID, complete child-prim ownership, no orphan prims, and unambiguous Genesis
+  entity/subgeometry-or-visual mappings even when context is batched. Resolved
+  USD and Genesis transforms, bounds, geometry/asset digests, materials,
+  visibility, collision roles, and rendered identity agree with neutral truth
+  within declared tolerances.
+- An oriented neutral box exported as `UsdGeom.Cube` retains native Genesis box
+  collision and matches the existing `gs.morphs.Box` path for pose, dimensions,
+  contacts, reset behavior, rendering, and measured build/step cost. The adapter
+  may keep shared geometry-form native-primitive loading, but no semantic object
+  may bypass the compiled USD/sidecar contract.
 - Stage validation rejects missing/extra prims, non-reversible or colliding prim
-  paths, stale/missing asset references, unsupported USD features, material or
-  collision-purpose loss, and sidecar disagreement before policy use. A
+  paths, stale/missing asset references, unsupported USD features, material,
+  render-purpose or collision/physics-declaration loss, and sidecar disagreement
+  before policy use. A
   `KINEMATIC_VISUAL` prim cannot acquire rigid-body, collision, contact, or
   constraint state through stage import.
 - The evaluation set varies property topology, terrain, surface material,

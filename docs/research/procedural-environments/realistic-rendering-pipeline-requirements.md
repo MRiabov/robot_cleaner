@@ -28,10 +28,11 @@ M8 uses the generated OpenUSD delivery boundary from [Decision
 0004](../../decisions/0004-aggregate-scene-composition.md). The typed neutral
 scene, visual catalog, asset catalog, collision/cleanability truth, and task
 oracle remain authoritative. After validation, M8 exports the composed
-environment geometry, references/instances, selected declared variants,
-transforms, material bindings, visibility, and render/collision purpose to a USD
-stage plus a sidecar semantic/prim/runtime mapping. The stage is not hand edited
-or reverse-imported, and M8 defines no custom USD schema.
+environment geometry, references, parity-approved instances, selected declared
+variants, transforms, material bindings, visibility, render purpose, and
+collision/physics declarations to a USD stage plus a sidecar
+semantic/prim/runtime mapping. The stage is not hand edited or reverse-imported,
+and M8 defines no custom USD schema.
 
 ## Asset Acquisition And Distribution
 
@@ -56,9 +57,9 @@ derived-pack ceiling.
   to at most `1024 px` per dimension and ordinary/distant textures to `512 px` or
   less unless measured visual evidence justifies a catalog exception.
 - Each normalized GLB deterministically produces a reusable USD asset layer for
-  scene references/instances. Geometry counts, bounds, transform, UVs, material
-  slots, LOD identity, and hashes must match; no separately authored USD mesh is
-  maintained.
+  scene references and any parity-approved instances. Geometry counts, bounds,
+  transform, UVs, material slots, LOD identity, and hashes must match; no
+  separately authored USD mesh is maintained.
 - Tiny fixtures remain checked into Git. Always-on tests do not require network
   access, and the complete pack is fetched only through an explicit command and
   reusable verified cache.
@@ -80,10 +81,11 @@ derived-pack ceiling.
   stable reason codes rather than silently substituting unrelated assets.
 - [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
   batching, atlasing, instancing, and visual-only materialization.
-- [ ] Preserve a one-to-one sidecar mapping from each visible semantic ID to its
-  resolved USD prim path and Genesis visual/entity result. Missing/extra prims,
-  stale asset layers, path collisions, changed variant selections, or material/
-  visibility disagreement fail before rendering evidence is accepted.
+- [ ] Give each visible materialized semantic ID one stable root prim, own every
+  emitted child prim, and preserve an unambiguous Genesis entity/subgeometry or
+  visual-only locator even when compatible context is batched. Missing/extra or
+  orphan prims, stale asset layers, path collisions, changed variant selections,
+  or material/visibility disagreement fail before rendering evidence is accepted.
 - [ ] Require every model entirely outside the conservative 3D task interaction
   region to use a non-collidable `KINEMATIC_VISUAL` LOD. Static or minor seeded
   visual animation remains outside the region for its full simulation-time
@@ -113,10 +115,12 @@ derived-pack ceiling.
 - [ ] Keep geometry whose silhouette, depth, occlusion, collision, cleaning
   topology, or approach clearance matters as explicit geometry. Normal maps
   may replace only sub-clearance visual detail.
-- [ ] Use USD references/instances and declared variant selections where they
-  reduce repeated scene data without changing stable semantic identity. Do not
-  claim a Genesis runtime memory or draw-cost saving until measured after stage
-  import; USD composition efficiency alone is not runtime evidence.
+- [ ] Use USD references and declared variant selections where they reduce
+  repeated scene data without changing stable semantic identity. Enable native
+  USD instances only after importer parity proves subgeometry identity,
+  appearance, collision behavior, and cost. Do not claim a Genesis runtime
+  memory or draw-cost saving until measured after stage import; USD composition
+  efficiency alone is not runtime evidence.
 - [ ] Never load the high-detail source mesh at runtime. A potentially reachable
   imported obstacle defaults to one aggressively decimated GLB that is both
   rendered and collidable. Collision remains present because a failed policy
