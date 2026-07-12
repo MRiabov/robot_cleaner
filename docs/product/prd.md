@@ -145,6 +145,46 @@ The first implementation iteration is software-only and requires no physical rob
 
 This iteration is Python-only at the application layer, including separately executed GPU/model workers; native numerical or robotics libraries may be consumed through Python bindings. Raspberry Pi deployment, physical firmware, board-specific integration, and non-Python production services are explicitly deferred until the Python implementation validates the core autonomy, simulation, safety/stability, and business workflows.
 
+Policy validation must not assume that target properties are clean, flat,
+empty concrete scenes. P0 includes deterministic procedural generation of
+varied residential environments so navigation, positioning, stabilization,
+cleaning access, exception handling, and later model proposals are exercised
+against houses and their ordinary surroundings. Across the fixed evaluation
+suite this includes house fronts, front gardens and lawns, mature trees and
+other vegetation, nearby vehicles, walls and boundaries, side entrances, rear
+extensions, rear or neighbouring houses, doors, windows, clutter, elevation
+changes, irregular ground, steps or stairs, garden surroundings, and mixed
+traversable and non-traversable stone, concrete, dirt, gravel, grass, and paved
+surfaces. It also includes bounded neighbourhood context such as adjacent
+properties, streets, footpaths, parked vehicles, and street infrastructure so
+the selected customer site is not simulated in isolation. Individual generated
+sites should contain coherent subsets of these features rather than
+unrealistically forcing every feature into every seed.
+
+Garden and outdoor-space generation must be broadly compositional rather than
+limited to a few fixed layouts. Within the supported geometry primitives, the
+generator should vary the number, shape, size, orientation, adjacency,
+elevation, material, connectivity, and contents of front, side, and rear
+regions so it can represent essentially any plausible arrangement assembled
+from lawns, beds, trees, paths, driveways, patios, walls, fences, steps,
+outbuildings, clutter, and similar residential features. Unsupported geometry
+must be explicit in the generator capability manifest rather than hidden by a
+small collection of preferred templates.
+
+Environment diversity must span settlement morphology as well as garden
+layout, including dense urban terraces, compact and suburban semi-detached
+rows, detached lots, bungalow estates, and corner or edge properties. Lot
+depth, driveway configuration, extensions, vegetation density, boundaries,
+street relationship, and overhead infrastructure should vary independently
+where compatible.
+
+Rear gardens/backyards require the same compositional depth as frontages.
+Generation must cover side/rear access, irregular and multi-level garden
+topology, mixed wet/soft/hard surfaces, rear extensions and glazing,
+outbuildings, trees and overhead obstacles, utilities, dense clutter, protected
+objects, and a validated retreat path. A lawn behind a house is not sufficient
+backyard coverage.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
@@ -512,6 +552,12 @@ These priorities describe development sequence, not eventual product or safety c
 - The software completes a representative end-to-end autonomous job in Genesis under human supervision without routine human driving, target selection, or per-pane confirmation.
 - The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
 - The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
+- A reproducible procedural residential environment suite collectively covers
+  realistic building and neighbourhood context, gardens, lawns and trees,
+  vehicles, walls and side access, rear structures, doors and windows, clutter,
+  stone/concrete/dirt and other mixed surfaces, elevation changes, irregular
+  ground, and steps or stairs; policy acceptance is not based only on flat,
+  empty, concrete scenes.
 
 ### P2 Controlled Physical Field-Trial Acceptance
 
@@ -624,6 +670,10 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 
 - Require no physical robot hardware.
 - Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
+- Build deterministic procedural residential environments with semantic ground
+  truth, varied property layouts, bounded neighbourhood surroundings, gardens,
+  trees, access constraints, vehicles, clutter, stone/concrete/dirt and other
+  mixed surfaces, and non-trivial terrain for regression and policy evaluation.
 - Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
 - Complete at least one representative end-to-end autonomous simulated job under human supervision without routine driving or per-pane confirmation.
 - Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
