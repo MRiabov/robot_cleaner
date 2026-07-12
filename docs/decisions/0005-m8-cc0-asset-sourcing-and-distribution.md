@@ -145,6 +145,59 @@ scene or coverage predicate identifies a missing visual family.
   primitive/convex proxies, while context outside every interaction envelope is
   visual-only.
 
+Imported ordinary objects always have three conceptually separate
+representations:
+
+1. **Source asset:** retained only for deterministic offline preparation and
+   provenance. Genesis never loads it.
+2. **Decimated render LOD:** preserves recognizable silhouette, scale, normals,
+   UVs, and materials. It is always materialized with collision disabled.
+3. **Optional coarse collision proxy:** exists only when a conservative robot,
+   mast, stabilizer, hose/tool, fault, or recovery envelope could reach the
+   object. It is invisible outside diagnostic overlays and supplies collision
+   without the render mesh.
+
+There is no benefit in precise collision for an obstacle the robot must avoid
+touching. The proxy deliberately over-approximates the protected object by its
+configured clearance margin. It needs enough shape to support safe route and
+mast-clearance decisions, not enough detail to reproduce handles, spokes,
+mirrors, foliage, or surface dents.
+
+Initial maximum render triangle budgets are:
+
+| Imported family | Near/review LOD | Active-property mid LOD | Distant LOD |
+| --- | ---: | ---: | ---: |
+| Car or van | `40,000` | `12,000` | `3,000` |
+| Bicycle | `15,000` | `5,000` | `1,000` |
+| Bin, bench, table, large planter or large tool | `8,000` | `3,000` | `800` |
+| Shovel, tyre, toy, pot or small clutter | `3,000` | `1,000` | `300` |
+| Tree or large vegetation cluster | `20,000` | `8,000` | `2,000` or billboard |
+
+These are ceilings, not targets. The preparation pipeline uses fewer triangles
+when the required review cameras retain the recognizable silhouette. An
+asset-specific exception requires a failed visual review at the ceiling plus a
+measured renderer-budget allowance; it never enables render-mesh collision.
+
+Initial maximum collision-proxy complexity is:
+
+- ordinary clutter: one primitive or one convex hull with at most `32` vertices;
+  at most four primitives only when one cannot conservatively express the
+  clearance envelope;
+- car or van: at most eight primitives, or at most four convex hulls with at most
+  `32` vertices each;
+- bicycle, shovel, hose reel, bin or furniture: at most two boxes/capsules/
+  cylinders by default and four only with recorded clearance evidence;
+- tree: trunk cylinder/capsule plus at most two simple canopy/branch-clearance
+  volumes when mast contact is possible; and
+- `KINEMATIC_VISUAL` context: zero collision primitives, hulls, contacts, or
+  constraints.
+
+For a collidable imported object, the Genesis adapter materializes the selected
+render GLB with collision disabled and the separate proxy with visualization
+disabled. A diagnostic profile may render the proxy as an overlay, but ordinary
+RGB output may not. The source mesh, render GLB, and proxy have separate hashes
+and catalog fields under one owning semantic object.
+
 ### Hugging Face Distribution
 
 The derived pack is published as a public project-owned Hugging Face dataset.

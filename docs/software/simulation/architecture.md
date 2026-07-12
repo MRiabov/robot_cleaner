@@ -273,6 +273,15 @@ hashes. Runtime and always-on tests never query marketplace APIs; tiny fixtures
 remain local and the complete pack is fetched only by an explicit setup or
 evaluation command.
 
+For imported objects, source, render, and collision representations are always
+separate. Genesis never loads the high-detail source. A selected decimated GLB
+LOD is visualization-only at the morph level and has collision disabled. If the
+object lies inside a conservative interaction envelope, a separate invisible
+primitive/low-count-convex proxy supplies collision; if it is
+`KINEMATIC_VISUAL`, no proxy or physics shape exists. The adapter rejects an
+imported render mesh used as collision geometry. Initial per-family render and
+proxy ceilings are versioned by Decision 0005 and enforced before scene build.
+
 Terrain/building coherence is expressed through aggregate interfaces rather
 than a universal boolean union: foundations declare footprint, datum, support,
 and intentional embedding; doors expose threshold anchors; steps and paths
