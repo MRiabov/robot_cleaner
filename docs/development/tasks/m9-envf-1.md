@@ -15,8 +15,10 @@ bounded-command dispatch, bounded step, termination, faults, and outcome state.
 This batch intentionally does not create observation sensors, training truth,
 evaluator truth, raw episode records, population splits, or dataset exports.
 Those are `OBS-1`, `TRUTH-1`, `TRACE-1`, and `POP-1` respectively. The current
-factory contract is also backend-agnostic: final Genesis materialization of all
-accepted M8 scenes remains dependent on M8's integrated runtime world.
+factory contract is also backend-agnostic. The current Genesis builder
+materializes the available manifest terrain and semantic objects in the same
+world as the M3 robot; final acceptance across all accepted M8 scenes remains
+dependent on M8's integrated runtime world and recorded corpus.
 
 ## Source Requirements
 

@@ -10,6 +10,7 @@ from robot_cleaner.domain.commands import (
     WaterSetCommand,
 )
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
@@ -118,7 +119,7 @@ class RecordingAdapter:
 
 @dataclass
 class RecordingBuilder:
-    """Factory seam used until M8's integrated Genesis world is finalized."""
+    """Isolated adapter seam for neutral factory contract tests."""
 
     adapter: RecordingAdapter = field(default_factory=RecordingAdapter)
     requests: list[EnvironmentFactoryRequest] = field(default_factory=list)
@@ -128,11 +129,11 @@ class RecordingBuilder:
         return self.adapter
 
 
-def revision_bundle() -> EnvironmentRevisionBundle:
+def revision_bundle(scene: ResidentialSceneSpec) -> EnvironmentRevisionBundle:
     """Return the complete explicit revision set for the currently generated fixture."""
     return EnvironmentRevisionBundle(
-        generator_revision="m8-procedural-v1",
-        asset_catalog_revision="m8-built-in-primitives-v1",
+        generator_revision=scene.generator_revision,
+        asset_catalog_revision=scene.asset_catalog_revision,
         renderer_revision="m8-genesis-rasterizer-v1",
         terrain_revision="m8-heightfield-v1",
         backend_revision="genesis-1.2.2-cpu",
@@ -149,7 +150,7 @@ def request(*, request_id: str = "fixture-001") -> EnvironmentFactoryRequest:
         request_id=request_id,
         seed=scene.seed,
         scene_manifest=scene,
-        revisions=revision_bundle(),
+        revisions=revision_bundle(scene),
     )
 
 
@@ -199,13 +200,14 @@ def test_factory_rejects_unknown_scene_before_backend_initialization() -> None:
     """A manifest outside the registered M8 population cannot reach a backend."""
     builder = RecordingBuilder()
     registered_request = request()
+    unknown_scene = ResidentialSceneGenerator().generate(
+        102, "dublin-raised-basement-terrace"
+    )
     unknown_request = EnvironmentFactoryRequest(
         request_id="fixture-002",
         seed=102,
-        scene_manifest=ResidentialSceneGenerator().generate(
-            102, "dublin-raised-basement-terrace"
-        ),
-        revisions=revision_bundle(),
+        scene_manifest=unknown_scene,
+        revisions=revision_bundle(unknown_scene),
     )
 
     with pytest.raises(EnvironmentFactoryRejected) as raised:
