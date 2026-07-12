@@ -69,24 +69,49 @@ def render_o2_house_structural(seed: int, profile_id: str, output_dir: Path) -> 
         review_reference_position=(-8.0, -5.5, 0.15),
     )
     typed = cast(_Scene, scene)
-    camera = typed.add_camera(
-        res=(960, 720),
-        pos=(18.0, -18.0, 11.0),
-        lookat=(6.0, 9.0, 3.0),
-        up=(0.0, 0.0, 1.0),
-        fov=42.0,
-        GUI=False,
-        far=120.0,
-    )
+    poses = {
+        "front": ((6.0, -14.0, 7.0), (6.0, 9.0, 3.0), (0.0, 0.0, 1.0)),
+        "rear": ((6.0, 28.0, 7.0), (6.0, 9.0, 3.0), (0.0, 0.0, 1.0)),
+        "left": ((-14.0, 9.0, 7.0), (6.0, 9.0, 3.0), (0.0, 0.0, 1.0)),
+        "right": ((26.0, 9.0, 7.0), (6.0, 9.0, 3.0), (0.0, 0.0, 1.0)),
+        "top": ((6.0, 9.0, 25.0), (6.0, 9.0, 3.0), (0.0, 1.0, 0.0)),
+        "bottom": ((6.0, 9.0, -15.0), (6.0, 9.0, 3.0), (0.0, -1.0, 0.0)),
+        "perspective-north-east": (
+            (18.0, -18.0, 11.0),
+            (6.0, 9.0, 3.0),
+            (0.0, 0.0, 1.0),
+        ),
+        "perspective-south-west": (
+            (-8.0, 25.0, 11.0),
+            (6.0, 9.0, 3.0),
+            (0.0, 0.0, 1.0),
+        ),
+    }
+    cameras = {
+        view: typed.add_camera(
+            res=(960, 720),
+            pos=pose[0],
+            lookat=pose[1],
+            up=pose[2],
+            fov=42.0,
+            GUI=False,
+            far=120.0,
+        )
+        for view, pose in poses.items()
+    }
     try:
         typed.build()
         typed.step()
-        rgb, _, _, _ = camera.render(rgb=True, force_render=True)
-        if rgb is None:
-            raise RuntimeError("O2_RUNTIME_REVIEW_NO_RGB")
         output_dir.mkdir(parents=True, exist_ok=True)
-        target = output_dir / "o2-house-structural.png"
-        Image.fromarray(np.asarray(rgb).astype(np.uint8)).save(target)
+        for view, camera in cameras.items():
+            rgb, _, _, _ = camera.render(rgb=True, force_render=True)
+            if rgb is None:
+                raise RuntimeError("O2_RUNTIME_REVIEW_NO_RGB")
+            Image.fromarray(np.asarray(rgb).astype(np.uint8)).save(
+                output_dir / f"{view}-shaded.png"
+            )
+        target = output_dir / "perspective-north-east-shaded.png"
+        (output_dir / "o2-house-structural.png").write_bytes(target.read_bytes())
         (output_dir / "o2-house-structural-mapping.json").write_text(
             "\n".join(f"{key}:{value}" for key, value in sorted(mapping.items()))
             + "\n",
