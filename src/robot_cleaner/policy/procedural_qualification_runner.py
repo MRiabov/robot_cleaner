@@ -19,6 +19,10 @@ from robot_cleaner.domain.procedural_qualification import (
     qualify_scene,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.model_review import (
+    FIXTURE_MODEL_IDS,
+    render_m8_model_review,
+)
 
 
 class M8SuiteName(StrEnum):
@@ -151,11 +155,18 @@ def _write_artifacts(
     output_dir: Path, manifest: CapabilityManifest, report: M8EvaluationReport
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
+    review_units = tuple(
+        render_m8_model_review(model_id, output_dir / "model-reviews" / model_id)
+        for model_id in FIXTURE_MODEL_IDS
+    )
     artifacts: dict[str, str] = {
         "coverage-matrix.json": report.model_dump_json(indent=2) + "\n",
         "cost-report.json": _cost_report(report),
         "revisions.json": _revisions(manifest),
         "summary.json": report.model_dump_json(indent=2) + "\n",
+        "model-review-units.json": "[\n"
+        + ",\n".join(unit.model_dump_json(indent=2) for unit in review_units)
+        + "\n]\n",
     }
     for result in report.suite_results:
         artifacts[f"suite-results/{result.suite}.json"] = (

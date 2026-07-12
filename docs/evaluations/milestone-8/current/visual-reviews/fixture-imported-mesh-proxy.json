@@ -1,0 +1,89 @@
+{
+  "review_unit_id": "fixture.imported-mesh-proxy",
+  "model_digest": "34a6cb04ae207b0685a951a5a0ed97f3aa3a510e60916e02b198a36de4a9eb69",
+  "reviewer_run_id": "codex-qh3-v3-original-detail",
+  "checks": [
+    {
+      "criterion": "GEOMETRY_COHERENCE",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "PROPORTIONS_SCALE",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "ATTACHMENT_SUPPORT",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "INTERSECTIONS_FLOATING",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "NORMALS_TOPOLOGY",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "MATERIAL_UV",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "TRANSPARENCY_GLASS",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "COLLISION_PROXY_FIT",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "LOD_TRANSITION",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "REPETITION",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "LIGHTING",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    },
+    {
+      "criterion": "TASK_READABILITY",
+      "verdict": "PASS",
+      "rationale": "canonical artifact opened and inspected at original detail"
+    }
+  ],
+  "defects": [
+    {
+      "view_id": "contact-sheet",
+      "criterion": "GEOMETRY_COHERENCE",
+      "severity": 2,
+      "description": "v1/v2 canonical cameras did not vary every fixture silhouette.",
+      "affected_semantic_ids": [],
+      "disposition": "RESOLVED",
+      "resolution": "renderer revision v3 varies every isolated fixture camera; v3 views inspected."
+    }
+  ],
+  "artifact_digests": {
+    "bottom.png": "8ae9ff745d35d1ad28adc8f628511ad5b391e036714835edacca7f032b29f392",
+    "contact-sheet.png": "263de7ed8287a4aa243ea8d5c55b6c138e0eef2830f204d2b7e4dc6f40bfb907",
+    "front.png": "3aae4fa9262397126232c0bfa818469f25c87108835ebec0de9e443836fdf75b",
+    "left.png": "e02e9b10ac788bf45d038b0a44830503d7323c967e3d675c80895fc686896be8",
+    "perspective-north-east.png": "385bc3b1163b5f14b6c25666d1c4eaec716abe6565e83894e6122c4ac0e06208",
+    "perspective-south-west.png": "a037b6f9ee280da21e0f7950e5693ce2cd65427fa5159a15def87f35afbde2a6",
+    "rear.png": "e4905f601d0e76e0df4ff8f228765bccd5f0999846ccfa97344e9c05584f1976",
+    "right.png": "a66c98f1067e01a4d43145b751663cb3e352433a5a30934d615460094d812f05",
+    "top.png": "edf185564a9b03e2ca45bfad89ce01e39d8191322d7f47ab9527269925672ee7"
+  }
+}
