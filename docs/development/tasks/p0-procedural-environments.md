@@ -175,8 +175,15 @@ challenge populations.
 - Generated USD stages are one-way, reproducible build artifacts. Stable prim
   paths derive reversibly from semantic IDs; a canonical resolved-stage
   inventory and sidecar digest cover prim types, transforms, references,
-  geometry/assets, selected variants, materials, visibility, collision purpose,
-  and interaction mapping independently of incidental USDC binary metadata.
+  geometry/assets, selected variants, materials, visibility, render purpose,
+  collision/physics declarations, and interaction mapping independently of
+  incidental USDC binary metadata.
+- Every materialized-geometry semantic ID owns one stable root prim and its
+  visual/collision/member children; every emitted geometry prim has exactly one
+  semantic owner. Non-geometric region, task, spawn, route, and evidence IDs do
+  not receive dummy prims. Batching may map several semantic roots into one
+  Genesis entity only when the sidecar preserves an unambiguous per-root
+  subgeometry/runtime locator.
 - Missing/extra prims, path collisions, stale references, unsupported features,
   sidecar disagreement, or neutral/USD/Genesis transform, bounds, material,
   visibility, identity, and interaction-role mismatch fail before policy use.
@@ -346,11 +353,13 @@ credibility.
 - When: M8 exports each OpenUSD stage, resolves its canonical inventory, loads
   supported content into Genesis, and assembles native terrain and the URDF
   robot.
-- Then: every neutral semantic ID maps to exactly one expected prim and Genesis
-  entity or visual-only result; transforms, bounds, geometry/asset digests,
-  materials, visibility, collision behavior, and rendered identity agree within
-  declared tolerances; visual-only objects have no rigid/contact/constraint
-  state; native terrain and robot geometry are neither duplicated nor disjoint.
+- Then: every materialized geometry ID owns exactly one semantic root prim and
+  all emitted child prims have an owner; each root has an unambiguous Genesis
+  entity/subgeometry or visual-only locator even when batching is used;
+  transforms, bounds, geometry/asset digests, materials, visibility, collision
+  behavior, and rendered identity agree within declared tolerances; visual-only
+  objects have no rigid/contact/constraint state; native terrain and robot
+  geometry are neither duplicated nor disjoint.
   Removing or adding a prim, colliding a path, changing an asset reference,
   dropping a material/collision purpose, or changing the sidecar fails with a
   structured reason before policy use.
@@ -365,8 +374,10 @@ credibility.
 - Then: both runs produce identical neutral, canonical stage-inventory, and
   sidecar digests; results remain within checked-in profile budgets; USDC binary
   bytes are not treated as semantic identity; and unsupported or materially
-  slower/larger stage behavior blocks the owning foundation batch rather than
-  creating a permanent parallel direct materializer.
+  slower/larger stage behavior blocks the owning foundation batch. A shared
+  USD/sidecar-driven native-primitive loader is allowed when it preserves
+  primitive collision or performance; an independent semantic-object path that
+  bypasses the compiled artifacts is not.
 
 ### Scenario: Qualified deterministic robot spawn
 
@@ -702,7 +713,9 @@ remain visible and do not count as passed.
   the native terrain path remains selected by the terrain requirements. Fixed
   representative scenes must still pass the recorded parity, determinism,
   identity, physics-role, render, build/reset/step, memory, and artifact-size
-  gates before the transitional direct environment materializer is removed.
+  gates before semantic-object paths that bypass the compiled USD/sidecar are
+  removed. Geometry-form native-primitive import may remain when parity evidence
+  justifies it.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
@@ -710,7 +723,8 @@ remain visible and do not count as passed.
   small curated CC0 pack rather than relying on primitives alone or importing a
   large mixed-license library. Revisit only at the decision's measured triggers.
 - Reconsider or revert OpenUSD only at Decision 0004's measured triggers; do not
-  keep an indefinite second production materializer as an undocumented fallback.
+  keep an undocumented semantic-object materializer that bypasses the compiled
+  stage and sidecar.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 

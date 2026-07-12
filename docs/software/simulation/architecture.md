@@ -225,6 +225,13 @@ conventions, and the final prim/entity mapping, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
 evaluation code must not import Genesis or `pxr` APIs.
 
+`src/robot_cleaner/simulation/openusd/` is the only project package outside the
+Genesis adapter allowed to import `pxr`; it owns deterministic stage export,
+resolved-inventory calculation, and sidecar validation but imports no Genesis
+API. `src/robot_cleaner/simulation/genesis/` owns USD/native-primitive import and
+runtime mapping. Static boundary tests reject `pxr` or Genesis imports outside
+those respective paths.
+
 The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
 asset only to replace its flat background in exported review images. It is a
 visual post-composite: it supplies neither environment lighting nor geometry,
@@ -245,10 +252,11 @@ surface-profile, texture-set, UV-transform, lighting-profile, renderer-profile,
 and provenance references. These remain distinct from physical material,
 collision geometry, interaction role, traversability, and cleanability. The
 OpenUSD compiler maps those declared choices to generated prims, reusable asset
-layers, references/instances, selected variants, material bindings, and
-render/collision purpose. The Genesis adapter resolves the stage through the
-supported USD and Genesis surface/texture APIs without making rendering
-vocabulary part of policy contracts.
+layers, references, parity-approved instances, selected variants, material
+bindings, render purpose, and collision/physics declarations. The Genesis
+adapter resolves the stage through the supported USD and Genesis
+surface/texture APIs without making rendering vocabulary part of policy
+contracts.
 
 M8 uses OpenUSD according to [Decision
 0004](../../decisions/0004-aggregate-scene-composition.md): USD is the generated
@@ -268,6 +276,24 @@ USDC is a derived cache for larger runtime stages. Prepared low-resolution GLB
 meshes remain the portable asset-pipeline output and are deterministically
 converted into referenced USD asset layers with parity evidence rather than
 maintained as separately modelled copies.
+
+Each materialized-geometry semantic ID owns one stable semantic root prim and
+all of its visual/collision/member child prims. Non-geometric region, task,
+spawn, route, and evidence IDs remain manifest-only. Multiple semantic roots may
+share a batched Genesis entity only when the sidecar retains an unambiguous
+per-root subgeometry/runtime locator; one Genesis entity per semantic ID is not
+required. Native USD instancing remains disabled until fixed tests prove that
+the pinned Genesis importer preserves this mapping, geometry, materials,
+collision behavior, and measured cost.
+
+OpenUSD is also not a requirement to abandon efficient native primitives. The
+pinned Genesis parser preserves supported USD primitives, including mapping
+`UsdGeom.Cube` to native box geometry. For mixed interaction roles or measured
+primitive preservation, the adapter may enumerate the resolved stage and use a
+shared geometry-form loader such as `gs.morphs.Box` rather than blindly calling
+`scene.add_stage()` for the whole stage. This remains one USD/sidecar-driven
+importer; semantic objects cannot bypass the compiled stage through independent
+materialization code.
 
 `ResidentialGenerationProfile` is the supplied input contract for scalable
 generation. It declares allowed building forms, required and optional frontage

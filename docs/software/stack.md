@@ -33,6 +33,9 @@ Genesis adapter boundary. Policy, runtime, task, navigation, and generator-domai
 modules continue to use typed simulator-neutral contracts. The robot remains
 URDF/Xacro and collision-bearing continuous terrain remains the neutral
 height-field plus native Genesis Terrain path.
+The exporter/validator lives under `src/robot_cleaner/simulation/openusd/`; the
+runtime importer remains under `src/robot_cleaner/simulation/genesis/`. Static
+checks enforce both import boundaries.
 
 Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
 

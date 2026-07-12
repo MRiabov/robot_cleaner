@@ -243,23 +243,32 @@ procedural, task, terrain, robot, or policy truth into USD.
 Deliver:
 
 - deterministic export of the validated P1 fixture to a generated OpenUSD stage
-  and versioned sidecar mapping neutral semantic IDs and digests to stable prim
-  paths, interaction roles, and Genesis outcomes;
+  and versioned sidecar mapping materialized-geometry semantic IDs and digests
+  to stable root/child prim paths, interaction roles, and Genesis runtime
+  locators;
 - Genesis 1.2.2 stage loading for supported environment content, assembled with
   native `gs.morphs.Terrain` and the URDF robot without duplicated/disjoint
-  geometry.
+  geometry; the adapter may enumerate a mixed-role stage and use verified native
+  primitive morphs instead of requiring one whole-stage `add_stage()` call.
 
 Acceptance:
 
 - [ ] `usd-core` is locked through the selected Genesis USD dependency boundary;
-  `pxr` imports exist only in the exporter/validator and Genesis adapter paths.
+  `pxr` imports exist only under `src/robot_cleaner/simulation/openusd/` and the
+  Genesis adapter, and static tests reject boundary violations.
 - [ ] Two exports of nested non-commuting transforms, primitives/extrusions,
   imported mesh, collidable, dynamic and visual-only fixture content produce
   identical canonical stage-inventory and sidecar digests.
-- [ ] Every fixture semantic ID maps reversibly to one expected prim and Genesis
-  entity or visual-only result. Neutral/USD/Genesis transforms, bounds,
-  geometry, visibility and collision roles agree within declared tolerances;
-  visual-only content has no rigid/contact/constraint state.
+- [ ] Every materialized fixture geometry ID maps reversibly to one semantic root
+  prim; every child prim has one owner; and the sidecar names an unambiguous
+  Genesis entity/subgeometry or visual-only locator, including batched context.
+  Non-geometric IDs create no dummy prims. Neutral/USD/Genesis transforms,
+  bounds, geometry, visibility and collision roles agree within declared
+  tolerances; visual-only content has no rigid/contact/constraint state.
+- [ ] A neutral oriented box exported as `UsdGeom.Cube` remains native Genesis
+  box collision and matches the existing `gs.morphs.Box` fixture for pose,
+  dimensions, contacts, reset behavior, rendering, and build/step cost. Shared
+  geometry-form primitive loading may remain; semantic-object bypasses may not.
 - [ ] Missing/extra prims, path collisions, stale references, unsupported USD
   features, sidecar changes, terrain/robot duplication, and parity mutations
   fail with stable reasons before review or policy use.
@@ -327,8 +336,8 @@ Acceptance:
   the integrated scene references its generated USD asset layer rather than
   copying or independently remodelling it.
 - [ ] Repeated asset-layer and composed-stage builds preserve asset references/
-  instances, declared variant and LOD selection, material binding, prim mapping,
-  and canonical inventory digests.
+  any parity-approved instances, declared variant and LOD selection, material
+  binding, prim mapping, and canonical inventory digests.
 - [ ] High-detail source meshes cannot reach Genesis; changed hashes, unknown
   license, invalid units/orientation, missing UV/material data and over-budget
   outputs fail before materialization.
