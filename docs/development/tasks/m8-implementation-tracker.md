@@ -600,7 +600,7 @@ Deliver:
   stabilizer/mast-clearance evidence, protected objects, water/hose mode, and
   expected reachable/manual/skip/intervention outcomes.
 - Eligibility, required, expected-manual, skipped, and geometric-coverage
-  denominators used unchanged by M10.
+  denominators used unchanged by M20.
 - Reachability derived from evidence; remove manual pane booleans as authority.
 
 Acceptance:
@@ -634,7 +634,7 @@ Acceptance:
 - [ ] Hose geometry participates in route/protected-object clearance where the
   task declares it present.
 - [ ] Water-mode and expected-exhaustion inputs are sufficient for the paper's
-  job-completion comparison and M10 uses the same IDs.
+  job-completion comparison and M20 uses the same IDs.
 - [ ] `tests/general/test_residential_water_access.py` and `just check` pass.
 
 ## Workstream 3: Window Assembly And Cleanability
@@ -1166,7 +1166,7 @@ Deliver:
   ground, vehicle occlusion, dense clutter, hose/tank distinction, and dynamic
   blockage. A scene may cover multiple strata, but all strata need two scenes so
   no result depends on one example.
-- M10 handoff manifest containing immutable scene/task digests and metric fields
+- M20 handoff manifest containing immutable scene/task digests and metric fields
   for job completion, unfinished panes, falls/unsafe support, property contact,
   terrain stratum, autonomous travel, interventions, water exhaustion, latency,
   and simulated completion time.
@@ -1180,7 +1180,7 @@ Acceptance:
 - [ ] Every Genesis scene resets, steps, renders, preserves semantic/task IDs,
   and meets numeric budgets.
 - [ ] Every business task oracle reconciles its denominators and expected
-  outcomes; M10 can load it without adapters or hand-authored corrections.
+  outcomes; M20 can load it without adapters or hand-authored corrections.
 - [ ] `just evaluate-procedural-environments` and `just check` pass.
 
 ## M8-FINAL — Milestone Acceptance And Merge
@@ -1194,7 +1194,7 @@ Deliver:
   visual, renderer, benchmark, Genesis, and software revisions.
 - Per-scene manifests, validation evidence, task oracles, expected outcomes,
   coverage matrix, pairwise report, reason-coverage report, performance report,
-  diagnostic/contact-sheet index, and M10 handoff manifest.
+  diagnostic/contact-sheet index, and M20 handoff manifest.
 - Updated canonical docs and tracker with no unchecked required item unless it
   has an approved deferral that the PRD/milestone permits.
 
