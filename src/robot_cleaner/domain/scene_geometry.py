@@ -2,13 +2,31 @@
 
 from __future__ import annotations
 
-from math import cos, radians, sin
+from enum import StrEnum
+from math import asin, atan2, cos, radians, sin, sqrt
 from typing import Annotated, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 GEOMETRY_KERNEL_REVISION = "m8-geometry-kernel-v1"
+
+
+class GeometryValidationReason(StrEnum):
+    """Stable reasons for a rejected shared geometry form."""
+
+    DEGENERATE_POLYGON = "DEGENERATE_POLYGON"
+    SELF_INTERSECTING_POLYGON = "SELF_INTERSECTING_POLYGON"
+    CLOCKWISE_POLYGON = "CLOCKWISE_POLYGON"
+    REVERSED_ELEVATION_BAND = "REVERSED_ELEVATION_BAND"
+
+
+class GeometryValidationError(ValueError):
+    """Structured geometry rejection retained by pre-materialization validation."""
+
+    def __init__(self, reason: GeometryValidationReason) -> None:
+        self.reason = reason
+        super().__init__(reason.value)
 
 
 class Vec3(BaseModel):
@@ -33,32 +51,128 @@ class Transform3D(BaseModel):
 
     def apply(self, point: Vec3) -> Vec3:
         """Transform a local point to parent coordinates using intrinsic XYZ Euler angles."""
-        roll, pitch, yaw = map(radians, (self.roll_deg, self.pitch_deg, self.yaw_deg))
-        x1, y1, z1 = (
-            point.x_m,
-            point.y_m * cos(roll) - point.z_m * sin(roll),
-            point.y_m * sin(roll) + point.z_m * cos(roll),
-        )
-        x2, y2, z2 = (
-            x1 * cos(pitch) + z1 * sin(pitch),
-            y1,
-            -x1 * sin(pitch) + z1 * cos(pitch),
-        )
+        rotated = self.apply_vector(point)
         return Vec3(
-            x_m=x2 * cos(yaw) - y2 * sin(yaw) + self.translation.x_m,
-            y_m=x2 * sin(yaw) + y2 * cos(yaw) + self.translation.y_m,
-            z_m=z2 + self.translation.z_m,
+            x_m=rotated.x_m + self.translation.x_m,
+            y_m=rotated.y_m + self.translation.y_m,
+            z_m=rotated.z_m + self.translation.z_m,
+        )
+
+    def apply_vector(self, vector: Vec3) -> Vec3:
+        """Rotate a local free vector without applying the translation."""
+        return _apply_rotation(self.rotation_matrix, vector)
+
+    def apply_normal(self, normal: Vec3) -> Vec3:
+        """Rotate and normalize a local surface normal under this rigid transform."""
+        return _normalised(self.apply_vector(normal))
+
+    @property
+    def rotation_matrix(self) -> "RotationMatrix":
+        """Return the local-to-parent rotation matrix for the documented Euler convention."""
+        roll, pitch, yaw = map(radians, (self.roll_deg, self.pitch_deg, self.yaw_deg))
+        return (
+            (
+                cos(yaw) * cos(pitch),
+                cos(yaw) * sin(pitch) * sin(roll) - sin(yaw) * cos(roll),
+                cos(yaw) * sin(pitch) * cos(roll) + sin(yaw) * sin(roll),
+            ),
+            (
+                sin(yaw) * cos(pitch),
+                sin(yaw) * sin(pitch) * sin(roll) + cos(yaw) * cos(roll),
+                sin(yaw) * sin(pitch) * cos(roll) - cos(yaw) * sin(roll),
+            ),
+            (-sin(pitch), cos(pitch) * sin(roll), cos(pitch) * cos(roll)),
         )
 
     def compose(self, child: "Transform3D") -> "Transform3D":
         """Compose a child local transform into this parent frame."""
         translation = self.apply(child.translation)
+        rotation = _multiply_rotation(self.rotation_matrix, child.rotation_matrix)
+        roll_deg, pitch_deg, yaw_deg = _euler_xyz_from_rotation(rotation)
         return Transform3D(
             translation=translation,
-            roll_deg=self.roll_deg + child.roll_deg,
-            pitch_deg=self.pitch_deg + child.pitch_deg,
-            yaw_deg=self.yaw_deg + child.yaw_deg,
+            roll_deg=roll_deg,
+            pitch_deg=pitch_deg,
+            yaw_deg=yaw_deg,
         )
+
+    def inverse_apply(self, point: Vec3) -> Vec3:
+        """Map a parent-frame point into this transform's local frame."""
+        relative = Vec3(
+            x_m=point.x_m - self.translation.x_m,
+            y_m=point.y_m - self.translation.y_m,
+            z_m=point.z_m - self.translation.z_m,
+        )
+        return _apply_rotation(_transpose_rotation(self.rotation_matrix), relative)
+
+
+RotationMatrix: TypeAlias = tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]
+
+
+def _apply_rotation(rotation: RotationMatrix, vector: Vec3) -> Vec3:
+    return Vec3(
+        x_m=rotation[0][0] * vector.x_m
+        + rotation[0][1] * vector.y_m
+        + rotation[0][2] * vector.z_m,
+        y_m=rotation[1][0] * vector.x_m
+        + rotation[1][1] * vector.y_m
+        + rotation[1][2] * vector.z_m,
+        z_m=rotation[2][0] * vector.x_m
+        + rotation[2][1] * vector.y_m
+        + rotation[2][2] * vector.z_m,
+    )
+
+
+def _multiply_rotation(first: RotationMatrix, second: RotationMatrix) -> RotationMatrix:
+    return tuple(
+        tuple(
+            sum(first[row][index] * second[index][column] for index in range(3))
+            for column in range(3)
+        )
+        for row in range(3)
+    )  # type: ignore[return-value]
+
+
+def _transpose_rotation(rotation: RotationMatrix) -> RotationMatrix:
+    return tuple(
+        tuple(rotation[column][row] for column in range(3)) for row in range(3)
+    )  # type: ignore[return-value]
+
+
+def _euler_xyz_from_rotation(rotation: RotationMatrix) -> tuple[float, float, float]:
+    """Recover an equivalent intrinsic-XYZ Euler triplet from a rigid rotation.
+
+    The gimbal-lock branch selects roll zero and preserves the combined yaw/roll
+    orientation.  It is still the same matrix, so composition remains correct.
+    """
+    pitch = asin(max(-1.0, min(1.0, -rotation[2][0])))
+    cos_pitch = cos(pitch)
+    if abs(cos_pitch) > 1.0e-12:
+        roll = atan2(rotation[2][1], rotation[2][2])
+        yaw = atan2(rotation[1][0], rotation[0][0])
+    else:
+        roll = 0.0
+        yaw = atan2(-rotation[0][1], rotation[1][1])
+    return (
+        roll * 180.0 / 3.141592653589793,
+        pitch * 180.0 / 3.141592653589793,
+        yaw * 180.0 / 3.141592653589793,
+    )
+
+
+def _normalised(vector: Vec3) -> Vec3:
+    magnitude = sqrt(vector.x_m**2 + vector.y_m**2 + vector.z_m**2)
+    if magnitude <= 1.0e-12:
+        raise ValueError("normal vector must be non-zero")
+    return Vec3(
+        x_m=vector.x_m / magnitude,
+        y_m=vector.y_m / magnitude,
+        z_m=vector.z_m / magnitude,
+    )
 
 
 class Bounds3D(BaseModel):
@@ -68,6 +182,23 @@ class Bounds3D(BaseModel):
 
     minimum: Vec3
     maximum: Vec3
+
+
+class ElevationBand(BaseModel):
+    """Inclusive vertical extent used by terrain and region placement contracts."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    minimum_z_m: float
+    maximum_z_m: float
+
+    @model_validator(mode="after")
+    def validate_order(self) -> "ElevationBand":
+        if self.maximum_z_m < self.minimum_z_m:
+            raise GeometryValidationError(
+                GeometryValidationReason.REVERSED_ELEVATION_BAND
+            )
+        return self
 
 
 class OrientedBox(BaseModel):
@@ -93,9 +224,18 @@ class ExtrudedPolygon(BaseModel):
     transform: Transform3D = Transform3D()
 
     @model_validator(mode="after")
-    def validate_unique_vertices(self) -> "ExtrudedPolygon":
+    def validate_simple_counterclockwise_polygon(self) -> "ExtrudedPolygon":
         if len(set(self.vertices_xy_m)) != len(self.vertices_xy_m):
-            raise ValueError("extruded polygon vertices must be unique")
+            raise GeometryValidationError(GeometryValidationReason.DEGENERATE_POLYGON)
+        if _has_self_intersection(self.vertices_xy_m):
+            raise GeometryValidationError(
+                GeometryValidationReason.SELF_INTERSECTING_POLYGON
+            )
+        signed_area_twice = _signed_area_twice(self.vertices_xy_m)
+        if abs(signed_area_twice) <= 1.0e-12:
+            raise GeometryValidationError(GeometryValidationReason.DEGENERATE_POLYGON)
+        if signed_area_twice < 0.0:
+            raise GeometryValidationError(GeometryValidationReason.CLOCKWISE_POLYGON)
         return self
 
 
@@ -123,6 +263,50 @@ class TriangleMeshReference(BaseModel):
 SceneGeometry: TypeAlias = (
     OrientedBox | ExtrudedPolygon | HeightFieldReference | TriangleMeshReference
 )
+
+
+def _signed_area_twice(vertices: tuple[tuple[float, float], ...]) -> float:
+    return sum(
+        first[0] * second[1] - second[0] * first[1]
+        for first, second in zip(vertices, (*vertices[1:], vertices[0]), strict=True)
+    )
+
+
+def _has_self_intersection(vertices: tuple[tuple[float, float], ...]) -> bool:
+    edges = tuple(zip(vertices, (*vertices[1:], vertices[0]), strict=True))
+    for first_index, (first_start, first_end) in enumerate(edges):
+        for second_index, (second_start, second_end) in enumerate(
+            edges[first_index + 1 :], start=first_index + 1
+        ):
+            if second_index == first_index + 1 or (
+                first_index == 0 and second_index == len(edges) - 1
+            ):
+                continue
+            if _segments_intersect(first_start, first_end, second_start, second_end):
+                return True
+    return False
+
+
+def _segments_intersect(
+    first_start: tuple[float, float],
+    first_end: tuple[float, float],
+    second_start: tuple[float, float],
+    second_end: tuple[float, float],
+) -> bool:
+    def orientation(
+        origin: tuple[float, float],
+        first: tuple[float, float],
+        second: tuple[float, float],
+    ) -> float:
+        return (first[0] - origin[0]) * (second[1] - origin[1]) - (
+            first[1] - origin[1]
+        ) * (second[0] - origin[0])
+
+    first = orientation(first_start, first_end, second_start)
+    second = orientation(first_start, first_end, second_end)
+    third = orientation(second_start, second_end, first_start)
+    fourth = orientation(second_start, second_end, first_end)
+    return first * second <= 0.0 and third * fourth <= 0.0
 
 
 def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:

@@ -30,6 +30,7 @@ from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
+from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -434,6 +435,18 @@ def render_m8_review(
     """Render deterministic canonical views for one M8 review unit."""
     unit = render_m8_model_review(model_id, output_dir / model_id)
     typer.echo(unit.model_dump_json(indent=2))
+
+
+@app.command("render-m8-p1-fixture")
+def render_m8_p1_fixture(
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/p1-fixture"),
+        "--output-dir",
+        help="Directory for the real Genesis P1 geometry fixture.",
+    ),
+) -> None:
+    """Render the P1 shared-geometry fixture through Genesis."""
+    typer.echo(render_p1_fixture(output_dir))
 
 
 @app.command("record-m8-fixture-review")
