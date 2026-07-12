@@ -268,6 +268,14 @@ connect to those anchors; extensions attach to building anchors; garden region
 trees respect building and access footprints. These relationships validate
 before the scene is flattened and sent to Genesis.
 
+The immutable scene also records composition evidence: the exact compiled object
+ID set, anchor-connection evidence, explicit support expectations, intended
+exclusive-volume pairs, required clearances, and scoped lot/context bounds.
+Validation emits structured reason codes, involved semantic IDs, and numeric
+values for invalid polygons, ownership cycles, missing references, failed joins,
+support, intersection, clearance, context, or partial-scene failures. Genesis
+and policy consumers receive the scene only after this evidence validates.
+
 Use compositional grammars and constrained placement to create plausible
 property topology. The minimum generator catalog covers:
 

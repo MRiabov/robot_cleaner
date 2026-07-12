@@ -7,18 +7,48 @@ from random import Random
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
+    ClearanceExpectation,
     EnvironmentDifficulty,
     HeightFieldTerrain,
     GablePrismGeometry,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
+    SceneCompositionEvidence,
+    SceneValidationEvidence,
     SceneObject,
     SceneObjectKind,
     SceneValidationReason,
     SceneValidationReport,
+    SupportExpectation,
     SurfaceMaterial,
 )
+from robot_cleaner.domain.scene_aggregate import (
+    GardenAggregateInput,
+    GardenRegion,
+    HouseAggregateInput,
+    HouseStructuralMember,
+    ResidentialAggregateInput,
+    WindowAssemblyInput,
+    WindowMember,
+    compile_scene_objects,
+)
+from robot_cleaner.domain.scene_anchors import (
+    AnchorConnection,
+    AnchorConnectionKind,
+    AnchorValidationError,
+    DoorThresholdAnchor,
+    ExtensionAttachmentAnchor,
+    FoundationAnchor,
+    GateAnchor,
+    PathAnchor,
+    StepAnchor,
+    TerrainSupportAnchor,
+    validate_anchor_interfaces,
+)
+from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3, world_bounds
+from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
+from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
 from robot_cleaner.policy.residential_architecture import (
     build_house_shell,
     build_neighbour_shell,
@@ -523,13 +553,15 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
+        terrain = _generate_terrain(seed, profile.difficulty)
+        compiled_objects = _compile_generated_objects(objects)
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
             asset_catalog_revision=ASSET_CATALOG_REVISION,
             profile_id=profile.profile_id,
             difficulty=profile.difficulty,
-            terrain=_generate_terrain(seed, profile.difficulty),
+            terrain=terrain,
             active_lot=lot,
             stay_region=stay,
             no_go_regions=no_go,
@@ -540,7 +572,8 @@ class ResidentialSceneGenerator:
                     position=Point2D(x_m=3.0, y_m=6.3),
                 ),
             ),
-            objects=tuple(objects),
+            objects=compiled_objects,
+            composition=_composition_evidence(compiled_objects),
             generation_decisions=decisions,
             coverage_tags=profile.coverage_tags
             + (
@@ -565,33 +598,154 @@ class SceneValidator:
         """Return stable failures for references, pane ownership, task, and visual roles."""
         identifiers = {item.semantic_id for item in scene.objects}
         reasons: list[SceneValidationReason] = []
+        evidence: list[SceneValidationEvidence] = []
+
+        def reject(
+            reason: SceneValidationReason,
+            involved_ids: tuple[str, ...] = (),
+            **numeric_values: float,
+        ) -> None:
+            reasons.append(reason)
+            evidence.append(
+                SceneValidationEvidence(
+                    reason=reason,
+                    involved_ids=tuple(sorted(involved_ids)),
+                    numeric_values=numeric_values,
+                )
+            )
+
         if len(identifiers) != len(scene.objects):
-            reasons.append(SceneValidationReason.DUPLICATE_IDENTIFIER)
+            reject(SceneValidationReason.DUPLICATE_IDENTIFIER)
+        if not all(
+            _polygon_has_area(polygon)
+            for polygon in (scene.active_lot, scene.stay_region, *scene.no_go_regions)
+        ):
+            reject(SceneValidationReason.INVALID_POLYGON)
         for item in scene.objects:
             if item.parent_id is not None and item.parent_id not in identifiers:
-                reasons.append(SceneValidationReason.MISSING_PARENT)
+                reject(
+                    SceneValidationReason.MISSING_PARENT,
+                    (item.semantic_id, item.parent_id),
+                )
             if item.kind is SceneObjectKind.PANE and item.parent_id != "house.main":
-                reasons.append(SceneValidationReason.PANE_OUTSIDE_FACADE)
+                reject(SceneValidationReason.PANE_OUTSIDE_FACADE, (item.semantic_id,))
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 and _intersects_task_envelope(item.geometry)
             ):
-                reasons.append(SceneValidationReason.VISUAL_ROLE_INTERSECTION)
+                reject(
+                    SceneValidationReason.VISUAL_ROLE_INTERSECTION, (item.semantic_id,)
+                )
+        if _has_parent_cycle(scene.objects):
+            reject(SceneValidationReason.COMPOSITION_CYCLE)
         if not scene.approach_poses:
-            reasons.append(SceneValidationReason.INVALID_APPROACH_POSE)
+            reject(SceneValidationReason.INVALID_APPROACH_POSE)
+        elif any(pose.window_id not in identifiers for pose in scene.approach_poses):
+            reject(SceneValidationReason.MISSING_REFERENCE)
         if not any(
             item.kind is SceneObjectKind.PANE and item.reachable
             for item in scene.objects
         ):
-            reasons.append(SceneValidationReason.MISSING_REACHABLE_PANE)
+            reject(SceneValidationReason.MISSING_REACHABLE_PANE)
         if not any(
             item.kind is SceneObjectKind.PANE and item.reachable is False
             for item in scene.objects
         ):
-            reasons.append(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+            reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+        self._validate_composition(scene, identifiers, reject)
         return SceneValidationReport(
-            valid=not reasons, reasons=tuple(sorted(set(reasons), key=str))
+            valid=not reasons,
+            reasons=tuple(sorted(set(reasons), key=str)),
+            evidence=tuple(evidence),
         )
+
+    def _validate_composition(
+        self,
+        scene: ResidentialSceneSpec,
+        identifiers: set[str],
+        reject: object,
+    ) -> None:
+        if scene.composition is None:
+            reject(SceneValidationReason.INVALID_PARTIAL_SCENE)  # type: ignore[operator]
+            return
+        composition = scene.composition
+        if set(composition.compiled_object_ids) != identifiers:
+            reject(SceneValidationReason.INVALID_PARTIAL_SCENE)  # type: ignore[operator]
+        try:
+            validate_anchor_interfaces(composition.anchors, composition.connections)
+        except AnchorValidationError as error:
+            reject(SceneValidationReason.INCOHERENT_JOIN, error.involved_ids)  # type: ignore[operator]
+        objects = {item.semantic_id: item for item in scene.objects}
+        entries = tuple(
+            SpatialEntry(
+                geometry_id=item.semantic_id, geometry=item.geometry.shared_geometry
+            )
+            for item in scene.objects
+        )
+        index = SpatialIndex(entries)
+        for identifier in composition.context_object_ids:
+            item = objects.get(identifier)
+            if item is None:
+                reject(SceneValidationReason.MISSING_REFERENCE, (identifier,))  # type: ignore[operator]
+                continue
+            bounds = world_bounds(item.geometry.shared_geometry)
+            if bounds is None or not _bounds_inside_polygon(bounds, scene.active_lot):
+                reject(SceneValidationReason.LOT_CONTEXT_ESCAPE, (identifier,))  # type: ignore[operator]
+        surface = SurfaceQueryEngine((), scene.terrain)
+        for requirement in composition.support_expectations:
+            if requirement.object_id not in objects:
+                reject(
+                    SceneValidationReason.MISSING_REFERENCE, (requirement.object_id,)
+                )  # type: ignore[operator]
+                continue
+            result = surface.query(requirement.contact_point, requirement.tolerance_m)
+            if (
+                result.reason is SurfaceReason.UNSUPPORTED
+                or result.geometry_id != requirement.support_geometry_id
+            ):
+                reject(
+                    SceneValidationReason.UNSUPPORTED_OBJECT,
+                    (requirement.object_id, requirement.support_geometry_id),
+                )  # type: ignore[operator]
+            elif result.reason is SurfaceReason.FLOATING:
+                reject(
+                    SceneValidationReason.FLOATING_OBJECT,
+                    (requirement.object_id,),
+                    clearance_m=result.clearance_m or 0.0,
+                )  # type: ignore[operator]
+        exclusive = tuple(
+            identifier
+            for identifier in composition.exclusive_object_ids
+            if identifier in objects
+        )
+        for first_index, first_id in enumerate(exclusive):
+            for second_id in exclusive[first_index + 1 :]:
+                result = index.query(first_id, second_id)
+                if result.intersects:
+                    reject(
+                        SceneValidationReason.UNINTENDED_INTERSECTION,
+                        (first_id, second_id),
+                    )  # type: ignore[operator]
+        for requirement in composition.clearance_expectations:
+            if (
+                requirement.first_object_id not in objects
+                or requirement.second_object_id not in objects
+            ):
+                reject(
+                    SceneValidationReason.MISSING_REFERENCE,
+                    (requirement.first_object_id, requirement.second_object_id),
+                )  # type: ignore[operator]
+                continue
+            result = index.query(
+                requirement.first_object_id, requirement.second_object_id
+            )
+            if result.distance_m < requirement.minimum_clearance_m:
+                reject(
+                    SceneValidationReason.CLEARANCE_FAILURE,
+                    (requirement.first_object_id, requirement.second_object_id),
+                    distance_m=result.distance_m,
+                    minimum_clearance_m=requirement.minimum_clearance_m,
+                )  # type: ignore[operator]
 
 
 def _generate_terrain(
@@ -704,5 +858,308 @@ def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2
     )
 
 
+def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:
+    """Compile generated records through restricted house, window, and site aggregates."""
+    house_records = [
+        item
+        for item in objects
+        if item.semantic_id.startswith("house.")
+        and not item.semantic_id.startswith("house.window.")
+    ]
+    window_records = [
+        item for item in objects if item.semantic_id.startswith("house.window.")
+    ]
+    site_records = [
+        item for item in objects if item not in house_records + window_records
+    ]
+    if not house_records or not site_records:
+        raise ValueError("generated scene must provide house and site aggregate roots")
+    house = _house_aggregate(house_records)
+    windows = (
+        (
+            WindowAssemblyInput(
+                aggregate_id="window.house",
+                house_aggregate_id=house.aggregate_id,
+                host_member_id=house.root_member_id,
+                members=tuple(
+                    WindowMember(
+                        semantic_id=item.semantic_id,
+                        geometry=item.geometry.shared_geometry,
+                        interaction_role=item.interaction_role,
+                    )
+                    for item in sorted(
+                        window_records, key=lambda item: item.semantic_id
+                    )
+                ),
+            ),
+        )
+        if window_records
+        else ()
+    )
+    site_root = next(
+        (item for item in site_records if item.semantic_id == "site.road"),
+        site_records[0],
+    )
+    garden = _site_aggregate(site_root, site_records)
+    return compile_scene_objects(
+        ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
+        objects,
+    )
+
+
+def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
+    root_id = "house.main"
+    identifiers = {item.semantic_id for item in records}
+    children = _children_by_parent(records, root_id, identifiers)
+    return HouseAggregateInput(
+        aggregate_id="house.main.aggregate",
+        root_member_id=root_id,
+        members=tuple(
+            HouseStructuralMember(
+                semantic_id=item.semantic_id,
+                geometry=item.geometry.shared_geometry,
+                child_ids=children[item.semantic_id],
+                interaction_role=item.interaction_role,
+            )
+            for item in sorted(records, key=lambda item: item.semantic_id)
+        ),
+    )
+
+
+def _site_aggregate(
+    root: SceneObject, records: list[SceneObject]
+) -> GardenAggregateInput:
+    identifiers = {item.semantic_id for item in records}
+    children = _children_by_parent(records, root.semantic_id, identifiers)
+    return GardenAggregateInput(
+        aggregate_id="site.garden.aggregate",
+        root_region_id=root.semantic_id,
+        regions=tuple(
+            GardenRegion(
+                semantic_id=item.semantic_id,
+                geometry=item.geometry.shared_geometry,
+                child_ids=children[item.semantic_id],
+                interaction_role=item.interaction_role,
+            )
+            for item in sorted(records, key=lambda item: item.semantic_id)
+        ),
+    )
+
+
+def _children_by_parent(
+    records: list[SceneObject], root_id: str, identifiers: set[str]
+) -> dict[str, tuple[str, ...]]:
+    children: dict[str, list[str]] = {identifier: [] for identifier in identifiers}
+    for item in records:
+        parent = item.parent_id if item.parent_id in identifiers else root_id
+        if item.semantic_id != root_id:
+            children[parent].append(item.semantic_id)
+    return {
+        identifier: tuple(sorted(values)) for identifier, values in children.items()
+    }
+
+
+def _composition_evidence(objects: tuple[SceneObject, ...]) -> SceneCompositionEvidence:
+    """Declare compiled completeness and intentional world-space interface evidence."""
+
+    def point(x_m: float, y_m: float, z_m: float) -> Vec3:
+        return Vec3(x_m=x_m, y_m=y_m, z_m=z_m)
+
+    up, outward, inward = (
+        point(0.0, 0.0, 1.0),
+        point(0.0, -1.0, 0.0),
+        point(0.0, 1.0, 0.0),
+    )
+    anchors = (
+        FoundationAnchor(
+            anchor_id="foundation",
+            owner_id="house.main",
+            position=point(6.0, 8.0, 0.0),
+            outward_normal=up,
+            footprint=(
+                point(1.0, 7.0, 0.0),
+                point(11.0, 7.0, 0.0),
+                point(6.0, 13.0, 0.0),
+            ),
+            datum_z_m=0.0,
+        ),
+        TerrainSupportAnchor(
+            anchor_id="terrain-support",
+            owner_id="terrain.site.heightfield",
+            position=point(6.0, 8.0, 0.0),
+            outward_normal=up,
+        ),
+        DoorThresholdAnchor(
+            anchor_id="door",
+            owner_id="house.main",
+            position=point(5.45, 7.3, 0.0),
+            outward_normal=outward,
+        ),
+        StepAnchor(
+            anchor_id="step-door",
+            owner_id="entry.steps",
+            position=point(5.45, 7.3, 0.0),
+            outward_normal=inward,
+        ),
+        StepAnchor(
+            anchor_id="step-path",
+            owner_id="entry.steps",
+            position=point(5.45, 7.8, 0.0),
+            outward_normal=outward,
+        ),
+        PathAnchor(
+            anchor_id="path-step",
+            owner_id="terrain.entrance-path",
+            position=point(5.45, 7.8, 0.0),
+            outward_normal=inward,
+        ),
+        GateAnchor(
+            anchor_id="gate",
+            owner_id="access.side-gate",
+            position=point(0.45, 9.2, 0.0),
+            outward_normal=outward,
+        ),
+        PathAnchor(
+            anchor_id="path-gate",
+            owner_id="terrain.entrance-path",
+            position=point(0.45, 9.2, 0.0),
+            outward_normal=inward,
+        ),
+        ExtensionAttachmentAnchor(
+            anchor_id="extension",
+            owner_id="rear.extension",
+            position=point(6.0, 13.3, 0.0),
+            outward_normal=point(0.0, 1.0, 0.0),
+        ),
+        ExtensionAttachmentAnchor(
+            anchor_id="house-extension",
+            owner_id="house.main",
+            position=point(6.0, 13.3, 0.0),
+            outward_normal=point(0.0, -1.0, 0.0),
+        ),
+    )
+    connections = (
+        AnchorConnection(
+            connection_id="foundation-terrain",
+            kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
+            source_anchor_id="foundation",
+            target_anchor_id="terrain-support",
+            source_owner_id="house.main",
+            target_owner_id="terrain.site.heightfield",
+        ),
+        AnchorConnection(
+            connection_id="door-step",
+            kind=AnchorConnectionKind.DOOR_STEP,
+            source_anchor_id="door",
+            target_anchor_id="step-door",
+            source_owner_id="house.main",
+            target_owner_id="entry.steps",
+        ),
+        AnchorConnection(
+            connection_id="step-path",
+            kind=AnchorConnectionKind.STEP_PATH,
+            source_anchor_id="step-path",
+            target_anchor_id="path-step",
+            source_owner_id="entry.steps",
+            target_owner_id="terrain.entrance-path",
+        ),
+        AnchorConnection(
+            connection_id="gate-path",
+            kind=AnchorConnectionKind.GATE_PATH,
+            source_anchor_id="gate",
+            target_anchor_id="path-gate",
+            source_owner_id="access.side-gate",
+            target_owner_id="terrain.entrance-path",
+        ),
+        AnchorConnection(
+            connection_id="extension-house",
+            kind=AnchorConnectionKind.EXTENSION_HOUSE,
+            source_anchor_id="extension",
+            target_anchor_id="house-extension",
+            source_owner_id="rear.extension",
+            target_owner_id="house.main",
+        ),
+    )
+    return SceneCompositionEvidence(
+        compiled_object_ids=tuple(item.semantic_id for item in objects),
+        anchors=anchors,
+        connections=connections,
+        support_expectations=(
+            SupportExpectation(
+                object_id="terrain.driveway",
+                support_geometry_id="terrain.site.heightfield",
+                contact_point=point(3.0, 3.75, 0.0),
+            ),
+            SupportExpectation(
+                object_id="terrain.entrance-path",
+                support_geometry_id="terrain.site.heightfield",
+                contact_point=point(5.45, 7.3, 0.0),
+            ),
+        ),
+        exclusive_object_ids=("vehicle.customer", "rear.shed"),
+        clearance_expectations=(
+            ClearanceExpectation(
+                first_object_id="vehicle.customer",
+                second_object_id="rear.shed",
+                minimum_clearance_m=2.0,
+            ),
+        ),
+        context_object_ids=("rear.extension",),
+    )
+
+
 def _intersects_task_envelope(geometry: BoxGeometry | GablePrismGeometry) -> bool:
     return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5
+
+
+def _polygon_has_area(polygon: Polygon2D) -> bool:
+    vertices = polygon.vertices
+    return (
+        abs(
+            sum(
+                first.x_m * second.y_m - second.x_m * first.y_m
+                for first, second in zip(vertices, (*vertices[1:], vertices[0]))
+            )
+        )
+        > 1.0e-9
+    )
+
+
+def _has_parent_cycle(objects: tuple[SceneObject, ...]) -> bool:
+    parents = {item.semantic_id: item.parent_id for item in objects}
+    for start in parents:
+        seen: set[str] = set()
+        current = start
+        while (parent := parents.get(current)) is not None:
+            if parent in seen:
+                return True
+            seen.add(current)
+            current = parent
+    return False
+
+
+def _bounds_inside_polygon(bounds: Bounds3D, polygon: Polygon2D) -> bool:
+    minimum = bounds.minimum
+    maximum = bounds.maximum
+    return all(
+        _point_in_polygon(point, polygon)
+        for point in (
+            Point2D(x_m=minimum.x_m, y_m=minimum.y_m),
+            Point2D(x_m=minimum.x_m, y_m=maximum.y_m),
+            Point2D(x_m=maximum.x_m, y_m=minimum.y_m),
+            Point2D(x_m=maximum.x_m, y_m=maximum.y_m),
+        )
+    )
+
+
+def _point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
+    crossings = 0
+    vertices = polygon.vertices
+    for first, second in zip(vertices, (*vertices[1:], vertices[0])):
+        if (first.y_m > point.y_m) != (second.y_m > point.y_m):
+            x_at_y = (second.x_m - first.x_m) * (point.y_m - first.y_m) / (
+                second.y_m - first.y_m
+            ) + first.x_m
+            if point.x_m <= x_at_y:
+                crossings += 1
+    return crossings % 2 == 1

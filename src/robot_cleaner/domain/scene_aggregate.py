@@ -12,7 +12,7 @@ from typing import Annotated, Callable, Iterable, Mapping, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.procedural_environment import InteractionRole, SceneObject
 from robot_cleaner.domain.scene_geometry import SceneGeometry, TriangleMeshReference
 
 
@@ -177,6 +177,37 @@ class CompiledAggregateScene(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     objects: tuple[CompiledSceneObject, ...]
+
+
+def compile_scene_objects(
+    inputs: ResidentialAggregateInput, records: Iterable[SceneObject]
+) -> tuple[SceneObject, ...]:
+    """Return existing semantic records only after aggregate compilation validates them.
+
+    The aggregate compiler owns topology, deterministic ordering, geometry and
+    provenance.  The neutral scene record remains the sole owner of task and
+    rendering metadata until its next contract revision; this bridge never
+    dispatches geometry or materialization behavior by semantic kind.
+    """
+    records_tuple = tuple(records)
+    compiled = compile_aggregate_scene(inputs)
+    source = {record.semantic_id: record for record in records_tuple}
+    if len(source) != len(records_tuple):
+        raise AggregateCompilationError(
+            AggregateCompilationReason.DUPLICATE_IDENTIFIER, source
+        )
+    if set(source) != {item.semantic_id for item in compiled.objects}:
+        missing = set(source) ^ {item.semantic_id for item in compiled.objects}
+        raise AggregateCompilationError(
+            AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE, missing
+        )
+    for item in compiled.objects:
+        if source[item.semantic_id].geometry.shared_geometry != item.geometry:
+            raise AggregateCompilationError(
+                AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE,
+                (item.semantic_id,),
+            )
+    return tuple(source[item.semantic_id] for item in compiled.objects)
 
 
 def compile_aggregate_scene(

@@ -14,6 +14,7 @@ from robot_cleaner.domain.procedural_environment import (
     GablePrismGeometry,
     BoxGeometry,
     ResidentialSceneSpec,
+    SurfaceMaterial,
 )
 from robot_cleaner.policy.procedural_environment import SceneValidator
 from robot_cleaner.simulation.genesis.environment import (
@@ -168,7 +169,7 @@ def render_procedural_scene(
                     else None
                 ),
                 surface=gs.surfaces.Default(
-                    color=_color(item.kind),
+                    color=_color(item.material),
                     opacity=0.55
                     if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                     else None,
@@ -263,39 +264,24 @@ def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
     return path
 
 
-def _color(kind: object) -> tuple[float, float, float]:
+def _color(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+    """Select adapter color from neutral physical material, never semantic kind."""
     colors = {
-        "HOUSE": (0.68, 0.42, 0.24),
-        "FACADE": (0.75, 0.55, 0.35),
-        "ROOF": (0.15, 0.18, 0.22),
-        "ROOF_RIDGE": (0.10, 0.11, 0.13),
-        "ROOF_FASCIA": (0.34, 0.24, 0.16),
-        "ROOF_SOFFIT": (0.82, 0.78, 0.68),
-        "GABLE": (0.62, 0.32, 0.18),
-        "WINDOW_FRAME": (0.92, 0.92, 0.88),
-        "WINDOW_SILL": (0.60, 0.58, 0.52),
-        "BAY": (0.65, 0.41, 0.24),
-        "PORCH": (0.46, 0.44, 0.39),
-        "CHIMNEY": (0.45, 0.20, 0.12),
-        "GUTTER": (0.18, 0.20, 0.22),
-        "DOWNPIPE": (0.18, 0.20, 0.22),
-        "TERRAIN": (0.40, 0.34, 0.23),
-        "PANE": (0.15, 0.65, 0.9),
-        "DRIVEWAY": (0.38, 0.38, 0.38),
-        "PATH": (0.65, 0.62, 0.55),
-        "LAWN": (0.18, 0.55, 0.2),
-        "TREE_TRUNK": (0.26, 0.13, 0.06),
-        "TREE_CANOPY": (0.08, 0.38, 0.12),
-        "VEHICLE": (0.65, 0.06, 0.05),
-        "HEDGE": (0.08, 0.32, 0.10),
-        "SHRUB": (0.16, 0.45, 0.16),
-        "RAILING": (0.12, 0.14, 0.16),
-        "OVERHEAD_WIRE": (0.08, 0.08, 0.08),
-        "PLANTER": (0.40, 0.26, 0.14),
-        "BICYCLE": (0.16, 0.18, 0.20),
-        "BIN": (0.14, 0.18, 0.16),
-        "CANOPY": (0.22, 0.24, 0.26),
-        "ROAD": (0.12, 0.14, 0.16),
-        "FOOTPATH": (0.65, 0.62, 0.55),
+        SurfaceMaterial.BRICK: (0.68, 0.42, 0.24),
+        SurfaceMaterial.RENDER: (0.75, 0.55, 0.35),
+        SurfaceMaterial.SLATE: (0.15, 0.18, 0.22),
+        SurfaceMaterial.GLASS: (0.15, 0.65, 0.9),
+        SurfaceMaterial.CONCRETE: (0.38, 0.38, 0.38),
+        SurfaceMaterial.PAVING: (0.65, 0.62, 0.55),
+        SurfaceMaterial.TARMAC: (0.12, 0.14, 0.16),
+        SurfaceMaterial.GRASS: (0.18, 0.55, 0.2),
+        SurfaceMaterial.SOIL: (0.26, 0.13, 0.06),
+        SurfaceMaterial.TIMBER: (0.40, 0.26, 0.14),
+        SurfaceMaterial.METAL: (0.12, 0.14, 0.16),
+        SurfaceMaterial.UPVC: (0.92, 0.92, 0.88),
     }
-    return colors.get(getattr(kind, "value", ""), (0.55, 0.40, 0.65))
+    return (
+        (0.55, 0.40, 0.65)
+        if material is None
+        else colors.get(material, (0.55, 0.40, 0.65))
+    )
