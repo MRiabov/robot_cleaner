@@ -600,7 +600,7 @@ Deliver:
   stabilizer/mast-clearance evidence, protected objects, water/hose mode, and
   expected reachable/manual/skip/intervention outcomes.
 - Eligibility, required, expected-manual, skipped, and geometric-coverage
-  denominators used unchanged by M10.
+  denominators used unchanged by M20-M21.
 - Reachability derived from evidence; remove manual pane booleans as authority.
 
 Acceptance:
@@ -634,7 +634,7 @@ Acceptance:
 - [ ] Hose geometry participates in route/protected-object clearance where the
   task declares it present.
 - [ ] Water-mode and expected-exhaustion inputs are sufficient for the paper's
-  job-completion comparison and M10 uses the same IDs.
+  job-completion comparison and M20-M21 use the same IDs.
 - [ ] `tests/general/test_residential_water_access.py` and `just check` pass.
 
 ## Workstream 3: Window Assembly And Cleanability
@@ -1166,10 +1166,17 @@ Deliver:
   ground, vehicle occlusion, dense clutter, hose/tank distinction, and dynamic
   blockage. A scene may cover multiple strata, but all strata need two scenes so
   no result depends on one example.
-- M10 handoff manifest containing immutable scene/task digests and metric fields
-  for job completion, unfinished panes, falls/unsafe support, property contact,
-  terrain stratum, autonomous travel, interventions, water exhaustion, latency,
-  and simulated completion time.
+- M20-M21 handoff manifest containing disjoint training, development,
+  validation, future-qualification, and challenge reservations; immutable
+  scene/task digests; eligibility and strata; and metric fields for job
+  completion, unfinished panes, falls/unsafe support, property contact, terrain,
+  autonomous travel, interventions, water exhaustion, latency, and simulated
+  completion time.
+- At least 100 unique completion-eligible validation job manifests and at least
+  100 separate future-qualification manifests, each with at least 20 eligible
+  attempts for every mandatory PRD stratum, plus a separately identified
+  safety/recovery challenge suite. A job may cover multiple strata; manifests
+  are selected without model or policy results.
 
 Acceptance:
 
@@ -1180,7 +1187,10 @@ Acceptance:
 - [ ] Every Genesis scene resets, steps, renders, preserves semantic/task IDs,
   and meets numeric budgets.
 - [ ] Every business task oracle reconciles its denominators and expected
-  outcomes; M10 can load it without adapters or hand-authored corrections.
+  outcomes; M20-M21 can load it without adapters or hand-authored corrections.
+- [ ] Qualification manifests meet `ENV-011`, have unique site/task digests,
+  contain no train/development/validation overlap, and remain sealable from
+  candidate-policy outcomes.
 - [ ] `just evaluate-procedural-environments` and `just check` pass.
 
 ## M8-FINAL — Milestone Acceptance And Merge
@@ -1194,7 +1204,7 @@ Deliver:
   visual, renderer, benchmark, Genesis, and software revisions.
 - Per-scene manifests, validation evidence, task oracles, expected outcomes,
   coverage matrix, pairwise report, reason-coverage report, performance report,
-  diagnostic/contact-sheet index, and M10 handoff manifest.
+  diagnostic/contact-sheet index, and M20-M21 handoff manifest.
 - Updated canonical docs and tracker with no unchecked required item unless it
   has an approved deferral that the PRD/milestone permits.
 
@@ -1203,7 +1213,7 @@ Final acceptance:
 - [ ] `just check` passes.
 - [ ] `just evaluate-procedural-environments` passes all four suites with zero
   failed, missing, or unexpected unsupported/deferred requirements.
-- [ ] Product requirements `ENV-001` through `ENV-010` pass with linked evidence.
+- [ ] Product requirements `ENV-001` through `ENV-011` pass with linked evidence.
 - [ ] Every Dublin, Tralee, backyard, window, terrain, rendering, visual-context,
   asset, composition, dynamic-site, and business-task requirement is traceable
   to capability, predicate, test, seed/ID, and artifact or allowed deferral.

@@ -68,9 +68,11 @@ later milestones measure:
   failures.
 
 The PRD owns these product-facing requirements under `ENV-001` through
-`ENV-010`. M8 supplies deterministic inputs, ground truth, and expected
-outcomes. M10 executes the complete policy over the immutable business-job
-suite and reports the results.
+`ENV-011`. M8 supplies deterministic inputs, ground truth, expected outcomes,
+and disjoint development, validation, future-qualification, and challenge
+reservations. M20 executes development/validation reliability cycles; M21 uses
+a separately sealed suite for the final 90% policy qualification and reports
+the result.
 
 ## In Scope
 
@@ -476,15 +478,15 @@ credibility.
   or intervention outcome is deterministic without changing the semantic site
   boundary.
 
-### Scenario: Business-job handoff suite
+### Scenario: Business-job handoff and qualification-reservation suites
 
-- Given: at least 12 immutable fixed scenes spanning terrace, semi-detached,
-  detached, bungalow, front-only, side/rear access, narrow gate, split level,
-  soft-risk ground, vehicle occlusion, dense clutter, and a dynamic blockage.
+- Given: at least 12 canonical immutable scenes, at least 100 unique validation
+  and 100 separate future-qualification completion-eligible job manifests, and
+  a challenge suite spanning the mandatory paper/PRD strata.
 - When: the M8 qualification command runs.
 - Then: every task oracle is coherent and all required environment metric inputs
-  are present; the suite manifest is suitable for unchanged consumption by the
-  M10 policy evaluation.
+  are present; split reservations do not overlap; the manifests are suitable for
+  unchanged consumption by M20 reliability and M21 sealed qualification.
 
 ### Scenario: Every 3D model receives visual inspection
 
