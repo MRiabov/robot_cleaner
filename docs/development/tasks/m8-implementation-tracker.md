@@ -529,13 +529,18 @@ Deliver:
 
 Acceptance:
 
-- [ ] Property tests generate at least 10,000 bounded region trees across valid
+- [x] Property tests generate at least 10,000 bounded region trees across valid
   and invalid cases with stable results.
-- [ ] Derived adjacency/connectivity matches independent fixtures for nested,
+- [x] Derived adjacency/connectivity matches independent fixtures for nested,
   touching, separated, multi-level, and deliberately gated regions.
-- [ ] Region cycles, overlaps forbidden by the capability manifest, disconnected
+- [x] Region cycles, overlaps forbidden by the capability manifest, disconnected
   required anchors, and invalid polygons fail with named reasons.
-- [ ] `tests/general/test_residential_region_tree.py` and `just check` pass.
+- [x] `tests/general/test_residential_region_tree.py` and `just check` pass.
+
+Artifacts: deterministic 10,000-case region-tree property coverage and fixed
+derived-relationship/mutation evidence in
+[`tests/general/test_residential_region_tree.py`](../../../tests/general/test_residential_region_tree.py),
+merged in [PR #53](https://github.com/MRiabov/robot_cleaner/pull/53).
 
 ### SITE-2 — Lot, House, Street, And Neighbourhood Topology
 
