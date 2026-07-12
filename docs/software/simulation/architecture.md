@@ -205,6 +205,32 @@ Each individual site should select a coherent subset based on its property
 type and difficulty profile. Requiring every asset in every scene would create
 unrealistic density and weaken rather than improve evaluation.
 
+Garden and outdoor-space layout is a constrained region graph, not a selection
+from a small set of complete templates. Region nodes describe geometry,
+elevation band or height field, surface material, semantic use, contents, and
+traversability. Typed edges describe relationships such as adjacency,
+containment, boundary sharing, vertical transition, access connection,
+visibility/occlusion, and intentional blockage.
+
+Within declared bounds, generation may vary independently:
+
+- Front, side, and rear zone counts and relative extents.
+- Polygon shape, orientation, setback, nesting, and subdivision.
+- Lawns, beds, trees, hedges, paths, driveways, patios, decks, and mixed
+  material patches.
+- Sheds, greenhouses, conservatories, pergolas, raised beds, retaining walls,
+  clotheslines, compost/storage areas, and water-feature exclusion regions.
+- Gates, doors, stairs, steps, ramps, and other connections between zones and
+  elevation bands.
+- Vegetation, furniture, vehicles, utilities, and clutter populations within
+  compatible regions.
+
+Counts and geometric complexity remain configurable and bounded so validation,
+Genesis materialization, and CI cost remain tractable. Those implementation
+bounds must be recorded in the generator capability manifest. Adding a new
+valid arrangement of existing regions should normally require configuration or
+grammar composition, not a new whole-garden template in source code.
+
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
 Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
@@ -256,6 +282,9 @@ Difficulty controls should be orthogonal where practical and include:
 - Window count, elevation, reachability, occlusion, and approach geometry.
 - Vehicle location and distance to navigation, support, and mast workspaces.
 - Garden, vegetation, obstacle, and clutter density.
+- Garden region count, shape complexity, adjacency/connectivity graph,
+  subdivision, front/side/rear distribution, structures, and multi-level
+  arrangement.
 - Tree count, trunk placement, canopy/branch clearance, root-area exclusion,
   and occlusion.
 - Surface material and configured traction/risk semantics.
@@ -285,6 +314,12 @@ reachable and unreachable task cases, and preservation of the simulator
 boundary. It does not claim photorealism, production perception transfer,
 detailed soil or vegetation dynamics, real cleaning quality, or sim-to-real
 validation.
+
+Acceptance also requires generated/property-based tests over the layout grammar
+and a diversity report covering region counts, adjacency relationships, shape
+classes, materials, elevation bands, connections, structures, vegetation, and
+clutter combinations. Fixed showcase seeds alone are insufficient evidence of
+layout expressiveness.
 
 ## 6. Hardware-In-The-Loop
 

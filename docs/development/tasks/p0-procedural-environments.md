@@ -41,6 +41,9 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Deterministic seeded selection and constrained placement.
 - Residential building, lot, terrain, access, tree/vegetation, vehicle,
   neighbourhood-context, and clutter composition.
+- A parameterized front/side/rear garden region grammar supporting independent
+  variation of region counts, shapes, adjacency, nesting, connectivity,
+  elevations, surfaces, structures, vegetation, and contents.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -85,6 +88,12 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   unsupported objects, inaccessible required entrances, panes outside their
   owning facades, disconnected required routes, and objects outside their lot
   or configured context bounds.
+- Garden/site layout is represented as typed regions and relationships, not a
+  finite enum of complete layouts. Existing primitives can be recombined into
+  new valid arrangements without adding a new whole-site template.
+- The versioned generator capability manifest records supported region types,
+  relationship types, count/complexity bounds, geometry restrictions,
+  material catalog, and explicitly unsupported combinations.
 - The generator may intentionally produce blocked routes, unreachable panes,
   occlusions, and hazards only when they are labeled as scenario decisions and
   the scene still satisfies its declared task profile.
@@ -106,6 +115,10 @@ The fixed acceptance suite must collectively cover at least:
 - Front gardens and lawns with planted beds, shrubs or low vegetation, pots,
   soil, edging, mature and young trees, canopy/branch clearance, protected root
   areas, and mixed maintained/irregular areas.
+- Front, side, and rear gardens with variable subdivision and arrangements of
+  patios, decks, sheds, greenhouses, conservatories, pergolas, raised beds,
+  retaining walls, hedges, clotheslines, compost/storage areas, and pond or
+  other water-feature exclusion regions.
 - Driveways, paths, patios, natural or manufactured stone, paving, concrete,
   tarmac, compact gravel, loose gravel, dirt, mud-risk areas, grass, and
   planted/soil no-go areas.
@@ -180,6 +193,17 @@ credibility.
   evidence, while public space, neighbouring lots, and non-target buildings
   remain outside the autonomous work region and cannot contribute target panes.
 
+### Scenario: Compositional garden diversity
+
+- Given: generated/property-based cases varying region counts, front/side/rear
+  distribution, adjacency graphs, polygon shapes, elevation bands, materials,
+  access connections, structures, vegetation, and clutter density.
+- When: the layout grammar generates and validates the cases.
+- Then: valid combinations materialize without new whole-garden templates,
+  invalid combinations fail with stable reasons, and the diversity report
+  demonstrates coverage across every declared variation dimension rather than
+  only a fixed list of showcase scenes.
+
 ## Required Verification
 
 ```bash
@@ -196,6 +220,9 @@ implementation rather than invented in advance.
 - Machine-readable scene manifests for fixed regression and evaluation seeds.
 - A coverage matrix mapping every required catalog family to scene seeds and
   semantic identifiers.
+- A diversity report covering garden region counts, adjacency/connectivity,
+  shape classes, elevation bands, materials, access relationships, structures,
+  vegetation, and clutter compositions across fixed and generated cases.
 - A validation report listing generation profile, geometry checks, task
   reachability, and any intentional exceptions.
 - Rendered overview and task-relevant camera views assembled into a contact
