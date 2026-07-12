@@ -1,0 +1,22 @@
+{
+  "camera_revision": "m8-canonical-cameras-v1",
+  "view_ids": [
+    "overview",
+    "street",
+    "facade-normal",
+    "oblique",
+    "robot-height",
+    "cleaning-head",
+    "side-access",
+    "backyard"
+  ],
+  "overlays": [
+    "solid",
+    "wireframe",
+    "surface-normal",
+    "semantic-id",
+    "world-bounds",
+    "collision-proxy",
+    "scale-reference"
+  ]
+}
