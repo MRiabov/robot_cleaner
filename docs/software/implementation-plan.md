@@ -333,6 +333,13 @@ Implement:
 - A Genesis materialization boundary that consumes the neutral scene
   specification; policy, job, navigation, and generation logic must not import
   Genesis APIs.
+- Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
+  interaction roles. Neighbourhood objects that are provably outside all drive,
+  stabilizer, mast, tool, fault, recovery, contact, and collision-test
+  envelopes materialize as visual-only Genesis kinematic entities rather than
+  rigid physics objects. The verified contract and promotion rules are defined
+  in [Genesis visual-only context
+  research](../research/procedural-environments/genesis-visual-only-context.md).
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial
   coverage basis includes the decomposed [Dublin residential frontage
@@ -382,6 +389,14 @@ Acceptance gate:
   compositions vary independently within declared compatibility constraints.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
+- Visual-only neighbourhood context renders and retains semantic ground truth
+  while contributing no rigid collision/contact/constraint state. Any context
+  object intersecting a conservative robot/task envelope is rejected or
+  promoted to `STATIC_COLLIDABLE` with a stable reason.
+- An all-rigid versus tiered-materialization benchmark records cold/warm build,
+  first render/reset, step, render, memory, and geometry/entity counts and
+  demonstrates a material cost reduction without changing task-relevant
+  collision or policy outcomes.
 - Review artifacts make scene diversity and coverage inspectable; passing the
   gate does not claim photorealism, real cleaning quality, or sim-to-real
   perception transfer.

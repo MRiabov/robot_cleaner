@@ -341,6 +341,47 @@ These sets are engineering inputs, not calibrated scene geometry. Fixed
 profiles must exercise their hard topology classes without copying imagery
 into simulator textures or inferring unobserved dimensions.
 
+#### 5.1.6 Physics And Visual Materialization Tiers
+
+The neutral scene specification assigns every object one interaction role:
+`DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or `KINEMATIC_VISUAL`. This role is
+simulator-neutral semantic data; only the Genesis adapter maps it to a Genesis
+material/entity type.
+
+`KINEMATIC_VISUAL` is the default for neighbourhood context that the robot can
+never touch and that no contact/collision scenario exercises. On the pinned
+`genesis-world==1.2.2`, the adapter maps this role to
+`gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered but
+does not participate in physics simulation, collision detection, or constraint
+solving. This follows the Genesis collaborator recommendation in [discussion
+#2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
+and the merged [`gs view` kinematic migration
+#2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
+
+Classification is conservative. An object remains `STATIC_COLLIDABLE` if it
+intersects or could enter the buffered site region, chassis path, stabilizer
+deployment, mast/head/hose swept volume, fault/recovery envelope, manual-transit
+envelope represented by the scenario, or any test that requires physical
+collision/contact evidence. Neighbour ownership or non-target status alone is
+not enough to make geometry visual-only. The detailed rule and evidence
+requirements are recorded in [Genesis visual-only context
+research](../../research/procedural-environments/genesis-visual-only-context.md).
+
+Rendered camera visibility, collision participation, and sensor raycasting are
+separate contracts. Kinematic visual entities must remain visible in required
+camera renders. Genesis raycasters ignore them by default; scenarios needing
+visual-context ray hits or occlusion must explicitly enable visual raycasting
+and test that path. Physics and safety tests must never rely on a visual-only
+entity producing contact.
+
+The adapter should group/batch compatible static visual context where measured
+to reduce entity and draw overhead, while preserving stable semantic mappings
+needed by renders and evaluation. M8 records all-rigid and tiered benchmark
+results for build/compile, reset/first-render, step, render, memory, and
+entity/geometry counts. The upstream source supports a qualitative improvement,
+not an unmeasured exponential guarantee; acceptance thresholds follow the
+implementation spike.
+
 ## 6. Hardware-In-The-Loop
 
 Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:
