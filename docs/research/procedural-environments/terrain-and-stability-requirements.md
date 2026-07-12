@@ -34,8 +34,9 @@ versioned residential terrain profile and semantic intent; the Genesis adapter
 maps it to supported `Terrain` subterrain families and parameters, then exports
 the resulting height field and metadata through a simulator-neutral query and
 evidence contract. Custom height maps are reserved for imported/measured
-fixtures or terrain classes the Genesis spike proves cannot be expressed by its
-built-ins—not for reimplementing Genesis grass noise.
+fixtures or terrain classes that a fixed Genesis built-in-capability evaluation
+demonstrates cannot satisfy the required geometry and support-query tolerances—
+not for reimplementing Genesis grass noise.
 
 ## Neutral Recipe And Materialized Height-Field Contract Checklist
 
@@ -102,16 +103,18 @@ built-ins—not for reimplementing Genesis grass noise.
   collision support unless deliberately represented and validated as such.
 - [ ] Attach bounded traction, wetness, softness, rut/sinkage risk, and support
   confidence semantics to grass regions. Treat rigid-terrain friction or
-  `coup_softness` as ground compliance only if a contact spike proves that it
-  changes rigid robot/terrain behavior in the intended solver configuration.
+  `coup_softness` as ground compliance only if fixed-seed contact comparisons
+  demonstrate the intended change in wheel/stabilizer support, chassis attitude,
+  or stability authorization under the selected solver configuration.
 - [ ] If deformable grass/soil response is required for an acceptance question,
   compose the Genesis-generated terrain profile with a supported localized
   Genesis MPM/FEM/PBD soft entity or other demonstrated Genesis body setup behind
   the adapter; do not implement a custom height-field or deformation solver.
-- [ ] Keep the soft profile experimental until the spike proves compatible
+- [ ] Do not accept the soft profile until fixed tests demonstrate compatible
   geometry/material composition, rigid-soft coupling, boundary/support behavior,
-  stability outputs, determinism, and cost against the rigid height-field
-  baseline. Do not assume every morph/material combination is supported.
+  deterministic stability outputs, and acceptable build/step/memory cost against
+  the rigid height-field baseline. Do not assume every morph/material combination
+  is supported.
 - [ ] Treat unknown, saturated, visibly damaged, steep, highly uneven, or
   insufficiently observed grass conservatively through no-go, no-stabilize,
   reduced-speed, skip, or operator-review policy outcomes.
@@ -130,7 +133,8 @@ built-ins—not for reimplementing Genesis grass noise.
   clearance margins.
 - [ ] Validate finite bounded heights, maximum gradient, curvature/roughness,
   height discontinuities, patch continuity, sample dimensions, scale divisibility,
-  origin/orientation, and absence of unintended spikes or pits.
+  origin/orientation, and absence of unintended needle-like height artifacts or
+  pits.
 - [ ] Validate that terrain simplification and Genesis materialization preserve
   sampled support heights/normals within documented tolerances at all wheel,
   stabilizer, route, approach, recovery, and collision-test locations.

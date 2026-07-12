@@ -203,7 +203,8 @@ Implement:
 - Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
 - Vertical cleaning passes with configurable overlap.
 - Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
-- Pause, resume, abort, contact-loss, force-spike, low-water, and actuator-limit handling.
+- Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
+  and actuator-limit handling.
 - Geometric path-coverage calculation and pass result.
 
 Acceptance gate:
@@ -337,9 +338,10 @@ Implement:
   irregularity, driveway grade/camber, mixed transitions, and explicit
   non-heightfield structures. The detailed minimum is the [M8 terrain and ground-stability
   checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
-- A Genesis beyond-rigid-ground decision spike, not a hand-built soft-ground
-  solver. It verifies whether a supported localized MPM/FEM/PBD body composition
-  adds decision-relevant grass/soil compliance over rigid `Terrain`, and records
+- A Genesis beyond-rigid-ground comparison, not a hand-built soft-ground solver.
+  Fixed equivalent terrain cases determine whether a supported localized
+  MPM/FEM/PBD body composition changes wheel/stabilizer support, chassis attitude,
+  or stability authorization relative to rigid `Terrain`, while recording
   geometry/material compatibility, coupling, timestep/substeps, solver-domain
   and particle/grid resolution, determinism, memory, and build/step cost. The
   rigid Genesis terrain profile remains the required fallback.

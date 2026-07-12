@@ -60,9 +60,9 @@ Maintain two coordinated robot representations with different responsibilities:
 1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
 2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
 
-Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after a small import and contact-stability spike; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
+Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after fixed CPU/headless comparisons load both candidates and verify stable link/joint names, primitive collision geometry, joint/actuator behavior, contact stability, reset determinism, and maintenance cost; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
 
-Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. This separation is expected to improve contact robustness, simulation speed, and parameter control, but the benefit must be verified in the Genesis spike rather than assumed.
+Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. Fixed representative contact scenes must compare primitive/convex collision proxies with detailed mesh collision for build cost, step cost, contact stability, penetration, and memory before claiming the simplified representation is better.
 
 The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
 
@@ -123,13 +123,13 @@ Minimum simulation scenarios:
 - Hose drag from side.
 - Low-confidence window detection.
 - Poor camera visibility from water spray.
-- Remote latency spike.
+- Remote latency excursion beyond the configured command-validity budget.
 - Network loss during assisted alignment.
 - Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
 - Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
 - Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
 - Stabilizer leg proposed into obstacle.
-- Cleaning-head force spike near frame.
+- Cleaning-head over-threshold force transient near a frame.
 
 ### 5.1 P0 Procedural Residential Environment Generation
 
@@ -458,8 +458,9 @@ geometry. Conversely, detailed render meshes do not become physics collision
 meshes by default.
 
 Acceptance benchmarks build, render, step, and memory cost together with mesh,
-triangle, texture, and entity counts. Numeric budgets follow a representative
-spike and are stored in the renderer capability manifest. M8 requires credible
+triangle, texture, and entity counts. Numeric budgets come from the fixed
+representative-scene benchmark matrix and are stored in the renderer capability
+manifest. M8 requires credible
 visual evidence and early perception variation, but does not claim
 photorealism, calibrated weather/material optics, or production sim-to-real
 transfer.
@@ -502,8 +503,8 @@ to reduce entity and draw overhead, while preserving stable semantic mappings
 needed by renders and evaluation. M8 records all-rigid and tiered benchmark
 results for build/compile, reset/first-render, step, render, memory, and
 entity/geometry counts. The upstream source supports a qualitative improvement,
-not an unmeasured exponential guarantee; acceptance thresholds follow the
-implementation spike.
+not an unmeasured exponential guarantee; acceptance thresholds come from that
+all-rigid-versus-tiered benchmark.
 
 ## 6. Hardware-In-The-Loop
 
