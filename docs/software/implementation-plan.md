@@ -313,13 +313,14 @@ Branch slug: `feature/p0-procedural-environments`
 Goal: generate diverse, reproducible residential Genesis sites that resemble
 real operating environments rather than clean, flat, empty concrete test pads.
 
-Delivery is object-driven. After three bounded foundation batches for correct
-geometry/composition, actual Genesis runtime-mesh review, and the shared
-runtime-mesh/material path, each batch adds an explicit family of 3D residential
-objects to the same integrated scene and makes them coherent with previously
-delivered objects. Task truth, validation, rendering, collision, and performance
-plumbing ship with the objects that require them; they are not independent
-framework programs. The exact order and current status are owned by the
+Delivery is object-driven. After four bounded foundation batches for correct
+geometry/composition, OpenUSD delivery and Genesis stage import, actual Genesis
+runtime-mesh review, and the shared GLB-to-USD runtime-mesh/material path, each
+batch adds an explicit family of 3D residential objects to the same integrated
+scene and makes them coherent with previously delivered objects. Task truth,
+validation, rendering, collision, and performance plumbing ship with the
+objects that require them; they are not independent framework programs. The
+exact order and current status are owned by the
 [M8 delivery plan](../development/tasks/m8-implementation-tracker.md).
 
 Implement:
@@ -338,7 +339,10 @@ Implement:
   reusable objects are imported asset leaves. All compile to a small shared
   geometry vocabulary with centrally derived bounds; semantic component kinds
   do not implement bounding boxes, public CSG, equivalent BReps, or generic
-  Genesis materialization logic.
+  Genesis materialization logic. After neutral validation, the compiled scene
+  exports one-way to a deterministic OpenUSD environment stage plus a sidecar
+  semantic/geometry/interaction mapping; USD never becomes the procedural or
+  task authority.
 - A single imported-asset pipeline for cars and ordinary clutter—including
   shovels, tyres, benches, bins, tools, toys, and garden furniture—that
   normalizes and decimates render meshes, records provenance and derived hashes,
@@ -355,6 +359,9 @@ Implement:
   Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,
   deterministic low-resolution GLB/texture preparation, and a small
   project-owned Hugging Face dataset locked to an immutable revision and hashes.
+  The same preparation deterministically derives referenced USD asset layers
+  from the normalized GLB, with geometry, transform, bounds, UV/material-slot,
+  and hash parity rather than a separately authored USD copy.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars,
   operating style, projection/reveal, glazing treatment, state, elevation,
@@ -451,9 +458,21 @@ Implement:
 - Generation controls for density, terrain difficulty, access width,
   occlusion, clutter, parked-car proximity, reachable/unreachable panes, and
   nominal versus exception scenarios.
-- A Genesis materialization boundary that consumes the neutral scene
-  specification; policy, job, navigation, and generation logic must not import
-  Genesis APIs.
+- A generated OpenUSD environment stage and sidecar mapping between the
+  validated neutral scene and Genesis. The stage owns composed 3D hierarchy,
+  stable prim paths, reusable asset references and parity-approved instances,
+  selected declared variants, transforms, material bindings, visibility, render
+  purpose, and collision/physics declarations. Each materialized-geometry
+  semantic ID owns one stable root prim and its children; non-geometric IDs stay
+  manifest-only. The sidecar maps roots and children to semantic IDs,
+  source/derived digests, interaction roles, and unambiguous Genesis
+  entity/subgeometry or visual-only outcomes. The stage is not hand edited or
+  reverse-imported and carries no task-oracle authority or custom M8 USD schema.
+- A Genesis materialization boundary that loads supported environment content
+  from the USD stage, native collision-bearing height fields through
+  `gs.morphs.Terrain`, the robot through URDF/Xacro, and supported dynamic or
+  non-rigid elements through their owning adapter paths. Policy, job,
+  navigation, and generation logic must not import Genesis or `pxr` APIs.
 - Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
   interaction roles plus a conservative 3D task interaction region containing
   all normal, fault, recovery, manual-transit, drive, stabilizer, mast/tool/hose,
@@ -506,8 +525,10 @@ Acceptance gate:
   object batch plus the final reference and business scenes has the required
   independent second review.
 - Regenerating a scene with the same seed and versioned inputs produces the
-  same ordered manifest, stable semantic identifiers, and geometry within
-  documented numerical tolerances.
+  same ordered manifest, stable semantic identifiers, canonical resolved-USD
+  stage inventory and sidecar digests, and geometry within documented numerical
+  tolerances. USDC byte identity is not required when incidental binary metadata
+  differs; the semantic stage inventory is.
 - A checked-in fixed-seed suite collectively demonstrates every required scene
   family: house fronts, front gardens and lawns, mature trees and other
   vegetation, nearby cars, surrounding buildings and neighbourhood context,
@@ -540,6 +561,24 @@ Acceptance gate:
   foundation/terrain and door/step/path interfaces, geometry-derived bounds,
   and data-only import of representative vehicle/clutter assets without
   semantic-kind-specific spatial or materialization code.
+- Fixed nested-transform, architectural, imported-asset, mixed-interaction-role,
+  and neighbourhood fixtures prove one semantic root per materialized geometry
+  ID, complete child-prim ownership, no orphan prims, and unambiguous Genesis
+  entity/subgeometry-or-visual mappings even when context is batched. Resolved
+  USD and Genesis transforms, bounds, geometry/asset digests, materials,
+  visibility, collision roles, and rendered identity agree with neutral truth
+  within declared tolerances.
+- An oriented neutral box exported as `UsdGeom.Cube` retains native Genesis box
+  collision and matches the existing `gs.morphs.Box` path for pose, dimensions,
+  contacts, reset behavior, rendering, and measured build/step cost. The adapter
+  may keep shared geometry-form native-primitive loading, but no semantic object
+  may bypass the compiled USD/sidecar contract.
+- Stage validation rejects missing/extra prims, non-reversible or colliding prim
+  paths, stale/missing asset references, unsupported USD features, material,
+  render-purpose or collision/physics-declaration loss, and sidecar disagreement
+  before policy use. A
+  `KINEMATIC_VISUAL` prim cannot acquire rigid-body, collision, contact, or
+  constraint state through stage import.
 - The evaluation set varies property topology, terrain, surface material,
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
@@ -567,7 +606,10 @@ Acceptance gate:
   Narrow residual regions produce structured skip/manual-review outcomes rather
   than paths that collide with a strip.
 - Genesis can reset, step, and render representative generated scenes while
-  preserving stable identifiers and simulator-neutral runtime contracts.
+  preserving stable identifiers and simulator-neutral runtime contracts. The
+  comparison report records neutral compilation, USD export/open, Genesis
+  build/reset/step/render, memory, artifact size, and prim/entity/mesh/material
+  counts for cold and warm runs.
 - Fixed-seed review scenes satisfy the realistic-rendering checklist across
   foreground active-property assets and bounded neighbourhood context. Fast
   and review profiles meet versioned measured budgets for mesh/texture memory,
@@ -608,10 +650,11 @@ without importing Genesis or receiving evaluator-only oracle truth.
 Implement:
 
 - An immutable environment factory request naming scene manifest, generator,
-  assets, renderer, terrain, Genesis/backend, sensor rig, robot and task
-  revisions, plus the stable M8 spawn-candidate ID to instantiate. Omission uses
-  the manifest's deterministic default and records the resolved ID in reset and
-  trace envelopes; an unknown or incompatible ID fails.
+  OpenUSD exporter, canonical stage-inventory and sidecar digests, assets,
+  renderer, terrain, Genesis/backend, sensor rig, robot and task revisions, plus
+  the stable M8 spawn-candidate ID to instantiate. Omission uses the manifest's
+  deterministic default and records the resolved ID in reset and trace
+  envelopes; an unknown or incompatible ID fails.
 - Simulator-neutral reset, observation, bounded-command, step, termination,
   fault and outcome envelopes over the existing M3 runtime boundary. Reset
   instantiates the selected qualified chassis transform and declared initial
@@ -662,6 +705,10 @@ Acceptance gate:
   state and ground-truth transform. Invalid IDs, robot-revision mismatches, or
   post-manifest clearance/support violations fail with structured reasons and
   never cause implicit relocation.
+- The factory verifies neutral-manifest, USD stage-inventory, sidecar, asset,
+  terrain, robot and Genesis compatibility before reset; stale or mismatched
+  prim/entity/semantic mappings fail rather than being repaired at observation
+  time.
 - Calibration, frames, timestamps, semantic identities and environment
   revisions remain consistent across views and episode steps.
 - Policy-visible records cannot serialize the exact simulator spawn transform
