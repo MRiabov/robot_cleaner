@@ -92,6 +92,30 @@ def test_transform_composition_is_local_to_parent_then_site() -> None:
     assert composed.translation.z_m == pytest.approx(0.0, abs=1.0e-6)
 
 
+def test_multiaxis_transform_composition_matches_sequential_application() -> None:
+    """Composition must preserve rigid rotation, not add Euler-angle components."""
+    parent = Transform3D(
+        translation=Vec3(x_m=1.0, y_m=-2.0, z_m=0.5),
+        roll_deg=35.0,
+        pitch_deg=-20.0,
+        yaw_deg=70.0,
+    )
+    child = Transform3D(
+        translation=Vec3(x_m=-0.4, y_m=0.9, z_m=1.2),
+        roll_deg=-15.0,
+        pitch_deg=40.0,
+        yaw_deg=25.0,
+    )
+    point = Vec3(x_m=0.7, y_m=-1.1, z_m=2.3)
+
+    sequential = parent.apply(child.apply(point))
+    composed = parent.compose(child).apply(point)
+
+    assert composed.x_m == pytest.approx(sequential.x_m, abs=1.0e-9)
+    assert composed.y_m == pytest.approx(sequential.y_m, abs=1.0e-9)
+    assert composed.z_m == pytest.approx(sequential.z_m, abs=1.0e-9)
+
+
 def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -> None:
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
 

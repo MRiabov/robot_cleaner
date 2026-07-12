@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import cos, radians, sin
+from math import cos, radians, sin, sqrt
 from typing import Annotated, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -30,35 +30,90 @@ class Transform3D(BaseModel):
     roll_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
     pitch_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
     yaw_deg: Annotated[float, Field(ge=-180.0, le=180.0)] = 0.0
+    rotation_quaternion: tuple[float, float, float, float] | None = None
+
+    @model_validator(mode="after")
+    def validate_rotation_quaternion(self) -> "Transform3D":
+        """Require a normalized finite quaternion when composition supplies one."""
+        if self.rotation_quaternion is None:
+            return self
+        magnitude = sqrt(sum(value * value for value in self.rotation_quaternion))
+        if magnitude <= 1.0e-12:
+            raise ValueError("rotation quaternion must be non-zero")
+        if abs(magnitude - 1.0) > 1.0e-9:
+            raise ValueError("rotation quaternion must be normalized")
+        return self
 
     def apply(self, point: Vec3) -> Vec3:
         """Transform a local point to parent coordinates using intrinsic XYZ Euler angles."""
-        roll, pitch, yaw = map(radians, (self.roll_deg, self.pitch_deg, self.yaw_deg))
-        x1, y1, z1 = (
-            point.x_m,
-            point.y_m * cos(roll) - point.z_m * sin(roll),
-            point.y_m * sin(roll) + point.z_m * cos(roll),
-        )
-        x2, y2, z2 = (
-            x1 * cos(pitch) + z1 * sin(pitch),
-            y1,
-            -x1 * sin(pitch) + z1 * cos(pitch),
-        )
+        qw, qx, qy, qz = self._quaternion()
+        x1 = (1.0 - 2.0 * (qy * qy + qz * qz)) * point.x_m
+        x1 += 2.0 * (qx * qy - qz * qw) * point.y_m
+        x1 += 2.0 * (qx * qz + qy * qw) * point.z_m
+        y1 = 2.0 * (qx * qy + qz * qw) * point.x_m
+        y1 += (1.0 - 2.0 * (qx * qx + qz * qz)) * point.y_m
+        y1 += 2.0 * (qy * qz - qx * qw) * point.z_m
+        z1 = 2.0 * (qx * qz - qy * qw) * point.x_m
+        z1 += 2.0 * (qy * qz + qx * qw) * point.y_m
+        z1 += (1.0 - 2.0 * (qx * qx + qy * qy)) * point.z_m
         return Vec3(
-            x_m=x2 * cos(yaw) - y2 * sin(yaw) + self.translation.x_m,
-            y_m=x2 * sin(yaw) + y2 * cos(yaw) + self.translation.y_m,
-            z_m=z2 + self.translation.z_m,
+            x_m=x1 + self.translation.x_m,
+            y_m=y1 + self.translation.y_m,
+            z_m=z1 + self.translation.z_m,
         )
 
     def compose(self, child: "Transform3D") -> "Transform3D":
         """Compose a child local transform into this parent frame."""
         translation = self.apply(child.translation)
+        parent_qw, parent_qx, parent_qy, parent_qz = self._quaternion()
+        child_qw, child_qx, child_qy, child_qz = child._quaternion()
+        quaternion = _normalize_quaternion(
+            (
+                parent_qw * child_qw
+                - parent_qx * child_qx
+                - parent_qy * child_qy
+                - parent_qz * child_qz,
+                parent_qw * child_qx
+                + parent_qx * child_qw
+                + parent_qy * child_qz
+                - parent_qz * child_qy,
+                parent_qw * child_qy
+                - parent_qx * child_qz
+                + parent_qy * child_qw
+                + parent_qz * child_qx,
+                parent_qw * child_qz
+                + parent_qx * child_qy
+                - parent_qy * child_qx
+                + parent_qz * child_qw,
+            )
+        )
         return Transform3D(
             translation=translation,
-            roll_deg=self.roll_deg + child.roll_deg,
-            pitch_deg=self.pitch_deg + child.pitch_deg,
-            yaw_deg=self.yaw_deg + child.yaw_deg,
+            rotation_quaternion=quaternion,
         )
+
+    def _quaternion(self) -> tuple[float, float, float, float]:
+        if self.rotation_quaternion is not None:
+            return self.rotation_quaternion
+        roll, pitch, yaw = map(radians, (self.roll_deg, self.pitch_deg, self.yaw_deg))
+        half_roll, half_pitch, half_yaw = roll / 2.0, pitch / 2.0, yaw / 2.0
+        return (
+            cos(half_roll) * cos(half_pitch) * cos(half_yaw)
+            + sin(half_roll) * sin(half_pitch) * sin(half_yaw),
+            sin(half_roll) * cos(half_pitch) * cos(half_yaw)
+            - cos(half_roll) * sin(half_pitch) * sin(half_yaw),
+            cos(half_roll) * sin(half_pitch) * cos(half_yaw)
+            + sin(half_roll) * cos(half_pitch) * sin(half_yaw),
+            cos(half_roll) * cos(half_pitch) * sin(half_yaw)
+            - sin(half_roll) * sin(half_pitch) * cos(half_yaw),
+        )
+
+
+def _normalize_quaternion(
+    values: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    magnitude = sqrt(sum(value * value for value in values))
+    return tuple(value / magnitude for value in values)  # type: ignore[return-value]
 
 
 class Bounds3D(BaseModel):
