@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from robot_cleaner.domain.scene_geometry import GEOMETRY_KERNEL_REVISION
 from robot_cleaner.domain.visual_review import (
     CameraManifest,
     ISOLATED_VIEW_IDS,
@@ -23,7 +24,7 @@ from robot_cleaner.domain.visual_review import (
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 
 
-RENDERER_REVISION = "m8-model-review-v3"
+RENDERER_REVISION = "m8-model-review-v4"
 CAMERA_REVISION = "m8-canonical-cameras-v1"
 OVERLAYS = (
     "solid",
@@ -68,6 +69,7 @@ def render_m8_model_review(model_id: str, output_dir: Path) -> ReviewUnit:
             if model_id == "complete-scene"
             else model_id,
             "renderer_revision": RENDERER_REVISION,
+            "geometry_kernel_revision": GEOMETRY_KERNEL_REVISION,
             "camera": camera.model_dump(mode="json"),
         }
     )
