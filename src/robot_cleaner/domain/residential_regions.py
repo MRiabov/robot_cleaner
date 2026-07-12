@@ -9,7 +9,7 @@ from typing import Annotated, Iterable
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
-from robot_cleaner.domain.procedural_environment import SurfaceMaterial
+from robot_cleaner.domain.surface_material import SurfaceMaterial
 
 
 class RegionUse(StrEnum):
@@ -23,6 +23,10 @@ class RegionUse(StrEnum):
     DRIVE = "DRIVE"
     PATH = "PATH"
     PATIO = "PATIO"
+    DECK = "DECK"
+    GRAVEL = "GRAVEL"
+    RETAINING = "RETAINING"
+    WATER_EXCLUSION = "WATER_EXCLUSION"
     STRUCTURE = "STRUCTURE"
 
 
