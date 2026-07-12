@@ -58,5 +58,5 @@ ci-genesis: setup test-genesis
 ci-rendering: setup test-rendering
 
 # Run all M8 qualification suites and write deterministic evidence artifacts.
-evaluate-procedural-environments output_dir="docs/evaluations/milestone-8/generated":
+evaluate-procedural-environments output_dir="artifacts/milestone-8":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} evaluate-procedural-environments --output-dir {{output_dir}}

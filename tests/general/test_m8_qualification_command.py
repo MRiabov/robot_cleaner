@@ -25,13 +25,15 @@ def test_default_command_runs_all_four_suites_writes_evidence_and_reports_incomp
     )
 
     assert result.exit_code == M8EvaluationExitCode.M8_INCOMPLETE
-    summary = json.loads((output / "summary.json").read_text())
+    artifact_dir = next(output.iterdir())
+    assert artifact_dir.name == json.loads(result.stdout)["qualification_input_digest"]
+    summary = json.loads((artifact_dir / "summary.json").read_text())
     assert summary["status"] == "M8_INCOMPLETE"
     assert summary["selected_suites"] == [item.value for item in M8SuiteName]
-    assert {path.name for path in (output / "suite-results").glob("*.json")} == {
+    assert {path.name for path in (artifact_dir / "suite-results").glob("*.json")} == {
         f"{item.value}.json" for item in M8SuiteName
     }
-    assert {path.name for path in output.glob("*.json")} >= {
+    assert {path.name for path in artifact_dir.glob("*.json")} >= {
         "artifact-index.json",
         "coverage-matrix.json",
         "cost-report.json",
@@ -61,8 +63,10 @@ def test_identical_runs_are_byte_identical_and_a_selected_suite_is_a_development
         "revisions.json",
         "summary.json",
     ):
-        assert (tmp_path / "first" / relative_path).read_bytes() == (
-            tmp_path / "second" / relative_path
+        assert (
+            tmp_path / "first" / first.qualification_input_digest / relative_path
+        ).read_bytes() == (
+            tmp_path / "second" / second.qualification_input_digest / relative_path
         ).read_bytes()
 
 

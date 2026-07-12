@@ -60,6 +60,7 @@ class M8EvaluationReport(BaseModel):
     suite_results: tuple[M8SuiteResult, ...]
     status: str
     missing_required_batches: tuple[str, ...]
+    qualification_input_digest: str
 
 
 _ALL_SUITES = tuple(M8SuiteName)
@@ -114,8 +115,11 @@ def evaluate_procedural_environments(
             else "PASS"
         ),
         missing_required_batches=missing,
+        qualification_input_digest=sha256(
+            "|".join(item.qualification.input_digest for item in suite_results).encode()
+        ).hexdigest(),
     )
-    _write_artifacts(output_dir, manifest, report)
+    _write_artifacts(output_dir / report.qualification_input_digest, manifest, report)
     if any(item.status is not QualificationStatus.PASS for item in suite_results):
         return report, M8EvaluationExitCode.QUALIFICATION_FAILED
     if missing:
