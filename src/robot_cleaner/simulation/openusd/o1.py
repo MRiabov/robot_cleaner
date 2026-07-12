@@ -16,7 +16,7 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 
 
-_O1_KINDS = frozenset(
+O1_STREET_BASE_KINDS = frozenset(
     {
         SceneObjectKind.ROAD,
         SceneObjectKind.FOOTPATH,
@@ -35,7 +35,8 @@ def export_o1_street_base_stage(
     selected = {
         item.semantic_id: item
         for item in specification.objects
-        if item.kind in _O1_KINDS or item.semantic_id == "house.foundation.plinth"
+        if item.kind in O1_STREET_BASE_KINDS
+        or item.semantic_id == "house.foundation.plinth"
     }
     if "site.road" not in selected or "terrain.driveway" not in selected:
         raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")
