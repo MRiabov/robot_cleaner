@@ -260,8 +260,33 @@ class TriangleMeshReference(BaseModel):
     transform: Transform3D = Transform3D()
 
 
+class TriangleMeshGeometry(BaseModel):
+    """Explicit watertight local mesh for procedural structural pieces."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    geometry_type: Literal["TRIANGLE_MESH"] = "TRIANGLE_MESH"
+    vertices: tuple[Vec3, ...] = Field(min_length=4)
+    faces: tuple[tuple[int, int, int], ...] = Field(min_length=4)
+    transform: Transform3D = Transform3D()
+
+    @model_validator(mode="after")
+    def validate_faces(self) -> "TriangleMeshGeometry":
+        if any(
+            len(set(face)) != 3
+            or any(index < 0 or index >= len(self.vertices) for index in face)
+            for face in self.faces
+        ):
+            raise GeometryValidationError(GeometryValidationReason.DEGENERATE_POLYGON)
+        return self
+
+
 SceneGeometry: TypeAlias = (
-    OrientedBox | ExtrudedPolygon | HeightFieldReference | TriangleMeshReference
+    OrientedBox
+    | ExtrudedPolygon
+    | HeightFieldReference
+    | TriangleMeshReference
+    | TriangleMeshGeometry
 )
 
 
@@ -338,6 +363,8 @@ def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
             for y in (bounds.minimum.y_m, bounds.maximum.y_m)
             for z in (bounds.minimum.z_m, bounds.maximum.z_m)
         )
+    if isinstance(geometry, TriangleMeshGeometry):
+        return tuple(geometry.transform.apply(vertex) for vertex in geometry.vertices)
     return None
 
 

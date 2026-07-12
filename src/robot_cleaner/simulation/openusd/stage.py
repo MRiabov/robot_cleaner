@@ -17,6 +17,7 @@ from robot_cleaner.domain.scene_geometry import (
     ExtrudedPolygon,
     OrientedBox,
     SceneGeometry,
+    TriangleMeshGeometry,
     TriangleMeshReference,
 )
 from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
@@ -217,7 +218,9 @@ def _define_geometry(
             (geometry.size_x_m / 2, geometry.size_y_m / 2, geometry.size_z_m / 2)
         )
         return
-    if not isinstance(geometry, (ExtrudedPolygon, TriangleMeshReference)):
+    if not isinstance(
+        geometry, (ExtrudedPolygon, TriangleMeshReference, TriangleMeshGeometry)
+    ):
         raise ValueError("UNSUPPORTED_USD_GEOMETRY_FORM")
     mesh = UsdGeom.Mesh.Define(stage, geometry_path)
     vertices, counts, indices = _mesh_data(geometry)
@@ -244,7 +247,7 @@ def _transform(
 
 
 def _mesh_data(
-    geometry: ExtrudedPolygon | TriangleMeshReference,
+    geometry: ExtrudedPolygon | TriangleMeshReference | TriangleMeshGeometry,
 ) -> tuple[list[tuple[float, float, float]], list[int], list[int]]:
     if isinstance(geometry, ExtrudedPolygon):
         half = geometry.height_m / 2
@@ -265,6 +268,12 @@ def _mesh_data(
             points,
             [count, count, *([4] * count)],
             [*range(count - 1, -1, -1), *range(count, 2 * count), *side_indices],
+        )
+    if isinstance(geometry, TriangleMeshGeometry):
+        return (
+            [(vertex.x_m, vertex.y_m, vertex.z_m) for vertex in geometry.vertices],
+            [3] * len(geometry.faces),
+            [index for face in geometry.faces for index in face],
         )
     bounds = geometry.local_bounds
     points = [
