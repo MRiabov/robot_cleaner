@@ -81,7 +81,13 @@ class GenesisEntityProtocol(Protocol):
 
 
 class GenesisSceneProtocol(Protocol):
-    def add_entity(self, morph: object) -> GenesisEntityProtocol: ...
+    def add_entity(
+        self,
+        morph: object,
+        material: object | None = None,
+        surface: object | None = None,
+        name: str | None = None,
+    ) -> GenesisEntityProtocol: ...
 
     def build(self) -> None: ...
 
@@ -111,6 +117,15 @@ class _OptionsNamespace(Protocol):
 class _MorphsNamespace(Protocol):
     def Plane(self) -> object: ...
 
+    def Box(
+        self,
+        *,
+        pos: tuple[float, float, float],
+        size: tuple[float, float, float],
+        fixed: bool,
+        collision: bool,
+    ) -> object: ...
+
     def URDF(
         self,
         *,
@@ -121,10 +136,22 @@ class _MorphsNamespace(Protocol):
     ) -> object: ...
 
 
+class _MaterialsNamespace(Protocol):
+    def Kinematic(self) -> object: ...
+
+
+class _SurfacesNamespace(Protocol):
+    def Default(
+        self, *, color: tuple[float, float, float], opacity: float | None = None
+    ) -> object: ...
+
+
 class _GenesisModule(Protocol):
     cpu: object
     options: _OptionsNamespace
     morphs: _MorphsNamespace
+    materials: _MaterialsNamespace
+    surfaces: _SurfacesNamespace
 
     def init(
         self,

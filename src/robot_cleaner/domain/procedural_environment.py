@@ -1,0 +1,167 @@
+"""Versioned, simulator-neutral contracts for generated residential sites."""
+
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+
+
+class InteractionRole(StrEnum):
+    """Physics/materialization role owned by the simulator adapter."""
+
+    DYNAMIC_RIGID = "DYNAMIC_RIGID"
+    STATIC_COLLIDABLE = "STATIC_COLLIDABLE"
+    KINEMATIC_VISUAL = "KINEMATIC_VISUAL"
+
+
+class SceneObjectKind(StrEnum):
+    """Stable semantic categories for procedurally composed residential context."""
+
+    HOUSE = "HOUSE"
+    FACADE = "FACADE"
+    PANE = "PANE"
+    DOOR = "DOOR"
+    EXTENSION = "EXTENSION"
+    DRIVEWAY = "DRIVEWAY"
+    PATH = "PATH"
+    LAWN = "LAWN"
+    SOIL_BED = "SOIL_BED"
+    PATIO = "PATIO"
+    GRAVEL = "GRAVEL"
+    WALL = "WALL"
+    FENCE = "FENCE"
+    GATE = "GATE"
+    STEP = "STEP"
+    TREE_TRUNK = "TREE_TRUNK"
+    TREE_CANOPY = "TREE_CANOPY"
+    VEHICLE = "VEHICLE"
+    SHED = "SHED"
+    GREENHOUSE = "GREENHOUSE"
+    UTILITY = "UTILITY"
+    CLUTTER = "CLUTTER"
+    ROAD = "ROAD"
+    FOOTPATH = "FOOTPATH"
+    NEIGHBOUR_HOUSE = "NEIGHBOUR_HOUSE"
+    WATER_EXCLUSION = "WATER_EXCLUSION"
+
+
+class SurfaceMaterial(StrEnum):
+    """P0 terrain material semantics, not a calibrated physical soil model."""
+
+    CONCRETE = "CONCRETE"
+    TARMAC = "TARMAC"
+    PAVING = "PAVING"
+    STONE = "STONE"
+    GRAVEL_COMPACT = "GRAVEL_COMPACT"
+    GRAVEL_LOOSE = "GRAVEL_LOOSE"
+    DIRT = "DIRT"
+    MUD_RISK = "MUD_RISK"
+    GRASS = "GRASS"
+    SOIL = "SOIL"
+    DECKING = "DECKING"
+
+
+class BoxGeometry(BaseModel):
+    """Axis-aligned local-frame box used for deterministic placement and review."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    center_x_m: float
+    center_y_m: float
+    center_z_m: float
+    size_x_m: Annotated[float, Field(gt=0.0)]
+    size_y_m: Annotated[float, Field(gt=0.0)]
+    size_z_m: Annotated[float, Field(gt=0.0)]
+
+    def overlaps_xy(self, other: "BoxGeometry") -> bool:
+        """Return whether two horizontal footprints overlap with positive area."""
+        return (
+            abs(self.center_x_m - other.center_x_m)
+            < (self.size_x_m + other.size_x_m) / 2.0
+            and abs(self.center_y_m - other.center_y_m)
+            < (self.size_y_m + other.size_y_m) / 2.0
+        )
+
+
+class SceneObject(BaseModel):
+    """One semantic residential object without simulator-specific entity indexes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    semantic_id: Annotated[str, Field(min_length=1)]
+    kind: SceneObjectKind
+    interaction_role: InteractionRole
+    geometry: BoxGeometry
+    material: SurfaceMaterial | None = None
+    owner: Annotated[str, Field(min_length=1)]
+    parent_id: str | None = None
+    protected: bool = False
+    reachable: bool | None = None
+    tags: tuple[str, ...] = ()
+
+
+class EnvironmentDifficulty(BaseModel):
+    """Explicit orthogonal controls used to produce reproducible scene variation."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    terrain: Annotated[int, Field(ge=0, le=3)] = 1
+    access: Annotated[int, Field(ge=0, le=3)] = 1
+    occlusion: Annotated[int, Field(ge=0, le=3)] = 1
+    clutter: Annotated[int, Field(ge=0, le=3)] = 1
+    vehicle_proximity: Annotated[int, Field(ge=0, le=3)] = 1
+
+
+class ResidentialSceneSpec(BaseModel):
+    """Canonical deterministic scene output consumed by validators and adapters."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    seed: Annotated[int, Field(ge=0)]
+    generator_revision: Annotated[str, Field(min_length=1)]
+    asset_catalog_revision: Annotated[str, Field(min_length=1)]
+    profile_id: Annotated[str, Field(min_length=1)]
+    frame_id: Annotated[str, Field(min_length=1)] = "site.local"
+    difficulty: EnvironmentDifficulty
+    active_lot: Polygon2D
+    stay_region: Polygon2D
+    no_go_regions: tuple[Polygon2D, ...]
+    safe_completion_pose: Point2D
+    approach_poses: tuple[WindowApproachPose, ...]
+    objects: tuple[SceneObject, ...]
+    generation_decisions: tuple[str, ...]
+    coverage_tags: tuple[str, ...]
+
+    @model_validator(mode="after")
+    def validate_identifiers(self) -> "ResidentialSceneSpec":
+        """Keep semantic objects and task targets stable and unambiguous."""
+        identifiers = [item.semantic_id for item in self.objects]
+        if len(identifiers) != len(set(identifiers)):
+            raise ValueError("scene semantic identifiers must be unique")
+        if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
+            raise ValueError("approach poses must use the scene frame")
+        return self
+
+
+class SceneValidationReason(StrEnum):
+    """Stable failures emitted before a generated scene reaches Genesis or policy."""
+
+    DUPLICATE_IDENTIFIER = "DUPLICATE_IDENTIFIER"
+    VISUAL_ROLE_INTERSECTION = "VISUAL_ROLE_INTERSECTION"
+    MISSING_PARENT = "MISSING_PARENT"
+    PANE_OUTSIDE_FACADE = "PANE_OUTSIDE_FACADE"
+    INVALID_APPROACH_POSE = "INVALID_APPROACH_POSE"
+    MISSING_REACHABLE_PANE = "MISSING_REACHABLE_PANE"
+    MISSING_UNREACHABLE_PANE = "MISSING_UNREACHABLE_PANE"
+
+
+class SceneValidationReport(BaseModel):
+    """Machine-readable validation outcome retained with the generated manifest."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    valid: bool
+    reasons: tuple[SceneValidationReason, ...] = ()
+    promoted_visual_ids: tuple[str, ...] = ()
