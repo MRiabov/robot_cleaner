@@ -25,11 +25,14 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Product requirement: [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance) and [market and site assumptions](../../product/prd.md#7-market-and-site-assumptions).
 - Implementation milestone: [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
 - Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
-- Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md) and [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+- Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md), [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
+- Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
+- Rendering research input: [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md), based on the official Genesis surfaces/textures contract and the pinned adapter boundary.
+- Genesis terrain research and owner priority: [M8 terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md), based on the official height-field and beyond-rigid-bodies guides plus pinned package compatibility.
 
 ## Dependencies
 
@@ -45,9 +48,32 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Deterministic seeded selection and constrained placement.
 - Residential building, lot, terrain, access, tree/vegetation, vehicle,
   neighbourhood-context, and clutter composition.
+- Procedural house/window/garden aggregates, rooted ownership and region trees,
+  bounded aggregate-local relationships, and imported asset leaves compiled to
+  one flat immutable scene through a shared geometry contract.
+- A shared imported-asset preparation path for cars, shovels, tyres, benches,
+  bins, tools, toys, furniture, and similar clutter: normalized and decimated
+  render meshes, centrally derived bounds, provenance/hashes, and optional
+  generic coarse collision proxies selected by interaction role.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
+- A compositional window-assembly grammar supporting varied opening shapes,
+  frame/pane graphs, operating styles, reveals/projections, glazing treatments,
+  states, obstructions, elevations, and multi-plane assemblies.
+- A performance-bounded realistic rendering pipeline covering low-resolution
+  render meshes and LODs, UVs, surfaces/textures, glass, lighting, deterministic
+  renderer profiles, asset provenance, diagnostic overlays, and visual
+  performance evidence.
+- Deterministic collision-bearing height-field terrain, explicit structural
+  ground geometry, residential slope/roughness profiles, conservative grass and
+  soft-ground semantics, terrain queries, stability evidence, and Genesis
+  materialization comparisons.
+- A bounded Genesis beyond-rigid-ground evaluation comparing the required rigid
+  terrain baseline with a supported localized soft-body composition across
+  compatibility, coupling, stability outcomes, determinism, timestep/substeps,
+  solver resolution/domain, memory, and build/step cost; no custom terrain or
+  deformation solver.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -58,7 +84,13 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 ## Out Of Scope
 
-- Photorealistic perception-transfer claims or production visual assets.
+- Photorealistic perception-transfer claims or a production-grade visual asset
+  library; M8 still requires licensed, traceable, performance-bounded assets
+  sufficient for its realistic rendering profiles.
+- OpenUSD/USD as a dependency, canonical scene model, composition framework, or
+  required authoring skill. M8 keeps the typed neutral scene specification
+  authoritative and uses asset formats supported by the selected Genesis
+  adapter and existing dependency set.
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -86,7 +118,19 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
   difficulty parameters, and ordered generation decisions.
+- Every scene records its visual-catalog, surface/texture-catalog, renderer,
+  lighting, camera, and LOD profile revisions plus every seeded visual choice.
+  Visual appearance remains independent of collision, physical material,
+  traversability, and cleanability ground truth.
 - Stable semantic identifiers must not depend on Genesis entity ordering.
+- Semantic kinds do not author bounds or select generic geometry algorithms.
+  Bounds, occupancy, compound extents, and spatial indexes derive centrally from
+  compiled geometry and transforms. Imported asset leaves use data manifests
+  rather than component-specific bounds or materialization code.
+- Reachable or protected imported clutter uses a coarse conservative proxy from
+  the shared geometry vocabulary; provably unreachable context may omit physics
+  geometry. Ordinary imported assets do not require precise triangle collision
+  or asset-specific proxy code.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
@@ -94,9 +138,17 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   footpaths, adjacent properties, street infrastructure, obstacles, and
   approach poses expose semantic ground truth suitable for deterministic
   validation and later provider evaluation.
+- Window opening, frame, cell/pane, operable-member, sill/reveal, and obstruction
+  identities remain stable and separate. Every cleanable pane has exact local
+  geometry, a site transform, outward normal, approach vector, ownership, and
+  cleanability state.
 - Terrain is a height-aware surface, not an assumed flat plane. Slopes,
   cross-slopes, terraces, steps, stairs, kerbs, and irregular patches must
   preserve explicit elevation and surface semantics.
+- Terrain exposes deterministic height, normal, slope/cross-slope, roughness,
+  surface ownership, confidence, and support-suitability queries at robot wheel
+  and stabilizer scale. Render appearance and nominal material labels cannot
+  authorize ground support or mast operation.
 - Placement constraints prevent unintended intersections, floating or
   unsupported objects, inaccessible required entrances, panes outside their
   owning facades, disconnected required routes, and objects outside their lot
@@ -189,6 +241,42 @@ credibility.
   boundary buffer, and exposes the terrain and obstacle ground truth needed to
   explain each result.
 
+### Scenario: Uneven grass changes the stability decision
+
+- Given: a fixed-seed grass region with correlated micro-relief, a root-driven
+  rise or depression, surface confidence/risk semantics, and candidate wheel and
+  stabilizer support locations.
+- When: terrain validation, route evaluation, cleaning-base selection, and
+  Genesis materialization run.
+- Then: neutral height/normal/support queries agree with materialized terrain
+  within tolerance; driving and mast/stabilizer authorization use their distinct
+  limits; the result differs from an unsafe flat-plane assumption where
+  required; and no claim of deformable turf or bearing capacity is made.
+
+### Scenario: Height-field boundary and unsupported terrain
+
+- Given: split levels with steps, a kerb or retaining face, a deep drain or
+  other feature that cannot be faithfully represented as a single-valued height
+  field, plus adjacent continuous lawn or driveway relief.
+- When: the generator validates and materializes the scene.
+- Then: continuous ground uses collision-bearing height fields, structural or
+  multi-valued features use joined explicit geometry, sub-grid hazards are
+  conservatively inflated or rejected, and unsupported topology fails with a
+  stable reason rather than becoming a false ramp or flat patch.
+
+### Scenario: Genesis soft-ground decision gate
+
+- Given: an equivalent fixed terrain profile under the required rigid Genesis
+  `Terrain` baseline and a candidate supported Genesis MPM/FEM/PBD soft-body
+  composition.
+- When: compatibility, coupling, robot support/stability behavior, determinism,
+  timestep/substeps, solver domain/resolution, build/step cost, and memory are
+  measured.
+- Then: M8 adopts the soft profile only if it changes a required stability or
+  authorization result with acceptable reproducibility and cost; otherwise it
+  retains rigid terrain plus conservative soft-ground semantics, records the
+  limitation, and implements no custom ground physics.
+
 ### Scenario: Invalid generated composition
 
 - Given: a placement that intersects a building, floats above terrain, puts a
@@ -205,6 +293,31 @@ credibility.
 - Then: every minimum catalog family is present in at least one valid rendered
   scene, the report identifies the seeds that cover it, and missing coverage
   fails the evaluation.
+
+### Scenario: Imported clutter uses the shared asset path
+
+- Given: representative car, shovel, tyre, bench, bin, tool, toy, and garden-
+  furniture source assets with provenance and interaction-role assignments.
+- When: the versioned asset preparation and scene compilation pipeline runs.
+- Then: every asset has a normalized decimated render mesh, centrally derived
+  bounds, source/derived hashes, and visual evidence; reachable or protected
+  assets use verified coarse conservative proxies from the shared vocabulary;
+  provably unreachable context omits physics geometry; and adding the assets
+  requires no per-kind bounds, precise triangle collision, or asset-specific
+  Genesis materialization code.
+
+### Scenario: Performance-bounded realistic rendering profiles
+
+- Given: representative fixed seeds containing an active property, mixed
+  ground, windows/glass, vegetation, vehicles, clutter, adjacent lots, and
+  neighbourhood context.
+- When: the same neutral scenes render under the versioned `ci_fast`, `review`,
+  and `perception_eval` profiles.
+- Then: each profile uses its declared mesh LODs, texture channels, lighting,
+  cameras, resolution, and deterministic visual choices; measured build,
+  render, step, memory, triangle, texture, and entity costs satisfy its recorded
+  budgets; and profile/LOD changes preserve semantic IDs, collision outcomes,
+  cleanability geometry, and required camera ownership labels.
 
 ### Scenario: Real-world per-image implementation closure
 
@@ -252,6 +365,29 @@ credibility.
   entity/geometry counts and demonstrates a material cost reduction without
   changing task-relevant collisions, safety decisions, or policy outcomes.
 
+### Scenario: Compositional window configuration coverage
+
+- Given: generated/property-based cases spanning opening shape, aspect ratio,
+  pane subdivision, operating style, reveal/projection, glazing treatment,
+  state, elevation, obstruction, and cleanability.
+- When: the window grammar generates, validates, renders, and supplies targets
+  to cleaning policy.
+- Then: supported combinations retain stable pane identities and exact geometry,
+  non-rectangular/multi-plane paths remain bounded to their pane surfaces, and
+  unsupported or unsafe combinations produce structured skip/rejection outcomes
+  rather than silent rectangular simplification.
+
+### Scenario: Decorative window-strip cleaning topology
+
+- Given: otherwise similar windows configured as true divided lights, exterior
+  surface-applied strips, and between-glass or printed decorative grids.
+- When: the generator materializes geometry and cleaning policy plans coverage.
+- Then: projecting exterior members contribute collision geometry and split the
+  cleanable surface using the configured head-clearance margin, internal/visual
+  grids do not falsely obstruct the exterior surface, paths never cross an
+  exterior strip, and regions too narrow for the head produce a structured
+  skip/manual-review outcome.
+
 ### Scenario: Customer property inside a generated neighbourhood
 
 - Given: a seed requiring adjacent properties, a street, footpaths, parked
@@ -295,6 +431,12 @@ implementation rather than invented in advance.
   reachability, and any intentional exceptions.
 - Rendered overview and task-relevant camera views assembled into a contact
   sheet for human review.
+- Fast-CI, realistic review, and perception-evaluation render manifests,
+  performance reports, contact sheets, and diagnostic views for material class,
+  normals, depth, semantics, interaction roles, LODs, and asset provenance.
+- Terrain manifests, resolution/performance reports, neutral-versus-Genesis
+  height/contact comparisons, and overlays for height, normals, slope,
+  roughness, surface class, support points, and stability margin.
 - Neighbourhood overview views that show adjacent lots/buildings, road and
   footpath context, trees, and the active semantic work-region boundary.
 - A CLI demonstration that accepts a seed and output directory and exits
@@ -313,16 +455,23 @@ implementation rather than invented in advance.
 
 ## Open Decisions And Escalation Points
 
-- Select the neutral scene representation and terrain model only after a spike
-  compares Genesis materialization, validation complexity, height queries,
-  collision behavior, and reproducibility. Record a decision if the choice
-  affects multiple later milestones.
+- Select the neutral scene representation and terrain model only after fixed
+  representative scenes compare Genesis materialization, validation complexity,
+  height-query accuracy, collision behavior, build/reset/step cost, and
+  deterministic regeneration. Record the inputs, measurements, failure cases,
+  and selected alternative in a decision if the choice affects multiple later
+  milestones.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
 - Determine whether reusable primitive assets are sufficient for initial model
   evaluation before introducing a major external asset library or generative
   visual dependency.
+- Reconsider OpenUSD only through an explicit architecture decision after fixed
+  representative scenes demonstrate that the typed specification and ordinary
+  asset catalog cannot meet a concrete hierarchy, instancing, interchange, or
+  toolchain requirement. Familiarity or ecosystem popularity alone is not a
+  selection criterion.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 
@@ -339,6 +488,18 @@ implementation rather than invented in advance.
 - [ ] Visual-only neighbourhood context preserves renders/semantics, excludes
       physics work, passes conservative promotion tests, and has benchmark
       evidence against the all-rigid baseline.
+- [ ] Procedural window configuration requirements are resolved with grammar,
+      geometry-validation, deterministic coverage, rendering, and cleaning
+      policy evidence or explicit approved deferral.
+- [ ] Realistic rendering requirements are resolved with licensed/provenanced
+      assets, low-resolution mesh/LOD and surface/texture coverage,
+      deterministic renderer profiles, performance evidence, diagnostic
+      overlays, and review artifacts or explicit approved deferral.
+- [ ] Terrain and ground-stability requirements are resolved with deterministic
+      height fields, explicit non-heightfield structures, grass/soft-ground
+      semantics, resolution validation, fixed stability profiles, Genesis
+      comparisons, diagnostic overlays, and performance evidence or explicit
+      approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.

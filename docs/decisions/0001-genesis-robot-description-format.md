@@ -11,7 +11,11 @@ Related pull requests: #12
 
 Milestone 3 requires a versioned primitive robot model that Genesis can load while runtime and policy continue to use simulator-neutral semantic identifiers. The initial model must represent free chassis motion, representative mast joints, a cleaning-head frame, and two stabilizer contacts without depending on production CAD or sim-to-real calibration.
 
-Genesis 1.2.2 loads both URDF/Xacro and MJCF. The CPU/headless spike loaded the primitive URDF as an 11-DOF articulated entity: six free-base DOFs plus named yaw, elevation, extension, and two stabilizer joints. Genesis preserved the required joint and link names when `merge_fixed_links=False`.
+Genesis 1.2.2 loads both URDF/Xacro and MJCF. The CPU/headless import-and-contact
+evaluation loaded the primitive URDF as an 11-DOF articulated entity: six
+free-base DOFs plus named yaw, elevation, extension, and two stabilizer joints.
+Genesis preserved the required joint and link names when
+`merge_fixed_links=False`.
 
 ## Decision Drivers
 
@@ -29,7 +33,12 @@ URDF provides broad robotics-tool interoperability and expresses the primitive a
 
 ### Option 2: MJCF
 
-MJCF provides richer simulation-oriented defaults and actuator/contact configuration. It would be reasonable if the Genesis spike exposed URDF import or contact limitations. Starting with MJCF would reduce interoperability with later ROS-oriented tooling and make a second description path more likely before those extra features are required.
+MJCF provides richer simulation-oriented defaults and actuator/contact
+configuration. It would be reasonable if fixed Genesis URDF import, named-joint,
+actuator, primitive-collision, or contact-stability tests exposed a blocking
+limitation. Starting with MJCF would reduce interoperability with later
+ROS-oriented tooling and make a second description path more likely before
+those extra features are required.
 
 ## Decision
 
