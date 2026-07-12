@@ -93,6 +93,36 @@ class SurfaceMaterial(StrEnum):
     UPVC = "UPVC"
 
 
+class SiteRegionKind(StrEnum):
+    """Semantic use of one rooted site region before it becomes geometry."""
+
+    CUSTOMER_LOT = "CUSTOMER_LOT"
+    BUILDING_FOOTPRINT = "BUILDING_FOOTPRINT"
+    FRONT_GARDEN = "FRONT_GARDEN"
+    SIDE_ACCESS = "SIDE_ACCESS"
+    REAR_GARDEN = "REAR_GARDEN"
+    DRIVEWAY = "DRIVEWAY"
+    ENTRANCE_PATH = "ENTRANCE_PATH"
+    PLANTED_BED = "PLANTED_BED"
+    STREET = "STREET"
+    FOOTPATH = "FOOTPATH"
+
+
+class SiteRegion(BaseModel):
+    """One parented, material-aware site zone with a stable semantic identity."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    semantic_id: Annotated[str, Field(min_length=1)]
+    kind: SiteRegionKind
+    polygon: Polygon2D
+    material: SurfaceMaterial
+    parent_id: str | None = None
+    elevation_band_m: float = 0.0
+    traversable: bool = False
+    protected: bool = False
+
+
 class HeightFieldTerrain(BaseModel):
     """Deterministic local-frame terrain sampled for rendering and collision.
 
@@ -271,6 +301,7 @@ class ResidentialSceneSpec(BaseModel):
     frame_id: Annotated[str, Field(min_length=1)] = "site.local"
     difficulty: EnvironmentDifficulty
     terrain: HeightFieldTerrain
+    regions: tuple[SiteRegion, ...] = ()
     active_lot: Polygon2D
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
@@ -288,6 +319,14 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("scene semantic identifiers must be unique")
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
+        region_ids = [region.semantic_id for region in self.regions]
+        if len(region_ids) != len(set(region_ids)):
+            raise ValueError("scene region identifiers must be unique")
+        if any(
+            region.parent_id is not None and region.parent_id not in region_ids
+            for region in self.regions
+        ):
+            raise ValueError("scene region parents must reference another region")
         return self
 
 

@@ -294,6 +294,17 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 
 
+def test_generated_site_declares_parented_regions_for_lot_and_access() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    regions = {region.semantic_id: region for region in scene.regions}
+
+    assert regions["region.customer-lot"].parent_id is None
+    assert regions["region.front-garden"].parent_id == "region.customer-lot"
+    assert regions["region.driveway"].parent_id == "region.front-garden"
+    assert regions["region.entrance-path"].traversable
+    assert regions["region.side-access"].traversable
+
+
 def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}

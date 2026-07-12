@@ -15,6 +15,8 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
+    SiteRegion,
+    SiteRegionKind,
     SceneValidationReason,
     SceneValidationReport,
     SurfaceMaterial,
@@ -191,6 +193,7 @@ class ResidentialSceneGenerator:
         objects: list[SceneObject] = []
         add = objects.append
         lot = _rectangle(0.0, 0.0, 12.0, 18.0)
+        regions = _initial_site_regions(lot)
         stay = _rectangle(0.8, 0.8, 11.2, 11.5)
         no_go = (_rectangle(-8.0, -5.0, 20.0, 0.0), _rectangle(12.2, 0.0, 20.0, 18.0))
         add(
@@ -530,6 +533,7 @@ class ResidentialSceneGenerator:
             profile_id=profile.profile_id,
             difficulty=profile.difficulty,
             terrain=_generate_terrain(seed, profile.difficulty),
+            regions=regions,
             active_lot=lot,
             stay_region=stay,
             no_go_regions=no_go,
@@ -701,6 +705,69 @@ def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2
             Point2D(x_m=right, y_m=top),
             Point2D(x_m=left, y_m=top),
         )
+    )
+
+
+def _initial_site_regions(customer_lot: Polygon2D) -> tuple[SiteRegion, ...]:
+    """Declare the current site as parented regions before geometry compilation.
+
+    This temporary baseline mirrors the existing layout while subsequent M8
+    work moves the sampled placement grammar into this authoritative tree.
+    """
+    return (
+        SiteRegion(
+            semantic_id="region.customer-lot",
+            kind=SiteRegionKind.CUSTOMER_LOT,
+            polygon=customer_lot,
+            material=SurfaceMaterial.GRASS,
+        ),
+        SiteRegion(
+            semantic_id="region.building",
+            kind=SiteRegionKind.BUILDING_FOOTPRINT,
+            polygon=_rectangle(0.8, 7.5, 11.2, 13.5),
+            material=SurfaceMaterial.CONCRETE,
+            parent_id="region.customer-lot",
+        ),
+        SiteRegion(
+            semantic_id="region.front-garden",
+            kind=SiteRegionKind.FRONT_GARDEN,
+            polygon=_rectangle(0.8, 0.8, 11.2, 7.5),
+            material=SurfaceMaterial.GRASS,
+            parent_id="region.customer-lot",
+            protected=True,
+        ),
+        SiteRegion(
+            semantic_id="region.driveway",
+            kind=SiteRegionKind.DRIVEWAY,
+            polygon=_rectangle(0.8, 0.4, 5.2, 7.1),
+            material=SurfaceMaterial.PAVING,
+            parent_id="region.front-garden",
+            traversable=True,
+        ),
+        SiteRegion(
+            semantic_id="region.entrance-path",
+            kind=SiteRegionKind.ENTRANCE_PATH,
+            polygon=_rectangle(4.8, 6.4, 6.1, 8.1),
+            material=SurfaceMaterial.PAVING,
+            parent_id="region.front-garden",
+            traversable=True,
+        ),
+        SiteRegion(
+            semantic_id="region.side-access",
+            kind=SiteRegionKind.SIDE_ACCESS,
+            polygon=_rectangle(0.8, 7.5, 1.9, 17.2),
+            material=SurfaceMaterial.PAVING,
+            parent_id="region.customer-lot",
+            traversable=True,
+        ),
+        SiteRegion(
+            semantic_id="region.rear-garden",
+            kind=SiteRegionKind.REAR_GARDEN,
+            polygon=_rectangle(0.8, 13.5, 11.2, 17.2),
+            material=SurfaceMaterial.GRASS,
+            parent_id="region.customer-lot",
+            protected=True,
+        ),
     )
 
 
