@@ -170,6 +170,9 @@ property topology. The minimum generator catalog covers:
 
 - House fronts/facades, varied elevations and storeys, doors, windows and
   panes, recesses, sills, frames, projections, downpipes, vents, and lights.
+- At-grade, raised, lower-ground/basement, and split-level frontage
+  configurations, including stairs, landings, lightwell/lower strips,
+  retaining edges, bay windows, porches, canopies, and near-zero setbacks.
 - Front gardens, lawns, planted beds, soil, edging, low vegetation, driveways,
   paths, patios, and mixed maintained or irregular garden areas.
 - Mature and young trees with grounded trunks, crown/canopy extents, branch or
@@ -320,6 +323,12 @@ and a diversity report covering region counts, adjacency relationships, shape
 classes, materials, elevation bands, connections, structures, vegetation, and
 clutter combinations. Fixed showcase seeds alone are insufficient evidence of
 layout expressiveness.
+
+The initial real-world basis is the decomposed
+[Dublin residential frontage reference set](../../research/procedural-environments/dublin-residential-frontages/README.md).
+It is an engineering input, not calibrated scene geometry. Fixed profiles must
+exercise its hard topology classes without copying imagery into simulator
+textures or inferring unobserved dimensions.
 
 ## 6. Hardware-In-The-Loop
 

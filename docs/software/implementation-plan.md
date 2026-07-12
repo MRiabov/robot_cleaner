@@ -280,6 +280,10 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
+- Dublin reference-backed frontage variation including zero/shallow setbacks,
+  raised ground floors, lower-ground/basement windows, entrance stairs and
+  landings, projecting bays/porches, facade-side access, shared or ambiguous
+  drives, high and low walls, railings, gates, and hedge-enclosed frontages.
 - Bounded neighbourhood generation around the active property, including
   adjacent lots and houses, street segments, footpaths, verges, kerbs,
   driveways, parked vehicles, walls/fences, utility poles, streetlights, signs,
@@ -320,7 +324,9 @@ Implement:
   specification; policy, job, navigation, and generation logic must not import
   Genesis APIs.
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
-  manifests, validation reports, and rendered review sheets.
+  manifests, validation reports, and rendered review sheets. The initial
+  coverage basis includes the decomposed
+  [Dublin residential frontage references](../research/procedural-environments/dublin-residential-frontages/README.md).
 
 Acceptance gate:
 
@@ -333,6 +339,9 @@ Acceptance gate:
   walls, side entrances, rear extensions, rear or neighbouring houses, doors,
   windows/panes, clutter, stone/concrete/dirt and other mixed ground materials,
   elevation changes, irregular ground, steps/stairs, and garden surroundings.
+- Fixed profiles derived from the Dublin references cover a raised-basement
+  terrace, zero-setback bay-window frontage, occupied shallow drive, high-wall
+  narrow-gate site, dense-hedge frontage, and mixed lawn/driveway terrace row.
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.

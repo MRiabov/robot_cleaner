@@ -13,6 +13,7 @@ Documentation is organized by architectural ownership:
 - [Software quality standards](./software/quality-standards.md): repository-wide implementation and verification standards.
 - [Agent task template](./development/task-template.md): persistent task scope, contracts, acceptance scenarios, and completion criteria for coding agents.
 - [Architecture decision records](./decisions/README.md): process and template for consequential implementation decisions.
+- [Procedural-environment research](./research/procedural-environments/): real-world configuration references and decomposition inputs for generated scenarios.
 - [Images](./images/): images referenced by documentation.
 
 Place a decision in the narrowest document that owns it. Link across boundaries instead of maintaining duplicate definitions.
