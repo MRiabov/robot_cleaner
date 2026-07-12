@@ -60,9 +60,9 @@ Maintain two coordinated robot representations with different responsibilities:
 1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
 2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
 
-Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after a small import and contact-stability spike; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
+Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after fixed CPU/headless comparisons load both candidates and verify stable link/joint names, primitive collision geometry, joint/actuator behavior, contact stability, reset determinism, and maintenance cost; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
 
-Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. This separation is expected to improve contact robustness, simulation speed, and parameter control, but the benefit must be verified in the Genesis spike rather than assumed.
+Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. Fixed representative contact scenes must compare primitive/convex collision proxies with detailed mesh collision for build cost, step cost, contact stability, penetration, and memory before claiming the simplified representation is better.
 
 The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
 
@@ -123,13 +123,13 @@ Minimum simulation scenarios:
 - Hose drag from side.
 - Low-confidence window detection.
 - Poor camera visibility from water spray.
-- Remote latency spike.
+- Remote latency excursion beyond the configured command-validity budget.
 - Network loss during assisted alignment.
 - Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
 - Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
 - Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
 - Stabilizer leg proposed into obstacle.
-- Cleaning-head force spike near frame.
+- Cleaning-head over-threshold force transient near a frame.
 
 ### 5.1 P0 Procedural Residential Environment Generation
 
@@ -171,13 +171,70 @@ or PBR material is overlaid.  Orientation is part of the neutral collision
 geometry for sloped roofs and angled architectural members; it is not an
 adapter-only render transform.
 
+The neutral specification also carries versioned visual-asset, render-mesh LOD,
+surface-profile, texture-set, UV-transform, lighting-profile, renderer-profile,
+and provenance references. These remain distinct from physical material,
+collision geometry, interaction role, traversability, and cleanability. The
+Genesis adapter maps them to the supported Genesis morph/surface/texture and
+renderer APIs without making rendering vocabulary part of policy contracts.
+
+M8 does not introduce OpenUSD/USD as a dependency, canonical scene model, or
+composition framework. The typed neutral specification and asset catalog remain
+authoritative. USD may be reconsidered only through a separate architecture
+decision if measured hierarchy, instancing, interchange, or authoring-tool
+requirements cannot be met by the selected adapter and existing dependency set.
+
 #### 5.1.2 Residential Composition
+
+M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):
+procedural aggregates, rooted region trees, and imported asset leaves compile
+into a flat immutable scene. It does not model every semantic element as a peer
+in one universal graph.
+
+A house aggregate owns facades/walls, roof, extensions, doors, and window
+assemblies through an acyclic containment/attachment hierarchy. A window
+assembly owns its bounded internal frame/pane/member graph. A garden or front
+yard owns a rooted containment tree of zones and regions; adjacency, shared
+boundaries, visibility, and ordinary connectivity are derived from compiled
+geometry, while intentional gate/door/step/path connections reference named
+anchors. Vehicles and similar reusable objects are imported catalog leaves, not
+procedural component classes. The same applies to shovels, tyres, benches, bins,
+tools, toys, garden furniture, and other ordinary clutter.
+
+All categories compile to the shared geometry contract. Bounds, broad-phase
+occupancy, compound extents, and spatial-index entries are derived centrally
+from geometry plus transforms; semantic kinds never supply handwritten bounding
+boxes or select generic geometry algorithms. Imported assets provide data
+manifests containing verified scale/origin, mesh/material references,
+provenance, optional generic collision proxies, and anchors. CSG or mesh booleans
+may remain private to an aggregate compiler but are not public component
+contracts, and no equivalent BRep is required.
+
+Imported assets pass through one versioned normalization and decimation pipeline
+that produces low-resolution render meshes and, where collision is required,
+coarse conservative proxies from a small shared primitive/convex vocabulary.
+Bounds and proxy-fit evidence derive from the processed geometry. Reachable or
+protected clutter remains collidable through that coarse proxy; provably
+unreachable visual context may omit physics geometry under the interaction-role
+rules. Precise triangle collision and asset-specific proxy code are not required
+for ordinary clutter.
+
+Terrain/building coherence is expressed through aggregate interfaces rather
+than a universal boolean union: foundations declare footprint, datum, support,
+and intentional embedding; doors expose threshold anchors; steps and paths
+connect to those anchors; extensions attach to building anchors; garden region
+trees respect building and access footprints. These relationships validate
+before the scene is flattened and sent to Genesis.
 
 Use compositional grammars and constrained placement to create plausible
 property topology. The minimum generator catalog covers:
 
 - House fronts/facades, varied elevations and storeys, doors, windows and
   panes, recesses, sills, frames, projections, downpipes, vents, and lights.
+- Open-ended window assemblies defined by the [procedural window configuration
+  requirements](../../research/procedural-environments/window-configuration-requirements.md),
+  including varied opening boundaries, pane/frame topology, operation,
+  projection/reveal, glazing, state, obstruction, and multi-plane geometry.
 - Bungalows, detached and semi-detached houses, suburban rows, deep lots,
   curved boundaries, side drives, conservatories/glazed extensions, and
   corner/estate-road context.
@@ -223,12 +280,13 @@ Each individual site should select a coherent subset based on its property
 type and difficulty profile. Requiring every asset in every scene would create
 unrealistic density and weaken rather than improve evaluation.
 
-Garden and outdoor-space layout is a constrained region graph, not a selection
-from a small set of complete templates. Region nodes describe geometry,
-elevation band or height field, surface material, semantic use, contents, and
-traversability. Typed edges describe relationships such as adjacency,
-containment, boundary sharing, vertical transition, access connection,
-visibility/occlusion, and intentional blockage.
+Garden and outdoor-space layout is primarily a rooted region-containment tree,
+not a selection from a small set of complete templates or an arbitrary graph.
+Region nodes describe geometry, elevation band or height field, surface
+material, semantic use, contents, and traversability. Adjacency, boundary
+sharing, visibility/occlusion, and ordinary connectivity are derived from
+compiled geometry. Only deliberate access, vertical-transition, or intentional-
+blockage relationships are stored when derivation alone would lose intent.
 
 Within declared bounds, generation may vary independently:
 
@@ -248,6 +306,22 @@ Genesis materialization, and CI cost remain tractable. Those implementation
 bounds must be recorded in the generator capability manifest. Adding a new
 valid arrangement of existing regions should normally require configuration or
 grammar composition, not a new whole-garden template in source code.
+
+Windows follow the same compositional rule. A facade opening owns a validated
+frame/pane graph and may combine bounded shape, subdivision, operating,
+projection/reveal, glazing, and state primitives. Stable opening/frame/pane
+identifiers and exact pane-local-to-site transforms remain independent of the
+render mesh. The generator must not silently flatten arches, bays,
+conservatories, open casements, or other supported geometry into rectangular
+textures.
+
+Decorative grids have an explicit physical class. True divided lights and
+exterior surface-applied, bonded, or removable strips are geometric members;
+projecting exterior members participate in collision/protected-object checks
+and their footprint plus cleaning-head clearance is removed from cleanable
+glass. Between-glass strips and printed grids remain visual/perception detail
+on a continuous exterior cleaning surface. Visually similar members must not
+share cleaning semantics merely because their render assets look alike.
 
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
@@ -283,6 +357,56 @@ Generation validates at least:
 - Separation of the active customer property from public roads/footpaths,
   neighbouring lots, and non-target buildings; neighbourhood context must not
   silently become autonomous task space.
+
+##### Terrain Representation And Stability
+
+M8 implements the [terrain and ground-stability
+requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
+The neutral scene owns residential terrain profile selection, semantic surface,
+confidence, support intent, and difficulty bounds. The Genesis adapter owns
+mapping those profiles to version-pinned terrain families and exports the exact
+materialized height field plus simulator-neutral queries for height, normal,
+local grade, cross-slope, roughness, and support suitability. Horizontal and
+vertical sampling scales are capability parameters selected against wheel,
+stabilizer-foot, clearance, and hazard dimensions; Genesis defaults are not
+assumed sufficient.
+
+The Genesis adapter maps eligible patches to `gs.morphs.Terrain` using validated
+built-in subterrain configurations. The pinned Genesis implementation routes
+`Terrain` through static rigid height-field collision, a watertight
+collision/SDF mesh, simplified visual geometry, procedural
+subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,
+SDF resolution, mesh indexes, and randomization do not leak into policy
+contracts. The manifest records the Genesis seed/options and generated
+height-field hash; the adapter exports materialized samples for deterministic
+validation and inspection. Custom height fields are limited to imported or
+measured fixtures or a demonstrated built-in capability gap, not reimplementation
+of Genesis grass terrain.
+
+Height fields represent single-valued ground relief: planar and compound
+slopes, camber, broad undulation, lawn micro-relief, roots, ruts, shallow
+depressions, settlement, and surface transitions. Retaining walls, vertical
+step/kerb faces, overhangs, undercuts, deep drains, gratings, and other
+multi-valued or structural features remain explicit geometry joined to terrain
+patches. Unrepresentable features are rejected or declared unsupported rather
+than flattened into false ramps.
+
+Grass has separate geometry, physics, semantics, and appearance. Genesis
+`Terrain` provides the required uneven support relief through its rigid terrain
+path; a surface profile carries traction, wetness, softness, sinkage/rut risk,
+confidence, and policy restrictions; textures or sparse low-cost meshes provide
+appearance. This does not simulate deformable turf or prove bearing capacity.
+Morph defines geometry and material selects physics, but pinned Genesis does not
+accept MPM/FEM materials directly on the `Terrain` morph. A genuinely
+deformable profile, if required, composes the terrain profile with a supported
+localized Genesis soft body or other verified multi-solver setup and must
+justify its timestep/substeps, bounded solver domain, particle/grid density,
+memory, coupling, and stability value against the rigid-terrain baseline; M8
+implements neither its own terrain generator nor its own ground solver. Chassis
+driving, cleaning-base selection, and
+stabilizer/mast authorization evaluate different conservative limits using
+wheel and foot support samples, roll/pitch, clearance, terrain uncertainty, and
+the configured support-polygon/stability calculation.
 
 A scene that fails these checks is rejected before policy execution with a
 stable structured reason. The generator must never silently repair an invalid
@@ -356,7 +480,39 @@ These sets are engineering inputs, not calibrated scene geometry. Fixed
 profiles must exercise their hard topology classes without copying imagery
 into simulator textures or inferring unobserved dimensions.
 
-#### 5.1.6 Physics And Visual Materialization Tiers
+#### 5.1.6 Realistic Rendering Pipeline
+
+M8 implements the [realistic rendering pipeline
+requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+The pipeline uses task-recognizable low-resolution render meshes, explicit UVs,
+asset-specific LOD or hierarchical context simplification, and a versioned
+residential surface/texture catalog. It covers ground, facade, roof, window,
+door, vegetation, vehicle, clutter, glass, metal, plastic, and weathered or
+wet-looking appearances without treating visual appearance as physical truth.
+
+Rendering has deterministic `ci_fast`, `review`, and `perception_eval`
+profiles. Each pins its supported renderer/backend, resolution, mesh/texture
+budgets, lighting, cameras, surface features, randomization inputs, and output
+channels. Advanced surface features require an explicit supported profile;
+unsupported channels have recorded fallbacks rather than silently changing
+appearance. Fixed-seed manifests record the complete visual selection.
+
+Collision and render geometry remain separate. Texture or normal-map detail may
+replace only visual detail below the task clearance threshold. Frames, applied
+window strips, steps, kerbs, deep joints, branches, and other features that
+affect silhouette, occlusion, approach, cleaning topology, or collision remain
+geometry. Conversely, detailed render meshes do not become physics collision
+meshes by default.
+
+Acceptance benchmarks build, render, step, and memory cost together with mesh,
+triangle, texture, and entity counts. Numeric budgets come from the fixed
+representative-scene benchmark matrix and are stored in the renderer capability
+manifest. M8 requires credible
+visual evidence and early perception variation, but does not claim
+photorealism, calibrated weather/material optics, or production sim-to-real
+transfer.
+
+#### 5.1.7 Physics And Visual Materialization Tiers
 
 The neutral scene specification assigns every object one interaction role:
 `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or `KINEMATIC_VISUAL`. This role is
@@ -394,8 +550,8 @@ to reduce entity and draw overhead, while preserving stable semantic mappings
 needed by renders and evaluation. M8 records all-rigid and tiered benchmark
 results for build/compile, reset/first-render, step, render, memory, and
 entity/geometry counts. The upstream source supports a qualitative improvement,
-not an unmeasured exponential guarantee; acceptance thresholds follow the
-implementation spike.
+not an unmeasured exponential guarantee; acceptance thresholds come from that
+all-rigid-versus-tiered benchmark.
 
 ## 6. Hardware-In-The-Loop
 

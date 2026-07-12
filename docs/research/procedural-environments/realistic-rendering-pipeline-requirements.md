@@ -1,0 +1,169 @@
+# M8 Realistic Rendering Pipeline Requirements
+
+Status: Proposed M8 acceptance requirements
+
+## Purpose And Boundary
+
+M8 owns a reproducible, performance-bounded rendering pipeline for generated
+residential environments. Scenes must look recognizably like occupied Irish
+homes and neighbourhoods rather than collections of flat-colour debug
+primitives. The pipeline should provide credible visual variation for human
+review and early perception evaluation while keeping meshes and textures as
+low-resolution as the measured task permits.
+
+This is a requirement for representative visual fidelity, not a claim of
+photorealism, production perception transfer, or calibrated sim-to-real
+appearance. Detailed dirt removal, water, streaking, glass contamination, and
+physically validated weather remain outside P0.
+
+Genesis separates geometry (`morph`), physical behavior (`material`), and
+rendered appearance (`surface`). Its official [surfaces and textures
+guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/surfaces_textures.html)
+describes rough, smooth, reflective, glass, metal, water, and emissive surfaces
+plus colour and image textures. M8 preserves that separation in a
+simulator-neutral scene specification; only the Genesis adapter constructs
+Genesis surface and texture objects.
+
+M8 does not require OpenUSD/USD, its composition engine, custom schemas, or USD
+authoring knowledge. Visual assets remain catalog entries behind the neutral
+contract and use formats supported by the selected Genesis adapter and existing
+dependency set. A later USD decision requires a measured asset hierarchy,
+instancing, interchange, or toolchain limitation plus an explicit architecture
+record.
+
+## Neutral Visual Contract Checklist
+
+- [ ] Give every visible asset a stable visual-asset reference, visual variant
+  ID, surface-profile reference, render-mesh LOD reference, and provenance
+  record independent of its semantic ID and collision representation.
+- [ ] Version the visual-asset catalog, texture catalog, surface profiles,
+  renderer profiles, environment-lighting profiles, and compatibility rules.
+- [ ] Record all seeded visual choices in the ordered scene manifest, including
+  mesh variant, LOD, texture set, tint, weathering, wetness, UV transform, and
+  material parameter variation.
+- [ ] Keep semantic surface class, traversability/traction, interaction role,
+  collision geometry, and rendered surface appearance as separate fields.
+- [ ] Reject missing assets, unsupported texture channels, invalid UVs,
+  incompatible surface/mesh combinations, or unlicensed catalog entries with
+  stable reason codes rather than silently substituting unrelated assets.
+- [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
+  batching, atlasing, instancing, and visual-only materialization.
+
+## Render Mesh And LOD Checklist
+
+- [ ] Use task-recognizable, low-polygon render meshes with coherent silhouette,
+  scale, normals, UVs, and attachment/support points for houses, roofs, windows,
+  doors, walls, fences, vehicles, vegetation, street furniture, and clutter.
+- [ ] Normalize and decimate imported cars, shovels, tyres, benches, bins,
+  furniture, tools, toys, and similar clutter through one versioned offline
+  process; record source/derived hashes, processing revision, source/output
+  triangle counts, scale/origin corrections, and visual review evidence.
+- [ ] Define asset-specific LOD chains or equivalent simplification rules for
+  foreground/task geometry, active-property context, adjacent lots, and distant
+  neighbourhood context; do not impose one polygon budget on every asset type.
+- [ ] Permit hierarchical LOD, merged context meshes, instancing, impostors, or
+  billboards for provably unreachable distant context when measured to reduce
+  cost without breaking required camera views, occlusion labels, or semantic
+  mappings.
+- [ ] Keep geometry whose silhouette, depth, occlusion, collision, cleaning
+  topology, or approach clearance matters as explicit geometry. Normal maps
+  may replace only sub-clearance visual detail.
+- [ ] Keep render meshes distinct from deliberately simplified collision
+  primitives. A high-detail render mesh must not become collision geometry by
+  default, and an invisible collision proxy must remain reviewable in overlays.
+- [ ] Validate finite vertices/normals/UVs, non-degenerate visible triangles,
+  expected bounds, grounded placement, intended sidedness, and LOD containment
+  or deviation tolerances.
+- [ ] Measure mesh, entity, draw, build, render, and memory cost by scene and LOD
+  profile before setting numeric budgets; store the selected budgets in the
+  versioned renderer capability manifest.
+
+## Surface And Texture Catalog Checklist
+
+- [ ] Cover residential ground appearances including concrete, tarmac, natural
+  and manufactured stone, paving, compact and loose gravel, dirt, mud-risk
+  ground, grass, planted soil, timber decking, drains, kerbs, and painted edges.
+- [ ] Cover building appearances including brick, render, pebble-dash, stone,
+  painted masonry, timber, roof slate/tile, flashing, gutters/downpipes, metals,
+  plastics, seals, glass, and painted or weathered window/door frames.
+- [ ] Cover vegetation, vehicles, bins, pots, furniture, tools, toys, hoses,
+  cables, utilities, street furniture, and other catalog clutter with coherent
+  material assignments rather than random colours.
+- [ ] Supply low-resolution, tileable texture sets where appropriate, with
+  consistent physical scale and UV orientation across joined surfaces.
+- [ ] Treat colour/albedo textures as sRGB data and non-colour maps such as
+  roughness, metallic, normal, opacity masks, and similar scalar/vector data as
+  linear according to the Genesis texture contract and renderer support.
+- [ ] Use only renderer-supported channels for the selected profile; record and
+  test intentional fallbacks instead of assuming ray-traced appearance in a
+  fast raster profile.
+- [ ] Vary bounded colour, roughness, reflectivity, wear, staining, moss,
+  dampness/wet appearance, repairs, patching, fading, dirt-like appearance, and
+  material age without changing physical or cleanability semantics implicitly.
+- [ ] Provide glass profiles spanning clear, reflective, privacy/frosted,
+  patterned, tinted, dirty-looking, wet-looking, curtained/blinded, and dark or
+  lit interior appearances while keeping pane geometry and cleaning state as
+  separate ground truth.
+- [ ] Prevent obvious repetition with seeded rotation, offset, tint, compatible
+  variant selection, decals, vertex variation, or mesh variation while avoiding
+  physically incoherent per-face noise.
+- [ ] Store source, author, license, allowed uses, required attribution,
+  modification status, and content hash for every mesh, texture, HDRI, or other
+  visual asset. Supplied Street View references are not a redistributable
+  texture library.
+
+## Lighting, Cameras, And Renderer Profiles Checklist
+
+- [ ] Define a deterministic `ci_fast` profile optimized for headless regression
+  and geometry/semantic overlays, using bounded image resolution, inexpensive
+  lighting, low asset LODs, and only the surface features its renderer supports.
+- [ ] Define a deterministic `review` profile that renders the realistic surface
+  catalog, glass, reflection, shadows, environment lighting, and representative
+  camera views at a documented quality/cost point.
+- [ ] Define a versioned `perception_eval` profile with fixed renderer/backend,
+  resolution, camera intrinsics/extrinsics, lighting/weather parameters, texture
+  filtering, randomization ranges, and output channels. Results from materially
+  different profiles must not be pooled without an explicit evaluation rule.
+- [ ] Cover overcast, bright, low winter light, shadowed, wet-looking, dusk-like,
+  glare/reflection-heavy, and mixed facade/interior-light conditions within
+  bounded P0 rendering—not physical weather simulation.
+- [ ] Produce RGB plus required depth, segmentation, normal, semantic-overlay,
+  and collision/cleanability-overlay artifacts where the chosen Genesis backend
+  supports them; record unsupported outputs explicitly.
+- [ ] Keep renderer choice and visual quality independent of
+  `DYNAMIC_RIGID`/`STATIC_COLLIDABLE`/`KINEMATIC_VISUAL` interaction roles.
+  `surface.vis_mode` or a visual texture never authorizes collision omission.
+
+## Performance And Evidence Checklist
+
+- [ ] Benchmark cold/warm scene build, first render, steady render, simulation
+  step, peak memory, mesh/triangle counts, texture memory, entity counts, and
+  output resolution for representative active-property and neighbourhood seeds.
+- [ ] Compare fast versus review profiles and foreground versus neighbourhood
+  LOD/materialization choices without changing task-relevant semantics,
+  collision outcomes, or camera ownership labels.
+- [ ] Fail a configured performance gate when a scene exceeds its recorded
+  asset, texture, entity, memory, or render-time budget instead of degrading
+  nondeterministically.
+- [ ] Produce contact sheets with overview, facade-normal, oblique, robot,
+  cleaning-head, side-access, and backyard views under multiple surface and
+  lighting profiles.
+- [ ] Produce diagnostic renders for albedo/base colour, roughness or material
+  class, normals, depth, semantic IDs, collision roles, LODs, and texture/asset
+  provenance where supported or reproducibly composited.
+- [ ] Demonstrate deterministic regeneration of visual selections and hashes
+  for fixed seeds, allowing only documented renderer-level numerical tolerance.
+- [ ] Maintain a review checklist for texture seams, stretching, scale errors,
+  z-fighting, floating meshes, broken normals, transparency sorting, glass
+  artifacts, repeated tiling, LOD popping, missing surfaces, and light leaks.
+
+## Completion Rule
+
+M8 rendering is not complete when one hero scene looks attractive. Completion
+requires a versioned neutral visual contract, a licensed and traceable asset
+catalog, low-cost realistic mesh and surface coverage across the required scene
+families, deterministic fast/review/perception profiles, performance evidence,
+diagnostic overlays, and fixed-seed review artifacts. Quality thresholds and
+asset budgets must follow the fixed representative-scene
+build/render/memory benchmarks and remain explicit in the renderer capability
+manifest.

@@ -119,7 +119,10 @@ Common site constraints:
 
 - Narrow side gates and passages, provisionally around `0.8 m` clear width but subject to site measurement; downpipes, gate hardware, walls, drains, bins, and turns may reduce the usable envelope.
 - Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
-- Window recesses, deep sills, openable casements, Georgian bars, vents, and frame protrusions.
+- Window recesses, deep sills, openable casements, Georgian bars, exterior
+  surface-applied decorative strips, true divided lights, vents, and frame
+  protrusions. Between-glass or printed grids may look similar but do not create
+  exterior cleaning obstacles; the system must not conflate the cases.
 - Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
 - Rain, mist, wind, low winter light, wet ground, and limited customer access.
 
@@ -184,6 +187,35 @@ topology, mixed wet/soft/hard surfaces, rear extensions and glazing,
 outbuildings, trees and overhead obstacles, utilities, dense clutter, protected
 objects, and a validated retreat path. A lawn behind a house is not sufficient
 backyard coverage.
+
+Window generation must not be limited to ten or another small number of whole
+window templates. It must compose varied opening shapes, frame/pane
+subdivisions, operating styles, recesses/projections, glazing treatments,
+states, elevations, obstructions, and multi-plane assemblies while preserving
+exact pane geometry and safe skip/unsupported outcomes.
+
+P0 environment generation must also provide a performance-bounded realistic
+rendering pipeline. Generated sites should use recognisable low-resolution
+meshes, coherent residential surface and texture assignments, glass and
+reflective appearance, lighting variation, and foreground-to-neighbourhood LOD
+rules rather than relying on flat-colour debug primitives. Render appearance,
+physical material, collision geometry, and cleanability remain separate
+contracts. This supports review and early perception evaluation without
+claiming photorealism or production sim-to-real transfer.
+
+P0 terrain generation must use Genesis terrain facilities to exercise
+stability-relevant ground geometry rather than representing grass, gravel,
+dirt, and sloped gardens as flat labelled planes or hand-building a competing
+lawn mesh generator. Collision-bearing height fields should represent bounded
+slope,
+cross-slope, undulation, roots, ruts, depressions, settlement, and transitions;
+steps, kerbs, retaining structures, drains, and other non-heightfield features
+remain explicit geometry. Grass may use a rigid uneven-terrain approximation
+plus conservative traction/soft-ground semantics. Any deformable-ground trial
+must compose the Genesis terrain profile with a supported Genesis soft body or
+other demonstrated Genesis multi-solver setup and benchmark it rather than
+implement custom physics; P0 does not claim turf, sinkage, mud, or soil-bearing
+fidelity.
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 

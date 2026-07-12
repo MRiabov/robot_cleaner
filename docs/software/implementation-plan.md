@@ -203,7 +203,8 @@ Implement:
 - Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
 - Vertical cleaning passes with configurable overlap.
 - Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
-- Pause, resume, abort, contact-loss, force-spike, low-water, and actuator-limit handling.
+- Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
+  and actuator-limit handling.
 - Geometric path-coverage calculation and pass result.
 
 Acceptance gate:
@@ -280,6 +281,32 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
+- The aggregate composition model from [Decision
+  0004](../decisions/0004-aggregate-scene-composition.md): houses own structural
+  child trees, windows own bounded internal graphs, gardens/front yards own
+  rooted region trees with derived spatial relationships, and cars or similar
+  reusable objects are imported asset leaves. All compile to a small shared
+  geometry vocabulary with centrally derived bounds; semantic component kinds
+  do not implement bounding boxes, public CSG, equivalent BReps, or generic
+  Genesis materialization logic.
+- A single imported-asset pipeline for cars and ordinary clutter—including
+  shovels, tyres, benches, bins, tools, toys, and garden furniture—that
+  normalizes and decimates render meshes, records provenance and derived hashes,
+  derives bounds centrally, and generates or selects optional coarse
+  conservative collision proxies from a small shared primitive/convex
+  vocabulary. Precise per-triangle collision and per-asset proxy code are not
+  M8 requirements.
+- An open-ended window-assembly grammar rather than a finite template enum. It
+  composes opening shape, frame/pane topology, mullions/transoms/bars,
+  operating style, projection/reveal, glazing treatment, state, elevation,
+  obstruction, cleanability, and multi-plane transforms. The detailed minimum
+  is the [procedural window configuration
+  checklist](../research/procedural-environments/window-configuration-requirements.md).
+- Decorative strip generation distinguishes true divided lights, projecting
+  exterior applied/bonded strips, removable strips, between-glass strips, and
+  printed/visual grids. Exterior strips contribute collision geometry and
+  split cleanable coverage after cleaning-head clearance dilation; internal or
+  visual strips affect perception evidence without inventing an obstruction.
 - Dublin reference-backed frontage variation including zero/shallow setbacks,
   raised ground floors, lower-ground/basement windows, entrance stairs and
   landings, projecting bays/porches, facade-side access, shared or ambiguous
@@ -317,6 +344,29 @@ Implement:
   concrete, tarmac, compact and loose gravel, dirt, mud-risk semantics, grass,
   and planted/soil areas, with configurable wet or low-traction semantics
   without claiming production-grade soil or fluid physics.
+- A Genesis-backed terrain pipeline configured through simulator-neutral
+  residential profiles rather than a hand-built lawn height-field generator.
+  The adapter uses version-pinned `gs.morphs.Terrain` families/parameters and
+  exports deterministic materialized queries for height, normal,
+  slope/cross-slope, roughness, surface ownership, and support suitability. It
+  covers bounded lawn/grass relief, roots, ruts, depressions, gravel/dirt
+  irregularity, driveway grade/camber, mixed transitions, and explicit
+  non-heightfield structures. The detailed minimum is the [M8 terrain and ground-stability
+  checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
+- A Genesis beyond-rigid-ground comparison, not a hand-built soft-ground solver.
+  Fixed equivalent terrain cases determine whether a supported localized
+  MPM/FEM/PBD body composition changes wheel/stabilizer support, chassis attitude,
+  or stability authorization relative to rigid `Terrain`, while recording
+  geometry/material compatibility, coupling, timestep/substeps, solver-domain
+  and particle/grid resolution, determinism, memory, and build/step cost. The
+  rigid Genesis terrain profile remains the required fallback.
+- A realistic but performance-bounded rendering pipeline with low-resolution
+  task-recognizable render meshes, asset-specific LOD/HLOD rules, UVs, a
+  versioned residential surface/texture catalog, glass and reflective
+  appearance, seeded weathering and lighting variation, and distinct fast-CI,
+  review, and perception-evaluation profiles. The detailed minimum is the [M8
+  realistic rendering pipeline
+  checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
 - Nearby vehicles and structured clutter such as bins, plant pots, garden
   furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
   storage items, and other residential obstacles selected from a versioned
@@ -379,6 +429,11 @@ Acceptance gate:
 - Scene validation rejects intersections, unsupported/floating assets,
   invalid polygons, out-of-bounds placements, unusable required access, and
   missing semantic or ground-truth references with stable reason codes.
+- Composition validation proves acyclic single-parent aggregate/region trees,
+  valid bounded window relationships and named anchors, coherent
+  foundation/terrain and door/step/path interfaces, geometry-derived bounds,
+  and data-only import of representative vehicle/clutter assets without
+  semantic-kind-specific spatial or materialization code.
 - The evaluation set varies property topology, terrain, surface material,
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
@@ -387,8 +442,27 @@ Acceptance gate:
   from a small finite set: region counts, adjacency graphs, shapes, materials,
   elevation bands, access connections, structures, vegetation, and clutter
   compositions vary independently within declared compatibility constraints.
+- Window coverage is not satisfied by ten fixed meshes. Generated/property
+  tests and a coverage matrix exercise the declared shape, subdivision,
+  operation, depth, glazing, state, elevation, obstruction, and cleanability
+  axes, including non-rectangular and multi-plane cleaning targets.
+- Look-alike decorative-grid cases prove that exterior applied strips exclude
+  and segment cleaning paths while between-glass or printed grids do not.
+  Narrow residual regions produce structured skip/manual-review outcomes rather
+  than paths that collide with a strip.
 - Genesis can reset, step, and render representative generated scenes while
   preserving stable identifiers and simulator-neutral runtime contracts.
+- Fixed-seed review scenes satisfy the realistic-rendering checklist across
+  foreground active-property assets and bounded neighbourhood context. Fast
+  and review profiles meet versioned measured budgets for mesh/texture memory,
+  entity/triangle counts, build, step, and render cost; lowering visual LOD
+  cannot change task semantics, collision outcomes, or cleanability geometry.
+- Terrain acceptance seeds prove stability-relevant differences from a flat
+  approximation across uneven grass, roots/depressions, gravel/dirt, sloped or
+  cambered hardstanding, mixed hard/soft edges, and unequal stabilizer support.
+  Neutral height/normal queries agree with Genesis terrain materialization and
+  contact evidence within versioned tolerances; unsupported terrain fails
+  explicitly rather than flattening.
 - Visual-only neighbourhood context renders and retains semantic ground truth
   while contributing no rigid collision/contact/constraint state. Any context
   object intersecting a conservative robot/task envelope is rejected or

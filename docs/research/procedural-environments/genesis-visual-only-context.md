@@ -95,8 +95,9 @@ neighbourhoods against an all-rigid baseline and record:
 
 Acceptance requires a material reduction in physics/build cost without changing
 task-relevant contacts, collision outcomes, semantic identifiers, camera
-evidence, or deterministic manifests. Numeric thresholds should be set from the
-implementation spike rather than invented in this planning document.
+evidence, or deterministic manifests. Numeric thresholds should be derived from
+the specified all-rigid-versus-tiered representative-scene benchmark rather
+than invented in this planning document.
 
 ## Implementation Checklist
 

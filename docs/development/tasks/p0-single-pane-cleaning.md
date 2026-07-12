@@ -32,7 +32,8 @@ injected cleaning faults.
 - Oracle geometry, cleaning-start pose, retraction pose, and deterministic pane-local to mast-target mapping.
 - Configurable vertical serpentine passes, overlap, optional closed edge/rinse path, boundary validation, and exact clipped-swath coverage calculation.
 - A pane-cleaning state machine using simulator-neutral runtime commands and an injected M4 safety-gate protocol.
-- Water, pause/resume/abort, contact-loss, force-spike, low-water, actuator-limit, and E-stop behavior with structured events.
+- Water, pause/resume/abort, contact-loss, over-threshold force-transient,
+  low-water, actuator-limit, and E-stop behavior with structured events.
 - Fixed-seed single-pane fake and Genesis scenario assets, executable demonstration, and deterministic tests.
 
 ## Out Of Scope
@@ -50,7 +51,9 @@ injected cleaning faults.
 - M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.
 - Pause, abort, and E-stop immediately request the runtime safe halt, disabling water. Resume returns through an explicit runtime transition and reauthorizes before water may be enabled again.
-- Contact loss and low water pause for intervention; force spike and actuator limit enter runtime fault lockout. Every outcome is evented using simulation time.
+- Contact loss and low water pause for intervention; an over-threshold force
+  transient and an actuator limit enter runtime fault lockout. Every outcome is
+  evented using simulation time.
 
 ## Acceptance Scenarios
 
@@ -69,7 +72,8 @@ injected cleaning faults.
 ### Scenario: Injected cleaning fault
 
 - Given: water is enabled during a cleaning pass.
-- When: the scenario injects contact loss, force spike, low water, actuator limit, pause, abort, or E-stop.
+- When: the scenario injects contact loss, an over-threshold force transient,
+  low water, actuator limit, pause, abort, or E-stop.
 - Then: the specified pause, fault-lockout, manual-recovery, or E-stop outcome occurs; water is disabled; and the deterministic event stream identifies the fault and simulation timestamp.
 
 ## Required Verification
