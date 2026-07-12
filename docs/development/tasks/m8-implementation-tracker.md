@@ -11,6 +11,11 @@ remaining acceptance work. It does not redefine product requirements,
 architecture, or decisions. Those remain authoritative in the linked task,
 simulation architecture, Decision 0004, and the M8 research requirements.
 
+The [M8 implementation audit](../milestone-8-procedural-environment-audit.md)
+records the current code evidence, measured output shape, and executable gap-
+closure criteria behind this checklist. Update the audit measurements when a
+merged batch materially changes generator output or qualification evidence.
+
 Mark an item complete only when its implementation, deterministic tests, and
 required artifact/evidence exist. A merged foundation is not acceptance
 completion unless this tracker says so explicitly.
@@ -128,6 +133,19 @@ Reference: [realistic rendering pipeline requirements](../../research/procedural
   terrain, material, renderer, and asset combinations plus complexity bounds.
 - [ ] Produce fixed-seed and broader profile/seed diversity reports, manifests,
   coverage matrices, and reproducible review contact sheets.
+- [ ] Replace requested-tag reporting with typed predicates over compiled
+  geometry, relationships, materials, task state, and reviewed assets; record
+  matching semantic IDs and fail false declarations.
+- [ ] Add the immutable task oracle required by product requirements `ENV-001`
+  through `ENV-004`, including justified reachability, routes, base poses,
+  water/hose constraints, expected outcomes, safe completion/retreat, and
+  unambiguous business-metric denominators.
+- [ ] Publish at least 12 immutable business-job handoff scenes spanning the
+  required property, access, terrain, occlusion, clutter, water, and deterministic
+  occupied-site-change cases for unchanged M10 consumption.
+- [ ] Add `just evaluate-procedural-environments`; make it run and report the
+  neutral property, reference closure, Genesis qualification, and business-job
+  suites and fail on missing or falsely declared required evidence.
 - [ ] Benchmark all-rigid versus tiered visual-only materialization and preserve
   task-relevant collision, safety, policy, and raycasting behavior.
 - [ ] Run the complete M8 acceptance suite only after every prerequisite above
@@ -162,6 +180,10 @@ achieve them. Mark a criterion complete only with the stated review evidence.
 - [ ] The environment can truthfully distinguish a reachable cleanable pane
   from a blocked, unsafe, occluded, unsupported, or manual-review case rather
   than manufacturing a route or a cleaning pose.
+- [ ] Every nominal business-job scene contains at least two target windows and
+  four cleanable panes, at least two justified approach/base poses, and a valid
+  in-region path from start through required work to safe completion. Exception
+  scenes preserve safe retreat or declare an explicit recovery outcome.
 - Evidence: deterministic scene manifests, semantic/collision/cleanability
   overlays, approach/skip outcomes, and fixed success plus failure scenarios.
 
@@ -205,6 +227,9 @@ achieve them. Mark a criterion complete only with the stated review evidence.
   job-relevant geometry, and classification result.
 - [ ] A supplied family profile can generate a large, diverse portfolio for
   regression and evaluation without hand-authoring a new house for each scene.
+- [ ] Coverage is derived from scene evidence rather than requested profile
+  names or tags, and compatible declared window and garden/site axes meet the
+  checked-in pairwise-coverage gate.
 - Evidence: profile definitions, generation-decision manifests, deterministic
   replay checks, diversity/coverage reports, and a documented batch evaluation.
 

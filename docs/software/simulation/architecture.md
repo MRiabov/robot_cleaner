@@ -157,6 +157,29 @@ entities exist. The specification owns:
 - Seed, generator revision, asset-catalog revision, difficulty profile,
   generation decisions, and required coverage tags.
 
+Coverage tags are requests and index keys, not proof. Qualification derives
+coverage from typed predicates over the compiled geometry, ownership and region
+relationships, materials, task state, and reviewed assets. Each passing item
+records the predicate, matching semantic IDs, seed, and revisions. A requested
+tag with no matching evidence fails instead of appearing in a successful
+coverage report.
+
+Each accepted business-job scene also owns an immutable task oracle. It names
+the start and safe completion poses, work-region boundary, target windows and
+panes, candidate routes, cleaning-base and approach poses, protected objects,
+water mode and hose/tank constraints, expected reachable/manual/skip outcomes,
+and the geometry or safety evidence for those outcomes. Reachability is derived
+from connected access, collision clearance, terrain support, stabilizer
+placement, mast workspace, and pane geometry; it is not an unsubstantiated
+boolean label. The oracle defines eligible, required, manual, and skipped pane
+denominators so M10 job metrics remain comparable across generated sites.
+
+Occupied-site changes are fixed-seed scenario inputs expressed in simulation
+time. Supported door/gate, vehicle/bin, vegetation, or clutter changes preserve
+semantic identity, invalidate affected route/reachability/visibility evidence,
+and declare the expected replan, skip, stop, or intervention result. They do not
+expand the semantic operating region or depend on wall-clock time.
+
 Genesis materialization consumes this specification inside
 `src/robot_cleaner/simulation/genesis/`. It owns simulator entities, collision
 shapes, materials, contacts, cameras, and rendering, but it does not redefine
