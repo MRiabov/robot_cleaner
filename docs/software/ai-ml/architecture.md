@@ -26,6 +26,86 @@ feedback, interruption, replanning, and oracle-to-model substitution. This
 document continues to own the models, perception, reconstruction, reasoning,
 data, and model evaluation that implement those responsibilities.
 
+### 1.1 Model Work Must Demonstrate Product Value
+
+Provider plumbing, deterministic fixtures, stubs, safety rejection, and oracle
+replay are supporting evidence. They are not ML capability and do not solve the
+customer's autonomy problem by themselves.
+
+Every model-backed capability begins with a business hypothesis. Examples
+include reducing routine pane selection, eliminating manual site mapping,
+reducing alignment corrections, increasing autonomous travel or safe reachable
+panes, resolving exceptions with fewer expert interventions, reducing
+unfinished panes, or decreasing simulated job time. The capability is compared
+against:
+
+1. the actual deterministic policy that could reasonably ship without it;
+2. the model-backed policy in which the model materially owns the evaluated
+   observation, decision, or action; and
+3. an oracle upper bound that measures remaining headroom but is never reported
+   as model performance.
+
+A model is not preferred merely because it exists or matches an oracle on an
+isolated metric. It must improve or extend a business-relevant outcome at
+acceptable safety, intervention, latency, compute, and operating cost. If a
+deterministic implementation performs as well, the deterministic implementation
+remains the product candidate and the model result is reported honestly.
+
+### 1.2 Stubs And Hybrids Cannot Satisfy Model Capability
+
+A stub may prove only serialization, process lifetime, timeout, malformed
+output, and provider-failure behaviour. It cannot satisfy perception, reasoning,
+reconstruction, action, or integrated-autonomy acceptance.
+
+A hybrid system identifies exactly what the model observes and owns, what the
+deterministic system computes before and after it, and which downstream outcome
+would change if the model output changed. A model that merely endorses a target,
+route, trajectory, or decision already computed by deterministic code is not
+the owner of that capability.
+
+For evaluated model-backed operation, deterministic software may ground, bound,
+authorize, execute, and record model output. It must not precompute every
+substantive choice and leave the model only decorative participation.
+
+### 1.3 Required Model Work-Package Record
+
+Every ML implementation task and evaluation artifact identifies:
+
+- the business problem and measurable policy outcome;
+- exact responsibility and minimum model ownership;
+- candidate model family, provider, model/weight revision, license, and
+  provenance;
+- frozen/pretrained, prompted, adapter-trained, fine-tuned, or trained-from-
+  scratch status;
+- dataset, generator, label, split, calibration, and augmentation revisions;
+- observation, context/history, target/label, and output/action representation;
+- training objective, optimizer/adaptation method, checkpoint-selection rule,
+  and random seeds where training occurs;
+- checkpoint/weight digest and compatibility metadata;
+- training and inference hardware, memory, batch, cadence, horizon, and measured
+  latency/cost;
+- deterministic baseline, oracle upper bound, model baselines, and ablations;
+- confidence/uncertainty calibration and provider-failure behaviour;
+- capability metrics plus downstream target, route, authorization, job, safety,
+  intervention, and business effects; and
+- the owning `DQA-*` data gate and any reopened/remediated source batch.
+
+An implementation that cannot populate these fields is an exploratory probe,
+not an accepted model capability.
+
+### 1.4 Real-Model Probes Start With Contract Work
+
+The first policy contracts are informed by early empirical probes using real
+models or real hosted model responses, not only stubs. Small fixed scenes are
+acceptable for probing output shape, latency, failure, data needs, and action
+compatibility, but not for capability acceptance.
+
+At minimum, early probes exercise a 2D perception candidate, a model-backed
+3D/reconstruction candidate, a slow VLM/omnimodal decision, and a fast embodied
+action candidate. Probe failures are expected evidence. They should cause
+contract or data-plan revision before generalized infrastructure makes the
+wrong assumptions expensive.
+
 ## 2. Product Context
 
 The robot operates at customer sites near houses, vehicles, windows, garden edges, people, hoses, debris, grass, rocks, steps, and uneven surfaces. It has:
@@ -76,7 +156,13 @@ The AI/ML system should help the robot:
 
 ## 4. AI/ML Architecture
 
-The preferred architecture is layered. Start with the simplest model path that works in the real environment, then add spatial reconstruction and specialized perception only when experiments show that direct action or pointing is insufficient.
+The preferred architecture is layered. Start each responsibility with the
+smallest real-model candidate that can test its business hypothesis, while also
+evaluating the specialized 2D, model-backed 3D/reconstruction, slow-reasoning,
+and fast-action paths required by the frozen operating slice. Experiments may
+show that a candidate does not add product value, but that result is reported as
+an honest rejection or triggers an explicit scope revision; it does not permit
+the capability to disappear behind an oracle, stub, or deterministic helper.
 
 For the software-only MVP, AI/ML implementation and orchestration are Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators. Edge packaging, Raspberry Pi integration, and native deployment optimization are deferred until the Python reference workflow is validated.
 

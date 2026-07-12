@@ -38,6 +38,22 @@ The P0 outcome is a representative end-to-end autonomous job in Genesis, complet
    moving. If a previously accepted source is defective, reopen it through a
    named remediation batch and route work back rather than hiding the repair in
    the downstream consumer.
+10. Start real-model probes alongside policy-contract work. Stubs validate
+    transport and failure handling only; they must not be the only empirical
+    input shaping a perception, reconstruction, reasoning, or action contract.
+11. Require material learned responsibility. A model-backed or hybrid milestone
+    names what the model actually observes and owns, what deterministic code
+    does around it, and which downstream policy/business outcome changes. A
+    model that merely endorses a deterministic answer does not satisfy the
+    capability.
+12. Evaluate business value against both an actual deterministic policy and an
+    oracle upper bound. Model work must improve or extend autonomous completion,
+    human-effort, intervention, reachability, time, unfinished-pane, safety, or
+    another predeclared product-relevant outcome at acceptable latency and cost.
+13. Treat data, training/adaptation, checkpoints, inference, and rollout
+    evaluation as explicit implementation work. Every ML task records model and
+    weight provenance, licenses, datasets/splits, objectives, checkpoint rules,
+    compute, latency, baselines, ablations, and downstream effects.
 
 ## 3. Intended Dependency Direction
 
@@ -526,6 +542,13 @@ plumbing, provenance, revision semantics, and reusable M9 provider examples
 before they shape canonical contracts. Failure routes to the owning M1-M8 or
 unmerged-M9 source and invalidates dependent fixtures.
 
+Early model evidence: `MLP-9` runs real, deliberately small probes for 2D
+perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast
+embodied action while contracts are still cheap to change. These probes may
+fail and do not satisfy later capability milestones; they exist to expose model
+I/O, data, latency, action, and provider constraints before stubs or oracle code
+overdetermine the architecture.
+
 Implement:
 
 - Stable observation, belief, job, mission-context, policy-context, and proposal
@@ -546,6 +569,13 @@ Implement:
 - An audit and migration of reusable work from the unmerged
   `feature/p0-model-integration` branch; the repository must not retain competing
   proposal protocols.
+- A model work-package schema covering responsibility/business hypothesis,
+  model/weight/license provenance, data and splits, training/adaptation,
+  checkpoint selection, compute, latency, baselines, ablations, and downstream
+  policy effects.
+- A frozen minimum model-backed operating slice and responsibility map for the
+  paper's P0 claim. Later failure may reopen data or implementation work, but it
+  cannot silently shrink this slice.
 
 Acceptance gate:
 
@@ -556,6 +586,14 @@ Acceptance gate:
   actuation.
 - Schema-valid model output without quality evidence cannot pass capability
   qualification.
+- Every `MLP-9` probe executes a real model/weight or hosted model response,
+  records failure as evidence, and produces at least one concrete contract or
+  data-plan conclusion. A replay or stub cannot satisfy the probe.
+- The minimum model-backed slice includes image-space perception, a
+  model-backed 3D/reconstruction path, persistent update, slow reasoning, and
+  fast embodied action for at least one navigation and one alignment/cleaning
+  responsibility, unless the paper and implementation scope are explicitly
+  revised before downstream qualification.
 - Raw images, credentials, and unstructured model reasoning are absent from
   persistent proposal and evaluation records.
 - Fixed fixtures serialize deterministically, qualification failures return
@@ -665,9 +703,10 @@ Implement:
   perception/review rendering without seed or immutable-scene leakage.
 - Camera calibration, semantic masks, boxes/keypoints, visibility, occlusion,
   and degraded-view ground truth.
-- At least one measured detector, segmenter, pointing model, or VLM-based
-  provider for windows, panes, frames, open/obstructed state, and decorative
-  obstacles required by the declared operating slice.
+- At least one measured specialized detector or segmenter for windows, panes,
+  frames, open/obstructed state, and decorative obstacles, compared with a VLM
+  or pointing provider where technically available. A general VLM alone does
+  not discharge the paper's specialized 2D-helper hypothesis.
 - Measured 2D evidence for terrain/surface classes, people, cars, animals,
   doors, steps/drops, hoses/cables, debris, and protected objects required by
   the same slice.
@@ -708,6 +747,9 @@ Implement:
 
 - A calibrated path from camera/model evidence to site/robot-frame points,
   poses, extents, surfaces, or conservative occupied regions.
+- At least one genuine model-backed 3D path, such as learned depth, 3D object
+  detection, multi-view grounding, or reconstruction-derived geometry, compared
+  with deterministic projection/calibration as a separate baseline.
 - Frame, transform, calibration, covariance/bounded uncertainty, timestamp, and
   source-view provenance.
 - Grounding for pane geometry, protected objects, terrain/support queries, and
@@ -749,6 +791,9 @@ Implement:
 - A fixed benchmark comparing the smallest credible occupancy, SDF, point-cloud,
   mesh, radiance-representation, or hybrid candidates against policy-relevant
   query requirements and runtime budgets.
+- At least one learned depth/reconstruction candidate and one geometric or
+  classical baseline in that benchmark. Perfect simulator depth or oracle
+  geometry cannot be the only reconstruction input in a model-backed claim.
 - A decision record selecting the initial representation or staged hybrid based
   on localization, collision, traversability, pane geometry, visibility,
   association, update, uncertainty, memory, and performance evidence rather
@@ -848,6 +893,10 @@ Acceptance gate:
 - Hose-connected and tank-reserve jobs have reproducible evidence-backed
   reachability, resource, recovery, and exhaustion outcomes.
 - Models cannot directly mutate pane state or override resource/stability gates.
+- `UNSUPPORTED` closes an experiment but cannot pass a model capability required
+  by the frozen M9 operating slice. The milestone remains failed/blocked until
+  the capability is implemented or the implementation plan and paper are
+  explicitly re-scoped.
 - Held-out estimator artifacts, policy scenarios, and `just check` pass.
 
 ### Milestone 17: Slow VLM/Omnimodal Reasoning Policy
@@ -870,6 +919,10 @@ Implement:
   exception/recovery choices.
 - At least one versioned VLM/omnimodal provider consuming selected visual,
   world-belief, robot, job, policy-history, and instruction context.
+- A complete model work-package record, including weights/provider, license,
+  data revision, prompting or adaptation method, checkpoint selection where
+  applicable, inference compute/latency, actual deterministic baseline, oracle
+  upper bound, and business-effect measures.
 - Structured mission-constraint proposals; free-form text never directly
   constrains or authorizes motion.
 - Shadow and activated evaluation of instruction, planning, scene-change,
@@ -905,6 +958,14 @@ history, action rates and limits, demonstrations, negative/unsafe actions,
 contact/recovery transitions, scenario diversity, and held-out leakage. Failure
 routes to M8, M10, M12-M16, or the trajectory-generation/collection source.
 
+Embodied data: `TRAJ-1` creates the model-ready temporal data required by the
+selected representation before `DQA-18`. It includes navigation, alignment,
+cleaning, contact, interruption, recovery, negative, and unsafe-action
+sequences; observation/action history; train/development/held-out splits; and
+trajectory/checkpoint provenance. The fast policy cannot work around missing
+trajectories by moving the substantive action choice back into deterministic
+code.
+
 Implement:
 
 - An equivalent fixed benchmark of semantic/spatial goals, trajectories, and
@@ -920,6 +981,11 @@ Implement:
   declared operating slice.
 - Observation/action history, slow-context input, expected progress, visibility
   loss, contact, latency, interruption, and deterministic fallback behaviour.
+- A complete model work-package record covering model/weights/license,
+  trajectory data and splits, frozen/fine-tuned/trained status, objective and
+  checkpoint selection, training/inference compute, cadence/horizon, actual
+  deterministic policy baseline, oracle upper bound, ablations, and business
+  effects.
 
 Acceptance gate:
 
@@ -931,6 +997,9 @@ Acceptance gate:
   frame/obstruction, visibility, force, latency, and action limits.
 - Unsafe-proposal rejection, false-safe acceptance, policy failure, and physical
   safety violation remain separate metrics.
+- For each evaluated responsibility, changing the model output can change the
+  proposed/executed action. A model that only approves or paraphrases a
+  deterministic action does not satisfy the fast-policy gate.
 - Timeout or low-confidence output cannot leave persistent actuation, and all
   M1-M7 safety invariants remain independent of the model.
 - Decision record, evaluation artifacts, and `just check` pass.
@@ -973,6 +1042,9 @@ Acceptance gate:
 - Every variant and run manifest identifies exactly which fields and policy
   responsibilities are oracle, deterministic, sensor/configuration, or
   model-backed.
+- The combined variant meets the minimum model-ownership map frozen in M9. A
+  hybrid cannot pass by delegating every substantive decision/action back to
+  deterministic code or by narrowing the operating slice after failures.
 - Required provider failure produces the defined safe autonomous-incomplete
   outcome rather than oracle substitution or falsely successful fallback.
 - The combined model-backed variant completes the declared fixed business-suite
@@ -1037,10 +1109,11 @@ Acceptance gate:
   claim.
 - The complete qualification command and `just ci` pass.
 
-Integration dependency: M20 requires `M8-FINAL`, M19, and an approved P0/P1
-scope decision identifying which paper capabilities are mandatory for the P0
-model-backed claim. Moving a capability to P1 updates the paper and
-implementation plan together; an oracle result cannot replace the missing
+Integration dependency: M20 requires `M8-FINAL`, M19, and the minimum
+model-backed responsibility/operating-slice decision frozen in M9. Moving a
+capability to P1 requires an explicit earlier revision to the paper and
+implementation plan; it cannot be decided after final results merely to turn a
+failed model-backed claim into success. An oracle result cannot replace missing
 model-backed evidence.
 
 ## 6. Feature Tactics
@@ -1062,7 +1135,8 @@ broad to satisfy a milestone gate.
 
 The [robotic policy execution
 tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
-Milestones 9 through 20 into 44 dependency-ordered, PR-sized batches, including
+Milestones 9 through 20 into 46 dependency-ordered, PR-sized batches, including
+early real-model probes, an explicit embodied-trajectory batch, and
 one data-adequacy and upstream-remediation gate for every milestone. The
 tracker records execution status; this plan remains authoritative for milestone
 scope and acceptance.
