@@ -2,7 +2,12 @@
 
 from random import Random
 
-from robot_cleaner.domain.scene_geometry import OrientedBox, Transform3D, Vec3
+from robot_cleaner.domain.scene_geometry import (
+    ExtrudedPolygon,
+    OrientedBox,
+    Transform3D,
+    Vec3,
+)
 from robot_cleaner.domain.spatial_queries import (
     QueryClassification,
     SpatialEntry,
@@ -51,9 +56,10 @@ def test_exact_oriented_queries_distinguish_rotated_vertical_touching_contained_
     assert index.query("first", "touching").intersects
     assert index.query("first", "contained").intersects
     result = index.query("first", "disjoint")
-    assert result.classification is QueryClassification.EXACT
+    assert result.classification is QueryClassification.CONSERVATIVE
     assert not result.intersects
     assert result.distance_m > 0.0
+    assert result.reason == "ORIENTED_BOX_SAT_WITH_AABB_CLEARANCE_LOWER_BOUND"
 
 
 def test_broad_phase_contains_every_exact_intersection_over_one_thousand_sets() -> None:
@@ -117,3 +123,59 @@ def test_index_derives_current_generated_scene_entries_without_semantic_bounds()
 
     assert candidates
     assert all(first.geometry_id != second.geometry_id for first, second in candidates)
+
+
+def test_point_ray_and_visibility_queries_declare_exact_and_conservative_cases() -> (
+    None
+):
+    box = _box("box", 0.0, 0.0, 0.0, yaw_deg=30.0)
+    extrusion = SpatialEntry(
+        geometry_id="extrusion",
+        geometry=ExtrudedPolygon(
+            vertices_xy_m=((0.0, 0.0), (2.0, 0.0), (0.0, 2.0)),
+            height_m=2.0,
+            transform=Transform3D(translation=Vec3(x_m=4.0, y_m=0.0, z_m=0.0)),
+        ),
+    )
+    index = SpatialIndex((box, extrusion))
+
+    contained = index.contains_point("box", Vec3(x_m=0.0, y_m=0.0, z_m=0.0))
+    outside = index.contains_point("extrusion", Vec3(x_m=5.8, y_m=1.8, z_m=0.0))
+    hit = index.raycast(
+        "box", Vec3(x_m=-4.0, y_m=0.0, z_m=0.0), Vec3(x_m=1.0, y_m=0.0, z_m=0.0)
+    )
+    blocked = index.visible_from(
+        Vec3(x_m=-4.0, y_m=0.0, z_m=0.0), Vec3(x_m=4.0, y_m=0.0, z_m=0.0)
+    )
+
+    assert contained.classification is QueryClassification.EXACT
+    assert contained.contained
+    assert outside.classification is QueryClassification.EXACT
+    assert not outside.contained
+    assert hit.classification is QueryClassification.EXACT
+    assert hit.hit and hit.distance_m is not None and hit.distance_m > 0.0
+    assert blocked.classification is QueryClassification.EXACT
+    assert not blocked.visible
+    assert blocked.blocking_geometry_id == "box"
+
+
+def test_vertical_support_contact_is_exact_for_a_box_and_rejects_a_gap() -> None:
+    ground = SpatialEntry(
+        geometry_id="ground",
+        geometry=OrientedBox(
+            size_x_m=8.0,
+            size_y_m=8.0,
+            size_z_m=0.2,
+            transform=Transform3D(translation=Vec3(x_m=0.0, y_m=0.0, z_m=-0.1)),
+        ),
+    )
+    index = SpatialIndex((ground,))
+
+    supported = index.support_at("ground", Vec3(x_m=0.0, y_m=0.0, z_m=0.0))
+    floating = index.support_at("ground", Vec3(x_m=0.0, y_m=0.0, z_m=0.5))
+
+    assert supported.classification is QueryClassification.EXACT
+    assert supported.supported
+    assert supported.vertical_gap_m is not None and supported.vertical_gap_m <= 1.0e-12
+    assert not floating.supported
+    assert floating.reason == "UNSUPPORTED_CONTACT_POINT"

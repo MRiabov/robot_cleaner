@@ -6,7 +6,9 @@ import pytest
 
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
+    ElevationBand,
     ExtrudedPolygon,
+    GeometryValidationReason,
     OrientedBox,
     Transform3D,
     TriangleMeshReference,
@@ -90,6 +92,69 @@ def test_transform_composition_is_local_to_parent_then_site() -> None:
     assert composed.translation.x_m == pytest.approx(1.0, abs=1.0e-6)
     assert composed.translation.y_m == pytest.approx(5.0, abs=1.0e-6)
     assert composed.translation.z_m == pytest.approx(0.0, abs=1.0e-6)
+
+
+@pytest.mark.parametrize(
+    ("parent", "child", "local_point", "local_vector"),
+    [
+        (
+            Transform3D(
+                translation=Vec3(x_m=1.0, y_m=-2.0, z_m=3.0),
+                roll_deg=25.0,
+                pitch_deg=-35.0,
+                yaw_deg=70.0,
+            ),
+            Transform3D(
+                translation=Vec3(x_m=2.0, y_m=1.0, z_m=-1.0),
+                roll_deg=-40.0,
+                pitch_deg=15.0,
+                yaw_deg=30.0,
+            ),
+            Vec3(x_m=0.3, y_m=-0.7, z_m=1.2),
+            Vec3(x_m=0.4, y_m=0.8, z_m=-0.2),
+        ),
+        (
+            Transform3D(roll_deg=-80.0, pitch_deg=40.0, yaw_deg=-120.0),
+            Transform3D(roll_deg=10.0, pitch_deg=-50.0, yaw_deg=95.0),
+            Vec3(x_m=-1.1, y_m=0.4, z_m=0.6),
+            Vec3(x_m=0.0, y_m=1.0, z_m=0.0),
+        ),
+    ],
+)
+def test_non_commuting_transform_composition_preserves_points_vectors_and_normals(
+    parent: Transform3D, child: Transform3D, local_point: Vec3, local_vector: Vec3
+) -> None:
+    composed = parent.compose(child)
+    sequential_point = parent.apply(child.apply(local_point))
+    sequential_vector = parent.apply_vector(child.apply_vector(local_vector))
+    sequential_normal = parent.apply_normal(child.apply_normal(local_vector))
+
+    for actual, expected in (
+        (composed.apply(local_point), sequential_point),
+        (composed.apply_vector(local_vector), sequential_vector),
+        (composed.apply_normal(local_vector), sequential_normal),
+    ):
+        assert actual.x_m == pytest.approx(expected.x_m, abs=1.0e-6)
+        assert actual.y_m == pytest.approx(expected.y_m, abs=1.0e-6)
+        assert actual.z_m == pytest.approx(expected.z_m, abs=1.0e-6)
+
+
+def test_invalid_polygon_and_reversed_elevation_band_have_stable_reasons() -> None:
+    with pytest.raises(
+        ValueError, match=GeometryValidationReason.SELF_INTERSECTING_POLYGON
+    ):
+        ExtrudedPolygon(
+            vertices_xy_m=((0.0, 0.0), (2.0, 2.0), (0.0, 2.0), (2.0, 0.0)),
+            height_m=1.0,
+        )
+    with pytest.raises(ValueError, match=GeometryValidationReason.CLOCKWISE_POLYGON):
+        ExtrudedPolygon(
+            vertices_xy_m=((0.0, 0.0), (0.0, 1.0), (1.0, 0.0)), height_m=1.0
+        )
+    with pytest.raises(
+        ValueError, match=GeometryValidationReason.REVERSED_ELEVATION_BAND
+    ):
+        ElevationBand(minimum_z_m=1.0, maximum_z_m=0.0)
 
 
 def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -> None:
