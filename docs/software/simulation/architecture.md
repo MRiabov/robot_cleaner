@@ -154,7 +154,8 @@ entities exist. The specification owns:
   road and footpath segments, verges, parked vehicles, and street
   infrastructure.
 - Stable semantic identifiers, ground-truth geometry, reachability labels,
-  approach poses, stay/no-go regions, and the safe completion pose.
+  qualified robot spawn candidates, approach poses, stay/no-go regions, and
+  the safe completion pose.
 - Seed, generator revision, asset-catalog revision, difficulty profile,
   generation decisions, and required coverage tags.
 
@@ -181,16 +182,31 @@ missing owner, material mismatch, silent access blockage, or an object centre
 outside its owning region before Genesis materialization.
 
 Each accepted business-job scene also owns an immutable task oracle. It names
-the start and safe completion poses, work-region boundary, target windows and
-panes, candidate routes, cleaning-base and approach poses, protected objects,
-water mode and hose/tank constraints, expected reachable/manual/skip outcomes,
-and the geometry or safety evidence for those outcomes. Reachability is derived
-from connected access, collision clearance, terrain support, stabilizer
-placement, mast workspace, and pane geometry; it is not an unsubstantiated
-boolean label. The oracle defines eligible, required, manual, and skipped pane
-denominators so M21 reliability and M22 qualification metrics remain comparable
-across generated sites. Immutable site/task digests and split reservations keep
-training, development, validation, prior failed qualification, and current
+qualified robot spawn candidates, one deterministic default spawn, the safe
+completion pose, work-region boundary, target windows and panes, candidate
+routes, cleaning-base and approach poses, protected objects, water mode and
+hose/tank constraints, expected reachable/manual/skip outcomes, and the
+geometry or safety evidence for those outcomes. A spawn candidate has a stable
+semantic ID and `T_site_chassis`: XYZ translation in metres plus a normalized
+XYZW quaternion in the local site frame. Its qualification is bound to the
+robot-description revision and initial configuration used for the check,
+including zero initial linear/angular base velocity and mast, joint and
+stabilizer values keyed by stable semantic actuator IDs in their declared SI
+units, plus the initial operating mode. Qualification uses the complete
+reset-state robot geometry and rejects unintended penetration or contact,
+unsupported or unstable placement, task-region/site-boundary escape, and lack
+of the profile-required safe route or retreat. Intended wheel/terrain and
+declared support contacts remain required rather than being treated as
+collisions. Spawn suitability is distinct from a
+cleaning-base pose: an exception scene may deliberately have no valid cleaning
+base while still requiring a safe spawn from which the robot can observe, stop,
+retreat, or report the exception. Reachability is derived from connected
+access, collision clearance, terrain support, stabilizer placement, mast
+workspace, and pane geometry; it is not an unsubstantiated boolean label. The
+oracle defines eligible, required, manual, and skipped pane denominators so M21
+reliability and M22 qualification metrics remain comparable across generated
+sites. Immutable site/task digests and split reservations keep training,
+development, validation, prior failed qualification, and current
 sealed-qualification evidence disjoint.
 
 Occupied-site changes are fixed-seed scenario inputs expressed in simulation
@@ -509,8 +525,8 @@ All randomness comes from an explicitly passed seed and deterministic random
 source. Generation must not depend on wall-clock time, module-global random
 state, filesystem ordering, Genesis entity ordering, or parallel scheduling.
 The same seed and versioned inputs produce the same ordered manifest, semantic
-identifiers, geometry, task definition, and initial state within documented
-numerical tolerances.
+identifiers, geometry, task definition, qualified default spawn, and complete
+initial robot state within documented numerical tolerances.
 
 Difficulty controls should be orthogonal where practical and include:
 

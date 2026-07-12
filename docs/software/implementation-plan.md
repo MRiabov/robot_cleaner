@@ -431,8 +431,20 @@ Implement:
   storage items, and other residential obstacles selected from a versioned
   catalog.
 - Stable semantic identities and geometry for buildings, facade elements,
-  panes, approach poses, traversable surfaces, stay/no-go regions, steps,
-  drops, obstacles, protected objects, stabilizer exclusions, and clutter.
+  panes, qualified spawn candidates, approach poses, traversable surfaces,
+  stay/no-go regions, steps, drops, obstacles, protected objects, stabilizer
+  exclusions, and clutter.
+- At least one qualified robot spawn candidate and one deterministic default per
+  accepted scene. Every candidate has a stable semantic ID;
+  `T_site_chassis` as XYZ metres plus normalized XYZW quaternion; a bound
+  robot-description revision; zero initial linear/angular base velocity; and
+  initial mast/joint/stabilizer values keyed by stable actuator IDs in declared
+  SI units plus operating mode. Qualification uses complete reset-state robot
+  geometry and rejects unintended penetration/contact, inadequate intended
+  support or stability, region or site-boundary escape, and missing
+  profile-required route/retreat. Spawn qualification remains distinct from
+  cleaning-base qualification so an exception scene can safely reset even when
+  no cleaning base is valid.
 - Constraint-aware placement so generated assets do not silently intersect,
   float, block every route, invalidate required doors/windows, or create
   physically incoherent property layouts.
@@ -472,17 +484,19 @@ Acceptance gate:
   evidence, deterministic test, and review or benchmark artifact.
 - Product requirements `ENV-001` through `ENV-012` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
-  and base poses, safe completion, and unambiguous completion denominators;
-  exception scenes have evidence-backed outcomes and safe retreat or explicit
-  recovery behavior.
+  and base poses, a qualified default spawn connected to the required route,
+  safe completion, and unambiguous completion denominators; exception scenes
+  have a qualified safe spawn plus evidence-backed outcomes and safe retreat or
+  explicit recovery behavior even when no cleaning base exists.
 - The policy handoff includes separate validation and future-qualification
   reservations with at least 100 unique completion-eligible manifests and 20
   eligible attempts per mandatory stratum in each, plus a separate challenge
   suite, selected without model/policy outcomes and sealable for M22.
 - The `ENV-012` synthesis run consumes exactly 1,000 preregistered seeds without
   retry or replacement and produces exactly 1,000 valid, materially distinct
-  scene manifests. Every scene compiles, materializes, resets, steps, and writes
-  an actual low-resolution 3D Genesis overview. Structural-diversity signatures
+  scene manifests. Every scene compiles, materializes, resets at its qualified
+  deterministic default spawn, steps, and writes an actual low-resolution 3D
+  Genesis overview. Structural-diversity signatures
   exclude seed/ID, colour/lighting, and sub-threshold coordinate changes; the
   report proves per-stratum minima and compatible pairwise coverage. This corpus
   remains disjoint from validation, future-qualification, and challenge suites.
@@ -595,12 +609,21 @@ Implement:
 
 - An immutable environment factory request naming scene manifest, generator,
   assets, renderer, terrain, Genesis/backend, sensor rig, robot and task
-  revisions.
+  revisions, plus the stable M8 spawn-candidate ID to instantiate. Omission uses
+  the manifest's deterministic default and records the resolved ID in reset and
+  trace envelopes; an unknown or incompatible ID fails.
 - Simulator-neutral reset, observation, bounded-command, step, termination,
-  fault and outcome envelopes over the existing M3 runtime boundary.
+  fault and outcome envelopes over the existing M3 runtime boundary. Reset
+  instantiates the selected qualified chassis transform and declared initial
+  base velocity, mast/joint/stabilizer and operating-mode state without search,
+  fallback relocation, or repair.
 - Versioned sensor-rig observations with RGB, depth, semantic and normal
   channels where supported; camera intrinsics/extrinsics; site/robot frames;
-  simulation timestamps; robot state; and source revisions.
+  simulation timestamps; robot state; and source revisions. Exact simulator
+  spawn/body transforms remain training/evaluator truth; policy observations
+  receive only the policy-visible localization estimate and measured robot
+  state. Sensor world poses derive from the instantiated robot transform and
+  versioned robot-to-sensor extrinsics.
 - Three physically separate data views: policy-visible observation,
   training-only paired ground truth, and evaluator-only task oracle. Tests prove
   that policy inputs cannot acquire oracle fields by serialization or adapter
@@ -634,8 +657,17 @@ Acceptance gate:
   factory without policy/runtime Genesis imports.
 - Equivalent requests and commands reproduce observation, event, outcome and
   raw-trace digests within recorded Genesis numeric/image tolerances.
+- Every accepted M8 scene resets at its requested or default qualified spawn;
+  repeated equivalent resets reproduce the spawn ID, complete initial robot
+  state and ground-truth transform. Invalid IDs, robot-revision mismatches, or
+  post-manifest clearance/support violations fail with structured reasons and
+  never cause implicit relocation.
 - Calibration, frames, timestamps, semantic identities and environment
   revisions remain consistent across views and episode steps.
+- Policy-visible records cannot serialize the exact simulator spawn transform
+  or spawn-qualification oracle. Their initial localization estimate remains
+  explicitly distinct and joinable to training/evaluator truth only through
+  authorized stable scene/frame/time identity.
 - Policy-visible records contain no task-oracle answers, privileged labels,
   expected outcomes, routes, targets or completion denominators.
 - Later detector, grounding, reconstruction, terrain, estimator, VLM and VLA
