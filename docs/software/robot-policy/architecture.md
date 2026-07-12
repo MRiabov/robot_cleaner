@@ -741,12 +741,15 @@ fields or policy responsibilities rather than replacing an undifferentiated
 Each substitution follows this sequence:
 
 1. Define the field or decision contract and ground-truth query.
-2. Run the model in shadow mode beside the oracle.
+2. Run a paired provider-impact comparison beside the oracle or deterministic
+   baseline on the same observation and state revisions. Candidate output is
+   comparison-only and cannot control execution in this path.
 3. Record the oracle output, model output, uncertainty, and difference.
 4. Record whether the difference changes a downstream policy decision.
 5. Record whether deterministic authority would accept either proposal.
 6. Establish the model-specific acceptance threshold and failure behaviour.
-7. Enable model ownership only inside the evaluated operating slice.
+7. Assign actual model ownership only inside the evaluated operating slice and
+   record that ownership on every result.
 8. Retain deterministic replay and oracle comparison for regression.
 
 Candidate substitutions include:
@@ -762,8 +765,10 @@ Candidate substitutions include:
 9. Slow mission reasoning.
 10. Fast embodied action generation.
 
-Model activation is configuration and evidence, not a rewrite of runtime safety
-authority.
+Model responsibility assignment is configuration plus current evidence, not a
+rewrite of runtime safety authority. Calling a model in comparison-only mode or
+asking it to endorse a deterministic answer does not give it material ownership
+of that policy responsibility.
 
 ### 13.1 Data Adequacy And Upstream Remediation
 
@@ -839,16 +844,16 @@ because an oracle-backed policy can complete the P0 reference job.
 | Fast and slow planning | Separate long-horizon reasoning from latency-sensitive embodied response | Deterministic mission and local policy baselines | Slow VLM plus fast VLA or measured hybrid | Slow output never bypasses local gates | Cadence, invalidation, plan quality, reaction latency, and ablation |
 | 2D detection and segmentation | Add image-space windows, panes, terrain, obstacles, and protected-object evidence | Simulator projection and semantic render truth | Detector, segmenter, or VLM pointing | 2D output alone does not authorize motion | Precision/recall, masks or keypoints, calibration, confidence, and degraded visibility |
 | 3D detection and grounding | Locate task objects and occupied regions in a common frame | Genesis geometry | Depth, point-cloud, multi-view, or learned 3D estimator | Collision and workspace checks use bounded uncertainty | Pose/extent error, frame correctness, uncertainty calibration, and occlusion |
-| Progressive 3D reconstruction and SLAM | Maintain task-relevant spatial belief and localization | Scenario map and exact site frame | Occupancy, SDF, mesh, radiance representation, or hybrid | Reconstructed geometry is checked before motion | Drift, relocalization, map consistency, query error, freshness, and runtime cost |
+| Progressive 3D reconstruction and SLAM | Maintain task-relevant spatial belief and localization | Scenario map and exact site frame | Selected learned or hybrid occupancy, SDF, mesh, radiance representation, or reconstruction path with explicit material ownership | Reconstructed geometry is checked before motion | Model provenance, drift, relocalization, map consistency, query error, freshness, and runtime cost; oracle geometry remains baseline-only |
 | Persistent window discovery and counting | Maintain stable targets as the site is explored | Scenario semantic identities | Multi-view association and identity tracking | Job denominator changes only through explicit transition | Missed/duplicate windows, identity switches, merge/split handling, and job effect |
-| Dynamic environment update | Invalidate routes, targets, visibility, and plans when the site changes | Fixed-seed scene events | Online detection, tracking, and reconstruction update | Stale pre-change evidence is rejected | Update latency, identity retention, invalidation completeness, replanning, and safety |
+| Dynamic environment update | Invalidate routes, targets, visibility, and plans when the site changes | Fixed-seed scene events | Online model-evidence-driven detection, tracking, and reconstruction update with explicit learned/fusion ownership | Stale pre-change evidence is rejected | No evaluator-event leakage, update latency, identity retention, invalidation completeness, replanning, and safety |
 | Terrain tracking and decision support | Estimate traversability and stabilizer support | Qualified Genesis terrain and exact queries | Semantic/geometric terrain estimator | Deterministic route, support, and stability checks | Terrain-stratified performance, false-safe rate, uncertainty, and policy outcome |
 | Deterministic job tracking | Preserve task denominator and pane/window outcomes | Append-only job policy | Models may propose candidates or priorities only | Deterministic job transitions are authoritative | Replay equivalence, duplicate resistance, completion accounting, and interventions |
 | Deterministic cleaning coverage | Execute and account for repeatable pane coverage | Geometric coverage policy | Optional learned motion or visual completion helper | Contact, workspace, water, and stability gates | Coverage, unfinished panes, contact faults, second passes, and simulated time |
 | Cleaning completion estimation | Decide complete, second pass, review, or failure | Geometric path and pane truth | Visual, reconstructed, or hybrid estimator | Job policy applies the final state transition | Coverage error, confidence calibration, false completion, and downstream outcome |
 | Interpretable stability guardrail | Authorize current and proposed physical envelope | Versioned deterministic moment model | ML estimates selected inputs only | Deterministic stability result is final | Numerical fixtures, uncertainty, false-safe prevention, gust response, and latency |
 | Wind estimation | Supply fresh bounded disturbance evidence | Scenario wind truth | Sensor fusion or learned estimator | Conservative runtime response on stale/uncertain input | Vector/error distribution, under-reading, gust detection latency, and safety outcome |
-| Hose and water constraints | Affect reachability, stability, resource planning, and recovery | Task-oracle supply state and scripted drag/snag cases | Hose/tension/snag and water-state estimation | Resource and stability rules gate continuation | Exhaustion, snag detection, route invalidation, recovery, and job completion |
+| Hose and water constraints | Affect reachability, stability, resource planning, and recovery | Evaluator-only supply state and scripted drag/snag cases | Explicitly separated configured/observed fields and model- or estimator-owned hose/tension/snag/water state | Resource and stability rules gate continuation | No evaluator-truth leakage, exhaustion, snag detection, route invalidation, recovery, and job completion |
 | Natural-language understanding | Convert optional human instructions into scoped constraints | Typed instruction events | Text/audio omnimodal grounding | Ambiguous or unsafe constraints require clarification | Instruction success, ambiguity, precedence, expiry, and safety interaction |
 | Simulation evaluation | Measure the integrated policy on realistic constraints | Immutable scenarios and oracle variants | Model-backed variants on the same suite | Safety metrics remain separate from task metrics | At least 90% observed autonomous completion overall and per mandatory stratum, zero critical executed safety/property failures, plus unfinished panes, latency, terrain, water, time, and instructions |
 
@@ -954,11 +959,15 @@ the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
-those milestones into 56 initial PR-sized batches, including the M9 data handoff,
-early real-model probes,
+those milestones into 56 initial ledger items: 55 delivery batches and one
+iterative reliability-convergence gate. It classifies foundation, data,
+decision, comparison, model-capability, integration, evaluation, and
+qualification work so enabling infrastructure cannot be counted as autonomous
+capability. It also includes the M9 data handoff, early real-model probes,
 explicit embodied-trajectory data, and one data-adequacy/upstream-remediation
 gate per milestone. Reliability failures add named remediation batches rather
-than being worked around, and the tracker is the operational status ledger.
+than being worked around, and the tracker is the operational status ledger and
+sole paper-capability closure checklist.
 
 The architecture should be delivered incrementally:
 
@@ -966,7 +975,8 @@ The architecture should be delivered incrementally:
    contracts.
 2. Complete the closed loop with oracle-backed perception and deterministic
    reference policy.
-3. Add shadow-mode comparison infrastructure.
+3. Add paired provider-impact comparison and explicit model-responsibility
+   assignment infrastructure.
 4. Replace individual perception and belief fields with qualified models.
 5. Add persistent reconstruction, association, and dynamic invalidation.
 6. Integrate slow VLM reasoning through structured mission context.

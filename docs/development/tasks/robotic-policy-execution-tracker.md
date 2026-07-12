@@ -1,6 +1,7 @@
 # Robotic Policy Execution Tracker
 
-Status: Proposed; 0 of 56 batches accepted
+Status: Proposed; 0 of 56 initial ledger items accepted (55 delivery batches and
+1 iterative convergence gate)
 Owner: Maksym Riabov
 Scope owner: [Robotic policy architecture](../../software/robot-policy/architecture.md)
 Milestone owner: [Software implementation plan](../../software/implementation-plan.md)
@@ -8,14 +9,13 @@ Architecture PR: [#40](https://github.com/MRiabov/robot_cleaner/pull/40)
 
 ## Purpose
 
-This is the PR-sized execution ledger beneath policy/data Milestones 9 through
-22.
+This is the execution ledger beneath policy/data Milestones 9 through 22.
 The implementation plan defines the capability outcome and acceptance gate for
 each milestone. This tracker divides each milestone into coherent mergeable
 batches, records their dependencies, and prevents any policy-relevant paper
 component from disappearing between the architecture and final evaluation.
 
-An implementation agent should load one batch, its owning milestone, its direct
+An implementation agent should load one delivery batch, its owning milestone, its direct
 dependencies, and the relevant architecture section. It should not attempt an
 entire milestone or the whole policy program in one PR.
 
@@ -58,6 +58,17 @@ entire milestone or the whole policy program in one PR.
 15. Final qualification data is sealed. A failed qualification suite becomes
     regression data, work routes back to M21 and the earliest owning milestone,
     and the next candidate uses a fresh preregistered suite.
+16. Treat each ledger item according to its declared role. Foundation, data,
+    decision, comparison, and qualification work enables or proves capability;
+    it is not itself model-backed autonomy. Only a row classified as a model or
+    integrated capability may claim that responsibility, and only when the
+    model materially owns the evaluated output and changes downstream policy or
+    business behaviour.
+17. The deterministic reference policy is an executable specification, oracle
+    upper bound, regression baseline, and trajectory source. Once `REF-1` meets
+    its gate, do not extend it to substitute for an incomplete model capability;
+    later deterministic changes require an attributed deterministic owner from
+    an ablation or failure-remediation cycle.
 
 Status notation:
 
@@ -74,6 +85,8 @@ Complexity notation:
 - `S`: narrow PR.
 - `M`: normal PR.
 - `L`: one large or two dependent PRs under one acceptance gate.
+- `G`: an iterative convergence gate, not a PR. It creates named remediation
+  batches until its acceptance condition is satisfied.
 
 ## Current Baseline
 
@@ -146,7 +159,7 @@ its owning tracker and add a named remediation batch such as `<owner>-R1`. Do no
 rewrite history or silently extend the downstream PR. The remediation PR fixes
 the source and updates its regression coverage; only then are derived artifacts
 regenerated and the failed `DQA-*` batch rerun. Remediation batches are appended
-to the initial 50-batch ledger as they are discovered.
+to the initial ledger as they are discovered.
 
 Prohibited workarounds include:
 
@@ -169,8 +182,8 @@ milestone.
 
 ## Reliability Remediation And Qualification Back-Routing
 
-Adequate data does not imply an adequate policy. `EVAL-2`, `REL-1`, and
-`QUAL-2` classify every failed autonomous attempt using the complete event and
+Adequate data does not imply an adequate policy. `EVAL-2`, `REL-GATE`, and
+`PQUAL-2` classify every failed autonomous attempt using the complete event and
 provider-ownership record. Primary and contributing ownership may route to:
 
 - scenario/task truth or qualification protocol;
@@ -185,25 +198,46 @@ provider-ownership record. Primary and contributing ownership may route to:
 
 Each repeatable cluster creates a named `<owner>-R<n>` batch. The batch fixes
 the earliest cause, adds regression coverage, reruns its DQA/capability gates,
-regenerates dependent artifacts, and returns to M21. `REL-1` remains incomplete
+regenerates dependent artifacts, and returns to M21. `REL-GATE` remains incomplete
 until the combined model-backed candidate achieves at least 90% observed
 autonomous completion overall and in every mandatory stratum on frozen
 development and validation reports, with zero executed critical safety
 failures.
 
-If `QUAL-2` fails, the immutable result is retained and reported. That suite is
+If `PQUAL-2` fails, the immutable result is retained and reported. That suite is
 never used again as unseen qualification evidence: it becomes a regression
-suite, remediation routes through M21, and `QUAL-1`/`DQA-22` freeze a new
+suite, remediation routes through M21, and `PQUAL-1`/`DQA-22` freeze a new
 never-inspected suite. This cycle repeats until the M22 acceptance gate passes.
+
+## Ledger-Item Roles
+
+The role is part of acceptance. Completing an enabling or evidentiary item does
+not mean that the robot acquired another autonomous capability.
+
+| Role | Ledger items | What acceptance means |
+| --- | --- | --- |
+| Simulation/data foundation | `ENVF-1`, `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DATA-1`, `TRAJ-1` | Reproducible sources or datasets exist for later capability work; no model or autonomy claim is closed. |
+| Policy/evidence foundation | `EVID-1`, `KRN-1`, `PROP-1`, `BEL-1`, `ID-1`, `LOOP-1`, `OWN-1` | Typed policy state, evidence, ownership, and execution semantics exist; no learned capability is implied. |
+| Reopenable data gate | `DQA-9`, `DQA-10`, `DQA-11`, `DQA-12`, `DQA-13`, `DQA-14`, `DQA-15`, `DQA-16`, `DQA-17`, `DQA-18`, `DQA-19`, `DQA-20`, `DQA-21`, `DQA-22` | The exact current consumer data is adequate. Later error analysis may reopen the gate and invalidate dependent evidence. |
+| Real-model risk investigation | `MLP-10` | Real weights/providers expose feasibility, data, I/O, latency, and ownership constraints; probe success does not close the later capability. |
+| Deterministic reference/baseline | `REF-1`, `SLOW-1` | An executable specification, upper bound, or actual deterministic comparator exists; it cannot satisfy the corresponding model-backed claim. |
+| Technical decision | `MAP-1`, `FAST-1` | Equivalent evidence supports a consequential representation choice; the decision itself is not autonomous capability. |
+| Provider-impact evaluation | `COMPARE-1` | Candidate model effects can be attributed without controlling the robot; this is diagnostic evidence, not a business outcome. |
+| Model-backed capability | `P2D-1`, `P2D-2`, `GND-1`, `ASSOC-1`, `MAP-2`, `DYN-1`, `TERR-1`, `COMP-1`, `WIND-1`, `HOSE-1`, `SLOW-2`, `FAST-2`, `FAST-3` | A documented model materially owns the evaluated output and its downstream policy/business effects are measured. |
+| Deterministic capability integration | `TERR-2` | Model evidence changes robot behaviour while deterministic runtime authority remains final. |
+| Integrated capability/ablation | `INT-1`, `INT-2` | Active provider ownership is explicit; `INT-1` isolates model-belief effects, while `INT-2` is the combined paper-faithful policy. |
+| Evaluation/protocol | `EVAL-1`, `EVAL-2` | Business success semantics and comparative results are reproducible; evaluation does not itself improve the policy. |
+| Iterative reliability gate | `REL-GATE` | Named remediation batches have converged to the readiness threshold; this is not a one-PR implementation batch. |
+| Qualification/evidence closure | `PQUAL-1`, `PQUAL-2`, `PAPER-1` | The frozen candidate and suite prove—or fail to prove—the product target and manuscript claims without tuning in place. |
 
 ## Delivery Summary
 
-| Milestone | Capability | Batches | Completion batch |
+| Milestone | Capability | Ledger items | Completion item |
 | --- | --- | ---: | --- |
 | M9 | Policy-ready simulation and data handoff | 6 | `DQA-9` |
-| M10 | Policy contracts and qualification foundation | 5 | `PROP-1` |
+| M10 | Policy contracts and evidence foundation | 5 | `PROP-1` |
 | M11 | Oracle closed-loop reference policy | 5 | `REF-1` |
-| M12 | First realistic evaluations | 3 | `ACT-1` |
+| M12 | First realistic evaluations | 3 | `OWN-1` |
 | M13 | Model-backed 2D perception | 4 | `P2D-2` |
 | M14 | 3D grounding and persistent identity | 3 | `ASSOC-1` |
 | M15 | Reconstruction, localization, and dynamic world model | 4 | `DYN-1` |
@@ -212,7 +246,7 @@ never-inspected suite. This cycle repeats until the M22 acceptance gate passes.
 | M18 | Slow VLM/omnimodal reasoning policy | 3 | `SLOW-2` |
 | M19 | Fast embodied VLA policy | 5 | `FAST-3` |
 | M20 | Integrated model-backed robotic policy | 3 | `INT-2` |
-| M21 | Integrated reliability evaluation and improvement | 4 | `REL-1` |
+| M21 | Integrated reliability evaluation and improvement | 4 | `REL-GATE` |
 | M22 | 90% autonomous completion qualification and paper evidence | 4 | `PAPER-1` |
 
 ## Dependency Graph
@@ -225,9 +259,9 @@ flowchart TD
     SEP --> TRACE["TRACE-1 raw episode replay"]
     TRACE --> POP["POP-1 population catalog"]
     POP --> DQ9["DQA-9 common source audit"]
-    A["PR #40 architecture"] --> QH["QH-1 qualification contracts"]
-    DQ9 --> QH
-    QH --> DQ10["DQA-10 model-program source audit"]
+    A["PR #40 architecture"] --> EVID["EVID-1 provider and evidence contracts"]
+    DQ9 --> EVID
+    EVID --> DQ10["DQA-10 model-program source audit"]
     DQ10 --> MLP["MLP-10 early real-model probes"]
     MLP --> KRN["KRN-1 evidence and revisions"]
     KRN --> PROP["PROP-1 proposal boundary"]
@@ -236,9 +270,9 @@ flowchart TD
     PROP --> LOOP["LOOP-1 policy loop"]
     ID --> LOOP
     LOOP --> REF["REF-1 oracle reference policy"]
-    REF --> SHD["SHD-1 shadow comparison"]
-    SHD --> ACT["ACT-1 controlled activation"]
-    ACT --> DATA["DATA-1 perception dataset"]
+    REF --> COMPARE["COMPARE-1 provider impact evaluation"]
+    COMPARE --> OWN["OWN-1 model responsibility assignment"]
+    OWN --> DATA["DATA-1 perception dataset"]
     DATA --> P2D["P2D model providers"]
     P2D --> GND["GND-1 3D grounding"]
     GND --> ASSOC["ASSOC-1 model identity"]
@@ -248,10 +282,10 @@ flowchart TD
     MAP2 --> DYN["DYN-1 dynamic update"]
     P2D --> TERR["TERR-1/2 terrain support"]
     GND --> TERR
-    ACT --> EST["M17 estimators"]
-    ACT --> SLOW["M18 slow policy"]
+    OWN --> EST["M17 estimators"]
+    OWN --> SLOW["M18 slow policy"]
     REF --> FAST["FAST-1 action decision"]
-    ACT --> FAST
+    OWN --> FAST
     FAST --> TRAJ["TRAJ-1 embodied sequences"]
     TRAJ --> FASTPOL["FAST-2/3 model policies"]
     DYN --> INT["M20 integrated policy"]
@@ -261,7 +295,7 @@ flowchart TD
     FASTPOL --> INT
     M8["M8-FINAL"] --> INT
     INT --> EVAL["M21 development/validation evaluation"]
-    EVAL --> REL["REL-1 failure remediation to >=90%"]
+    EVAL --> REL["REL-GATE remediation convergence to >=90%"]
     REL --> QUAL["M22 sealed qualification"]
     QUAL --> PAPER["PAPER-1 claim audit"]
     DQFAIL["Any DQA failure"] --> SOURCE["Earliest owning source batch"]
@@ -280,12 +314,12 @@ flowchart TD
 | [ ] | `POP-1` | M | `TRACE-1`, M8 populations | Catalog for synthesis, development, validation, future-qualification, and challenge reservations with provenance, hashes, duplicate/near-duplicate checks, and throughput. | Population overlap/leakage and near duplicates fail; sealed outcomes remain inaccessible; representative consumer executes/replays mandatory strata; budgets and `just check` pass. |
 | [ ] | `DQA-9` | L | `POP-1` | Audit common source requirements derived from DQA-10 through DQA-22: provenance, frames/calibration/time, identity, label/visibility truth, continuity, terrain/dynamics, observation/action alignment, leakage, failure observability, diversity, and downstream derivability. | Every common requirement maps to an M8/M9 artifact and mutation test; inadequacy routes to its source; later dataset builders derive inputs without changing M8/M9 or reading hidden truth; consumer-specific adequacy remains with its DQA gate; `just check`. |
 
-## M10 Batches: Policy Contracts And Qualification Foundation
+## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `QH-1` | M | PR #40 | Versioned capability manifest, provider kinds, result schema, required-evidence references, and one qualification command. | Removing a mandatory paper capability fails qualification; oracle cannot satisfy model evidence; byte-stable fixture report; non-zero failure exit; `just check`. |
-| [ ] | `DQA-10` | M | `QH-1`, `DQA-9` | Foundational data-audit/result contract plus audit of existing fixtures, runtime/proposal plumbing, revisions, provenance, and reusable unmerged-M10 examples. | All current sources receive explicit adequacy/failure outcomes; failures name the earliest source owner and invalidated artifacts; no consumer workaround; remediation rerun passes; `just check`. |
+| [ ] | `EVID-1` | M | PR #40, `DQA-9` | Versioned provider-kind, provenance, artifact-identity, evidence-reference, and capability/evaluation-result schemas. The existing closure matrix remains the sole paper-capability ledger; this batch does not create a second checklist or a placeholder qualification runner. | Oracle, deterministic, replay, stub, model, and hybrid evidence remain distinguishable; oracle evidence cannot satisfy a model requirement; fixtures serialize byte-stably; missing/unsupported/failed evidence remains explicit; `just check`. |
+| [ ] | `DQA-10` | M | `EVID-1`, `DQA-9` | Foundational data-audit/result contract plus audit of existing fixtures, runtime/proposal plumbing, revisions, provenance, and reusable unmerged-M10 examples. | All current sources receive explicit adequacy/failure outcomes; failures name the earliest source owner and invalidated artifacts; no consumer workaround; remediation rerun passes; `just check`. |
 | [ ] | `MLP-10` | L | `DQA-10` | Real-model probes for 2D perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast embodied action plus a frozen minimum model-ownership/operating-slice map. | Every probe executes real weights/provider output rather than stub/replay; records model/weight/license, input/output, data needs, latency, failures, and contract conclusions; failure is valid evidence but not capability pass; `just check`. |
 | [ ] | `KRN-1` | M | `MLP-10` | Observation, belief, job, mission, policy, and proposal revisions; simulation-time validity; frames; provenance; confidence/uncertainty; evidence references informed by probe results. | Stale/future/frame-incompatible fixtures fail closed; derived fields trace to source revisions; deterministic serialization/replay; `just check`. |
 | [ ] | `PROP-1` | L | `KRN-1` | Discriminated semantic-goal, spatial-goal, trajectory, and bounded-action-chunk envelope; provider protocol; audit/migration of unmerged M10 work. | Every family round-trips and rejects invalid fields; no open-ended actuation; secrets/raw images excluded from records; one proposal protocol; `just check`. |
@@ -298,31 +332,31 @@ flowchart TD
 | [ ] | `BEL-1` | L | `DQA-11`, `KRN-1` | Immutable revisioned world belief with field-level oracle/deterministic/model ownership and oracle/replay adapters. | Equivalent inputs reproduce belief digest; conflicts become ambiguity/rejection rather than last-writer-wins; Genesis imports remain outside policy; `just check`. |
 | [ ] | `ID-1` | L | `BEL-1` | Evidence dependency graph, targeted invalidation, and create/match/merge/split/retire/ambiguous identity transitions bound safely to job IDs. | Moved-obstacle and multi-view fixtures preserve unrelated completion; duplicates/identity switches cannot silently alter denominators; replay/property tests; `just check`. |
 | [ ] | `LOOP-1` | L | `ID-1`, `PROP-1` | Policy history, update order, interrupt arbitration, progress/outcome feedback, bounded recovery, and append-only replay events. | All interrupt classes obey priority; fixed streams reconstruct identical policy-visible state; no model memory is authoritative; generated tests; `just check`. |
-| [ ] | `REF-1` | L | `LOOP-1`, M1-M7 | Deterministic oracle reference policy for normal multi-window work plus dynamic obstruction, occlusion, contact, stability, resource, provider, and recovery failures. | Fixed normal job completes; dynamic cases invalidate stale evidence and terminate safely without unbounded retries; fake/Genesis-neutral contract tests; artifacts; `just check`. |
+| [ ] | `REF-1` | L | `LOOP-1`, M1-M7 | Deterministic oracle reference policy for normal multi-window work plus dynamic obstruction, occlusion, contact, stability, resource, provider, and recovery failures. It is an executable specification, upper bound, regression baseline, and trajectory source—not model-backed autonomy. | Fixed normal job completes; dynamic cases invalidate stale evidence and terminate safely without unbounded retries; fake/Genesis-neutral contract tests; artifacts; acceptance cannot close a model-capability row; `just check`. |
 
 ## M12 Batches: First Realistic Evaluations
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `DQA-12` | M | `REF-1`, `DQA-10` | Audit paired oracle/candidate observations, revision alignment, missingness, comparison strata, and absence of oracle leakage in candidate inputs. | Pairing/plumbing defects fail before comparison; affected M10-M11/provider data is repaired and regenerated; no oracle fill-in; `just check`. |
-| [ ] | `SHD-1` | M | `QH-1`, `DQA-12` | Oracle/candidate comparison for belief fields, identities, slow context, and fast proposals with capability, downstream-decision, authorization, and job-effect deltas. | Shadow output cannot affect action; harmless representation differences remain distinct from changed decisions; byte-stable comparison fixtures; `just check`. |
-| [ ] | `ACT-1` | M | `SHD-1`, `BEL-1` | Versioned field/responsibility activation configuration, evidence expiry, operating-slice limits, and explicit provider-loss outcomes. | One field switches independently; stale/missing qualification blocks activation; model-backed run never silently falls back to oracle; `just check`. |
+| [ ] | `COMPARE-1` | M | `EVID-1`, `DQA-12` | Paired provider-impact evaluation for belief fields, identities, slow context, and fast proposals with capability, downstream-decision, authorization, and job-effect deltas. Candidate output is comparison-only and cannot control execution in this batch. | Candidate output cannot affect action; harmless representation differences remain distinct from changed decisions; each pair shares observation/state revisions and contains no oracle leakage; byte-stable comparison fixtures; `just check`. |
+| [ ] | `OWN-1` | M | `COMPARE-1`, `BEL-1` | Versioned configuration that assigns actual provider ownership by field and policy responsibility, with evidence expiry, frozen operating-slice limits, and explicit provider-loss outcomes. | One responsibility switches independently; stale/missing qualification blocks ownership; active model failure never silently falls back to oracle; records prove which model materially owned each evaluated output; `just check`. |
 
 ## M13 Batches: Model-Backed 2D Perception
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `DATA-1` | L | `ACT-1`, `DQA-9`, relevant M8 rendering truth | Deterministic train/development/held-out scene/frame manifests, calibration, boxes/masks/keypoints, visibility/occlusion, degraded-view truth, and export schema. | Split-leakage tests; missing versus occluded truth; reproducible export; stratified visual sample review; `just check`. |
+| [ ] | `DATA-1` | L | `OWN-1`, `DQA-9`, relevant M8 rendering truth | Deterministic train/development/held-out scene/frame manifests, calibration, boxes/masks/keypoints, visibility/occlusion, degraded-view truth, and export schema. | Split-leakage tests; missing versus occluded truth; reproducible export; stratified visual sample review; `just check`. |
 | [ ] | `DQA-13` | L | `DATA-1` | Audit frame provenance, calibration, labels, visibility/negative truth, diversity/balance, scene/seed leakage, degraded conditions, and downstream-decision coverage. | Failures route to M8 rendering/generation/assets or `DATA-1`; source is fixed and all exports invalidated/regenerated; model work cannot filter bad examples; `just check`. |
 | [ ] | `P2D-1` | L | `DQA-13` | Measured window, pane, frame, open/obstructed-state, and decorative-obstacle 2D provider with confidence/no-result semantics. | Predeclared held-out thresholds; partial/reflective/occluded/look-alike/water-spray slices; false/duplicate target effects; post-model error analysis can reopen `DQA-13`; model artifacts; `just check`. |
-| [ ] | `P2D-2` | L | `DQA-13` | Measured terrain/surface, person/car/animal, door, step/drop, hose/cable, debris, and protected-object evidence for the declared slice. | False-safe and protected-object false-negative results separated from aggregate accuracy; downstream route/stabilizer effects; error clusters can reopen `DQA-13`; no direct 3D/safety authority; `just check`. |
+| [ ] | `P2D-2` | L | `DQA-13` | Measured terrain/surface, person/car/animal, door, step/drop, hose/cable, debris, and protected-object evidence for the declared slice, delivered as one multi-task provider or explicitly linked provider sub-batches according to `MLP-10` evidence. | Every selected provider has its own model work package and slice metrics; false-safe and protected-object false-negative results are separated from aggregate accuracy; downstream route/stabilizer effects; error clusters can reopen `DQA-13`; no direct 3D/safety authority; `just check`. |
 
 ## M14 Batches: 3D Grounding And Persistent Identity
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `DQA-14` | L | `P2D-1`, `BEL-1`, M8 geometry truth | Audit multi-view calibration/transforms/timestamps, spatial truth, identity continuity, occlusion/reappearance, association labels, and viewpoint diversity. | Failures route to M8, M10-M11, M13, or spatial export owners; derived grounding/identity artifacts are regenerated; `just check`. |
-| [ ] | `GND-1` | L | `DQA-14` | Calibrated 2D-to-site/robot-frame points, poses, extents, surfaces, and conservative occupied regions with uncertainty and provenance. | Held-out spatial/uncertainty metrics; frame/calibration mismatch failure; no false precision; downstream authorization tests; error analysis can reopen `DQA-14`; `just check`. |
+| [ ] | `GND-1` | L | `DQA-14` | At least one genuine model-backed 3D path that materially produces site/robot-frame points, poses, extents, surfaces, or conservative occupied regions with uncertainty and provenance, compared with deterministic calibration/projection as a separate baseline. | Model/weight/license and data/checkpoint record; held-out spatial/uncertainty metrics; frame/calibration mismatch failure; no false precision; downstream authorization tests; an oracle or geometric-only path cannot close the batch; error analysis can reopen `DQA-14`; `just check`. |
 | [ ] | `ASSOC-1` | L | `GND-1`, `ID-1` | Model-backed multi-view/temporal association for windows, panes, obstacles, and persistent task objects. | Missed/duplicate/identity-switch/merge/split/reappearance metrics; job-effect trace; occlusion/multi-camera fixtures; `just check`. |
 
 ## M15 Batches: Reconstruction, Localization, And Dynamic World Model
@@ -330,9 +364,9 @@ flowchart TD
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `DQA-15` | L | `GND-1`, `ASSOC-1`, M8 dynamic/spatial truth | Audit camera trajectories, temporal continuity, localization/relocalization loops, spatial/dynamic truth, changed-object events, and policy-query coverage. | Failures route to M8, M11, or M13-M14 sources and invalidate map benchmarks/results; repeated static views cannot pass as dynamic diversity; `just check`. |
-| [ ] | `MAP-1` | L | `DQA-15`, `SHD-1` | Equivalent benchmark of credible occupancy/SDF/point-cloud/mesh/radiance/hybrid candidates and a representation decision record. | Policy-query accuracy, uncertainty, update/query cost, memory, runtime, unsupported cases, and migration cost; visual quality cannot decide alone; `just check`. |
-| [ ] | `MAP-2` | L | `MAP-1`, `ASSOC-1` | Initialization, incremental reconstruction, localization/relocalization, drift/map consistency, and uncertainty-bearing policy queries. | Held-out localization/geometry/query/runtime thresholds; inconsistent/unlocalized state blocks motion; toleranced deterministic replay; `just check`. |
-| [ ] | `DYN-1` | L | `MAP-2`, `ID-1`, M8 `O9` | Online updates for supported doors/gates, vehicles/bins, people, vegetation, clutter, visibility, and occupied-site changes with targeted invalidation. | Update latency and false-negative results; stale routes/base/visibility become unusable; unrelated job evidence persists; dynamic policy suite; `just check`. |
+| [ ] | `MAP-1` | L | `DQA-15`, `COMPARE-1` | Equivalent benchmark of credible occupancy/SDF/point-cloud/mesh/radiance/hybrid candidates, including at least one learned candidate and one geometric/classical baseline, plus a representation decision record. | Policy-query accuracy, uncertainty, update/query cost, memory, runtime, unsupported cases, material learned responsibility, and migration cost; visual quality cannot decide alone; `just check`. |
+| [ ] | `MAP-2` | L | `MAP-1`, `ASSOC-1` | Implement the selected model-backed or hybrid path for initialization, incremental reconstruction, localization/relocalization, drift/map consistency, and uncertainty-bearing policy queries; record exactly which geometry/localization outputs the model materially owns. | Model work-package evidence plus held-out localization/geometry/query/runtime thresholds; inconsistent/unlocalized state blocks motion; oracle geometry and replay remain baseline-only; toleranced deterministic replay; unsupported mandatory model ownership blocks or explicitly re-scopes the milestone before qualification; `just check`. |
+| [ ] | `DYN-1` | L | `MAP-2`, `ID-1`, M8 `O9` | Online model-evidence-driven detection/tracking/reconstruction updates for supported doors/gates, vehicles/bins, people, vegetation, clutter, visibility, and occupied-site changes with an explicit learned-versus-deterministic fusion ownership map and targeted invalidation. | Policy-visible change detection never reads scripted change events or evaluator truth; update latency and false-negative results; stale routes/base/visibility become unusable; unrelated job evidence persists; dynamic policy suite; `just check`. |
 
 ## M16 Batches: Terrain And Support Estimation
 
@@ -346,28 +380,28 @@ flowchart TD
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `DQA-17` | L | `ACT-1`, M4-M6, relevant M8 truth | Separately audit completion sequences, wind/load/contact time series, and hose/water transitions for temporal alignment, failures, denominators, diversity, and policy effects. | Each sub-dataset passes independently; failures route to M4-M8 or collection/export owner and invalidate dependent estimators; one adequate sub-dataset cannot mask another; `just check`. |
+| [ ] | `DQA-17` | L | `OWN-1`, M4-M6, relevant M8 truth | Separately audit completion sequences, wind/load/contact time series, and hose/water transitions for temporal alignment, failures, denominators, diversity, and policy effects. | Each sub-dataset passes independently; failures route to M4-M8 or collection/export owner and invalidate dependent estimators; one adequate sub-dataset cannot mask another; `just check`. |
 | [ ] | `COMP-1` | L | `P2D-1`, `GND-1`, `DQA-17` | Geometric reference plus visual/reconstructed/hybrid completion provider returning coverage, gaps, outcome proposal, confidence, and provenance. | Completion error, false completion/second pass, occlusion/decorative/contact slices, downstream job effect; error analysis can reopen `DQA-17`; no direct job mutation or real-cleaning claim; `just check`. |
 | [ ] | `WIND-1` | L | `DQA-17`, existing M4 | Measured sensor-fusion/learned wind-load-contact estimate or explicit evidence-backed unsupported result with required future sensor. | Mean/gust/ramp/step/reversal/under-read/delay/stale/contact-loss slices; false-safe and latency metrics; error analysis can reopen `DQA-17`; unsupported mandatory capability blocks the milestone or requires prior explicit plan/paper re-scope; `just check`. |
-| [ ] | `HOSE-1` | L | `DQA-17`, M8 `O6`/`O8` plus task-oracle truth | Hose anchor/connectivity, length/slack/reach, route interaction, drag/tension/snag, water source/level/flow, and policy effects. | Connected versus tank-reserve reachability; snag/drag consequence; reproducible exhaustion denominator/recovery; error analysis can reopen `DQA-17`; `just check`. |
+| [ ] | `HOSE-1` | L | `DQA-17`, M8 `O6`/`O8` plus task-oracle truth | Explicitly separate configured/observed hose and water state from model- or estimator-owned anchor/connectivity, length/slack/reach, route interaction, drag/tension/snag, source/level/flow, and policy effects for the frozen slice. | Model work-package and ownership evidence for every inferred field; policy inputs never read evaluator-only truth; connected versus tank-reserve reachability; snag/drag consequence; reproducible exhaustion denominator/recovery; error analysis can reopen `DQA-17`; `just check`. |
 
 ## M18 Batches: Slow VLM/Omnimodal Policy
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `SLOW-1` | M | `LOOP-1`, `ACT-1` | Structured slow-context/mission-constraint contract and deterministic instruction, prioritization, exception, and recovery baseline. | Assumption invalidation; deterministic precedence/expiry; ambiguous/unsafe instruction clarification; replay fixtures; `just check`. |
+| [ ] | `SLOW-1` | M | `LOOP-1`, `OWN-1` | Structured slow-context/mission-constraint contract and deterministic instruction, prioritization, exception, and recovery baseline. | Assumption invalidation; deterministic precedence/expiry; ambiguous/unsafe instruction clarification; replay fixtures; the baseline cannot close `SLOW-2`; `just check`. |
 | [ ] | `DQA-18` | L | `SLOW-1`, relevant M8/M11 episodes | Audit instruction/scene/job episodes, ambiguity/counterexamples, priority conflicts, recoveries, context revisions, outcome labels, diversity, and split leakage. | Failures route to M8, M11, or slow-context collection owner; hard instructions cannot be filtered; artifacts regenerate before VLM qualification; `just check`. |
-| [ ] | `SLOW-2` | L | `DQA-18`, `SHD-1` | Versioned VLM/omnimodal provider using selected visual/belief/robot/job/history/instruction context with shadow and activation evidence. | Held-out instruction/planning/ambiguity/scene-change/latency/failure thresholds; error analysis can reopen `DQA-18`; no free-form motion authority or required chain of thought; artifacts; `just check`. |
+| [ ] | `SLOW-2` | L | `DQA-18`, `COMPARE-1`, `OWN-1` | Versioned VLM/omnimodal provider using selected visual/belief/robot/job/history/instruction context with paired provider-impact and active-ownership evidence. | The model materially owns instruction interpretation, prioritization, exception, or recovery decisions; held-out instruction/planning/ambiguity/scene-change/latency/failure thresholds; error analysis can reopen `DQA-18`; no free-form motion authority or required chain of thought; artifacts; `just check`. |
 
 ## M19 Batches: Fast Embodied VLA Policy
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `FAST-1` | L | `PROP-1`, `REF-1`, `SHD-1` | Equivalent action-representation/timing benchmark and decision record per navigation, alignment, and cleaning responsibility. | Same tasks/safety authority; fidelity, latency, observability, compatibility, cost, unsupported cases, horizon/cadence/termination decision; `just check`. |
+| [ ] | `FAST-1` | L | `PROP-1`, `REF-1`, `COMPARE-1` | Equivalent real-model-informed action-representation/timing benchmark and decision record per navigation, alignment, and cleaning responsibility. | Same tasks/safety authority; fidelity, latency, observability, compatibility, cost, unsupported cases, horizon/cadence/termination decision; the easiest deterministic integration is not itself a selection criterion; `just check`. |
 | [ ] | `TRAJ-1` | L | `FAST-1`, M8/M11/M13-M17 sources | Generate and version model-ready navigation, alignment, cleaning, contact, interruption, recovery, negative, and unsafe-action sequences with observation/action history, splits, labels, and trajectory provenance. | Reproducible trajectory manifests; action/frame/time validation; no held-out leakage; actual sequence diversity rather than repeated one-scene rollout; training-ready sample inspection; `just check`. |
 | [ ] | `DQA-19` | L | `TRAJ-1` | Audit embodied sequences for observation/action alignment, history, action semantics/rates/limits, demonstrations, negative/unsafe actions, contact/recovery transitions, diversity, and held-out leakage. | Failures route to the earliest scenario, belief, estimator, or trajectory collector; checkpoints/evaluations invalidate after regeneration; no deterministic hard-code substitutes for missing trajectories; `just check`. |
 | [ ] | `FAST-2` | L | `DQA-19`, `MAP-2`, `TERR-2` | Selected VLA/learned/hybrid navigation and local-obstacle-response policy with complete model work-package record, history, slow context, authorization, and fallback. | Model materially owns the evaluated action rather than endorsing a deterministic action; held-out route/narrow-access/obstacle/boundary/terrain/dynamic/latency results; unsafe reject versus false-safe accept; model errors can reopen `DQA-19`; watchdog failure path; `just check`. |
-| [ ] | `FAST-3` | L | `DQA-19`, `GND-1`, `COMP-1` | Model-backed/hybrid visual alignment, mast/contact movement, and cleaning proposals plus complete model work-package record in the selected representation. | Model materially owns the evaluated motion proposal; held-out target/coverage/contact/frame/visibility/force/latency/action-limit results; model errors can reopen `DQA-19`; bounded termination; all deterministic invariants preserved; `just check`. |
+| [ ] | `FAST-3` | L | `DQA-19`, `GND-1`, `COMP-1` | Model-backed/hybrid visual alignment, mast/contact movement, and cleaning proposals plus complete model work-package records in the selected representation; alignment/contact and cleaning-motion delivery may use explicitly linked sub-batches when their models, data, or control rates differ. | The model materially owns each evaluated motion proposal rather than endorsing a geometric trajectory; held-out target/coverage/contact/frame/visibility/force/latency/action-limit results; model errors can reopen `DQA-19`; bounded termination; all deterministic invariants preserved; `just check`. |
 
 ## M20 Batches: Integrated Model-Backed Policy
 
@@ -375,47 +409,47 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `DQA-20` | L | M13-M19 required capabilities, `M8-FINAL` | Audit integrated business scenes for mutually compatible revisions, complete active-provider inputs, cross-capability combinations, failures, denominators, and operating-slice coverage. | Missing/incompatible data routes to earliest M8-M19 owner; no oracle fill or silent downgrade; dependent integrated artifacts regenerate; `just check`. |
 | [ ] | `INT-1` | L | `DQA-20` | Model-derived-belief/deterministic-reference-policy variant with explicit ownership and oracle shadow only. | No undeclared oracle decision input; provider failure is autonomous-incomplete; capability/downstream errors reconcile with jobs; fixed business subset; integration failures can reopen `DQA-20`; `just check`. |
-| [ ] | `INT-2` | L | `INT-1`, `SLOW-2`, `FAST-2`, `FAST-3` | Independently switchable deterministic, slow-only, fast-only, and combined variants with dynamic/failure/instruction cases. | Exact ownership per variant; comparable ablations; combined variant completes declared subset without routine decisions; safety/failure/intervention metrics separated; `just check`. |
+| [ ] | `INT-2` | L | `INT-1`, `SLOW-2`, `FAST-2`, `FAST-3` | Independently switchable deterministic, slow-only, fast-only, and combined variants with dynamic/failure/instruction cases on the minimum operating slice frozen by `MLP-10`. | Exact ownership per variant; comparable ablations; combined variant completes the preregistered subset without routine decisions; the subset cannot shrink after observing failures; safety/failure/intervention metrics separated; `just check`. |
 
 ## M21 Batches: Integrated Reliability Evaluation And Improvement
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `EVAL-1` | M | `INT-2`, `M8-FINAL` | Autonomous-attempt/success contract; paper metric formulas; completion/challenge eligibility; mandatory strata and quotas; disjoint train/dev/validation/future-qualification reservations; variants, intervals, taxonomy, and missing-result treatment. | Manual help, oracle input, safe rejection, timeout, crash, provider loss, false completion, resource overrun, and terminal-state semantics are tested; every paper metric has a machine-readable field/denominator; future qualification remains sealed; `just check`. |
+| [ ] | `EVAL-1` | M | `INT-2`, `M8-FINAL`, `EVID-1` | Autonomous-attempt/success contract; paper metric formulas; completion/challenge eligibility; mandatory strata and quotas; disjoint train/dev/validation/future-qualification reservations; variants, intervals, taxonomy, missing-result treatment, and the single executable evaluation/qualification entry point later bound to a frozen candidate and suite by `PQUAL-1`. | Manual help, oracle input, safe rejection, timeout, crash, provider loss, false completion, resource overrun, and terminal-state semantics are tested; every paper metric has a machine-readable field/denominator; missing/failed/unsupported evidence returns non-zero; future qualification remains sealed; `just check`. |
 | [ ] | `DQA-21` | L | `EVAL-1` | Audit exact development/validation data for task eligibility, strata, coverage, duplicates/leakage, labels/truth, denominators, revisions, failure observability, and statistical adequacy. | At least 100 unique validation jobs and 20 eligible attempts per mandatory stratum; defects route to earliest owner and invalidate dependents; no filtering, oracle fill, or future-qualification access; `just check`. |
 | [ ] | `EVAL-2` | L | `DQA-21` | Execute frozen oracle/reference, belief-only, slow-only, fast-only, and combined variants on development/validation suites; produce per-attempt records, aggregates, intervals, slices, latency/resources, and evidence-backed failure ledger. | Exactly one attempt per manifest/candidate; all failures attributed to active ownership and task truth; oracle/model results separate; discovered data defects reopen `DQA-21`; rerunnable aggregation and `just ci`. |
-| [ ] | `REL-1` | L | `EVAL-2` | Repeated named source-remediation cycles with regenerated data/checkpoints/evidence and full regression until the frozen combined candidate is ready for qualification. | At least 90% observed success overall and in every mandatory stratum on current development and validation reports; zero executed critical safety failures across completion/challenge runs; no unresolved repeated/critical cluster, oracle rescue, human rescue, seed filtering, or qualification leakage; `just ci`. |
+| [ ] | `REL-GATE` | G | `EVAL-2` | Iterative convergence gate: every repeatable failure cluster creates a named `<owner>-R<n>` delivery batch at the earliest source, followed by data/checkpoint/evidence regeneration and full regression until the combined candidate is qualification-ready. This row is not implemented by one PR. | At least 90% observed success overall and in every mandatory stratum on current development and validation reports; zero executed critical safety failures across completion/challenge runs; no unresolved repeated/critical cluster, oracle rescue, human rescue, seed filtering, or qualification leakage; every generated remediation batch is accepted; `just ci`. |
 
 ## M22 Batches: 90% Autonomous Completion Qualification And Paper Evidence
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `QUAL-1` | M | `REL-1`, `M8-FINAL` | Preregistered immutable candidate/protocol plus a fresh sealed suite with at least 100 unique completion-eligible jobs, 20 eligible attempts per mandatory stratum, and a separate challenge suite. | Software/policy/provider/model/prompt/threshold/simulator/generator/asset/task/aggregation revisions frozen before outcomes; no prior-suite overlap; one-attempt rule encoded; `just check`. |
-| [ ] | `DQA-22` | L | `QUAL-1` | Pre-result audit of suite provenance, eligibility, quotas, truth/denominators, revision compatibility, leakage, statistical adequacy, and complete attempt observability. | Audit runs without exposing policy outcomes; any defect invalidates freeze and routes to earliest M8-M21 owner; no manifest removal/relabeling; `just check`. |
-| [ ] | `QUAL-2` | L | `DQA-22` | Execute the sealed candidate once per completion/challenge manifest and publish immutable per-attempt records, raw rates, 95% intervals, strata, paper metrics, ablations, failures, latency/resources, and reproducibility bundle. | Combined policy achieves >=90% overall and per mandatory stratum; zero critical safety failures; all timeouts/crashes/missing/provider/intervention/safe-incomplete outcomes retained; failure routes back to M21 with this suite converted to regression and a fresh future suite required; qualification command and `just ci`. |
-| [ ] | `PAPER-1` | M | `QUAL-2` | Claim-by-claim manuscript audit and update mapping every statement to qualification result, baseline/ablation, limitation, proposed design, or future work. | Every capability row closes explicitly; observed rate and confidence interval worded accurately; all paper metrics reported; no unsupported physical/cleaning/sim-to-real claim; paper builds and repository checks pass. |
+| [ ] | `PQUAL-1` | M | `REL-GATE`, `M8-FINAL`, `EVAL-1` | Bind the executable qualification entry point to a preregistered immutable candidate/protocol and a fresh sealed suite with at least 100 unique completion-eligible jobs, 20 eligible attempts per mandatory stratum, and a separate challenge suite. | Software/policy/provider/model/prompt/threshold/simulator/generator/asset/task/aggregation revisions frozen before outcomes; no prior-suite overlap; one-attempt rule encoded; no placeholder or unimplemented capability can enter the candidate; `just check`. |
+| [ ] | `DQA-22` | L | `PQUAL-1` | Pre-result audit of suite provenance, eligibility, quotas, truth/denominators, revision compatibility, leakage, statistical adequacy, and complete attempt observability. | Audit runs without exposing policy outcomes; any defect invalidates freeze and routes to earliest M8-M21 owner; no manifest removal/relabeling; `just check`. |
+| [ ] | `PQUAL-2` | L | `DQA-22` | Execute the sealed candidate once per completion/challenge manifest and publish immutable per-attempt records, raw rates, 95% intervals, strata, paper metrics, ablations, failures, latency/resources, and reproducibility bundle. | Combined policy achieves >=90% overall and per mandatory stratum; zero critical safety failures; all timeouts/crashes/missing/provider/intervention/safe-incomplete outcomes retained; failure routes back to M21 with this suite converted to regression and a fresh future suite required; qualification command and `just ci`. |
+| [ ] | `PAPER-1` | M | `PQUAL-2` | Claim-by-claim manuscript audit and update mapping every statement to qualification result, baseline/ablation, limitation, proposed design, or future work. | Every capability row closes explicitly; observed rate and confidence interval worded accurately; all paper metrics reported; no unsupported physical/cleaning/sim-to-real claim; paper builds and repository checks pass. |
 
 ## Paper-Capability Closure Matrix
 
 | Paper component | Contract/reference | Model implementation | Final closure |
 | --- | --- | --- | --- |
-| Vision/audio-capable large-model reasoning | `SLOW-1` | `SLOW-2` | `INT-2`, `QUAL-2`, `PAPER-1` |
-| Embodied language/VLA policy | `PROP-1`, `FAST-1` | `FAST-2`, `FAST-3` | `INT-2`, `QUAL-2`, `PAPER-1` |
-| Fast and slow planning | `LOOP-1`, `SLOW-1`, `FAST-1` | `SLOW-2`, `FAST-2`, `FAST-3` | `INT-2`, `QUAL-2` |
-| 2D detection helpers | `DATA-1` | `P2D-1`, `P2D-2` | `INT-1`, `QUAL-2` |
-| 3D detection and grounding | `BEL-1`, `GND-1` | `GND-1` | `INT-1`, `QUAL-2` |
-| Progressive reconstruction and SLAM | `MAP-1` | `MAP-2` | `INT-1`, `QUAL-2` |
-| Persistent window counting/no duplicates | `ID-1` | `ASSOC-1` | `INT-1`, `QUAL-2` |
-| Dynamic environment update | `REF-1`, M8 `O9` | `DYN-1` | `INT-2`, `QUAL-2` |
-| Terrain tracking and decisions | M8 truth, `TERR-1` | `P2D-2`, `GND-1`, `TERR-1` | `TERR-2`, `INT-1`, `QUAL-2` |
-| Deterministic job tracking | Existing M6, `ID-1`, `REF-1` | Models stay proposal-only | `INT-1`, `QUAL-2` |
-| Deterministic cleaning coverage | Existing M5, `REF-1` | Optional `FAST-3` motion | `INT-2`, `QUAL-2` |
-| Cleaning completion | Existing geometric reference | `COMP-1` | `INT-2`, `QUAL-2` |
-| Interpretable stability | Existing M4, `PROP-1` | `WIND-1` estimates inputs only | `INT-2`, `QUAL-2` |
-| Wind estimation | M4/scenario truth | `WIND-1` | `INT-2`, `QUAL-2` |
-| Hose and detached water | M8 `O6`/`O8` plus task-oracle truth, `REF-1` | `HOSE-1` | `INT-2`, `QUAL-2` |
-| Optional natural-language instructions | `SLOW-1` | `SLOW-2` | `INT-2`, `QUAL-2` |
-| Paper metrics and claims | `QH-1` | All capability batches | `EVAL-1`, `QUAL-1`, `QUAL-2`, `PAPER-1` |
+| Vision/audio-capable large-model reasoning | `SLOW-1` | `SLOW-2` | `INT-2`, `PQUAL-2`, `PAPER-1` |
+| Embodied language/VLA policy | `PROP-1`, `FAST-1` | `FAST-2`, `FAST-3` | `INT-2`, `PQUAL-2`, `PAPER-1` |
+| Fast and slow planning | `LOOP-1`, `SLOW-1`, `FAST-1` | `SLOW-2`, `FAST-2`, `FAST-3` | `INT-2`, `PQUAL-2` |
+| 2D detection helpers | `DATA-1` | `P2D-1`, `P2D-2` | `INT-1`, `PQUAL-2` |
+| 3D detection and grounding | `BEL-1`, deterministic projection baseline | `GND-1` | `INT-1`, `PQUAL-2` |
+| Progressive reconstruction and SLAM | `MAP-1` | `MAP-2` | `INT-1`, `PQUAL-2` |
+| Persistent window counting/no duplicates | `ID-1` | `ASSOC-1` | `INT-1`, `PQUAL-2` |
+| Dynamic environment update | `REF-1`, M8 `O9` | `DYN-1` | `INT-2`, `PQUAL-2` |
+| Terrain tracking and decisions | M8 truth, deterministic terrain queries | `P2D-2`, `GND-1`, `TERR-1` | `TERR-2`, `INT-1`, `PQUAL-2` |
+| Deterministic job tracking | Existing M6, `ID-1`, `REF-1` | Models stay proposal-only | `INT-1`, `PQUAL-2` |
+| Deterministic cleaning coverage | Existing M5, `REF-1` | Optional `FAST-3` motion | `INT-2`, `PQUAL-2` |
+| Cleaning completion | Existing geometric reference | `COMP-1` | `INT-2`, `PQUAL-2` |
+| Interpretable stability | Existing M4, `PROP-1` | `WIND-1` estimates inputs only | `INT-2`, `PQUAL-2` |
+| Wind estimation | M4/scenario truth | `WIND-1` | `INT-2`, `PQUAL-2` |
+| Hose and detached water | M8 `O6`/`O8` plus evaluator truth, `REF-1` | `HOSE-1` | `INT-2`, `PQUAL-2` |
+| Optional natural-language instructions | `SLOW-1` | `SLOW-2` | `INT-2`, `PQUAL-2` |
+| Paper metrics and claims | `EVID-1` and this closure matrix | All capability batches | `EVAL-1`, `PQUAL-1`, `PQUAL-2`, `PAPER-1` |
 
 No row may be removed because the oracle reference policy succeeds. The minimum
 model-backed responsibility map and operating slice are frozen by `MLP-10` before
@@ -431,7 +465,8 @@ The initial execution horizon is:
 2. Implement M9 `ENVF-1`, `OBS-1`, and `TRUTH-1` against available M8 fixtures.
 3. Implement `TRACE-1` and `POP-1`, then accept them against `M8-FINAL` sources.
 4. Run `DQA-9` and repair every common source failure in M8 or M9.
-5. Implement M10 `QH-1` and `DQA-10` against the accepted M9 handoff.
+5. Implement M10 `EVID-1` and `DQA-10` against the accepted M9 handoff. Do not
+   create a second paper checklist or placeholder qualification runner.
 6. Implement `MLP-10` real-model probes and freeze minimum model ownership.
 7. Implement `KRN-1` only after probe findings are recorded.
 8. Implement `PROP-1`, including the audit of the unmerged M10 provider work.
