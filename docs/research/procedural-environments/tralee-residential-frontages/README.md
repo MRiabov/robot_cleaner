@@ -31,6 +31,14 @@ example and no identity is recorded.
 The files are byte-for-byte copies of the supplied PNGs. Dimensions, source
 filename mapping, and SHA-256 hashes are in [manifest.csv](./manifest.csv).
 
+Checklist semantics used below:
+
+- `[x]` means the feature is visibly present in the supplied screenshot; it
+  does not mean its dimensions or hidden geometry are known.
+- `[ ]` under either implementation or policy/evaluation is an M8 obligation.
+  Check it only when the neutral scene grammar/materializer supports the scene
+  and deterministic tests plus review artifacts prove the required behavior.
+
 ## Cross-Scene Findings
 
 Compared with the Dublin set, these scenes often provide more frontage area,
@@ -63,326 +71,326 @@ with shared primitives rather than isolated handcrafted maps.
 
 ![Reference 1](./tralee-frontage-01.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Two-storey detached house with a wide dark single-storey front extension.
-- Central entrance and broad concrete driveway/path rising from a metal gate.
-- Low curved rendered walls with continuous trimmed hedges on both sides.
-- Narrow grass/dirt strips interrupt the hardstanding near the entrance axis.
-- Large mature trees enclose both sides and overhang the frontage.
-- Side access appears present at right but is narrow and partly occluded.
+- [x] Two-storey detached house with a wide dark single-storey front extension.
+- [x] Central entrance and broad concrete driveway/path rising from a metal gate.
+- [x] Low curved rendered walls with continuous trimmed hedges on both sides.
+- [x] Narrow grass/dirt strips interrupt the hardstanding near the entrance axis.
+- [x] Large mature trees enclose both sides and overhang the frontage.
+- [x] Side access appears present at right but is narrow and partly occluded.
 
-Generator decomposition:
+Implementation checklist:
 
-- `detached_house`, `full_width_front_extension`, `central_drive`,
+- [ ] Implement or validate: `detached_house`, `full_width_front_extension`, `central_drive`,
   `curved_boundary_wall`, `paired_hedges`, `metal_gate`, `mixed_drive_grass`,
   `mature_tree_enclosure`, and `side_passage` components.
-- Curved boundary segments and non-rectangular regions must be supported rather
+- [ ] Implement or validate: Curved boundary segments and non-rectangular regions must be supported rather
   than approximated only by axis-aligned boxes.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The drive is nominally wide but its usable stabilizer area is reduced by
+- [ ] Validate policy/evaluation behavior: The drive is nominally wide but its usable stabilizer area is reduced by
   grass strips, hedges, gate geometry, and tree canopy.
-- The extension places ground-floor glass close to the base while upper panes
+- [ ] Validate policy/evaluation behavior: The extension places ground-floor glass close to the base while upper panes
   sit behind a projecting roof edge.
 
 ## Reference 2: Adjacent Detached Lots With Different Drive/Garden Use
 
 ![Reference 2](./tralee-frontage-02.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Two adjoining detached or closely spaced large houses with different facade
+- [x] Two adjoining detached or closely spaced large houses with different facade
   and entrance layouts.
-- Left lot has a wide dark driveway, parked car, porch/bay projections, and a
+- [x] Left lot has a wide dark driveway, parked car, porch/bay projections, and a
   dense hedge-front garden section.
-- Right lot has a lawn, central/narrow entrance path, boundary wall, and a car
+- [x] Right lot has a lawn, central/narrow entrance path, boundary wall, and a car
   parked across the front hardstanding/edge.
-- Rendered walls and large piers split vehicular and pedestrian openings.
-- Overhead utility line crosses the scene; adjacent houses continue beyond the
+- [x] Rendered walls and large piers split vehicular and pedestrian openings.
+- [x] Overhead utility line crosses the scene; adjacent houses continue beyond the
   frame.
 
-Generator decomposition:
+Implementation checklist:
 
-- `adjacent_detached_lots`, independent `driveway`, `lawn`, `hedge`, `path`,
+- [ ] Implement or validate: `adjacent_detached_lots`, independent `driveway`, `lawn`, `hedge`, `path`,
   `porch_or_bay`, `rendered_wall`, `large_pier`, `parked_car`, and
   `overhead_utility` components.
-- Lot-level land use varies independently even when houses share street rhythm.
+- [ ] Implement or validate: Lot-level land use varies independently even when houses share street rhythm.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Open space on the neighbouring lot must not be borrowed for approach or mast
+- [ ] Validate policy/evaluation behavior: Open space on the neighbouring lot must not be borrowed for approach or mast
   clearance.
-- Vehicles block different parts of each facade and can invalidate otherwise
+- [ ] Validate policy/evaluation behavior: Vehicles block different parts of each facade and can invalidate otherwise
   plausible approach poses.
 
 ## Reference 3: Tree-Enclosed Detached House With Gravel Forecourt
 
 ![Reference 3](./tralee-frontage-03.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Simple two-storey detached house centered on a relatively deep lot.
-- Broad gravel or worn aggregate forecourt/drive with grass margins.
-- One car parked near the front facade and another deep along the left side.
-- Low rough masonry wall and open gateway at the footpath.
-- Dense mature trees and evergreen vegetation on both sides and behind.
-- Side routes exist visually but are heavily enclosed and partly hidden.
+- [x] Simple two-storey detached house centered on a relatively deep lot.
+- [x] Broad gravel or worn aggregate forecourt/drive with grass margins.
+- [x] One car parked near the front facade and another deep along the left side.
+- [x] Low rough masonry wall and open gateway at the footpath.
+- [x] Dense mature trees and evergreen vegetation on both sides and behind.
+- [x] Side routes exist visually but are heavily enclosed and partly hidden.
 
-Generator decomposition:
+Implementation checklist:
 
-- `deep_detached_lot`, `gravel_forecourt`, `open_gateway`, `rough_masonry_wall`,
+- [ ] Implement or validate: `deep_detached_lot`, `gravel_forecourt`, `open_gateway`, `rough_masonry_wall`,
   `multiple_parked_vehicles`, `grass_margin`, `side_drive`, and
   `dense_tree_boundary` components.
-- Aggregate surface, wheel tracks/wear, and soft margins need distinct terrain
+- [ ] Implement or validate: Aggregate surface, wheel tracks/wear, and soft margins need distinct terrain
   semantics.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Large nominal area still requires surface/support validation; gravel and
+- [ ] Validate policy/evaluation behavior: Large nominal area still requires surface/support validation; gravel and
   grass may not support mast operation.
-- Trees obscure side clearance and can constrain upper mast movement from
+- [ ] Validate policy/evaluation behavior: Trees obscure side clearance and can constrain upper mast movement from
   several directions.
 
 ## Reference 4: Compact Semi-Detached Pair At A Road Edge
 
 ![Reference 4](./tralee-frontage-04.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Symmetrical/semi-detached two-storey pair with paired chimneys and varied
+- [x] Symmetrical/semi-detached two-storey pair with paired chimneys and varied
   arched/rectangular facade openings.
-- Very shallow paved or gravel frontage behind low railings.
-- Two cars parked immediately at the road/frontage edge.
-- Narrow side gaps and a visible sloping road/landscape to the left/rear.
-- Minimal vegetation and little private chassis-sized staging depth.
+- [x] Very shallow paved or gravel frontage behind low railings.
+- [x] Two cars parked immediately at the road/frontage edge.
+- [x] Narrow side gaps and a visible sloping road/landscape to the left/rear.
+- [x] Minimal vegetation and little private chassis-sized staging depth.
 
-Generator decomposition:
+Implementation checklist:
 
-- `compact_semi_pair`, `paired_chimneys`, `mixed_arch_openings`,
+- [ ] Implement or validate: `compact_semi_pair`, `paired_chimneys`, `mixed_arch_openings`,
   `shallow_forecourt`, `low_railing`, `road_edge_parking`, `side_gap`, and
   `sloping_neighbourhood_context` components.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Cars and public-road proximity can eliminate the apparent frontage workspace.
-- Similar paired facades require reliable property and pane ownership.
-- Distant/side terrain grade should influence neighbourhood geometry without
+- [ ] Validate policy/evaluation behavior: Cars and public-road proximity can eliminate the apparent frontage workspace.
+- [ ] Validate policy/evaluation behavior: Similar paired facades require reliable property and pane ownership.
+- [ ] Validate policy/evaluation behavior: Distant/side terrain grade should influence neighbourhood geometry without
   being mistaken for an in-lot traversable slope.
 
 ## Reference 5: Hardscaped Semi-Detached Frontage With Projections
 
 ![Reference 5](./tralee-frontage-05.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Semi-detached or linked two-storey frontage with different brick/render
+- [x] Semi-detached or linked two-storey frontage with different brick/render
   vertical bays.
-- Projecting porch roofs and a broad ground-floor window/bay.
-- Almost complete brick-paved hardstanding from facade to road edge.
-- Small planter/raised bed, narrow planted seams, dense hedge at right, and
+- [x] Projecting porch roofs and a broad ground-floor window/bay.
+- [x] Almost complete brick-paved hardstanding from facade to road edge.
+- [x] Small planter/raised bed, narrow planted seams, dense hedge at right, and
   overhanging tree branches at left.
-- No strong boundary between adjoining units at the frontage.
+- [x] No strong boundary between adjoining units at the frontage.
 
-Generator decomposition:
+Implementation checklist:
 
-- `linked_pair`, `brick_paved_forecourt`, `projecting_porch`,
+- [ ] Implement or validate: `linked_pair`, `brick_paved_forecourt`, `projecting_porch`,
   `ground_floor_bay`, `raised_planter`, `planting_seam`, `shared_open_frontage`,
   `hedge_boundary`, and `overhanging_canopy` components.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Hardstanding does not imply free workspace: facade projections, property
+- [ ] Validate policy/evaluation behavior: Hardstanding does not imply free workspace: facade projections, property
   ambiguity, hedge, canopy, and road boundary remain active constraints.
-- The planner must distinguish traversable surface from authorized property.
+- [ ] Validate policy/evaluation behavior: The planner must distinguish traversable surface from authorized property.
 
 ## Reference 6: Car-Occluded Close Frontage
 
 ![Reference 6](./tralee-frontage-06.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Cropped two-storey linked/terraced frontage with shallow brick paving.
-- Projecting brick porch/entrance and large ground-floor window.
-- Vehicle parked very close to the facade, occluding the lower workspace.
-- Downpipes/service lines and small objects at the facade base.
-- Little or no planted front garden in the visible region.
+- [x] Cropped two-storey linked/terraced frontage with shallow brick paving.
+- [x] Projecting brick porch/entrance and large ground-floor window.
+- [x] Vehicle parked very close to the facade, occluding the lower workspace.
+- [x] Downpipes/service lines and small objects at the facade base.
+- [x] Little or no planted front garden in the visible region.
 
-Generator decomposition:
+Implementation checklist:
 
-- `close_linked_frontage`, `shallow_brick_paving`, `projecting_porch`,
+- [ ] Implement or validate: `close_linked_frontage`, `shallow_brick_paving`, `projecting_porch`,
   `large_ground_window`, `near_facade_vehicle`, `downpipe`, and
   `facade_base_clutter` components.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- A single parked car can remove the only base and stabilizer pose for several
+- [ ] Validate policy/evaluation behavior: A single parked car can remove the only base and stabilizer pose for several
   panes.
-- Vehicle occlusion should affect perception and target reachability, not just
+- [ ] Validate policy/evaluation behavior: Vehicle occlusion should affect perception and target reachability, not just
   path planning.
 
 ## Reference 7: Wide Gated Drives With Split Garden Treatments
 
 ![Reference 7](./tralee-frontage-07.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Large paired/semi-detached house with two independently treated facade halves.
-- Two wide grey hardstanding/drive areas separated by decorative piers and
+- [x] Large paired/semi-detached house with two independently treated facade halves.
+- [x] Two wide grey hardstanding/drive areas separated by decorative piers and
   gates.
-- Left side includes a raised/edged planted garden and pots; right side includes
+- [x] Left side includes a raised/edged planted garden and pots; right side includes
   a lawn/shrub bed and large timber side gate.
-- Curved/sloped rendered walls, black decorative gate hardware, and mature
+- [x] Curved/sloped rendered walls, black decorative gate hardware, and mature
   trees on both sides.
-- Forecourt appears to slope gently between house and road.
+- [x] Forecourt appears to slope gently between house and road.
 
-Generator decomposition:
+Implementation checklist:
 
-- `large_semi_pair`, `dual_driveways`, `decorative_piers`, `metal_gates`,
+- [ ] Implement or validate: `large_semi_pair`, `dual_driveways`, `decorative_piers`, `metal_gates`,
   `raised_planted_bed`, `lawn_bed`, `timber_side_gate`, `curved_wall`,
   `drive_slope`, and `mature_side_trees` components.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Wide gates improve chassis access but piers, slope, beds, furniture, and
+- [ ] Validate policy/evaluation behavior: Wide gates improve chassis access but piers, slope, beds, furniture, and
   canopy still constrain mast poses.
-- Each half may have different support suitability and access authorization.
+- [ ] Validate policy/evaluation behavior: Each half may have different support suitability and access authorization.
 
 ## Reference 8: Gabled Detached House With Side Drive And Overhead Wires
 
 ![Reference 8](./tralee-frontage-08.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Detached two-storey gabled house with large ground-floor windows.
-- Side driveway/hardstanding at left extending toward rear buildings.
-- Small manicured lawn subdivided by low walls/edging and dense rounded shrubs.
-- Low decorative rendered boundary with piers.
-- Overhead wires cross above the frontage; neighbouring houses and distant
+- [x] Detached two-storey gabled house with large ground-floor windows.
+- [x] Side driveway/hardstanding at left extending toward rear buildings.
+- [x] Small manicured lawn subdivided by low walls/edging and dense rounded shrubs.
+- [x] Low decorative rendered boundary with piers.
+- [x] Overhead wires cross above the frontage; neighbouring houses and distant
   terrain are visible.
-- A person is visible near the entrance and is treated only as a transient
+- [x] A person is visible near the entrance and is treated only as a transient
   protected-object observation.
 
-Generator decomposition:
+Implementation checklist:
 
-- `gabled_detached_house`, `side_drive_to_rear`, `small_subdivided_lawn`,
+- [ ] Implement or validate: `gabled_detached_house`, `side_drive_to_rear`, `small_subdivided_lawn`,
   `rounded_shrubs`, `low_rendered_wall`, `overhead_wires`,
   `neighbourhood_terrain_context`, and `transient_person` components.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Overhead utilities require a mast exclusion volume, not only a 2D map label.
-- A person forces stop/exclusion behavior and must not become static scenery.
-- The side drive may be the best approach but creates shared front/rear routing.
+- [ ] Validate policy/evaluation behavior: Overhead utilities require a mast exclusion volume, not only a 2D map label.
+- [ ] Validate policy/evaluation behavior: A person forces stop/exclusion behavior and must not become static scenery.
+- [ ] Validate policy/evaluation behavior: The side drive may be the best approach but creates shared front/rear routing.
 
 ## Reference 9: Bay Windows, Glazed Porch, And Picket Boundary
 
 ![Reference 9](./tralee-frontage-09.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Detached two-storey house with two projecting glazed bay/porch volumes.
-- Ornamental entrance canopy/porch with many small glass panes.
-- Narrow but deep planted front garden, lawn strips, flowers, climbing plants,
+- [x] Detached two-storey house with two projecting glazed bay/porch volumes.
+- [x] Ornamental entrance canopy/porch with many small glass panes.
+- [x] Narrow but deep planted front garden, lawn strips, flowers, climbing plants,
   and pots.
-- White picket fence, gate/pier arrangement, and side brick-paved driveway.
-- Overhead wires and nearby estate/neighbourhood context.
+- [x] White picket fence, gate/pier arrangement, and side brick-paved driveway.
+- [x] Overhead wires and nearby estate/neighbourhood context.
 
-Generator decomposition:
+Implementation checklist:
 
-- `detached_house`, `paired_glazed_bays`, `multi_pane_entrance_porch`,
+- [ ] Implement or validate: `detached_house`, `paired_glazed_bays`, `multi_pane_entrance_porch`,
   `ornamental_canopy`, `narrow_planted_garden`, `picket_fence`, `side_drive`,
   `climbing_vegetation`, and `overhead_wires` components.
-- Pane groups need owning surface, cleanability class, and projection depth.
+- [ ] Implement or validate: Pane groups need owning surface, cleanability class, and projection depth.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- Many panes lie on different planes and behind garden/fence constraints.
-- Vegetation and delicate porch geometry require conservative collision margins.
-- The system must not assume every small glazed panel belongs to the normal
+- [ ] Validate policy/evaluation behavior: Many panes lie on different planes and behind garden/fence constraints.
+- [ ] Validate policy/evaluation behavior: Vegetation and delicate porch geometry require conservative collision margins.
+- [ ] Validate policy/evaluation behavior: The system must not assume every small glazed panel belongs to the normal
   water-fed cleaning workflow.
 
 ## Reference 10: Bungalow With Glazed Front Extensions And Corner Context
 
 ![Reference 10](./tralee-frontage-10.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Single-storey bungalow with multiple glazed porch/conservatory-like front
+- [x] Single-storey bungalow with multiple glazed porch/conservatory-like front
   extensions.
-- Low rendered wall and central timber gate.
-- Narrow hedge and garden strip between wall and facade.
-- Bins/storage/containers and small service objects near the right facade.
-- Side garden/path and a road bend or corner-lot context to the right.
-- Numerous narrow panes, doors, and roof/extension transitions.
+- [x] Low rendered wall and central timber gate.
+- [x] Narrow hedge and garden strip between wall and facade.
+- [x] Bins/storage/containers and small service objects near the right facade.
+- [x] Side garden/path and a road bend or corner-lot context to the right.
+- [x] Numerous narrow panes, doors, and roof/extension transitions.
 
-Generator decomposition:
+Implementation checklist:
 
-- `bungalow`, `multiple_glazed_front_extensions`, `low_wall`, `timber_gate`,
+- [ ] Implement or validate: `bungalow`, `multiple_glazed_front_extensions`, `low_wall`, `timber_gate`,
   `narrow_hedge_strip`, `service_clutter`, `side_garden`, and `corner_road`.
-- Conservatory/porch glazing needs a separate target family and facade-plane
+- [ ] Implement or validate: Conservatory/porch glazing needs a separate target family and facade-plane
   model.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The facade is low but geometrically complex and easily damaged.
-- Glazed projections and doors leave little normal approach area.
-- Corner-road proximity and the wall limit legal base placement.
+- [ ] Validate policy/evaluation behavior: The facade is low but geometrically complex and easily damaged.
+- [ ] Validate policy/evaluation behavior: Glazed projections and doors leave little normal approach area.
+- [ ] Validate policy/evaluation behavior: Corner-road proximity and the wall limit legal base placement.
 
 ## Reference 11: Bungalow Behind Partitioned Hedge Garden
 
 ![Reference 11](./tralee-frontage-11.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Attached/semi-detached bungalow with a shallow but densely partitioned garden.
-- Tall trimmed hedges form side and internal boundaries around planted beds.
-- Low rendered wall and narrow timber pedestrian gate at the footpath.
-- Timber railings/fences, pots, flowers, and garden furniture or ornaments.
-- Utility/street pole at the left frontage edge.
+- [x] Attached/semi-detached bungalow with a shallow but densely partitioned garden.
+- [x] Tall trimmed hedges form side and internal boundaries around planted beds.
+- [x] Low rendered wall and narrow timber pedestrian gate at the footpath.
+- [x] Timber railings/fences, pots, flowers, and garden furniture or ornaments.
+- [x] Utility/street pole at the left frontage edge.
 
-Generator decomposition:
+Implementation checklist:
 
-- `semi_detached_bungalow`, `partitioned_hedge_garden`, `internal_garden_fence`,
+- [ ] Implement or validate: `semi_detached_bungalow`, `partitioned_hedge_garden`, `internal_garden_fence`,
   `narrow_pedestrian_gate`, `low_wall`, `dense_beds`, `garden_objects`, and
   `street_pole` components.
-- Internal garden partitions are graph edges affecting connectivity, not only
+- [ ] Implement or validate: Internal garden partitions are graph edges affecting connectivity, not only
   decorative vegetation.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The property has visible open space but no obvious chassis-width route to the
+- [ ] Validate policy/evaluation behavior: The property has visible open space but no obvious chassis-width route to the
   facade.
-- Hedge and internal fences can make ground-floor windows unreachable without
+- [ ] Validate policy/evaluation behavior: Hedge and internal fences can make ground-floor windows unreachable without
   damaging the garden.
 
 ## Reference 12: Topiary-Dense Bungalow Frontages
 
 ![Reference 12](./tralee-frontage-12.png)
 
-Visible decomposition:
+Observed checklist:
 
-- Two nearby bungalows in a suburban/estate arrangement.
-- Front garden dominated by many trimmed shrubs/topiary of different sizes and
+- [x] Two nearby bungalows in a suburban/estate arrangement.
+- [x] Front garden dominated by many trimmed shrubs/topiary of different sizes and
   shapes, with small lawn/soil gaps.
-- Low white boundary wall and very narrow metal pedestrian gate.
-- Hedge/retaining edges subdivide the front and side garden.
-- Street/utility pole, broad footpath, neighbouring lot, and mature tree context.
+- [x] Low white boundary wall and very narrow metal pedestrian gate.
+- [x] Hedge/retaining edges subdivide the front and side garden.
+- [x] Street/utility pole, broad footpath, neighbouring lot, and mature tree context.
 
-Generator decomposition:
+Implementation checklist:
 
-- `bungalow_estate`, `dense_topiary_population`, `small_soft_ground_gaps`,
+- [ ] Implement or validate: `bungalow_estate`, `dense_topiary_population`, `small_soft_ground_gaps`,
   `low_wall`, `narrow_metal_gate`, `internal_hedge_or_retaining_edge`,
   `street_pole`, and `adjacent_bungalow` components.
-- Vegetation density needs count, radius/volume, clearance, and occlusion
+- [ ] Implement or validate: Vegetation density needs count, radius/volume, clearance, and occlusion
   distributions rather than a binary garden-present flag.
 
-Robot challenge:
+Policy/evaluation checklist:
 
-- The garden may be wholly unsuitable for chassis or stabilizer placement even
+- [ ] Validate policy/evaluation behavior: The garden may be wholly unsuitable for chassis or stabilizer placement even
   though the facade is low and close.
-- Dense shrubs obstruct lower panes and remove recovery space.
+- [ ] Validate policy/evaluation behavior: Dense shrubs obstruct lower panes and remove recovery space.
 
 ## Required Generator Consequences
 
