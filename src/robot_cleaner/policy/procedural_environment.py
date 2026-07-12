@@ -1122,6 +1122,9 @@ def _generate_terrain(
             if _is_flat_supported_region(x_m, y_m, house_translation):
                 height_m = 0.0
             else:
+                local_x_m = x_m - house_translation.x_m
+                local_y_m = y_m - house_translation.y_m
+                soft_ground_fade = _soft_ground_fade(local_x_m, local_y_m)
                 undulation = (
                     0.5
                     + 0.3 * sin(x_m * 0.7 + phase_x)
@@ -1131,8 +1134,11 @@ def _generate_terrain(
                     0.0
                     if terrain_case
                     in {"flat", "longitudinal-slope", "cross-slope", "cambered-drive"}
-                    else max(0.0, amplitude_m * undulation)
-                ) + _terrain_case_height(terrain_case, x_m, y_m, difficulty.terrain)
+                    else max(0.0, amplitude_m * 3.0 * undulation)
+                ) + _terrain_case_height(
+                    terrain_case, local_x_m, local_y_m, difficulty.terrain
+                )
+                height_m *= soft_ground_fade
             row.append(round(height_m / vertical_scale_m))
         samples.append(tuple(row))
     return HeightFieldTerrain(
@@ -1158,22 +1164,51 @@ def _terrain_case(seed: int) -> str:
 
 
 def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> float:
-    scale = max(difficulty, 1) * 0.01
+    scale = max(difficulty, 1) * 0.03
     if case == "longitudinal-slope":
-        return (y_m + 25.0) * scale / 50.0
+        return max(y_m - 0.6, 0.0) * scale
     if case == "cross-slope":
-        return (x_m + 25.0) * scale / 50.0
+        return max(x_m + 10.0, 0.0) * scale
     if case == "uneven-grass":
-        return scale * (0.5 + 0.5 * sin(x_m * 1.7) * cos(y_m * 1.3))
+        return scale * 2.5 * (0.5 + 0.5 * sin(x_m * 1.7) * cos(y_m * 1.3))
     if case == "gravel-dirt":
-        return scale * (0.15 + 0.35 * abs(sin(x_m * 2.1 + y_m * 0.8)))
+        return scale * (0.5 + abs(sin(x_m * 2.1 + y_m * 0.8)))
     if case == "cambered-drive":
-        return scale * min(abs(x_m - 3.0) / 4.0, 1.0)
+        return scale * 2.0 * min(abs(x_m - 3.0) / 4.0, 1.0)
     if case == "mixed-edge":
-        return scale * (
-            0.2 * sin((x_m + y_m) * 0.9) + (0.45 if x_m < -2.0 or y_m > 14.0 else 0.0)
+        return (
+            scale
+            * 2.0
+            * (
+                0.2 * sin((x_m + y_m) * 0.9)
+                + (0.45 if x_m < -2.0 or y_m > 14.0 else 0.0)
+            )
         )
     return 0.0
+
+
+def _soft_ground_fade(x_m: float, y_m: float) -> float:
+    """Blend soft relief into hardscape datum so joins cannot become false ramps."""
+    distance_m = min(
+        _distance_to_rectangle(x_m, y_m, *rectangle)
+        for rectangle in (
+            (-100.0, -100.0, 100.0, 0.6),
+            (0.8, 0.4, 5.2, 7.1),
+            (4.8, 6.4, 6.1, 8.1),
+            (0.8, 7.5, 11.2, 13.5),
+        )
+    )
+    # Five metres gives the raised foundation/drive interfaces an observable
+    # but gradual terrain transition instead of a one-cell artificial trench.
+    return min(distance_m / 5.0, 1.0)
+
+
+def _distance_to_rectangle(
+    x_m: float, y_m: float, left_m: float, bottom_m: float, right_m: float, top_m: float
+) -> float:
+    outside_x_m = max(left_m - x_m, 0.0, x_m - right_m)
+    outside_y_m = max(bottom_m - y_m, 0.0, y_m - top_m)
+    return (outside_x_m**2 + outside_y_m**2) ** 0.5
 
 
 def _drive_support_decision(grade_rad: float | None) -> str:
