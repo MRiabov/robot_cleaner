@@ -21,9 +21,7 @@ pytestmark = [
 
 
 def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
-    specification = ResidentialSceneGenerator().generate(
-        303, "tralee-multi-glazed-bungalow"
-    )
+    specification = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
     scene = GenesisProceduralScene(specification)
     try:
         scene.step()
@@ -31,6 +29,7 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
         assert tuple(scene.semantic_entities) == tuple(
             item.semantic_id for item in specification.objects
         )
+        assert "source_reference:tralee-09" in specification.generation_decisions
     finally:
         scene.close()
 

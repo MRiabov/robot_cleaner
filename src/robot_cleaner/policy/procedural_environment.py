@@ -11,6 +11,7 @@ from robot_cleaner.domain.procedural_environment import (
     HeightFieldTerrain,
     GablePrismGeometry,
     InteractionRole,
+    ResidentialGenerationProfile,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
@@ -21,6 +22,11 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.policy.residential_architecture import (
     build_house_shell,
     build_neighbour_shell,
+)
+from robot_cleaner.policy.residential_frontages import (
+    build_frontage_context,
+    reference_grammar_profiles,
+    sample_frontage,
 )
 
 
@@ -35,9 +41,11 @@ class ResidentialProfile:
     profile_id: str
     coverage_tags: tuple[str, ...]
     difficulty: EnvironmentDifficulty
+    source_reference: str | None = None
+    generation_profile: ResidentialGenerationProfile | None = None
 
 
-FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
+_LEGACY_FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
     ResidentialProfile(
         "dublin-raised-basement-terrace",
         ("dublin", "stairs", "basement", "terrace"),
@@ -137,13 +145,48 @@ FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
     ),
 )
 
+FIXED_PROFILES: tuple[ResidentialProfile, ...] = _LEGACY_FIXED_PROFILES + tuple(
+    ResidentialProfile(
+        profile_id=grammar.profile_id,
+        coverage_tags=(
+            grammar.source_reference.split("-")[0]
+            if grammar.source_reference is not None
+            else "custom",
+            *((grammar.source_reference,) if grammar.source_reference else ()),
+            *grammar.building_forms,
+            *grammar.required_features,
+        ),
+        difficulty=grammar.difficulty,
+        source_reference=grammar.source_reference,
+        generation_profile=grammar,
+    )
+    for grammar in reference_grammar_profiles()
+)
+
 
 class ResidentialSceneGenerator:
     """Build deterministic semantic scenes with independently varied grammar elements."""
 
-    def generate(self, seed: int, profile_id: str) -> ResidentialSceneSpec:
-        """Generate and validate one fixed-profile residential site from an explicit seed."""
-        profile = next(item for item in FIXED_PROFILES if item.profile_id == profile_id)
+    def generate(
+        self, seed: int, profile_id: str | ResidentialGenerationProfile
+    ) -> ResidentialSceneSpec:
+        """Generate and validate a fixed anchor or caller-supplied grammar profile."""
+        profile = (
+            next(item for item in FIXED_PROFILES if item.profile_id == profile_id)
+            if isinstance(profile_id, str)
+            else ResidentialProfile(
+                profile_id=profile_id.profile_id,
+                coverage_tags=("custom-profile", *profile_id.building_forms),
+                difficulty=profile_id.difficulty,
+                source_reference=profile_id.source_reference,
+                generation_profile=profile_id,
+            )
+        )
+        recipe = (
+            sample_frontage(profile.generation_profile, seed)
+            if profile.generation_profile is not None
+            else None
+        )
         random = Random(seed)
         objects: list[SceneObject] = []
         add = objects.append
@@ -182,7 +225,15 @@ class ResidentialSceneGenerator:
                 tags=("public", "boundary"),
             )
         )
-        objects.extend(build_house_shell(profile.profile_id, seed))
+        objects.extend(
+            build_house_shell(
+                profile.profile_id,
+                seed,
+                house_form=recipe.house_form if recipe is not None else None,
+            )
+        )
+        if recipe is not None:
+            objects.extend(build_frontage_context(recipe, seed))
         add(
             _object(
                 "terrain.driveway",
@@ -452,10 +503,25 @@ class ResidentialSceneGenerator:
             )
         )
         decisions = (
-            f"profile:{profile.profile_id}",
-            f"seed:{seed}",
-            f"clutter_count:{1 + profile.difficulty.clutter}",
-            "visual_context:outside_task_envelope",
+            (
+                f"profile:{profile.profile_id}",
+                f"seed:{seed}",
+                f"clutter_count:{1 + profile.difficulty.clutter}",
+                "visual_context:outside_task_envelope",
+            )
+            + (
+                (f"source_reference:{recipe.source_reference}",)
+                if recipe is not None and recipe.source_reference is not None
+                else ()
+            )
+            + (
+                (
+                    f"building_form:{recipe.house_form}",
+                    f"frontage_features:{'|'.join(recipe.features)}",
+                )
+                if recipe is not None
+                else ()
+            )
         )
         spec = ResidentialSceneSpec(
             seed=seed,
