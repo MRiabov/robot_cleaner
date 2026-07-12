@@ -71,11 +71,18 @@ later milestones measure:
   failures.
 
 The PRD owns these product-facing requirements under `ENV-001` through
-`ENV-011`. M8 supplies deterministic inputs, ground truth, expected outcomes,
+`ENV-012`. M8 supplies deterministic inputs, ground truth, expected outcomes,
 and disjoint development, validation, future-qualification, and challenge
 reservations. M20 executes development/validation reliability cycles; M21 uses
 a separately sealed suite for the final 90% policy qualification and reports
 the result.
+
+M8 also owns the `ENV-012` synthesis corpus: exactly 1,000 preregistered seeds
+must produce 1,000 valid, materially distinct residential environments. This is
+an environment-generator breadth requirement, not a policy qualification
+population and not a claim that an agent manually reviews every image. The
+corpus remains disjoint from the smaller validation, future-qualification, and
+challenge populations.
 
 ## In Scope
 
@@ -509,6 +516,22 @@ credibility.
   or intervention outcome is deterministic without changing the semantic site
   boundary.
 
+### Scenario: One thousand materially diverse environments
+
+- Given: a preregistered ordered set of exactly 1,000 seeds plus pinned
+  generator, capability, asset, material, renderer, Genesis, and task revisions.
+- When: the M8 synthesis command runs without seed replacement, retry, or
+  post-result filtering.
+- Then: all 1,000 environments compile and validate, materialize/reset/step in
+  Genesis, and produce an actual low-resolution 3D overview render. Every
+  environment has a unique structural-diversity signature derived from
+  task-relevant building/lot, window, garden, terrain, access, object,
+  neighbourhood, and task composition; colour, lighting, identifiers, seed
+  values, or insignificant coordinate jitter cannot create uniqueness. The
+  report proves declared per-stratum minima and compatible pairwise coverage,
+  records failures and performance without hiding them, and selects the visual
+  review sample deterministically from declared strata and extrema.
+
 ### Scenario: Business-job handoff and qualification-reservation suites
 
 - Given: at least 12 canonical immutable scenes, at least 100 unique validation
@@ -535,18 +558,25 @@ credibility.
 
 ```bash
 just check
+just synthesize-m8-environments count=1000 output_dir=artifacts/milestone-8/synthesis
 just evaluate-procedural-environments
 ```
 
-`evaluate-procedural-environments` is a required deliverable. It must run the
-neutral property suite, reference-closure suite, Genesis qualification suite,
-and business-job handoff suite defined by the M8 implementation tracker; write the
-machine-readable artifacts below; and exit non-zero for failed, missing, or
-falsely declared required coverage. Unsupported and explicitly approved-
-deferred requirements remain visible and do not count as passed.
+Both M8 commands are required deliverables. The synthesis command owns the
+complete `ENV-012` 1,000-environment corpus. `evaluate-procedural-environments`
+must run the neutral property suite, reference-closure suite, Genesis
+qualification suite, and business-job handoff suite defined by the M8 delivery
+plan; consume the passing synthesis-corpus digest; write the machine-readable
+artifacts below; and exit non-zero for failed, missing, or falsely declared
+required coverage. Unsupported and explicitly approved-deferred requirements
+remain visible and do not count as passed.
 
 ## Demonstration Or Evaluation Artifacts
 
+- The preregistered 1,000-seed synthesis-corpus manifest, 1,000 unique
+  structural-diversity signatures, per-scene Genesis build/reset/step results,
+  low-resolution actual-3D overview render index, stratum/pairwise coverage
+  report, performance summary, and deterministic visual-review sample.
 - Machine-readable scene manifests for fixed regression and evaluation seeds.
 - A coverage matrix mapping every required catalog family to scene seeds and
   semantic identifiers.
@@ -604,6 +634,9 @@ deferred requirements remain visible and do not count as passed.
 ## Completion Checklist
 
 - [ ] Observable outcome is implemented.
+- [ ] Exactly 1,000 preregistered synthesis seeds yield 1,000 valid, materially
+      distinct, Genesis-materialized and low-resolution rendered environments
+      without retry, replacement, filtering, or superficial-only uniqueness.
 - [ ] Success and meaningful failure paths are tested.
 - [ ] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
