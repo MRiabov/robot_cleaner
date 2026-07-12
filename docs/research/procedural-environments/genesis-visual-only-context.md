@@ -71,6 +71,30 @@ passes. Their neutral semantic geometry remains available to rendering,
 ground-truth evaluation, and boundary/perception datasets, but runtime physics
 must not rely on contact with them.
 
+## Imported Render Mesh Versus Collision Proxy
+
+An imported object's detailed or decimated render mesh is never its collision
+mesh. The rules are:
+
+- `KINEMATIC_VISUAL`: render the selected decimated LOD through a kinematic
+  visual entity and create no collision proxy, rigid shape, contact, or
+  constraint state.
+- `STATIC_COLLIDABLE`: render the selected decimated GLB with collision disabled
+  and create a separate invisible conservative primitive/convex proxy for
+  collision. The proxy is deliberately simple because the robot is required to
+  avoid touching the object, not reproduce its detailed contact surface.
+- `DYNAMIC_RIGID`: use only where movement/contact dynamics are an explicit
+  scenario requirement; its collision representation remains a separately
+  reviewed coarse proxy unless a narrower requirement proves more detail is
+  necessary.
+
+Cars do not need collision meshes for mirrors, wheel wells, handles, or body
+creases. Bicycles do not need spoke, chain, pedal, or tube-level collision.
+Trees do not need foliage triangles in physics. Conservative envelopes capture
+the clearance the robot, mast, stabilizers, and tools must preserve. Collision
+proxies are visible only in diagnostic overlays and have separate catalog IDs
+and hashes from the render LOD.
+
 ## Raycasting And Perception
 
 Rendered camera visibility and physics collision are separate concerns.
@@ -108,6 +132,11 @@ than invented in this planning document.
 - [ ] Map `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` inside the Genesis
   adapter only.
 - [ ] Keep visual-only context out of rigid collision/contact/constraint state.
+- [ ] Prove imported render GLBs have collision disabled and collidable imports
+  contact only their separate proxy geometry.
+- [ ] Reject any source/render mesh assigned as collision, any proxy added to
+  `KINEMATIC_VISUAL`, and any proxy exceeding the Decision 0005 complexity
+  limits without an accepted catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.
 - [ ] Test default and enabled visual-raycasting behavior explicitly.

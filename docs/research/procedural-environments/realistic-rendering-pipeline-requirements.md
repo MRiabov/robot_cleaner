@@ -84,6 +84,11 @@ derived-pack ceiling.
   furniture, tools, toys, and similar clutter through one versioned offline
   process; record source/derived hashes, processing revision, source/output
   triangle counts, scale/origin corrections, and visual review evidence.
+- [ ] Enforce the Decision 0005 initial triangle ceilings for near/mid/distant
+  render LODs: cars/vans `40k/12k/3k`, bicycles `15k/5k/1k`, large props
+  `8k/3k/800`, small clutter `3k/1k/300`, and trees/large vegetation
+  `20k/8k/2k-or-billboard`. These are maxima; use the lowest count that passes
+  the required model and in-scene visual reviews.
 - [ ] Define asset-specific LOD chains or equivalent simplification rules for
   foreground/task geometry, active-property context, adjacent lots, and distant
   neighbourhood context; do not impose one polygon budget on every asset type.
@@ -97,6 +102,15 @@ derived-pack ceiling.
 - [ ] Keep render meshes distinct from deliberately simplified collision
   primitives. A high-detail render mesh must not become collision geometry by
   default, and an invisible collision proxy must remain reviewable in overlays.
+- [ ] Never enable collision on an imported source mesh or decimated render LOD.
+  A potentially reachable imported obstacle renders through its GLB with
+  collision disabled and collides through a separate invisible primitive/convex
+  proxy. Provably unreachable `KINEMATIC_VISUAL` context has no collision proxy
+  or physics entity at all.
+- [ ] Prefer conservative clearance proxies over geometric fidelity for objects
+  the robot must not touch: one primitive/hull for ordinary clutter where
+  possible, at most four primitives for ordinary objects with recorded need,
+  and at most eight primitives or four low-vertex hulls for a car/van.
 - [ ] Validate finite vertices/normals/UVs, non-degenerate visible triangles,
   expected bounds, grounded placement, intended sidedness, and LOD containment
   or deviation tolerances.

@@ -295,7 +295,9 @@ Implement:
   derives bounds centrally, and generates or selects optional coarse
   conservative collision proxies from a small shared primitive/convex
   vocabulary. Precise per-triangle collision and per-asset proxy code are not
-  M8 requirements.
+  M8 requirements. Imported source/render meshes never supply collision:
+  reachable objects use a separate invisible bounded-complexity proxy, and
+  provably unreachable visual-only context has no collision proxy at all.
 - The CC0 acquisition and pinned distribution boundary from [Decision
   0005](../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective
   Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,

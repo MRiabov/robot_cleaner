@@ -167,6 +167,10 @@ suite and reports the results.
   the shared geometry vocabulary; provably unreachable context may omit physics
   geometry. Ordinary imported assets do not require precise triangle collision
   or asset-specific proxy code.
+- Imported source meshes and decimated render LODs never contribute collision
+  shapes. A collidable import renders with collision disabled and uses a separate
+  invisible bounded-complexity proxy; `KINEMATIC_VISUAL` imports have no proxy,
+  contact, constraint, or rigid physics state.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
