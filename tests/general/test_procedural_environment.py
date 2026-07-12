@@ -124,14 +124,33 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     substrate = by_id["terrain.context.substrate"]
+    customer_lot = by_id["terrain.customer-lot"]
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
     front_door = by_id["house.door.front"]
+    footpath = by_id["site.footpath"]
 
     assert substrate.kind is SceneObjectKind.TERRAIN
     assert substrate.geometry.center_z_m + substrate.geometry.size_z_m / 2.0 == 0.0
+    assert customer_lot.geometry.overlaps_xy(driveway.geometry)
+    assert driveway.geometry.overlaps_xy(footpath.geometry)
     assert entrance_path.geometry.overlaps_xy(driveway.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
+
+
+def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    gate = by_id["access.side-gate"]
+    side_walls = (
+        by_id["boundary.west.front-wall"],
+        by_id["boundary.west.rear-wall"],
+        by_id["boundary.east.wall"],
+    )
+
+    assert all(item.kind is SceneObjectKind.WALL for item in side_walls)
+    assert all("side-wall" in item.tags for item in side_walls)
+    assert not any(item.geometry.overlaps_xy(gate.geometry) for item in side_walls)
 
 
 def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shell() -> (
