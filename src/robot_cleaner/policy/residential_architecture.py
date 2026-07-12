@@ -12,6 +12,7 @@ from random import Random
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
+    HipRoofGeometry,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -625,68 +626,33 @@ def _add_roof(
 def _add_hip_roof(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
-    """Create four collidable sloped planes meeting at a finite hip ridge."""
+    """Create one watertight mesh with four true triangular/trapezoidal hip faces."""
     rise_m = (
         min(profile.width_m, profile.depth_m)
         * tan(radians(profile.roof_pitch_deg))
         / 2.0
     )
     ridge_z_m = profile.eaves_z_m + rise_m
-    for side, x_offset, y_offset, pitch, roll, size_x_m, size_y_m in (
-        (
-            "west",
-            -profile.width_m / 4.0,
-            0.0,
-            -profile.roof_pitch_deg,
-            0.0,
-            profile.width_m / 2.0 + 0.3,
-            profile.depth_m * 0.62,
-        ),
-        (
-            "east",
-            profile.width_m / 4.0,
-            0.0,
-            profile.roof_pitch_deg,
-            0.0,
-            profile.width_m / 2.0 + 0.3,
-            profile.depth_m * 0.62,
-        ),
-        (
-            "front",
-            0.0,
-            -profile.depth_m / 4.0,
-            0.0,
-            profile.roof_pitch_deg,
-            profile.width_m * 0.62,
-            profile.depth_m / 2.0 + 0.3,
-        ),
-        (
-            "rear",
-            0.0,
-            profile.depth_m / 4.0,
-            0.0,
-            -profile.roof_pitch_deg,
-            profile.width_m * 0.62,
-            profile.depth_m / 2.0 + 0.3,
-        ),
-    ):
-        objects.append(
-            _object(
-                f"house.roof.{side}",
-                SceneObjectKind.ROOF,
-                centre_x_m + x_offset,
-                profile.front_y_m + profile.depth_m / 2.0 + y_offset,
-                (profile.eaves_z_m + ridge_z_m) / 2.0,
-                size_x_m,
-                size_y_m,
-                0.16,
-                SurfaceMaterial.SLATE,
-                parent_id="house.main",
-                roll_deg=roll,
-                pitch_deg=pitch,
-                tags=("hipped-roof", side),
-            )
+    objects.append(
+        SceneObject(
+            semantic_id="house.roof.west",
+            kind=SceneObjectKind.ROOF,
+            interaction_role=InteractionRole.STATIC_COLLIDABLE,
+            geometry=HipRoofGeometry(
+                center_x_m=centre_x_m,
+                center_y_m=profile.front_y_m + profile.depth_m / 2.0,
+                center_z_m=(profile.eaves_z_m + ridge_z_m) / 2.0,
+                size_x_m=profile.width_m + 0.4,
+                size_y_m=profile.depth_m + 0.4,
+                size_z_m=rise_m,
+            ),
+            material=SurfaceMaterial.SLATE,
+            owner="customer",
+            parent_id="house.main",
+            protected=True,
+            tags=("hipped-roof", "watertight-hip-mesh"),
         )
+    )
     objects.append(
         _object(
             "house.roof.ridge",

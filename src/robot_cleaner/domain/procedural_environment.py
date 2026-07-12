@@ -12,6 +12,7 @@ from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
     ExtrudedPolygon,
     OrientedBox,
+    TriangleMeshGeometry,
     Transform3D,
     Vec3,
     world_bounds,
@@ -230,6 +231,42 @@ class GablePrismGeometry(BaseModel):
         )
 
 
+class HipRoofGeometry(BoxGeometry):
+    """Watertight hipped roof envelope with a finite longitudinal ridge."""
+
+    @property
+    def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]
+        half_x = self.size_x_m / 2.0
+        half_y = self.size_y_m / 2.0
+        ridge_half_x = max(0.0, half_x - half_y)
+        half_z = self.size_z_m / 2.0
+        return TriangleMeshGeometry(
+            vertices=(
+                Vec3(x_m=-half_x, y_m=-half_y, z_m=-half_z),
+                Vec3(x_m=half_x, y_m=-half_y, z_m=-half_z),
+                Vec3(x_m=half_x, y_m=half_y, z_m=-half_z),
+                Vec3(x_m=-half_x, y_m=half_y, z_m=-half_z),
+                Vec3(x_m=-ridge_half_x, y_m=0.0, z_m=half_z),
+                Vec3(x_m=ridge_half_x, y_m=0.0, z_m=half_z),
+            ),
+            faces=(
+                (0, 1, 5),
+                (0, 5, 4),
+                (3, 4, 5),
+                (3, 5, 2),
+                (0, 4, 3),
+                (1, 2, 5),
+                (0, 3, 2),
+                (0, 2, 1),
+            ),
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=self.center_x_m, y_m=self.center_y_m, z_m=self.center_z_m
+                )
+            ),
+        )
+
+
 class SceneObject(BaseModel):
     """One semantic residential object without simulator-specific entity indexes."""
 
@@ -238,7 +275,7 @@ class SceneObject(BaseModel):
     semantic_id: Annotated[str, Field(min_length=1)]
     kind: SceneObjectKind
     interaction_role: InteractionRole
-    geometry: BoxGeometry | GablePrismGeometry
+    geometry: BoxGeometry | GablePrismGeometry | HipRoofGeometry
     material: SurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None

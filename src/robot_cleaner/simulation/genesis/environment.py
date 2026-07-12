@@ -137,7 +137,14 @@ class _MorphsNamespace(Protocol):
     ) -> object: ...
 
     def Mesh(
-        self, *, file: str, fixed: bool, collision: bool, visualization: bool = True
+        self,
+        *,
+        file: str,
+        fixed: bool,
+        collision: bool,
+        visualization: bool = True,
+        pos: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        euler: tuple[float, float, float] | None = None,
     ) -> object: ...
 
     def USD(
