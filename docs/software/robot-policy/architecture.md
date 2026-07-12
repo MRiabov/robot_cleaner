@@ -648,6 +648,60 @@ Candidate substitutions include:
 Model activation is configuration and evidence, not a rewrite of runtime safety
 authority.
 
+### 13.1 Data Adequacy And Upstream Remediation
+
+Every oracle, model, estimator, policy, integration, and final-evaluation stage
+has an explicit data-adequacy gate. Data adequacy is not established once at the
+start of the program. It is re-evaluated after schemas, renderers, labels,
+calibration, scenario distributions, policy action representations, or observed
+model failures change.
+
+The gate evaluates at least:
+
+- provenance, immutable revisions, and reproducible generation;
+- schema, units, coordinate frames, timestamps, calibration, and semantic IDs;
+- label correctness, ambiguity, missingness, visibility, and negative examples;
+- train/development/held-out separation, duplicate and near-duplicate leakage;
+- coverage and balance across the declared operating domain and failure strata;
+- temporal continuity and action/observation alignment for embodied sequences;
+- oracle, render, dynamics, runtime-event, and task-denominator consistency;
+- data volume and effective diversity, including multiple seeds and environment
+  families rather than one deterministic M8 scene;
+- downstream target, route, authorization, job, and safety decisions represented
+  by the data; and
+- error clusters discovered by the current model or policy, including cases not
+  anticipated by the initial dataset checklist.
+
+A failed data gate stops downstream qualification. It returns a structured
+failure class and the earliest owning source, such as M8 scene generation or
+rendering, M9 evidence/schema plumbing, M10 identity or belief construction, a
+model-specific export/label pipeline, or the current action/observation data
+collector. Remediation happens at that source, regenerates affected artifacts,
+invalidates dependent dataset/model/checkpoint/evaluation digests, and reruns
+the gate before work proceeds.
+
+The following are not acceptable data remediation:
+
+- filtering difficult or failing examples to make a metric pass;
+- silently filling missing model inputs with oracle truth;
+- hand-editing generated artifacts without fixing their source;
+- hard-coding a scene, semantic ID, camera, pane, route, or expected answer;
+- narrowing the operating slice after observing failures without an approved
+  scope and paper change;
+- training on held-out seeds or selecting a checkpoint on final evaluation data;
+- treating repeated views or parameter variations from one scene as sufficient
+  environmental diversity; or
+- marking a pipeline/label/calibration failure as model uncertainty while
+  leaving the data defect unresolved.
+
+Model error analysis can reopen a previously passing data gate. This is expected
+iteration, not milestone failure: the downstream batch pauses, the owning
+upstream milestone is marked reopened and amended through a new named
+remediation batch, and dependent evidence is regenerated. The failed gate is
+rerun against the new source revision before downstream work resumes. A coding
+agent must not work around the failure merely to keep the current branch or
+milestone moving.
+
 ## 14. Paper Capability Traceability
 
 This ledger maps every policy-relevant component proposed in the paper into an
@@ -775,7 +829,8 @@ the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
-those milestones into 32 PR-sized batches and is the operational status ledger.
+those milestones into 44 PR-sized batches, including one data-adequacy and
+upstream-remediation gate per milestone, and is the operational status ledger.
 
 The architecture should be delivered incrementally:
 
