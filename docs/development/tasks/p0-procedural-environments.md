@@ -32,6 +32,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
 - Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
 - Rendering research input: [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md), based on the official Genesis surfaces/textures contract and the pinned adapter boundary.
+- Genesis terrain research and owner priority: [M8 terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md), based on the official height-field and beyond-rigid-bodies guides plus pinned package compatibility.
 
 ## Dependencies
 
@@ -57,6 +58,13 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
   render meshes and LODs, UVs, surfaces/textures, glass, lighting, deterministic
   renderer profiles, asset provenance, diagnostic overlays, and visual
   performance evidence.
+- Deterministic collision-bearing height-field terrain, explicit structural
+  ground geometry, residential slope/roughness profiles, conservative grass and
+  soft-ground semantics, terrain queries, stability evidence, and Genesis
+  materialization comparisons.
+- A bounded Genesis beyond-rigid-ground spike comparing required rigid terrain
+  with a supported localized soft-body composition; no custom terrain or
+  deformation solver.
 - Semantic ground truth, task geometry, protected-object labels, and stable
   identifiers.
 - Scene validation before Genesis materialization.
@@ -116,6 +124,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Terrain is a height-aware surface, not an assumed flat plane. Slopes,
   cross-slopes, terraces, steps, stairs, kerbs, and irregular patches must
   preserve explicit elevation and surface semantics.
+- Terrain exposes deterministic height, normal, slope/cross-slope, roughness,
+  surface ownership, confidence, and support-suitability queries at robot wheel
+  and stabilizer scale. Render appearance and nominal material labels cannot
+  authorize ground support or mast operation.
 - Placement constraints prevent unintended intersections, floating or
   unsupported objects, inaccessible required entrances, panes outside their
   owning facades, disconnected required routes, and objects outside their lot
@@ -207,6 +219,42 @@ credibility.
   approach pose, labels blocked or unsafe alternatives, preserves the site
   boundary buffer, and exposes the terrain and obstacle ground truth needed to
   explain each result.
+
+### Scenario: Uneven grass changes the stability decision
+
+- Given: a fixed-seed grass region with correlated micro-relief, a root-driven
+  rise or depression, surface confidence/risk semantics, and candidate wheel and
+  stabilizer support locations.
+- When: terrain validation, route evaluation, cleaning-base selection, and
+  Genesis materialization run.
+- Then: neutral height/normal/support queries agree with materialized terrain
+  within tolerance; driving and mast/stabilizer authorization use their distinct
+  limits; the result differs from an unsafe flat-plane assumption where
+  required; and no claim of deformable turf or bearing capacity is made.
+
+### Scenario: Height-field boundary and unsupported terrain
+
+- Given: split levels with steps, a kerb or retaining face, a deep drain or
+  other feature that cannot be faithfully represented as a single-valued height
+  field, plus adjacent continuous lawn or driveway relief.
+- When: the generator validates and materializes the scene.
+- Then: continuous ground uses collision-bearing height fields, structural or
+  multi-valued features use joined explicit geometry, sub-grid hazards are
+  conservatively inflated or rejected, and unsupported topology fails with a
+  stable reason rather than becoming a false ramp or flat patch.
+
+### Scenario: Genesis soft-ground decision gate
+
+- Given: an equivalent fixed terrain profile under the required rigid Genesis
+  `Terrain` baseline and a candidate supported Genesis MPM/FEM/PBD soft-body
+  composition.
+- When: compatibility, coupling, robot support/stability behavior, determinism,
+  timestep/substeps, solver domain/resolution, build/step cost, and memory are
+  measured.
+- Then: M8 adopts the soft profile only if it changes a required stability or
+  authorization result with acceptable reproducibility and cost; otherwise it
+  retains rigid terrain plus conservative soft-ground semantics, records the
+  limitation, and implements no custom ground physics.
 
 ### Scenario: Invalid generated composition
 
@@ -353,6 +401,9 @@ implementation rather than invented in advance.
 - Fast-CI, realistic review, and perception-evaluation render manifests,
   performance reports, contact sheets, and diagnostic views for material class,
   normals, depth, semantics, interaction roles, LODs, and asset provenance.
+- Terrain manifests, resolution/performance reports, neutral-versus-Genesis
+  height/contact comparisons, and overlays for height, normals, slope,
+  roughness, surface class, support points, and stability margin.
 - Neighbourhood overview views that show adjacent lots/buildings, road and
   footpath context, trees, and the active semantic work-region boundary.
 - A CLI demonstration that accepts a seed and output directory and exits
@@ -404,6 +455,11 @@ implementation rather than invented in advance.
       assets, low-resolution mesh/LOD and surface/texture coverage,
       deterministic renderer profiles, performance evidence, diagnostic
       overlays, and review artifacts or explicit approved deferral.
+- [ ] Terrain and ground-stability requirements are resolved with deterministic
+      height fields, explicit non-heightfield structures, grass/soft-ground
+      semantics, resolution validation, fixed stability profiles, Genesis
+      comparisons, diagnostic overlays, and performance evidence or explicit
+      approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.

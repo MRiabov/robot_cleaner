@@ -311,6 +311,56 @@ Generation validates at least:
   neighbouring lots, and non-target buildings; neighbourhood context must not
   silently become autonomous task space.
 
+##### Terrain Representation And Stability
+
+M8 implements the [terrain and ground-stability
+requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
+The neutral scene owns residential terrain profile selection, semantic surface,
+confidence, support intent, and difficulty bounds. The Genesis adapter owns
+mapping those profiles to version-pinned terrain families and exports the exact
+materialized height field plus simulator-neutral queries for height, normal,
+local grade, cross-slope, roughness, and support suitability. Horizontal and
+vertical sampling scales are capability parameters selected against wheel,
+stabilizer-foot, clearance, and hazard dimensions; Genesis defaults are not
+assumed sufficient.
+
+The Genesis adapter maps eligible patches to `gs.morphs.Terrain` using validated
+built-in subterrain configurations. The pinned Genesis implementation routes
+`Terrain` through static rigid height-field collision, a watertight
+collision/SDF mesh, simplified visual geometry, procedural
+subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,
+SDF resolution, mesh indexes, and randomization do not leak into policy
+contracts. The manifest records the Genesis seed/options and generated
+height-field hash; the adapter exports materialized samples for deterministic
+validation and inspection. Custom height fields are limited to imported or
+measured fixtures or a demonstrated built-in capability gap, not reimplementation
+of Genesis grass terrain.
+
+Height fields represent single-valued ground relief: planar and compound
+slopes, camber, broad undulation, lawn micro-relief, roots, ruts, shallow
+depressions, settlement, and surface transitions. Retaining walls, vertical
+step/kerb faces, overhangs, undercuts, deep drains, gratings, and other
+multi-valued or structural features remain explicit geometry joined to terrain
+patches. Unrepresentable features are rejected or declared unsupported rather
+than flattened into false ramps.
+
+Grass has separate geometry, physics, semantics, and appearance. Genesis
+`Terrain` provides the required uneven support relief through its rigid terrain
+path; a surface profile carries traction, wetness, softness, sinkage/rut risk,
+confidence, and policy restrictions; textures or sparse low-cost meshes provide
+appearance. This does not simulate deformable turf or prove bearing capacity.
+Morph defines geometry and material selects physics, but pinned Genesis does not
+accept MPM/FEM materials directly on the `Terrain` morph. A genuinely
+deformable profile, if required, composes the terrain profile with a supported
+localized Genesis soft body or other verified multi-solver setup and must
+justify its timestep/substeps, bounded solver domain, particle/grid density,
+memory, coupling, and stability value against the rigid-terrain baseline; M8
+implements neither its own terrain generator nor its own ground solver. Chassis
+driving, cleaning-base selection, and
+stabilizer/mast authorization evaluate different conservative limits using
+wheel and foot support samples, roll/pitch, clearance, terrain uncertainty, and
+the configured support-polygon/stability calculation.
+
 A scene that fails these checks is rejected before policy execution with a
 stable structured reason. The generator must never silently repair an invalid
 scene in a way that is absent from the recorded generation decisions.
