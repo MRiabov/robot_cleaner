@@ -257,16 +257,17 @@ Deliver:
 
 Acceptance:
 
-- [ ] `tests/general/test_m8_capability_manifest.py` proves schema versioning,
+- [x] `tests/general/test_m8_capability_manifest.py` proves schema versioning,
   stable serialization/digests, compatible-pair enumeration, and rejection of
   unknown capability IDs.
-- [ ] Removing scene evidence makes a previously passing predicate fail even
+- [x] Removing scene evidence makes a previously passing predicate fail even
   when the requested profile tag remains present.
-- [ ] Unsupported and deferred outcomes are distinct from pass in both JSON and
+- [x] Unsupported and deferred outcomes are distinct from pass in both JSON and
   summary counts.
-- [ ] `just check` passes.
+- [x] `just check` passes.
 
-Artifacts: checked-in example capability manifest and qualification-result JSON.
+Artifacts: checked-in example capability manifest and qualification-result JSON
+in [PR #31](https://github.com/MRiabov/robot_cleaner/pull/31).
 
 ### QH-2 — One Qualification Command And Four Suite Runners
 
