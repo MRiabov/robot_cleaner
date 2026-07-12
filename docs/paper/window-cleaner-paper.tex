@@ -1,0 +1,251 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{WindowCleaner: applying a robot towards window-cleaning tasks*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured for https://ieeexplore.ieee.org  and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Maksym Riabov}
+\IEEEauthorblockA{\textit{National College of Ireland} \\
+Dublin, Ireland \\
+maksymriabov2004@gmail.com}
+
+}
+
+\maketitle
+
+\begin{abstract}
+Progress in robotics is rapidly advancing, yet its applicability in trades remains limited. We propose a robotic system capable of executing a real-world home service task -- window cleaning -- under human supervision. We evaluate the system in simulation on a realistic terrain with realistic deployment constraints.
+\end{abstract}
+
+\begin{IEEEkeywords}
+robotics, simulation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Autonomous driving has achieved 10 billion miles in Tesla cars, on-ground and aerial delivery drones are operating in multiple cities around the world.
+However, trades such as construction and home services are not as widely publicly demanded as general assistants, and as such receive less attention, even despite multiple companies already presenting commercially viable and used models.
+We are introducing a design of a robot capable of executing the challenging task - it is challenging due to cost constraints, real-world applicability, rough terrain, wind, complex and ever-changing environment, debris, soft surface such as mud or grass, and others.
+
+Due to strong progress and low latency of language models, we adapt an approach of:
+\begin{itemize}
+\item Using a vision and audio-capable Large Language Model as a way to command the execution of the model (such as, large movement)~\cite{ahn2022saycan,brohan2023rt2,gemini2025robotics}
+\item Using embodied language models to command the execution of the robot~\cite{kim2024openvla,openx2023oxe}
+\item Using a 3D reconstruction model to reconstruct the environment~\cite{mildenhall2020nerf,kerbl2023gaussiansplatting}
+\item Using a 2d or 3d detection models (e.g. YOLO models) to detect terrains and objects of interest: windows, doors, grass, concrete, obstructions~\cite{cheng2024yoloworld,weerakoon2024topgn}.
+\item Using small/interpretable models to evaluate stability of the machine as a guardrail against wind, falling, going on an unstable terrain
+\end{itemize}
+
+We demonstrate the applicability of our system using a simulated environment.
+
+We intentionally omit the intricate design of the hardware system, as well as commercial aspects such as supporting software, instead focusing on the machine learning aspect of the problem.
+
+\subsection{Objective of the robot and tools of the window cleaning trade}
+
+Window cleaners are a mobile home service profession focusing on removal of dirt from windows. The two sets of equipment are: a "traditional" set, and the "water-fed" set. The traditional set includes a mop and a rubber tool for drying the windows (squeegee), which can remove dirt well but is often slower and requires more technique, and the water-fed system works by using a brush and streams of \textit{deionized water} (purified water enough to clean glass; note that the standard tap water leaves too much dirt on windows which is inapplicable) to clean the windows. Due to the simplicity, and more importantly -- speed -- of using the latter, it is more commonly used in the trade. For the reasons of simplicity and speed, as well as industrial applicability, we will design a robot that uses the purified water setup.
+
+The water-fed setup operated by humans requires primarily two items:
+\begin{itemize}
+\item The \textit{pure water tank} used to supply water to the \textit{water-fed pole}
+\item A telescopic \textit{water-fed pole} used as a \textit{extensible} (telescopic) pole to reach the second floor. The extensibility ensures compactness during transfer - such poles can be less than two meters compressed, and up to 30 meters decompressed.
+\end{itemize}
+
+Water purification is a slow process, and can not be done on site during the service execution. As such, the industry standard is to purify enough water for the whole day - for example 100 liters - of the water ahead of time, for example, at night, and carry it with the user.
+
+This implies that the tank is necessary for the robot to operate, as well as a stable connection to the purified water supply. The latter requires a hose as the means of transport of the purified water.
+
+\subsection{Design of the robot}
+
+We focus on the simplicity of the robot, in part because the simplicity drives cost reduction. The CAD 3d model drawing can be found here, as well as a AI-assisted image generated here, to show the robot in operation.
+
+The design employs:
+\begin{itemize}
+\item A water-fed pole (1)
+\item Mounted on a wheeled chassis (2)
+\item With two spider-crane legs to ensure stability during operation, (3)
+\item With vertical angle of the water-fed pole controlled by a linear actuator (4)
+\item With the horizontal angle of the water-fed pole controlled by a linear actuator (5)
+\item Having four cameras:
+\begin{itemize}
+\item Two on rear and front on the chassis (6,7)
+\item One to provide an elevated view of the robot (8)
+\item One next to the window, so as to make the viewing of the dirt on windows feasible. (9)
+\end{itemize}
+\item With a small (10L) internal tank to supply the robot with purified water without the connection to the hose in hard-to-reach areas. (10)
+\end{itemize}
+
+\subsection{Practical challenges of the embodied system}
+
+The system is not without challenges:
+
+\begin{itemize}
+\item Wind will significantly affect the system and disturb it during operation; the lateral wind requires as much as 5x torque increase.
+\item The low profile of the robot will make it more complex to navigate the terrains mostly made for humans
+\item Constrained water supply will necessitate a hose.
+\item Having a hose will make the hose stuck in unexpected, and difficult to resolve autonomously ways.
+\item The quadratic nature of long objects (pole) requires strong servomotors.
+\end{itemize}
+
+\subsection{Practical challenges of the machine learning system}
+
+A number of well-known issues will arise in the system:
+\begin{itemize}
+\item Latency-critical nature of the embodied deployments will require a smaller model capable of executing actions more quickly, which means less capability~\cite{kim2024openvla}
+\item More capable models will be necessary for planning.
+\item Planning and decomposition will likely need to be done deterministically; as well as deterministically ensuring that every window was cleaned~\cite{ahn2022saycan}.
+\item Assuring that every window is cleaned properly will likely require heuristics, such as ensuring that every section of the window was cleaned.
+\item Free-world navigation will likely require constraints and SLAM heuristics (such as, our system can't reach above 70deg angle from ground, as such, the robot must not get too close to the house)~\cite{campos2021orbslam3}.
+\item Making a SLAM heusristic requires a reconstruction of the terrains, which necessitates a 3D reconstruction model, such as NERF; the 3d model will need to be progressively refined~\cite{mildenhall2020nerf,kerbl2023gaussiansplatting}.
+\item The environments are not static (trees, cars, doors move), as such, the environment needs to be dynamically updated
+\item To compute the Planning and decomposition part deterministically, one needs to again reconstruct and count the number of windows. Fortunately, 2d detection and 3d reconstruction models are already well-developed.
+\item As such, much of movement can be done using more deterministic mapping - the large model doesn't have to compute or command every stroke of the brush or every movement.
+\item Wind is not readily estimatable without additional sensors or a machine learning approach
+\end{itemize}
+
+It narrows down that - as usual, for narrow ML systems, it is likely preferable to use narrow, specialized, more deterministic, faster models.
+
+\section{Design of machine learning systems}
+
+Due to the abundance of visual information on the internet, and a strong undersupply of embodied trajectories such as robotic operations (largest datasets include [10 billion hours of video] vs [120k frames of robotic operation]~\cite{openx2023oxe}, especially for specialized robots such as ours (inexistent data) robots are most created with visual-language models with robotics action adapters instead of foundational robotics models~\cite{openx2023oxe,brohan2023rt2,kim2024openvla}.
+On the other hand, heuristics allow for significantly lower latency and higher reliability of the system in the majority of the cases.
+
+For example, to assert whether a model has cleaned the whole window, we may separate the window into zones and "paint" the zones progressively as the robot cleans them.
+
+On the other hand, there is the navigation and getting to the site. We make an educated assumption that with very long poles, there may not be movement during the actual cleaning, and as such, the robot needs to position itself relatively perfectly to the window it will clean. the best position may be computed deterministically including the terrain that the robot is based on.
+The robot will need to use 3D reconstruction models and 2d detection models to detect terrain as well as objects of interest, here being windows~\cite{cheng2024yoloworld,weerakoon2024topgn}. As the system progressively discovers windows, its job list needs to be increased; however false positives such as double-counting or double-counting are unacceptable.
+
+As such, the design of the system appears to require the following:
+
+\begin{itemize}
+\item A fast and slow planning systems, such as a visual language models to command the system and respond quickly in case of incidents~\cite{ahn2022saycan,gemini2025robotics}
+\item A deterministic job tracking system
+\item A terrain tracking and decision system
+\item To facilitate the job tracking and a better terrain tracking; as well as better planning for VLAs, a 3d model reconstruction system~\cite{mildenhall2020nerf,kerbl2023gaussiansplatting}.
+\item A deterministic window cleaning system; essentially trying to deterministically cover the window cleaning process
+\item A 2d reconstruction system to detect objects from the camera and to ground the job and terrain tracking/planning systems~\cite{cheng2024yoloworld}
+\item Optionally, a natural-language understanding system.
+\end{itemize}
+
+
+\subsection{Validation of the system}
+
+While we do not intend to rebuild the system in the real world at present, we may readily demonstrate the system operating in the simulator. This is much safer and allows for faster ML iteration. In addition, it allows gathering of significantly higher volume of data~\cite{mittal2023orbit,li2024behavior1k}.
+
+We construct the system using Genesis embodied simulator, in particular due to:
+
+\begin{itemize}
+\item Ease of setup
+\item Being able to run on a CPU as well as the fastest GPU simulation capabilities on the market
+\item Route planning
+\item The highest diversity of sensors.
+\item Ready construction of diverse environments by a programmatic generation.
+\end{itemize}
+
+As water isn't playing a signficant role in the physics system, we will not simulate it so as to speed the simulation up; the fluid dynamics is otherwise exponentially more expensive to compute
+
+\subsection{Evaluation of the system}
+
+The system is evaluated on the following metrics:
+\begin{itemize}
+\item Percentage of the job completed
+\item Number of failures such as destroying a window
+\item Number of failures such as falling
+\item Percentage of the windows cleaned but not finished
+\item Latency (which is strongly used for real-world deployability)
+\item When hose is detached, the percentage of jobs completed and failed due to running out of water supply
+\item Adaptibility on different terrains (from concrete and asphalt to grass, rocks and obstructions)
+\item Time of job completion
+\item Following human instructions (optional)
+\end{itemize}
+
+\section{Conclusion}
+We propose a system capable of autonomous or supervised window cleaning, having a potential for commercial applicability. We demostrate how this system can be designed, validated, what are the key performance metrics; as well the technical design of the machine learning system.
+
+\appendices
+\section{Visual References}
+
+\begin{figure*}[!t]
+\centerline{\includegraphics[width=0.9\textwidth]{figures/chassis_concept_draft.png}}
+\caption{Early chassis concept drawing with a rotating top and base assembly, wheel positioning, camera location, and dimensions (excl. the water-fed pole mount)}
+\label{fig:chassis-concept-draft}
+\end{figure*}
+
+\begin{figure}[!t]
+\centerline{\includegraphics[width=\columnwidth]{figures/mast_angle_guidance_cad_draft.png}}
+\caption{A rough CAD draft showing the mast angle guidance arrangement on the wheeled base (note: slightly broken due to recent changes).}
+\label{fig:mast-angle-guidance}
+\end{figure}
+
+\begin{figure}[!t]
+\centerline{\includegraphics[width=\columnwidth]{figures/robot_cleaner_residential_concept.png}}
+\caption{AI-assisted image showing residential operation.}
+\label{fig:residential-operation-concept}
+\end{figure}
+
+\begin{figure}[!t]
+\centerline{\includegraphics[width=\columnwidth]{figures/robot_cleaner_commercial_concept.png}}
+\caption{AI-assisted image showing commercial operation.}
+\label{fig:commercial-operation-concept}
+\end{figure}
+
+\clearpage
+
+
+
+
+\section*{References}
+
+
+\begin{thebibliography}{00}
+\bibitem{ahn2022saycan}
+M. Ahn, A. Brohan, N. Brown, Y. Chebotar, O. Cortes, B. David, C. Finn, \emph{et al.}, ``Do as I can, not as I say: Grounding language in robotic affordances,'' arXiv preprint arXiv:2204.01691, 2022. [Online]. Available: https://arxiv.org/abs/2204.01691
+
+\bibitem{brohan2023rt2}
+A. Brohan, N. Brown, J. Carbajal, Y. Chebotar, X. Chen, K. Choromanski, T. Ding, D. Driess, \emph{et al.}, ``RT-2: Vision-language-action models transfer web knowledge to robotic control,'' arXiv preprint arXiv:2307.15818, 2023. [Online]. Available: https://arxiv.org/abs/2307.15818
+
+\bibitem{openx2023oxe}
+Open X-Embodiment Collaboration, ``Open X-Embodiment: Robotic learning datasets and RT-X models,'' arXiv preprint arXiv:2310.08864, 2023. [Online]. Available: https://arxiv.org/abs/2310.08864
+
+\bibitem{kim2024openvla}
+M. J. Kim, K. Pertsch, S. Karamcheti, T. Xiao, A. Balakrishna, S. Nair, R. Rafailov, E. Foster, G. Lam, P. Sanketi, Q. Vuong, T. Kollar, B. Burchfiel, R. Tedrake, D. Sadigh, S. Levine, P. Liang, and C. Finn, ``OpenVLA: An open-source vision-language-action model,'' arXiv preprint arXiv:2406.09246, 2024. [Online]. Available: https://arxiv.org/abs/2406.09246
+
+\bibitem{gemini2025robotics}
+Gemini Robotics Team, S. Abeyruwan, J. Ainslie, J.-B. Alayrac, M. Gonzalez Arenas, T. Armstrong, A. Balakrishna, \emph{et al.}, ``Gemini Robotics: Bringing AI into the physical world,'' arXiv preprint arXiv:2503.20020, 2025. [Online]. Available: https://arxiv.org/abs/2503.20020
+
+\bibitem{campos2021orbslam3}
+C. Campos, R. Elvira, J. J. G{\'o}mez Rodr{\'i}guez, J. M. M. Montiel, and J. D. Tard{\'o}s, ``ORB-SLAM3: An accurate open-source library for visual, visual-inertial and multi-map SLAM,'' \emph{IEEE Transactions on Robotics}, 2021. [Online]. Available: https://arxiv.org/abs/2007.11898
+
+\bibitem{mildenhall2020nerf}
+B. Mildenhall, P. P. Srinivasan, M. Tancik, J. T. Barron, R. Ramamoorthi, and R. Ng, ``NeRF: Representing scenes as neural radiance fields for view synthesis,'' in \emph{Computer Vision -- ECCV 2020}, 2020. [Online]. Available: https://arxiv.org/abs/2003.08934
+
+\bibitem{kerbl2023gaussiansplatting}
+B. Kerbl, G. Kopanas, T. Leimk{\"u}hler, and G. Drettakis, ``3D Gaussian splatting for real-time radiance field rendering,'' \emph{ACM Transactions on Graphics}, 2023. [Online]. Available: https://arxiv.org/abs/2308.04079
+
+\bibitem{cheng2024yoloworld}
+T. Cheng, L. Song, Y. Ge, W. Liu, X. Wang, and Y. Shan, ``YOLO-World: Real-time open-vocabulary object detection,'' arXiv preprint arXiv:2401.17270, 2024. [Online]. Available: https://arxiv.org/abs/2401.17270
+
+\bibitem{weerakoon2024topgn}
+K. Weerakoon, A. Jagan Sathyamoorthy, M. Elnoor, A. Zore, and D. Manocha, ``TOPGN: Real-time transparent obstacle detection using lidar point cloud intensity for autonomous robot navigation,'' arXiv preprint arXiv:2408.05608, 2024. [Online]. Available: https://arxiv.org/abs/2408.05608
+
+\bibitem{li2024behavior1k}
+C. Li, R. Zhang, J. Wong, C. Gokmen, S. Srivastava, R. Mart{\'i}n-Mart{\'i}n, C. Wang, \emph{et al.}, ``BEHAVIOR-1K: A human-centered, embodied AI benchmark with 1,000 everyday activities and realistic simulation,'' arXiv preprint arXiv:2403.09227, 2024. [Online]. Available: https://arxiv.org/abs/2403.09227
+
+\bibitem{mittal2023orbit}
+M. Mittal, C. Yu, Q. Yu, J. Liu, N. Rudin, D. Hoeller, J. L. Yuan, R. Singh, Y. Guo, H. Mazhar, A. Mandlekar, B. Babich, G. State, M. Hutter, and A. Garg, ``Orbit: A unified simulation framework for interactive robot learning environments,'' arXiv preprint arXiv:2301.04195, 2023. [Online]. Available: https://arxiv.org/abs/2301.04195
+\end{thebibliography}
+
+\end{document}
