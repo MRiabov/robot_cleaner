@@ -539,6 +539,7 @@ frequency of Irish housing or that simulated success proves physical readiness.
 | ENV-007 | P0 | The fixed business-job suite shall report the environment inputs required to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated completion time. M8 supplies qualified inputs and expected outcomes; M10 reports policy performance. |
 | ENV-008 | P0 | Fixed seeds, generator/asset/capability revisions, stable semantic identifiers, structured validation reasons, and replayable simulation-time state changes shall make every qualification result reproducible and explainable. |
 | ENV-009 | P0 | Generated environments shall meet checked-in numeric generation, Genesis build/step/render, entity/geometry, and memory budgets on a named reference runner so the suite remains usable for coding-agent regression work and policy evaluation. |
+| ENV-010 | P0 | Every distinct visible generated model/assembly family and every imported render LOD/collision proxy shall pass recorded agent visual inspection from canonical orthographic, perspective, scale-reference, wireframe, normal, semantic, bounds, collision, and task-specific overlay views. A model or relevant renderer digest change invalidates the prior review; the final reference/business portfolio also requires a second visual pass by a fresh agent context or human. |
 
 ## 12. Non-Functional Requirements
 

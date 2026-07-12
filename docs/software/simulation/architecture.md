@@ -554,6 +554,18 @@ visual evidence and early perception variation, but does not claim
 photorealism, calibrated weather/material optics, or production sim-to-real
 transfer.
 
+Visual acceptance is per model, not only per scene portfolio. Every distinct
+generated geometry or assembly family, imported render LOD/collision proxy,
+terrain/structure join, and fixed reference/business scene has a registered
+model digest and current visual-review record. Canonical orthographic and
+perspective views include scale, wireframe/edge, normals, semantic/member IDs,
+bounds, collision proxy, and applicable task overlays. The executing agent must
+open and inspect the images at original detail; render success, hashes, or image
+statistics cannot approve visual quality. Relevant digest changes invalidate
+the review. The final fixed portfolio receives a second visual pass from a fresh
+agent context or human. Exact views, defect fields, sampling rules, and pass
+criteria are owned by the [M8 execution tracker](../../development/tasks/m8-implementation-tracker.md#mandatory-visual-validation-protocol).
+
 #### 5.1.7 Physics And Visual Materialization Tiers
 
 The neutral scene specification assigns every object one interaction role:

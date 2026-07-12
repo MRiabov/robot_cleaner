@@ -22,11 +22,10 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 
 Implementation progress is tracked separately in the
 [M8 implementation tracker](./m8-implementation-tracker.md). That tracker
-does not redefine this task's scope or acceptance criteria. The
-[M8 implementation audit](../milestone-8-procedural-environment-audit.md)
-records the code evidence, measured prototype limits, and executable gap-
-closure criteria used to update that tracker. Prototype scene generation,
-Genesis materialization, and green tests do not by themselves close this task.
+contains the code audit, measured prototype limits, dependency-ordered batches,
+and executable gap-closure criteria, but does not redefine this task's scope or
+acceptance criteria. Prototype scene generation, Genesis materialization, and
+green tests do not by themselves close this task.
 
 ## Source Requirements
 
@@ -69,7 +68,7 @@ later milestones measure:
   failures.
 
 The PRD owns these product-facing requirements under `ENV-001` through
-`ENV-009`. M8 supplies deterministic inputs, ground truth, and expected
+`ENV-010`. M8 supplies deterministic inputs, ground truth, and expected
 outcomes. M10 executes the complete policy over the immutable business-job
 suite and reports the results.
 
@@ -487,6 +486,18 @@ credibility.
   are present; the suite manifest is suitable for unchanged consumption by the
   M10 policy evaluation.
 
+### Scenario: Every 3D model receives visual inspection
+
+- Given: a distinct generated geometry/assembly family, imported render LOD or
+  collision proxy, terrain/structure join, or fixed reference/business scene.
+- When: its implementation or relevant digest changes.
+- Then: the model-review renderer emits the canonical views and overlays defined
+  by the M8 tracker; the executing agent opens and inspects every image at
+  original detail; a digest-bound review record resolves all task-relevant
+  defects; and missing, stale, or failed review prevents qualification. The final
+  reference/business portfolio receives a second pass from a fresh agent context
+  or human.
+
 ## Required Verification
 
 ```bash
@@ -496,7 +507,7 @@ just evaluate-procedural-environments
 
 `evaluate-procedural-environments` is a required deliverable. It must run the
 neutral property suite, reference-closure suite, Genesis qualification suite,
-and business-job handoff suite defined by the M8 implementation audit; write the
+and business-job handoff suite defined by the M8 implementation tracker; write the
 machine-readable artifacts below; and exit non-zero for failed, missing, or
 falsely declared required coverage. Unsupported and explicitly approved-
 deferred requirements remain visible and do not count as passed.

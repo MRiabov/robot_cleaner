@@ -399,15 +399,19 @@ Implement:
 
 Acceptance gate:
 
-- The [M8 implementation audit](../development/milestone-8-procedural-environment-audit.md)
-  is the gap-closure ledger for the current code. M8 cannot be marked complete
+- The [M8 implementation tracker](../development/tasks/m8-implementation-tracker.md)
+  is the code audit and gap-closure execution ledger. M8 cannot be marked complete
   while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
-- Product requirements `ENV-001` through `ENV-009` pass. In particular, nominal
+- Product requirements `ENV-001` through `ENV-010` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
   and base poses, safe completion, and unambiguous completion denominators;
   exception scenes have evidence-backed outcomes and safe retreat or explicit
   recovery behavior.
+- Every distinct generated model/assembly family and imported LOD/proxy has a
+  current digest-bound visual-inspection record covering canonical model views,
+  geometry/collision/task overlays, and resolved defects. Final reference and
+  business scenes have the required independent second review.
 - Regenerating a scene with the same seed and versioned inputs produces the
   same ordered manifest, stable semantic identifiers, and geometry within
   documented numerical tolerances.
