@@ -286,20 +286,25 @@ Deliver:
 
 Acceptance:
 
-- [ ] Unit tests inject one failure of each result class and assert non-zero
+- [x] Unit tests inject one failure of each result class and assert non-zero
   summary/CLI behavior.
-- [ ] Two runs over identical fixture inputs produce byte-identical neutral JSON
+- [x] Two runs over identical fixture inputs produce byte-identical neutral JSON
   and artifact indexes; renderer numeric/image tolerances are recorded separately.
-- [ ] A suite can be selected for development, but the default command runs all
+- [x] A suite can be selected for development, but the default command runs all
   four and cannot be made green by omitting a registered scene.
-- [ ] Before M8 is complete, the default command writes the full report and exits
+- [x] Before M8 is complete, the default command writes the full report and exits
   with the documented `M8_INCOMPLETE` status because later required items are
   missing. Tests assert that expected non-zero outcome. Only `M8-FINAL` changes
   the complete suite's expected exit to zero.
-- [ ] `just check` passes.
+- [x] `just check` passes.
 
-Artifacts: `docs/evaluations/milestone-8/README.md` and the first generated
-qualification summary. Generated bulk output follows repository artifact policy.
+Artifacts: `docs/evaluations/milestone-8/README.md`; the first generated
+qualification summary and its reproducible companion artifacts are written
+beneath `artifacts/milestone-8/<qualification-input-digest>/` by
+[`just evaluate-procedural-environments`](https://github.com/MRiabov/robot_cleaner/pull/33),
+with the tracker-layout correction merged in
+[PR #34](https://github.com/MRiabov/robot_cleaner/pull/34). Generated bulk
+output follows repository artifact policy.
 
 ### QH-3 — Model Review Renderer And Visual-Inspection Records
 
