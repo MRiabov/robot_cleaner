@@ -43,6 +43,7 @@ from hashlib import sha256
 from robot_cleaner.simulation.genesis.runtime_review import (
     render_runtime_fixture_review,
 )
+from robot_cleaner.simulation.genesis.o1 import render_o1_street_base
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -526,6 +527,18 @@ def prepare_m8_runtime_asset(
         output_dir,
     )
     typer.echo(prepared.model_dump_json(indent=2))
+
+
+@app.command("render-m8-o1-street-base")
+def render_m8_o1_street_base(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o1-street-base"), "--output-dir"
+    ),
+) -> None:
+    """Render native terrain with the USD-compiled O1 road and lot base."""
+    typer.echo(render_o1_street_base(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")
