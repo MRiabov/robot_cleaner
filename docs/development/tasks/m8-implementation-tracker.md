@@ -495,14 +495,22 @@ Deliver:
 
 Acceptance:
 
-- [ ] One mutation test per reason proves the intended failure and no Genesis or
+- [x] One mutation test per reason proves the intended failure and no Genesis or
   policy consumer receives a partial scene.
-- [ ] All current fixed scenes either compile validly or move to an explicit
+- [x] All current fixed scenes either compile validly or move to an explicit
   capability-manifest unsupported case; none are silently flattened.
-- [ ] Repository search confirms generic spatial/materialization logic does not
+- [x] Repository search confirms generic spatial/materialization logic does not
   branch on semantic object kind.
-- [ ] `tests/general/test_scene_composition_validation.py`, current M8 tests, and
+- [x] `tests/general/test_scene_composition_validation.py`, current M8 tests, and
   `just check` pass.
+
+Artifacts: composition mutation and fail-before-Genesis evidence in
+[`tests/general/test_scene_composition_validation.py`](../../../tests/general/test_scene_composition_validation.py),
+digest-bound review records in
+[`docs/evaluations/milestone-8/current/visual-reviews`](../../evaluations/milestone-8/current/visual-reviews),
+and refreshed qualification evidence in
+[`docs/evaluations/milestone-8/qh-1-qualification-result.json`](../../evaluations/milestone-8/qh-1-qualification-result.json),
+merged in [PR #51](https://github.com/MRiabov/robot_cleaner/pull/51).
 
 ## Workstream 2: Site, Garden, Access, And Business Task Grammar
 
