@@ -648,9 +648,9 @@ Acceptance gate:
 - Policy code remains simulator-neutral, fixed normal/dynamic replays pass, and
   `just check` passes.
 
-### Milestone 11: Shadow Comparison And Controlled Model Activation
+### Milestone 11: First Realistic Evaluations
 
-Branch slug: `feature/p0-model-shadow-mode`
+Branch slug: `feature/p0-first-realistic-evaluations`
 
 Goal: make oracle-to-model replacement measurable and reversible one belief
 field or policy responsibility at a time.
