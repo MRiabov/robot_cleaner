@@ -152,15 +152,31 @@ class ResidentialSceneGenerator:
                 "terrain.context.substrate",
                 SceneObjectKind.TERRAIN,
                 InteractionRole.STATIC_COLLIDABLE,
-                2.0,
-                9.0,
-                -0.25,
-                42.0,
-                30.0,
-                0.5,
+                0.0,
+                0.0,
+                -0.05,
+                200.0,
+                200.0,
+                0.1,
                 SurfaceMaterial.SOIL,
                 "site",
                 tags=("continuous-ground", "support-surface"),
+            )
+        )
+        add(
+            _object(
+                "terrain.customer-lot",
+                SceneObjectKind.TERRAIN,
+                InteractionRole.STATIC_COLLIDABLE,
+                6.0,
+                9.0,
+                0.01,
+                12.0,
+                18.0,
+                0.02,
+                SurfaceMaterial.GRASS,
+                "customer",
+                tags=("continuous-property-ground", "support-surface"),
             )
         )
         add(
@@ -202,10 +218,10 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.DRIVEWAY,
                 InteractionRole.STATIC_COLLIDABLE,
                 3.0,
-                3.9,
+                3.75,
                 0.05,
                 4.2,
-                6.2,
+                6.5,
                 0.1,
                 SurfaceMaterial.CONCRETE
                 if random.random() < 0.5
@@ -264,10 +280,58 @@ class ResidentialSceneGenerator:
         )
         add(
             _object(
+                "boundary.west.front-wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                0.45,
+                4.81,
+                0.8,
+                0.18,
+                7.62,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "west", "side-wall"),
+            )
+        )
+        add(
+            _object(
+                "boundary.west.rear-wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                0.45,
+                13.64,
+                0.8,
+                0.18,
+                7.72,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "west", "side-wall"),
+            )
+        )
+        add(
+            _object(
+                "boundary.east.wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                11.55,
+                9.0,
+                0.8,
+                0.18,
+                18.0,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "east", "side-wall"),
+            )
+        )
+        add(
+            _object(
                 "access.side-gate",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
-                0.7,
+                0.45,
                 9.2,
                 1.0,
                 0.25,
