@@ -64,17 +64,7 @@
       "rationale": "canonical artifact opened and inspected at original detail"
     }
   ],
-  "defects": [
-    {
-      "view_id": "contact-sheet",
-      "criterion": "GEOMETRY_COHERENCE",
-      "severity": 2,
-      "description": "v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
-      "affected_semantic_ids": [],
-      "disposition": "RESOLVED",
-      "resolution": "renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail."
-    }
-  ],
+  "defects": [],
   "artifact_digests": {
     "bottom.png": "a317b1c9e5c4796c1418e73c43d59e18dbc8f22398eeb318a146c9dcc4404711",
     "contact-sheet.png": "a403a220439407f695271a700bbf5e2c14c933604b899d41d240b1c0d6eebe70",
