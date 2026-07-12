@@ -29,6 +29,13 @@ Use **visual-only kinematic context** or `KINEMATIC_VISUAL`, not
 misread as geometry that prevents intersection. The intended object is visible
 but non-collidable and absent from rigid-body contact/constraint computation.
 
+The **task interaction region** is the conservative simulator-neutral 3D union
+of the active stay region and every normal, uncertainty, fault, recovery,
+manual-transit, chassis, stabilizer, mast/head/tool, hose, contact, support,
+collision-test, and registered sensor-physics envelope. It deliberately exceeds
+the nominal planned route. Every physical outcome M8 intends to evaluate must be
+contained inside this region.
+
 ## Materialization Roles
 
 The neutral scene specification assigns every object one explicit interaction
@@ -38,17 +45,16 @@ role:
 - `STATIC_COLLIDABLE`: terrain, facade, boundary, obstacle, protected object,
   or other static geometry that the robot could contact or whose collision is
   required by a scenario.
-- `KINEMATIC_VISUAL`: external context that must render but is provably outside
-  every robot/task interaction envelope and is not used as physics evidence.
+- `KINEMATIC_VISUAL`: external context entirely outside the task interaction
+  region that must render but is never used as physics evidence.
 
 These names describe the neutral contract. The Genesis adapter maps
 `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` when the pinned version and
 selected morph support it.
 
-## Conservative Classification Rule
+## Task-Region Classification Rule
 
-An object may be `KINEMATIC_VISUAL` only when it lies outside the conservative
-union of:
+The compiler constructs the task interaction region from:
 
 - The semantic `stay_region` plus boundary/uncertainty buffer.
 - Every declared chassis route and clearance envelope.
@@ -60,16 +66,75 @@ union of:
 - Contact, force, support, stability, collision, protected-object, and
   raycast-sensor tests that require physical/collision geometry.
 
-Property walls, gates, parked vehicles, trees, poles, neighbouring structures,
-or street objects remain `STATIC_COLLIDABLE` whenever any plausible robot or
-mast envelope can reach them. Being outside the target job or owned by a
-neighbour does not by itself make an object visual-only.
+Classification is then exhaustive:
 
-Farther houses, roofs, vegetation, vehicles, road/street context, skyline, and
-other neighbourhood dressing may be `KINEMATIC_VISUAL` when the above proof
-passes. Their neutral semantic geometry remains available to rendering,
-ground-truth evaluation, and boundary/perception datasets, but runtime physics
-must not rely on contact with them.
+- Geometry entirely outside the task interaction region must be
+  `KINEMATIC_VISUAL`. It has no rigid collision/contact/constraint state.
+- Geometry touching, crossing, or contained by the task interaction region must
+  be `STATIC_COLLIDABLE` or `DYNAMIC_RIGID` according to its scenario behavior.
+- A large mesh or terrain patch spanning both sides must be partitioned at a
+  conservative boundary or remain collidable as a whole. The adapter may not
+  discard collision for the inside portion merely because the owning semantic
+  object is mostly external context.
+
+This means farther houses, roofs, vegetation, vehicles, road/street context,
+skyline, and neighbourhood dressing outside the region are always visual-only,
+not optional rigid bodies. Conversely, property walls, gates, parked vehicles,
+trees, poles, or clutter remain collidable whenever any normal or failure motion
+can reach them. Being outside the nominal route, non-target, or neighbour-owned
+does not prove that geometry is outside the task interaction region.
+
+Their neutral semantic geometry remains available to rendering, ground-truth
+evaluation, and boundary/perception datasets, but runtime physics never relies
+on contact with external visual context.
+
+## Static And Minor Visual Motion
+
+External context may be visually static or use deterministic minor kinematic
+animation: seeded tree/hedge movement, a distant vehicle trajectory, light or
+material variation, or similar neighbourhood motion. This animation:
+
+- is driven by simulation time and recorded parameters, never wall-clock time;
+- uses kinematic transforms, renderer animation, or material variation rather
+  than rigid-body dynamics;
+- remains entirely outside the task interaction region for its full trajectory;
+- creates no collision, contact, support, or constraint evidence; and
+- preserves stable semantic IDs and deterministic camera/perception truth.
+
+If an animated object's swept visual trajectory would touch the task interaction
+region, it is not external visual motion. It becomes a task scenario object and
+must be materialized collidably before the trajectory begins. If the task region
+expands during replanning, affected visual context is promoted/rebuilt before any
+new motion is authorized.
+
+## Decimated Runtime Collision
+
+Avoidance intent does not justify removing collision. A policy can fail, and M8
+must observe contacts, falls, entrapment, and protected-property strikes rather
+than allow the robot to pass through an object it should have avoided.
+
+The rules for imported assets are:
+
+- `KINEMATIC_VISUAL`: render the selected distant decimated LOD through a
+  kinematic visual entity and create no collision shape, rigid contact, or
+  constraint state. This is allowed only after the full conservative envelope
+  proof above.
+- `STATIC_COLLIDABLE`: load an aggressively decimated runtime GLB that both
+  renders and collides. This is the default for cars, bicycles, trees, bins,
+  furniture, tools, and clutter anywhere normal, fault, or recovery motion could
+  reach.
+- `DYNAMIC_RIGID`: likewise uses a decimated rendered-and-collidable runtime mesh
+  when its motion/contact dynamics are an explicit scenario requirement.
+- `proxy`: an optional exception for a collidable role when the decimated runtime
+  mesh still exceeds a measured collision budget or behaves unreliably. The
+  visible GLB remains and collision moves to a separately reviewed conservative
+  primitive/convex proxy.
+
+The source mesh is never loaded by Genesis. Decimation removes mirrors, wheel-
+well detail, bicycle spokes/chains/pedals, foliage triangles, handles, and other
+contact detail that the avoidance policy does not need. The remaining runtime
+mesh still forms a meaningful obstacle and is visually recognizable. Diagnostic
+overlays show whether `runtime_mesh`, `proxy`, or `none` supplies collision.
 
 ## Raycasting And Perception
 
@@ -105,14 +170,27 @@ than invented in this planning document.
   object.
 - [ ] Implement the conservative interaction-envelope classifier with stable
   promotion/rejection reasons.
+- [ ] Materialize the conservative 3D task interaction region and prove every
+  physical scenario/query envelope is contained by it.
+- [ ] Require all geometry entirely outside the task interaction region to be
+  `KINEMATIC_VISUAL`; partition boundary-spanning geometry or retain collision.
 - [ ] Map `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` inside the Genesis
   adapter only.
 - [ ] Keep visual-only context out of rigid collision/contact/constraint state.
+- [ ] Prove collidable imported runtime GLBs render and generate contact under an
+  injected policy failure, while visual-only GLBs generate no contact.
+- [ ] Reject a high-detail source mesh loaded at runtime, a collidable import with
+  `none`, visual-only context with mesh/proxy collision, an over-budget runtime
+  mesh, and an optional proxy exceeding Decision 0005 limits without an accepted
+  catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.
 - [ ] Test default and enabled visual-raycasting behavior explicitly.
 - [ ] Reject or promote visual-only objects that overlap any conservative
   interaction envelope.
+- [ ] Test deterministic simulation-time visual animation that remains outside
+  the task region and produces no physics state; reject any visual trajectory
+  whose swept volume touches the region.
 - [ ] Produce the all-rigid versus tiered-materialization benchmark report.
 - [ ] Verify the same task-relevant collision, safety, and policy outcomes in
   both benchmark variants.

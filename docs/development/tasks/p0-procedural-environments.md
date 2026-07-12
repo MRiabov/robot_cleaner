@@ -33,6 +33,7 @@ green tests do not by themselves close this task.
 - Implementation milestone: [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
 - Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md), [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
+- Asset acquisition/distribution decision: [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
@@ -87,6 +88,11 @@ the result.
   bins, tools, toys, furniture, and similar clutter: normalized and decimated
   render meshes, centrally derived bounds, provenance/hashes, and optional
   generic coarse collision proxies selected by interaction role.
+- A selective CC0 source pack for the non-commercial M8 PoC: Poly Haven as the
+  primary model/material/HDRI source, ambientCG for residential PBR surfaces,
+  individually verified CC0 gap assets or project-authored generic models, and
+  a small processed project-owned Hugging Face dataset pinned by immutable
+  revision and hashes for convenient reproducible fetching.
 - A parameterized front/side/rear garden region grammar supporting independent
   variation of region counts, shapes, adjacency, nesting, connectivity,
   elevations, surfaces, structures, vegetation, and contents.
@@ -139,13 +145,20 @@ the result.
   `src/robot_cleaner/simulation/genesis/`.
 - Every generated object declares `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, or
   `KINEMATIC_VISUAL`. The neutral contract does not expose Genesis classes.
-- `KINEMATIC_VISUAL` is allowed only outside the conservative union of site,
-  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, and
-  collision/contact-test envelopes. Overlap causes rejection or promotion to
-  `STATIC_COLLIDABLE` with a stable reason.
+- The scene owns a conservative 3D task interaction region containing site/
+  boundary uncertainty, chassis, stabilizer, mast/head/hose, fault, recovery,
+  manual-transit, collision/contact/support, and registered sensor-physics
+  envelopes. Geometry entirely outside it must be `KINEMATIC_VISUAL`; geometry
+  touching or inside it must be collidable/dynamic. Boundary-spanning geometry
+  is partitioned or remains collidable.
 - Visual-only objects preserve render and semantic/evaluation identity but
   cannot provide physics collision/contact evidence. Genesis raycaster
   inclusion is explicit and tested rather than assumed.
+- External visual context may be static or use seeded simulation-time kinematic/
+  renderer animation only while its full visual swept volume stays outside the
+  task interaction region. It contributes no rigid dynamics, support, contact,
+  collision, or constraints; a trajectory that touches the region is promoted to
+  a collidable scenario object before motion.
 - The site frame follows Decision 0003: right-handed local Cartesian metres,
   `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
@@ -159,10 +172,16 @@ the result.
   Bounds, occupancy, compound extents, and spatial indexes derive centrally from
   compiled geometry and transforms. Imported asset leaves use data manifests
   rather than component-specific bounds or materialization code.
-- Reachable or protected imported clutter uses a coarse conservative proxy from
-  the shared geometry vocabulary; provably unreachable context may omit physics
-  geometry. Ordinary imported assets do not require precise triangle collision
-  or asset-specific proxy code.
+- Reachable or protected imported clutter defaults to an aggressively decimated
+  runtime mesh that both renders and collides; an optional still-coarser proxy
+  from the shared geometry vocabulary requires measured need. Provably
+  unreachable context may omit physics geometry. High-detail source collision
+  and asset-specific proxy code are not required.
+- Imported high-detail source meshes never reach Genesis. A collidable import
+  defaults to one aggressively decimated runtime mesh that both renders and
+  collides so policy failures remain observable; a separate bounded-complexity
+  proxy is optional only after measured need. `KINEMATIC_VISUAL` imports have no
+  proxy, contact, constraint, or rigid physics state.
 - Randomness comes from an explicitly passed seeded generator. Module-global
   randomness, wall-clock time, and iteration-order accidents are forbidden.
 - Buildings, doors, windows, panes, paths, steps, walls, fences, gates,
@@ -331,12 +350,12 @@ credibility.
 - Given: representative car, shovel, tyre, bench, bin, tool, toy, and garden-
   furniture source assets with provenance and interaction-role assignments.
 - When: the versioned asset preparation and scene compilation pipeline runs.
-- Then: every asset has a normalized decimated render mesh, centrally derived
+- Then: every asset has a normalized decimated runtime mesh, centrally derived
   bounds, source/derived hashes, and visual evidence; reachable or protected
-  assets use verified coarse conservative proxies from the shared vocabulary;
-  provably unreachable context omits physics geometry; and adding the assets
-  requires no per-kind bounds, precise triangle collision, or asset-specific
-  Genesis materialization code.
+  assets render and collide through that accepted runtime mesh unless measured
+  evidence selects a verified coarse proxy; provably unreachable context omits
+  physics geometry; and adding assets requires no per-kind bounds or asset-
+  specific Genesis materialization code.
 
 ### Scenario: Performance-bounded realistic rendering profiles
 
@@ -372,21 +391,23 @@ credibility.
 ### Scenario: Visual-only neighbourhood materialization
 
 - Given: generated neighbourhood buildings, roofs, vegetation, vehicles, and
-  street context outside every conservative robot/task interaction envelope.
+  street context entirely outside the compiled 3D task interaction region.
 - When: the Genesis adapter materializes the scene.
 - Then: those objects use visual-only kinematic entities, remain visible with
   stable semantic identities, contribute no rigid collision/contact/constraint
   state, and produce the documented default or enabled raycaster behavior.
+  Seeded minor visual animation remains kinematic, deterministic in simulation
+  time, and outside the region for its full trajectory.
 
-### Scenario: Context object enters an interaction envelope
+### Scenario: Context object touches or enters the task region
 
-- Given: an object initially classified as visual context overlaps a buffered
-  chassis, stabilizer, mast/head/hose, fault, recovery, manual-transit, or
-  collision-test envelope.
+- Given: an object or its visual-animation swept volume initially classified as
+  external context touches or enters the task interaction region, or the task
+  region expands to include it.
 - When: scene validation runs before Genesis materialization.
 - Then: the scene rejects the role or promotes the object to
-  `STATIC_COLLIDABLE` with a stable reason; policy never executes against
-  missing task-relevant collision geometry.
+  `STATIC_COLLIDABLE`/`DYNAMIC_RIGID` with a stable reason before relevant motion;
+  policy never executes against missing task-relevant collision geometry.
 
 ### Scenario: Tiered materialization performance evidence
 
@@ -559,9 +580,9 @@ deferred requirements remain visible and do not count as passed.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
-- Determine whether reusable primitive assets are sufficient for initial model
-  evaluation before introducing a major external asset library or generative
-  visual dependency.
+- Asset sourcing and distribution are resolved by Decision 0005. M8 uses a
+  small curated CC0 pack rather than relying on primitives alone or importing a
+  large mixed-license library. Revisit only at the decision's measured triggers.
 - Reconsider OpenUSD only through an explicit architecture decision after fixed
   representative scenes demonstrate that the typed specification and ordinary
   asset catalog cannot meet a concrete hierarchy, instancing, interchange, or

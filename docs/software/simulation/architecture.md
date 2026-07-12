@@ -257,13 +257,35 @@ may remain private to an aggregate compiler but are not public component
 contracts, and no equivalent BRep is required.
 
 Imported assets pass through one versioned normalization and decimation pipeline
-that produces low-resolution render meshes and, where collision is required,
-coarse conservative proxies from a small shared primitive/convex vocabulary.
-Bounds and proxy-fit evidence derive from the processed geometry. Reachable or
-protected clutter remains collidable through that coarse proxy; provably
-unreachable visual context may omit physics geometry under the interaction-role
-rules. Precise triangle collision and asset-specific proxy code are not required
-for ordinary clutter.
+that produces aggressively simplified runtime meshes. Reachable or protected
+clutter defaults to using the same runtime mesh for rendering and collision, so
+failed avoidance remains physically observable. A still-coarser conservative
+proxy from the shared primitive/convex vocabulary is optional when measured
+collision cost or unreliable mesh behavior requires it. Bounds and any proxy-fit
+evidence derive from processed geometry. Provably unreachable visual context
+omits physics geometry under the interaction-role rules.
+
+M8 asset acquisition and distribution follow [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). During the
+current non-commercial PoC, the preparation tooling selectively acquires
+manifest-named CC0 assets from Poly Haven, supplements residential surfaces from
+ambientCG, and uses individually verified CC0 gap assets or project-authored
+generic models where necessary. It does not mirror an upstream catalog. The
+processed, visually reviewed GLB/texture/HDRI pack is distributed through a
+project-owned public Hugging Face dataset pinned by immutable revision and file
+hashes. Runtime and always-on tests never query marketplace APIs; tiny fixtures
+remain local and the complete pack is fetched only by an explicit setup or
+evaluation command.
+
+Genesis never loads an imported high-detail source mesh. An object inside a
+conservative normal/fault/recovery interaction envelope defaults to one
+aggressively decimated runtime GLB that both renders and collides. Collision is
+required even when avoidance is nominal policy behavior so injected failures can
+produce contact, falls, entrapment, and protected-property outcomes. A separate
+still-coarser proxy is optional only when measured collision cost or unreliable
+mesh behavior justifies it. `KINEMATIC_VISUAL` context alone has no collision or
+physics shape. Initial per-family runtime-mesh and optional-proxy ceilings are
+versioned by Decision 0005 and enforced before scene build.
 
 Terrain/building coherence is expressed through aggregate interfaces rather
 than a universal boolean union: foundations declare footprint, datum, support,
@@ -551,12 +573,13 @@ channels. Advanced surface features require an explicit supported profile;
 unsupported channels have recorded fallbacks rather than silently changing
 appearance. Fixed-seed manifests record the complete visual selection.
 
-Collision and render geometry remain separate. Texture or normal-map detail may
-replace only visual detail below the task clearance threshold. Frames, applied
-window strips, steps, kerbs, deep joints, branches, and other features that
-affect silhouette, occlusion, approach, cleaning topology, or collision remain
-geometry. Conversely, detailed render meshes do not become physics collision
-meshes by default.
+Collision and render contracts remain separately declared even when one
+decimated runtime mesh realizes both. Texture or normal-map detail may replace
+only visual detail below the task clearance threshold. Frames, applied window
+strips, steps, kerbs, deep joints, branches, and other features that affect
+silhouette, occlusion, approach, cleaning topology, or collision remain
+geometry. High-detail source meshes never become runtime collision; accepted
+aggressively decimated runtime meshes may render and collide.
 
 Acceptance benchmarks build, render, step, and memory cost together with mesh,
 triangle, texture, and entity counts. Numeric budgets come from the fixed
@@ -585,8 +608,13 @@ The neutral scene specification assigns every object one interaction role:
 simulator-neutral semantic data; only the Genesis adapter maps it to a Genesis
 material/entity type.
 
-`KINEMATIC_VISUAL` is the default for neighbourhood context that the robot can
-never touch and that no contact/collision scenario exercises. On the pinned
+The neutral scene also owns a conservative 3D `task_interaction_region` that
+contains the stay/boundary-uncertainty volume and every normal, fault, recovery,
+manual-transit, chassis, stabilizer, mast/head/tool, hose, contact, support,
+collision-test, and registered sensor-physics envelope.
+
+`KINEMATIC_VISUAL` is mandatory for every object entirely outside the task
+interaction region. On the pinned
 `genesis-world==1.2.2`, the adapter maps this role to
 `gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered but
 does not participate in physics simulation, collision detection, or constraint
@@ -595,14 +623,20 @@ solving. This follows the Genesis collaborator recommendation in [discussion
 and the merged [`gs view` kinematic migration
 #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
 
-Classification is conservative. An object remains `STATIC_COLLIDABLE` if it
-intersects or could enter the buffered site region, chassis path, stabilizer
-deployment, mast/head/hose swept volume, fault/recovery envelope, manual-transit
-envelope represented by the scenario, or any test that requires physical
-collision/contact evidence. Neighbour ownership or non-target status alone is
-not enough to make geometry visual-only. The detailed rule and evidence
-requirements are recorded in [Genesis visual-only context
-research](../../research/procedural-environments/genesis-visual-only-context.md).
+Classification is exhaustive. An object touching or inside the task interaction
+region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh or
+terrain patch is partitioned or remains collidable. Neighbour ownership,
+non-target status, or nominal avoidance is not enough to make reachable geometry
+visual-only. The detailed construction, promotion, and evidence rules are
+recorded in [Genesis visual-only context research](../../research/procedural-environments/genesis-visual-only-context.md).
+
+External context may be static or have seeded minor kinematic visual animation,
+such as tree movement or distant traffic. Its complete visual swept volume stays
+outside the task interaction region and contributes no collision, contact,
+support, constraint, or rigid dynamics. Animation uses simulation time and
+recorded parameters. A trajectory that would touch the region is reclassified as
+a collidable scenario object before it begins; expansion of the task region
+promotes/rebuilds affected context before further motion is authorized.
 
 Rendered camera visibility, collision participation, and sensor raycasting are
 separate contracts. Kinematic visual entities must remain visible in required
