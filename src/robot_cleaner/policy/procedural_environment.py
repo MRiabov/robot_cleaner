@@ -730,6 +730,7 @@ class ResidentialSceneGenerator:
             )
         )
         objects = _translate_customer_objects(objects, topology.house_translation)
+        terrain_case = _terrain_case(seed)
         decisions = (
             (
                 f"profile:{profile.profile_id}",
@@ -743,6 +744,7 @@ class ResidentialSceneGenerator:
                 f"boundary_form:{topology.boundary_variant}",
                 f"drive_form:{topology.drive_variant}",
                 f"gate_form:{topology.gate_variant}",
+                f"terrain_case:{terrain_case}",
                 "visual_context:outside_task_envelope",
             )
             + (
@@ -760,7 +762,7 @@ class ResidentialSceneGenerator:
             )
         )
         terrain = _generate_terrain(
-            seed, profile.difficulty, topology.house_translation
+            seed, profile.difficulty, topology.house_translation, terrain_case
         )
         compiled_objects = _compile_generated_objects(objects)
         garden = _garden_composition(topology, compiled_objects, garden_materials)
@@ -1008,7 +1010,10 @@ class SceneValidator:
 
 
 def _generate_terrain(
-    seed: int, difficulty: EnvironmentDifficulty, house_translation: Point2D
+    seed: int,
+    difficulty: EnvironmentDifficulty,
+    house_translation: Point2D,
+    terrain_case: str,
 ) -> HeightFieldTerrain:
     """Generate a reproducible height field with flat hardscape and soft ground.
 
@@ -1038,7 +1043,12 @@ def _generate_terrain(
                     + 0.3 * sin(x_m * 0.7 + phase_x)
                     + 0.2 * cos(y_m * 0.55 + phase_y)
                 )
-                height_m = max(0.0, amplitude_m * undulation)
+                height_m = (
+                    0.0
+                    if terrain_case
+                    in {"flat", "longitudinal-slope", "cross-slope", "cambered-drive"}
+                    else max(0.0, amplitude_m * undulation)
+                ) + _terrain_case_height(terrain_case, x_m, y_m, difficulty.terrain)
             row.append(round(height_m / vertical_scale_m))
         samples.append(tuple(row))
     return HeightFieldTerrain(
@@ -1049,6 +1059,32 @@ def _generate_terrain(
         vertical_scale_m=vertical_scale_m,
         height_samples=tuple(samples),
     )
+
+
+def _terrain_case(seed: int) -> str:
+    return (
+        "flat",
+        "longitudinal-slope",
+        "cross-slope",
+        "uneven-grass",
+        "gravel-dirt",
+        "cambered-drive",
+    )[seed % 6]
+
+
+def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> float:
+    scale = max(difficulty, 1) * 0.01
+    if case == "longitudinal-slope":
+        return (y_m + 25.0) * scale / 50.0
+    if case == "cross-slope":
+        return (x_m + 25.0) * scale / 50.0
+    if case == "uneven-grass":
+        return scale * (0.5 + 0.5 * sin(x_m * 1.7) * cos(y_m * 1.3))
+    if case == "gravel-dirt":
+        return scale * (0.15 + 0.35 * abs(sin(x_m * 2.1 + y_m * 0.8)))
+    if case == "cambered-drive":
+        return scale * min(abs(x_m - 3.0) / 4.0, 1.0)
+    return 0.0
 
 
 def _is_flat_supported_region(
