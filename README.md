@@ -16,15 +16,37 @@ The primary planning and architecture references are:
 - [Product requirements](./docs/product/prd.md): product goals, priorities, stories, and global acceptance criteria.
 - [Robot runtime architecture](./docs/software/robot-runtime/architecture.md): states, command authority, runtime safety, and integration contracts.
 - [Simulation architecture](./docs/software/simulation/architecture.md): Genesis boundaries, timing, scenarios, and transfer policy.
+- [Robotic policy architecture](./docs/software/robot-policy/architecture.md): closed-loop policy hierarchy, proposal/feedback contracts, replanning, and paper-capability traceability.
 - [AI/ML architecture](./docs/software/ai-ml/architecture.md): proposals, perception, reconstruction, reasoning, and evaluation.
+- [Robotic policy execution tracker](./docs/development/tasks/robotic-policy-execution-tracker.md): the dependency-ordered M9–M22 delivery batches, data-adequacy gates, reliability remediation, and sealed qualification plan.
+- [M8 environment delivery tracker](./docs/development/tasks/m8-implementation-tracker.md): the authoritative recovery plan and acceptance evidence for procedural residential environments.
 - [MVP software stack](./docs/software/stack.md): selected language, dependencies, and developer tooling.
 - [Documentation index](./docs/README.md): complete documentation ownership map.
 
 ## Repository Status
 
-The first three foundation milestones provide the typed runtime command lifecycle, deterministic safety authority, and a pinned headless CPU Genesis environment with a primitive robot model. Autonomous stability, cleaning, job, and navigation policies remain later P0 milestones.
+The repository has deterministic, oracle-backed reference implementations for
+Milestones 1–7: the typed runtime lifecycle, safety authority, a headless CPU
+Genesis boundary, the stability gate, single-pane cleaning, a multi-window job
+workflow, and site-bounded navigation. These demonstrations establish
+reproducible runtime and policy plumbing; they are not a model-backed autonomy
+qualification or a physical-readiness claim.
+
+Milestone 8 (procedural residential environments) is in recovery. Its
+authoritative tracker records that no 3D object batch has been accepted and
+that earlier schematic review evidence cannot be used as proof of a completed
+Genesis environment. The existing M8 commands remain useful for inspecting
+prototype contracts and artifacts, but they do not close M8.
+
+Milestones 9–22 define the remaining simulator-neutral data handoff,
+model-backed policy, reliability-remediation, and sealed-qualification work.
+The P0 outcome has not yet been qualified: it requires at least 90% successful
+autonomous completion by the combined model-backed policy on a frozen held-out
+Genesis suite, with every completion-eligible attempt included in the result.
 
 See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-roadmap) for the complete sequence and scope.
+
+## Runnable Evidence
 
 Run the first runtime demonstration after setup:
 
@@ -89,17 +111,31 @@ no-go geometry, confidence/freshness, and stop buffers before forwarding a drive
 command. It writes separate navigation and job JSONL streams with a summary and
 manifest to `logs/` by default.
 
-Generate a seeded procedural residential environment, validation report, coverage
-matrix, and review image:
+Generate the current seeded M8 prototype manifest, validation report, coverage
+matrix, and overview image:
 
 ```bash
 uv run --locked robot-cleaner residential-environment-demo --seed 202 \
   --profile rear-family-clutter --output-dir /tmp/p0-residential-scene
 ```
 
-The M8 generator records versioned neutral geometry, stable semantic identities,
-interaction roles, task ground truth, and generation decisions. Its review sheet
-is a deterministic geometry inspection artifact, not a photorealistic claim.
+The command records versioned neutral geometry, stable semantic identities,
+interaction roles, task ground truth, and generation decisions. Its artifacts
+are prototype inspection inputs, not accepted M8 3D evidence or a photorealism,
+real-cleaning-quality, or sim-to-real claim. Consult the
+[M8 delivery tracker](./docs/development/tasks/m8-implementation-tracker.md)
+before treating any M8 artifact as acceptance evidence.
+
+Run the M8 qualification runner to write its deterministic artifact index and
+explicit completion result:
+
+```bash
+uv run --locked robot-cleaner evaluate-procedural-environments \
+  --output-dir /tmp/m8-evaluation
+```
+
+Until M8's required evidence is accepted, this command intentionally exits with
+code 20 and reports `M8_INCOMPLETE`; it does not manufacture a passing result.
 
 Render the actual checked-in robot model through the headless Genesis camera:
 
