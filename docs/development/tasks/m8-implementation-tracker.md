@@ -591,14 +591,23 @@ Deliver:
 
 Acceptance:
 
-- [ ] A 100-seed-per-family report shows complete pairwise coverage for every
+- [x] A 100-seed-per-family report shows complete pairwise coverage for every
   compatible declared region type × material × elevation band × connection type
   × content category; incompatible pairs are explicit exclusions.
-- [ ] Every placed object has an owning region/support surface and passes float,
+- [x] Every placed object has an owning region/support surface and passes float,
   embedment, boundary, and clearance validation.
-- [ ] Required access cannot be accidentally blocked; deliberate blockage has a
+- [x] Required access cannot be accidentally blocked; deliberate blockage has a
   scenario expectation and recovery contract.
-- [ ] `tests/general/test_residential_garden_composition.py` and `just check` pass.
+- [x] `tests/general/test_residential_garden_composition.py` and `just check` pass.
+
+Artifacts: deterministic four-family 100-seed region/material/content evidence
+and failure-path coverage in
+[`tests/general/test_residential_garden_composition.py`](../../../tests/general/test_residential_garden_composition.py),
+the refreshed compiled-scene qualification result in
+[`docs/evaluations/milestone-8/qh-1-qualification-result.json`](../../evaluations/milestone-8/qh-1-qualification-result.json),
+and digest-bound visual review records in
+[`docs/evaluations/milestone-8/current/visual-reviews`](../../evaluations/milestone-8/current/visual-reviews),
+merged in [PR #58](https://github.com/MRiabov/robot_cleaner/pull/58).
 
 ### SITE-4 — Task Oracle, Routes, Base Poses, And Metric Denominators
 
