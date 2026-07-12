@@ -171,6 +171,13 @@ outbuildings, clutter, and similar residential features. Unsupported geometry
 must be explicit in the generator capability manifest rather than hidden by a
 small collection of preferred templates.
 
+Environment diversity must span settlement morphology as well as garden
+layout, including dense urban terraces, compact and suburban semi-detached
+rows, detached lots, bungalow estates, and corner or edge properties. Lot
+depth, driveway configuration, extensions, vegetation density, boundaries,
+street relationship, and overhead infrastructure should vary independently
+where compatible.
+
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
 Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
