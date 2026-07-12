@@ -27,6 +27,7 @@ surroundings, and stone/concrete/dirt plus other mixed ground materials.
 - Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md) and [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
+- Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
 
 ## Dependencies
 
@@ -116,6 +117,9 @@ The fixed acceptance suite must collectively cover at least:
 - At-grade, raised-ground-floor, lower-ground/basement, and split-level
   frontages with entrance stairs, landings, retaining edges, lightwell/lower
   strips, bay windows, porches/canopies, and zero or shallow setbacks.
+- Detached/semi-detached and bungalow lots with deep setbacks, side and dual
+  drives, curved/decorative walls, conservatory or glazed extensions, picket
+  fences, dense topiary, mature-tree enclosure, and overhead utilities.
 - Front gardens and lawns with planted beds, shrubs or low vegetation, pots,
   soil, edging, mature and young trees, canopy/branch clearance, protected root
   areas, and mixed maintained/irregular areas.

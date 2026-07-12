@@ -284,6 +284,10 @@ Implement:
   raised ground floors, lower-ground/basement windows, entrance stairs and
   landings, projecting bays/porches, facade-side access, shared or ambiguous
   drives, high and low walls, railings, gates, and hedge-enclosed frontages.
+- Tralee reference-backed variation including detached and semi-detached lots,
+  bungalows, deeper setbacks, single/dual side drives, curved and decorative
+  boundaries, picket fences, conservatory/glazed extensions, topiary and mature
+  tree enclosure, multiple on-lot vehicles, and overhead utilities.
 - Bounded neighbourhood generation around the active property, including
   adjacent lots and houses, street segments, footpaths, verges, kerbs,
   driveways, parked vehicles, walls/fences, utility poles, streetlights, signs,
@@ -325,8 +329,10 @@ Implement:
   Genesis APIs.
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial
-  coverage basis includes the decomposed
-  [Dublin residential frontage references](../research/procedural-environments/dublin-residential-frontages/README.md).
+  coverage basis includes the decomposed [Dublin residential frontage
+  references](../research/procedural-environments/dublin-residential-frontages/README.md)
+  and [Tralee residential frontage
+  references](../research/procedural-environments/tralee-residential-frontages/README.md).
 
 Acceptance gate:
 
@@ -342,6 +348,10 @@ Acceptance gate:
 - Fixed profiles derived from the Dublin references cover a raised-basement
   terrace, zero-setback bay-window frontage, occupied shallow drive, high-wall
   narrow-gate site, dense-hedge frontage, and mixed lawn/driveway terrace row.
+- Fixed profiles derived from the Tralee references cover a mature-tree gravel
+  lot, adjacent occupied drives, wide gated semi-detached drives, car-occluded
+  hardstanding, multi-glazed bungalow, hedge-partitioned bungalow, and
+  topiary-dense pedestrian-gate site.
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.
