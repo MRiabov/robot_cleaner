@@ -37,7 +37,8 @@ class ReviewVerdict(StrEnum):
 
     PASS = "PASS"
     FAIL = "FAIL"
-    DEFERRED = "DEFERRED"
+    NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
 class ReviewCriterion(StrEnum):
@@ -158,10 +159,10 @@ class VisualReviewRecord(BaseModel):
         failed = {
             item.criterion for item in self.checks if item.verdict is ReviewVerdict.FAIL
         }
-        deferred = {
+        not_implemented = {
             item.criterion
             for item in self.checks
-            if item.verdict is ReviewVerdict.DEFERRED
+            if item.verdict is ReviewVerdict.NOT_IMPLEMENTED
         }
         unresolved = [
             item
@@ -170,7 +171,7 @@ class VisualReviewRecord(BaseModel):
         ]
         if failed:
             raise ValueError("failing review checks cannot receive a complete record")
-        if deferred or unresolved:
+        if not_implemented or unresolved:
             raise ValueError(
                 "deferred review checks or defects cannot receive a complete record"
             )
@@ -203,7 +204,9 @@ class ReviewRegistry(BaseModel):
         failures: list[str] = []
         for unit in self.units:
             record = by_id.get(unit.review_unit_id)
-            if record is None:
+            if "bounds-diagram" in unit.renderer_revision:
+                failures.append(f"DEBUG_ONLY_EVIDENCE:{unit.review_unit_id}")
+            elif record is None:
                 failures.append(f"UNREVIEWED:{unit.review_unit_id}")
             elif record.model_digest != unit.model_digest:
                 failures.append(f"STALE:{unit.review_unit_id}")

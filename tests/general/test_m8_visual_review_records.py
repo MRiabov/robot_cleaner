@@ -158,6 +158,10 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
     assert ReviewRegistry(
         registry_revision="v1", units=(changed,), records=(record,)
     ).qualification_failures() == ("STALE:fixture.box",)
+    debug_only = unit.model_copy(update={"renderer_revision": "bounds-diagram-v1"})
+    assert ReviewRegistry(
+        registry_revision="v1", units=(debug_only,), records=(record,)
+    ).qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
     assert ReviewRegistry(
         registry_revision="v1", units=(unit,), records=(record,)
     ).visible_semantic_failures(("fixture.box", "scene.new-visible-object")) == (

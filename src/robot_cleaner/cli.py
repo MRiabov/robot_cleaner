@@ -35,6 +35,9 @@ from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
     verify_fixture_export_parity,
 )
+from robot_cleaner.simulation.genesis.runtime_review import (
+    render_runtime_fixture_review,
+)
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -475,6 +478,21 @@ def check_m8_p2_usd_parity(
 ) -> None:
     """Verify two independent generated fixture stages have identical inventory."""
     typer.echo(verify_fixture_export_parity(output_dir).model_dump_json(indent=2))
+
+
+@app.command("render-m8-runtime-review")
+def render_m8_runtime_review(
+    scene_id: str = typer.Argument(
+        "p1-fixture", help="Runtime review scene ID; P3 currently supports p1-fixture."
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/runtime-review"),
+        "--output-dir",
+        help="Directory for actual Genesis runtime-mesh review images.",
+    ),
+) -> None:
+    """Render the P2 USD fixture through Genesis with diagnostic runtime passes."""
+    typer.echo(render_runtime_fixture_review(output_dir, scene_id=scene_id))
 
 
 @app.command("record-m8-fixture-review")

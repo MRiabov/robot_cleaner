@@ -19,8 +19,14 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 
 
-def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
-    """Materialize a USD stage through shared primitive and per-prim USD loaders."""
+def build_usd_fixture_scene(
+    stage_path: Path,
+    sidecar: UsdStageSidecar,
+    *,
+    surface_colours: dict[str, tuple[float, float, float]] | None = None,
+    build: bool = True,
+) -> tuple[GenesisSceneProtocol, dict[str, str]]:
+    """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     validate_fixture_stage(stage_path, sidecar)
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
@@ -51,6 +57,11 @@ def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[st
                 else None
             )
             collision = entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            surface = (
+                gs.surfaces.Default(color=surface_colours[entry.semantic_id])
+                if surface_colours is not None
+                else None
+            )
             if prim.IsA(UsdGeom.Cube):
                 values = {
                     op.GetOpName().split(":")[-1]: op.Get()
@@ -70,6 +81,7 @@ def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[st
                         collision=collision,
                     ),
                     material=material,
+                    surface=surface,
                     name=entry.semantic_id,
                 )
             else:
@@ -81,10 +93,22 @@ def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[st
                         collision=collision,
                     ),
                     material=material,
+                    surface=surface,
                     name=entry.semantic_id,
                 )
             mapping[entry.semantic_id] = entry.geometry_prim_path
-        scene.build()
+        if build:
+            scene.build()
+        return scene, mapping
+    except BaseException:
+        scene.destroy()
+        raise
+
+
+def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
+    """Materialize a USD stage through shared primitive and per-prim USD loaders."""
+    scene, mapping = build_usd_fixture_scene(stage_path, sidecar)
+    try:
         scene.step()
         return mapping
     finally:
