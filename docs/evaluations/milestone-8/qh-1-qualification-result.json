@@ -1,0 +1,26 @@
+{
+  "qualification_revision": "m8-qh-1-v1",
+  "input_digest": "4978bdb82bd8bc777bde37780d1197b01afe2e7448d293a5494136b80522a65e",
+  "results": [
+    {
+      "predicate_id": "terrain.paving_drive",
+      "capability_id": "terrain.paving_drive",
+      "status": "PASS",
+      "matching_semantic_ids": [
+        "terrain.driveway"
+      ],
+      "seed": 10,
+      "generator_revision": "p0-residential-grammar-v1",
+      "asset_catalog_revision": "p0-primitive-residential-v1",
+      "capability_revision": "m8-qh-1-v1",
+      "deferred_approval": null,
+      "detail": "compiled scene evidence satisfies every predicate condition"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 0,
+    "unsupported": 0,
+    "deferred": 0
+  }
+}
