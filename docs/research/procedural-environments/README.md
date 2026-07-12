@@ -3,7 +3,7 @@
 Research inputs used to define scene grammar, scenario coverage, and review
 criteria for procedural Genesis environments:
 
-- [M8 implementation audit and acceptance gap ledger](../../development/milestone-8-procedural-environment-audit.md): evidence-backed status of the current code, measured prototype limits, business acceptance model, qualification suites, and executable closure criteria.
+- [M8 implementation tracker](../../development/tasks/m8-implementation-tracker.md): evidence-backed code audit, measured prototype limits, dependency-ordered implementation batches, visual-validation protocol, business acceptance model, qualification suites, and executable closure criteria.
 
 - [Dublin residential frontage references](./dublin-residential-frontages/README.md): 13 supplied Google Maps / Street View screenshots, per-image decomposition, generator primitives, and robot-policy challenges.
 - [Tralee residential frontage references](./tralee-residential-frontages/README.md): 12 supplied Google Maps / Street View screenshots expanding coverage to detached houses, bungalows, deep gardens, wide drives, glazed extensions, mature vegetation, and suburban context.
