@@ -296,6 +296,11 @@ Implement:
   conservative collision proxies from a small shared primitive/convex
   vocabulary. Precise per-triangle collision and per-asset proxy code are not
   M8 requirements.
+- The CC0 acquisition and pinned distribution boundary from [Decision
+  0005](../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective
+  Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,
+  deterministic low-resolution GLB/texture preparation, and a small
+  project-owned Hugging Face dataset locked to an immutable revision and hashes.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars,
   operating style, projection/reveal, glazing treatment, state, elevation,

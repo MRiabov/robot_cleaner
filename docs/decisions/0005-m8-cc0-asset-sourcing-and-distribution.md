@@ -1,0 +1,226 @@
+# 0005: M8 CC0 Asset Sourcing And Hugging Face Distribution
+
+Status: Accepted
+Date: 2026-07-12
+Owner: Maksym Riabov
+Related requirements: PRD `ENV-005`, `ENV-009`, and `ENV-010`; M8 imported-asset and realistic-rendering requirements
+Related architecture: [Simulation architecture](../software/simulation/architecture.md#516-realistic-rendering-pipeline)
+Related pull requests: TBD
+
+## Context
+
+M8 needs residential models, surface textures, and environment lighting for a
+software-only research proof of concept. The result should be visually coherent
+and attractive enough for investor review, but it is not a production renderer
+or a final sim-to-real perception dataset. A small number of carefully selected,
+high-quality assets decimated to measured runtime budgets is preferable to a
+large visually inconsistent library.
+
+The project owner expects commercial deployment, real-world training data, and
+a replacement rendering/perception pipeline much later. The current M8 phase is
+non-commercial research and prototype validation. Asset acquisition should be
+proportionate to that phase without losing provenance or reproducibility.
+
+Poly Haven publishes its models, textures, and HDRIs under CC0 and allows
+modification and redistribution. Its website and public API access have terms
+separate from the asset license; the public API currently permits reasonable
+non-commercial use. No official Poly Haven Hugging Face dataset was identified.
+Third-party datasets that mention or mirror Poly Haven are not authoritative
+asset sources for M8.
+
+Hugging Face is nevertheless operationally useful: a project-owned dataset can
+be fetched by revision, cached, selectively downloaded, and hash-verified by
+developers, CI, and coding agents. Upstream acquisition and project distribution
+therefore need not use the same service.
+
+Evidence:
+
+- [Poly Haven asset license](https://polyhaven.com/license)
+- [Poly Haven public API terms](https://github.com/Poly-Haven/Public-API/blob/master/ToS.md)
+- [ambientCG CC0 asset library](https://ambientcg.com/)
+- [Blendkit license definitions](https://www.blenderkit.com/docs/licenses/)
+- [Sketchfab download API and attribution guidance](https://sketchfab.com/developers/download-api/guidelines)
+- [Genesis supported mesh formats](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/hello_genesis.html)
+
+## Decision Drivers
+
+- Free and redistributable external assets with simple, auditable licensing.
+- Investor-review visual coherence rather than maximum catalog size.
+- Deterministic, convenient fetching for background agents and CI.
+- Stable revisions and hashes even when upstream assets later change.
+- Low runtime geometry, texture, entity, and memory cost.
+- Separation of high-quality source assets, derived render LODs, and coarse
+  collision proxies.
+- A clean retirement path when real-world data replaces the PoC renderer.
+
+## Considered Options
+
+### Option 1: Fetch Directly From Upstream Providers During Every Build
+
+This avoids hosting a derived pack, but makes builds dependent on provider
+availability, mutable upstream files, authentication or API terms, and repeated
+large downloads. It also makes deterministic review harder.
+
+### Option 2: Consume An Unofficial Hugging Face Mirror
+
+This is convenient but weakens authority, provenance, version selection, and
+confidence that every redistributed file retains the claimed upstream license.
+No official Poly Haven mirror was found.
+
+### Option 3: Curate And Publish A Project-Owned Hugging Face Pack
+
+Selected upstream CC0 assets are downloaded once, normalized, decimated,
+reviewed, and published with provenance and hashes. Consumers fetch a pinned
+dataset revision. This adds a preparation and publishing step but gives M8 a
+small, coherent and reproducible asset boundary.
+
+### Option 4: Commit Every Asset Directly To The Git Repository
+
+This makes offline use straightforward but bloats normal clones and repository
+history with source meshes, textures, and HDRIs. Tiny fixtures remain useful in
+Git; the complete review pack does not.
+
+## Decision
+
+M8 selects Option 3, with small repository fixtures from Option 4.
+
+### Upstream Acquisition
+
+1. Poly Haven is the primary source for high-quality CC0 models, vegetation,
+   PBR materials, and HDRIs. During the current non-commercial M8 phase, tooling
+   may use the public API reasonably to discover and selectively download the
+   assets named by the curated manifest. It must not bulk-mirror the library.
+2. ambientCG is the preferred supplement for CC0 brick, render, roof, concrete,
+   paving, stone, gravel, dirt, soil, grass, timber, metal, and similar PBR
+   surface sets.
+3. Individually selected Blendkit or Sketchfab assets may fill missing cars,
+   vans, bicycles, or residential props only when the individual asset is
+   explicitly CC0 and its original author, page, license, and source hash are
+   recorded. Royalty-free, attribution, share-alike, non-commercial,
+   no-derivatives, and editorial assets are outside the default external-asset
+   allowlist.
+4. Simple generic unbranded project-authored Blender models fill gaps where no
+   visually coherent CC0 asset exists.
+5. Kenney or Quaternius CC0 assets may support `ci_fast` or distant context, but
+   stylized assets do not satisfy foreground `review` or `perception_eval`
+   requirements unless the visual-review record explicitly establishes style
+   compatibility.
+
+Every selected external asset remains individually reviewable. M8 does not copy
+provider thumbnails, descriptive text, or catalog metadata wholesale; it stores
+only the asset files and factual provenance required for reproducibility and
+license review.
+
+### Initial Curated Pack
+
+The first pack is deliberately small:
+
+- `15-30` foreground/context model families, covering the required vehicle,
+  bicycle, bin, furniture, tool, tyre, hose/cable, planter, vegetation, and
+  street-furniture categories;
+- `16-24` coherent residential material families covering facades, roofs,
+  frames, hard/loose/soft-risk ground, walls/fences, metal, timber, vegetation,
+  vehicles, and clutter; and
+- `3` environment-lighting assets covering overcast, bright broken cloud, and
+  low-angle cloudy/evening review conditions.
+
+The compressed derived dataset has an initial `1 GiB` upper budget. Asset-level
+triangle, texture, and LOD budgets remain measured catalog values rather than
+one universal polygon limit. The pack may grow only when a required M8 fixed
+scene or coverage predicate identifies a missing visual family.
+
+### Processing And Runtime Format
+
+- Original sources are preserved in the preparation cache or project dataset
+  when their CC0 license and pack budget permit; they are not loaded by Genesis.
+- The offline preparation pipeline normalizes real-world metres, origin,
+  orientation, mesh/material names, UVs, and texture channels.
+- Derived render assets use GLB because Genesis supports GLB/glTF with associated
+  textures. Every accepted LOD has a stable hash and visual-review record.
+- Textures are resized and channel-packed only through a versioned deterministic
+  process. Foreground review assets provisionally use at most `1024 px` per
+  texture dimension; ordinary and distant assets use `512 px` or less unless a
+  measured review defect justifies an exception.
+- Collision remains separate: reachable or protected objects use coarse shared
+  primitive/convex proxies, while context outside every interaction envelope is
+  visual-only.
+
+### Hugging Face Distribution
+
+The derived pack is published as a public project-owned Hugging Face dataset.
+The repository ID is configuration, not embedded policy; the initial publication
+sets it in the asset-lock manifest after the owner confirms the Hugging Face
+namespace. Consumers require:
+
+- dataset repository ID;
+- immutable Hugging Face commit revision, never `main`;
+- allowlisted paths;
+- expected manifest and file SHA-256 hashes;
+- catalog and preparation revisions; and
+- an offline-cache path.
+
+The expected dataset layout is:
+
+```text
+manifest.json
+licenses/
+sources/
+models/<asset-id>/{lod0.glb,lod1.glb,lod2.glb,collision.json}
+materials/<material-id>/
+hdris/<environment-id>/
+visual-reviews/<review-unit-id>.json
+```
+
+Tiny license-safe fixtures needed by always-on tests remain in this Git
+repository. Tests do not fetch the complete Hugging Face pack implicitly. A
+separate explicit setup/evaluation command downloads the pinned pack, verifies
+all hashes, and reuses the local cache.
+
+Publishing the dataset requires owner-supplied Hugging Face credentials and is
+the only external write in this flow. Preparation, validation, and a local
+publishable bundle proceed without credentials; the publication step reports a
+clear blocking requirement rather than accepting an unpinned local directory as
+M8 final evidence.
+
+## Consequences
+
+### Positive
+
+- Coding agents and CI receive one convenient, immutable download boundary.
+- The review portfolio stays small, coherent, attractive, and performance-
+  bounded.
+- CC0 provenance and derived hashes remain auditable per asset.
+- Upstream changes or disappearance cannot silently change a fixed M8 result.
+- Runtime code consumes normalized GLBs and never depends on marketplace APIs.
+
+### Negative Or Cost
+
+- The project must curate, visually review, prepare, and publish the first pack.
+- Poly Haven and ambientCG alone may not contain every desired vehicle or prop.
+- Hugging Face publication requires an owner namespace and credentials.
+- The pack is a PoC artifact likely to be retired rather than evolved into the
+  eventual real-world training corpus.
+
+### Follow-Up Work
+
+- Add the selective upstream acquisition and license-record schema to `AST-1`.
+- Add deterministic GLB/texture preparation, LODs, and proxies under `AST-1/2`.
+- Select and visually approve the initial pack under `AST-3` and `REN-2`.
+- Add an asset-lock file and explicit pinned Hugging Face fetch command.
+- Record the confirmed Hugging Face repository ID and immutable first revision
+  without changing semantic scene contracts.
+
+## Validation And Revisit Trigger
+
+Validate this decision when the initial fixed reference scenes render with the
+curated pack and satisfy asset-quality, licensing, visual-review, and performance
+gates. Revisit it if:
+
+- reasonable API acquisition no longer fits the current non-commercial phase;
+- a provider changes asset licenses or access terms;
+- the required investor-review portfolio cannot fit within the pack budget;
+- Hugging Face distribution becomes unreliable or unavailable;
+- M8 requires substantially more asset diversity than the fixed scenes justify;
+  or
+- real-world data and the replacement perception/rendering pipeline make the
+  PoC asset pack obsolete.

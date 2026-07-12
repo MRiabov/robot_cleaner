@@ -261,6 +261,18 @@ unreachable visual context may omit physics geometry under the interaction-role
 rules. Precise triangle collision and asset-specific proxy code are not required
 for ordinary clutter.
 
+M8 asset acquisition and distribution follow [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). During the
+current non-commercial PoC, the preparation tooling selectively acquires
+manifest-named CC0 assets from Poly Haven, supplements residential surfaces from
+ambientCG, and uses individually verified CC0 gap assets or project-authored
+generic models where necessary. It does not mirror an upstream catalog. The
+processed, visually reviewed GLB/texture/HDRI pack is distributed through a
+project-owned public Hugging Face dataset pinned by immutable revision and file
+hashes. Runtime and always-on tests never query marketplace APIs; tiny fixtures
+remain local and the complete pack is fetched only by an explicit setup or
+evaluation command.
+
 Terrain/building coherence is expressed through aggregate interfaces rather
 than a universal boolean union: foundations declare footprint, datum, support,
 and intentional embedding; doors expose threshold anchors; steps and paths

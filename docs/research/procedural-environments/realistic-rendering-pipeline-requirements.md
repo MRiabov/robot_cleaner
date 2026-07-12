@@ -31,6 +31,32 @@ dependency set. A later USD decision requires a measured asset hierarchy,
 instancing, interchange, or toolchain limitation plus an explicit architecture
 record.
 
+## Asset Acquisition And Distribution
+
+Asset sourcing follows [Decision
+0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). M8 optimizes
+for a small coherent investor-review portfolio rather than a large asset count:
+`15-30` model families, `16-24` residential material families, and three
+environment-lighting families in the first pack, with a `1 GiB` compressed
+derived-pack ceiling.
+
+- Poly Haven is the primary CC0 source for high-quality models, vegetation,
+  materials, and HDRIs. Current non-commercial PoC tooling may use its public API
+  reasonably to fetch only manifest-selected assets; it must not bulk-mirror the
+  catalog.
+- ambientCG supplies CC0 residential PBR surface gaps. Individually verified
+  CC0 Blendkit/Sketchfab assets or project-authored generic unbranded models may
+  fill missing vehicle, bicycle, or prop categories.
+- An unofficial Hugging Face mirror is not an authoritative source. The project
+  publishes its own processed pack as a public Hugging Face dataset and consumes
+  only an immutable commit revision with expected hashes and allowlisted paths.
+- Derived runtime models use deterministic GLB LODs; foreground textures default
+  to at most `1024 px` per dimension and ordinary/distant textures to `512 px` or
+  less unless measured visual evidence justifies a catalog exception.
+- Tiny fixtures remain checked into Git. Always-on tests do not require network
+  access, and the complete pack is fetched only through an explicit command and
+  reusable verified cache.
+
 ## Neutral Visual Contract Checklist
 
 - [ ] Give every visible asset a stable visual-asset reference, visual variant
