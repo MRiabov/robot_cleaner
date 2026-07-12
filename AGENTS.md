@@ -2,7 +2,7 @@
 
 ## Mission
 
-The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is a representative end-to-end autonomous job in Genesis under human supervision, without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
+The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is at least 90% successful autonomous job completion by the combined paper-faithful model-backed policy on the frozen held-out Genesis qualification suite, under passive human supervision and without routine human driving, target selection, alignment confirmation, exception approval, or per-pane completion confirmation.
 
 P0 validates runtime behavior, deterministic safety and stability, simulation integration, autonomous policy, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
 
@@ -12,6 +12,7 @@ Read the documents that own the area being changed before editing:
 
 - [Product requirements](docs/product/prd.md) own product behavior, priorities, and acceptance criteria.
 - [Software implementation plan](docs/software/implementation-plan.md) owns delivery order, milestone scope, and tactical acceptance gates.
+- [Robotic policy architecture](docs/software/robot-policy/architecture.md) owns closed-loop policy state, hierarchy, action proposals, feedback, replanning, and paper-capability traceability.
 - [Robot runtime architecture](docs/software/robot-runtime/architecture.md) owns runtime state, command authority, safety integration, and hardware-facing contracts.
 - [Simulation architecture](docs/software/simulation/architecture.md) owns Genesis integration, simulation timing, scenarios, dynamics, and transfer boundaries.
 - [AI/ML architecture](docs/software/ai-ml/architecture.md) owns model proposals, perception, reconstruction, reasoning, and evaluation.
@@ -49,6 +50,15 @@ Never implement production-bound changes directly in the primary checkout or an 
 - Runtime contracts use stable semantic identifiers rather than simulator-specific indexes.
 - Stochastic tests and scenarios use fixed seeds and record their parameters.
 - Structured events, faults, and rejection reason codes are preferred over behavior encoded only in formatted log messages.
+- The P0 autonomous-success denominator includes every completion-eligible frozen
+  qualification attempt, including timeouts, model/provider failures, safe
+  autonomous-incomplete outcomes, and missing results. Never rerun, drop,
+  relabel, or replace a failed attempt to improve the rate.
+- A result below the 90% gate routes through a named reliability-remediation
+  batch to the earliest data, model, policy, integration, runtime, scenario, or
+  evaluation owner. Do not tune on the sealed qualification suite; a failed
+  qualification suite becomes regression data and the next attempt uses a new
+  preregistered held-out suite.
 
 ## P0 And P2 Boundary
 
@@ -78,6 +88,19 @@ P0 still models the contracts and failure semantics needed to represent later ph
 - Prefer deterministic unit tests for logic, integration tests for delivered behavior, and scenario evaluations for policy/model quality.
 - Name tests after observable requirements or safety invariants.
 - Keep changes within the task scope; do not combine opportunistic refactors with feature work.
+- Stubs may validate serialization, process, timeout, and failure plumbing only;
+  they do not satisfy model-backed perception, reconstruction, reasoning,
+  action, or autonomy work.
+- Every ML task must name the business hypothesis, material model
+  responsibility, model/weight/license provenance, data and splits,
+  training/adaptation/checkpoint method, inference compute/latency, actual
+  deterministic baseline, oracle upper bound, ablations, and downstream policy
+  effects.
+- When model or policy work reveals inadequate scenes, labels, calibration,
+  temporal alignment, trajectories, task truth, or data plumbing, stop the
+  downstream work and repair the earliest owning source. Do not filter failures,
+  inject oracle truth, hard-code examples, or silently narrow scope to keep the
+  current milestone moving.
 
 ## Verification
 

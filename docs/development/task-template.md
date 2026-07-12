@@ -58,6 +58,38 @@ Write concrete successful and failing cases. Use Given/When/Then when it makes t
 - When:
 - Then:
 
+## Model And Data Work
+
+Complete this section for ML, perception, reconstruction, estimator, VLM/VLA,
+or hybrid-policy tasks. Write `Not applicable` only when the task has no model
+or data responsibility.
+
+- Business hypothesis and product-relevant outcome:
+- Exact responsibility materially owned by the model:
+- Actual deterministic policy baseline:
+- Oracle upper bound:
+- Model/provider, weight revision, provenance, and license:
+- Frozen/pretrained, prompted, adapter-trained, fine-tuned, or trained status:
+- Dataset/generator/label/split/calibration/augmentation revisions:
+- Observation/history, target/label, and output/action representation:
+- Objective, adaptation/training method, checkpoint-selection rule, and seeds:
+- Training and inference hardware, memory, cadence/horizon, latency, and cost:
+- Baselines and ablations:
+- Capability and downstream policy/business metrics:
+- Owning autonomous-completion failure slice and expected effect on the PRD's
+  90% overall/per-stratum gate:
+- Owning `DQA-*` gate and currently reopened/remediated sources:
+
+A stub may prove only transport and failure plumbing. A hybrid must distinguish
+model-owned decisions/actions from deterministic grounding, authorization, and
+execution. If data is inadequate, name and route to the earliest owning source;
+do not encode a downstream workaround in this task.
+
+For work on the M20-M21 critical path, also state whether the task changes job
+eligibility, a mandatory stratum, the one-attempt record, or terminal success
+semantics. Such changes require the owning PRD/policy contract update and must
+occur before affected qualification outcomes are inspected.
+
 ## Required Verification
 
 List exact commands and any expected results beyond the universal quality gate.

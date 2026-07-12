@@ -5,6 +5,7 @@ Date: 2026-06-29
 Owner: Maksym Riabov
 Related document: [PRD](../../product/prd.md)
 Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
+Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
 
@@ -17,6 +18,93 @@ The software document defines the robot runtime and safety integration. This AI/
 The central design principle is:
 
 AI/ML may propose actions, targets, interpretations, and plans. Deterministic robot software and firmware decide whether those outputs are safe, current, authorized, and executable.
+
+The [robotic policy architecture](../robot-policy/architecture.md) defines how
+these model outputs participate in a persistent closed loop, including the
+world belief, slow and fast policy responsibilities, proposal representations,
+feedback, interruption, replanning, and oracle-to-model substitution. This
+document continues to own the models, perception, reconstruction, reasoning,
+data, and model evaluation that implement those responsibilities.
+
+### 1.1 Model Work Must Demonstrate Product Value
+
+Provider plumbing, deterministic fixtures, stubs, safety rejection, and oracle
+replay are supporting evidence. They are not ML capability and do not solve the
+customer's autonomy problem by themselves.
+
+Every model-backed capability begins with a business hypothesis. Examples
+include reducing routine pane selection, eliminating manual site mapping,
+reducing alignment corrections, increasing autonomous travel or safe reachable
+panes, resolving exceptions with fewer expert interventions, reducing
+unfinished panes, or decreasing simulated job time. The capability is compared
+against:
+
+1. the actual deterministic policy that could reasonably ship without it;
+2. the model-backed policy in which the model materially owns the evaluated
+   observation, decision, or action; and
+3. an oracle upper bound that measures remaining headroom but is never reported
+   as model performance.
+
+A model is not preferred merely because it exists or matches an oracle on an
+isolated metric. It must improve or extend a business-relevant outcome at
+acceptable safety, intervention, latency, compute, and operating cost. If a
+deterministic implementation performs as well, the deterministic implementation
+remains the product candidate and the model result is reported honestly.
+
+### 1.2 Stubs And Hybrids Cannot Satisfy Model Capability
+
+A stub may prove only serialization, process lifetime, timeout, malformed
+output, and provider-failure behaviour. It cannot satisfy perception, reasoning,
+reconstruction, action, or integrated-autonomy acceptance.
+
+A hybrid system identifies exactly what the model observes and owns, what the
+deterministic system computes before and after it, and which downstream outcome
+would change if the model output changed. A model that merely endorses a target,
+route, trajectory, or decision already computed by deterministic code is not
+the owner of that capability.
+
+For evaluated model-backed operation, deterministic software may ground, bound,
+authorize, execute, and record model output. It must not precompute every
+substantive choice and leave the model only decorative participation.
+
+### 1.3 Required Model Work-Package Record
+
+Every ML implementation task and evaluation artifact identifies:
+
+- the business problem and measurable policy outcome;
+- exact responsibility and minimum model ownership;
+- candidate model family, provider, model/weight revision, license, and
+  provenance;
+- frozen/pretrained, prompted, adapter-trained, fine-tuned, or trained-from-
+  scratch status;
+- dataset, generator, label, split, calibration, and augmentation revisions;
+- observation, context/history, target/label, and output/action representation;
+- training objective, optimizer/adaptation method, checkpoint-selection rule,
+  and random seeds where training occurs;
+- checkpoint/weight digest and compatibility metadata;
+- training and inference hardware, memory, batch, cadence, horizon, and measured
+  latency/cost;
+- deterministic baseline, oracle upper bound, model baselines, and ablations;
+- confidence/uncertainty calibration and provider-failure behaviour;
+- capability metrics plus downstream target, route, authorization, job, safety,
+  intervention, and business effects; and
+- the owning `DQA-*` data gate and any reopened/remediated source batch.
+
+An implementation that cannot populate these fields is an exploratory probe,
+not an accepted model capability.
+
+### 1.4 Real-Model Probes Start With Contract Work
+
+The first policy contracts are informed by early empirical probes using real
+models or real hosted model responses, not only stubs. Small fixed scenes are
+acceptable for probing output shape, latency, failure, data needs, and action
+compatibility, but not for capability acceptance.
+
+At minimum, early probes exercise a 2D perception candidate, a model-backed
+3D/reconstruction candidate, a slow VLM/omnimodal decision, and a fast embodied
+action candidate. Probe failures are expected evidence. They should cause
+contract or data-plan revision before generalized infrastructure makes the
+wrong assumptions expensive.
 
 ## 2. Product Context
 
@@ -68,7 +156,13 @@ The AI/ML system should help the robot:
 
 ## 4. AI/ML Architecture
 
-The preferred architecture is layered. Start with the simplest model path that works in the real environment, then add spatial reconstruction and specialized perception only when experiments show that direct action or pointing is insufficient.
+The preferred architecture is layered. Start each responsibility with the
+smallest real-model candidate that can test its business hypothesis, while also
+evaluating the specialized 2D, model-backed 3D/reconstruction, slow-reasoning,
+and fast-action paths required by the frozen operating slice. Experiments may
+show that a candidate does not add product value, but that result is reported as
+an honest rejection or triggers an explicit scope revision; it does not permit
+the capability to disappear behind an oracle, stub, or deterministic helper.
 
 For the software-only MVP, AI/ML implementation and orchestration are Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators. Edge packaging, Raspberry Pi integration, and native deployment optimization are deferred until the Python reference workflow is validated.
 
@@ -566,6 +660,71 @@ The first AI/ML prototype is acceptable when:
 - Integrated with the runtime and Genesis, it supports completion of a representative end-to-end autonomous simulated job under human supervision without routine human driving or per-pane confirmation.
 - If required AI/ML output is unavailable or rejected, the robot stops safely or enters manual fallback and records the autonomous job as incomplete.
 
+This first-job gate proves integration only. It is not the P0 policy result.
+
+### 9.1 P0 Model-Backed Reliability And Qualification
+
+The combined paper-faithful model-backed variant must ultimately achieve at
+least 90% successful autonomous completion overall and in every mandatory
+operating-domain stratum under the PRD and robotic-policy attempt semantics.
+Qualification uses at least 100 unique completion-eligible held-out jobs, at
+least 20 eligible attempts per mandatory stratum, and a separate challenge
+suite. Zero executed critical safety failures are permitted across completion
+and challenge runs.
+
+ML development therefore continues after integration:
+
+1. Run frozen candidate revisions on development and validation suites.
+2. Reconcile every failure to the active model/provider ownership, upstream
+   data revision, downstream policy decision, and terminal job outcome.
+3. When data is inadequate, repair and regenerate the earliest source through
+   its `DQA-*` gate rather than adapting around the defect.
+4. When data is adequate, create an owned model/prompt/training/checkpoint,
+   policy, integration, runtime, or evaluation remediation batch.
+5. Rerun capability gates and all affected regression slices after every
+   remediation; do not validate only on the originally failing examples.
+6. Enter sealed qualification only after the frozen combined candidate achieves
+   at least 90% observed success overall and per mandatory stratum on current
+   development and validation reports with zero critical safety failures.
+
+The final suite is never training, prompt-selection, calibration, threshold, or
+checkpoint-selection data. If sealed qualification fails, its immutable result
+is published and retained, the suite becomes regression data, work returns to
+the earliest owner through M20, and a future candidate uses a fresh
+preregistered suite. Selective retries, oracle completion of missing model
+fields, human rescue, seed removal, and post-result eligibility changes are
+prohibited.
+
+### 9.2 Reliability Learning Loop
+
+Integrated evaluation must produce training and engineering signal rather than
+only a scalar success rate. Every failed attempt is joined to observations,
+belief revisions, model inputs/outputs, uncertainty, proposal/authorization/
+execution records, job transitions, and task-oracle truth. It receives a
+primary and contributing failure classification that identifies whether the
+earliest repair belongs to:
+
+- scenario generation, rendering, labels, calibration, or data plumbing;
+- 2D perception, 3D grounding, reconstruction, association, or localization;
+- terrain, completion, wind/contact, hose, water, or resource estimation;
+- slow reasoning, fast embodied action, prompting, adaptation, or checkpoint
+  selection;
+- deterministic policy, runtime integration, authorization, or recovery; or
+- evaluation eligibility, denominator, logging, or statistical code.
+
+When the data is inadequate, the owning `DQA-*` gate reopens and dependent
+checkpoints/results are invalidated. When adequate data exposes capability
+underperformance, the owning model work package changes data, objective,
+adaptation, architecture, prompt, representation, checkpoint, or inference
+configuration and records an ablation against the prior candidate. Moving the
+substantive decision back into deterministic code is not model remediation.
+
+M20 repeats training/development/validation cycles until a frozen candidate
+achieves at least 90% overall and per mandatory stratum. M21 is sealed: no
+training, prompt selection, checkpoint selection, threshold tuning, or failure
+filtering may use its outcomes. A failed M21 suite becomes regression evidence;
+after remediation, the next qualification uses a fresh held-out suite.
+
 ## 10. Implementation Phases
 
 ### Phase A0: Data-Capture Baseline
@@ -608,6 +767,13 @@ The first AI/ML prototype is acceptable when:
 - Integrate site reconstruction, semantic boundary inference, navigation, window sequencing, alignment, cleaning execution, completion handling, and deterministic safety/stability gates in Genesis.
 - Complete a representative end-to-end autonomous simulated job under human supervision without routine driving, target selection, or per-pane confirmation.
 - Measure intervention rate, autonomous completion rate, unsafe-proposal rejection, latency, and failure modes.
+- Iterate over development and validation failures until the combined
+  model-backed candidate achieves at least 90% successful autonomous completion
+  overall and in every mandatory stratum with zero executed critical safety
+  failures.
+- Execute a fresh sealed qualification suite of at least 100 completion-eligible
+  jobs exactly once per frozen candidate; route a failed qualification back to
+  reliability work and use a new held-out suite for any later attempt.
 
 ### Phase A6: Async Reasoning
 

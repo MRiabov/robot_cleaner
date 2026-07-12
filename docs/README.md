@@ -4,6 +4,7 @@ Documentation is organized by architectural ownership:
 
 - [Product requirements](./product/prd.md): product behavior, users, constraints, stories, and acceptance criteria independent of implementation.
 - [Hardware architecture](./hardware/architecture.md): mechanical, electrical, water, sensing, power, and physical-stability design.
+- [Robotic policy architecture](./software/robot-policy/architecture.md): closed-loop policy state, hierarchy, proposal representations, feedback, replanning, and paper-capability traceability.
 - [Robot runtime](./software/robot-runtime/architecture.md): firmware boundary, on-robot execution, state, commands, local control, and safety integration.
 - [AI/ML architecture](./software/ai-ml/architecture.md): learned perception, action proposal, reconstruction, reasoning, data, and evaluation.
 - [Platform architecture](./software/platform/architecture.md): deferred/no-op placeholder; no platform implementation is defined yet.
@@ -12,11 +13,12 @@ Documentation is organized by architectural ownership:
 - [MVP software stack](./software/stack.md): language, libraries, tooling, and developer-experience choices.
 - [Software quality standards](./software/quality-standards.md): repository-wide implementation and verification standards.
 - [Agent task template](./development/task-template.md): persistent task scope, contracts, acceptance scenarios, and completion criteria for coding agents.
+- [Robotic policy execution tracker](./development/tasks/robotic-policy-execution-tracker.md): 50 initial dependency-ordered delivery batches beneath Milestones 9 through 21, including early real-model probes, embodied-trajectory data, iterative reliability remediation, a sealed 90% autonomous-completion qualification, and one data-adequacy/upstream-remediation gate per policy milestone.
 - [Architecture decision records](./decisions/README.md): process and template for consequential implementation decisions.
 - [Procedural-environment research](./research/procedural-environments/): real-world configuration references and decomposition inputs for generated scenarios.
 - [Images](./images/): images referenced by documentation.
 - [WindowCleaner paper](./paper/README.md): IEEE manuscript source and its
-  referenced design figures; it is contextual research material rather than a
-  current implementation contract.
+  referenced design figures; research targets are traced into the PRD and
+  implementation plan, which remain the executable product/delivery contracts.
 
 Place a decision in the narrowest document that owns it. Link across boundaries instead of maintaining duplicate definitions.

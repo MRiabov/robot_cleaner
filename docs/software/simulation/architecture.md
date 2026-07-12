@@ -6,6 +6,7 @@ Owner: Maksym Riabov
 Related document: [PRD](../../product/prd.md)
 Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
 Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
+Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
 ## 1. Genesis Simulator
@@ -172,7 +173,10 @@ and the geometry or safety evidence for those outcomes. Reachability is derived
 from connected access, collision clearance, terrain support, stabilizer
 placement, mast workspace, and pane geometry; it is not an unsubstantiated
 boolean label. The oracle defines eligible, required, manual, and skipped pane
-denominators so M10 job metrics remain comparable across generated sites.
+denominators so M20 reliability and M21 qualification metrics remain comparable
+across generated sites. Immutable site/task digests and split reservations keep
+training, development, validation, prior failed qualification, and current
+sealed-qualification evidence disjoint.
 
 Occupied-site changes are fixed-seed scenario inputs expressed in simulation
 time. Supported door/gate, vehicle/bin, vegetation, or clutter changes preserve

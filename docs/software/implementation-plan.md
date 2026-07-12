@@ -6,6 +6,7 @@ Owner: Maksym Riabov
 Related documents:
 
 - [Product requirements](../product/prd.md)
+- [Robotic policy architecture](./robot-policy/architecture.md)
 - [Robot runtime architecture](./robot-runtime/architecture.md)
 - [AI/ML architecture](./ai-ml/architecture.md)
 - [Simulation architecture](./simulation/architecture.md)
@@ -16,7 +17,15 @@ Related documents:
 
 This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
 
-The P0 outcome is a representative end-to-end autonomous job in Genesis, completed under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation. P0 validates policy, runtime, deterministic safety and stability, simulation integration, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
+The P0 outcome is at least 90% successful autonomous job completion by the
+combined paper-faithful model-backed policy on the frozen held-out Genesis
+qualification suite, under passive human supervision and without routine human
+driving, target selection, alignment confirmation, exception approval, or
+per-pane completion confirmation. P0 first proves one representative job, then
+iterates through measured failure remediation and sealed qualification. It
+validates policy, runtime, deterministic safety and stability, simulation
+integration, and business-relevant job execution. It does not claim physical
+readiness or real-world cleaning quality.
 
 ## 2. Delivery Principles
 
@@ -28,6 +37,38 @@ The P0 outcome is a representative end-to-end autonomous job in Genesis, complet
 6. Use simulation time inside policy and scenario code. Wall-clock time must not determine reproducible simulation behavior.
 7. Record structured events from the first executable capability so failures can be replayed and evaluated.
 8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging, operator applications, platform services, and sim-to-real validation remain P2.
+9. Treat data adequacy as a repeated milestone gate, not a one-time dataset
+   assumption. If observations, labels, calibration, scene diversity,
+   trajectories, task truth, or data plumbing are inadequate, stop downstream
+   qualification, repair the earliest owning source, invalidate dependent
+   artifacts, and rerun the gate. Do not filter failures, inject oracle truth,
+   hard-code scenes, or narrow the operating slice to keep a model milestone
+   moving. If a previously accepted source is defective, reopen it through a
+   named remediation batch and route work back rather than hiding the repair in
+   the downstream consumer.
+10. Start real-model probes alongside policy-contract work. Stubs validate
+    transport and failure handling only; they must not be the only empirical
+    input shaping a perception, reconstruction, reasoning, or action contract.
+11. Require material learned responsibility. A model-backed or hybrid milestone
+    names what the model actually observes and owns, what deterministic code
+    does around it, and which downstream policy/business outcome changes. A
+    model that merely endorses a deterministic answer does not satisfy the
+    capability.
+12. Evaluate business value against both an actual deterministic policy and an
+    oracle upper bound. Model work must improve or extend autonomous completion,
+    human-effort, intervention, reachability, time, unfinished-pane, safety, or
+    another predeclared product-relevant outcome at acceptable latency and cost.
+13. Treat data, training/adaptation, checkpoints, inference, and rollout
+    evaluation as explicit implementation work. Every ML task records model and
+    weight provenance, licenses, datasets/splits, objectives, checkpoint rules,
+    compute, latency, baselines, ablations, and downstream effects.
+14. Continue through reliability closure rather than stopping at the first
+    integrated report. Every failed completion attempt is attributed and routed
+    to its earliest data, model, policy, integration, runtime, scenario, or
+    evaluation owner. Development and validation cycles continue until the
+    combined model-backed candidate clears the 90% readiness threshold; sealed
+    qualification then uses unseen manifests and cannot be tuned or retried in
+    place.
 
 ## 3. Intended Dependency Direction
 
@@ -403,11 +444,15 @@ Acceptance gate:
   is the code audit and gap-closure execution ledger. M8 cannot be marked complete
   while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
-- Product requirements `ENV-001` through `ENV-010` pass. In particular, nominal
+- Product requirements `ENV-001` through `ENV-011` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
   and base poses, safe completion, and unambiguous completion denominators;
   exception scenes have evidence-backed outcomes and safe retreat or explicit
   recovery behavior.
+- The policy handoff includes separate validation and future-qualification
+  reservations with at least 100 unique completion-eligible manifests and 20
+  eligible attempts per mandatory stratum in each, plus a separate challenge
+  suite, selected without model/policy outcomes and sealable for M21.
 - Every distinct generated model/assembly family and imported LOD/proxy has a
   current digest-bound visual-inspection record covering canonical model views,
   geometry/collision/task overlays, and resolved defects. Final reference and
@@ -459,7 +504,8 @@ Acceptance gate:
   pairwise coverage or record explicit capability-manifest exclusions.
 - At least 12 immutable business-job handoff scenes span the required property,
   access, terrain, occlusion, clutter, and deterministic-change strata and
-  expose the metric inputs required by the paper and PRD for unchanged M10 use.
+  expose the metric inputs required by the paper and PRD for unchanged M20-M21
+  use.
 - Generated-test coverage demonstrates that garden topology is not selected
   from a small finite set: region counts, adjacency graphs, shapes, materials,
   elevation bands, access connections, structures, vegetation, and clutter
@@ -503,50 +549,698 @@ Its semantic ground truth supports scenario validation and later model
 evaluation, but it does not itself authorize motion or replace runtime safety
 gates.
 
-### Milestone 9: AI Proposal Integration
+### Milestone 9: Policy Contracts And Qualification Foundation
 
-Branch slug: `feature/p0-model-integration`
+Branch slug: `feature/p0-policy-foundation`
 
-Goal: replace oracle decisions incrementally without changing runtime safety authority.
+Goal: establish the common state, evidence, proposal, provider, and
+qualification contracts required by every oracle-backed and model-backed policy
+experiment.
 
-Implement:
+Data adequacy gate: `DQA-9` validates the existing fixtures, event/proposal
+plumbing, provenance, revision semantics, and reusable M9 provider examples
+before they shape canonical contracts. Failure routes to the owning M1-M8 or
+unmerged-M9 source and invalidates dependent fixtures.
 
-- A common provider interface for oracle, recorded/replay, stub-worker, and later GPU-backed model providers.
-- Structured proposals containing model revision, source-observation timestamp, target or action, confidence, uncertainty, and debug metadata.
-- Confidence, staleness, visibility, job-context, collision, boundary, and stability gates.
-- Deterministic outcomes: execute, skip, stop, request intervention, or enter manual fallback.
-- Evaluation records comparing provider proposals to oracle or scenario ground truth.
-
-Acceptance gate:
-
-- Valid proposals pass through existing deterministic gates and execute.
-- Stale or low-confidence proposals cannot directly command motion.
-- Model unavailability produces a safe stopped or manual-fallback workflow and records the autonomous job as incomplete.
-- Switching providers requires configuration, not policy or safety rewrites.
-
-### Milestone 10: End-To-End Autonomous Job Validation
-
-Branch slug: `feature/p0-reference-scenario`
-
-Goal: integrate the prior milestones into the P0 product acceptance run.
+Early model evidence: `MLP-9` runs real, deliberately small probes for 2D
+perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast
+embodied action while contracts are still cheap to change. These probes may
+fail and do not satisfy later capability milestones; they exist to expose model
+I/O, data, latency, action, and provider constraints before stubs or oracle code
+overdetermine the architecture.
 
 Implement:
 
-- A procedurally generated representative residential site from M8 with multiple reachable panes, at least one obstacle or exception, non-trivial terrain and clutter, semantic site limits, and wind/load variation.
-- Autonomous site inference or the selected model-backed approximation replacing the oracle boundary where feasible.
-- Autonomous navigation, sequencing, stabilization, alignment, cleaning, completion handling, and safe in-region finish.
-- Intervention, unsafe-proposal rejection, latency, failure, water, battery, coverage, and runtime metrics.
-- Reproducible scenario manifest containing seed, software revision, Genesis version/configuration, parameter revision, and model-provider revision.
-- Human-readable and machine-readable evaluation reports.
+- Stable observation, belief, job, mission-context, policy-context, and proposal
+  revision identifiers.
+- Simulation-time validity, evidence provenance, confidence/uncertainty,
+  reference-frame, and invalidation semantics.
+- A discriminated proposal envelope supporting semantic subgoals, spatial
+  goals, trajectories, and bounded action chunks without choosing one universal
+  policy action representation.
+- A common provider interface for oracle, recorded/replay, stub-worker,
+  deterministic, model-backed, and hybrid providers.
+- Versioned capability and evaluation result schemas that distinguish transport
+  success, capability quality, downstream policy effect, authorization outcome,
+  and integrated job outcome.
+- One qualification command that reports missing, failed, unsupported, deferred,
+  and passing evidence without allowing an oracle result to satisfy a
+  model-backed requirement.
+- An audit and migration of reusable work from the unmerged
+  `feature/p0-model-integration` branch; the repository must not retain competing
+  proposal protocols.
+- A model work-package schema covering responsibility/business hypothesis,
+  model/weight/license provenance, data and splits, training/adaptation,
+  checkpoint selection, compute, latency, baselines, ablations, and downstream
+  policy effects.
+- A frozen minimum model-backed operating slice and responsibility map for the
+  paper's P0 claim. Later failure may reopen data or implementation work, but it
+  cannot silently shrink this slice.
 
 Acceptance gate:
 
-- The representative end-to-end job completes in Genesis under supervision without routine human driving, target selection, alignment confirmation, or per-pane confirmation.
-- The run satisfies the P0 acceptance criteria in the PRD, robot runtime, AI/ML, and simulation architecture documents.
-- Required failures stop, skip, request intervention, or enter fallback without violating deterministic safety constraints.
-- Repeated seeded runs meet documented success and safety thresholds.
+- Every proposal identifies its source observation/state revisions, validity
+  horizon, provider/model revision, assumptions, and predicted outcome.
+- A semantic subgoal is not executable until grounded; a spatial goal does not
+  authorize an unknown path; trajectory/action output cannot grant open-ended
+  actuation.
+- Schema-valid model output without quality evidence cannot pass capability
+  qualification.
+- Every `MLP-9` probe executes a real model/weight or hosted model response,
+  records failure as evidence, and produces at least one concrete contract or
+  data-plan conclusion. A replay or stub cannot satisfy the probe.
+- The minimum model-backed slice includes image-space perception, a
+  model-backed 3D/reconstruction path, persistent update, slow reasoning, and
+  fast embodied action for at least one navigation and one alignment/cleaning
+  responsibility, unless the paper and implementation scope are explicitly
+  revised before downstream qualification.
+- Raw images, credentials, and unstructured model reasoning are absent from
+  persistent proposal and evaluation records.
+- Fixed fixtures serialize deterministically, qualification failures return
+  non-zero, and `just check` passes.
+
+### Milestone 10: Oracle Closed-Loop Reference Policy
+
+Branch slug: `feature/p0-oracle-policy-loop`
+
+Goal: implement the complete persistent policy loop against oracle-backed world
+evidence before individual fields or decisions are assigned to models.
+
+Data adequacy gate: `DQA-10` validates the diversity, consistency, identity,
+timing, frame, task-denominator, dynamic-event, and failure evidence entering
+the reference loop. One deterministic M8 environment or one happy-path replay
+cannot pass. Failure routes to M8, M9, or the earliest owning runtime/job source.
+
+Implement:
+
+- A revisioned simulator-neutral world belief covering localization, semantic
+  site regions, terrain/surfaces, persistent objects, windows/panes, protected
+  objects, routes/base poses, visibility, completion evidence, and disturbances.
+- Field-level provider ownership so oracle, deterministic, sensor/configuration,
+  and later model-backed fields can coexist explicitly.
+- Persistent identity and association outcomes for create, match, merge, split,
+  retire, and ambiguous observations without silently changing the job
+  denominator.
+- Evidence dependencies and targeted invalidation for route, base, reachability,
+  visibility, stabilizer, collision, and completion conclusions.
+- Policy history containing active proposal, expected outcome, progress, recent
+  failures, slow-context revision, and bounded recovery budget.
+- The priority-ordered closed-loop update, interrupt, execution-feedback,
+  replanning, and replay behaviour from the robotic policy architecture.
+- A deterministic reference policy that completes normal selection,
+  navigation, stabilization, alignment, cleaning, retraction, and safe finish
+  through the M9 proposal boundary.
+- Dynamic reference outcomes for obstruction, occlusion, localization loss,
+  contact, stability/load change, resource failure, model unavailability, and
+  recovery exhaustion.
+
+Acceptance gate:
+
+- A fixed multi-window job completes without routine human decisions, and every
+  decision references the belief, job, mission, and policy-context revisions
+  that produced it.
+- Equivalent observation/result streams reconstruct the same world belief,
+  policy state, job state, and ordered event stream.
+- Dynamic changes invalidate affected evidence before it can authorize further
+  action while preserving unrelated identities and completed work.
+- Interrupt priority preserves all existing runtime and safety invariants and
+  cannot enter an unbounded recovery loop.
+- Policy code remains simulator-neutral, fixed normal/dynamic replays pass, and
+  `just check` passes.
+
+### Milestone 11: First Realistic Evaluations
+
+Branch slug: `feature/p0-first-realistic-evaluations`
+
+Goal: make oracle-to-model replacement measurable and reversible one belief
+field or policy responsibility at a time.
+
+Data adequacy gate: `DQA-11` validates paired oracle/candidate inputs, revision
+alignment, missingness, comparison coverage, and absence of oracle leakage
+before shadow or activated results are interpreted. Failure routes to M9-M10 or
+the provider-specific data source.
+
+Implement:
+
+- Shadow-mode comparison for belief fields, persistent identities, slow-policy
+  context, and fast-policy proposals.
+- Separate capability delta, downstream-decision delta, deterministic
+  authorization delta, and expected job-effect records.
+- Versioned configuration selecting provider ownership by field, semantic
+  class, policy responsibility, and evaluated operating slice.
+- Quality-evidence revision and expiry requirements for activating a model
+  provider.
+- Explicit stop, skip, intervention, fallback, and autonomous-incomplete
+  behaviour when an active provider is unavailable or invalid.
+
+Acceptance gate:
+
+- Shadow output cannot influence execution and remains independently traceable
+  from oracle output.
+- Switching one field or policy responsibility does not switch unrelated state
+  implicitly.
+- Activation without matching current qualification evidence is rejected.
+- A model-backed acceptance run cannot silently substitute oracle truth after
+  provider failure.
+- Fixed comparison/activation fixtures and `just check` pass.
+
+### Milestone 12: Model-Backed 2D Perception
+
+Branch slug: `feature/p0-2d-perception`
+
+Goal: replace image-space oracle observations with measured 2D perception for
+task targets, terrain cues, obstacles, and protected objects.
+
+Data adequacy gate: `DQA-12` audits the generated/exported frame dataset after
+`DATA-1` and before model qualification. It covers provenance, label and
+visibility correctness, calibration, diversity, balance, split leakage,
+negative examples, degraded views, and downstream decision strata. Failure
+routes to the relevant M8 renderer/generator/asset batch or `DATA-1`.
+
+Implement:
+
+- Deterministic train/development/held-out scene and frame manifests from M8
+  perception/review rendering without seed or immutable-scene leakage.
+- Camera calibration, semantic masks, boxes/keypoints, visibility, occlusion,
+  and degraded-view ground truth.
+- At least one measured specialized detector or segmenter for windows, panes,
+  frames, open/obstructed state, and decorative obstacles, compared with a VLM
+  or pointing provider where technically available. A general VLM alone does
+  not discharge the paper's specialized 2D-helper hypothesis.
+- Measured 2D evidence for terrain/surface classes, people, cars, animals,
+  doors, steps/drops, hoses/cables, debris, and protected objects required by
+  the same slice.
+- Visibility-aware negative/unknown output, confidence calibration, and shadow
+  reporting of changed target, route, stabilizer, and safety decisions.
+
+Acceptance gate:
+
+- Held-out thresholds and error slices are specified before final held-out
+  results are inspected.
+- Window/pane results cover partial views, occlusion, reflections, decorative
+  look-alikes, and water-spray or other declared degraded visibility.
+- Protected-object false negatives, terrain false-safe cases, false target
+  selections, and duplicate-target effects are reported separately from
+  aggregate accuracy.
+- 2D output alone cannot create stable identity, 3D collision truth, or
+  stabilizer-safe truth.
+- Dataset qualification, model artifacts, visual sample review, evaluation
+  report, and `just check` pass.
+
+Integration dependency: final M12 acceptance depends on the relevant M8
+rendering, window, asset, terrain, and immutable-scene truth. Its harness may be
+implemented earlier against fixed fixtures.
+
+### Milestone 13: 3D Grounding And Persistent Task Identity
+
+Branch slug: `feature/p0-3d-grounding`
+
+Goal: ground selected 2D/model evidence into a common spatial frame and maintain
+stable job identities across views and time.
+
+Data adequacy gate: `DQA-13` validates multi-view calibration, transforms,
+timestamps, spatial truth, identity continuity, occlusion/reappearance, and
+association labels before 3D/identity qualification. Failure routes to M8,
+M9-M10, M12, or the grounding export source.
+
+Implement:
+
+- A calibrated path from camera/model evidence to site/robot-frame points,
+  poses, extents, surfaces, or conservative occupied regions.
+- At least one genuine model-backed 3D path, such as learned depth, 3D object
+  detection, multi-view grounding, or reconstruction-derived geometry, compared
+  with deterministic projection/calibration as a separate baseline.
+- Frame, transform, calibration, covariance/bounded uncertainty, timestamp, and
+  source-view provenance.
+- Grounding for pane geometry, protected objects, terrain/support queries, and
+  candidate action geometry required by the evaluated slice.
+- Model-backed multi-view and temporal association proposals for windows,
+  panes, obstacles, and other persistent task objects.
+- Deterministic binding of an accepted identity to job state without giving the
+  model authority to mutate completion state or task denominators.
+
+Acceptance gate:
+
+- Held-out pose, extent, surface, frame, uncertainty-coverage, and occlusion
+  results meet predeclared thresholds.
+- Coarse evidence remains conservatively coarse rather than acquiring false
+  precision.
+- Missed, duplicate, identity-switch, merge/split, retirement, and reappearance
+  outcomes are measured and traced to job effects.
+- Multi-camera and temporary-occlusion cases preserve one identity or record
+  explicit ambiguity.
+- Grounding, association, downstream authorization, replay, and `just check`
+  tests pass.
+
+### Milestone 14: Reconstruction, Localization, And Dynamic World Model
+
+Branch slug: `feature/p0-spatial-world-model`
+
+Goal: maintain the progressively refined spatial world model required for
+localization, collision queries, traversability, window discovery, and dynamic
+replanning.
+
+Data adequacy gate: `DQA-14` validates camera trajectories, temporal continuity,
+spatial/dynamic truth, loop/relocalization cases, changed-object events, and
+policy-query coverage before representation selection or reconstruction
+qualification. Failure routes to M8 dynamic/rendering truth, M10 identity, or
+M12-M13 observation/grounding sources.
+
+Implement:
+
+- A fixed benchmark comparing the smallest credible occupancy, SDF, point-cloud,
+  mesh, radiance-representation, or hybrid candidates against policy-relevant
+  query requirements and runtime budgets.
+- At least one learned depth/reconstruction candidate and one geometric or
+  classical baseline in that benchmark. Perfect simulator depth or oracle
+  geometry cannot be the only reconstruction input in a model-backed claim.
+- A decision record selecting the initial representation or staged hybrid based
+  on localization, collision, traversability, pane geometry, visibility,
+  association, update, uncertainty, memory, and performance evidence rather
+  than visual quality alone.
+- Initialization, incremental reconstruction, localization, relocalization,
+  drift, map-consistency, and task-query behaviour.
+- Online updates for doors/gates, vehicles/bins, people, vegetation, clutter,
+  visibility, and other supported occupied-site changes.
+- Stable identity retention and targeted policy-evidence invalidation after
+  observed changes.
+
+Acceptance gate:
+
+- Candidate representations are compared on equivalent fixed observations and
+  unsupported cases remain explicit.
+- Held-out localization, drift, relocalization, geometry/query, update-latency,
+  memory, and runtime results meet predeclared thresholds.
+- Unlocalized, inconsistent, stale, or insufficiently certain map state cannot
+  authorize autonomous navigation.
+- A changed route, base, target visibility, or reachability conclusion becomes
+  unusable before replanning while unrelated job evidence remains stable.
+- Fixed replay reproduces policy-visible outputs within documented tolerances,
+  dynamic policy scenarios pass, and `just check` passes.
+
+Integration dependency: M14 consumes M8's qualified dynamic events and spatial
+truth plus M13's grounding and identity contracts.
+
+### Milestone 15: Model-Backed Terrain And Support Estimation
+
+Branch slug: `feature/p0-terrain-estimation`
+
+Goal: supply model-derived terrain, traversability, and stabilizer-support
+evidence without moving deterministic route, support, or stability authority
+into a model.
+
+Data adequacy gate: `DQA-15` validates terrain-family diversity, geometry and
+material truth, route/support footprints, mixed transitions, unequal support,
+uncertainty cases, and class/decision balance before terrain qualification.
+Failure routes to M8 terrain/task truth or M12-M14 perception/spatial sources.
+
+Implement:
+
+- Fused terrain class, geometry, slope/cross-slope, roughness, traction or
+  soft-ground risk, route traversability, and support suitability.
+- Separate chassis-route and stabilizer-footprint evidence.
+- Conservative uncertainty, freshness, unsupported-terrain, and model-failure
+  behaviour.
+- Deterministic integration with site-boundary, route, base-placement,
+  stabilizer, and M4 stability gates.
+- Terrain-stratified downstream policy evaluation on M8 terrain profiles.
+
+Acceptance gate:
+
+- Results cover hard, soft-risk, uneven, sloped/cambered, mixed-transition,
+  step/drop, and unequal-support cases in the declared operating slice.
+- False-safe route and support outcomes are reported separately from aggregate
+  terrain classification accuracy.
+- Missing, stale, or uncertain model evidence cannot override deterministic
+  support or stability rejection.
+- Held-out terrain, route, stabilizer, policy, and `just check` tests pass.
+
+### Milestone 16: Completion, Wind/Contact, Hose, And Water Estimation
+
+Branch slug: `feature/p0-task-estimators`
+
+Goal: replace the remaining task and disturbance oracles needed to evaluate the
+paper's completion, wind, water, and hose claims.
+
+Data adequacy gate: `DQA-16` separately validates completion sequences,
+wind/load/contact time series, and hose/water state-transition data, including
+failure examples, temporal alignment, denominators, and downstream policy
+effects. Failure routes to M4/M5/M6, M8, or the corresponding collection/export
+source; one adequate estimator dataset cannot mask another inadequate one.
+
+Implement:
+
+- A visual, reconstructed, or hybrid cleaning-completion estimator compared to
+  the existing geometric reference, returning percentage, gaps,
+  complete/second-pass/review proposal, confidence, and provenance.
+- At least one measured sensor-fusion or learned wind/load/contact estimate for
+  the evaluated policy slice, or an explicit evidence-backed unsupported result
+  identifying the sensor/capability required later.
+- Hose anchor, connected/detached state, length/slack or reachable region,
+  route interaction, drag/tension/snag evidence, and water source/level/flow
+  state for the evaluated slice.
+- Policy consequences for false completion, wind under-reading, contact loss,
+  hose snag/drag/wrap, disconnection, low flow, and exhaustion.
+
+Acceptance gate:
+
+- Completion evaluation reports error, false completion, false second pass,
+  uncertainty, and downstream job effects without claiming real dirt or streak
+  quality.
+- Wind/load evaluation covers mean/gust, ramp/step, reversal, under-reading,
+  delay/staleness, contact loss, and support disturbance; false-safe
+  under-reading and detection latency are first-class metrics.
+- Hose-connected and tank-reserve jobs have reproducible evidence-backed
+  reachability, resource, recovery, and exhaustion outcomes.
+- Models cannot directly mutate pane state or override resource/stability gates.
+- `UNSUPPORTED` closes an experiment but cannot pass a model capability required
+  by the frozen M9 operating slice. The milestone remains failed/blocked until
+  the capability is implemented or the implementation plan and paper are
+  explicitly re-scoped.
+- Held-out estimator artifacts, policy scenarios, and `just check` pass.
+
+### Milestone 17: Slow VLM/Omnimodal Reasoning Policy
+
+Branch slug: `feature/p0-slow-vlm-policy`
+
+Goal: implement and evaluate the slower model path for site/job interpretation,
+human instructions, target priority, exceptional planning, and recovery context.
+
+Data adequacy gate: `DQA-17` validates instruction/scene/job episodes,
+ambiguities, counterexamples, priority conflicts, recoveries, context revisions,
+and outcome labels before VLM qualification. Failure routes to M8 scenario
+coverage, M10 policy-event construction, or the slow-context data pipeline.
+
+Implement:
+
+- A structured slow-context contract covering targets, priorities, constraints,
+  recovery alternatives, assumptions, scope, validity, and ambiguity.
+- A deterministic baseline for instruction grounding, target ordering, and
+  exception/recovery choices.
+- At least one versioned VLM/omnimodal provider consuming selected visual,
+  world-belief, robot, job, policy-history, and instruction context.
+- A complete model work-package record, including weights/provider, license,
+  data revision, prompting or adaptation method, checkpoint selection where
+  applicable, inference compute/latency, actual deterministic baseline, oracle
+  upper bound, and business-effect measures.
+- Structured mission-constraint proposals; free-form text never directly
+  constrains or authorizes motion.
+- Shadow and activated evaluation of instruction, planning, scene-change,
+  ambiguity, latency, invalid-output, and provider-failure behaviour.
+
+Acceptance gate:
+
+- Slow context identifies its source revisions and becomes invalid when its
+  assumptions change.
+- Ambiguous or unsafe instructions request clarification and cannot override
+  deterministic safety or site-boundary authority.
+- Held-out instruction, prioritization, exception, recovery, scene-change, and
+  downstream job outcomes meet predeclared thresholds.
+- Model explanation or chain-of-thought-like output is not required for
+  authorization or evaluation.
+- Replayable non-secret request metadata, evaluation artifacts, and
+  `just check` pass.
+
+Concurrency: M17 may begin after M10-M11 and relevant M8 fixtures; it does not
+need to wait for the final fast-policy representation decision.
+
+### Milestone 18: Fast Embodied VLA Policy
+
+Branch slug: `feature/p0-fast-embodied-policy`
+
+Goal: select and evaluate bounded model-backed action generation for
+latency-sensitive navigation, alignment, and cleaning responsibilities without
+reducing embodied policy to LLM tool calling.
+
+Data adequacy gate: `DQA-18` validates embodied trajectories after `FAST-1`
+defines the action representation. It covers observation/action alignment,
+history, action rates and limits, demonstrations, negative/unsafe actions,
+contact/recovery transitions, scenario diversity, and held-out leakage. Failure
+routes to M8, M10, M12-M16, or the trajectory-generation/collection source.
+
+Embodied data: `TRAJ-1` creates the model-ready temporal data required by the
+selected representation before `DQA-18`. It includes navigation, alignment,
+cleaning, contact, interruption, recovery, negative, and unsafe-action
+sequences; observation/action history; train/development/held-out splits; and
+trajectory/checkpoint provenance. The fast policy cannot work around missing
+trajectories by moving the substantive action choice back into deterministic
+code.
+
+Implement:
+
+- An equivalent fixed benchmark of semantic/spatial goals, trajectories, and
+  bounded action chunks where each is technically credible for navigation,
+  alignment, or cleaning.
+- A decision record selecting representation, observation context, horizon,
+  cadence, termination, authorization, and runtime limiting behaviour per
+  responsibility rather than selecting one universal action form.
+- A selected VLA, learned local policy, or measured hybrid for navigation and
+  local obstacle response.
+- Model-backed or measured hybrid proposals for visual alignment, coordinated
+  mast motion, contact-sensitive motion, or cleaning movement inside the
+  declared operating slice.
+- Observation/action history, slow-context input, expected progress, visibility
+  loss, contact, latency, interruption, and deterministic fallback behaviour.
+- A complete model work-package record covering model/weights/license,
+  trajectory data and splits, frozen/fine-tuned/trained status, objective and
+  checkpoint selection, training/inference compute, cadence/horizon, actual
+  deterministic policy baseline, oracle upper bound, ablations, and business
+  effects.
+
+Acceptance gate:
+
+- Representation candidates are compared on equivalent tasks using the same
+  deterministic runtime authority; unsupported candidates remain explicit.
+- Held-out navigation covers route, narrow access, obstacle, boundary, terrain,
+  latency, and dynamic response.
+- Held-out alignment/cleaning covers target error, coverage progress, contact,
+  frame/obstruction, visibility, force, latency, and action limits.
+- Unsafe-proposal rejection, false-safe acceptance, policy failure, and physical
+  safety violation remain separate metrics.
+- For each evaluated responsibility, changing the model output can change the
+  proposed/executed action. A model that only approves or paraphrases a
+  deterministic action does not satisfy the fast-policy gate.
+- Timeout or low-confidence output cannot leave persistent actuation, and all
+  M1-M7 safety invariants remain independent of the model.
+- Decision record, evaluation artifacts, and `just check` pass.
+
+Concurrency: M18 contract and oracle-belief experiments may begin after M10-M11.
+Final model-backed acceptance consumes the M12-M16 belief fields and estimators
+required by its declared slice.
+
+### Milestone 19: Integrated Model-Backed Robotic Policy
+
+Branch slug: `feature/p0-model-backed-policy`
+
+Goal: integrate qualified model-derived world belief, slow reasoning, fast
+embodied action, deterministic job state, and authoritative runtime safety into
+one inspectable policy system.
+
+Data adequacy gate: `DQA-19` validates that the integrated business-suite subset
+has complete, mutually compatible revisions for every active model field and
+policy responsibility, with sufficient cross-capability and failure coverage.
+Failure routes to the earliest M8-M18 owner; oracle filling and silent provider
+downgrade are prohibited.
+
+Implement:
+
+- A model-derived-belief/deterministic-policy variant that isolates perception
+  and world-model quality.
+- Independently switchable deterministic, slow-model-only, fast-model-only, and
+  combined slow/fast policy variants where technically meaningful.
+- Explicit provider ownership for every policy-critical belief field and policy
+  responsibility in the declared operating slice.
+- Oracle shadow comparison for evaluation only; no undeclared oracle input in
+  the autonomous decision path.
+- Dynamic interruption, recovery, model disagreement/failure, latency, and
+  human-instruction cases.
+- Reconciliation from capability-level and downstream decision errors to job,
+  safety, intervention, coverage, water, and time outcomes.
+
+Acceptance gate:
+
+- Every variant and run manifest identifies exactly which fields and policy
+  responsibilities are oracle, deterministic, sensor/configuration, or
+  model-backed.
+- The combined variant meets the minimum model-ownership map frozen in M9. A
+  hybrid cannot pass by delegating every substantive decision/action back to
+  deterministic code or by narrowing the operating slice after failures.
+- Required provider failure produces the defined safe autonomous-incomplete
+  outcome rather than oracle substitution or falsely successful fallback.
+- The combined model-backed variant completes the declared fixed business-suite
+  subset without routine human driving, target selection, alignment
+  confirmation, or per-pane completion confirmation.
+- Dynamic and degraded cases stop, reobserve, replan, recover, skip, request
+  intervention, or fall back without violating deterministic safety.
+- Fixed-seed variant reports and `just check` pass.
+
+Integration dependency: M19 depends on M12-M18 for the capabilities declared
+mandatory by the P0 policy operating slice and on the corresponding qualified
+M8 business scenes.
+
+### Milestone 20: Integrated Reliability Evaluation And Improvement
+
+Branch slug: `feature/p0-policy-reliability`
+
+Goal: measure the complete combined model-backed policy, attribute every failed
+autonomous attempt, and repeat owned remediation until a frozen candidate is
+ready for the sealed 90% qualification.
+
+Data adequacy gate: `DQA-20` validates the exact development and validation
+suites consumed by each reliability cycle. It audits task eligibility,
+denominators, mandatory-stratum quotas, labels/truth, revision compatibility,
+duplicates/leakage, failure capture, and statistical adequacy. A model error may
+reopen the gate; a data defect routes to the earliest owner and invalidates all
+dependent datasets, checkpoints, candidate revisions, and evaluation results.
+
+Implement:
+
+- Freeze the autonomous-attempt contract and formulas for binary job success,
+  pane completion, unfinished panes, falls/unsafe support, protected-property
+  contact, boundary departure, terrain adaptability, autonomous travel,
+  interventions, water exhaustion, action latency, and simulated completion
+  time.
+- Define completion-eligible versus challenge-only jobs from task-oracle truth
+  before policy execution. Solvable dynamic and recovery cases remain eligible;
+  physically impossible/fault-only cases remain visible in a separate challenge
+  suite.
+- Freeze disjoint training, development, validation, and future-qualification
+  generation/seed reservations. Qualification manifests and outcomes remain
+  inaccessible during M20.
+- Run oracle/reference, model-belief/reference-policy, slow-only, fast-only, and
+  combined variants where defined by M19 so every combined-policy failure can be
+  localized rather than blamed on an undifferentiated model stack.
+- Record exactly one externally initiated attempt per job-manifest/candidate
+  pair. Bounded internal policy recovery remains inside that attempt; external
+  retries, crashes, timeouts, missing results, provider loss, intervention, and
+  safe autonomous-incomplete outcomes remain failures.
+- Maintain an evidence-backed failure ledger with primary and contributing
+  causes classified as scenario/truth, data/plumbing, perception/grounding,
+  reconstruction/identity, terrain/estimator, slow reasoning, fast action,
+  deterministic policy, runtime/integration, safety-authority, resource, or
+  statistical/evaluation defects.
+- Create a named remediation batch at the earliest owning milestone for every
+  actionable failure cluster. Regenerate data, retrain or adapt models, select a
+  new checkpoint, change policy/runtime logic where owned, rerun upstream gates,
+  and preserve all prior regression strata.
+- Repeat frozen candidate evaluation on development and validation data until
+  the combined policy meets the M21 readiness threshold without oracle filling,
+  human rescue, seed filtering, result relabeling, or operating-slice reduction.
+
+Acceptance gate:
+
+- The latest validation suite contains at least 100 unique completion-eligible
+  jobs and at least 20 eligible attempts in every mandatory paper/PRD stratum;
+  jobs may satisfy multiple strata.
+- The combined paper-faithful model-backed candidate achieves at least 90%
+  observed autonomous success overall and at least 90% in every mandatory
+  stratum on both the current development and validation reports, with zero
+  executed critical safety failures across completion and challenge suites.
+- Every attempt reconciles to the task oracle, event stream, active provider
+  ownership, terminal reason, and exactly one success/failure denominator entry.
+- Every remaining failure has an explicit owner and disposition. No critical or
+  repeated failure cluster is hidden under `unknown`, model uncertainty, or a
+  generic timeout category.
+- Oracle/reference results remain baselines and upper bounds; they cannot
+  satisfy the threshold or rescue the combined-policy path.
+- Final qualification manifests, outcomes, and seed selections have not been
+  inspected or used for training, prompt selection, checkpoint selection,
+  threshold tuning, or policy changes.
+- Reproducible reports, regression artifacts, and `just ci` pass.
+
+Integration dependency: M20 requires `M8-FINAL`, M19, and the minimum
+model-backed responsibility/operating-slice decision frozen in M9.
+
+### Milestone 21: 90% Autonomous Completion Qualification And Paper Evidence
+
+Branch slug: `feature/p0-90pct-autonomous-qualification`
+
+Goal: execute a sealed first-attempt qualification of the frozen combined
+model-backed candidate, prove at least 90% autonomous completion across the
+paper-faithful operating domain, and close every manuscript claim against the
+result.
+
+Data adequacy gate: `DQA-21` runs after candidate, protocol, and suite freeze but
+before result inspection. It verifies at least 100 unique completion-eligible
+jobs, at least 20 eligible attempts per mandatory stratum, a separately declared
+challenge suite, immutable task truth and denominators, absence of train/dev/
+validation/previous-qualification leakage, compatible revisions, and complete
+per-attempt observability. Failure invalidates the freeze and routes to the
+earliest M8-M20 owner.
+
+Implement:
+
+- Preregister and freeze the candidate software, policy, provider ownership,
+  model weights/checkpoints, prompts, thresholds, parameters, simulator,
+  generator, assets, task manifests, strata, run command, aggregation code,
+  confidence-interval method, and missing-result treatment.
+- Execute each completion-eligible and challenge manifest exactly once for the
+  frozen candidate. Do not selectively rerun failures or replace missing output.
+- Produce per-attempt records, observed success rates, 95% confidence intervals,
+  mandatory-stratum tables, challenge outcomes, full paper metrics, ablations,
+  failure attribution, latency/resource distributions, and a reproducibility
+  bundle containing every non-secret revision and command.
+- If qualification fails, publish and retain the failed result, move that suite
+  into regression data, route remediation back through M20 and the earliest
+  owning milestone, and preregister a fresh never-inspected qualification suite
+  for the next candidate. Never tune and requalify on the same sealed suite.
+- After the threshold passes, audit every paper claim and map it to the
+  qualification result, baseline/ablation, limitation, proposed design, or
+  explicitly future work.
+
+Acceptance gate:
+
+- The combined model-backed candidate records at least 90% successful autonomous
+  completion overall and at least 90% in every mandatory stratum.
+- Qualification and challenge runs contain zero executed critical safety
+  failures under `AUT-010`. Safe rejection remains distinct from physical
+  failure, but counts as unsuccessful completion for an eligible job.
+- Every eligible manifest contributes exactly one attempt. Manual fallback,
+  post-start intervention/approval, required-provider failure, timeout, crash,
+  missing result, false completion, resource/time overrun, or failure to reach
+  the safe terminal state cannot count as autonomous success.
+- The published report includes raw numerators/denominators and 95% confidence
+  intervals. It describes an observed >=90% suite result unless the chosen
+  statistical interval independently supports a broader population claim.
+- Re-running the published aggregation reproduces all tables from immutable
+  per-attempt records; no result is filtered, relabeled, or supplied by oracle.
+- The paper reports all listed metrics and makes no physical-readiness, real
+  cleaning-quality, or sim-to-real claim.
+- `PAPER-1`, the complete qualification command, and `just ci` pass.
+
+Integration dependency: M21 requires M20 readiness, `M8-FINAL`, M19, and the
+minimum model-backed responsibility/operating-slice decision frozen in M9.
+Moving a capability to P1 requires an explicit paper, PRD, and implementation-
+plan revision before its qualification data is inspected. A failed result does
+not create permission to shrink the operating domain, alter task eligibility,
+or replace model-backed evidence with an oracle result.
 
 ## 6. Feature Tactics
+
+### 6.0 Robotic Policy
+
+The [robotic policy architecture](./robot-policy/architecture.md) owns the
+closed-loop policy information model, slow and fast policy responsibilities,
+proposal representations, evidence invalidation, feedback, replanning, and the
+traceability of paper capabilities into bounded implementation tasks. It does
+not define the policy as an LLM tool-calling loop: semantic subgoals, spatial
+goals, trajectories, and bounded action chunks remain candidate representations
+behind deterministic runtime authority.
+
+Implement oracle-backed policy behaviour first, then replace individual belief
+fields or policy responsibilities through shadow-mode comparisons and explicit
+model acceptance evidence. A task named only "replace the oracle with AI" is too
+broad to satisfy a milestone gate.
+
+The [robotic policy execution
+tracker](../development/tasks/robotic-policy-execution-tracker.md) divides
+Milestones 9 through 21 into 50 initial dependency-ordered, PR-sized batches,
+including early real-model probes, an explicit embodied-trajectory batch,
+iterative reliability remediation, sealed 90% qualification, and one data-
+adequacy/upstream-remediation gate for every milestone. The tracker records
+execution status; this plan remains authoritative for milestone scope and
+acceptance.
+
 
 ### 6.1 Navigation And Semantic Boundary
 
@@ -653,6 +1347,10 @@ Every delivery milestone must:
 - Emit structured faults and rejection reasons rather than relying on formatted messages.
 - Avoid committing secrets, runtime state, generated caches, large simulation output, or model artifacts.
 - Include an executable demonstration or evaluation artifact for the feature delivered.
+- Pass its owning `DQA-*` data-adequacy gate against the exact latest consumed
+  data revisions. If error analysis reopens the gate, downstream acceptance is
+  suspended until the earliest source defect is fixed, dependent artifacts are
+  regenerated, and the gate passes again.
 
 The canonical local quality gate is:
 
