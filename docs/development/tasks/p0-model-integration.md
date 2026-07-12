@@ -45,7 +45,7 @@ without allowing model output to command an actuator directly.
 
 ## Contracts And Invariants
 
-- The model receives a camera frame and bounded job/candidate context; it returns only a pane-selection suggestion, normalized image box, confidence, and uncertainty.
+- The model receives a camera frame, planned job target, and bounded candidate context; it returns only a matching pane-selection suggestion, normalized image box, confidence, and uncertainty.
 - Raw image bytes and API credentials never enter event streams, evaluation records, logs, or committed files.
 - The provider cannot set simulation time, scenario truth, safety evidence, or authorization outcome.
 - The deterministic gate rejects stale/future, low-confidence, high-uncertainty, invisible, job-mismatched, collision-unsafe, boundary-unsafe, or stability-unsafe proposals.

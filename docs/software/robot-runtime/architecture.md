@@ -488,11 +488,12 @@ AI/ML should produce bounded suggestions. The robot software and firmware remain
 
 Milestone 9 introduces a typed, simulator-neutral proposal envelope before a
 provider can influence policy. The initial pane-selection request carries a
-stable request ID, job ID, source-observation ID and simulation timestamp, and
-an explicit list of job panes the provider may select. Its response carries the
-provider ID, model revision, source-observation timestamp, normalized image
-box, confidence, uncertainty, and at most one candidate pane. It never carries
-a drive, mast, water, stabilizer, or raw actuator command.
+stable request ID, job ID, source-observation ID and simulation timestamp, a
+planned job target, and an explicit list of visible job panes. Its response
+carries the provider ID, model revision, source-observation timestamp,
+normalized image box, confidence, uncertainty, and at most one candidate pane.
+The selected candidate must match the planned target; it never carries a drive,
+mast, water, stabilizer, or raw actuator command.
 
 The policy owns source freshness, job-context matching, and current visibility,
 collision, boundary, and stability evidence. It evaluates these independently

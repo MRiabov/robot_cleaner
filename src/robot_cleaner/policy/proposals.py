@@ -45,7 +45,10 @@ class DeterministicProposalGate:
             )
         if result.content.candidate is None:
             return _intervention(ProposalRejectionReason.NO_TARGET_SELECTED)
-        if result.content.candidate not in request.candidates:
+        if (
+            result.content.candidate not in request.candidates
+            or result.content.candidate != request.planned_target
+        ):
             return _intervention(ProposalRejectionReason.JOB_CONTEXT_MISMATCH)
 
         evidence_reasons = self._evidence_reasons(evidence, simulation_time_s)

@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 from pydantic import SecretStr
 
+from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
 from robot_cleaner.domain.proposals import (
     NormalizedImageBox,
     PaneCandidate,
@@ -28,6 +29,9 @@ from robot_cleaner.models.openrouter import (
 )
 from robot_cleaner.models.protocol import CameraFrame
 from robot_cleaner.models.replay import ReplayPaneProposalProvider
+from robot_cleaner.models.stub import StubPaneProposalProvider
+from robot_cleaner.policy.model_integration import ModelBackedPaneTargetResolver
+from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider
 from robot_cleaner.policy.proposals import DeterministicProposalGate
 
 
@@ -42,6 +46,7 @@ def request(now_s: float = 10.0) -> PaneProposalRequest:
         simulation_time_s=now_s,
         source_observation_id="camera.elevated.frame-14",
         source_observed_at_s=now_s,
+        planned_target=candidate(),
         candidates=(candidate(),),
     )
 
@@ -172,6 +177,53 @@ def test_replay_provider_is_deterministic_and_never_needs_image_interpretation()
     )
 
     assert result == proposal()
+
+
+def test_stub_provider_can_be_swapped_without_policy_or_gate_rewrites() -> None:
+    provider = StubPaneProposalProvider(proposal().content)
+    result = provider.propose(
+        request(), CameraFrame(media_type="image/png", data=b"fixture-image")
+    )
+
+    assert isinstance(result, PaneProposalEnvelope)
+    assert result.provider_id == "stub-worker"
+    assert (
+        DeterministicProposalGate()
+        .authorize(result, request(), evidence(), simulation_time_s=10.0)
+        .outcome
+        is ProposalOutcome.EXECUTE
+    )
+
+
+def test_model_backed_resolver_uses_m5_geometry_only_after_authorization() -> None:
+    target = PaneTarget(
+        geometry=PaneGeometry(
+            pane_id="pane.front.upper",
+            frame_id="pane.front.upper.frame",
+            width_m=1.2,
+            height_m=1.0,
+        ),
+        cleaning_start_pose=MastTargetPose(
+            yaw_rad=0.0, elevation_rad=0.8, extension_m=2.0
+        ),
+        retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
+    )
+    resolver = ModelBackedPaneTargetResolver(
+        proposal_provider=StubPaneProposalProvider(proposal().content),
+        proposal_gate=DeterministicProposalGate(),
+        geometry_provider=DeterministicOraclePaneProvider(target),
+    )
+
+    resolution = resolver.resolve(
+        request=request(),
+        image=CameraFrame(media_type="image/png", data=b"fixture-image"),
+        evidence=evidence(),
+        simulation_time_s=10.0,
+    )
+
+    assert resolution.authorization.outcome is ProposalOutcome.EXECUTE
+    assert resolution.target == target
+    assert resolution.evaluation.target_matches_oracle
 
 
 @dataclass

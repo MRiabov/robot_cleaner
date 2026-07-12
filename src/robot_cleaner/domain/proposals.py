@@ -90,6 +90,7 @@ class PaneProposalRequest(BaseModel):
     simulation_time_s: Annotated[float, Field(ge=0.0)]
     source_observation_id: Annotated[str, Field(min_length=1)]
     source_observed_at_s: Annotated[float, Field(ge=0.0)]
+    planned_target: PaneCandidate
     candidates: tuple[PaneCandidate, ...]
 
     @model_validator(mode="after")
@@ -100,6 +101,8 @@ class PaneProposalRequest(BaseModel):
         pane_ids = [candidate.pane_id for candidate in self.candidates]
         if len(pane_ids) != len(set(pane_ids)):
             raise ValueError("pane proposal candidate identifiers must be unique")
+        if self.planned_target not in self.candidates:
+            raise ValueError("planned target must be one of the permitted candidates")
         return self
 
 

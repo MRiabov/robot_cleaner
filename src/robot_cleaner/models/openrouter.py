@@ -5,7 +5,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from socket import timeout as SocketTimeout
-from typing import Protocol, cast
+from typing import Protocol, Self, cast
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -39,6 +39,11 @@ class OpenRouterSettings(BaseSettings):
     timeout_s: float = 20.0
     app_title: str = "robot-cleaner"
     site_url: str | None = None
+
+    @classmethod
+    def from_environment(cls) -> Self:
+        """Load required secrets only when an actual provider call is requested."""
+        return cls()  # pyright: ignore[reportCallIssue]
 
 
 class OpenRouterRequestError(RuntimeError):

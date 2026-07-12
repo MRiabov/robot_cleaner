@@ -7,10 +7,18 @@ import typer
 from robot_cleaner.domain.commands import DriveVelocityCommand
 from robot_cleaner.domain.job import CleaningJob, JobPane, JobWindow, PaneJobStatus
 from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.proposals import PaneProposalRequest, ProposalSafetyEvidence
+from robot_cleaner.models.evaluation import evaluate_pane_proposal
+from robot_cleaner.models.openrouter import (
+    OpenRouterPaneProposalProvider,
+    OpenRouterSettings,
+)
+from robot_cleaner.models.protocol import CameraFrame, ImageMediaType
 from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.policy.proposals import DeterministicProposalGate
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.stability import (
     MastMassCase,
@@ -378,6 +386,75 @@ def residential_environment_demo(
     )
 
 
+@app.command("pane-proposal-eval")
+def pane_proposal_eval(
+    context: typer.Context,
+    request_path: Path = typer.Option(
+        ...,
+        "--request",
+        exists=True,
+        readable=True,
+        help="PaneProposalRequest JSON with bounded job and source-observation context.",
+    ),
+    evidence_path: Path = typer.Option(
+        ...,
+        "--evidence",
+        exists=True,
+        readable=True,
+        help="Trusted ProposalSafetyEvidence JSON from deterministic checks.",
+    ),
+    image_path: Path = typer.Option(
+        ...,
+        "--image",
+        exists=True,
+        readable=True,
+        help="Transient PNG, JPEG, or WebP camera image sent to the configured model.",
+    ),
+    output_path: Path | None = typer.Option(
+        None,
+        "--output",
+        help="Evaluation-record destination; defaults to logs/.",
+    ),
+) -> None:
+    """Evaluate one OpenRouter pane proposal without issuing any robot command."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    try:
+        request = PaneProposalRequest.model_validate_json(
+            request_path.read_text(encoding="utf-8")
+        )
+        evidence = ProposalSafetyEvidence.model_validate_json(
+            evidence_path.read_text(encoding="utf-8")
+        )
+        settings = OpenRouterSettings.from_environment()
+    except ValueError as error:
+        raise typer.BadParameter(
+            "request, evidence, or OpenRouter environment configuration is invalid"
+        ) from error
+    result = OpenRouterPaneProposalProvider(settings).propose(
+        request,
+        CameraFrame(
+            media_type=_image_media_type(image_path), data=image_path.read_bytes()
+        ),
+    )
+    authorization = DeterministicProposalGate().authorize(
+        result, request, evidence, request.simulation_time_s
+    )
+    record = evaluate_pane_proposal(
+        request=request,
+        oracle_target=request.planned_target,
+        result=result,
+        authorization=authorization,
+    )
+    destination = output_path or context.obj / "pane-proposal-evaluation.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(
+        f"recorded {authorization.outcome} for {request.request_id} at {destination}"
+    )
+
+
 def _demo_job() -> CleaningJob:
     """Return a static job that makes the M6 output reproducible without Genesis."""
     return CleaningJob(
@@ -423,6 +500,22 @@ def _demo_job() -> CleaningJob:
             ),
         ),
     )
+
+
+def _image_media_type(path: Path) -> ImageMediaType:
+    """Map supported camera-file extensions to the OpenRouter image MIME value."""
+    media_type_by_suffix: dict[str, ImageMediaType] = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }
+    try:
+        return media_type_by_suffix[path.suffix.lower()]
+    except KeyError as error:
+        raise typer.BadParameter(
+            "image must be a PNG, JPEG, or WebP file", param_hint="--image"
+        ) from error
 
 
 def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) -> None:
