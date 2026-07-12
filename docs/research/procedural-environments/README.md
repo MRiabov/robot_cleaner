@@ -5,6 +5,7 @@ criteria for procedural Genesis environments:
 
 - [Dublin residential frontage references](./dublin-residential-frontages/README.md): 13 supplied Google Maps / Street View screenshots, per-image decomposition, generator primitives, and robot-policy challenges.
 - [Tralee residential frontage references](./tralee-residential-frontages/README.md): 12 supplied Google Maps / Street View screenshots expanding coverage to detached houses, bungalows, deep gardens, wide drives, glazed extensions, mature vegetation, and suburban context.
+- [Backyard procedural requirements](./backyard-requirements.md): owner-declared rear-garden access, topology, surfaces, structures/glazing, vegetation, clutter/utilities, mission, and recovery checklists; no images supplied yet.
 
 Research references are evidence inputs, not calibrated geometry or proof of
 physical feasibility. Follow the provenance and usage notes in each reference
