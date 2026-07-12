@@ -1,0 +1,26 @@
+"""Real runtime-camera evidence for the compiled O1 base stage."""
+
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from robot_cleaner.simulation.genesis.o1 import render_o1_street_base
+
+
+pytestmark = [
+    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
+
+def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
+    tmp_path: Path,
+) -> None:
+    image_path = render_o1_street_base(202, "dublin-raised-basement-terrace", tmp_path)
+
+    image = Image.open(image_path)
+    assert image.size == (960, 720)
+    assert (tmp_path / "o1-street-base-mapping.json").is_file()
+    assert (tmp_path / "stage" / "o1-street-base.usda").is_file()
