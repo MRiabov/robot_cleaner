@@ -313,6 +313,15 @@ Branch slug: `feature/p0-procedural-environments`
 Goal: generate diverse, reproducible residential Genesis sites that resemble
 real operating environments rather than clean, flat, empty concrete test pads.
 
+Delivery is object-driven. After three bounded foundation batches for correct
+geometry/composition, actual Genesis runtime-mesh review, and the shared
+runtime-mesh/material path, each batch adds an explicit family of 3D residential
+objects to the same integrated scene and makes them coherent with previously
+delivered objects. Task truth, validation, rendering, collision, and performance
+plumbing ship with the objects that require them; they are not independent
+framework programs. The exact order and current status are owned by the
+[M8 delivery plan](../development/tasks/m8-implementation-tracker.md).
+
 Implement:
 
 - A simulator-neutral, versioned scene specification and generator manifest
@@ -449,6 +458,11 @@ Implement:
   references](../research/procedural-environments/dublin-residential-frontages/README.md)
   and [Tralee residential frontage
   references](../research/procedural-environments/tralee-residential-frontages/README.md).
+- A real 3D review path in which Genesis cameras render the actual runtime
+  entities and meshes. Diagrams, SVGs, plotting-library output, projected
+  bounds, or separately reconstructed illustration geometry may support
+  debugging but cannot satisfy any model, material, collision, LOD, or scene
+  visual-acceptance requirement.
 
 Acceptance gate:
 
@@ -466,9 +480,10 @@ Acceptance gate:
   eligible attempts per mandatory stratum in each, plus a separate challenge
   suite, selected without model/policy outcomes and sealable for M21.
 - Every distinct generated model/assembly family and imported LOD/proxy has a
-  current digest-bound visual-inspection record covering canonical model views,
-  geometry/collision/task overlays, and resolved defects. Final reference and
-  business scenes have the required independent second review.
+  current digest-bound visual-inspection record covering actual runtime 3D
+  model views, geometry/collision/task overlays, and resolved defects. Every
+  object batch plus the final reference and business scenes has the required
+  independent second review.
 - Regenerating a scene with the same seed and versioned inputs produces the
   same ordered manifest, stable semantic identifiers, and geometry within
   documented numerical tolerances.
