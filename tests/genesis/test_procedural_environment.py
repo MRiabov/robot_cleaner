@@ -1,0 +1,50 @@
+"""Headless Genesis materialization checks for M8 neutral scene specifications."""
+
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from robot_cleaner.cli import app
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.genesis.procedural import GenesisProceduralScene
+
+pytestmark = [
+    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
+
+def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        303, "tralee-multi-glazed-bungalow"
+    )
+    scene = GenesisProceduralScene(specification)
+    try:
+        scene.step()
+        assert tuple(scene.semantic_entities) == tuple(
+            item.semantic_id for item in specification.objects
+        )
+    finally:
+        scene.close()
+
+
+def test_cli_writes_a_real_genesis_residential_review_render(tmp_path: Path) -> None:
+    result = CliRunner().invoke(
+        app,
+        [
+            "--logs-dir",
+            str(tmp_path / "logs"),
+            "residential-environment-demo",
+            "--seed",
+            "202",
+            "--profile",
+            "rear-family-clutter",
+            "--output-dir",
+            str(tmp_path / "artifacts"),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "artifacts" / "residential-scene-manifest.json").is_file()
+    assert (tmp_path / "artifacts" / "residential-scene-overview.png").is_file()

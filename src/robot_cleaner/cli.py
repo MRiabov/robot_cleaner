@@ -7,6 +7,10 @@ import typer
 from robot_cleaner.domain.commands import DriveVelocityCommand
 from robot_cleaner.domain.job import CleaningJob, JobPane, JobWindow, PaneJobStatus
 from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.policy.procedural_environment import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.stability import (
     MastMassCase,
@@ -24,6 +28,7 @@ from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -33,6 +38,7 @@ from robot_cleaner.simulation.scenarios.site_navigation import (
     SiteNavigationScenarioRun,
     run_site_navigation_scenario,
 )
+from robot_cleaner.simulation.procedural_review import write_coverage_report
 from robot_cleaner.telemetry.logger import configure_logging
 
 app = typer.Typer(no_args_is_help=True)
@@ -327,6 +333,48 @@ def site_navigation_demo(
         f"window approaches, completed {run.summary.completed_panes} panes, and "
         f"parked at ({run.final_position.x_m:.1f}, {run.final_position.y_m:.1f}); "
         f"wrote artifacts to {artifact_dir}"
+    )
+
+
+@app.command("residential-environment-demo")
+def residential_environment_demo(
+    context: typer.Context,
+    seed: int = typer.Option(101, "--seed", min=0, help="Fixed generator seed."),
+    profile: str = typer.Option(
+        "dublin-raised-basement-terrace",
+        "--profile",
+        help="Fixed compositional residential profile identifier.",
+    ),
+    output_dir: Path | None = typer.Option(
+        None,
+        "--output-dir",
+        help="Directory for M8 manifest, validation, coverage, and review artifacts.",
+    ),
+) -> None:
+    """Generate, validate, and render one seeded M8 residential environment."""
+    if not isinstance(context.obj, Path):
+        msg = "persistent log directory was not configured"
+        raise RuntimeError(msg)
+    artifacts = output_dir or context.obj
+    try:
+        scene = ResidentialSceneGenerator().generate(seed, profile)
+    except StopIteration as error:
+        raise typer.BadParameter(f"unknown procedural profile: {profile}") from error
+    report = SceneValidator().validate(scene)
+    if not report.valid:
+        raise RuntimeError(f"generated scene failed validation: {report.reasons}")
+    artifacts.mkdir(parents=True, exist_ok=True)
+    (artifacts / "residential-scene-manifest.json").write_text(
+        scene.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    (artifacts / "residential-scene-validation.json").write_text(
+        report.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    render_procedural_scene(scene, artifacts / "residential-scene-overview.png")
+    write_coverage_report(artifacts / "residential-coverage.csv")
+    typer.echo(
+        f"generated {scene.profile_id} with {len(scene.objects)} semantic objects; "
+        f"wrote manifest, validation, coverage, and overview to {artifacts}"
     )
 
 
