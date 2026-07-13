@@ -31,7 +31,8 @@ def test_p1_fixture_materializes_nested_pitched_polygon_and_imported_geometry(
     assert set(manifest["bounds"]) == set(manifest["semantic_ids"]) - {
         "fixture.terrain"
     }
-    assert set(manifest["runtime_bounds"]) == set(manifest["bounds"])
+    assert set(manifest["runtime_bounds"]) == set(manifest["semantic_ids"])
     assert max(manifest["runtime_aabb_max_error_m"].values()) <= 1.0e-6
+    assert len(manifest["fixture_geometry_digest"]) == 64
     assert manifest["visible_entity_count"] == len(manifest["semantic_ids"])
     assert 1 <= manifest["render_attempts"] <= 8
