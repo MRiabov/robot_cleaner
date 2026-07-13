@@ -118,7 +118,7 @@ Once configured, the `Justfile` should expose at least:
 - `just test-general`: run tests that do not initialize Genesis.
 - `just test-genesis`: run the sequential headless Genesis integration group.
 - `just test-rendering`: run the sequential headless camera/rendering group.
-- `just check`: run the complete local quality gate.
+- `just check`: run the sub-second formatting and lint checks.
 - `just ci`: reproduce all currently implemented CI tiers locally.
 - `just ci-general`: run the always-on CI tier.
 - `just ci-genesis`: run the conditionally triggered Genesis tier.

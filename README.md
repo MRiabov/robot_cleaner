@@ -167,13 +167,14 @@ Synchronize the locked development environment:
 just setup
 ```
 
-Run the complete local quality gate:
+Run the fast local formatting and lint check:
 
 ```bash
 just check
 ```
 
-Reproduce the CI setup and quality sequence:
+Reproduce the complete CI setup and quality sequence, including type checking,
+file-size enforcement, and all test tiers:
 
 ```bash
 just ci
