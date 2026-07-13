@@ -30,10 +30,14 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
     assert set(manifest["passes"]) == {
         "shaded",
         "semantic-id",
+        "world-bounds",
         "collision",
         "normal",
         "edge",
     }
+    assert len(manifest["fixture_geometry_digest"]) == 64
+    assert set(manifest["world_bounds"]) == set(manifest["runtime_mapping"])
+    assert "NOT_APPLICABLE" in manifest["overlays"]["anchors_support"]
     shaded = np.asarray(Image.open(tmp_path / "perspective-north-east-shaded.png"))
     normal = np.asarray(Image.open(tmp_path / "perspective-north-east-normal.png"))
     semantic = np.asarray(
@@ -42,9 +46,18 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
     collision = np.asarray(
         Image.open(tmp_path / "perspective-north-east-collision.png")
     )
+    bounds = np.asarray(
+        Image.open(tmp_path / "perspective-north-east-world-bounds.png")
+    )
     assert len(np.unique(shaded.reshape(-1, 3), axis=0)) > 8
     assert len(np.unique(normal.reshape(-1, 3), axis=0)) > 8
     assert not np.array_equal(semantic, collision)
+    assert not np.array_equal(shaded, bounds)
+    assert all(
+        (tmp_path / f"{view_id}-{pass_id}.png").is_file()
+        for view_id in manifest["views"]
+        for pass_id in manifest["passes"]
+    )
     assert "NOT_APPLICABLE" in manifest["eligibility"]["MATERIAL_UV"]
 
 
