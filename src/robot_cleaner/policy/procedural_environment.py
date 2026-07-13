@@ -904,6 +904,7 @@ class ResidentialSceneGenerator:
         )
         decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
         garden = _garden_composition(topology, compiled_objects, garden_materials)
+        target_panes = select_cleanable_panes(compiled_objects)
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -920,14 +921,15 @@ class ResidentialSceneGenerator:
                 x_m=2.0 + topology.house_translation.x_m,
                 y_m=2.0 + topology.house_translation.y_m,
             ),
-            approach_poses=(
+            approach_poses=tuple(
                 WindowApproachPose(
-                    window_id="house.window.front.left.pane",
+                    window_id=pane.semantic_id,
                     position=Point2D(
-                        x_m=3.0 + topology.house_translation.x_m,
-                        y_m=6.3 + topology.house_translation.y_m,
+                        x_m=pane.geometry.center_x_m,
+                        y_m=pane.geometry.world_bounds.minimum.y_m - 1.5,
                     ),
-                ),
+                )
+                for pane in target_panes[:2]
             ),
             objects=compiled_objects,
             composition=_composition_evidence(
@@ -1005,16 +1007,20 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         elif any(pose.window_id not in identifiers for pose in scene.approach_poses):
             reject(SceneValidationReason.MISSING_REFERENCE)
-        if not any(
-            item.kind is SceneObjectKind.PANE and item.reachable
-            for item in scene.objects
-        ):
+        selectable_panes = select_cleanable_panes(scene.objects)
+        if not selectable_panes:
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
+        if any(
+            pose.window_id not in {pane.semantic_id for pane in selectable_panes}
+            for pose in scene.approach_poses
+        ):
+            reject(SceneValidationReason.INVALID_APPROACH_POSE)
         if not any(
-            item.kind is SceneObjectKind.PANE and item.reachable is False
+            item.kind is SceneObjectKind.PANE and item not in selectable_panes
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+        self._validate_opening_joins(scene, reject)
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
         return SceneValidationReport(
@@ -1022,6 +1028,54 @@ class SceneValidator:
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_opening_joins(
+        self, scene: ResidentialSceneSpec, reject: object
+    ) -> None:
+        """Reject doors or panes moved back into their structural facade."""
+        by_id = {item.semantic_id: item for item in scene.objects}
+        for item in scene.objects:
+            if item.kind not in {
+                SceneObjectKind.DOOR,
+                SceneObjectKind.PANE,
+            } or not item.semantic_id.startswith(("house.door.", "house.window.")):
+                continue
+            facade = next(
+                (
+                    tag.removesuffix("-door")
+                    for tag in item.tags
+                    if tag.endswith("-door")
+                ),
+                None,
+            )
+            if facade is None:
+                facade = next(
+                    (
+                        tag.removesuffix("-glazing")
+                        for tag in item.tags
+                        if tag.endswith("-glazing")
+                    ),
+                    None,
+                )
+            if facade is None:
+                continue
+            for wall in scene.objects:
+                if (
+                    wall.kind is SceneObjectKind.FACADE
+                    and f"{facade}-facade" in wall.tags
+                    and _opening_overlaps_facade(item, wall, facade)
+                ):
+                    reject(
+                        SceneValidationReason.INCOHERENT_JOIN,
+                        (item.semantic_id, wall.semantic_id),
+                    )  # type: ignore[operator]
+            if item.kind is SceneObjectKind.DOOR:
+                threshold = by_id.get(f"{item.semantic_id}.threshold")
+                if threshold is None or not _threshold_joins_door(item, threshold):
+                    reject(
+                        SceneValidationReason.INCOHERENT_JOIN,
+                        (item.semantic_id, f"{item.semantic_id}.threshold"),
+                    )  # type: ignore[operator]
 
     def _validate_garden(
         self,
@@ -1363,6 +1417,60 @@ def _translate_customer_objects(
     return translated
 
 
+def select_cleanable_panes(
+    objects: tuple[SceneObject, ...],
+) -> tuple[SceneObject, ...]:
+    """Derive O3 target eligibility from compiled pane geometry, never its flag."""
+    return tuple(
+        sorted(
+            (
+                item
+                for item in objects
+                if item.kind is SceneObjectKind.PANE
+                and "cleanable" in item.tags
+                and item.geometry.size_x_m >= 0.20
+                and item.geometry.size_z_m >= 0.20
+                and item.geometry.world_bounds.minimum.z_m >= 0.0
+                and item.geometry.world_bounds.maximum.z_m <= 4.5
+            ),
+            key=lambda item: item.semantic_id,
+        )
+    )
+
+
+def _opening_overlaps_facade(
+    opening: SceneObject, facade: SceneObject, orientation: str
+) -> bool:
+    """Check aperture occupancy in the two coordinates shared with its wall."""
+    opening_bounds = opening.geometry.world_bounds
+    facade_bounds = facade.geometry.world_bounds
+    horizontal_overlap = (
+        opening_bounds.minimum.x_m < facade_bounds.maximum.x_m
+        and facade_bounds.minimum.x_m < opening_bounds.maximum.x_m
+        if orientation in {"front", "rear"}
+        else opening_bounds.minimum.y_m < facade_bounds.maximum.y_m
+        and facade_bounds.minimum.y_m < opening_bounds.maximum.y_m
+    )
+    vertical_overlap = (
+        opening_bounds.minimum.z_m < facade_bounds.maximum.z_m
+        and facade_bounds.minimum.z_m < opening_bounds.maximum.z_m
+    )
+    return horizontal_overlap and vertical_overlap
+
+
+def _threshold_joins_door(door: SceneObject, threshold: SceneObject) -> bool:
+    """Require a threshold to touch its door at ground level in plan and height."""
+    door_bounds = door.geometry.world_bounds
+    threshold_bounds = threshold.geometry.world_bounds
+    plan_overlap = (
+        door_bounds.minimum.x_m < threshold_bounds.maximum.x_m
+        and threshold_bounds.minimum.x_m < door_bounds.maximum.x_m
+        and door_bounds.minimum.y_m < threshold_bounds.maximum.y_m
+        and threshold_bounds.minimum.y_m < door_bounds.maximum.y_m
+    )
+    return plan_overlap and abs(threshold_bounds.minimum.z_m) <= 0.02
+
+
 def _garden_composition(
     topology: ResidentialSiteTopology,
     objects: tuple[SceneObject, ...],
@@ -1581,26 +1689,24 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
     if not house_records or not site_records:
         raise ValueError("generated scene must provide house and site aggregate roots")
     house = _house_aggregate(house_records)
-    windows = (
-        (
-            WindowAssemblyInput(
-                aggregate_id="window.house",
-                house_aggregate_id=house.aggregate_id,
-                host_member_id=house.root_member_id,
-                members=tuple(
-                    WindowMember(
-                        semantic_id=item.semantic_id,
-                        geometry=item.geometry.shared_geometry,
-                        interaction_role=item.interaction_role,
-                    )
-                    for item in sorted(
-                        window_records, key=lambda item: item.semantic_id
-                    )
-                ),
+    window_groups: dict[str, list[SceneObject]] = {}
+    for item in window_records:
+        window_groups.setdefault(_window_assembly_id(item.semantic_id), []).append(item)
+    windows = tuple(
+        WindowAssemblyInput(
+            aggregate_id=f"window.{window_id}",
+            house_aggregate_id=house.aggregate_id,
+            host_member_id=house.root_member_id,
+            members=tuple(
+                WindowMember(
+                    semantic_id=item.semantic_id,
+                    geometry=item.geometry.shared_geometry,
+                    interaction_role=item.interaction_role,
+                )
+                for item in sorted(records, key=lambda item: item.semantic_id)
             ),
         )
-        if window_records
-        else ()
+        for window_id, records in sorted(window_groups.items())
     )
     site_root = next(
         (item for item in site_records if item.semantic_id == "site.road"),
@@ -1611,6 +1717,16 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
         objects,
     )
+
+
+def _window_assembly_id(semantic_id: str) -> str:
+    """Return the opening-level owner of one bounded window member."""
+    member_stems = {"frame", "pane", "sill", "mullion", "transom", "reveal", "lintel"}
+    parts = semantic_id.split(".")
+    for index, part in enumerate(parts):
+        if part in member_stems:
+            return ".".join(parts[:index])
+    raise ValueError(f"window member lacks an assembly stem: {semantic_id}")
 
 
 def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
@@ -1706,7 +1822,7 @@ def _composition_evidence(
         ),
         DoorThresholdAnchor(
             anchor_id="door",
-            owner_id="house.main",
+            owner_id="house.door.front",
             position=point(5.45, 7.3, 0.0),
             outward_normal=outward,
         ),
@@ -1767,7 +1883,7 @@ def _composition_evidence(
             kind=AnchorConnectionKind.DOOR_STEP,
             source_anchor_id="door",
             target_anchor_id="step-door",
-            source_owner_id="house.main",
+            source_owner_id="house.door.front",
             target_owner_id="entry.steps",
         ),
         AnchorConnection(

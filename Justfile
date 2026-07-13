@@ -105,3 +105,7 @@ render-m8-o2-structural-forms output_dir="artifacts/milestone-8/o2-structural-fo
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 204 --profile tralee-reference-01 --output-dir {{output_dir}}/tralee-reference-01
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 205 --profile tralee-reference-10 --output-dir {{output_dir}}/tralee-reference-10
     uv run --locked robot-cleaner --logs-dir {{output_dir}} index-m8-o2-structural-forms --output-dir {{output_dir}}
+
+# Render actual O3 windows and door assemblies, including close-ups and diagnostic passes.
+render-m8-o3-doors-windows seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o3-doors-windows":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o3-doors-windows --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

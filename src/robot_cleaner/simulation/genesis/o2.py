@@ -445,3 +445,16 @@ def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
+
+
+# Shared O3+ house-review implementation vocabulary.  These keep every house
+# batch on one Genesis camera/pass contract instead of rebuilding a schematic
+# or a separate renderer per assembly family.
+HouseReviewScene = _Scene
+house_camera_poses = _camera_poses
+house_collision_colour = _collision_colour
+house_edge_rgb = _edge_rgb
+house_normal_rgb = _normal_rgb
+house_review_reference_position = _review_reference_position
+house_semantic_colours = _semantic_colours
+house_surface_colour = _surface_colour
