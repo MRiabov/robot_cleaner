@@ -5,19 +5,28 @@ from __future__ import annotations
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Any, Protocol, cast
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import Bounds3D, SceneGeometry, world_bounds
-from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
-from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.p1_fixture import (
+    P1_NATIVE_TERRAIN_SEMANTIC_ID,
+    p1_fixture_geometry,
+    p1_fixture_geometry_digest,
+    p1_native_terrain_digest,
+    p1_native_terrain_spec,
+)
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
-RUNTIME_REVIEW_REVISION = "m8-runtime-review-v2"
+RUNTIME_REVIEW_REVISION = "m8-runtime-review-v3"
 RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -60,6 +69,12 @@ class _Scene(Protocol):
     def destroy(self) -> None: ...
 
 
+class _BoundsTensor(Protocol):
+    def cpu(self) -> "_BoundsTensor": ...
+
+    def numpy(self) -> Any: ...
+
+
 def render_runtime_fixture_review(
     output_dir: Path,
     *,
@@ -74,6 +89,7 @@ def render_runtime_fixture_review(
     stage_dir = output_dir / "stage"
     sidecar = export_fixture_stage(stage_dir)
     geometry = p1_fixture_geometry()
+    terrain = p1_native_terrain_spec()
     fixture_bounds = {
         semantic_id: _required_bounds(geometry[semantic_id])
         for semantic_id in (entry.semantic_id for entry in sidecar.entries)
@@ -92,7 +108,8 @@ def render_runtime_fixture_review(
             "normal",
             "edge",
         ),
-        "fixture_geometry_digest": _fixture_geometry_digest(geometry),
+        "fixture_geometry_digest": p1_fixture_geometry_digest(geometry),
+        "native_terrain_digest": p1_native_terrain_digest(),
         "world_bounds": {
             semantic_id: bounds.model_dump(mode="json")
             for semantic_id, bounds in fixture_bounds.items()
@@ -104,6 +121,10 @@ def render_runtime_fixture_review(
             "collision": "active runtime collision role colour rendered over the mesh",
             "anchors_support": "NOT_APPLICABLE: the P1 geometry fixture has no anchors or task contact region",
         },
+        "runtime_mode": (
+            "P1 geometry review: collision roles remain visible, but every fixture "
+            "entity is fixed so the post-build Genesis AABB remains the compiled pose"
+        ),
         "eligibility": {
             "MATERIAL_UV": "NOT_APPLICABLE: neutral P2 fixture has no UV/material catalog",
             "TRANSPARENCY_GLASS": "NOT_APPLICABLE: neutral P2 fixture has no glass",
@@ -125,11 +146,24 @@ def render_runtime_fixture_review(
     }
     artifact_digests: dict[str, str] = {}
     for pass_id, colours in passes.items():
+        runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "p1-fixture.usda",
             sidecar,
             surface_colours=colours,
             build=False,
+            terrain_height_field=np.asarray(terrain.height_field, dtype=np.int16),
+            terrain_horizontal_scale_m=terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=terrain.vertical_scale_m,
+            terrain_position=(
+                terrain.position_m.x_m,
+                terrain.position_m.y_m,
+                terrain.position_m.z_m,
+            ),
+            native_terrain_semantic_id=terrain.semantic_id,
+            runtime_entities=runtime_entities,
+            gravity=(0.0, 0.0, 0.0),
+            freeze_runtime_entities=True,
         )
         try:
             typed_scene = cast(_Scene, scene)
@@ -147,6 +181,13 @@ def render_runtime_fixture_review(
             }
             typed_scene.build()
             typed_scene.step()
+            runtime_mapping = _runtime_mapping(
+                mapping, runtime_entities, fixture_bounds
+            )
+            if "runtime_mapping" not in runtime_manifest:
+                runtime_manifest["runtime_mapping"] = runtime_mapping
+            elif runtime_manifest["runtime_mapping"] != runtime_mapping:
+                raise RuntimeError("GENESIS_RUNTIME_REVIEW_UNSTABLE_ENTITY_BINDING")
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(
                     rgb=True, normal=pass_id == "shaded", force_render=True
@@ -178,7 +219,6 @@ def render_runtime_fixture_review(
                         np.asarray(rgb), bounds_path, view_id, fixture_bounds
                     )
                     artifact_digests[bounds_path.name] = _digest_file(bounds_path)
-            runtime_manifest["runtime_mapping"] = mapping
         finally:
             scene.destroy()
     runtime_manifest["semantic_colours"] = semantic_colours
@@ -344,17 +384,83 @@ def _required_bounds(geometry: SceneGeometry) -> Bounds3D:
     return bounds
 
 
-def _fixture_geometry_digest(geometry: dict[str, SceneGeometry]) -> str:
-    return sha256(
-        dumps(
-            {
-                semantic_id: item.model_dump(mode="json")
-                for semantic_id, item in geometry.items()
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode()
-    ).hexdigest()
+def _runtime_mapping(
+    usd_mapping: dict[str, str],
+    runtime_entities: dict[str, RuntimeEntityProtocol],
+    fixture_bounds: dict[str, Bounds3D],
+) -> dict[str, dict[str, object]]:
+    """Bind each P1 input to the Genesis entity and AABB actually rendered."""
+    expected_ids = {*fixture_bounds, P1_NATIVE_TERRAIN_SEMANTIC_ID}
+    if set(runtime_entities) != expected_ids:
+        raise RuntimeError("GENESIS_RUNTIME_REVIEW_ENTITY_BINDING_INCOMPLETE")
+    if set(usd_mapping) != set(fixture_bounds):
+        raise RuntimeError("GENESIS_RUNTIME_REVIEW_USD_MAPPING_INCOMPLETE")
+    mapping: dict[str, dict[str, object]] = {}
+    for semantic_id, compiled_bounds in fixture_bounds.items():
+        entity = runtime_entities[semantic_id]
+        if entity.name != semantic_id:
+            raise RuntimeError("GENESIS_RUNTIME_REVIEW_SEMANTIC_ID_MISMATCH")
+        runtime_bounds = _entity_bounds(entity, semantic_id)
+        expected = np.asarray(
+            [
+                [
+                    compiled_bounds.minimum.x_m,
+                    compiled_bounds.minimum.y_m,
+                    compiled_bounds.minimum.z_m,
+                ],
+                [
+                    compiled_bounds.maximum.x_m,
+                    compiled_bounds.maximum.y_m,
+                    compiled_bounds.maximum.z_m,
+                ],
+            ],
+            dtype=float,
+        )
+        observed = np.asarray(
+            [
+                list(runtime_bounds["minimum"].values()),
+                list(runtime_bounds["maximum"].values()),
+            ],
+            dtype=float,
+        )
+        maximum_error_m = float(np.max(np.abs(observed - expected)))
+        if maximum_error_m > 1.0e-6:
+            raise RuntimeError(
+                f"GENESIS_RUNTIME_REVIEW_AABB_MISMATCH:{semantic_id}:{maximum_error_m}"
+            )
+        mapping[semantic_id] = {
+            "delivery": "openusd-stage",
+            "usd_geometry_prim_path": usd_mapping[semantic_id],
+            "genesis_entity_name": entity.name,
+            "runtime_bounds": runtime_bounds,
+            "runtime_aabb_max_error_m": maximum_error_m,
+        }
+    terrain = runtime_entities[P1_NATIVE_TERRAIN_SEMANTIC_ID]
+    if terrain.name != P1_NATIVE_TERRAIN_SEMANTIC_ID:
+        raise RuntimeError("GENESIS_RUNTIME_REVIEW_TERRAIN_SEMANTIC_ID_MISMATCH")
+    mapping[P1_NATIVE_TERRAIN_SEMANTIC_ID] = {
+        "delivery": "native-genesis-terrain",
+        "native_terrain_digest": p1_native_terrain_digest(),
+        "genesis_entity_name": terrain.name,
+        "runtime_bounds": _entity_bounds(terrain, terrain.name),
+    }
+    return mapping
+
+
+def _entity_bounds(
+    entity: RuntimeEntityProtocol, semantic_id: str
+) -> dict[str, dict[str, float]]:
+    get_bounds = getattr(entity, "get_AABB", None) or getattr(entity, "get_vAABB", None)
+    if not callable(get_bounds):
+        raise RuntimeError(f"GENESIS_RUNTIME_REVIEW_NO_AABB:{semantic_id}")
+    raw_bounds = cast(Any, get_bounds)()
+    observed = np.asarray(cast(_BoundsTensor, raw_bounds).cpu().numpy(), dtype=float)
+    if observed.shape != (2, 3):
+        raise RuntimeError(f"GENESIS_RUNTIME_REVIEW_INVALID_AABB:{semantic_id}")
+    return {
+        "minimum": dict(zip(("x_m", "y_m", "z_m"), observed[0], strict=True)),
+        "maximum": dict(zip(("x_m", "y_m", "z_m"), observed[1], strict=True)),
+    }
 
 
 def _digest_file(path: Path) -> str:

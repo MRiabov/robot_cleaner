@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any, Protocol, cast
+from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
 from PIL import Image
@@ -51,6 +52,49 @@ class _FixtureEntity(Protocol):
     name: str
 
     def get_AABB(self) -> Any: ...
+
+
+P1_NATIVE_TERRAIN_SEMANTIC_ID = "fixture.terrain"
+
+
+@dataclass(frozen=True)
+class P1NativeTerrainSpec:
+    """The native Genesis terrain input that completes the P1 fixture."""
+
+    semantic_id: str
+    height_field: tuple[tuple[int, ...], ...]
+    horizontal_scale_m: float
+    vertical_scale_m: float
+    position_m: Vec3
+
+
+def p1_native_terrain_spec() -> P1NativeTerrainSpec:
+    """Return the deterministic native terrain input shared by P1 evidence paths."""
+    return P1NativeTerrainSpec(
+        semantic_id=P1_NATIVE_TERRAIN_SEMANTIC_ID,
+        height_field=tuple((0,) * 8 for _ in range(8)),
+        horizontal_scale_m=1.5,
+        vertical_scale_m=0.1,
+        position_m=Vec3(x_m=-5.25, y_m=-5.25, z_m=0.0),
+    )
+
+
+def p1_native_terrain_digest() -> str:
+    """Return the stable digest for the native P1 terrain input."""
+    terrain = p1_native_terrain_spec()
+    return sha256(
+        dumps(
+            {
+                "semantic_id": terrain.semantic_id,
+                "height_field": terrain.height_field,
+                "horizontal_scale_m": terrain.horizontal_scale_m,
+                "vertical_scale_m": terrain.vertical_scale_m,
+                "position_m": terrain.position_m.model_dump(mode="json"),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
 
 
 def p1_fixture_geometry() -> dict[str, SceneGeometry]:
@@ -98,9 +142,30 @@ def p1_fixture_geometry() -> dict[str, SceneGeometry]:
     }
 
 
+def p1_fixture_geometry_digest(
+    geometry: Mapping[str, SceneGeometry] | None = None,
+) -> str:
+    """Digest all P1 fixture geometry inputs, including native terrain."""
+    fixture_geometry = p1_fixture_geometry() if geometry is None else geometry
+    return sha256(
+        dumps(
+            {
+                "native_terrain_digest": p1_native_terrain_digest(),
+                "scene_geometry": {
+                    semantic_id: item.model_dump(mode="json")
+                    for semantic_id, item in fixture_geometry.items()
+                },
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
+
+
 def render_p1_fixture(output_dir: Path) -> Path:
     """Materialize shared P1 geometry in Genesis and write render plus evidence manifest."""
     geometry = p1_fixture_geometry()
+    terrain = p1_native_terrain_spec()
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
@@ -129,13 +194,17 @@ def render_p1_fixture(output_dir: Path) -> Path:
             _FixtureEntity,
             scene.add_entity(
                 gs.morphs.Terrain(
-                    height_field=np.zeros((8, 8), dtype=np.int16),
-                    horizontal_scale=1.5,
-                    vertical_scale=0.1,
-                    pos=(-5.25, -5.25, 0.0),
+                    height_field=np.asarray(terrain.height_field, dtype=np.int16),
+                    horizontal_scale=terrain.horizontal_scale_m,
+                    vertical_scale=terrain.vertical_scale_m,
+                    pos=(
+                        terrain.position_m.x_m,
+                        terrain.position_m.y_m,
+                        terrain.position_m.z_m,
+                    ),
                 ),
                 surface=gs.surfaces.Default(color=(0.2, 0.42, 0.16)),
-                name="fixture.terrain",
+                name=terrain.semantic_id,
             ),
         )
         entities: dict[str, _FixtureEntity] = {}
@@ -165,8 +234,9 @@ def render_p1_fixture(output_dir: Path) -> Path:
         manifest_path.write_text(
             dumps(
                 {
-                    "fixture_revision": "m8-p1-fixture-v2",
-                    "semantic_ids": ("fixture.terrain", *geometry),
+                    "fixture_revision": "m8-p1-fixture-v3",
+                    "fixture_geometry_digest": p1_fixture_geometry_digest(geometry),
+                    "semantic_ids": (terrain.semantic_id, *geometry),
                     "bounds": {
                         identifier: _fixture_bounds(item).model_dump(mode="json")
                         for identifier, item in geometry.items()
@@ -194,10 +264,14 @@ def _validate_runtime_entities(
     geometry: dict[str, SceneGeometry],
 ) -> tuple[dict[str, dict[str, dict[str, float]]], dict[str, float]]:
     """Fail if Genesis changes a compiled fixture ID or world-space bounds."""
-    if terrain_entity.name != "fixture.terrain":
+    terrain = p1_native_terrain_spec()
+    if terrain_entity.name != terrain.semantic_id:
         raise RuntimeError("Genesis P1 fixture terrain semantic ID changed")
     runtime_bounds: dict[str, dict[str, dict[str, float]]] = {}
     errors: dict[str, float] = {}
+    runtime_bounds[terrain.semantic_id] = _runtime_bounds(
+        terrain_entity, terrain.semantic_id
+    )
     for semantic_id, item in geometry.items():
         entity = entities[semantic_id]
         if entity.name != semantic_id:
@@ -219,12 +293,21 @@ def _validate_runtime_entities(
             raise RuntimeError(
                 f"Genesis P1 fixture AABB mismatch: {semantic_id}: {maximum_error_m}"
             )
-        runtime_bounds[semantic_id] = {
-            "minimum": dict(zip(("x_m", "y_m", "z_m"), actual[0], strict=True)),
-            "maximum": dict(zip(("x_m", "y_m", "z_m"), actual[1], strict=True)),
-        }
+        runtime_bounds[semantic_id] = _runtime_bounds(entity, semantic_id)
         errors[semantic_id] = maximum_error_m
     return runtime_bounds, errors
+
+
+def _runtime_bounds(
+    entity: _FixtureEntity, semantic_id: str
+) -> dict[str, dict[str, float]]:
+    actual = np.asarray(entity.get_AABB().cpu().numpy(), dtype=float)
+    if actual.shape != (2, 3):
+        raise RuntimeError(f"Genesis P1 fixture AABB has invalid shape: {semantic_id}")
+    return {
+        "minimum": dict(zip(("x_m", "y_m", "z_m"), actual[0], strict=True)),
+        "maximum": dict(zip(("x_m", "y_m", "z_m"), actual[1], strict=True)),
+    }
 
 
 def _render_complete_fixture_frame(

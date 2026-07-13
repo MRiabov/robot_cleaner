@@ -7,6 +7,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from robot_cleaner.simulation.genesis.p1_fixture import (
+    p1_fixture_geometry_digest,
+    p1_native_terrain_digest,
+)
 from robot_cleaner.simulation.genesis.runtime_review import (
     render_runtime_fixture_review,
 )
@@ -26,7 +30,7 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
 
     manifest = loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["scene_id"] == "p1-fixture"
-    assert len(manifest["runtime_mapping"]) == 5
+    assert len(manifest["runtime_mapping"]) == 6
     assert set(manifest["passes"]) == {
         "shaded",
         "semantic-id",
@@ -35,8 +39,27 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
         "normal",
         "edge",
     }
-    assert len(manifest["fixture_geometry_digest"]) == 64
-    assert set(manifest["world_bounds"]) == set(manifest["runtime_mapping"])
+    assert manifest["fixture_geometry_digest"] == p1_fixture_geometry_digest()
+    assert manifest["native_terrain_digest"] == p1_native_terrain_digest()
+    assert set(manifest["world_bounds"]) == set(manifest["runtime_mapping"]) - {
+        "fixture.terrain"
+    }
+    assert all(
+        entry["genesis_entity_name"] == semantic_id
+        and set(entry["runtime_bounds"]) == {"minimum", "maximum"}
+        for semantic_id, entry in manifest["runtime_mapping"].items()
+    )
+    assert (
+        manifest["runtime_mapping"]["fixture.terrain"]["delivery"]
+        == "native-genesis-terrain"
+    )
+    assert "fixed" in manifest["runtime_mode"]
+    assert all(
+        entry["delivery"] == "openusd-stage"
+        and entry["runtime_aabb_max_error_m"] <= 1.0e-6
+        for semantic_id, entry in manifest["runtime_mapping"].items()
+        if semantic_id != "fixture.terrain"
+    )
     assert "NOT_APPLICABLE" in manifest["overlays"]["anchors_support"]
     shaded = np.asarray(Image.open(tmp_path / "perspective-north-east-shaded.png"))
     normal = np.asarray(Image.open(tmp_path / "perspective-north-east-normal.png"))
