@@ -698,10 +698,64 @@ class ResidentialSceneGenerator:
                 5.0,
                 2.0,
                 3.0,
-                None,
+                SurfaceMaterial.BRICK,
                 "customer",
                 parent_id="house.main",
-                tags=("rear-extension",),
+                tags=("rear-extension", "structural-wall", "house-attached"),
+            )
+        )
+        add(
+            _object(
+                "rear.extension.roof",
+                SceneObjectKind.ROOF,
+                InteractionRole.STATIC_COLLIDABLE,
+                6.0,
+                14.32,
+                3.1,
+                5.35,
+                2.0,
+                0.2,
+                SurfaceMaterial.SLATE,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "bounded-flat-roof"),
+            )
+        )
+        add(
+            _object(
+                "rear.extension.gutter.rear",
+                SceneObjectKind.GUTTER,
+                InteractionRole.STATIC_COLLIDABLE,
+                6.0,
+                15.42,
+                3.0,
+                5.35,
+                0.12,
+                0.12,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "drainage", "roof-edge"),
+            )
+        )
+        add(
+            _object(
+                "rear.extension.downpipe.rear.east",
+                SceneObjectKind.DOWNPIPE,
+                InteractionRole.STATIC_COLLIDABLE,
+                8.58,
+                15.45,
+                1.5,
+                0.12,
+                0.12,
+                3.0,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "drainage", "roof-edge"),
             )
         )
         add(

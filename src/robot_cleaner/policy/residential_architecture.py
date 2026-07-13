@@ -12,6 +12,7 @@ from random import Random
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
+    HipRoofGeometry,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -30,6 +31,7 @@ class HouseShellProfile:
     roof_pitch_deg: float
     front_y_m: float
     storeys: int
+    roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0
     has_porch: bool = False
@@ -182,6 +184,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             floor_z_m=0.1,
             eaves_z_m=5.85,
             roof_pitch_deg=32.0,
+            roof_form="hip" if house_form != "urban-bay-terrace" else "gable",
             front_y_m=7.5,
             storeys=2,
             has_bay=True,
@@ -200,6 +203,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             floor_z_m=0.1,
             eaves_z_m=5.55,
             roof_pitch_deg=31.0,
+            roof_form="flat" if house_form == "detached-extension" else "gable",
             front_y_m=7.7,
             storeys=2,
             has_porch=house_form == "detached-extension",
@@ -317,7 +321,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     for opening in openings:
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
-    _add_gable_roof(objects, profile, centre_x_m)
+    _add_roof(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
         _add_entry_steps(objects, profile, centre_x_m)
@@ -592,6 +596,81 @@ def _add_opening_geometry(
     )
 
 
+def _add_roof(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Select an explicit structural roof form from the sampled house grammar."""
+    if profile.roof_form == "gable":
+        _add_gable_roof(objects, profile, centre_x_m)
+        return
+    if profile.roof_form == "flat":
+        objects.append(
+            _object(
+                "house.roof.west",
+                SceneObjectKind.ROOF,
+                centre_x_m,
+                profile.front_y_m + profile.depth_m / 2.0,
+                profile.eaves_z_m + 0.1,
+                profile.width_m + 0.45,
+                profile.depth_m + 0.45,
+                0.2,
+                SurfaceMaterial.SLATE,
+                parent_id="house.main",
+                tags=("flat-roof", "bounded-roof"),
+            )
+        )
+        return
+    _add_hip_roof(objects, profile, centre_x_m)
+
+
+def _add_hip_roof(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Create one watertight mesh with four true triangular/trapezoidal hip faces."""
+    rise_m = (
+        min(profile.width_m, profile.depth_m)
+        * tan(radians(profile.roof_pitch_deg))
+        / 2.0
+    )
+    ridge_z_m = profile.eaves_z_m + rise_m
+    objects.append(
+        SceneObject(
+            semantic_id="house.roof.west",
+            kind=SceneObjectKind.ROOF,
+            interaction_role=InteractionRole.STATIC_COLLIDABLE,
+            geometry=HipRoofGeometry(
+                center_x_m=centre_x_m,
+                center_y_m=profile.front_y_m + profile.depth_m / 2.0,
+                center_z_m=(profile.eaves_z_m + ridge_z_m) / 2.0,
+                size_x_m=profile.width_m + 0.4,
+                size_y_m=profile.depth_m + 0.4,
+                size_z_m=rise_m,
+            ),
+            material=SurfaceMaterial.SLATE,
+            owner="customer",
+            parent_id="house.main",
+            protected=True,
+            tags=("hipped-roof", "watertight-hip-mesh"),
+        )
+    )
+    objects.append(
+        _object(
+            "house.roof.ridge",
+            SceneObjectKind.ROOF_RIDGE,
+            centre_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            ridge_z_m,
+            0.22,
+            min(profile.width_m, profile.depth_m) * 0.28,
+            0.18,
+            SurfaceMaterial.METAL,
+            parent_id="house.main",
+            protected=True,
+            tags=("hip-ridge",),
+        )
+    )
+
+
 def _add_gable_roof(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
@@ -763,6 +842,48 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "projecting-facade-fixture"),
             ),
+            _object(
+                "house.downpipe.front.east",
+                SceneObjectKind.DOWNPIPE,
+                centre_x_m + (centre_x_m - left_x_m) - 0.18,
+                profile.front_y_m - 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "projecting-facade-fixture"),
+            ),
+            _object(
+                "house.downpipe.rear.west",
+                SceneObjectKind.DOWNPIPE,
+                left_x_m + 0.18,
+                rear_y_m + 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "rear-facade-fixture"),
+            ),
+            _object(
+                "house.downpipe.rear.east",
+                SceneObjectKind.DOWNPIPE,
+                centre_x_m + (centre_x_m - left_x_m) - 0.18,
+                rear_y_m + 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "rear-facade-fixture"),
+            ),
         )
     )
     roof_rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
@@ -780,6 +901,22 @@ def _add_eaves_and_chimney(
             parent_id="house.main",
             protected=True,
             tags=("chimney", "roof-penetration"),
+        )
+    )
+    objects.append(
+        _object(
+            "house.chimney.main.pot",
+            SceneObjectKind.CHIMNEY,
+            centre_x_m - profile.width_m * 0.17,
+            profile.front_y_m + profile.depth_m * 0.58,
+            profile.eaves_z_m + roof_rise_m * 0.7 + 1.02,
+            0.46,
+            0.46,
+            0.5,
+            SurfaceMaterial.METAL,
+            parent_id="house.chimney.main",
+            protected=True,
+            tags=("chimney", "chimney-pot"),
         )
     )
 

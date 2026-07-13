@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from hashlib import sha256
+from tempfile import gettempdir
 
 import numpy as np
 from pxr import Usd, UsdGeom
@@ -111,10 +113,15 @@ def build_usd_fixture_scene(
                     name=entry.semantic_id,
                 )
             else:
+                values = {
+                    op.GetOpName().split(":")[-1]: op.Get()
+                    for op in UsdGeom.Xformable(root).GetOrderedXformOps()
+                }
                 scene.add_entity(
-                    gs.morphs.USD(
-                        file=str(stage_path),
-                        prim_path=entry.geometry_prim_path,
+                    gs.morphs.Mesh(
+                        file=str(_resolved_usd_mesh_path(UsdGeom.Mesh(prim))),
+                        pos=tuple(values["translate"]),
+                        euler=tuple(values["rotateXYZ"]),
                         fixed=fixed,
                         collision=collision,
                     ),
@@ -163,3 +170,35 @@ def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
         scene.step()
     finally:
         scene.destroy()
+
+
+def _resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:
+    """Cache a deterministic native mesh derived from the resolved USD prim."""
+    points = tuple(
+        tuple(float(value) for value in point) for point in mesh.GetPointsAttr().Get()
+    )
+    counts = tuple(int(value) for value in mesh.GetFaceVertexCountsAttr().Get())
+    indices = tuple(int(value) for value in mesh.GetFaceVertexIndicesAttr().Get())
+    digest = sha256(repr((points, counts, indices)).encode()).hexdigest()
+    path = (
+        Path(gettempdir()) / "robot-cleaner" / "resolved-usd-meshes" / f"{digest}.obj"
+    )
+    if path.is_file():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    faces: list[tuple[int, ...]] = []
+    offset = 0
+    for count in counts:
+        faces.append(tuple(index + 1 for index in indices[offset : offset + count]))
+        offset += count
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in points),
+                *("f " + " ".join(map(str, face)) for face in faces),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
