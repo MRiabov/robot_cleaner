@@ -13,10 +13,12 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     GablePrismGeometry,
     BoxGeometry,
+    PolygonPaneGeometry,
     ResidentialSceneSpec,
     SurfaceMaterial,
 )
 from robot_cleaner.policy.procedural_environment import SceneValidator
+from robot_cleaner.domain.scene_geometry import world_vertices
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -215,7 +217,7 @@ def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:
 
 def _morph_for_geometry(
     gs: Any,
-    geometry: BoxGeometry | GablePrismGeometry,
+    geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
     interaction_role: InteractionRole,
 ) -> object:
     """Materialize a neutral box or watertight gable mesh at the Genesis edge."""
@@ -223,6 +225,10 @@ def _morph_for_geometry(
     if isinstance(geometry, GablePrismGeometry):
         return gs.morphs.Mesh(
             file=str(_gable_mesh_path(geometry)), fixed=True, collision=collision
+        )
+    if isinstance(geometry, PolygonPaneGeometry):
+        return gs.morphs.Mesh(
+            file=str(_polygon_pane_mesh_path(geometry)), fixed=True, collision=collision
         )
     box = geometry
     return gs.morphs.Box(
@@ -261,6 +267,46 @@ def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
         *("f " + " ".join(map(str, face)) for face in faces),
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _polygon_pane_mesh_path(geometry: PolygonPaneGeometry) -> Path:
+    """Materialize the exact O4 outline as a cached watertight Genesis mesh."""
+    digest = sha256(geometry.model_dump_json().encode()).hexdigest()[:16]
+    path = (
+        Path(gettempdir()) / "robot-cleaner" / "polygon-pane-meshes" / f"{digest}.obj"
+    )
+    if path.is_file():
+        return path
+    shared = geometry.shared_geometry
+    vertices = world_vertices(shared)
+    if vertices is None:
+        raise RuntimeError("polygon pane has no materializable vertices")
+    count = len(shared.vertices_xy_m)
+    faces = (
+        tuple(range(count, 0, -1)),
+        tuple(range(count + 1, count * 2 + 1)),
+        *(
+            (
+                index + 1,
+                (index + 1) % count + 1,
+                (index + 1) % count + count + 1,
+                index + count + 1,
+            )
+            for index in range(count)
+        ),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {vertex.x_m} {vertex.y_m} {vertex.z_m}" for vertex in vertices),
+                *("f " + " ".join(map(str, face)) for face in faces),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return path
 
 
