@@ -29,7 +29,7 @@ from robot_cleaner.simulation.genesis.environment import (
 
 class _Camera(Protocol):
     def render(
-        self, *, rgb: bool, force_render: bool
+        self, *, rgb: bool, segmentation: bool, force_render: bool
     ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
@@ -45,6 +45,12 @@ class _Scene(GenesisSceneProtocol, Protocol):
         GUI: bool,
         far: float,
     ) -> _Camera: ...
+
+
+class _FixtureEntity(Protocol):
+    name: str
+
+    def get_AABB(self) -> Any: ...
 
 
 def p1_fixture_geometry() -> dict[str, SceneGeometry]:
@@ -119,29 +125,39 @@ def render_p1_fixture(output_dir: Path) -> Path:
         far=100.0,
     )
     try:
-        scene.add_entity(
-            gs.morphs.Terrain(
-                height_field=np.zeros((8, 8), dtype=np.int16),
-                horizontal_scale=1.5,
-                vertical_scale=0.1,
-                pos=(-5.25, -5.25, 0.0),
-            ),
-            surface=gs.surfaces.Default(color=(0.2, 0.42, 0.16)),
-            name="fixture.terrain",
-        )
-        for index, (semantic_id, item) in enumerate(geometry.items()):
+        terrain_entity = cast(
+            _FixtureEntity,
             scene.add_entity(
-                _morph(gs, item),
-                surface=gs.surfaces.Default(
-                    color=((0.28 + index * 0.1) % 0.8, 0.45, 0.62)
+                gs.morphs.Terrain(
+                    height_field=np.zeros((8, 8), dtype=np.int16),
+                    horizontal_scale=1.5,
+                    vertical_scale=0.1,
+                    pos=(-5.25, -5.25, 0.0),
                 ),
-                name=semantic_id,
+                surface=gs.surfaces.Default(color=(0.2, 0.42, 0.16)),
+                name="fixture.terrain",
+            ),
+        )
+        entities: dict[str, _FixtureEntity] = {}
+        for index, (semantic_id, item) in enumerate(geometry.items()):
+            entities[semantic_id] = cast(
+                _FixtureEntity,
+                scene.add_entity(
+                    _morph(gs, item),
+                    surface=gs.surfaces.Default(
+                        color=((0.28 + index * 0.1) % 0.8, 0.45, 0.62),
+                        double_sided=True,
+                    ),
+                    name=semantic_id,
+                ),
             )
         scene.build()
-        scene.step()
-        rgb, _, _, _ = camera.render(rgb=True, force_render=True)
-        if rgb is None:
-            raise RuntimeError("Genesis P1 fixture camera did not return RGB")
+        runtime_bounds, runtime_aabb_max_error_m = _validate_runtime_entities(
+            terrain_entity, entities, geometry
+        )
+        rgb, visible_entity_count, render_attempts = _render_complete_fixture_frame(
+            camera, expected_entity_count=len(geometry) + 1
+        )
         output_dir.mkdir(parents=True, exist_ok=True)
         image_path = output_dir / "p1-fixture.png"
         Image.fromarray(np.asarray(rgb)).save(image_path)
@@ -149,13 +165,17 @@ def render_p1_fixture(output_dir: Path) -> Path:
         manifest_path.write_text(
             dumps(
                 {
-                    "fixture_revision": "m8-p1-fixture-v1",
+                    "fixture_revision": "m8-p1-fixture-v2",
                     "semantic_ids": ("fixture.terrain", *geometry),
                     "bounds": {
                         identifier: _fixture_bounds(item).model_dump(mode="json")
                         for identifier, item in geometry.items()
                     },
+                    "runtime_bounds": runtime_bounds,
+                    "runtime_aabb_max_error_m": runtime_aabb_max_error_m,
                     "image_sha256": sha256(image_path.read_bytes()).hexdigest(),
+                    "render_attempts": render_attempts,
+                    "visible_entity_count": visible_entity_count,
                 },
                 sort_keys=True,
                 indent=2,
@@ -166,6 +186,68 @@ def render_p1_fixture(output_dir: Path) -> Path:
         return manifest_path
     finally:
         scene.destroy()
+
+
+def _validate_runtime_entities(
+    terrain_entity: _FixtureEntity,
+    entities: dict[str, _FixtureEntity],
+    geometry: dict[str, SceneGeometry],
+) -> tuple[dict[str, dict[str, dict[str, float]]], dict[str, float]]:
+    """Fail if Genesis changes a compiled fixture ID or world-space bounds."""
+    if terrain_entity.name != "fixture.terrain":
+        raise RuntimeError("Genesis P1 fixture terrain semantic ID changed")
+    runtime_bounds: dict[str, dict[str, dict[str, float]]] = {}
+    errors: dict[str, float] = {}
+    for semantic_id, item in geometry.items():
+        entity = entities[semantic_id]
+        if entity.name != semantic_id:
+            raise RuntimeError(f"Genesis P1 fixture semantic ID changed: {semantic_id}")
+        expected = _fixture_bounds(item)
+        actual = np.asarray(entity.get_AABB().cpu().numpy(), dtype=float)
+        expected_array = np.asarray(
+            [
+                [expected.minimum.x_m, expected.minimum.y_m, expected.minimum.z_m],
+                [expected.maximum.x_m, expected.maximum.y_m, expected.maximum.z_m],
+            ]
+        )
+        if actual.shape != (2, 3):
+            raise RuntimeError(
+                f"Genesis P1 fixture AABB has invalid shape: {semantic_id}"
+            )
+        maximum_error_m = float(np.max(np.abs(actual - expected_array)))
+        if maximum_error_m > 1.0e-6:
+            raise RuntimeError(
+                f"Genesis P1 fixture AABB mismatch: {semantic_id}: {maximum_error_m}"
+            )
+        runtime_bounds[semantic_id] = {
+            "minimum": dict(zip(("x_m", "y_m", "z_m"), actual[0], strict=True)),
+            "maximum": dict(zip(("x_m", "y_m", "z_m"), actual[1], strict=True)),
+        }
+        errors[semantic_id] = maximum_error_m
+    return runtime_bounds, errors
+
+
+def _render_complete_fixture_frame(
+    camera: _Camera, *, expected_entity_count: int
+) -> tuple[np.ndarray[Any, Any], int, int]:
+    """Wait a bounded number of camera frames for every runtime entity to appear."""
+    attempt = 0
+    visible_entity_count = 0
+    for attempt in range(1, 9):
+        rgb, _, segmentation, _ = camera.render(
+            rgb=True, segmentation=True, force_render=True
+        )
+        if rgb is None or segmentation is None:
+            raise RuntimeError("Genesis P1 fixture camera did not return RGB and IDs")
+        labels = np.asarray(segmentation)
+        visible_entity_count = len(np.unique(labels)) - 1
+        if visible_entity_count >= expected_entity_count:
+            return np.asarray(rgb), visible_entity_count, attempt
+    raise RuntimeError(
+        "Genesis P1 fixture camera did not show every runtime entity "
+        f"after {attempt} frames; visible={visible_entity_count}, "
+        f"expected={expected_entity_count}"
+    )
 
 
 def _morph(gs: Any, geometry: SceneGeometry) -> object:

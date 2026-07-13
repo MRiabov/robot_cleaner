@@ -109,11 +109,15 @@ class SpatialIndex:
         self._entries = tuple(sorted(entries, key=lambda entry: entry.geometry_id))
 
     def broad_phase_pairs(self) -> tuple[tuple[SpatialEntry, SpatialEntry], ...]:
-        """Return every AABB-overlapping candidate pair without semantic filtering."""
+        """Return finite-bounds candidates; unbounded references require named queries."""
         return tuple(
             (first, second)
             for first, second in combinations(self._entries, 2)
-            if _aabb_intersects(first.bounds, second.bounds)
+            if (
+                (first_bounds := world_bounds(first.geometry)) is not None
+                and (second_bounds := world_bounds(second.geometry)) is not None
+                and _aabb_intersects(first_bounds, second_bounds)
+            )
         )
 
     def query(
@@ -122,6 +126,17 @@ class SpatialIndex:
         """Return exact intersection evidence or explicitly conservative clearance."""
         by_id = {entry.geometry_id: entry for entry in self._entries}
         first, second = by_id[first_geometry_id], by_id[second_geometry_id]
+        first_bounds = world_bounds(first.geometry)
+        second_bounds = world_bounds(second.geometry)
+        if first_bounds is None or second_bounds is None:
+            return SpatialQueryResult(
+                first_geometry_id=first_geometry_id,
+                second_geometry_id=second_geometry_id,
+                classification=QueryClassification.UNSUPPORTED,
+                intersects=False,
+                distance_m=0.0,
+                reason="HEIGHT_FIELD_PAIR_QUERY_UNSUPPORTED",
+            )
         if isinstance(first.geometry, OrientedBox) and isinstance(
             second.geometry, OrientedBox
         ):
@@ -137,14 +152,14 @@ class SpatialIndex:
                 intersects=intersects,
                 distance_m=0.0
                 if intersects
-                else _aabb_distance(first.bounds, second.bounds),
+                else _aabb_distance(first_bounds, second_bounds),
                 reason=(
                     "ORIENTED_BOX_SAT"
                     if intersects
                     else "ORIENTED_BOX_SAT_WITH_AABB_CLEARANCE_LOWER_BOUND"
                 ),
             )
-        intersects = _aabb_intersects(first.bounds, second.bounds)
+        intersects = _aabb_intersects(first_bounds, second_bounds)
         return SpatialQueryResult(
             first_geometry_id=first_geometry_id,
             second_geometry_id=second_geometry_id,
@@ -152,7 +167,7 @@ class SpatialIndex:
             intersects=intersects,
             distance_m=0.0
             if intersects
-            else _aabb_distance(first.bounds, second.bounds),
+            else _aabb_distance(first_bounds, second_bounds),
             reason="WORLD_BOUNDS_CONSERVATIVE",
         )
 

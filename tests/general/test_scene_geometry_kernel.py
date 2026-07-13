@@ -11,6 +11,7 @@ from robot_cleaner.domain.scene_geometry import (
     GeometryValidationReason,
     OrientedBox,
     Transform3D,
+    TriangleMeshGeometry,
     TriangleMeshReference,
     Vec3,
     world_bounds,
@@ -83,6 +84,26 @@ def test_extruded_non_rectangular_polygon_and_imported_mesh_bounds_are_exact() -
     )
 
 
+def test_explicit_triangle_mesh_bounds_are_derived_from_its_transformed_vertices() -> (
+    None
+):
+    mesh = TriangleMeshGeometry(
+        vertices=(
+            Vec3(x_m=-1.0, y_m=0.0, z_m=0.0),
+            Vec3(x_m=2.0, y_m=-2.0, z_m=0.0),
+            Vec3(x_m=0.0, y_m=1.0, z_m=3.0),
+            Vec3(x_m=0.0, y_m=0.0, z_m=0.0),
+        ),
+        faces=((0, 1, 2), (0, 3, 1), (1, 3, 2), (2, 3, 0)),
+        transform=Transform3D(translation=Vec3(x_m=4.0, y_m=5.0, z_m=6.0)),
+    )
+
+    assert world_bounds(mesh) == Bounds3D(
+        minimum=Vec3(x_m=3.0, y_m=3.0, z_m=6.0),
+        maximum=Vec3(x_m=6.0, y_m=6.0, z_m=9.0),
+    )
+
+
 def test_transform_composition_is_local_to_parent_then_site() -> None:
     parent = Transform3D(translation=Vec3(x_m=1.0, y_m=2.0, z_m=0.0), yaw_deg=90.0)
     child = Transform3D(translation=Vec3(x_m=3.0, y_m=0.0, z_m=0.0))
@@ -137,6 +158,15 @@ def test_non_commuting_transform_composition_preserves_points_vectors_and_normal
         assert actual.x_m == pytest.approx(expected.x_m, abs=1.0e-6)
         assert actual.y_m == pytest.approx(expected.y_m, abs=1.0e-6)
         assert actual.z_m == pytest.approx(expected.z_m, abs=1.0e-6)
+
+
+@pytest.mark.parametrize("height_m", (0.0, -0.1, float("inf"), float("nan")))
+def test_malformed_extrusion_heights_have_a_stable_reason(height_m: float) -> None:
+    with pytest.raises(ValueError, match=GeometryValidationReason.MALFORMED_EXTRUSION):
+        ExtrudedPolygon(
+            vertices_xy_m=((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)),
+            height_m=height_m,
+        )
 
 
 def test_invalid_polygon_and_reversed_elevation_band_have_stable_reasons() -> None:
