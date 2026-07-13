@@ -3,7 +3,7 @@
 Status: Recovery required; `P1` accepted, no residential 3D object batch accepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `554029f`
+Audited code revision: `b2b235113d7d984e467ad5c3cf5bf65a194c6f7e` (P1 acceptance evidence)
 
 ## Outcome
 
