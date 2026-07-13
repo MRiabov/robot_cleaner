@@ -84,48 +84,31 @@ def render_o4_complex_glazing_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
-    gable = _object_bounds(specification, "house.window.gable.front.pane.triangle")
-    bay = _first_object_bounds(specification, "house.bay", ".front.pane")
-    conservatory = _object_bounds(specification, "house.conservatory.rear.pane.2")
+    gable = _optional_object_bounds(
+        specification, "house.window.gable.front.pane.triangle"
+    )
+    bay = _optional_first_object_bounds(specification, "house.bay", ".front.pane")
+    conservatory = _optional_object_bounds(
+        specification, "house.conservatory.rear.pane.2"
+    )
+    by_id = {item.semantic_id: item for item in specification.objects}
     projected = {
-        "bow-bay": _object_bounds(specification, "house.bow-bay.pane.front"),
-        "oriel": _object_bounds(specification, "house.corner-oriel.front.pane"),
-        "dormer": _object_bounds(specification, "house.dormer.pane"),
-        "clerestory": _object_bounds(specification, "house.clerestory.pane"),
+        form: by_id[semantic_id].geometry.world_bounds
+        for form, semantic_id in {
+            "bow-bay": "house.bow-bay.pane.front",
+            "oriel": "house.corner-oriel.front.pane",
+            "dormer": "house.dormer.pane",
+            "clerestory": "house.clerestory.pane",
+        }.items()
+        if semantic_id in by_id
     }
     complex_forms = {
-        form: _object_bounds(specification, f"house.window.complex.{form}.pane")
+        form: by_id[f"house.window.complex.{form}.pane"].geometry.world_bounds
         for form in ("arch", "circle", "ellipse", "trapezoid")
+        if f"house.window.complex.{form}.pane" in by_id
     }
-    gable_center = _bounds_center(gable)
-    bay_center = _bounds_center(bay)
-    conservatory_center = _bounds_center(conservatory)
     poses = {
         **house_camera_poses(specification),
-        "gable-closeup": (
-            (gable_center[0], gable.minimum.y_m - 5.0, gable_center[2]),
-            gable_center,
-            (0.0, 0.0, 1.0),
-        ),
-        "bay-closeup": (
-            (bay_center[0], bay.minimum.y_m - 4.5, bay_center[2]),
-            bay_center,
-            (0.0, 0.0, 1.0),
-        ),
-        "conservatory-closeup": (
-            (
-                conservatory_center[0],
-                conservatory.maximum.y_m + 7.0,
-                conservatory_center[2],
-            ),
-            conservatory_center,
-            (0.0, 0.0, 1.0),
-        ),
-        "cleaning-head-closeup": (
-            (bay_center[0], bay.minimum.y_m - 3.4, bay_center[2]),
-            bay_center,
-            (0.0, 0.0, 1.0),
-        ),
         **{
             f"{form}-closeup": (
                 (
@@ -151,36 +134,58 @@ def render_o4_complex_glazing_review(
             for form, bounds in projected.items()
         },
     }
-    # The normal bay review is oblique so the diagnostic cleaning head does
-    # not hide the physical strips or opened leaf.  The head-specific camera
-    # remains head-on and is assessed as a distinct interaction overlay.
-    poses["bay-closeup"] = (
-        (bay_center[0] - 2.3, bay.minimum.y_m - 3.8, bay_center[2]),
-        bay_center,
-        (0.0, 0.0, 1.0),
-    )
-    poses["cleaning-head-closeup"] = (
-        (bay_center[0] + 0.30, bay.minimum.y_m - 3.4, bay_center[2]),
-        (bay_center[0] + 0.30, bay_center[1], bay_center[2]),
-        (0.0, 0.0, 1.0),
-    )
-    oriel_center = _bounds_center(projected["oriel"])
-    poses["oriel-closeup"] = (
-        (oriel_center[0] + 3.8, oriel_center[1] + 3.2, oriel_center[2]),
-        oriel_center,
-        (0.0, 0.0, 1.0),
-    )
-    clerestory_bounds = projected["clerestory"]
-    clerestory_center = _bounds_center(clerestory_bounds)
-    poses["clerestory-closeup"] = (
-        (
-            clerestory_bounds.maximum.x_m + 3.6,
-            clerestory_center[1],
-            clerestory_center[2],
-        ),
-        clerestory_center,
-        (0.0, 0.0, 1.0),
-    )
+    if gable is not None:
+        gable_center = _bounds_center(gable)
+        poses["gable-closeup"] = (
+            (gable_center[0], gable.minimum.y_m - 5.0, gable_center[2]),
+            gable_center,
+            (0.0, 0.0, 1.0),
+        )
+    if conservatory is not None:
+        conservatory_center = _bounds_center(conservatory)
+        poses["conservatory-closeup"] = (
+            (
+                conservatory_center[0],
+                conservatory.maximum.y_m + 7.0,
+                conservatory_center[2],
+            ),
+            conservatory_center,
+            (0.0, 0.0, 1.0),
+        )
+    if bay is not None:
+        bay_center = _bounds_center(bay)
+        # The normal bay review is oblique so the diagnostic cleaning head
+        # does not hide the physical strips.  The head-specific camera is a
+        # separate interaction overlay and is absent for facades without bays.
+        poses["bay-closeup"] = (
+            (bay_center[0] - 2.3, bay.minimum.y_m - 3.8, bay_center[2]),
+            bay_center,
+            (0.0, 0.0, 1.0),
+        )
+        poses["cleaning-head-closeup"] = (
+            (bay_center[0] + 0.30, bay.minimum.y_m - 3.4, bay_center[2]),
+            (bay_center[0] + 0.30, bay_center[1], bay_center[2]),
+            (0.0, 0.0, 1.0),
+        )
+    if "oriel" in projected:
+        oriel_center = _bounds_center(projected["oriel"])
+        poses["oriel-closeup"] = (
+            (oriel_center[0] + 3.8, oriel_center[1] + 3.2, oriel_center[2]),
+            oriel_center,
+            (0.0, 0.0, 1.0),
+        )
+    if "clerestory" in projected:
+        clerestory_bounds = projected["clerestory"]
+        clerestory_center = _bounds_center(clerestory_bounds)
+        poses["clerestory-closeup"] = (
+            (
+                clerestory_bounds.maximum.x_m + 3.6,
+                clerestory_center[1],
+                clerestory_center[2],
+            ),
+            clerestory_center,
+            (0.0, 0.0, 1.0),
+        )
 
     def capture_views(
         scene: object,
@@ -241,7 +246,7 @@ def render_o4_complex_glazing_review(
             typed.destroy()
 
     normal_view_ids = tuple(
-        view_id for view_id in O4_RUNTIME_VIEW_IDS if view_id != "cleaning-head-closeup"
+        view_id for view_id in poses if view_id != "cleaning-head-closeup"
     )
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
@@ -264,30 +269,34 @@ def render_o4_complex_glazing_review(
         )
         runtime_mapping = mapping
         capture_views(scene, mapping, normal_view_ids, pass_id)
-        head_scene, head_mapping = build_usd_fixture_scene(
-            stage_dir / "o4-complex-glazing.usda",
-            sidecar,
-            build=False,
-            surface_colours=colours,
-            terrain_height_field=np.asarray(
-                specification.terrain.height_samples, dtype=np.int16
-            ),
-            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
-            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
-            terrain_position=(
-                specification.terrain.origin_x_m,
-                specification.terrain.origin_y_m,
-                0.0,
-            ),
-            terrain_colour=(0.20, 0.42, 0.16),
-            review_reference_position=house_review_reference_position(specification),
-            review_cleaning_head_position=(
-                bay_center[0] + 0.30,
-                bay.minimum.y_m - 0.42,
-                bay_center[2],
-            ),
-        )
-        capture_views(head_scene, head_mapping, ("cleaning-head-closeup",), pass_id)
+        if bay is not None:
+            bay_center = _bounds_center(bay)
+            head_scene, head_mapping = build_usd_fixture_scene(
+                stage_dir / "o4-complex-glazing.usda",
+                sidecar,
+                build=False,
+                surface_colours=colours,
+                terrain_height_field=np.asarray(
+                    specification.terrain.height_samples, dtype=np.int16
+                ),
+                terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+                terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+                terrain_position=(
+                    specification.terrain.origin_x_m,
+                    specification.terrain.origin_y_m,
+                    0.0,
+                ),
+                terrain_colour=(0.20, 0.42, 0.16),
+                review_reference_position=house_review_reference_position(
+                    specification
+                ),
+                review_cleaning_head_position=(
+                    bay_center[0] + 0.30,
+                    bay.minimum.y_m - 0.42,
+                    bay_center[2],
+                ),
+            )
+            capture_views(head_scene, head_mapping, ("cleaning-head-closeup",), pass_id)
     overview = output_dir / "o4-complex-glazing.png"
     overview.write_bytes(
         (output_dir / "perspective-north-east-shaded.png").read_bytes()
@@ -303,7 +312,7 @@ def render_o4_complex_glazing_review(
         "scene_spec_digest": _scene_spec_digest(specification),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": O4_RUNTIME_VIEW_IDS,
+        "views": tuple(poses),
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
         "semantic_colours": semantic_colours,
@@ -371,8 +380,10 @@ def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
     ).hexdigest()
 
 
-def _object_bounds(specification: ResidentialSceneSpec, semantic_id: str) -> Bounds3D:
-    """Return an O4-required object's actual transformed world bounds."""
+def _optional_object_bounds(
+    specification: ResidentialSceneSpec, semantic_id: str
+) -> Bounds3D | None:
+    """Return a required-form bound only when this grammar branch emits it."""
     item = next(
         (
             candidate
@@ -381,15 +392,13 @@ def _object_bounds(specification: ResidentialSceneSpec, semantic_id: str) -> Bou
         ),
         None,
     )
-    if item is None:
-        raise ValueError(f"O4_RUNTIME_REVIEW_MISSING_GEOMETRY:{semantic_id}")
-    return item.geometry.world_bounds
+    return item.geometry.world_bounds if item is not None else None
 
 
-def _first_object_bounds(
+def _optional_first_object_bounds(
     specification: ResidentialSceneSpec, prefix: str, suffix: str
-) -> Bounds3D:
-    """Return the stable first matching O4 component bounds."""
+) -> Bounds3D | None:
+    """Return a form's bounds when this grammar instance includes that form."""
     matching = sorted(
         (
             item
@@ -398,9 +407,7 @@ def _first_object_bounds(
         ),
         key=lambda item: item.semantic_id,
     )
-    if not matching:
-        raise ValueError(f"O4_RUNTIME_REVIEW_MISSING_GEOMETRY:{prefix}{suffix}")
-    return matching[0].geometry.world_bounds
+    return matching[0].geometry.world_bounds if matching else None
 
 
 def _bounds_center(bounds: Bounds3D) -> tuple[float, float, float]:

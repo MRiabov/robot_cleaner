@@ -14,7 +14,7 @@ from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerato
 def test_o4_polygon_and_gable_panes_keep_exact_boundaries_transforms_and_normals() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     arch = exact_complex_pane_boundary(by_id["house.window.complex.arch.pane"])
@@ -33,7 +33,7 @@ def test_o4_polygon_and_gable_panes_keep_exact_boundaries_transforms_and_normals
 
 
 def test_o4_unsupported_complex_pane_never_falls_back_to_a_rectangle() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
     pane = next(
         item for item in scene.objects if item.semantic_id.endswith("arch.pane")
     )
