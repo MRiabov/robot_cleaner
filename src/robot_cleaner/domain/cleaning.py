@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PanePoint(BaseModel):
@@ -23,6 +23,22 @@ class PaneGeometry(BaseModel):
     frame_id: Annotated[str, Field(min_length=1)]
     width_m: Annotated[float, Field(gt=0.0)]
     height_m: Annotated[float, Field(gt=0.0)]
+
+
+class ExteriorMemberInterval(BaseModel):
+    """A physical vertical member expressed in a pane's exact local frame."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    member_id: Annotated[str, Field(min_length=1)]
+    lower_x_m: float
+    upper_x_m: float
+
+    @model_validator(mode="after")
+    def validate_positive_interval(self) -> "ExteriorMemberInterval":
+        if self.upper_x_m <= self.lower_x_m:
+            raise ValueError("EXTERIOR_MEMBER_INTERVAL_DEGENERATE")
+        return self
 
 
 class MastTargetPose(BaseModel):
