@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from robot_cleaner.domain.scene_geometry import Transform3D, Vec3
+
 
 class PanePoint(BaseModel):
     """A point in metres in a pane's lower-left, right-handed local frame."""
@@ -39,6 +41,17 @@ class ExteriorMemberInterval(BaseModel):
         if self.upper_x_m <= self.lower_x_m:
             raise ValueError("EXTERIOR_MEMBER_INTERVAL_DEGENERATE")
         return self
+
+
+class PaneSurfaceBoundary(BaseModel):
+    """Exact pane outline and pose delivered to simulator-neutral cleaning policy."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    pane_id: Annotated[str, Field(min_length=1)]
+    vertices: Annotated[tuple[PanePoint, ...], Field(min_length=3)]
+    transform: Transform3D
+    outward_normal: Vec3
 
 
 class MastTargetPose(BaseModel):

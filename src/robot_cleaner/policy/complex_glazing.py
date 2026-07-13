@@ -4,18 +4,31 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from math import cos, radians, sin
 
 from robot_cleaner.domain.cleaning import (
     CleaningPathPlan,
     ExteriorMemberInterval,
     PaneGeometry,
+    PanePoint,
+    PaneSurfaceBoundary,
 )
+from robot_cleaner.domain.procedural_environment import (
+    GablePrismGeometry,
+    PolygonPaneGeometry,
+    SceneObject,
+)
+from robot_cleaner.domain.scene_geometry import Transform3D, Vec3
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 
 
 class PanePartitionOutcome(StrEnum):
     CLEANABLE = "CLEANABLE"
     SKIP_MANUAL_NARROW_RESIDUAL = "SKIP_MANUAL_NARROW_RESIDUAL"
+
+
+class ComplexPaneDisposition(StrEnum):
+    MANUAL_EXACT_BOUNDARY_REQUIRED = "MANUAL_EXACT_BOUNDARY_REQUIRED"
 
 
 @dataclass(frozen=True)
@@ -89,6 +102,50 @@ def plan_exterior_member_safe_paths(
         plans=plans,
         residual_intervals_m=(),
     )
+
+
+def exact_complex_pane_boundary(pane: SceneObject) -> PaneSurfaceBoundary:
+    """Extract one exact O4 boundary without silently making it rectangular."""
+    if isinstance(pane.geometry, PolygonPaneGeometry):
+        geometry = pane.geometry
+        return PaneSurfaceBoundary(
+            pane_id=pane.semantic_id,
+            vertices=tuple(
+                PanePoint(x_m=x_m, y_m=z_m) for x_m, z_m in geometry.vertices_xz_m
+            ),
+            transform=geometry.shared_geometry.transform,
+            outward_normal=_front_normal(geometry.yaw_deg),
+        )
+    if isinstance(pane.geometry, GablePrismGeometry):
+        geometry = pane.geometry
+        return PaneSurfaceBoundary(
+            pane_id=pane.semantic_id,
+            vertices=(
+                PanePoint(x_m=-geometry.size_x_m / 2.0, y_m=-geometry.size_z_m / 2.0),
+                PanePoint(x_m=geometry.size_x_m / 2.0, y_m=-geometry.size_z_m / 2.0),
+                PanePoint(x_m=0.0, y_m=geometry.size_z_m / 2.0),
+            ),
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=geometry.center_x_m,
+                    y_m=geometry.center_y_m,
+                    z_m=geometry.center_z_m,
+                )
+            ),
+            outward_normal=Vec3(x_m=0.0, y_m=-1.0, z_m=0.0),
+        )
+    raise ValueError(f"O4_UNSUPPORTED_COMPLEX_PANE_GEOMETRY:{pane.semantic_id}")
+
+
+def complex_pane_disposition(pane: SceneObject) -> ComplexPaneDisposition:
+    """Make non-rectangular panes manual until a bounded shape planner is selected."""
+    exact_complex_pane_boundary(pane)
+    return ComplexPaneDisposition.MANUAL_EXACT_BOUNDARY_REQUIRED
+
+
+def _front_normal(yaw_deg: float) -> Vec3:
+    yaw_rad = radians(yaw_deg)
+    return Vec3(x_m=sin(yaw_rad), y_m=-cos(yaw_rad), z_m=0.0)
 
 
 def _merge(intervals: list[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
