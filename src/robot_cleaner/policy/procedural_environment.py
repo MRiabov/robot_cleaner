@@ -904,7 +904,7 @@ class ResidentialSceneGenerator:
         )
         decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
         garden = _garden_composition(topology, compiled_objects, garden_materials)
-        target_panes = _select_cleanable_panes(compiled_objects)
+        target_panes = select_cleanable_panes(compiled_objects)
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -1007,7 +1007,7 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         elif any(pose.window_id not in identifiers for pose in scene.approach_poses):
             reject(SceneValidationReason.MISSING_REFERENCE)
-        selectable_panes = _select_cleanable_panes(scene.objects)
+        selectable_panes = select_cleanable_panes(scene.objects)
         if not selectable_panes:
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
         if any(
@@ -1368,7 +1368,7 @@ def _translate_customer_objects(
     return translated
 
 
-def _select_cleanable_panes(
+def select_cleanable_panes(
     objects: tuple[SceneObject, ...],
 ) -> tuple[SceneObject, ...]:
     """Derive O3 target eligibility from compiled pane geometry, never its flag."""

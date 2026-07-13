@@ -245,20 +245,21 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     wall_height_m = profile.eaves_z_m
     wall_centre_z_m = wall_height_m / 2.0
 
-    # The main semantic object is the rear structural wall.  Front-wall geometry
-    # is emitted as individual components so panes are genuine apertures.
+    # The root is a real structural floor.  Each exterior wall is emitted as
+    # aperture-aware facade members so an entrance never sits in front of a
+    # hidden solid wall.
     add(
         _object(
             "house.main",
             SceneObjectKind.HOUSE,
             centre_x_m,
-            rear_y_m - wall_thickness_m / 2.0,
-            wall_centre_z_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            profile.floor_z_m - 0.1,
             profile.width_m,
-            wall_thickness_m,
-            wall_height_m,
-            SurfaceMaterial.BRICK,
-            tags=("customer-building", "rear-wall"),
+            profile.depth_m,
+            0.2,
+            SurfaceMaterial.CONCRETE,
+            tags=("customer-building", "structural-floor-root"),
         )
     )
     if profile.floor_z_m > 0.11:
@@ -277,48 +278,55 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
                 tags=("foundation", "terrain-supported", "raised-ground-floor"),
             )
         )
-    for side, x_m in (("west", left_x_m), ("east", right_x_m)):
-        add(
-            _object(
-                f"house.wall.{side}",
-                SceneObjectKind.FACADE,
-                x_m,
-                profile.front_y_m + profile.depth_m / 2.0,
-                wall_centre_z_m,
-                wall_thickness_m,
-                profile.depth_m,
-                wall_height_m,
-                SurfaceMaterial.BRICK,
-                parent_id="house.main",
-                tags=("structural-wall", side),
-            )
-        )
-    add(
-        _object(
-            "house.floor.ground",
-            SceneObjectKind.HOUSE,
-            centre_x_m,
-            profile.front_y_m + profile.depth_m / 2.0,
-            profile.floor_z_m - 0.1,
-            profile.width_m,
-            profile.depth_m,
-            0.2,
-            SurfaceMaterial.CONCRETE,
-            parent_id="house.main",
-            tags=("structural-floor",),
-        )
-    )
-
     openings = _front_openings(profile, centre_x_m)
-    _add_front_aperture_wall(
+    rear_openings = _rear_openings(profile, centre_x_m)
+    east_openings = _east_openings(profile, right_x_m)
+    _add_x_aperture_wall(
         objects,
         profile,
         left_x_m,
         right_x_m,
         openings,
         wall_thickness_m,
+        facade="front",
+        centre_y_m=profile.front_y_m + wall_thickness_m / 2.0,
     )
-    for opening in openings:
+    _add_x_aperture_wall(
+        objects,
+        profile,
+        left_x_m,
+        right_x_m,
+        rear_openings,
+        wall_thickness_m,
+        facade="rear",
+        centre_y_m=rear_y_m - wall_thickness_m / 2.0,
+    )
+    _add_y_aperture_wall(
+        objects,
+        profile,
+        profile.front_y_m,
+        rear_y_m,
+        east_openings,
+        wall_thickness_m,
+        facade="east",
+        centre_x_m=right_x_m,
+    )
+    add(
+        _object(
+            "house.wall.west",
+            SceneObjectKind.FACADE,
+            left_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            wall_centre_z_m,
+            wall_thickness_m,
+            profile.depth_m,
+            wall_height_m,
+            SurfaceMaterial.BRICK,
+            parent_id="house.main",
+            tags=("structural-wall", "west"),
+        )
+    )
+    for opening in (*openings, *rear_openings, *east_openings):
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
     _add_roof(objects, profile, centre_x_m)
@@ -344,6 +352,8 @@ class _Opening:
     height_m: float
     is_door: bool = False
     reachable: bool | None = None
+    facade: str = "front"
+    centre_y_m: float | None = None
 
 
 def _front_openings(
@@ -404,20 +414,57 @@ def _front_openings(
     return tuple(openings)
 
 
-def _add_front_aperture_wall(
+def _rear_openings(
+    profile: HouseShellProfile, centre_x_m: float
+) -> tuple[_Opening, ...]:
+    """Define the back-garden entrance as a real rear-facade aperture."""
+    return (
+        _Opening(
+            "house.door.rear",
+            centre_x_m + profile.width_m * 0.24,
+            1.08,
+            0.0,
+            2.1,
+            is_door=True,
+            facade="rear",
+        ),
+    )
+
+
+def _east_openings(
+    profile: HouseShellProfile, right_x_m: float
+) -> tuple[_Opening, ...]:
+    """Define the side-access entrance in the east wall's local y coordinate."""
+    return (
+        _Opening(
+            "house.door.side.east",
+            right_x_m,
+            1.0,
+            0.0,
+            2.05,
+            is_door=True,
+            facade="east",
+            centre_y_m=profile.front_y_m + profile.depth_m * 0.68,
+        ),
+    )
+
+
+def _add_x_aperture_wall(
     objects: list[SceneObject],
     profile: HouseShellProfile,
     left_x_m: float,
     right_x_m: float,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
+    *,
+    facade: str,
+    centre_y_m: float,
 ) -> None:
-    """Fill every front-facade area except declared rectangular apertures.
+    """Fill an x-aligned facade around declared rectangular apertures.
 
     Horizontal bands let upper-storey and ground-storey windows share an x
     range while preserving genuine holes in the structural facade.
     """
-    front_wall_y_m = profile.front_y_m + wall_thickness_m / 2.0
     elevations = sorted(
         {
             0.0,
@@ -440,24 +487,83 @@ def _add_front_aperture_wall(
         for interval_index, (opening_left_m, opening_right_m) in enumerate(occupied):
             _add_facade_block(
                 objects,
-                f"house.facade.front.band.{band_index}.pier.{interval_index}",
+                f"house.facade.{facade}.band.{band_index}.pier.{interval_index}",
                 (cursor_x_m + opening_left_m) / 2.0,
-                front_wall_y_m,
+                centre_y_m,
                 bottom_z_m,
                 top_z_m,
                 opening_left_m - cursor_x_m,
                 wall_thickness_m,
+                facade,
             )
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
             objects,
-            f"house.facade.front.band.{band_index}.pier.final",
+            f"house.facade.{facade}.band.{band_index}.pier.final",
             (cursor_x_m + right_x_m) / 2.0,
-            front_wall_y_m,
+            centre_y_m,
             bottom_z_m,
             top_z_m,
             right_x_m - cursor_x_m,
             wall_thickness_m,
+            facade,
+        )
+
+
+def _add_y_aperture_wall(
+    objects: list[SceneObject],
+    profile: HouseShellProfile,
+    front_y_m: float,
+    rear_y_m: float,
+    openings: tuple[_Opening, ...],
+    wall_thickness_m: float,
+    *,
+    facade: str,
+    centre_x_m: float,
+) -> None:
+    """Fill a y-aligned facade around side-access openings without overlays."""
+    elevations = sorted(
+        {
+            0.0,
+            profile.eaves_z_m,
+            *(opening.bottom_z_m for opening in openings),
+            *(opening.bottom_z_m + opening.height_m for opening in openings),
+        }
+    )
+    for band_index, (bottom_z_m, top_z_m) in enumerate(zip(elevations, elevations[1:])):
+        occupied = sorted(
+            (
+                _opening_lateral_m(opening) - opening.width_m / 2.0,
+                _opening_lateral_m(opening) + opening.width_m / 2.0,
+            )
+            for opening in openings
+            if opening.bottom_z_m <= bottom_z_m
+            and opening.bottom_z_m + opening.height_m >= top_z_m
+        )
+        cursor_y_m = front_y_m
+        for interval_index, (opening_front_m, opening_rear_m) in enumerate(occupied):
+            _add_side_facade_block(
+                objects,
+                f"house.facade.{facade}.band.{band_index}.pier.{interval_index}",
+                centre_x_m,
+                (cursor_y_m + opening_front_m) / 2.0,
+                bottom_z_m,
+                top_z_m,
+                opening_front_m - cursor_y_m,
+                wall_thickness_m,
+                facade,
+            )
+            cursor_y_m = max(cursor_y_m, opening_rear_m)
+        _add_side_facade_block(
+            objects,
+            f"house.facade.{facade}.band.{band_index}.pier.final",
+            centre_x_m,
+            (cursor_y_m + rear_y_m) / 2.0,
+            bottom_z_m,
+            top_z_m,
+            rear_y_m - cursor_y_m,
+            wall_thickness_m,
+            facade,
         )
 
 
@@ -470,6 +576,7 @@ def _add_facade_block(
     top_z_m: float,
     width_m: float,
     thickness_m: float,
+    facade: str,
 ) -> None:
     """Add one positive-area facade portion, skipping zero-width boundaries."""
     if width_m <= 0.001 or top_z_m <= bottom_z_m:
@@ -486,9 +593,49 @@ def _add_facade_block(
             top_z_m - bottom_z_m,
             SurfaceMaterial.BRICK,
             parent_id="house.main",
-            tags=("front-facade", "structural-wall"),
+            tags=(f"{facade}-facade", "structural-wall"),
         )
     )
+
+
+def _add_side_facade_block(
+    objects: list[SceneObject],
+    semantic_id: str,
+    centre_x_m: float,
+    centre_y_m: float,
+    bottom_z_m: float,
+    top_z_m: float,
+    length_m: float,
+    thickness_m: float,
+    facade: str,
+) -> None:
+    """Add one positive-length y-aligned facade member."""
+    if length_m <= 0.001 or top_z_m <= bottom_z_m:
+        return
+    objects.append(
+        _object(
+            semantic_id,
+            SceneObjectKind.FACADE,
+            centre_x_m,
+            centre_y_m,
+            (bottom_z_m + top_z_m) / 2.0,
+            thickness_m,
+            length_m,
+            top_z_m - bottom_z_m,
+            SurfaceMaterial.BRICK,
+            parent_id="house.main",
+            tags=(f"{facade}-facade", "structural-wall"),
+        )
+    )
+
+
+def _opening_lateral_m(opening: _Opening) -> float:
+    """Return an aperture's horizontal coordinate in its facade plane."""
+    if opening.facade in {"front", "rear"}:
+        return opening.centre_x_m
+    if opening.centre_y_m is not None:
+        return opening.centre_y_m
+    raise ValueError(f"side opening {opening.semantic_stem} lacks a y coordinate")
 
 
 def _add_opening_geometry(
@@ -497,110 +644,130 @@ def _add_opening_geometry(
     opening: _Opening,
     wall_thickness_m: float,
 ) -> None:
-    """Add a separate pane/door, frame and sill inside an aperture."""
-    front_y_m = profile.front_y_m - 0.025
+    """Add orientation-aware assemblies inside real facade openings."""
+    lateral_m = _opening_lateral_m(opening)
+    plane_m, outward = _opening_plane(profile, opening)
+
+    def member(
+        semantic_id: str,
+        kind: SceneObjectKind,
+        lateral: float,
+        plane_offset: float,
+        center_z_m: float,
+        lateral_size_m: float,
+        depth_m: float,
+        size_z_m: float,
+        material: SurfaceMaterial,
+        *,
+        protected: bool = False,
+        reachable: bool | None = None,
+        tags: tuple[str, ...] = (),
+    ) -> SceneObject:
+        return _facade_member(
+            semantic_id,
+            kind,
+            opening,
+            lateral,
+            plane_m + outward * plane_offset,
+            center_z_m,
+            lateral_size_m,
+            depth_m,
+            size_z_m,
+            material,
+            protected=protected,
+            reachable=reachable,
+            tags=tags,
+        )
+
     if opening.is_door:
         objects.append(
-            _object(
+            member(
                 opening.semantic_stem,
                 SceneObjectKind.DOOR,
-                opening.centre_x_m,
-                front_y_m,
+                lateral_m,
+                0.03,
                 opening.bottom_z_m + opening.height_m / 2.0,
                 opening.width_m - 0.08,
                 0.08,
                 opening.height_m - 0.08,
                 SurfaceMaterial.TIMBER,
-                parent_id="house.main",
-                tags=("front-door",),
+                tags=(f"{opening.facade}-door",),
             )
         )
-        for side, x_m in (
-            ("west", opening.centre_x_m - opening.width_m / 2.0 + 0.07),
-            ("east", opening.centre_x_m + opening.width_m / 2.0 - 0.07),
-        ):
+        for side, direction in (("west", -1.0), ("east", 1.0)):
             objects.append(
-                _object(
+                member(
                     f"{opening.semantic_stem}.frame.{side}",
                     SceneObjectKind.WINDOW_FRAME,
-                    x_m,
-                    front_y_m - 0.07,
+                    lateral_m + direction * (opening.width_m / 2.0 - 0.07),
+                    0.11,
                     opening.bottom_z_m + opening.height_m / 2.0,
                     0.14,
                     0.12,
                     opening.height_m,
                     SurfaceMaterial.UPVC,
-                    parent_id="house.main",
                     protected=True,
                     tags=("door-frame", side),
                 )
             )
         objects.extend(
             (
-                _object(
+                member(
                     f"{opening.semantic_stem}.frame.top",
                     SceneObjectKind.WINDOW_FRAME,
-                    opening.centre_x_m,
-                    front_y_m - 0.07,
+                    lateral_m,
+                    0.11,
                     opening.bottom_z_m + opening.height_m - 0.07,
                     opening.width_m,
                     0.12,
                     0.14,
                     SurfaceMaterial.UPVC,
-                    parent_id="house.main",
                     protected=True,
                     tags=("door-frame", "top"),
                 ),
-                _object(
+                member(
                     f"{opening.semantic_stem}.threshold",
                     SceneObjectKind.STEP,
-                    opening.centre_x_m,
-                    profile.front_y_m - 0.16,
+                    lateral_m,
+                    0.22,
                     0.06,
                     opening.width_m + 0.2,
                     0.34,
                     0.12,
                     SurfaceMaterial.STONE,
-                    parent_id="house.main",
                     protected=True,
-                    tags=("door-threshold", "facade-connection"),
+                    tags=("door-threshold", "facade-connection", opening.facade),
                 ),
-                _object(
+                member(
                     f"{opening.semantic_stem}.glazing",
                     SceneObjectKind.PANE,
-                    opening.centre_x_m + opening.width_m * 0.18,
-                    front_y_m - 0.09,
+                    lateral_m + opening.width_m * 0.18,
+                    0.1,
                     opening.bottom_z_m + opening.height_m * 0.68,
                     opening.width_m * 0.34,
                     0.025,
                     opening.height_m * 0.42,
                     SurfaceMaterial.GLASS,
-                    parent_id="house.main",
                     reachable=False,
-                    tags=("door-glazing", "non-target"),
+                    tags=("door-glazing", "non-target", opening.facade),
                 ),
             )
         )
         return
 
     frame_width_m = 0.11
-    frame_y_m = front_y_m - 0.07
-    for side, x_m in (
-        ("west", opening.centre_x_m - opening.width_m / 2.0 + frame_width_m / 2.0),
-        ("east", opening.centre_x_m + opening.width_m / 2.0 - frame_width_m / 2.0),
-    ):
+    for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
-            _object(
+            member(
                 f"{opening.semantic_stem}.frame.{side}",
                 SceneObjectKind.WINDOW_FRAME,
-                x_m,
-                frame_y_m,
+                lateral_m + direction * (opening.width_m / 2.0 - frame_width_m / 2.0),
+                0.1,
                 opening.bottom_z_m + opening.height_m / 2.0,
                 frame_width_m,
                 0.1,
                 opening.height_m,
                 SurfaceMaterial.UPVC,
-                parent_id="house.main",
                 protected=True,
                 tags=("window-frame",),
             )
@@ -610,17 +777,16 @@ def _add_opening_geometry(
         ("top", opening.bottom_z_m + opening.height_m - frame_width_m / 2.0),
     ):
         objects.append(
-            _object(
+            member(
                 f"{opening.semantic_stem}.frame.{edge}",
                 SceneObjectKind.WINDOW_FRAME,
-                opening.centre_x_m,
-                frame_y_m,
+                lateral_m,
+                0.1,
                 z_m,
                 opening.width_m,
                 0.1,
                 frame_width_m,
                 SurfaceMaterial.UPVC,
-                parent_id="house.main",
                 protected=True,
                 tags=("window-frame",),
             )
@@ -633,76 +799,62 @@ def _add_opening_geometry(
     pane_height_m = (clear_height_m - transom_height_m) / 2.0
     objects.extend(
         (
-            _object(
+            member(
                 f"{opening.semantic_stem}.mullion.center",
                 SceneObjectKind.WINDOW_FRAME,
-                opening.centre_x_m,
-                frame_y_m,
+                lateral_m,
+                0.1,
                 opening.bottom_z_m + opening.height_m / 2.0,
                 mullion_width_m,
                 0.1,
                 clear_height_m,
                 SurfaceMaterial.UPVC,
-                parent_id="house.main",
                 protected=True,
                 tags=("window-mullion",),
             ),
-            _object(
+            member(
                 f"{opening.semantic_stem}.transom.center",
                 SceneObjectKind.WINDOW_FRAME,
-                opening.centre_x_m,
-                frame_y_m,
+                lateral_m,
+                0.1,
                 opening.bottom_z_m + opening.height_m / 2.0,
                 clear_width_m,
                 0.1,
                 transom_height_m,
                 SurfaceMaterial.UPVC,
-                parent_id="house.main",
                 protected=True,
                 tags=("window-transom",),
             ),
-            _object(
-                f"{opening.semantic_stem}.reveal.west",
-                SceneObjectKind.FACADE,
-                opening.centre_x_m - opening.width_m / 2.0 + 0.025,
-                profile.front_y_m + wall_thickness_m / 2.0,
-                opening.bottom_z_m + opening.height_m / 2.0,
-                0.05,
-                wall_thickness_m,
-                opening.height_m,
-                SurfaceMaterial.RENDER,
-                parent_id="house.main",
-                tags=("window-reveal", "west"),
-            ),
-            _object(
-                f"{opening.semantic_stem}.reveal.east",
-                SceneObjectKind.FACADE,
-                opening.centre_x_m + opening.width_m / 2.0 - 0.025,
-                profile.front_y_m + wall_thickness_m / 2.0,
-                opening.bottom_z_m + opening.height_m / 2.0,
-                0.05,
-                wall_thickness_m,
-                opening.height_m,
-                SurfaceMaterial.RENDER,
-                parent_id="house.main",
-                tags=("window-reveal", "east"),
-            ),
-            _object(
+            member(
                 f"{opening.semantic_stem}.lintel",
                 SceneObjectKind.FACADE,
-                opening.centre_x_m,
-                profile.front_y_m + wall_thickness_m / 2.0,
+                lateral_m,
+                -0.02,
                 opening.bottom_z_m + opening.height_m + 0.08,
                 opening.width_m + 0.16,
                 wall_thickness_m + 0.04,
                 0.16,
                 SurfaceMaterial.STONE,
-                parent_id="house.main",
                 protected=True,
                 tags=("window-lintel",),
             ),
         )
     )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        objects.append(
+            member(
+                f"{opening.semantic_stem}.reveal.{side}",
+                SceneObjectKind.FACADE,
+                lateral_m + direction * (opening.width_m / 2.0 - 0.025),
+                -0.01,
+                opening.bottom_z_m + opening.height_m / 2.0,
+                0.05,
+                wall_thickness_m,
+                opening.height_m,
+                SurfaceMaterial.RENDER,
+                tags=("window-reveal", side),
+            )
+        )
     for row, z_m in (
         ("lower", opening.bottom_z_m + frame_width_m + pane_height_m / 2.0),
         (
@@ -721,37 +873,102 @@ def _add_opening_geometry(
                 else f"pane.{row}.{column}"
             )
             objects.append(
-                _object(
+                member(
                     f"{opening.semantic_stem}.{suffix}",
                     SceneObjectKind.PANE,
-                    opening.centre_x_m
+                    lateral_m
                     + direction * (mullion_width_m / 2.0 + pane_width_m / 2.0),
-                    front_y_m - 0.02,
+                    0.04,
                     z_m,
                     pane_width_m,
                     0.035,
                     pane_height_m,
                     SurfaceMaterial.GLASS,
-                    parent_id="house.main",
                     reachable=opening.reachable,
-                    tags=("cleanable", "front-glazing", f"pane-{row}-{column}"),
+                    tags=(
+                        "cleanable",
+                        f"{opening.facade}-glazing",
+                        f"pane-{row}-{column}",
+                    ),
                 )
             )
     objects.append(
-        _object(
+        member(
             f"{opening.semantic_stem}.sill",
             SceneObjectKind.WINDOW_SILL,
-            opening.centre_x_m,
-            profile.front_y_m - 0.16,
+            lateral_m,
+            0.22,
             opening.bottom_z_m - 0.055,
             opening.width_m + 0.18,
             0.32,
             0.11,
             SurfaceMaterial.STONE,
-            parent_id="house.main",
             protected=True,
             tags=("projecting-sill",),
         )
+    )
+
+
+def _opening_plane(
+    profile: HouseShellProfile, opening: _Opening
+) -> tuple[float, float]:
+    """Return facade-plane coordinate and outward sign for one opening."""
+    if opening.facade == "front":
+        return profile.front_y_m, -1.0
+    if opening.facade == "rear":
+        return profile.front_y_m + profile.depth_m, 1.0
+    if opening.facade == "east":
+        return opening.centre_x_m, 1.0
+    raise ValueError(f"unsupported facade {opening.facade}")
+
+
+def _facade_member(
+    semantic_id: str,
+    kind: SceneObjectKind,
+    opening: _Opening,
+    lateral_m: float,
+    plane_m: float,
+    center_z_m: float,
+    lateral_size_m: float,
+    depth_m: float,
+    size_z_m: float,
+    material: SurfaceMaterial,
+    *,
+    protected: bool = False,
+    reachable: bool | None = None,
+    tags: tuple[str, ...] = (),
+) -> SceneObject:
+    """Map facade-local member dimensions into the scene's x/y frame."""
+    if opening.facade in {"front", "rear"}:
+        return _object(
+            semantic_id,
+            kind,
+            lateral_m,
+            plane_m,
+            center_z_m,
+            lateral_size_m,
+            depth_m,
+            size_z_m,
+            material,
+            parent_id="house.main",
+            protected=protected,
+            reachable=reachable,
+            tags=tags,
+        )
+    return _object(
+        semantic_id,
+        kind,
+        plane_m,
+        lateral_m,
+        center_z_m,
+        depth_m,
+        lateral_size_m,
+        size_z_m,
+        material,
+        parent_id="house.main",
+        protected=protected,
+        reachable=reachable,
+        tags=tags,
     )
 
 
