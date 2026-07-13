@@ -31,6 +31,10 @@ def test_o4_runtime_review_has_complex_glazing_closeups_with_all_passes(
         "circle-closeup",
         "ellipse-closeup",
         "trapezoid-closeup",
+        "bow-bay-closeup",
+        "oriel-closeup",
+        "dormer-closeup",
+        "clerestory-closeup",
     } <= set(manifest["views"])
     assert set(manifest["passes"]) == {
         "shaded",
@@ -39,5 +43,5 @@ def test_o4_runtime_review_has_complex_glazing_closeups_with_all_passes(
         "normal",
         "edge",
     }
-    assert len(manifest["artifact_digests"]) == 81
+    assert len(manifest["artifact_digests"]) == 101
     assert "house.conservatory.rear.mullion.1" in manifest["runtime_mapping"]

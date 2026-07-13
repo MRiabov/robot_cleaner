@@ -30,7 +30,17 @@ def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> No
         for item in by_id.values()
     )
     assert any("applied-strip" in item.tags for item in by_id.values())
+    assert any("bonded-strip" in item.tags for item in by_id.values())
+    assert any("removable-strip" in item.tags for item in by_id.values())
+    between_glass = next(
+        item for item in by_id.values() if "between-glass-strip" in item.tags
+    )
+    assert between_glass.interaction_role.name == "KINEMATIC_VISUAL"
+    assert "non-colliding-grid" in between_glass.tags
     assert any("printed-grid" in item.tags for item in by_id.values())
+    fixed_leaf = next(
+        item for item in by_id.values() if item.semantic_id.endswith(".casement.fixed")
+    )
     open_leaf = next(
         item for item in by_id.values() if item.semantic_id.endswith(".casement.open")
     )
@@ -39,7 +49,9 @@ def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> No
         for item in by_id.values()
         if item.semantic_id.endswith(".casement.motion-envelope")
     )
+    assert fixed_leaf.interaction_role.name == "STATIC_COLLIDABLE"
     assert open_leaf.interaction_role.name == "STATIC_COLLIDABLE"
+    assert open_leaf.geometry.center_y_m < fixed_leaf.geometry.center_y_m
     assert envelope.interaction_role.name == "KINEMATIC_VISUAL"
     assert "transform-derived" in envelope.tags
 
@@ -71,6 +83,24 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
         >= extension.geometry.world_bounds.maximum.y_m
         for pane in panes
     )
+    side_panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.side.")
+    ]
+    roof_panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.roof.")
+    ]
+    assert len(side_panes) == 2
+    assert len(roof_panes) == 2
+    assert all("multi-plane" in item.tags for item in (*side_panes, *roof_panes))
+    assert all(isinstance(item.geometry, BoxGeometry) for item in roof_panes)
+    assert any(
+        isinstance(item.geometry, BoxGeometry) and item.geometry.roll_deg != 0.0
+        for item in roof_panes
+    )
 
 
 def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
@@ -101,3 +131,46 @@ def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() 
         ]
         assert len(surround) == 4
         assert all("exterior-member" in item.tags for item in surround)
+
+
+def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    expected = (
+        "house.bow-bay.pane.west",
+        "house.bow-bay.pane.front",
+        "house.bow-bay.pane.east",
+        "house.corner-oriel.front.pane",
+        "house.corner-oriel.side.pane",
+        "house.corner-oriel.corner.pane",
+        "house.dormer.pane",
+        "house.clerestory.pane",
+    )
+    assert all(
+        by_id[semantic_id].kind is SceneObjectKind.PANE for semantic_id in expected
+    )
+    assert all(by_id[semantic_id].reachable is False for semantic_id in expected)
+    bow_panes = [by_id[semantic_id] for semantic_id in expected[:3]]
+    assert all("true-divided-light" in item.tags for item in bow_panes)
+    assert all(isinstance(item.geometry, BoxGeometry) for item in bow_panes)
+    assert (
+        len(
+            {
+                item.geometry.yaw_deg
+                for item in bow_panes
+                if isinstance(item.geometry, BoxGeometry)
+            }
+        )
+        == 3
+    )
+    assert {"dormer", "clerestory"} <= {
+        tag for semantic_id in expected for tag in by_id[semantic_id].tags
+    }
+    clerestory = by_id["house.clerestory.pane"]
+    east_facade_maximum_x_m = max(
+        item.geometry.world_bounds.maximum.x_m
+        for item in scene.objects
+        if item.semantic_id.startswith("house.facade.east.")
+    )
+    assert clerestory.geometry.world_bounds.minimum.x_m >= east_facade_maximum_x_m

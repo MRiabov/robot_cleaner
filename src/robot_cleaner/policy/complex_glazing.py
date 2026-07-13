@@ -14,6 +14,7 @@ from robot_cleaner.domain.cleaning import (
     PaneSurfaceBoundary,
 )
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     GablePrismGeometry,
     PolygonPaneGeometry,
     SceneObject,
@@ -38,6 +39,73 @@ class PartitionedPanePlan:
     outcome: PanePartitionOutcome
     plans: tuple[CleaningPathPlan, ...]
     residual_intervals_m: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class CasementMotionGeometry:
+    """Closed/open physical leaf poses and their conservative scene envelope.
+
+    This is deliberately simulator-neutral: it uses the same oriented boxes
+    sent to OpenUSD and Genesis and does not assume a Genesis sweep query.
+    """
+
+    closed_leaf: BoxGeometry
+    open_leaf: BoxGeometry
+    motion_envelope: BoxGeometry
+
+
+def derive_casement_motion_geometry(
+    closed_leaf: BoxGeometry,
+    *,
+    hinge_local_x_m: float,
+    opening_yaw_deg: float,
+) -> CasementMotionGeometry:
+    """Rotate an upright casement about one local vertical hinge and bound it.
+
+    `hinge_local_x_m` is measured in the closed pane-local frame.  The result
+    has the exact opened mesh pose plus an axis-aligned envelope spanning both
+    states, which is suitable for a review overlay or policy clearance check.
+    The physical open leaf remains the collidable object; the envelope must not
+    be materialized as a second collision proxy.
+    """
+    if closed_leaf.roll_deg != 0.0 or closed_leaf.pitch_deg != 0.0:
+        raise ValueError("O4_CASEMENT_REQUIRES_UPRIGHT_LEAF")
+    half_width_m = closed_leaf.size_x_m / 2.0
+    if not -half_width_m <= hinge_local_x_m <= half_width_m:
+        raise ValueError("O4_CASEMENT_HINGE_OUTSIDE_LEAF")
+    closed_yaw_rad = radians(closed_leaf.yaw_deg)
+    hinge_x_m = closed_leaf.center_x_m + hinge_local_x_m * cos(closed_yaw_rad)
+    hinge_y_m = closed_leaf.center_y_m + hinge_local_x_m * sin(closed_yaw_rad)
+    open_yaw_deg = closed_leaf.yaw_deg + opening_yaw_deg
+    open_yaw_rad = radians(open_yaw_deg)
+    centre_from_hinge_m = -hinge_local_x_m
+    open_leaf = closed_leaf.model_copy(
+        update={
+            "center_x_m": hinge_x_m + centre_from_hinge_m * cos(open_yaw_rad),
+            "center_y_m": hinge_y_m + centre_from_hinge_m * sin(open_yaw_rad),
+            "yaw_deg": open_yaw_deg,
+        }
+    )
+    closed_bounds = closed_leaf.world_bounds
+    open_bounds = open_leaf.world_bounds
+    minimum_x_m = min(closed_bounds.minimum.x_m, open_bounds.minimum.x_m)
+    maximum_x_m = max(closed_bounds.maximum.x_m, open_bounds.maximum.x_m)
+    minimum_y_m = min(closed_bounds.minimum.y_m, open_bounds.minimum.y_m)
+    maximum_y_m = max(closed_bounds.maximum.y_m, open_bounds.maximum.y_m)
+    minimum_z_m = min(closed_bounds.minimum.z_m, open_bounds.minimum.z_m)
+    maximum_z_m = max(closed_bounds.maximum.z_m, open_bounds.maximum.z_m)
+    return CasementMotionGeometry(
+        closed_leaf=closed_leaf,
+        open_leaf=open_leaf,
+        motion_envelope=BoxGeometry(
+            center_x_m=(minimum_x_m + maximum_x_m) / 2.0,
+            center_y_m=(minimum_y_m + maximum_y_m) / 2.0,
+            center_z_m=(minimum_z_m + maximum_z_m) / 2.0,
+            size_x_m=maximum_x_m - minimum_x_m,
+            size_y_m=maximum_y_m - minimum_y_m,
+            size_z_m=maximum_z_m - minimum_z_m,
+        ),
+    )
 
 
 def plan_exterior_member_safe_paths(

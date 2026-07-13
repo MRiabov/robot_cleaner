@@ -19,6 +19,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
+from robot_cleaner.policy.complex_glazing import derive_casement_motion_geometry
 
 
 @dataclass(frozen=True)
@@ -346,6 +347,9 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_bay:
         for side in ("east",) if profile.bay_count < 2 else ("west", "east"):
             _add_box_bay(objects, profile, centre_x_m, side)
+        _add_bow_bay(objects, profile, centre_x_m)
+        _add_corner_oriel(objects, profile, centre_x_m)
+    _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
     return tuple(objects)
@@ -1625,6 +1629,48 @@ def _add_box_bay(
                 interaction_role=InteractionRole.KINEMATIC_VISUAL,
                 tags=("box-bay", "printed-grid", "non-colliding-grid"),
             ),
+            _object(
+                f"{prefix}.front.bonded-strip.vertical",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m - 0.52,
+                bay_y_m - 0.055,
+                bottom_z_m + 0.82,
+                0.055,
+                0.055,
+                1.36,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("box-bay", "bonded-strip", "exterior-member"),
+            ),
+            _object(
+                f"{prefix}.front.removable-strip.vertical",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m + 0.52,
+                bay_y_m - 0.055,
+                bottom_z_m + 0.82,
+                0.055,
+                0.055,
+                1.36,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("box-bay", "removable-strip", "exterior-member"),
+            ),
+            _object(
+                f"{prefix}.front.between-glass-strip.vertical",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m,
+                bay_y_m + 0.005,
+                bottom_z_m + 0.82,
+                0.035,
+                0.018,
+                1.32,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                interaction_role=InteractionRole.KINEMATIC_VISUAL,
+                tags=("box-bay", "between-glass-strip", "non-colliding-grid"),
+            ),
         )
     )
     for side_name, side_direction in (("west", -1.0), ("east", 1.0)):
@@ -1645,38 +1691,54 @@ def _add_box_bay(
                 tags=("box-bay", "angled-side", "complex-glazing", "non-target"),
             )
         )
-    # An open casement and its conservative transform-derived envelope remain
-    # distinct meshes.  The envelope is visual-only diagnostic geometry; the
-    # open leaf is the physical exterior member that blocks a cleaning path.
+    # The closed and open leaves are actual physical meshes.  The visual-only
+    # envelope is computed from their exact transforms; it is not a collision
+    # proxy and therefore cannot invent an obstruction for cleaning.
+    closed_leaf = BoxGeometry(
+        center_x_m=bay_x_m + 0.43,
+        center_y_m=bay_y_m - 0.02,
+        center_z_m=bottom_z_m + 0.82,
+        size_x_m=0.58,
+        size_y_m=0.035,
+        size_z_m=1.14,
+    )
+    casement = derive_casement_motion_geometry(
+        closed_leaf,
+        hinge_local_x_m=-closed_leaf.size_x_m / 2.0,
+        opening_yaw_deg=-28.0,
+    )
     objects.extend(
         (
-            _object(
-                f"{prefix}.front.casement.open",
-                SceneObjectKind.PANE,
-                bay_x_m + 0.43,
-                bay_y_m - 0.19,
-                bottom_z_m + 0.82,
-                0.58,
-                0.035,
-                1.14,
-                SurfaceMaterial.GLASS,
+            SceneObject(
+                semantic_id=f"{prefix}.front.casement.fixed",
+                kind=SceneObjectKind.PANE,
+                interaction_role=InteractionRole.STATIC_COLLIDABLE,
+                geometry=casement.closed_leaf,
+                material=SurfaceMaterial.GLASS,
+                owner="customer",
                 parent_id="house.main",
-                yaw_deg=28.0,
+                reachable=False,
+                tags=("box-bay", "fixed-casement", "non-target", "physical-leaf"),
+            ),
+            SceneObject(
+                semantic_id=f"{prefix}.front.casement.open",
+                kind=SceneObjectKind.PANE,
+                interaction_role=InteractionRole.STATIC_COLLIDABLE,
+                geometry=casement.open_leaf,
+                material=SurfaceMaterial.GLASS,
+                owner="customer",
+                parent_id="house.main",
                 reachable=False,
                 tags=("box-bay", "open-casement", "non-target", "physical-leaf"),
             ),
-            _object(
-                f"{prefix}.front.casement.motion-envelope",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m + 0.48,
-                bay_y_m - 0.28,
-                bottom_z_m + 0.82,
-                0.84,
-                0.48,
-                1.18,
-                SurfaceMaterial.METAL,
-                parent_id="house.main",
+            SceneObject(
+                semantic_id=f"{prefix}.front.casement.motion-envelope",
+                kind=SceneObjectKind.WINDOW_FRAME,
                 interaction_role=InteractionRole.KINEMATIC_VISUAL,
+                geometry=casement.motion_envelope,
+                material=SurfaceMaterial.METAL,
+                owner="customer",
+                parent_id="house.main",
                 tags=("box-bay", "open-casement-envelope", "transform-derived"),
             ),
         )
@@ -1686,7 +1748,7 @@ def _add_box_bay(
 def _add_rear_conservatory(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
-    """Add a multi-pane rear glazed extension with independent pane semantics."""
+    """Add a genuinely multi-plane rear glazed extension, not a rear flat."""
     # The reference frontage compiler adds a 2 m rear extension.  Attach the
     # conservatory to that real rear elevation instead of embedding its glass
     # inside the extension's collidable volume.
@@ -1723,6 +1785,293 @@ def _add_rear_conservatory(
                 parent_id="house.main",
                 protected=True,
                 tags=("conservatory", "exterior-member", "multi-plane"),
+            )
+        )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        objects.extend(
+            (
+                _object(
+                    f"house.conservatory.side.{side}.pane",
+                    SceneObjectKind.PANE,
+                    centre_x_m + direction * 1.48,
+                    rear_y_m + 0.67,
+                    1.35,
+                    0.035,
+                    1.34,
+                    2.3,
+                    SurfaceMaterial.GLASS,
+                    parent_id="house.main",
+                    reachable=False,
+                    tags=(
+                        "conservatory",
+                        "side-glazing",
+                        "multi-plane",
+                        "non-target",
+                    ),
+                ),
+                _object(
+                    f"house.conservatory.corner-post.{side}",
+                    SceneObjectKind.WINDOW_FRAME,
+                    centre_x_m + direction * 1.48,
+                    rear_y_m,
+                    1.35,
+                    0.10,
+                    0.10,
+                    2.35,
+                    SurfaceMaterial.UPVC,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=("conservatory", "exterior-member", "multi-plane"),
+                ),
+            )
+        )
+    for index, offset_x_m in enumerate((-0.73, 0.73), start=1):
+        objects.append(
+            _object(
+                f"house.conservatory.roof.pane.{index}",
+                SceneObjectKind.PANE,
+                centre_x_m + offset_x_m,
+                rear_y_m + 0.67,
+                2.62,
+                1.38,
+                1.36,
+                0.035,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                roll_deg=-24.0,
+                reachable=False,
+                tags=(
+                    "conservatory",
+                    "roof-glazing",
+                    "above-extension-glazing",
+                    "multi-plane",
+                    "non-target",
+                ),
+            )
+        )
+
+
+def _add_bow_bay(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Add a three-facet bow bay with separate divided-light panes and members."""
+    bay_x_m = centre_x_m - profile.width_m * 0.29
+    bay_y_m = profile.front_y_m - 0.78
+    bottom_z_m = profile.floor_z_m + 0.88
+    objects.append(
+        _object(
+            "house.bow-bay.foundation",
+            SceneObjectKind.BAY,
+            bay_x_m,
+            bay_y_m + 0.40,
+            bottom_z_m / 2.0,
+            2.55,
+            1.40,
+            bottom_z_m,
+            SurfaceMaterial.BRICK,
+            parent_id="house.main",
+            tags=("bow-bay", "foundation"),
+        )
+    )
+    facets = (
+        ("west", -0.71, 0.29, -32.0),
+        ("front", 0.0, 0.0, 0.0),
+        ("east", 0.71, 0.29, 32.0),
+    )
+    for name, offset_x_m, offset_y_m, yaw_deg in facets:
+        objects.append(
+            _object(
+                f"house.bow-bay.pane.{name}",
+                SceneObjectKind.PANE,
+                bay_x_m + offset_x_m,
+                bay_y_m + offset_y_m,
+                bottom_z_m + 0.78,
+                0.72,
+                0.035,
+                1.38,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                yaw_deg=yaw_deg,
+                reachable=False,
+                tags=(
+                    "bow-bay",
+                    "true-divided-light",
+                    "complex-glazing",
+                    "non-target",
+                ),
+            )
+        )
+    for name, offset_x_m, offset_y_m in (
+        ("west", -1.02, 0.37),
+        ("centre", 0.0, -0.04),
+        ("east", 1.02, 0.37),
+    ):
+        objects.append(
+            _object(
+                f"house.bow-bay.mullion.{name}",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m + offset_x_m,
+                bay_y_m + offset_y_m,
+                bottom_z_m + 0.78,
+                0.08,
+                0.10,
+                1.46,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("bow-bay", "true-divided-light", "exterior-member"),
+            )
+        )
+
+
+def _add_corner_oriel(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Add an upper-storey rear-corner oriel away from the front box bay."""
+    right_x_m = centre_x_m + profile.width_m / 2.0
+    side_y_m = profile.front_y_m + profile.depth_m * 0.62
+    centre_z_m = profile.floor_z_m + 3.05
+    objects.extend(
+        (
+            _object(
+                "house.corner-oriel.front.pane",
+                SceneObjectKind.PANE,
+                right_x_m + 0.38,
+                side_y_m - 0.54,
+                centre_z_m,
+                0.90,
+                0.035,
+                1.10,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                reachable=False,
+                tags=("corner-oriel", "front-glazing", "complex-glazing", "non-target"),
+            ),
+            _object(
+                "house.corner-oriel.side.pane",
+                SceneObjectKind.PANE,
+                right_x_m + 0.84,
+                side_y_m,
+                centre_z_m,
+                0.035,
+                0.90,
+                1.10,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                reachable=False,
+                tags=("corner-oriel", "side-glazing", "complex-glazing", "non-target"),
+            ),
+            _object(
+                "house.corner-oriel.corner.pane",
+                SceneObjectKind.PANE,
+                right_x_m + 0.62,
+                side_y_m - 0.40,
+                centre_z_m,
+                0.66,
+                0.035,
+                1.10,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                yaw_deg=45.0,
+                reachable=False,
+                tags=(
+                    "corner-oriel",
+                    "angled-glazing",
+                    "complex-glazing",
+                    "non-target",
+                ),
+            ),
+        )
+    )
+
+
+def _add_dormer_and_clerestory_glazing(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Add roof and high-wall panes with distinct physical frames."""
+    rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
+    dormer_z_m = profile.eaves_z_m + min(0.95, rise_m * 0.54)
+    objects.extend(
+        (
+            _object(
+                "house.dormer.pane",
+                SceneObjectKind.PANE,
+                centre_x_m - profile.width_m * 0.23,
+                profile.front_y_m - 0.17,
+                dormer_z_m,
+                0.84,
+                0.035,
+                0.92,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                reachable=False,
+                tags=("dormer", "complex-glazing", "non-target"),
+            ),
+            _object(
+                "house.dormer.canopy",
+                SceneObjectKind.ROOF,
+                centre_x_m - profile.width_m * 0.23,
+                profile.front_y_m - 0.33,
+                dormer_z_m + 0.55,
+                1.16,
+                0.52,
+                0.12,
+                SurfaceMaterial.SLATE,
+                parent_id="house.main",
+                pitch_deg=-18.0,
+                tags=("dormer", "weather-cover"),
+            ),
+        )
+    )
+    _add_picture_surround(
+        objects,
+        "house.dormer",
+        centre_x_m - profile.width_m * 0.23,
+        profile.front_y_m - 0.17,
+        dormer_z_m,
+        ((-0.42, -0.46), (0.42, -0.46), (0.42, 0.46), (-0.42, 0.46)),
+    )
+    # The east facade is centred on its exterior line and is 0.24 m thick;
+    # place the pane wholly beyond it instead of embedding its glass volume.
+    clerestory_x_m = centre_x_m + profile.width_m / 2.0 + 0.16
+    clerestory_y_m = profile.front_y_m + profile.depth_m * 0.30
+    clerestory_z_m = profile.eaves_z_m - 0.58
+    objects.append(
+        _object(
+            "house.clerestory.pane",
+            SceneObjectKind.PANE,
+            clerestory_x_m,
+            clerestory_y_m,
+            clerestory_z_m,
+            0.035,
+            1.18,
+            0.46,
+            SurfaceMaterial.GLASS,
+            parent_id="house.main",
+            reachable=False,
+            tags=("clerestory", "above-extension-glazing", "non-target"),
+        )
+    )
+    for side, frame_y_m, frame_z_m, size_y_m, size_z_m in (
+        ("front", clerestory_y_m - 0.63, clerestory_z_m, 0.08, 0.62),
+        ("rear", clerestory_y_m + 0.63, clerestory_z_m, 0.08, 0.62),
+        ("bottom", clerestory_y_m, clerestory_z_m - 0.27, 1.34, 0.08),
+        ("top", clerestory_y_m, clerestory_z_m + 0.27, 1.34, 0.08),
+    ):
+        objects.append(
+            _object(
+                f"house.clerestory.frame.surround.{side}",
+                SceneObjectKind.WINDOW_FRAME,
+                clerestory_x_m + 0.035,
+                frame_y_m,
+                frame_z_m,
+                0.10,
+                size_y_m,
+                size_z_m,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("clerestory", "picture-surround", "exterior-member"),
             )
         )
 

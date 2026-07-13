@@ -19,4 +19,9 @@ def test_o4_stage_contains_complex_bay_and_conservatory_glazing(tmp_path: Path) 
         "house.conservatory.rear.pane.1",
         "house.conservatory.rear.mullion.1",
         "house.window.gable.front.pane.triangle",
+        "house.bow-bay.pane.front",
+        "house.corner-oriel.corner.pane",
+        "house.dormer.pane",
+        "house.clerestory.pane",
+        "house.conservatory.roof.pane.1",
     } <= ids

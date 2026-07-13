@@ -40,6 +40,10 @@ O4_RUNTIME_VIEW_IDS = (
     "circle-closeup",
     "ellipse-closeup",
     "trapezoid-closeup",
+    "bow-bay-closeup",
+    "oriel-closeup",
+    "dormer-closeup",
+    "clerestory-closeup",
 )
 
 
@@ -83,6 +87,12 @@ def render_o4_complex_glazing_review(
     gable = _object_bounds(specification, "house.window.gable.front.pane.triangle")
     bay = _first_object_bounds(specification, "house.bay", ".front.pane")
     conservatory = _object_bounds(specification, "house.conservatory.rear.pane.2")
+    projected = {
+        "bow-bay": _object_bounds(specification, "house.bow-bay.pane.front"),
+        "oriel": _object_bounds(specification, "house.corner-oriel.front.pane"),
+        "dormer": _object_bounds(specification, "house.dormer.pane"),
+        "clerestory": _object_bounds(specification, "house.clerestory.pane"),
+    }
     complex_forms = {
         form: _object_bounds(specification, f"house.window.complex.{form}.pane")
         for form in ("arch", "circle", "ellipse", "trapezoid")
@@ -128,45 +138,70 @@ def render_o4_complex_glazing_review(
             )
             for form, bounds in complex_forms.items()
         },
+        **{
+            f"{form}-closeup": (
+                (
+                    _bounds_center(bounds)[0],
+                    bounds.minimum.y_m - 3.6,
+                    _bounds_center(bounds)[2],
+                ),
+                _bounds_center(bounds),
+                (0.0, 0.0, 1.0),
+            )
+            for form, bounds in projected.items()
+        },
     }
-    for pass_id, colours in passes.items():
-        scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o4-complex-glazing.usda",
-            sidecar,
-            build=False,
-            surface_colours=colours,
-            terrain_height_field=np.asarray(
-                specification.terrain.height_samples, dtype=np.int16
-            ),
-            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
-            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
-            terrain_position=(
-                specification.terrain.origin_x_m,
-                specification.terrain.origin_y_m,
-                0.0,
-            ),
-            terrain_colour=(0.20, 0.42, 0.16),
-            review_reference_position=house_review_reference_position(specification),
-            review_cleaning_head_position=(
-                bay_center[0] + 0.30,
-                bay.minimum.y_m - 0.42,
-                bay_center[2],
-            ),
-        )
-        runtime_mapping = mapping
+    # The normal bay review is oblique so the diagnostic cleaning head does
+    # not hide the physical strips or opened leaf.  The head-specific camera
+    # remains head-on and is assessed as a distinct interaction overlay.
+    poses["bay-closeup"] = (
+        (bay_center[0] - 2.3, bay.minimum.y_m - 3.8, bay_center[2]),
+        bay_center,
+        (0.0, 0.0, 1.0),
+    )
+    poses["cleaning-head-closeup"] = (
+        (bay_center[0] + 0.30, bay.minimum.y_m - 3.4, bay_center[2]),
+        (bay_center[0] + 0.30, bay_center[1], bay_center[2]),
+        (0.0, 0.0, 1.0),
+    )
+    oriel_center = _bounds_center(projected["oriel"])
+    poses["oriel-closeup"] = (
+        (oriel_center[0] + 3.8, oriel_center[1] + 3.2, oriel_center[2]),
+        oriel_center,
+        (0.0, 0.0, 1.0),
+    )
+    clerestory_bounds = projected["clerestory"]
+    clerestory_center = _bounds_center(clerestory_bounds)
+    poses["clerestory-closeup"] = (
+        (
+            clerestory_bounds.maximum.x_m + 3.6,
+            clerestory_center[1],
+            clerestory_center[2],
+        ),
+        clerestory_center,
+        (0.0, 0.0, 1.0),
+    )
+
+    def capture_views(
+        scene: object,
+        mapping: dict[str, str],
+        view_ids: tuple[str, ...],
+        pass_id: str,
+    ) -> None:
+        """Write actual camera output from one built Genesis review scene."""
         typed = cast(HouseReviewScene, scene)
         try:
             cameras = {
                 view_id: typed.add_camera(
                     res=resolution,
-                    pos=pose[0],
-                    lookat=pose[1],
-                    up=pose[2],
+                    pos=poses[view_id][0],
+                    lookat=poses[view_id][1],
+                    up=poses[view_id][2],
                     fov=42.0 if "closeup" not in view_id else 25.0,
                     GUI=False,
                     far=120.0,
                 )
-                for view_id, pose in poses.items()
+                for view_id in view_ids
             }
             typed.build()
             typed.step()
@@ -204,6 +239,55 @@ def render_o4_complex_glazing_review(
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
         finally:
             typed.destroy()
+
+    normal_view_ids = tuple(
+        view_id for view_id in O4_RUNTIME_VIEW_IDS if view_id != "cleaning-head-closeup"
+    )
+    for pass_id, colours in passes.items():
+        scene, mapping = build_usd_fixture_scene(
+            stage_dir / "o4-complex-glazing.usda",
+            sidecar,
+            build=False,
+            surface_colours=colours,
+            terrain_height_field=np.asarray(
+                specification.terrain.height_samples, dtype=np.int16
+            ),
+            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+            terrain_position=(
+                specification.terrain.origin_x_m,
+                specification.terrain.origin_y_m,
+                0.0,
+            ),
+            terrain_colour=(0.20, 0.42, 0.16),
+            review_reference_position=house_review_reference_position(specification),
+        )
+        runtime_mapping = mapping
+        capture_views(scene, mapping, normal_view_ids, pass_id)
+        head_scene, head_mapping = build_usd_fixture_scene(
+            stage_dir / "o4-complex-glazing.usda",
+            sidecar,
+            build=False,
+            surface_colours=colours,
+            terrain_height_field=np.asarray(
+                specification.terrain.height_samples, dtype=np.int16
+            ),
+            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+            terrain_position=(
+                specification.terrain.origin_x_m,
+                specification.terrain.origin_y_m,
+                0.0,
+            ),
+            terrain_colour=(0.20, 0.42, 0.16),
+            review_reference_position=house_review_reference_position(specification),
+            review_cleaning_head_position=(
+                bay_center[0] + 0.30,
+                bay.minimum.y_m - 0.42,
+                bay_center[2],
+            ),
+        )
+        capture_views(head_scene, head_mapping, ("cleaning-head-closeup",), pass_id)
     overview = output_dir / "o4-complex-glazing.png"
     overview.write_bytes(
         (output_dir / "perspective-north-east-shaded.png").read_bytes()
