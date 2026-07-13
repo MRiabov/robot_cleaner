@@ -1411,7 +1411,21 @@ def _add_box_bay(
                 SurfaceMaterial.GLASS,
                 parent_id="house.main",
                 reachable=False,
-                tags=("cleanable", "bay-front"),
+                tags=("cleanable", "bay-front", "complex-glazing"),
+            ),
+            _object(
+                f"{prefix}.front.mullion",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m,
+                bay_y_m - 0.03,
+                bottom_z_m + 0.82,
+                0.075,
+                0.10,
+                1.45,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("box-bay", "exterior-member"),
             ),
         )
     )
@@ -1419,17 +1433,18 @@ def _add_box_bay(
         objects.append(
             _object(
                 f"{prefix}.side.{side_name}",
-                SceneObjectKind.FACADE,
+                SceneObjectKind.PANE,
                 bay_x_m + side_direction * 1.05,
                 bay_y_m + 0.38,
                 bottom_z_m + 0.82,
                 0.18,
                 1.05,
                 1.65,
-                SurfaceMaterial.RENDER,
+                SurfaceMaterial.GLASS,
                 parent_id="house.main",
                 yaw_deg=side_direction * 32.0,
-                tags=("box-bay", "angled-side"),
+                reachable=False,
+                tags=("box-bay", "angled-side", "complex-glazing", "non-target"),
             )
         )
 
@@ -1453,7 +1468,24 @@ def _add_rear_conservatory(
                 SurfaceMaterial.GLASS,
                 parent_id="house.main",
                 reachable=False,
-                tags=("conservatory", "non-target", "rear-glazing"),
+                tags=("conservatory", "non-target", "rear-glazing", "multi-plane"),
+            )
+        )
+    for index, offset_x_m in enumerate((-1.45, -0.5, 0.5, 1.45), start=1):
+        objects.append(
+            _object(
+                f"house.conservatory.rear.mullion.{index}",
+                SceneObjectKind.WINDOW_FRAME,
+                centre_x_m + offset_x_m,
+                rear_y_m - 0.04,
+                1.35,
+                0.07,
+                0.10,
+                2.35,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("conservatory", "exterior-member", "multi-plane"),
             )
         )
 
