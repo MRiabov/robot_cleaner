@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from math import asin, atan2, cos, radians, sin, sqrt
+from math import asin, atan2, cos, isfinite, radians, sin, sqrt
 from typing import Annotated, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -18,6 +18,7 @@ class GeometryValidationReason(StrEnum):
     DEGENERATE_POLYGON = "DEGENERATE_POLYGON"
     SELF_INTERSECTING_POLYGON = "SELF_INTERSECTING_POLYGON"
     CLOCKWISE_POLYGON = "CLOCKWISE_POLYGON"
+    MALFORMED_EXTRUSION = "MALFORMED_EXTRUSION"
     REVERSED_ELEVATION_BAND = "REVERSED_ELEVATION_BAND"
 
 
@@ -220,11 +221,13 @@ class ExtrudedPolygon(BaseModel):
 
     geometry_type: Literal["EXTRUDED_POLYGON"] = "EXTRUDED_POLYGON"
     vertices_xy_m: Annotated[tuple[tuple[float, float], ...], Field(min_length=3)]
-    height_m: Annotated[float, Field(gt=0.0)]
+    height_m: float
     transform: Transform3D = Transform3D()
 
     @model_validator(mode="after")
     def validate_simple_counterclockwise_polygon(self) -> "ExtrudedPolygon":
+        if not isfinite(self.height_m) or self.height_m <= 0.0:
+            raise GeometryValidationError(GeometryValidationReason.MALFORMED_EXTRUSION)
         if len(set(self.vertices_xy_m)) != len(self.vertices_xy_m):
             raise GeometryValidationError(GeometryValidationReason.DEGENERATE_POLYGON)
         if _has_self_intersection(self.vertices_xy_m):

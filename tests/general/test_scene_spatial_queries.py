@@ -3,9 +3,13 @@
 from random import Random
 
 from robot_cleaner.domain.scene_geometry import (
+    Bounds3D,
     ExtrudedPolygon,
+    HeightFieldReference,
     OrientedBox,
     Transform3D,
+    TriangleMeshGeometry,
+    TriangleMeshReference,
     Vec3,
 )
 from robot_cleaner.domain.spatial_queries import (
@@ -179,3 +183,95 @@ def test_vertical_support_contact_is_exact_for_a_box_and_rejects_a_gap() -> None
     assert supported.vertical_gap_m is not None and supported.vertical_gap_m <= 1.0e-12
     assert not floating.supported
     assert floating.reason == "UNSUPPORTED_CONTACT_POINT"
+
+
+def test_all_geometry_forms_declare_exact_conservative_or_unsupported_queries() -> None:
+    """Independent fixtures cover every currently supported shared geometry form."""
+    box = _box("box", 0.0, 0.0, 0.0)
+    extrusion = SpatialEntry(
+        geometry_id="extrusion",
+        geometry=ExtrudedPolygon(
+            vertices_xy_m=((0.0, 0.0), (2.0, 0.0), (0.0, 2.0)),
+            height_m=2.0,
+            transform=Transform3D(translation=Vec3(x_m=4.0, y_m=0.0, z_m=0.0)),
+        ),
+    )
+    mesh_reference = SpatialEntry(
+        geometry_id="mesh-reference",
+        geometry=TriangleMeshReference(
+            mesh_id="fixture-mesh",
+            local_bounds=Bounds3D(
+                minimum=Vec3(x_m=-1.0, y_m=-1.0, z_m=-1.0),
+                maximum=Vec3(x_m=1.0, y_m=1.0, z_m=1.0),
+            ),
+            transform=Transform3D(translation=Vec3(x_m=8.0, y_m=0.0, z_m=0.0)),
+        ),
+    )
+    mesh = SpatialEntry(
+        geometry_id="triangle-mesh",
+        geometry=TriangleMeshGeometry(
+            vertices=(
+                Vec3(x_m=-1.0, y_m=-1.0, z_m=-1.0),
+                Vec3(x_m=1.0, y_m=-1.0, z_m=-1.0),
+                Vec3(x_m=0.0, y_m=1.0, z_m=-1.0),
+                Vec3(x_m=0.0, y_m=0.0, z_m=1.0),
+            ),
+            faces=((0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)),
+            transform=Transform3D(translation=Vec3(x_m=12.0, y_m=0.0, z_m=0.0)),
+        ),
+    )
+    height_field = SpatialEntry(
+        geometry_id="height-field",
+        geometry=HeightFieldReference(terrain_id="fixture-terrain"),
+    )
+    index = SpatialIndex((box, extrusion, mesh_reference, mesh, height_field))
+
+    assert (
+        index.query("box", "extrusion").classification
+        is QueryClassification.CONSERVATIVE
+    )
+    assert (
+        index.query("mesh-reference", "triangle-mesh").classification
+        is QueryClassification.CONSERVATIVE
+    )
+    height_field_pair = index.query("box", "height-field")
+    assert height_field_pair.classification is QueryClassification.UNSUPPORTED
+    assert height_field_pair.reason == "HEIGHT_FIELD_PAIR_QUERY_UNSUPPORTED"
+    assert (
+        index.contains_point(
+            "mesh-reference", Vec3(x_m=8.0, y_m=0.0, z_m=0.0)
+        ).classification
+        is QueryClassification.CONSERVATIVE
+    )
+    assert (
+        index.raycast(
+            "triangle-mesh",
+            Vec3(x_m=8.0, y_m=0.0, z_m=0.0),
+            Vec3(x_m=1.0, y_m=0.0, z_m=0.0),
+        ).classification
+        is QueryClassification.CONSERVATIVE
+    )
+    assert (
+        index.contains_point(
+            "height-field", Vec3(x_m=0.0, y_m=0.0, z_m=0.0)
+        ).classification
+        is QueryClassification.UNSUPPORTED
+    )
+    assert (
+        index.raycast(
+            "height-field",
+            Vec3(x_m=0.0, y_m=0.0, z_m=1.0),
+            Vec3(x_m=0.0, y_m=0.0, z_m=-1.0),
+        ).classification
+        is QueryClassification.UNSUPPORTED
+    )
+    assert (
+        index.visible_from(
+            Vec3(x_m=0.0, y_m=0.0, z_m=1.0), Vec3(x_m=0.0, y_m=0.0, z_m=-1.0)
+        ).classification
+        is QueryClassification.UNSUPPORTED
+    )
+    assert (
+        index.support_at("height-field", Vec3(x_m=0.0, y_m=0.0, z_m=0.0)).classification
+        is QueryClassification.UNSUPPORTED
+    )

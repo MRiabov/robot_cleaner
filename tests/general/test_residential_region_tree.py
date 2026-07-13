@@ -213,6 +213,38 @@ def test_invalid_tree_inputs_fail_with_named_reasons(
     assert raised.value.reason is reason
 
 
+def test_child_edge_escaping_a_concave_parent_fails_before_compilation() -> None:
+    concave_parent = Polygon2D(
+        vertices=(
+            Point2D(x_m=0.0, y_m=0.0),
+            Point2D(x_m=4.0, y_m=0.0),
+            Point2D(x_m=4.0, y_m=1.0),
+            Point2D(x_m=1.0, y_m=1.0),
+            Point2D(x_m=1.0, y_m=4.0),
+            Point2D(x_m=0.0, y_m=4.0),
+        )
+    )
+    escaping_child = Polygon2D(
+        vertices=(
+            Point2D(x_m=0.5, y_m=3.5),
+            Point2D(x_m=3.5, y_m=0.5),
+            Point2D(x_m=0.5, y_m=0.5),
+        )
+    )
+    tree = ResidentialRegionTree(
+        root_region_id="site",
+        regions=(
+            _region("child", "site", escaping_child, RegionUse.LAWN),
+            _region("site", None, concave_parent, RegionUse.FRONT),
+        ),
+    )
+
+    with pytest.raises(RegionTreeError) as raised:
+        compile_region_tree(tree)
+
+    assert raised.value.reason is RegionTreeReason.OUTSIDE_PARENT
+
+
 def test_ten_thousand_bounded_valid_and_invalid_trees_have_stable_results() -> None:
     for seed in range(10_000):
         offset = (seed % 19) * 0.1
