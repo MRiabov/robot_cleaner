@@ -148,6 +148,16 @@ The first implementation iteration is software-only and requires no physical rob
 
 This iteration is Python-only at the application layer, including separately executed GPU/model workers; native numerical or robotics libraries may be consumed through Python bindings. Raspberry Pi deployment, physical firmware, board-specific integration, and non-Python production services are explicitly deferred until the Python implementation validates the core autonomy, simulation, safety/stability, and business workflows.
 
+P0 navigation and cleaning evidence must move the instantiated Genesis robot,
+not only advance a command lifecycle, mutate abstract localization, or assign a
+joint endpoint. Chassis acceptance requires measured forward/reverse body
+displacement, left/right heading change, stop behavior, bounded attitude and
+support/contact behavior, and collision-aware execution through a declared
+simulator mobility model. Mast acceptance requires yaw, elevation, and
+extension to progress through simulation time under bounded control. This is a
+software simulation requirement, not a claim that physical motors, tyres,
+actuators, or sim-to-real fidelity have been validated.
+
 Policy validation must not assume that target properties are clean, flat,
 empty concrete scenes. P0 includes deterministic procedural generation of
 varied residential environments so navigation, positioning, stabilization,
@@ -405,6 +415,7 @@ These priorities describe development sequence, not eventual product or safety c
 | MOB-014 | P0 | Autonomous and remote-assisted chassis trajectories shall remain inside an automatically inferred semantic site operating region and shall not enter public roads/footpaths or neighbouring property. |
 | MOB-015 | P0 | Robot shall stop before the site boundary when localization uncertainty exceeds the configured boundary buffer, and shall not autonomously leave the site on completion, fault, recovery, or connectivity loss. |
 | MOB-016 | P1 | Rare movement outside the current semantic work region shall require local-only manual transit or physical repositioning, explicit audit logging, and automatic reconstruction/validation of the new work region before autonomy resumes. |
+| MOB-017 | P0 | Accepted Genesis navigation evidence shall come from measured motion of the instantiated collision-aware chassis, including forward/reverse displacement, left/right heading change, stop behavior, and bounded attitude/support state under a declared drive/turning model. Command acceptance, direct fake-localization updates, or unqualified free-base state injection shall not satisfy MOB-008. |
 
 ### 11.2 Arm And Reach
 
@@ -421,6 +432,7 @@ These priorities describe development sequence, not eventual product or safety c
 | ARM-009 | P2 | Pole assembly shall be easily detachable for transport, service, and recovery. |
 | ARM-010 | P0 | Robot shall automatically identify pane boundaries and generate arm trajectories inside the validated operating domain. |
 | ARM-011 | P2 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
+| ARM-012 | P0 | Accepted Genesis mast-execution evidence shall show yaw, elevation, and extension progressing through simulation time under bounded position/motion limits with stop and fault behavior. Direct joint-state assignment may initialize a fixture but shall not satisfy autonomous alignment or cleaning execution. |
 
 ### 11.3 Cleaning System
 
