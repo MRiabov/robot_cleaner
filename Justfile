@@ -42,11 +42,11 @@ test-rendering:
 # Run every currently implemented test tier locally.
 test: test-general test-genesis test-rendering
 
-# Run the complete local quality gate.
-check: lint typecheck file-size test
+# Run the fast local formatting and lint check.
+check: lint
 
-# Synchronize dependencies and run the same required gate used by CI.
-ci: setup check
+# Synchronize dependencies and run the complete required gate used by CI.
+ci: setup lint typecheck file-size test
 
 # Run the always-on CI gate without initializing Genesis.
 ci-general: setup lint typecheck file-size test-general
