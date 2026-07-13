@@ -31,7 +31,13 @@ from robot_cleaner.simulation.openusd.o3 import export_o3_doors_windows_stage
 
 
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v1"
-O3_RUNTIME_VIEW_IDS = (*O2_RUNTIME_VIEW_IDS, "window-closeup", "door-closeup")
+O3_RUNTIME_VIEW_IDS = (
+    *O2_RUNTIME_VIEW_IDS,
+    "window-closeup",
+    "door-closeup",
+    "rear-door-closeup",
+    "side-door-closeup",
+)
 
 
 def render_o3_doors_windows(seed: int, profile_id: str, output_dir: Path) -> Path:
@@ -80,6 +86,12 @@ def render_o3_doors_windows_review(
         **house_camera_poses(specification),
         "window-closeup": ((3.3, 1.6, 2.15), (3.3, 7.85, 2.15), (0.0, 0.0, 1.0)),
         "door-closeup": ((5.75, 1.6, 1.4), (5.75, 7.85, 1.2), (0.0, 0.0, 1.0)),
+        "rear-door-closeup": ((9.95, 19.0, 1.4), (9.95, 13.0, 1.2), (0.0, 0.0, 1.0)),
+        "side-door-closeup": (
+            (16.75, 11.55, 1.35),
+            (10.9, 11.55, 1.15),
+            (0.0, 0.0, 1.0),
+        ),
     }
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(

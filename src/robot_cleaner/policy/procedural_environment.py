@@ -1020,6 +1020,7 @@ class SceneValidator:
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+        self._validate_opening_joins(scene, reject)
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
         return SceneValidationReport(
@@ -1027,6 +1028,54 @@ class SceneValidator:
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_opening_joins(
+        self, scene: ResidentialSceneSpec, reject: object
+    ) -> None:
+        """Reject doors or panes moved back into their structural facade."""
+        by_id = {item.semantic_id: item for item in scene.objects}
+        for item in scene.objects:
+            if item.kind not in {
+                SceneObjectKind.DOOR,
+                SceneObjectKind.PANE,
+            } or not item.semantic_id.startswith(("house.door.", "house.window.")):
+                continue
+            facade = next(
+                (
+                    tag.removesuffix("-door")
+                    for tag in item.tags
+                    if tag.endswith("-door")
+                ),
+                None,
+            )
+            if facade is None:
+                facade = next(
+                    (
+                        tag.removesuffix("-glazing")
+                        for tag in item.tags
+                        if tag.endswith("-glazing")
+                    ),
+                    None,
+                )
+            if facade is None:
+                continue
+            for wall in scene.objects:
+                if (
+                    wall.kind is SceneObjectKind.FACADE
+                    and f"{facade}-facade" in wall.tags
+                    and _opening_overlaps_facade(item, wall, facade)
+                ):
+                    reject(
+                        SceneValidationReason.INCOHERENT_JOIN,
+                        (item.semantic_id, wall.semantic_id),
+                    )  # type: ignore[operator]
+            if item.kind is SceneObjectKind.DOOR:
+                threshold = by_id.get(f"{item.semantic_id}.threshold")
+                if threshold is None or not _threshold_joins_door(item, threshold):
+                    reject(
+                        SceneValidationReason.INCOHERENT_JOIN,
+                        (item.semantic_id, f"{item.semantic_id}.threshold"),
+                    )  # type: ignore[operator]
 
     def _validate_garden(
         self,
@@ -1389,6 +1438,39 @@ def select_cleanable_panes(
     )
 
 
+def _opening_overlaps_facade(
+    opening: SceneObject, facade: SceneObject, orientation: str
+) -> bool:
+    """Check aperture occupancy in the two coordinates shared with its wall."""
+    opening_bounds = opening.geometry.world_bounds
+    facade_bounds = facade.geometry.world_bounds
+    horizontal_overlap = (
+        opening_bounds.minimum.x_m < facade_bounds.maximum.x_m
+        and facade_bounds.minimum.x_m < opening_bounds.maximum.x_m
+        if orientation in {"front", "rear"}
+        else opening_bounds.minimum.y_m < facade_bounds.maximum.y_m
+        and facade_bounds.minimum.y_m < opening_bounds.maximum.y_m
+    )
+    vertical_overlap = (
+        opening_bounds.minimum.z_m < facade_bounds.maximum.z_m
+        and facade_bounds.minimum.z_m < opening_bounds.maximum.z_m
+    )
+    return horizontal_overlap and vertical_overlap
+
+
+def _threshold_joins_door(door: SceneObject, threshold: SceneObject) -> bool:
+    """Require a threshold to touch its door at ground level in plan and height."""
+    door_bounds = door.geometry.world_bounds
+    threshold_bounds = threshold.geometry.world_bounds
+    plan_overlap = (
+        door_bounds.minimum.x_m < threshold_bounds.maximum.x_m
+        and threshold_bounds.minimum.x_m < door_bounds.maximum.x_m
+        and door_bounds.minimum.y_m < threshold_bounds.maximum.y_m
+        and threshold_bounds.minimum.y_m < door_bounds.maximum.y_m
+    )
+    return plan_overlap and abs(threshold_bounds.minimum.z_m) <= 0.02
+
+
 def _garden_composition(
     topology: ResidentialSiteTopology,
     objects: tuple[SceneObject, ...],
@@ -1740,7 +1822,7 @@ def _composition_evidence(
         ),
         DoorThresholdAnchor(
             anchor_id="door",
-            owner_id="house.main",
+            owner_id="house.door.front",
             position=point(5.45, 7.3, 0.0),
             outward_normal=outward,
         ),
@@ -1801,7 +1883,7 @@ def _composition_evidence(
             kind=AnchorConnectionKind.DOOR_STEP,
             source_anchor_id="door",
             target_anchor_id="step-door",
-            source_owner_id="house.main",
+            source_owner_id="house.door.front",
             target_owner_id="entry.steps",
         ),
         AnchorConnection(

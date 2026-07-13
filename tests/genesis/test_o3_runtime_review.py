@@ -21,7 +21,12 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     assert Image.open(image_path).size == (960, 720)
     manifest = loads((tmp_path / "o3-runtime-review-manifest.json").read_text())
     assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
-    assert {"window-closeup", "door-closeup"} <= set(manifest["views"])
+    assert {
+        "window-closeup",
+        "door-closeup",
+        "rear-door-closeup",
+        "side-door-closeup",
+    } <= set(manifest["views"])
     assert set(manifest["passes"]) == {
         "shaded",
         "semantic-id",
@@ -29,5 +34,5 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "normal",
         "edge",
     }
-    assert len(manifest["artifact_digests"]) == 51
+    assert len(manifest["artifact_digests"]) == 61
     assert "house.window.front.left.mullion.center" in manifest["runtime_mapping"]

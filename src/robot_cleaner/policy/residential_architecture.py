@@ -421,7 +421,7 @@ def _rear_openings(
     return (
         _Opening(
             "house.door.rear",
-            centre_x_m + profile.width_m * 0.24,
+            centre_x_m + profile.width_m * 0.40,
             1.08,
             0.0,
             2.1,

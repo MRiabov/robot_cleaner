@@ -1,6 +1,6 @@
 """O3 rectangular window and entrance assembly invariants."""
 
-from robot_cleaner.domain.procedural_environment import SceneObjectKind
+from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObjectKind
 from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -118,3 +118,48 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
         == expected
     )
     assert SceneValidator().validate(changed).valid
+
+
+def test_o3_front_threshold_anchor_is_owned_by_the_actual_door_assembly() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    assert scene.composition is not None
+    door_anchor = next(
+        anchor for anchor in scene.composition.anchors if anchor.anchor_id == "door"
+    )
+    door_connection = next(
+        connection
+        for connection in scene.composition.connections
+        if connection.connection_id == "door-step"
+    )
+
+    assert door_anchor.owner_id == "house.door.front"
+    assert door_connection.source_owner_id == "house.door.front"
+
+
+def test_o3_rejects_a_door_displaced_back_into_its_structural_facade() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    rear_wall = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.facade.rear.band.0.pier.final"
+    )
+    displaced = tuple(
+        item.model_copy(
+            update={
+                "geometry": BoxGeometry(
+                    center_x_m=rear_wall.geometry.center_x_m,
+                    center_y_m=rear_wall.geometry.center_y_m,
+                    center_z_m=1.0,
+                    size_x_m=1.0,
+                    size_y_m=0.08,
+                    size_z_m=2.0,
+                )
+            }
+        )
+        if item.semantic_id == "house.door.rear"
+        else item
+        for item in scene.objects
+    )
+
+    invalid = scene.model_copy(update={"objects": displaced})
+    assert not SceneValidator().validate(invalid).valid
