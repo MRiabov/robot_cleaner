@@ -904,6 +904,7 @@ class ResidentialSceneGenerator:
         )
         decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
         garden = _garden_composition(topology, compiled_objects, garden_materials)
+        target_panes = _select_cleanable_panes(compiled_objects)
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -920,14 +921,15 @@ class ResidentialSceneGenerator:
                 x_m=2.0 + topology.house_translation.x_m,
                 y_m=2.0 + topology.house_translation.y_m,
             ),
-            approach_poses=(
+            approach_poses=tuple(
                 WindowApproachPose(
-                    window_id="house.window.front.left.pane",
+                    window_id=pane.semantic_id,
                     position=Point2D(
-                        x_m=3.0 + topology.house_translation.x_m,
-                        y_m=6.3 + topology.house_translation.y_m,
+                        x_m=pane.geometry.center_x_m,
+                        y_m=pane.geometry.world_bounds.minimum.y_m - 1.5,
                     ),
-                ),
+                )
+                for pane in target_panes[:2]
             ),
             objects=compiled_objects,
             composition=_composition_evidence(
@@ -1005,13 +1007,16 @@ class SceneValidator:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         elif any(pose.window_id not in identifiers for pose in scene.approach_poses):
             reject(SceneValidationReason.MISSING_REFERENCE)
-        if not any(
-            item.kind is SceneObjectKind.PANE and item.reachable
-            for item in scene.objects
-        ):
+        selectable_panes = _select_cleanable_panes(scene.objects)
+        if not selectable_panes:
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
+        if any(
+            pose.window_id not in {pane.semantic_id for pane in selectable_panes}
+            for pose in scene.approach_poses
+        ):
+            reject(SceneValidationReason.INVALID_APPROACH_POSE)
         if not any(
-            item.kind is SceneObjectKind.PANE and item.reachable is False
+            item.kind is SceneObjectKind.PANE and item not in selectable_panes
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
@@ -1361,6 +1366,27 @@ def _translate_customer_objects(
         )
         translated.append(item.model_copy(update={"geometry": geometry}))
     return translated
+
+
+def _select_cleanable_panes(
+    objects: tuple[SceneObject, ...],
+) -> tuple[SceneObject, ...]:
+    """Derive O3 target eligibility from compiled pane geometry, never its flag."""
+    return tuple(
+        sorted(
+            (
+                item
+                for item in objects
+                if item.kind is SceneObjectKind.PANE
+                and "cleanable" in item.tags
+                and item.geometry.size_x_m >= 0.20
+                and item.geometry.size_z_m >= 0.20
+                and item.geometry.world_bounds.minimum.z_m >= 0.0
+                and item.geometry.world_bounds.maximum.z_m <= 4.5
+            ),
+            key=lambda item: item.semantic_id,
+        )
+    )
 
 
 def _garden_composition(
