@@ -18,4 +18,5 @@ def test_o4_stage_contains_complex_bay_and_conservatory_glazing(tmp_path: Path) 
     assert {
         "house.conservatory.rear.pane.1",
         "house.conservatory.rear.mullion.1",
+        "house.window.gable.front.pane.triangle",
     } <= ids

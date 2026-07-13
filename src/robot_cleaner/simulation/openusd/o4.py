@@ -20,6 +20,7 @@ def export_o4_complex_glazing_stage(
     required = {
         "house.conservatory.rear.pane.1",
         "house.conservatory.rear.mullion.1",
+        "house.window.gable.front.pane.triangle",
     }
     if missing := required - set(by_id):
         raise ValueError(
