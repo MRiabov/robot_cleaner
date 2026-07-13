@@ -1,6 +1,6 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery required; no 3D object batch accepted
+Status: Recovery required; `P1` accepted, no residential 3D object batch accepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
 Audited code revision: `554029f`
@@ -221,7 +221,7 @@ visual acceptance reviews.
 
 | Order | Objects added to the integrated scene | Depends on | Status |
 | --- | --- | --- | --- |
-| `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Not accepted |
+| `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Accepted (2026-07-14) |
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Not accepted |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Not accepted |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Not accepted |
@@ -259,16 +259,35 @@ Deliver:
 
 Acceptance:
 
-- [ ] Sequential and composed transforms agree within `1e-6 m` for a declared
+- [x] Sequential and composed transforms agree within `1e-6 m` for a declared
   matrix of non-commuting rotations, translations and nested geometry.
-- [ ] Crossing polygons, concave-parent escape, reversed elevation bands,
+- [x] Crossing polygons, concave-parent escape, reversed elevation bands,
   malformed extrusions, unsupported exact queries, bad anchors and partial
   aggregate input fail with stable reasons.
-- [ ] Spatial results agree with independent numeric fixtures for every
+- [x] Spatial results agree with independent numeric fixtures for every
   supported geometry form and declare conservative results explicitly.
-- [ ] The small fixture materializes in Genesis with the compiled transforms,
+- [x] The small fixture materializes in Genesis with the compiled transforms,
   IDs and bounds intact.
-- [ ] `just check` and the P1 fixture command pass.
+- [x] `just check` and the P1 fixture command pass.
+
+### P1 independent acceptance — 2026-07-14
+
+Verdict: `PASS`. The implementation and repaired real-Genesis evidence merged
+in [PR #81](https://github.com/MRiabov/robot_cleaner/pull/81),
+[PR #82](https://github.com/MRiabov/robot_cleaner/pull/82), and
+[PR #83](https://github.com/MRiabov/robot_cleaner/pull/83). A fresh independent
+reviewer reproduced `just render-m8-runtime-review p1-fixture`,
+`just render-m8-p1-fixture`, the focused P1 tests (32 passed), and `just check`.
+They rehashed the full 48-raster runtime portfolio at original 960 x 720 detail
+and the direct fixture image. All hashes matched their manifests. The reviewed
+v3 mapping binds five OpenUSD forms and the explicit native terrain input to
+the actual Genesis entity names and observed AABBs; it does not use a dummy
+terrain prim. See [the P1 review portfolio](../m8-p1-review-portfolio.md) for
+the digest-bound evidence, visual observations, and P1-only freeze limitation.
+
+This acceptance unblocks `P2` only. It does not accept P2 stage/import or
+dynamics/contact parity, P3 runtime-review capability, or any residential
+object batch.
 
 ## P2 — OpenUSD Delivery And Genesis Stage Import Foundation
 
