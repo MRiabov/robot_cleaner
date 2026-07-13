@@ -330,6 +330,8 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
     _add_roof(objects, profile, centre_x_m)
+    if profile.roof_form == "gable":
+        _add_gable_glazing(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
         _add_entry_steps(objects, profile, centre_x_m)
@@ -997,6 +999,34 @@ def _add_roof(
         )
         return
     _add_hip_roof(objects, profile, centre_x_m)
+
+
+def _add_gable_glazing(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Add a real triangular gable pane rather than approximating it as a box."""
+    rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
+    objects.append(
+        SceneObject(
+            semantic_id="house.window.gable.front.pane.triangle",
+            kind=SceneObjectKind.PANE,
+            interaction_role=InteractionRole.STATIC_COLLIDABLE,
+            geometry=GablePrismGeometry(
+                center_x_m=centre_x_m,
+                center_y_m=profile.front_y_m - 0.03,
+                center_z_m=profile.eaves_z_m + rise_m * 0.28,
+                size_x_m=min(1.6, profile.width_m * 0.24),
+                size_y_m=0.04,
+                size_z_m=rise_m * 0.55,
+                pitch_deg=profile.roof_pitch_deg,
+            ),
+            material=SurfaceMaterial.GLASS,
+            owner="customer",
+            parent_id="house.main",
+            reachable=False,
+            tags=("gable-glazing", "triangular-pane", "complex-glazing", "non-target"),
+        )
+    )
 
 
 def _add_hip_roof(
