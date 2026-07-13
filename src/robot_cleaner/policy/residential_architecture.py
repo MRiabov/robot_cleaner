@@ -1055,7 +1055,7 @@ def _add_supported_glazing_forms(
         ),
         (
             "circle",
-            centre_x_m + profile.width_m * 0.15,
+            centre_x_m + profile.width_m * 0.09,
             base_z_m,
             _ellipse_outline(0.43, 0.43),
         ),
@@ -1067,7 +1067,7 @@ def _add_supported_glazing_forms(
         ),
         (
             "trapezoid",
-            centre_x_m + profile.width_m * 0.15,
+            centre_x_m + profile.width_m * 0.09,
             min(base_z_m + 2.05, profile.eaves_z_m - 0.5),
             ((-0.52, -0.34), (0.52, -0.34), (0.34, 0.34), (-0.34, 0.34)),
         ),
