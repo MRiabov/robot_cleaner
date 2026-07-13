@@ -167,7 +167,11 @@ class _MaterialsNamespace(Protocol):
 
 class _SurfacesNamespace(Protocol):
     def Default(
-        self, *, color: tuple[float, float, float], opacity: float | None = None
+        self,
+        *,
+        color: tuple[float, float, float],
+        opacity: float | None = None,
+        double_sided: bool | None = None,
     ) -> object: ...
 
 

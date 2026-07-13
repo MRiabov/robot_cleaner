@@ -177,10 +177,7 @@ def compile_region_tree(tree: ResidentialRegionTree) -> CompiledResidentialRegio
             )
         children[region.parent_region_id].append(region.region_id)
         parent = by_id[region.parent_region_id]
-        if not all(
-            _point_in_polygon(point, parent.polygon, include_boundary=True)
-            for point in region.polygon.vertices
-        ):
+        if not _polygon_within_parent(region.polygon, parent.polygon):
             raise RegionTreeError(
                 RegionTreeReason.OUTSIDE_PARENT, (region.region_id, parent.region_id)
             )
@@ -349,6 +346,65 @@ def _positive_overlap(first: Polygon2D, second: Polygon2D) -> bool:
         _point_in_polygon(point, first, include_boundary=False)
         for point in second.vertices
     )
+
+
+def _polygon_within_parent(child: Polygon2D, parent: Polygon2D) -> bool:
+    """Require every child edge to remain inside a possibly concave parent.
+
+    Vertex-only checks admit a chord which leaves an L-shaped parent and later
+    creates an invalid site surface.  Splitting each child edge at parent-boundary
+    crossings lets the midpoint of every open subsegment prove containment.
+    """
+    return all(
+        _segment_within_parent(start, end, parent) for start, end in _edges(child)
+    )
+
+
+def _segment_within_parent(start: Point2D, end: Point2D, parent: Polygon2D) -> bool:
+    parameters = {0.0, 1.0}
+    for boundary_start, boundary_end in _edges(parent):
+        parameters.update(
+            _segment_intersection_parameters(start, end, boundary_start, boundary_end)
+        )
+    ordered = tuple(sorted(parameters))
+    return all(
+        _point_in_polygon(
+            Point2D(
+                x_m=start.x_m + (end.x_m - start.x_m) * ((low + high) / 2.0),
+                y_m=start.y_m + (end.y_m - start.y_m) * ((low + high) / 2.0),
+            ),
+            parent,
+            include_boundary=True,
+        )
+        for low, high in zip(ordered, ordered[1:])
+        if high - low > 1.0e-9
+    )
+
+
+def _segment_intersection_parameters(
+    start: Point2D,
+    end: Point2D,
+    boundary_start: Point2D,
+    boundary_end: Point2D,
+) -> tuple[float, ...]:
+    """Return child-segment parameters at non-collinear boundary crossings."""
+    dx, dy = end.x_m - start.x_m, end.y_m - start.y_m
+    bx, by = (
+        boundary_end.x_m - boundary_start.x_m,
+        boundary_end.y_m - boundary_start.y_m,
+    )
+    denominator = dx * by - dy * bx
+    if abs(denominator) <= 1.0e-12:
+        return ()
+    offset_x, offset_y = boundary_start.x_m - start.x_m, boundary_start.y_m - start.y_m
+    child_parameter = (offset_x * by - offset_y * bx) / denominator
+    boundary_parameter = (offset_x * dy - offset_y * dx) / denominator
+    if (
+        -1.0e-9 <= child_parameter <= 1.0 + 1.0e-9
+        and -1.0e-9 <= boundary_parameter <= 1.0 + 1.0e-9
+    ):
+        return (max(0.0, min(1.0, child_parameter)),)
+    return ()
 
 
 def _shared_boundary_length(first: Polygon2D, second: Polygon2D) -> float:
