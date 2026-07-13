@@ -1,7 +1,11 @@
 """O3 rectangular window and entrance assembly invariants."""
 
 from robot_cleaner.domain.procedural_environment import SceneObjectKind
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.procedural_environment import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+    select_cleanable_panes,
+)
 
 
 def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_panes() -> (
@@ -51,3 +55,66 @@ def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
         f"{prefix}.frame.east",
         f"{prefix}.frame.top",
     } <= set(by_id)
+
+
+def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for prefix, facade, lateral_axis in (
+        ("house.door.rear", "rear", "x"),
+        ("house.door.side.east", "east", "y"),
+    ):
+        door = by_id[prefix]
+        assert by_id[f"{prefix}.threshold"].kind is SceneObjectKind.STEP
+        assert by_id[f"{prefix}.glazing"].kind is SceneObjectKind.PANE
+        assert {
+            f"{prefix}.frame.west",
+            f"{prefix}.frame.east",
+            f"{prefix}.frame.top",
+        } <= set(by_id)
+        facade_members = [
+            item
+            for item in scene.objects
+            if item.kind is SceneObjectKind.FACADE and f"{facade}-facade" in item.tags
+        ]
+        assert facade_members
+        for member in facade_members:
+            member_bounds = member.geometry.world_bounds
+            door_bounds = door.geometry.world_bounds
+            if lateral_axis == "x":
+                overlaps_opening = (
+                    member_bounds.minimum.x_m < door_bounds.maximum.x_m
+                    and door_bounds.minimum.x_m < member_bounds.maximum.x_m
+                )
+            else:
+                overlaps_opening = (
+                    member_bounds.minimum.y_m < door_bounds.maximum.y_m
+                    and door_bounds.minimum.y_m < member_bounds.maximum.y_m
+                )
+            overlaps_height = (
+                member_bounds.minimum.z_m < door_bounds.maximum.z_m
+                and door_bounds.minimum.z_m < member_bounds.maximum.z_m
+            )
+            assert not (overlaps_opening and overlaps_height)
+
+
+def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    expected = tuple(item.semantic_id for item in select_cleanable_panes(scene.objects))
+    changed = scene.model_copy(
+        update={
+            "objects": tuple(
+                item.model_copy(update={"reachable": not bool(item.reachable)})
+                if item.kind is SceneObjectKind.PANE
+                else item
+                for item in scene.objects
+            )
+        }
+    )
+
+    assert (
+        tuple(item.semantic_id for item in select_cleanable_panes(changed.objects))
+        == expected
+    )
+    assert SceneValidator().validate(changed).valid
