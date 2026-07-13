@@ -515,28 +515,75 @@ def _add_opening_geometry(
                 tags=("front-door",),
             )
         )
+        for side, x_m in (
+            ("west", opening.centre_x_m - opening.width_m / 2.0 + 0.07),
+            ("east", opening.centre_x_m + opening.width_m / 2.0 - 0.07),
+        ):
+            objects.append(
+                _object(
+                    f"{opening.semantic_stem}.frame.{side}",
+                    SceneObjectKind.WINDOW_FRAME,
+                    x_m,
+                    front_y_m - 0.07,
+                    opening.bottom_z_m + opening.height_m / 2.0,
+                    0.14,
+                    0.12,
+                    opening.height_m,
+                    SurfaceMaterial.UPVC,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=("door-frame", side),
+                )
+            )
+        objects.extend(
+            (
+                _object(
+                    f"{opening.semantic_stem}.frame.top",
+                    SceneObjectKind.WINDOW_FRAME,
+                    opening.centre_x_m,
+                    front_y_m - 0.07,
+                    opening.bottom_z_m + opening.height_m - 0.07,
+                    opening.width_m,
+                    0.12,
+                    0.14,
+                    SurfaceMaterial.UPVC,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=("door-frame", "top"),
+                ),
+                _object(
+                    f"{opening.semantic_stem}.threshold",
+                    SceneObjectKind.STEP,
+                    opening.centre_x_m,
+                    profile.front_y_m - 0.16,
+                    0.06,
+                    opening.width_m + 0.2,
+                    0.34,
+                    0.12,
+                    SurfaceMaterial.STONE,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=("door-threshold", "facade-connection"),
+                ),
+                _object(
+                    f"{opening.semantic_stem}.glazing",
+                    SceneObjectKind.PANE,
+                    opening.centre_x_m + opening.width_m * 0.18,
+                    front_y_m - 0.09,
+                    opening.bottom_z_m + opening.height_m * 0.68,
+                    opening.width_m * 0.34,
+                    0.025,
+                    opening.height_m * 0.42,
+                    SurfaceMaterial.GLASS,
+                    parent_id="house.main",
+                    reachable=False,
+                    tags=("door-glazing", "non-target"),
+                ),
+            )
+        )
         return
 
     frame_width_m = 0.11
-    pane_width_m = opening.width_m - 2.0 * frame_width_m
-    pane_height_m = opening.height_m - 2.0 * frame_width_m
-    pane_id = f"{opening.semantic_stem}.pane"
-    objects.append(
-        _object(
-            pane_id,
-            SceneObjectKind.PANE,
-            opening.centre_x_m,
-            front_y_m - 0.02,
-            opening.bottom_z_m + opening.height_m / 2.0,
-            pane_width_m,
-            0.035,
-            pane_height_m,
-            SurfaceMaterial.GLASS,
-            parent_id="house.main",
-            reachable=opening.reachable,
-            tags=("cleanable", "front-glazing"),
-        )
-    )
     frame_y_m = front_y_m - 0.07
     for side, x_m in (
         ("west", opening.centre_x_m - opening.width_m / 2.0 + frame_width_m / 2.0),
@@ -578,6 +625,118 @@ def _add_opening_geometry(
                 tags=("window-frame",),
             )
         )
+    mullion_width_m = 0.075
+    transom_height_m = 0.075
+    clear_width_m = opening.width_m - 2.0 * frame_width_m
+    clear_height_m = opening.height_m - 2.0 * frame_width_m
+    pane_width_m = (clear_width_m - mullion_width_m) / 2.0
+    pane_height_m = (clear_height_m - transom_height_m) / 2.0
+    objects.extend(
+        (
+            _object(
+                f"{opening.semantic_stem}.mullion.center",
+                SceneObjectKind.WINDOW_FRAME,
+                opening.centre_x_m,
+                frame_y_m,
+                opening.bottom_z_m + opening.height_m / 2.0,
+                mullion_width_m,
+                0.1,
+                clear_height_m,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("window-mullion",),
+            ),
+            _object(
+                f"{opening.semantic_stem}.transom.center",
+                SceneObjectKind.WINDOW_FRAME,
+                opening.centre_x_m,
+                frame_y_m,
+                opening.bottom_z_m + opening.height_m / 2.0,
+                clear_width_m,
+                0.1,
+                transom_height_m,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("window-transom",),
+            ),
+            _object(
+                f"{opening.semantic_stem}.reveal.west",
+                SceneObjectKind.FACADE,
+                opening.centre_x_m - opening.width_m / 2.0 + 0.025,
+                profile.front_y_m + wall_thickness_m / 2.0,
+                opening.bottom_z_m + opening.height_m / 2.0,
+                0.05,
+                wall_thickness_m,
+                opening.height_m,
+                SurfaceMaterial.RENDER,
+                parent_id="house.main",
+                tags=("window-reveal", "west"),
+            ),
+            _object(
+                f"{opening.semantic_stem}.reveal.east",
+                SceneObjectKind.FACADE,
+                opening.centre_x_m + opening.width_m / 2.0 - 0.025,
+                profile.front_y_m + wall_thickness_m / 2.0,
+                opening.bottom_z_m + opening.height_m / 2.0,
+                0.05,
+                wall_thickness_m,
+                opening.height_m,
+                SurfaceMaterial.RENDER,
+                parent_id="house.main",
+                tags=("window-reveal", "east"),
+            ),
+            _object(
+                f"{opening.semantic_stem}.lintel",
+                SceneObjectKind.FACADE,
+                opening.centre_x_m,
+                profile.front_y_m + wall_thickness_m / 2.0,
+                opening.bottom_z_m + opening.height_m + 0.08,
+                opening.width_m + 0.16,
+                wall_thickness_m + 0.04,
+                0.16,
+                SurfaceMaterial.STONE,
+                parent_id="house.main",
+                protected=True,
+                tags=("window-lintel",),
+            ),
+        )
+    )
+    for row, z_m in (
+        ("lower", opening.bottom_z_m + frame_width_m + pane_height_m / 2.0),
+        (
+            "upper",
+            opening.bottom_z_m
+            + frame_width_m
+            + pane_height_m
+            + transom_height_m
+            + pane_height_m / 2.0,
+        ),
+    ):
+        for column, direction in (("left", -1.0), ("right", 1.0)):
+            suffix = (
+                "pane"
+                if row == "lower" and column == "left"
+                else f"pane.{row}.{column}"
+            )
+            objects.append(
+                _object(
+                    f"{opening.semantic_stem}.{suffix}",
+                    SceneObjectKind.PANE,
+                    opening.centre_x_m
+                    + direction * (mullion_width_m / 2.0 + pane_width_m / 2.0),
+                    front_y_m - 0.02,
+                    z_m,
+                    pane_width_m,
+                    0.035,
+                    pane_height_m,
+                    SurfaceMaterial.GLASS,
+                    parent_id="house.main",
+                    reachable=opening.reachable,
+                    tags=("cleanable", "front-glazing", f"pane-{row}-{column}"),
+                )
+            )
     objects.append(
         _object(
             f"{opening.semantic_stem}.sill",
