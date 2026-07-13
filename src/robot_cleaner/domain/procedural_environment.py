@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
-    ExtrudedPolygon,
     OrientedBox,
     TriangleMeshGeometry,
     Transform3D,
@@ -199,13 +198,30 @@ class GablePrismGeometry(BaseModel):
         return (0.0, 0.0, 0.0)
 
     @property
-    def shared_geometry(self) -> ExtrudedPolygon:
-        """Represent the transitional gable through a shared extruded polygon."""
+    def shared_geometry(self) -> TriangleMeshGeometry:
+        """Return a closed vertical triangular prism, not a horizontal extrusion."""
         half_x = self.size_x_m / 2.0
         half_y = self.size_y_m / 2.0
-        return ExtrudedPolygon(
-            vertices_xy_m=((-half_x, -half_y), (half_x, -half_y), (0.0, half_y)),
-            height_m=self.size_z_m,
+        half_z = self.size_z_m / 2.0
+        return TriangleMeshGeometry(
+            vertices=(
+                Vec3(x_m=-half_x, y_m=-half_y, z_m=-half_z),
+                Vec3(x_m=half_x, y_m=-half_y, z_m=-half_z),
+                Vec3(x_m=0.0, y_m=-half_y, z_m=half_z),
+                Vec3(x_m=-half_x, y_m=half_y, z_m=-half_z),
+                Vec3(x_m=half_x, y_m=half_y, z_m=-half_z),
+                Vec3(x_m=0.0, y_m=half_y, z_m=half_z),
+            ),
+            faces=(
+                (0, 1, 2),
+                (3, 5, 4),
+                (0, 2, 5),
+                (0, 5, 3),
+                (1, 4, 5),
+                (1, 5, 2),
+                (0, 3, 4),
+                (0, 4, 1),
+            ),
             transform=Transform3D(
                 translation=Vec3(
                     x_m=self.center_x_m, y_m=self.center_y_m, z_m=self.center_z_m
@@ -218,7 +234,7 @@ class GablePrismGeometry(BaseModel):
         """Return the centrally-derived envelope used by later generic queries."""
         bounds = world_bounds(self.shared_geometry)
         if bounds is None:
-            raise RuntimeError("extruded gable polygon must define world bounds")
+            raise RuntimeError("gable triangle mesh must define world bounds")
         return bounds
 
     def overlaps_xy(self, other: "BoxGeometry | GablePrismGeometry") -> bool:

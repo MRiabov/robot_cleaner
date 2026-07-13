@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
+from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -138,6 +139,25 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     assert rear_gutter.minimum.z_m <= extension_roof.maximum.z_m
     assert rear_gutter.maximum.z_m >= extension_roof.minimum.z_m
     assert rear_downpipe.maximum.z_m >= rear_gutter.minimum.z_m
+
+
+def test_o2_gable_end_is_a_closed_vertical_triangle_mesh() -> None:
+    specification = ResidentialSceneGenerator().generate(201, "dublin-reference-01")
+    gable = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "house.gable.front"
+    ).geometry
+    assert isinstance(gable.shared_geometry, TriangleMeshGeometry)
+    mesh = gable.shared_geometry
+    assert len(mesh.vertices) == 6
+    assert len(mesh.faces) == 8
+    assert {vertex.y_m for vertex in mesh.vertices} == {
+        -gable.size_y_m / 2.0,
+        gable.size_y_m / 2.0,
+    }
+    assert min(vertex.z_m for vertex in mesh.vertices) == -gable.size_z_m / 2.0
+    assert max(vertex.z_m for vertex in mesh.vertices) == gable.size_z_m / 2.0
 
 
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
