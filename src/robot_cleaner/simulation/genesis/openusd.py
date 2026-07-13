@@ -33,6 +33,7 @@ def build_usd_fixture_scene(
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
     review_reference_position: tuple[float, float, float] | None = None,
+    review_cleaning_head_position: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     validate_fixture_stage(stage_path, sidecar)
@@ -73,6 +74,21 @@ def build_usd_fixture_scene(
                 ),
                 surface=gs.surfaces.Default(color=(1.0, 1.0, 1.0)),
                 name="m8.review.one-metre-reference",
+            )
+        if review_cleaning_head_position is not None:
+            # A Genesis-only diagnostic clearance volume.  It is deliberately
+            # separate from the exported environment stage and collision-free:
+            # it visualises the cleaning head's bounded review position without
+            # inventing a robot or environmental collider in the USD asset.
+            scene.add_entity(
+                gs.morphs.Box(
+                    pos=review_cleaning_head_position,
+                    size=(0.42, 0.16, 0.30),
+                    fixed=True,
+                    collision=False,
+                ),
+                surface=gs.surfaces.Default(color=(0.92, 0.16, 0.72)),
+                name="m8.review.cleaning-head-clearance",
             )
         mapping: dict[str, str] = {}
         for entry in sidecar.entries:

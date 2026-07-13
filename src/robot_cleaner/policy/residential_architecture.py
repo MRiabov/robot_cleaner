@@ -6,7 +6,7 @@ metric dimensions.  Genesis receives these objects only through its adapter.
 """
 
 from dataclasses import dataclass
-from math import cos, radians, tan
+from math import cos, pi, radians, sin, tan
 from random import Random
 
 from robot_cleaner.domain.procedural_environment import (
@@ -14,6 +14,7 @@ from robot_cleaner.domain.procedural_environment import (
     GablePrismGeometry,
     HipRoofGeometry,
     InteractionRole,
+    PolygonPaneGeometry,
     SceneObject,
     SceneObjectKind,
     SurfaceMaterial,
@@ -133,8 +134,12 @@ def _shell_profile(
             roof_pitch_deg=31.0,
             front_y_m=7.7,
             storeys=1 if bungalow else 2,
-            has_bay="car-occluded" in profile_id,
-            bay_count=1 if "car-occluded" in profile_id else 0,
+            has_bay=("car-occluded" in profile_id or "multi-glazed" in profile_id),
+            bay_count=(
+                1
+                if ("car-occluded" in profile_id or "multi-glazed" in profile_id)
+                else 0
+            ),
             has_porch="wide-gated" in profile_id,
             has_rear_conservatory="multi-glazed" in profile_id,
         )
@@ -332,6 +337,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     _add_roof(objects, profile, centre_x_m)
     if profile.roof_form == "gable":
         _add_gable_glazing(objects, profile, centre_x_m)
+    _add_supported_glazing_forms(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
         _add_entry_steps(objects, profile, centre_x_m)
@@ -1029,6 +1035,140 @@ def _add_gable_glazing(
     )
 
 
+def _add_supported_glazing_forms(
+    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+) -> None:
+    """Add bounded exact-outline panes and their physical picture surrounds.
+
+    These are mounted just proud of the front facade so their silhouette is
+    visible to both USD and Genesis.  Every outline stays non-target until the
+    cleaning policy has an exact supported local boundary implementation.
+    """
+    plane_y_m = profile.front_y_m - 0.05
+    base_z_m = profile.floor_z_m + 1.45
+    forms = (
+        (
+            "arch",
+            centre_x_m - profile.width_m * 0.42,
+            base_z_m,
+            _arch_outline(0.52, 0.62),
+        ),
+        (
+            "circle",
+            centre_x_m + profile.width_m * 0.15,
+            base_z_m,
+            _ellipse_outline(0.43, 0.43),
+        ),
+        (
+            "ellipse",
+            centre_x_m - profile.width_m * 0.42,
+            min(base_z_m + 2.05, profile.eaves_z_m - 0.5),
+            _ellipse_outline(0.48, 0.30),
+        ),
+        (
+            "trapezoid",
+            centre_x_m + profile.width_m * 0.15,
+            min(base_z_m + 2.05, profile.eaves_z_m - 0.5),
+            ((-0.52, -0.34), (0.52, -0.34), (0.34, 0.34), (-0.34, 0.34)),
+        ),
+    )
+    for form, x_m, z_m, outline in forms:
+        prefix = f"house.window.complex.{form}"
+        objects.append(
+            SceneObject(
+                semantic_id=f"{prefix}.pane",
+                kind=SceneObjectKind.PANE,
+                interaction_role=InteractionRole.STATIC_COLLIDABLE,
+                geometry=PolygonPaneGeometry(
+                    center_x_m=x_m,
+                    center_y_m=plane_y_m,
+                    center_z_m=z_m,
+                    vertices_xz_m=outline,
+                    thickness_m=0.035,
+                ),
+                material=SurfaceMaterial.GLASS,
+                owner="customer",
+                parent_id="house.main",
+                reachable=False,
+                tags=(
+                    "complex-glazing",
+                    f"{form}-pane",
+                    "exact-boundary",
+                    "non-target",
+                ),
+            )
+        )
+        _add_picture_surround(objects, prefix, x_m, plane_y_m, z_m, outline)
+
+
+def _arch_outline(
+    radius_x_m: float, height_m: float
+) -> tuple[tuple[float, float], ...]:
+    """Return a counter-clockwise segmental-arch outline in local pane space."""
+    return (
+        (-radius_x_m, -height_m),
+        (radius_x_m, -height_m),
+        (radius_x_m, 0.0),
+        *(
+            (radius_x_m * cos(angle), height_m * sin(angle))
+            for angle in (pi / 6, pi / 3, pi / 2, 2 * pi / 3, 5 * pi / 6)
+        ),
+        (-radius_x_m, 0.0),
+    )
+
+
+def _ellipse_outline(
+    radius_x_m: float, radius_z_m: float
+) -> tuple[tuple[float, float], ...]:
+    """Return a deterministic 12-sided counter-clockwise ellipse approximation."""
+    return tuple(
+        (
+            radius_x_m * cos(2.0 * pi * index / 12.0),
+            radius_z_m * sin(2.0 * pi * index / 12.0),
+        )
+        for index in range(12)
+    )
+
+
+def _add_picture_surround(
+    objects: list[SceneObject],
+    prefix: str,
+    x_m: float,
+    y_m: float,
+    z_m: float,
+    outline: tuple[tuple[float, float], ...],
+) -> None:
+    """Add four physical exterior surround members around an exact pane outline."""
+    left_x_m = min(point[0] for point in outline)
+    right_x_m = max(point[0] for point in outline)
+    bottom_z_m = min(point[1] for point in outline)
+    top_z_m = max(point[1] for point in outline)
+    width_m = right_x_m - left_x_m + 0.16
+    height_m = top_z_m - bottom_z_m + 0.16
+    for side, member_x_m, member_z_m, size_x_m, size_z_m in (
+        ("west", x_m + left_x_m - 0.04, z_m, 0.08, height_m),
+        ("east", x_m + right_x_m + 0.04, z_m, 0.08, height_m),
+        ("bottom", x_m, z_m + bottom_z_m - 0.04, width_m, 0.08),
+        ("top", x_m, z_m + top_z_m + 0.04, width_m, 0.08),
+    ):
+        objects.append(
+            _object(
+                f"{prefix}.frame.surround.{side}",
+                SceneObjectKind.WINDOW_FRAME,
+                member_x_m,
+                y_m - 0.035,
+                member_z_m,
+                size_x_m,
+                0.10,
+                size_z_m,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("picture-surround", "exterior-member", "complex-glazing"),
+            )
+        )
+
+
 def _add_hip_roof(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
@@ -1457,6 +1597,34 @@ def _add_box_bay(
                 protected=True,
                 tags=("box-bay", "exterior-member"),
             ),
+            _object(
+                f"{prefix}.front.applied-strip.horizontal",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m,
+                bay_y_m - 0.055,
+                bottom_z_m + 0.82,
+                1.65,
+                0.055,
+                0.055,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                protected=True,
+                tags=("box-bay", "applied-strip", "exterior-member"),
+            ),
+            _object(
+                f"{prefix}.front.printed-grid.horizontal",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m,
+                bay_y_m - 0.025,
+                bottom_z_m + 1.12,
+                1.55,
+                0.02,
+                0.025,
+                SurfaceMaterial.UPVC,
+                parent_id="house.main",
+                interaction_role=InteractionRole.KINEMATIC_VISUAL,
+                tags=("box-bay", "printed-grid", "non-colliding-grid"),
+            ),
         )
     )
     for side_name, side_direction in (("west", -1.0), ("east", 1.0)):
@@ -1477,13 +1645,52 @@ def _add_box_bay(
                 tags=("box-bay", "angled-side", "complex-glazing", "non-target"),
             )
         )
+    # An open casement and its conservative transform-derived envelope remain
+    # distinct meshes.  The envelope is visual-only diagnostic geometry; the
+    # open leaf is the physical exterior member that blocks a cleaning path.
+    objects.extend(
+        (
+            _object(
+                f"{prefix}.front.casement.open",
+                SceneObjectKind.PANE,
+                bay_x_m + 0.43,
+                bay_y_m - 0.19,
+                bottom_z_m + 0.82,
+                0.58,
+                0.035,
+                1.14,
+                SurfaceMaterial.GLASS,
+                parent_id="house.main",
+                yaw_deg=28.0,
+                reachable=False,
+                tags=("box-bay", "open-casement", "non-target", "physical-leaf"),
+            ),
+            _object(
+                f"{prefix}.front.casement.motion-envelope",
+                SceneObjectKind.WINDOW_FRAME,
+                bay_x_m + 0.48,
+                bay_y_m - 0.28,
+                bottom_z_m + 0.82,
+                0.84,
+                0.48,
+                1.18,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                interaction_role=InteractionRole.KINEMATIC_VISUAL,
+                tags=("box-bay", "open-casement-envelope", "transform-derived"),
+            ),
+        )
+    )
 
 
 def _add_rear_conservatory(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
     """Add a multi-pane rear glazed extension with independent pane semantics."""
-    rear_y_m = profile.front_y_m + profile.depth_m + 0.9
+    # The reference frontage compiler adds a 2 m rear extension.  Attach the
+    # conservatory to that real rear elevation instead of embedding its glass
+    # inside the extension's collidable volume.
+    rear_y_m = profile.front_y_m + profile.depth_m + 2.18
     for index, offset_x_m in enumerate((-1.0, 0.0, 1.0), start=1):
         objects.append(
             _object(

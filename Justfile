@@ -109,3 +109,7 @@ render-m8-o2-structural-forms output_dir="artifacts/milestone-8/o2-structural-fo
 # Render actual O3 windows and door assemblies, including close-ups and diagnostic passes.
 render-m8-o3-doors-windows seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o3-doors-windows":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o3-doors-windows --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render actual O4 complex glazing, including gable, bay, conservatory and cleaning views.
+render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" output_dir="artifacts/milestone-8/o4-complex-glazing":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-complex-glazing --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

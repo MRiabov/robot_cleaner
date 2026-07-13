@@ -3,6 +3,7 @@
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
+    PolygonPaneGeometry,
     SceneObjectKind,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
@@ -28,6 +29,19 @@ def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> No
         item.semantic_id.endswith(".front.mullion") and "exterior-member" in item.tags
         for item in by_id.values()
     )
+    assert any("applied-strip" in item.tags for item in by_id.values())
+    assert any("printed-grid" in item.tags for item in by_id.values())
+    open_leaf = next(
+        item for item in by_id.values() if item.semantic_id.endswith(".casement.open")
+    )
+    envelope = next(
+        item
+        for item in by_id.values()
+        if item.semantic_id.endswith(".casement.motion-envelope")
+    )
+    assert open_leaf.interaction_role.name == "STATIC_COLLIDABLE"
+    assert envelope.interaction_role.name == "KINEMATIC_VISUAL"
+    assert "transform-derived" in envelope.tags
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:
@@ -49,6 +63,14 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
     )
     assert len(mullions) == 4
     assert all(item.kind is SceneObjectKind.WINDOW_FRAME for item in mullions)
+    extension = next(
+        item for item in scene.objects if item.semantic_id == "rear.extension"
+    )
+    assert all(
+        pane.geometry.world_bounds.minimum.y_m
+        >= extension.geometry.world_bounds.maximum.y_m
+        for pane in panes
+    )
 
 
 def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
@@ -61,3 +83,21 @@ def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
 
     assert isinstance(pane.geometry, GablePrismGeometry)
     assert {"triangular-pane", "complex-glazing", "non-target"} <= set(pane.tags)
+
+
+def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for form in ("arch", "circle", "ellipse", "trapezoid"):
+        pane = by_id[f"house.window.complex.{form}.pane"]
+        assert isinstance(pane.geometry, PolygonPaneGeometry)
+        assert pane.geometry.shared_geometry.geometry_type == "EXTRUDED_POLYGON"
+        assert {"complex-glazing", "exact-boundary", "non-target"} <= set(pane.tags)
+        surround = [
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(f"house.window.complex.{form}.frame.")
+        ]
+        assert len(surround) == 4
+        assert all("exterior-member" in item.tags for item in surround)

@@ -52,6 +52,7 @@ from robot_cleaner.simulation.genesis.o2 import (
     write_o2_structural_form_portfolio,
 )
 from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
+from robot_cleaner.simulation.genesis.o4 import render_o4_complex_glazing
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -592,6 +593,18 @@ def render_m8_o3_doors_windows(
 ) -> None:
     """Render O3's compiled door and rectangular-window assemblies in Genesis."""
     typer.echo(render_o3_doors_windows(seed, profile, output_dir))
+
+
+@app.command("render-m8-o4-complex-glazing")
+def render_m8_o4_complex_glazing(
+    seed: int = typer.Option(101, "--seed", min=0),
+    profile: str = typer.Option("tralee-multi-glazed-bungalow", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o4-complex-glazing"), "--output-dir"
+    ),
+) -> None:
+    """Render O4's compiled complex glazing through Genesis."""
+    typer.echo(render_o4_complex_glazing(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")

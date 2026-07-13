@@ -11,6 +11,7 @@ from robot_cleaner.domain.procedural_environment import (
     EnvironmentDifficulty,
     HeightFieldTerrain,
     GablePrismGeometry,
+    PolygonPaneGeometry,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
@@ -997,6 +998,10 @@ class SceneValidator:
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 and _intersects_task_envelope(item.geometry)
+                and not {
+                    "non-colliding-grid",
+                    "transform-derived",
+                }.intersection(item.tags)
             ):
                 reject(
                     SceneValidationReason.VISUAL_ROLE_INTERSECTION, (item.semantic_id,)
@@ -1939,7 +1944,9 @@ def _composition_evidence(
     )
 
 
-def _intersects_task_envelope(geometry: BoxGeometry | GablePrismGeometry) -> bool:
+def _intersects_task_envelope(
+    geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
+) -> bool:
     return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5
 
 
