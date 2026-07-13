@@ -47,6 +47,10 @@ from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
 )
+from robot_cleaner.simulation.genesis.o2 import (
+    render_o2_house_structural,
+    write_o2_structural_form_portfolio,
+)
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -553,6 +557,28 @@ def render_m8_o1_terrain_cases(
 ) -> None:
     """Render every fixed O1 terrain condition through the Genesis review path."""
     typer.echo(render_o1_terrain_case_portfolio(profile, output_dir))
+
+
+@app.command("render-m8-o2-house-structural")
+def render_m8_o2_house_structural(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o2-house-structural"), "--output-dir"
+    ),
+) -> None:
+    """Render O2's compiled structural house through the Genesis review path."""
+    typer.echo(render_o2_house_structural(seed, profile, output_dir))
+
+
+@app.command("index-m8-o2-structural-forms")
+def index_m8_o2_structural_forms(
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o2-structural-forms"), "--output-dir"
+    ),
+) -> None:
+    """Index digest-validated O2 form reviews rendered in isolated processes."""
+    typer.echo(write_o2_structural_form_portfolio(output_dir))
 
 
 @app.command("record-m8-fixture-review")

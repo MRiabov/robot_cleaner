@@ -1,0 +1,447 @@
+"""Actual Genesis-camera review artifacts for O2 structural house geometry."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+from json import dumps, loads
+from pathlib import Path
+from typing import Protocol, cast
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+)
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
+
+
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v1"
+O2_RUNTIME_VIEW_IDS = (
+    "front",
+    "rear",
+    "left",
+    "right",
+    "top",
+    "bottom",
+    "perspective-north-east",
+    "perspective-south-west",
+)
+O2_STRUCTURAL_FORM_CASES = (
+    (201, "dublin-reference-01"),
+    (202, "dublin-reference-04"),
+    (203, "dublin-reference-12"),
+    (204, "tralee-reference-01"),
+    (205, "tralee-reference-10"),
+)
+
+
+class _Camera(Protocol):
+    def render(
+        self, *, rgb: bool, normal: bool, force_render: bool
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
+
+
+class _Scene(Protocol):
+    def add_camera(
+        self,
+        *,
+        res: tuple[int, int],
+        pos: tuple[float, float, float],
+        lookat: tuple[float, float, float],
+        up: tuple[float, float, float],
+        fov: float,
+        GUI: bool,
+        far: float,
+    ) -> _Camera: ...
+    def build(self) -> None: ...
+    def step(self) -> None: ...
+    def destroy(self) -> None: ...
+
+
+def render_o2_house_structural(seed: int, profile_id: str, output_dir: Path) -> Path:
+    """Render the canonical O2 shaded overview and its complete review portfolio."""
+    render_o2_house_structural_review(seed, profile_id, output_dir)
+    return output_dir / "o2-house-structural.png"
+
+
+def render_o2_house_structural_review(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (960, 720),
+) -> Path:
+    """Render O2's compiled USD stage through Genesis in every required pass."""
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError("O2_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
+    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    stage_dir = output_dir / "stage"
+    sidecar = export_o2_house_structural_stage(specification, stage_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    semantic_colours = _semantic_colours(
+        tuple(entry.semantic_id for entry in sidecar.entries)
+    )
+    passes = {
+        "shaded": {
+            entry.semantic_id: _surface_colour(
+                next(
+                    item.material
+                    for item in specification.objects
+                    if item.semantic_id == entry.semantic_id
+                )
+            )
+            for entry in sidecar.entries
+        },
+        "semantic-id": semantic_colours,
+        "collision": {
+            entry.semantic_id: _collision_colour(entry.interaction_role)
+            for entry in sidecar.entries
+        },
+    }
+    artifact_digests: dict[str, str] = {}
+    runtime_mapping: dict[str, str] = {}
+    poses = _camera_poses(specification)
+    for pass_id, colours in passes.items():
+        scene, mapping = build_usd_fixture_scene(
+            stage_dir / "o2-house-structural.usda",
+            sidecar,
+            build=False,
+            surface_colours=colours,
+            terrain_height_field=np.asarray(
+                specification.terrain.height_samples, dtype=np.int16
+            ),
+            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+            terrain_position=(
+                specification.terrain.origin_x_m,
+                specification.terrain.origin_y_m,
+                0.0,
+            ),
+            terrain_colour=(0.20, 0.42, 0.16),
+            review_reference_position=_review_reference_position(specification),
+        )
+        runtime_mapping = mapping
+        typed = cast(_Scene, scene)
+        try:
+            cameras = {
+                view_id: typed.add_camera(
+                    res=resolution,
+                    pos=pose[0],
+                    lookat=pose[1],
+                    up=pose[2],
+                    fov=42.0,
+                    GUI=False,
+                    far=120.0,
+                )
+                for view_id, pose in poses.items()
+            }
+            typed.build()
+            typed.step()
+            for view_id, camera in cameras.items():
+                rgb, _, _, normal = camera.render(
+                    rgb=True, normal=pass_id == "shaded", force_render=True
+                )
+                if rgb is None:
+                    raise RuntimeError("O2_RUNTIME_REVIEW_NO_RGB")
+                image_path = output_dir / f"{view_id}-{pass_id}.png"
+                _save_runtime_pass(
+                    np.asarray(rgb),
+                    image_path,
+                    view_id,
+                    pass_id,
+                    specification,
+                    mapping,
+                )
+                artifact_digests[image_path.name] = _digest_file(image_path)
+                if pass_id == "shaded":
+                    if normal is None:
+                        raise RuntimeError("O2_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                    normal_path = output_dir / f"{view_id}-normal.png"
+                    _save_runtime_pass(
+                        _normal_rgb(np.asarray(normal)),
+                        normal_path,
+                        view_id,
+                        "normal",
+                        specification,
+                        mapping,
+                    )
+                    artifact_digests[normal_path.name] = _digest_file(normal_path)
+                    edge_path = output_dir / f"{view_id}-edge.png"
+                    _save_runtime_pass(
+                        _edge_rgb(np.asarray(normal)),
+                        edge_path,
+                        view_id,
+                        "edge",
+                        specification,
+                        mapping,
+                    )
+                    artifact_digests[edge_path.name] = _digest_file(edge_path)
+        finally:
+            typed.destroy()
+    canonical = output_dir / "perspective-north-east-shaded.png"
+    overview = output_dir / "o2-house-structural.png"
+    overview.write_bytes(canonical.read_bytes())
+    artifact_digests[overview.name] = _digest_file(overview)
+    mapping_path = output_dir / "o2-house-structural-mapping.json"
+    mapping_path.write_text(dumps(runtime_mapping, indent=2, sort_keys=True) + "\n")
+    manifest = {
+        "review_revision": O2_RUNTIME_REVIEW_REVISION,
+        "seed": seed,
+        "profile_id": profile_id,
+        "scene_spec_digest": _scene_spec_digest(specification),
+        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "sidecar_inventory_digest": sidecar.inventory_digest,
+        "views": O2_RUNTIME_VIEW_IDS,
+        "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
+        "runtime_mapping": runtime_mapping,
+        "semantic_colours": semantic_colours,
+        "artifact_digests": artifact_digests,
+        "review_status": "PENDING_VISUAL_INSPECTION",
+    }
+    manifest_path = output_dir / "o2-runtime-review-manifest.json"
+    manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest_path
+
+
+def write_o2_structural_form_portfolio(output_dir: Path) -> Path:
+    """Index only complete fixed-form reviews produced by isolated Genesis runs."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cases: list[dict[str, object]] = []
+    for seed, profile_id in O2_STRUCTURAL_FORM_CASES:
+        case_dir = output_dir / profile_id
+        manifest_path = case_dir / "o2-runtime-review-manifest.json"
+        if not manifest_path.is_file():
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_MISSING_MANIFEST")
+        manifest = loads(manifest_path.read_text(encoding="utf-8"))
+        if (
+            manifest.get("seed") != seed
+            or manifest.get("profile_id") != profile_id
+            or manifest.get("review_status") != "PENDING_VISUAL_INSPECTION"
+            or tuple(manifest.get("views", ())) != O2_RUNTIME_VIEW_IDS
+            or set(manifest.get("passes", ()))
+            != {"shaded", "semantic-id", "collision", "normal", "edge"}
+        ):
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_INVALID_MANIFEST")
+        artifact_digests = manifest.get("artifact_digests")
+        if not isinstance(artifact_digests, dict):
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
+        digests = cast(dict[str, str], artifact_digests)
+        if len(digests) != 41 or any(
+            not (case_dir / name).is_file() or _digest_file(case_dir / name) != digest
+            for name, digest in digests.items()
+        ):
+            raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
+        cases.append(
+            {
+                "seed": seed,
+                "profile_id": profile_id,
+                "scene_spec_digest": manifest["scene_spec_digest"],
+                "review_manifest": str(manifest_path.relative_to(output_dir)),
+                "review_manifest_sha256": _digest_file(manifest_path),
+                "required_views": ("front", "rear", "perspective-north-east"),
+            }
+        )
+    portfolio_path = output_dir / "o2-structural-form-portfolio.json"
+    portfolio_path.write_text(
+        dumps(
+            {
+                "review_revision": O2_RUNTIME_REVIEW_REVISION,
+                "cases": cases,
+                "review_status": "PENDING_VISUAL_INSPECTION",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return portfolio_path
+
+
+def _camera_poses(
+    specification: ResidentialSceneSpec,
+) -> dict[
+    str,
+    tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+]:
+    house_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.owner == "customer"
+        and item.kind.name
+        in {
+            "HOUSE",
+            "FACADE",
+            "ROOF",
+            "ROOF_RIDGE",
+            "ROOF_FASCIA",
+            "ROOF_SOFFIT",
+            "GABLE",
+            "CHIMNEY",
+            "GUTTER",
+            "DOWNPIPE",
+            "EXTENSION",
+        }
+    ]
+    minimum_x = min(bounds.minimum.x_m for bounds in house_bounds)
+    maximum_x = max(bounds.maximum.x_m for bounds in house_bounds)
+    minimum_y = min(bounds.minimum.y_m for bounds in house_bounds)
+    maximum_y = max(bounds.maximum.y_m for bounds in house_bounds)
+    maximum_z = max(bounds.maximum.z_m for bounds in house_bounds)
+    center_x = (minimum_x + maximum_x) / 2.0
+    center_y = (minimum_y + maximum_y) / 2.0
+    span = max(maximum_x - minimum_x, maximum_y - minimum_y)
+    distance = max(span * 1.25, 18.0)
+    target = (center_x, center_y, maximum_z * 0.42)
+    height = max(maximum_z * 0.9, 7.0)
+    return {
+        "front": ((center_x, minimum_y - distance, height), target, (0.0, 0.0, 1.0)),
+        "rear": ((center_x, maximum_y + distance, height), target, (0.0, 0.0, 1.0)),
+        "left": ((minimum_x - distance, center_y, height), target, (0.0, 0.0, 1.0)),
+        "right": ((maximum_x + distance, center_y, height), target, (0.0, 0.0, 1.0)),
+        "top": ((center_x, center_y, distance * 1.45), target, (0.0, 1.0, 0.0)),
+        "bottom": ((center_x, center_y, -distance), target, (0.0, -1.0, 0.0)),
+        "perspective-north-east": (
+            (maximum_x + distance * 0.72, minimum_y - distance * 0.72, height * 1.45),
+            target,
+            (0.0, 0.0, 1.0),
+        ),
+        "perspective-south-west": (
+            (minimum_x - distance * 0.72, maximum_y + distance * 0.72, height * 1.45),
+            target,
+            (0.0, 0.0, 1.0),
+        ),
+    }
+
+
+def _review_reference_position(
+    specification: ResidentialSceneSpec,
+) -> tuple[float, float, float]:
+    road = next(
+        item for item in specification.objects if item.semantic_id == "site.road"
+    )
+    bounds = road.geometry.world_bounds
+    return (bounds.minimum.x_m + 1.2, bounds.minimum.y_m + 0.8, 0.15)
+
+
+def _save_runtime_pass(
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    pass_id: str,
+    specification: ResidentialSceneSpec,
+    mapping: dict[str, str],
+) -> None:
+    rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(rendered)
+    draw.text(
+        (20, rendered.height - 58),
+        "actual 1 m runtime reference",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | O2 structural house | {view_id} | {pass_id}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    lot = specification.active_lot
+    draw.text(
+        (20, 38),
+        f"lot bounds: {lot.vertices[0].x_m:.1f},{lot.vertices[0].y_m:.1f} to "
+        f"{lot.vertices[2].x_m:.1f},{lot.vertices[2].y_m:.1f}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    if pass_id in {"semantic-id", "collision"}:
+        draw.text(
+            (20, 58),
+            "runtime IDs: " + ", ".join(sorted(mapping)),
+            fill="white",
+            stroke_width=1,
+            stroke_fill="black",
+        )
+    rendered.save(path)
+
+
+def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+    if material is SurfaceMaterial.SLATE:
+        return (0.14, 0.17, 0.20)
+    if material is SurfaceMaterial.BRICK:
+        return (0.48, 0.22, 0.14)
+    if material is SurfaceMaterial.METAL:
+        return (0.22, 0.25, 0.28)
+    if material is SurfaceMaterial.TARMAC:
+        return (0.14, 0.15, 0.16)
+    if material in {SurfaceMaterial.CONCRETE, SurfaceMaterial.PAVING}:
+        return (0.43, 0.40, 0.36)
+    return (0.64, 0.61, 0.55)
+
+
+def _semantic_colours(
+    semantic_ids: tuple[str, ...],
+) -> dict[str, tuple[float, float, float]]:
+    palette = (
+        (0.85, 0.18, 0.18),
+        (0.15, 0.62, 0.22),
+        (0.18, 0.34, 0.86),
+        (0.92, 0.66, 0.10),
+        (0.58, 0.20, 0.72),
+    )
+    return {
+        semantic_id: palette[index % len(palette)]
+        for index, semantic_id in enumerate(semantic_ids)
+    }
+
+
+def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
+    if role is InteractionRole.KINEMATIC_VISUAL:
+        return (0.10, 0.50, 0.95)
+    if role is InteractionRole.DYNAMIC_RIGID:
+        return (0.95, 0.25, 0.10)
+    return (0.95, 0.82, 0.10)
+
+
+def _normal_rgb(normal: np.ndarray) -> np.ndarray:
+    channels = normal[..., :3]
+    if np.issubdtype(channels.dtype, np.integer) or float(np.max(channels)) > 1.5:
+        return np.clip(channels, 0, 255).astype(np.uint8)
+    return np.clip((channels + 1.0) * 127.5, 0, 255).astype(np.uint8)
+
+
+def _edge_rgb(normal: np.ndarray) -> np.ndarray:
+    encoded = _normal_rgb(normal)
+    vertical = np.zeros(encoded.shape[:2], dtype=np.uint8)
+    horizontal = np.zeros_like(vertical)
+    signed = encoded.astype(np.int16)
+    vertical[1:, :] = np.max(np.abs(np.diff(signed, axis=0)), axis=2)
+    horizontal[:, 1:] = np.max(np.abs(np.diff(signed, axis=1)), axis=2)
+    edge = np.where(np.maximum(vertical, horizontal) > 24, 255, 0).astype(np.uint8)
+    return np.repeat(edge[..., None], 3, axis=2)
+
+
+def _digest_file(path: Path) -> str:
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
+    return sha256(
+        dumps(
+            specification.model_dump(mode="json"),
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()

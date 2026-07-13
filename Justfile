@@ -92,3 +92,16 @@ render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" out
 # Render every fixed O1 terrain condition through the native height-field and USD street-base path.
 render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-terrain-cases --profile {{profile}} --output-dir {{output_dir}}
+
+# Render O2's actual compiled house meshes in shaded, normal, edge, semantic and collision views.
+render-m8-o2-house-structural seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-house-structural":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render fixed O2 settlement-form controls; each contains front, rear and oblique real-3D evidence.
+render-m8-o2-structural-forms output_dir="artifacts/milestone-8/o2-structural-forms":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 201 --profile dublin-reference-01 --output-dir {{output_dir}}/dublin-reference-01
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 202 --profile dublin-reference-04 --output-dir {{output_dir}}/dublin-reference-04
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 203 --profile dublin-reference-12 --output-dir {{output_dir}}/dublin-reference-12
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 204 --profile tralee-reference-01 --output-dir {{output_dir}}/tralee-reference-01
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 205 --profile tralee-reference-10 --output-dir {{output_dir}}/tralee-reference-10
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} index-m8-o2-structural-forms --output-dir {{output_dir}}
