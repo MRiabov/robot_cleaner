@@ -1,6 +1,9 @@
 """O4 complex glazing regression coverage."""
 
-from robot_cleaner.domain.procedural_environment import SceneObjectKind
+from robot_cleaner.domain.procedural_environment import (
+    GablePrismGeometry,
+    SceneObjectKind,
+)
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 
 
@@ -42,3 +45,15 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
     )
     assert len(mullions) == 4
     assert all(item.kind is SceneObjectKind.WINDOW_FRAME for item in mullions)
+
+
+def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    pane = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.window.gable.front.pane.triangle"
+    )
+
+    assert isinstance(pane.geometry, GablePrismGeometry)
+    assert {"triangular-pane", "complex-glazing", "non-target"} <= set(pane.tags)
