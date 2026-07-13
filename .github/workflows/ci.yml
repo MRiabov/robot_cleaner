@@ -109,9 +109,9 @@ jobs:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
             ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'src/robot_cleaner/simulation/openusd/**', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'src/robot_cleaner/simulation/openusd/**', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**', 'scripts/manage_genesis_cache.py') }}-
+            genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-
             genesis-cpu-v3-${{ runner.os }}-
 
       - name: Report restored Genesis scene cache
@@ -134,7 +134,7 @@ jobs:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
             ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'src/robot_cleaner/simulation/openusd/**', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   rendering:
     name: Genesis rendering
