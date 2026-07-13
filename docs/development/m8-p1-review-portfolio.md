@@ -10,10 +10,12 @@ its entity names and runtime AABBs. Its independent review correctly found that
 one raster was not sufficient visual evidence under the M8 tracker. This
 portfolio closes that evidence gap without changing the P1 geometry contracts.
 
-It renders the exact geometries returned by `p1_fixture_geometry()` through the
-existing generated-stage/runtime mapping. The review manifest records both the
-P1 geometry digest and the stage/sidecar digests, so the camera images can be
-bound to the compiled geometry rather than to a separately authored diagram.
+It renders the exact geometries returned by `p1_fixture_geometry()` and the
+central native-terrain input through the existing generated-stage/runtime
+mapping. The review manifest records the fixture, native-terrain, stage, and
+sidecar digests; each fixture input then names the Genesis entity that was
+actually rendered and records its observed runtime AABB. Thus the camera images
+are bound to compiled geometry rather than to a separately authored diagram.
 Using the existing runtime-review path here does **not** accept P2 or P3: P1
 uses it only as a camera delivery mechanism for its required fixture review.
 
@@ -22,7 +24,7 @@ uses it only as a camera delivery mechanism for its required fixture review.
 Run from the implementation worktree:
 
 ```bash
-just render-m8-runtime-review p1-fixture /tmp/m8-p1-review-portfolio-20260713
+just render-m8-runtime-review p1-fixture /tmp/m8-p1-runtime-binding-20260714
 ```
 
 The command writes 48 PNGs and
@@ -34,13 +36,22 @@ The reviewed output used these binding digests:
 
 | Item | SHA-256 |
 | --- | --- |
-| P1 fixture geometry | `59a3796544cc18e25667098661326250eeb55c593afbbfc0fd9551ad69ed96ec` |
+| P1 fixture geometry, including native terrain input | `b433f57fe5d63d7048938da2c6246914bbc0541aaf622d5230a1604068553db5` |
+| Native terrain input | `5aee659079c024b4f0817bf96236cbab7a7b1dfa2525168e964fdaa17ee5851d` |
 | Generated stage inventory | `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6` |
 | Runtime sidecar inventory | `07386c36004ce338e6d2967ca4bccde19e64b4828f74c373c7914b4cb3eb8956` |
 
-Any change to the P1 geometry digest or the review revision invalidates this
-review and requires a fresh portfolio. `m8-runtime-review-v2` supersedes the
-earlier incomplete portfolio.
+Any change to the P1 geometry digest, native-terrain digest, or review revision
+invalidates this review and requires a fresh portfolio.
+`m8-runtime-review-v3` supersedes the incomplete v2 portfolio.
+
+The v3 `runtime_mapping` contains all six P1 fixture inputs. Five entries carry
+the USD geometry-prim path, actual Genesis entity name, observed AABB, and an
+explicit compiled-versus-runtime AABB error at or below `1e-6 m`. The sixth
+entry records the intentionally native `fixture.terrain` input digest, its
+actual Genesis entity name, and observed AABB. Native terrain deliberately has
+no dummy USD prim; its explicit native delivery kind makes that exception
+inspectable rather than silent.
 
 ## Required review set
 
@@ -54,15 +65,19 @@ Every pass includes a one-metre reference bar. The semantic pass adds an
 in-image mapping from runtime colour to semantic ID. The world-bounds pass is
 the shaded Genesis raster with compiled P1 world AABBs overlaid; it is not a
 reconstructed geometry image. The collision pass colours the active runtime
-collision role over the same visible runtime mesh. Anchors, support/contact
-regions, and cleanable panes are `NOT_APPLICABLE`: this geometry-only fixture
-contains none of those concepts.
+collision role over the same visible runtime mesh. The P1 review scene freezes
+the fixture bodies while it renders, preventing the dynamic-role child from
+resolving its initial contact and changing the compiled-pose evidence; collision
+roles remain visible. This is geometry-review-only and does not claim P2
+dynamic-role or contact parity. Anchors, support/contact regions, and cleanable
+panes are `NOT_APPLICABLE`: this geometry-only fixture contains none of those
+concepts.
 
 ## Original-detail observations
 
 | Pass | Concrete observation |
 | --- | --- |
-| Shaded | All eight cameras show the terrain patch, nested parent/child form, pitched member, extruded gable, and imported mesh. The top and bottom views reveal their relative footprint/underside placement; the opposing three-quarter views reveal depth that the orthographic views hide. |
+| Shaded | All eight cameras show the terrain patch, nested parent/child form, pitched member, extruded gable, and imported mesh. The top and bottom views reveal their relative footprint/underside placement; the opposing three-quarter views reveal depth that the orthographic views hide. The direct P1 Genesis fixture was also reopened at original detail with the same v3 fixture digest. |
 | Edge | The camera-derived edge images expose the exterior outline of each fixture form, including the gable profile, pitched member, imported-mesh boundary, and nested child against its parent. No camera output was blank or substituted with a bounds drawing. |
 | Normal | The face-normal colours change at the expected planar faces in every view. The magenta/green/blue colours are normal-vector diagnostics, not residential materials or semantic classes. |
 | Semantic-ID | The five materialized P1 semantic IDs are visibly separated and the legend identifies each colour: extruded gable, imported mesh, nested child, nested parent, and pitched member. |
@@ -75,6 +90,8 @@ contains none of those concepts.
 | --- | --- | --- |
 | `P1-VIS-001` | The previous evidence had one camera raster and lacked the required canonical views and diagnostic overlays. | `m8-runtime-review-v2` emits and digest-records all eight views and six required passes, including scale, semantic/member legend, bounds, and collision overlays. |
 | `P1-VIS-002` | A neutral geometry fixture cannot evidence material/UV, glass, lighting, LOD, cleanable panes, or support/anchor behaviour. | These are explicitly excluded from P1 rather than marked as passing. The existing manifest records factual `NOT_APPLICABLE` values; later object batches must render and review the applicable properties. |
+| `P1-TRACE-001` | The v2 review manifest mapped semantic IDs only to USD paths. It omitted observed Genesis entity names/AABBs and the native terrain from the digest-bound review chain. | v3 captures the Genesis entities created by the adapter, validates every exported-form AABB against its compiled bound, and records concrete entity/AABB observations for all five USD forms plus the explicit native-terrain input digest and entity. |
+| `P1-TRACE-002` | The dynamic child resolves its initial fixture contact during a physics step, moving its runtime AABB by about 9.7 cm and making a compiled-pose review dishonest. | The P1 review instance now freezes bodies while preserving their collision-role diagnostic colours. The manifest declares this review-only mode; future P2 evidence must separately prove dynamic contact/reset parity. |
 
 Genesis may log a non-watertight inertial-estimation warning while it builds the
 native terrain collider. The terrain-only reproduction described in

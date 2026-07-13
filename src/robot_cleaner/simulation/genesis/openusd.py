@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from hashlib import sha256
 from tempfile import gettempdir
+from typing import Any, Protocol, cast
 
 import numpy as np
 from pxr import Usd, UsdGeom
@@ -21,6 +22,16 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 
 
+class RuntimeEntityProtocol(Protocol):
+    """Observed Genesis entity used to bind rendered evidence to runtime state."""
+
+    name: str
+
+    def get_AABB(self) -> Any: ...
+
+    def get_vAABB(self) -> Any: ...
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -32,6 +43,10 @@ def build_usd_fixture_scene(
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
+    native_terrain_semantic_id: str = "m8.native.terrain",
+    runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
+    gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
+    freeze_runtime_entities: bool = False,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
@@ -42,28 +57,33 @@ def build_usd_fixture_scene(
         raise ValueError("USD_STAGE_OPEN_FAILED")
     gs = get_genesis_module(seed=20260712)
     scene: GenesisSceneProtocol = gs.Scene(
-        sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
+        sim_options=gs.options.SimOptions(dt=0.01, gravity=gravity),
         show_viewer=False,
     )
     try:
-        scene.add_entity(
-            gs.morphs.Terrain(
-                height_field=(
-                    np.zeros((4, 4), dtype=np.int16)
-                    if terrain_height_field is None
-                    else terrain_height_field
+        terrain_entity = cast(
+            RuntimeEntityProtocol,
+            scene.add_entity(
+                gs.morphs.Terrain(
+                    height_field=(
+                        np.zeros((4, 4), dtype=np.int16)
+                        if terrain_height_field is None
+                        else terrain_height_field
+                    ),
+                    horizontal_scale=terrain_horizontal_scale_m,
+                    vertical_scale=terrain_vertical_scale_m,
+                    pos=terrain_position,
                 ),
-                horizontal_scale=terrain_horizontal_scale_m,
-                vertical_scale=terrain_vertical_scale_m,
-                pos=terrain_position,
+                surface=(
+                    gs.surfaces.Default(color=terrain_colour)
+                    if terrain_colour is not None
+                    else None
+                ),
+                name=native_terrain_semantic_id,
             ),
-            surface=(
-                gs.surfaces.Default(color=terrain_colour)
-                if terrain_colour is not None
-                else None
-            ),
-            name="m8.native.terrain",
         )
+        if runtime_entities is not None:
+            runtime_entities[native_terrain_semantic_id] = terrain_entity
         if review_reference_position is not None:
             scene.add_entity(
                 gs.morphs.Box(
@@ -94,7 +114,9 @@ def build_usd_fixture_scene(
         for entry in sidecar.entries:
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
-            fixed = entry.interaction_role is not InteractionRole.DYNAMIC_RIGID
+            fixed = freeze_runtime_entities or (
+                entry.interaction_role is not InteractionRole.DYNAMIC_RIGID
+            )
             material = (
                 gs.materials.Kinematic()
                 if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -116,7 +138,7 @@ def build_usd_fixture_scene(
                     for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
                     if op.GetOpName().split(":")[-1] == "scale"
                 )
-                scene.add_entity(
+                entity = scene.add_entity(
                     gs.morphs.Box(
                         pos=tuple(values["translate"]),
                         size=tuple(value * 2.0 for value in scale),
@@ -133,7 +155,7 @@ def build_usd_fixture_scene(
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
                 }
-                scene.add_entity(
+                entity = scene.add_entity(
                     gs.morphs.Mesh(
                         file=str(_resolved_usd_mesh_path(UsdGeom.Mesh(prim))),
                         pos=tuple(values["translate"]),
@@ -144,6 +166,10 @@ def build_usd_fixture_scene(
                     material=material,
                     surface=surface,
                     name=entry.semantic_id,
+                )
+            if runtime_entities is not None:
+                runtime_entities[entry.semantic_id] = cast(
+                    RuntimeEntityProtocol, entity
                 )
             mapping[entry.semantic_id] = entry.geometry_prim_path
         if build:
