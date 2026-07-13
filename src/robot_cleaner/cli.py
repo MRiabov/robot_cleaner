@@ -51,6 +51,7 @@ from robot_cleaner.simulation.genesis.o2 import (
     render_o2_house_structural,
     write_o2_structural_form_portfolio,
 )
+from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -579,6 +580,18 @@ def index_m8_o2_structural_forms(
 ) -> None:
     """Index digest-validated O2 form reviews rendered in isolated processes."""
     typer.echo(write_o2_structural_form_portfolio(output_dir))
+
+
+@app.command("render-m8-o3-doors-windows")
+def render_m8_o3_doors_windows(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o3-doors-windows"), "--output-dir"
+    ),
+) -> None:
+    """Render O3's compiled door and rectangular-window assemblies in Genesis."""
+    typer.echo(render_o3_doors_windows(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")
