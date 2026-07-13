@@ -11,11 +11,13 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.scene_geometry import Bounds3D, SceneGeometry, world_bounds
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
-RUNTIME_REVIEW_REVISION = "m8-runtime-review-v1"
+RUNTIME_REVIEW_REVISION = "m8-runtime-review-v2"
 RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -64,20 +66,44 @@ def render_runtime_fixture_review(
     scene_id: str = "p1-fixture",
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Write shaded, semantic, collision, normal, and edge passes from Genesis meshes."""
+    """Write digest-bound camera review passes from Genesis runtime meshes."""
     if scene_id != "p1-fixture":
         raise ValueError("RUNTIME_REVIEW_UNKNOWN_SCENE")
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     stage_dir = output_dir / "stage"
     sidecar = export_fixture_stage(stage_dir)
+    geometry = p1_fixture_geometry()
+    fixture_bounds = {
+        semantic_id: _required_bounds(geometry[semantic_id])
+        for semantic_id in (entry.semantic_id for entry in sidecar.entries)
+    }
     runtime_manifest: dict[str, object] = {
         "review_revision": RUNTIME_REVIEW_REVISION,
         "scene_id": scene_id,
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": RUNTIME_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
+        "passes": (
+            "shaded",
+            "semantic-id",
+            "world-bounds",
+            "collision",
+            "normal",
+            "edge",
+        ),
+        "fixture_geometry_digest": _fixture_geometry_digest(geometry),
+        "world_bounds": {
+            semantic_id: bounds.model_dump(mode="json")
+            for semantic_id, bounds in fixture_bounds.items()
+        },
+        "overlays": {
+            "scale": "1 m reference bar rendered into every pass",
+            "semantic_member": "runtime semantic-ID colour plus in-image legend",
+            "world_bounds": "compiled P1 world bounds listed in each shaded overlay",
+            "collision": "active runtime collision role colour rendered over the mesh",
+            "anchors_support": "NOT_APPLICABLE: the P1 geometry fixture has no anchors or task contact region",
+        },
         "eligibility": {
             "MATERIAL_UV": "NOT_APPLICABLE: neutral P2 fixture has no UV/material catalog",
             "TRANSPARENCY_GLASS": "NOT_APPLICABLE: neutral P2 fixture has no glass",
@@ -128,7 +154,15 @@ def render_runtime_fixture_review(
                 if rgb is None:
                     raise RuntimeError("GENESIS_RUNTIME_REVIEW_NO_RGB")
                 image_path = output_dir / f"{view_id}-{pass_id}.png"
-                _save_rgb_with_scale(np.asarray(rgb), image_path, view_id, pass_id)
+                _save_rgb_with_scale(
+                    np.asarray(rgb),
+                    image_path,
+                    view_id,
+                    pass_id,
+                    semantic_colours=semantic_colours
+                    if pass_id == "semantic-id"
+                    else None,
+                )
                 artifact_digests[image_path.name] = _digest_file(image_path)
                 if pass_id == "shaded":
                     if normal is None:
@@ -139,6 +173,11 @@ def render_runtime_fixture_review(
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_edge(np.asarray(normal), edge_path, view_id)
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
+                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    _save_bounds_overlay(
+                        np.asarray(rgb), bounds_path, view_id, fixture_bounds
+                    )
+                    artifact_digests[bounds_path.name] = _digest_file(bounds_path)
             runtime_manifest["runtime_mapping"] = mapping
         finally:
             scene.destroy()
@@ -188,7 +227,12 @@ def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
 
 
 def _save_rgb_with_scale(
-    image: np.ndarray, path: Path, view_id: str, pass_id: str
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    pass_id: str,
+    *,
+    semantic_colours: dict[str, tuple[float, float, float]] | None = None,
 ) -> None:
     rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(rendered)
@@ -208,7 +252,64 @@ def _save_rgb_with_scale(
         stroke_width=1,
         stroke_fill="black",
     )
+    if semantic_colours is not None:
+        _draw_semantic_legend(draw, semantic_colours)
     rendered.save(path)
+
+
+def _save_bounds_overlay(
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    bounds_by_id: dict[str, Bounds3D],
+) -> None:
+    rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(rendered)
+    _draw_review_header(draw, view_id, "world-bounds")
+    draw.rectangle((16, 50, 575, 50 + 22 * len(bounds_by_id) + 12), fill=(0, 0, 0))
+    draw.text((22, 56), "Compiled world AABB (m): min -> max", fill="white")
+    for index, (semantic_id, bounds) in enumerate(bounds_by_id.items(), start=1):
+        draw.text(
+            (22, 56 + index * 22),
+            f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> ({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f})",
+            fill="white",
+        )
+    _draw_scale(draw, rendered.size[1])
+    rendered.save(path)
+
+
+def _draw_semantic_legend(
+    draw: ImageDraw.ImageDraw,
+    semantic_colours: dict[str, tuple[float, float, float]],
+) -> None:
+    draw.rectangle((16, 50, 280, 50 + 22 * len(semantic_colours) + 10), fill=(0, 0, 0))
+    for index, (semantic_id, colour) in enumerate(semantic_colours.items()):
+        top = 56 + index * 22
+        draw.rectangle(
+            (22, top, 36, top + 14), fill=tuple(int(value * 255) for value in colour)
+        )
+        draw.text((42, top), semantic_id, fill="white")
+
+
+def _draw_review_header(draw: ImageDraw.ImageDraw, view_id: str, pass_id: str) -> None:
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | {view_id} | {pass_id}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+
+
+def _draw_scale(draw: ImageDraw.ImageDraw, height: int) -> None:
+    draw.rectangle((20, height - 38, 120, height - 28), fill="white", outline="black")
+    draw.text(
+        (20, height - 58),
+        "1 m reference",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
 
 
 def _save_normal(normal: np.ndarray, path: Path, view_id: str) -> None:
@@ -234,6 +335,26 @@ def _normal_rgb(normal: np.ndarray) -> np.ndarray:
     if np.issubdtype(channels.dtype, np.integer) or float(np.max(channels)) > 1.5:
         return np.clip(channels, 0, 255).astype(np.uint8)
     return np.clip((channels + 1.0) * 127.5, 0, 255).astype(np.uint8)
+
+
+def _required_bounds(geometry: SceneGeometry) -> Bounds3D:
+    bounds = world_bounds(geometry)
+    if bounds is None:
+        raise RuntimeError("RUNTIME_REVIEW_FIXTURE_GEOMETRY_HAS_NO_BOUNDS")
+    return bounds
+
+
+def _fixture_geometry_digest(geometry: dict[str, SceneGeometry]) -> str:
+    return sha256(
+        dumps(
+            {
+                semantic_id: item.model_dump(mode="json")
+                for semantic_id, item in geometry.items()
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
 
 
 def _digest_file(path: Path) -> str:
