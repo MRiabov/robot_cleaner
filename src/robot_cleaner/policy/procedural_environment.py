@@ -1581,26 +1581,24 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
     if not house_records or not site_records:
         raise ValueError("generated scene must provide house and site aggregate roots")
     house = _house_aggregate(house_records)
-    windows = (
-        (
-            WindowAssemblyInput(
-                aggregate_id="window.house",
-                house_aggregate_id=house.aggregate_id,
-                host_member_id=house.root_member_id,
-                members=tuple(
-                    WindowMember(
-                        semantic_id=item.semantic_id,
-                        geometry=item.geometry.shared_geometry,
-                        interaction_role=item.interaction_role,
-                    )
-                    for item in sorted(
-                        window_records, key=lambda item: item.semantic_id
-                    )
-                ),
+    window_groups: dict[str, list[SceneObject]] = {}
+    for item in window_records:
+        window_groups.setdefault(_window_assembly_id(item.semantic_id), []).append(item)
+    windows = tuple(
+        WindowAssemblyInput(
+            aggregate_id=f"window.{window_id}",
+            house_aggregate_id=house.aggregate_id,
+            host_member_id=house.root_member_id,
+            members=tuple(
+                WindowMember(
+                    semantic_id=item.semantic_id,
+                    geometry=item.geometry.shared_geometry,
+                    interaction_role=item.interaction_role,
+                )
+                for item in sorted(records, key=lambda item: item.semantic_id)
             ),
         )
-        if window_records
-        else ()
+        for window_id, records in sorted(window_groups.items())
     )
     site_root = next(
         (item for item in site_records if item.semantic_id == "site.road"),
@@ -1611,6 +1609,16 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
         objects,
     )
+
+
+def _window_assembly_id(semantic_id: str) -> str:
+    """Return the opening-level owner of one bounded window member."""
+    member_stems = {"frame", "pane", "sill", "mullion", "transom", "reveal", "lintel"}
+    parts = semantic_id.split(".")
+    for index, part in enumerate(parts):
+        if part in member_stems:
+            return ".".join(parts[:index])
+    raise ValueError(f"window member lacks an assembly stem: {semantic_id}")
 
 
 def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
