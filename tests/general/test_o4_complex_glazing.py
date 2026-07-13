@@ -1,6 +1,7 @@
 """O4 complex glazing regression coverage."""
 
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     GablePrismGeometry,
     SceneObjectKind,
 )
@@ -19,7 +20,10 @@ def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> No
     assert side_panes
     assert all(item.kind is SceneObjectKind.PANE for item in side_panes)
     assert all("complex-glazing" in item.tags for item in side_panes)
-    assert any(abs(item.geometry.yaw_deg) == 32.0 for item in side_panes)
+    assert any(
+        isinstance(item.geometry, BoxGeometry) and abs(item.geometry.yaw_deg) == 32.0
+        for item in side_panes
+    )
     assert any(
         item.semantic_id.endswith(".front.mullion") and "exterior-member" in item.tags
         for item in by_id.values()
