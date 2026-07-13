@@ -69,6 +69,11 @@ entire milestone or the whole policy program in one PR.
     its gate, do not extend it to substitute for an incomplete model capability;
     later deterministic changes require an attributed deterministic owner from
     an ablation or failure-remediation cycle.
+18. Genesis motion evidence requires accepted `M3-R1`. An accepted command,
+    fake-localization update, free-base velocity write without the claimed
+    contact model, or direct mast joint endpoint assignment cannot qualify a
+    navigation, alignment, cleaning, trajectory, integrated-policy, or
+    autonomous-completion episode.
 
 Status notation:
 
@@ -90,7 +95,14 @@ Complexity notation:
 
 ## Current Baseline
 
-- M1-M7 are merged foundations.
+- M1-M2, M4, and M6 are merged deterministic foundations.
+- M3 is reopened under
+  [`M3-R1`](./p0-genesis-robot-mobility.md). Its reset/step, adapter, semantic
+  identifiers, and headless CI boundary remain usable, but prior chassis/mast
+  motion acceptance is invalid.
+- M5's cleaning policy and M7's site-boundary/navigation contracts remain
+  useful deterministic references. Their final Genesis acceptance is suspended
+  until `M3-R1` and the respective single-pane/two-window reruns pass.
 - M8 remains in progress and supplies the qualified rendering, geometry,
   dynamics, task truth, dynamic events, immutable business suite, and M21-M22
   metric denominators used downstream.
@@ -102,7 +114,9 @@ Complexity notation:
   unmerged and does not satisfy any batch until audited against M10 contracts.
 - M9-M12 contracts and oracle-fixture parts of M11 can proceed before
   `M8-FINAL`; M9 acceptance and environment-derived model data require the
-  corresponding accepted M8 sources.
+  corresponding accepted M8 sources. Motion-dependent `LOAD-1`, traces,
+  reference-policy jobs, trajectory data, and later integrated evidence also
+  require accepted `M3-R1`.
   Model qualification against environment truth and integrated M20-M22
   acceptance depend on the corresponding M8 completion batches.
 
@@ -253,6 +267,8 @@ not mean that the robot acquired another autonomous capability.
 
 ```mermaid
 flowchart TD
+    M3R["M3-R1 Genesis mobility and articulation"] --> LOAD
+    M3R --> REF
     M8SRC["M8 worlds and truth"] --> ENVF["ENVF-1 artifact admission"]
     ENVF --> LOAD["LOAD-1 USD/Genesis materialization"]
     LOAD --> OBS["OBS-1 calibrated observations"]
@@ -308,8 +324,8 @@ flowchart TD
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
-| [ ] | `ENVF-1` | M | M3, M8 manifest/export contracts | Immutable request and admission for neutral-manifest, OpenUSD-stage, canonical stage-inventory, sidecar, asset-closure and resolver-context artifacts; exporter/loader and complete revision bundle; requested spawn ID; separate request and environment-configuration digests; and neutral lifecycle ownership. It accepts artifact references, not scene/task truth, and exposes only policy-safe identity. | Exact hashes and canonical inventory/sidecar/closure/resolver metadata are registered and verified before backend initialization; equivalent configurations retain one configuration digest despite distinct request IDs; missing/stale/mismatched artifacts, schemas, revisions, or requested spawn IDs fail structurally; no policy Genesis/`pxr` import or full request leakage; `just check`. |
-| [ ] | `LOAD-1` | L | `ENVF-1`, M8 P2, qualified M8 spawn source | Verify the admitted bundle before Genesis initialization; load the precompiled stage without re-export/repair; assemble stage, native terrain, URDF robot and role-specific primitives; instantiate the resolved qualified spawn and initial state; and produce the semantic-root/prim/runtime mapping. | Every current compatible M8 bundle resets at the requested/default qualified spawn with the recorded complete initial state and mapping; mapping, role, asset, support, clearance, revision and spawn disagreement fail; no fallback relocation or silent re-export; `just check`. |
+| [ ] | `ENVF-1` | M | Stable M3 adapter contracts, M8 manifest/export contracts | Immutable request and admission for neutral-manifest, OpenUSD-stage, canonical stage-inventory, sidecar, asset-closure and resolver-context artifacts; exporter/loader and complete revision bundle; requested spawn ID; separate request and environment-configuration digests; and neutral lifecycle ownership. It accepts artifact references, not scene/task truth, and exposes only policy-safe identity. | Exact hashes and canonical inventory/sidecar/closure/resolver metadata are registered and verified before backend initialization; equivalent configurations retain one configuration digest despite distinct request IDs; missing/stale/mismatched artifacts, schemas, revisions, or requested spawn IDs fail structurally; no policy Genesis/`pxr` import or full request leakage; `just check`. This contract batch may proceed while `M3-R1` is open but supplies no motion evidence. |
+| [ ] | `LOAD-1` | L | `ENVF-1`, `M3-R1`, M8 P2, qualified M8 spawn source | Verify the admitted bundle before Genesis initialization; load the precompiled stage without re-export/repair; assemble stage, native terrain, URDF robot and role-specific primitives; instantiate the resolved qualified spawn and initial state; and produce the semantic-root/prim/runtime mapping. | Every current compatible M8 bundle resets at the requested/default qualified spawn with the recorded complete initial state and mapping; mapping, role, asset, support, clearance, revision and spawn disagreement fail; no fallback relocation or silent re-export; bounded drive/mast smoke uses the accepted M3 controller and measured Genesis state rather than fake/direct state mutation; `just check`. |
 | [ ] | `OBS-1` | L | `LOAD-1` | Versioned sensor rig with synchronized RGB/depth/semantic/normal channels where supported, calibration, site/robot frames, simulation timestamps, policy-visible localization and measured robot state, missingness, and semantic identity. Every frame carries the environment-configuration, stage-inventory, sidecar, runtime-mapping and sensor-rig revisions. Sensor world poses derive from the instantiated robot transform and versioned extrinsics. | Cross-view calibration/ID/time/transform fixtures; initial localization is explicitly distinct from exact simulator pose; missing/occluded/unsupported/stale states remain distinct; Genesis observations match manifests; `just check`. |
 | [ ] | `TRUTH-1` | M | `OBS-1`, M8 task truth | Physically separate policy-visible observations and localization, training-only paired simulator pose/truth, and evaluator-only spawn qualification/task oracle/outcomes. | Serialization/configuration mutations prove zero exact-spawn or oracle leakage; training/evaluator joins require explicit stable frame/scene/time IDs; `just check`. |
 | [ ] | `TRACE-1` | L | `TRUTH-1` | Append-only raw episode record aligning observations, bounded commands/results, faults, revisions, dynamic events, and separately held evaluator truth, plus deterministic replay. | Fixed episodes reproduce trace/outcome digests; temporal/frame/action misalignment and unobservable failures fail; no model-ready transformation is hidden here; `just check`. |
@@ -334,7 +350,7 @@ flowchart TD
 | [ ] | `BEL-1` | L | `DQA-11`, `KRN-1` | Immutable revisioned world belief with field-level oracle/deterministic/model ownership and oracle/replay adapters. | Equivalent inputs reproduce belief digest; conflicts become ambiguity/rejection rather than last-writer-wins; Genesis imports remain outside policy; `just check`. |
 | [ ] | `ID-1` | L | `BEL-1` | Evidence dependency graph, targeted invalidation, and create/match/merge/split/retire/ambiguous identity transitions bound safely to job IDs. | Moved-obstacle and multi-view fixtures preserve unrelated completion; duplicates/identity switches cannot silently alter denominators; replay/property tests; `just check`. |
 | [ ] | `LOOP-1` | L | `ID-1`, `PROP-1` | Policy history, update order, interrupt arbitration, progress/outcome feedback, bounded recovery, and append-only replay events. | All interrupt classes obey priority; fixed streams reconstruct identical policy-visible state; no model memory is authoritative; generated tests; `just check`. |
-| [ ] | `REF-1` | L | `LOOP-1`, M1-M7 | Deterministic oracle reference policy for normal multi-window work plus dynamic obstruction, occlusion, contact, stability, resource, provider, and recovery failures. It is an executable specification, upper bound, regression baseline, and trajectory source—not model-backed autonomy. | Fixed normal job completes; dynamic cases invalidate stale evidence and terminate safely without unbounded retries; fake/Genesis-neutral contract tests; artifacts; acceptance cannot close a model-capability row; `just check`. |
+| [ ] | `REF-1` | L | `LOOP-1`, M1-M2, M4-M6 contracts, M7 contracts, accepted `M3-R1` | Deterministic oracle reference policy for normal multi-window work plus dynamic obstruction, occlusion, contact, stability, resource, provider, and recovery failures. It is an executable specification, upper bound, regression baseline, and trajectory source—not model-backed autonomy. | Fixed normal job completes through measured Genesis chassis/mast motion; dynamic cases invalidate stale evidence and terminate safely without unbounded retries; fake/Genesis-neutral contract tests remain supplementary; artifacts; acceptance cannot close a model-capability row; `just check`. |
 
 ## M12 Batches: First Realistic Evaluations
 
@@ -463,17 +479,20 @@ turn a failed model-backed claim into success.
 
 The initial execution horizon is:
 
-1. Merge architecture PR #40.
-2. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when M8 P2 and
+1. Accept `M3-R1`, including its motion-model decision, chassis/mast
+   qualification artifact, and M5/M7 Genesis reruns. Contract-only work below
+   may proceed in parallel, but no motion-dependent acceptance may bypass it.
+2. Merge architecture PR #40.
+3. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when `M3-R1`, M8 P2 and
    qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against that
    materialized boundary.
-3. Implement `TRACE-1` and `POP-1`, then accept them against `M8-FINAL` sources.
-4. Run `DQA-9` and repair every common source failure in M8 or M9.
-5. Implement M10 `EVID-1` and `DQA-10` against the accepted M9 handoff. Do not
+4. Implement `TRACE-1` and `POP-1`, then accept them against `M8-FINAL` sources.
+5. Run `DQA-9` and repair every common source failure in M8 or M9.
+6. Implement M10 `EVID-1` and `DQA-10` against the accepted M9 handoff. Do not
    create a second paper checklist or placeholder qualification runner.
-6. Implement `MLP-10` real-model probes and freeze minimum model ownership.
-7. Implement `KRN-1` only after probe findings are recorded.
-8. Implement `PROP-1`, including the audit of the unmerged M10 provider work.
+7. Implement `MLP-10` real-model probes and freeze minimum model ownership.
+8. Implement `KRN-1` only after probe findings are recorded.
+9. Implement `PROP-1`, including the audit of the unmerged M10 provider work.
 
 After those contracts merge, `BEL-1` and provider-specific work can proceed
 without creating incompatible state or proposal boundaries.
