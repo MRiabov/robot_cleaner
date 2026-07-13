@@ -842,6 +842,48 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "projecting-facade-fixture"),
             ),
+            _object(
+                "house.downpipe.front.east",
+                SceneObjectKind.DOWNPIPE,
+                centre_x_m + (centre_x_m - left_x_m) - 0.18,
+                profile.front_y_m - 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "projecting-facade-fixture"),
+            ),
+            _object(
+                "house.downpipe.rear.west",
+                SceneObjectKind.DOWNPIPE,
+                left_x_m + 0.18,
+                rear_y_m + 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "rear-facade-fixture"),
+            ),
+            _object(
+                "house.downpipe.rear.east",
+                SceneObjectKind.DOWNPIPE,
+                centre_x_m + (centre_x_m - left_x_m) - 0.18,
+                rear_y_m + 0.17,
+                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                0.12,
+                0.12,
+                profile.eaves_z_m - profile.floor_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("drainage", "rear-facade-fixture"),
+            ),
         )
     )
     roof_rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
@@ -859,6 +901,22 @@ def _add_eaves_and_chimney(
             parent_id="house.main",
             protected=True,
             tags=("chimney", "roof-penetration"),
+        )
+    )
+    objects.append(
+        _object(
+            "house.chimney.main.pot",
+            SceneObjectKind.CHIMNEY,
+            centre_x_m - profile.width_m * 0.17,
+            profile.front_y_m + profile.depth_m * 0.58,
+            profile.eaves_z_m + roof_rise_m * 0.7 + 1.02,
+            0.46,
+            0.46,
+            0.5,
+            SurfaceMaterial.METAL,
+            parent_id="house.chimney.main",
+            protected=True,
+            tags=("chimney", "chimney-pot"),
         )
     )
 
