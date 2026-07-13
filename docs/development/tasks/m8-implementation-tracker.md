@@ -18,6 +18,13 @@ runtime meshes are assembled into useful sites, rendered through the real 3D
 path, validated geometrically and visually, and accompanied by executable task
 truth.
 
+M8 object, material, rendering, export, and static-geometry batches may proceed
+while [`M3-R1`](./p0-genesis-robot-mobility.md) is open. Motion-dependent spawn,
+route, retreat, and task-execution evidence cannot be accepted from the current
+free-base/direct-joint adapter, and `M8-FINAL` is blocked until `M3-R1` plus the
+M7 Genesis navigation rerun pass. Scene or task truth does not become executable
+robot-motion evidence merely because its geometry is valid.
+
 ## Visual Review Log
 
 ### 2026-07-12T17:48:33+01:00 — Unsatisfactory current-development diversity review

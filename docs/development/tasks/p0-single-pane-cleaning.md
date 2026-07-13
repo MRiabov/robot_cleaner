@@ -1,6 +1,6 @@
 # Agent Task: Autonomous Single-Pane Cleaning
 
-Status: Implemented
+Status: Deterministic policy implemented; final Genesis mast-motion acceptance suspended
 Owner: Maksym Riabov
 Branch: `feature/p0-single-pane-cleaning`
 Base: `feature/p0-stability-policy` at `2252a13`; M5 consumes M4's committed gate
@@ -24,6 +24,9 @@ injected cleaning faults.
 
 - M2 runtime command authority and water interlocks are present on `origin/main`.
 - M3 simulator-neutral Genesis adapter is present on `origin/main`.
+- Reopened [`M3-R1`](./p0-genesis-robot-mobility.md) must qualify
+  time-progressive yaw, elevation, and extension before this task can claim
+  final Genesis actuator execution.
 - M4's authoritative stability-gate contract is available at `2252a13` and is this branch's direct base. Merge M4 before M5.
 
 ## In Scope
@@ -62,6 +65,9 @@ injected cleaning faults.
 - Given: a fixed-seed oracle pane, current safety inputs, and an M4-compatible gate that authorizes the bounded target poses.
 - When: the workflow stabilizes, aligns, enables water, executes its vertical passes and optional edge/rinse path, disables water, and retracts.
 - Then: the runtime completes without routine human confirmation, all path points remain in the pane, coverage meets the configured threshold, water is off at completion, and the event stream is repeatable.
+- And: the accepted Genesis run moves mast yaw, elevation, and extension through
+  the bounded multi-step M3 controller; direct joint endpoint assignment is not
+  final actuator-motion evidence.
 
 ### Scenario: Unsafe or stale cleaning authorization
 
@@ -89,13 +95,18 @@ PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --s
 ```
 
 The Genesis scenario mounts the static pane asset, calls M4's real evaluator
-for every cleaning-stage authorization, and writes its fixed manifest.
+for every cleaning-stage authorization, and writes its fixed manifest. The
+current adapter assigns mast joint positions directly and steps once, so the
+scenario remains policy, safety-integration, endpoint, and artifact evidence;
+it does not qualify actuator motion until the `M3-R1` rerun passes.
 
 ## Demonstration Or Evaluation Artifacts
 
 The executable demonstration writes a JSONL event stream. Its scenario manifest
 records seed, pane geometry revision, planner configuration, and M4 parameter
-revision. The Genesis command is the M5 integration evidence.
+revision. The Genesis command is the current M5 policy/endpoint integration
+evidence. It becomes final Genesis execution evidence only when rerun through
+the accepted M3 controller with measured per-step joint trajectories.
 
 ## Documentation Impact
 
@@ -111,9 +122,11 @@ dependency note matches the implemented adapter.
 
 ## Completion Checklist
 
-- [x] Observable outcome is implemented.
+- [x] Deterministic policy outcome is implemented.
+- [ ] Final Genesis yaw/elevation/extension motion is qualified through
+  `M3-R1` and the single-pane scenario is rerun.
 - [x] Success and meaningful failure paths are tested.
-- [ ] `just check` is blocked by the inherited M3 Genesis stabilizer-contact assertion; all M5-focused, general, lint, and type checks pass.
+- [ ] Final `just check` and `just ci` pass at the `M3-R1` reacceptance revision.
 - [x] Required demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
