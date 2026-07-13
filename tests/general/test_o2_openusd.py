@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -24,7 +25,15 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
         "house.gable.front",
         "house.gutter.front",
         "house.downpipe.front.west",
+        "house.downpipe.front.east",
+        "house.downpipe.rear.west",
+        "house.downpipe.rear.east",
         "house.chimney.main",
+        "house.chimney.main.pot",
+        "rear.extension",
+        "rear.extension.roof",
+        "rear.extension.gutter.rear",
+        "rear.extension.downpipe.rear.east",
         "house.foundation.plinth",
         "site.road",
     } <= semantic_ids
@@ -51,3 +60,91 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
 
     assert len({tuple(sorted(stage.items())) for stage in stages}) == len(profiles)
     assert all("house.roof.west" in stage for stage in stages)
+
+
+def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
+    tmp_path: Path,
+) -> None:
+    expected_roof_ids = {
+        "dublin-reference-01": {"house.roof.west", "house.roof.east"},
+        "dublin-reference-04": {"house.roof.west", "house.roof.east"},
+        "dublin-reference-12": {"house.roof.west", "house.roof.ridge"},
+        "tralee-reference-01": {"house.roof.west"},
+        "tralee-reference-10": {"house.roof.west", "house.roof.east"},
+    }
+    for index, (profile_id, expected_ids) in enumerate(expected_roof_ids.items()):
+        stage = export_o2_house_structural_stage(
+            ResidentialSceneGenerator().generate(201 + index, profile_id),
+            tmp_path / profile_id,
+        )
+        semantic_ids = {entry.semantic_id for entry in stage.entries}
+        assert expected_ids <= semantic_ids
+        assert {
+            "rear.extension",
+            "rear.extension.roof",
+            "rear.extension.gutter.rear",
+            "rear.extension.downpipe.rear.east",
+        } <= semantic_ids
+
+
+def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
+    None
+):
+    specification = ResidentialSceneGenerator().generate(
+        202, "dublin-raised-basement-terrace"
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    front_facade = [
+        item
+        for item in specification.objects
+        if "front-facade" in item.tags and item.kind is SceneObjectKind.FACADE
+    ]
+    apertures = [
+        item
+        for item in specification.objects
+        if item.kind in {SceneObjectKind.PANE, SceneObjectKind.DOOR}
+        and item.semantic_id.startswith(("house.window.front", "house.door.front"))
+    ]
+    assert apertures
+    assert not any(
+        _positive_overlap_xz(facade, aperture)
+        for facade in front_facade
+        for aperture in apertures
+    )
+
+    house = objects["house.main"].geometry.world_bounds
+    roof_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith("house.roof.")
+        and item.kind is SceneObjectKind.ROOF
+    ]
+    assert min(bounds.minimum.x_m for bounds in roof_bounds) <= house.minimum.x_m
+    assert max(bounds.maximum.x_m for bounds in roof_bounds) >= house.maximum.x_m
+    assert min(bounds.minimum.y_m for bounds in roof_bounds) <= house.minimum.y_m
+    assert max(bounds.maximum.y_m for bounds in roof_bounds) >= house.maximum.y_m
+
+    extension = objects["rear.extension"].geometry.world_bounds
+    extension_roof = objects["rear.extension.roof"].geometry.world_bounds
+    assert extension.minimum.y_m <= house.maximum.y_m + 0.2
+    assert extension.minimum.y_m >= house.maximum.y_m - 0.3
+    assert extension_roof.minimum.x_m <= extension.minimum.x_m
+    assert extension_roof.maximum.x_m >= extension.maximum.x_m
+    assert extension_roof.minimum.y_m <= extension.minimum.y_m + 0.05
+    assert extension_roof.maximum.y_m >= extension.maximum.y_m - 0.05
+
+    rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_bounds
+    rear_downpipe = objects["rear.extension.downpipe.rear.east"].geometry.world_bounds
+    assert rear_gutter.minimum.z_m <= extension_roof.maximum.z_m
+    assert rear_gutter.maximum.z_m >= extension_roof.minimum.z_m
+    assert rear_downpipe.maximum.z_m >= rear_gutter.minimum.z_m
+
+
+def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
+    first_bounds = first.geometry.world_bounds
+    second_bounds = second.geometry.world_bounds
+    return min(first_bounds.maximum.x_m, second_bounds.maximum.x_m) > max(
+        first_bounds.minimum.x_m, second_bounds.minimum.x_m
+    ) and min(first_bounds.maximum.z_m, second_bounds.maximum.z_m) > max(
+        first_bounds.minimum.z_m, second_bounds.minimum.z_m
+    )
