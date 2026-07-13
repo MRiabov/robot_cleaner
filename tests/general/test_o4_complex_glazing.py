@@ -1,0 +1,269 @@
+"""O4 complex glazing regression coverage."""
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    GablePrismGeometry,
+    PolygonPaneGeometry,
+    SceneObjectKind,
+)
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.residential_architecture import (
+    HouseShellProfile,
+    build_front_openings,
+)
+
+
+def test_o4_wide_bungalow_expands_to_four_separate_front_apertures() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    identifiers = {item.semantic_id for item in scene.objects}
+
+    aperture_stems = (
+        "house.window.front.left",
+        "house.window.front.centre-west",
+        "house.window.front.centre-east",
+        "house.window.front.right",
+        "house.window.rear.west",
+        "house.window.rear.east",
+        "house.window.side.east.front",
+        "house.window.side.east.rear",
+    )
+    assert all(f"{stem}.pane" in identifiers for stem in aperture_stems)
+    assert len(aperture_stems) >= 8
+    assert not any(identifier.startswith("house.bay.") for identifier in identifiers)
+
+
+def test_o4_frontage_grammar_supports_six_independent_window_apertures() -> None:
+    profile = HouseShellProfile(
+        width_m=18.2,
+        depth_m=6.0,
+        floor_z_m=0.1,
+        eaves_z_m=3.35,
+        roof_pitch_deg=29.0,
+        front_y_m=7.7,
+        storeys=1,
+        front_window_count=6,
+    )
+
+    openings = build_front_openings(profile, centre_x_m=6.0)
+    windows = [opening for opening in openings if not opening.is_door]
+    intervals = sorted(
+        (
+            opening.centre_x_m - opening.width_m / 2.0,
+            opening.centre_x_m + opening.width_m / 2.0,
+        )
+        for opening in openings
+    )
+
+    assert len(windows) == 6
+    assert all(
+        left_end < right_start
+        for (_, left_end), (right_start, _) in zip(intervals, intervals[1:])
+    )
+
+
+def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_storey() -> (
+    None
+):
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-12")
+    identifiers = {item.semantic_id for item in scene.objects}
+
+    for facade, names in (
+        ("front", ("left", "centre-west", "right")),
+        ("rear", ("west", "centre", "east")),
+    ):
+        assert all(
+            f"house.window.{facade}.{name}.pane" in identifiers for name in names
+        )
+        upper_names = ("left", "centre", "right") if facade == "front" else names
+        assert all(
+            f"house.window.{facade}.upper.{name}.pane" in identifiers
+            for name in upper_names
+        )
+
+    assert any("four-light" in item.tags for item in scene.objects)
+    assert any("three-row" in item.tags for item in scene.objects)
+
+
+def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> None:
+    scene = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    side_panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.") and "angled-side" in item.tags
+    ]
+
+    assert side_panes
+    assert all(item.kind is SceneObjectKind.PANE for item in side_panes)
+    assert all("complex-glazing" in item.tags for item in side_panes)
+    assert any(
+        isinstance(item.geometry, BoxGeometry) and abs(item.geometry.yaw_deg) == 32.0
+        for item in side_panes
+    )
+    assert any(
+        item.semantic_id.endswith(".front.mullion") and "exterior-member" in item.tags
+        for item in by_id.values()
+    )
+    assert any("applied-strip" in item.tags for item in by_id.values())
+    assert any("bonded-strip" in item.tags for item in by_id.values())
+    assert any("removable-strip" in item.tags for item in by_id.values())
+    between_glass = next(
+        item for item in by_id.values() if "between-glass-strip" in item.tags
+    )
+    assert between_glass.interaction_role.name == "KINEMATIC_VISUAL"
+    assert "non-colliding-grid" in between_glass.tags
+    assert any("printed-grid" in item.tags for item in by_id.values())
+    assert not any(".casement." in item.semantic_id for item in by_id.values())
+    assert not any(
+        item.semantic_id.endswith(".casement.open") for item in by_id.values()
+    )
+    assert not any(
+        item.semantic_id.endswith(".casement.motion-envelope")
+        for item in by_id.values()
+    )
+
+
+def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.rear.pane.")
+    ]
+    mullions = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.rear.mullion.")
+    ]
+
+    assert len(panes) == 3
+    assert all(
+        item.kind is SceneObjectKind.PANE and item.reachable is False for item in panes
+    )
+    assert len(mullions) == 4
+    assert all(item.kind is SceneObjectKind.WINDOW_FRAME for item in mullions)
+    extension = next(
+        item for item in scene.objects if item.semantic_id == "rear.extension"
+    )
+    foundation = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.conservatory.foundation"
+    )
+    outer_base_rail = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.conservatory.base-rail.outer"
+    )
+    assert all(
+        pane.geometry.world_bounds.minimum.y_m
+        >= extension.geometry.world_bounds.maximum.y_m
+        for pane in panes
+    )
+    assert foundation.geometry.world_bounds.minimum.z_m == 0.0
+    assert foundation.geometry.world_bounds.maximum.z_m == 0.20
+    assert all(
+        abs(
+            pane.geometry.world_bounds.minimum.z_m
+            - foundation.geometry.world_bounds.maximum.z_m
+        )
+        <= 1.0e-9
+        for pane in panes
+    )
+    assert outer_base_rail.geometry.world_bounds.minimum.y_m <= min(
+        pane.geometry.world_bounds.maximum.y_m for pane in panes
+    )
+    assert outer_base_rail.geometry.world_bounds.maximum.y_m >= max(
+        pane.geometry.world_bounds.minimum.y_m for pane in panes
+    )
+    side_panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.side.")
+    ]
+    roof_panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.conservatory.roof.")
+    ]
+    assert len(side_panes) == 2
+    assert len(roof_panes) == 2
+    assert all("multi-plane" in item.tags for item in (*side_panes, *roof_panes))
+    assert all(isinstance(item.geometry, BoxGeometry) for item in roof_panes)
+    assert any(
+        isinstance(item.geometry, BoxGeometry) and item.geometry.roll_deg != 0.0
+        for item in roof_panes
+    )
+
+
+def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    pane = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.window.gable.front.pane.triangle"
+    )
+
+    assert isinstance(pane.geometry, GablePrismGeometry)
+    assert {"triangular-pane", "complex-glazing", "non-target"} <= set(pane.tags)
+
+
+def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for form in ("arch", "circle", "ellipse", "trapezoid"):
+        pane = by_id[f"house.window.complex.{form}.pane"]
+        assert isinstance(pane.geometry, PolygonPaneGeometry)
+        assert pane.geometry.shared_geometry.geometry_type == "EXTRUDED_POLYGON"
+        assert {"complex-glazing", "exact-boundary", "non-target"} <= set(pane.tags)
+        surround = [
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(f"house.window.complex.{form}.frame.")
+        ]
+        assert len(surround) == 4
+        assert all("exterior-member" in item.tags for item in surround)
+
+
+def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    expected = (
+        "house.bow-bay.pane.west",
+        "house.bow-bay.pane.front",
+        "house.bow-bay.pane.east",
+        "house.corner-oriel.front.pane",
+        "house.corner-oriel.side.pane",
+        "house.corner-oriel.corner.pane",
+        "house.dormer.pane",
+        "house.clerestory.pane",
+    )
+    assert all(
+        by_id[semantic_id].kind is SceneObjectKind.PANE for semantic_id in expected
+    )
+    assert all(by_id[semantic_id].reachable is False for semantic_id in expected)
+    bow_panes = [by_id[semantic_id] for semantic_id in expected[:3]]
+    assert all("true-divided-light" in item.tags for item in bow_panes)
+    assert all(isinstance(item.geometry, BoxGeometry) for item in bow_panes)
+    assert (
+        len(
+            {
+                item.geometry.yaw_deg
+                for item in bow_panes
+                if isinstance(item.geometry, BoxGeometry)
+            }
+        )
+        == 3
+    )
+    assert {"dormer", "clerestory"} <= {
+        tag for semantic_id in expected for tag in by_id[semantic_id].tags
+    }
+    clerestory = by_id["house.clerestory.pane"]
+    east_facade_maximum_x_m = max(
+        item.geometry.world_bounds.maximum.x_m
+        for item in scene.objects
+        if item.semantic_id.startswith("house.facade.east.")
+    )
+    assert clerestory.geometry.world_bounds.minimum.x_m >= east_facade_maximum_x_m

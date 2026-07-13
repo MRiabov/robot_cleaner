@@ -11,6 +11,7 @@ from robot_cleaner.domain.procedural_environment import (
     EnvironmentDifficulty,
     HeightFieldTerrain,
     GablePrismGeometry,
+    PolygonPaneGeometry,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
@@ -72,6 +73,7 @@ from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReas
 from robot_cleaner.policy.residential_architecture import (
     build_house_shell,
     build_neighbour_shell,
+    house_rear_structural_boundary_y_m,
 )
 from robot_cleaner.policy.residential_frontages import (
     build_frontage_context,
@@ -82,6 +84,26 @@ from robot_cleaner.policy.residential_frontages import (
 
 GENERATOR_REVISION = "p0-residential-grammar-v1"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
+
+
+@dataclass(frozen=True)
+class ExtensionWindowSpec:
+    """One aperture in an extension-local wall coordinate system."""
+
+    centre_m: float
+    width_m: float
+    sill_m: float
+    height_m: float
+    columns: int = 2
+    rows: int = 2
+
+
+@dataclass(frozen=True)
+class ExtensionWallSpec:
+    """A local extension wall; an empty window tuple means wall-only."""
+
+    local_wall_id: str
+    windows: tuple[ExtensionWindowSpec, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -386,11 +408,26 @@ class ResidentialSceneGenerator:
                     tags=("public", "drain", "street-drainage", "kerb-recess"),
                 )
             )
+        rear_extension_depth_m = 2.0
+        rear_extension_front_y_m = (
+            house_rear_structural_boundary_y_m(
+                profile.profile_id, seed, house_form=shell_form
+            )
+            - 0.12
+        )
+        rear_extension_centre_y_m = (
+            rear_extension_front_y_m + rear_extension_depth_m / 2.0
+        )
+        rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
+        rear_extension_width_m = 5.0
+        rear_extension_centre_x_m = 6.0
+        rear_extension_wall_thickness_m = 0.24
         objects.extend(
             build_house_shell(
                 profile.profile_id,
                 seed,
                 house_form=shell_form,
+                rear_extension_rear_y_m=rear_extension_rear_y_m,
             )
         )
         if recipe is not None:
@@ -518,7 +555,7 @@ class ResidentialSceneGenerator:
                 "garden.retaining-edge",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
-                6.0,
+                rear_extension_centre_x_m,
                 13.45,
                 0.25,
                 10.4,
@@ -687,33 +724,133 @@ class ResidentialSceneGenerator:
                 tags=("canopy", "mast-exclusion"),
             )
         )
+        shared_extension_walls = _shared_extension_boundary_walls(
+            objects,
+            rear_extension_centre_x_m,
+            rear_extension_centre_y_m,
+            rear_extension_width_m,
+            rear_extension_depth_m,
+            3.0,
+        )
         add(
             _object(
                 "rear.extension",
                 SceneObjectKind.EXTENSION,
                 InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                14.3,
-                1.5,
-                5.0,
-                2.0,
-                3.0,
-                SurfaceMaterial.BRICK,
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m,
+                0.1,
+                rear_extension_width_m,
+                rear_extension_depth_m,
+                0.2,
+                SurfaceMaterial.CONCRETE,
                 "customer",
                 parent_id="house.main",
-                tags=("rear-extension", "structural-wall", "house-attached"),
+                tags=(
+                    "rear-extension",
+                    "aggregate-root",
+                    "foundation",
+                    "house-facing-attachment",
+                ),
             )
+        )
+        # Names are house-local: while facing the entrance, left/right do not
+        # change if a generated property is rotated in a future site layout.
+        for side, direction in (("front-left", -1.0), ("front-right", 1.0)):
+            if side in shared_extension_walls:
+                boundary = next(
+                    item
+                    for item in objects
+                    if item.semantic_id == shared_extension_walls[side]
+                )
+                extension_side_x_m = rear_extension_centre_x_m + direction * (
+                    rear_extension_width_m / 2.0
+                )
+                join_width_m = (
+                    abs(boundary.geometry.center_x_m - extension_side_x_m) + 0.24
+                )
+                add(
+                    _object(
+                        f"rear.extension.wall.{side}.boundary-join",
+                        SceneObjectKind.FACADE,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
+                        rear_extension_centre_y_m,
+                        1.5,
+                        join_width_m,
+                        rear_extension_depth_m,
+                        3.0,
+                        SurfaceMaterial.BRICK,
+                        "customer",
+                        parent_id="rear.extension",
+                        tags=(
+                            "rear-extension",
+                            "shared-boundary-wall",
+                            f"boundary-owner:{boundary.semantic_id}",
+                        ),
+                    )
+                )
+                continue
+            _append_extension_wall(
+                objects,
+                ExtensionWallSpec(
+                    side,
+                    (ExtensionWindowSpec(1.0, 0.95, 0.85, 1.25, columns=1, rows=2),)
+                    if side == "front-right"
+                    else (),
+                ),
+                x_m=rear_extension_centre_x_m
+                + direction * (rear_extension_width_m / 2.0),
+                y_m=rear_extension_centre_y_m,
+                length_m=rear_extension_depth_m,
+                along_x=False,
+            )
+            continue
+            add(
+                _object(
+                    f"rear.extension.wall.{side}",
+                    SceneObjectKind.FACADE,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    rear_extension_centre_x_m
+                    + direction
+                    * (
+                        rear_extension_width_m / 2.0
+                        - rear_extension_wall_thickness_m / 2.0
+                    ),
+                    rear_extension_centre_y_m,
+                    1.5,
+                    rear_extension_wall_thickness_m,
+                    rear_extension_depth_m,
+                    3.0,
+                    SurfaceMaterial.BRICK,
+                    "customer",
+                    parent_id="rear.extension",
+                    tags=(
+                        "rear-extension",
+                        "structural-wall",
+                        "entrance-side-wall",
+                        side,
+                    ),
+                )
+            )
+        _append_extension_wall(
+            objects,
+            ExtensionWallSpec("garden-facing"),
+            x_m=rear_extension_centre_x_m,
+            y_m=rear_extension_rear_y_m - rear_extension_wall_thickness_m / 2.0,
+            length_m=rear_extension_width_m,
+            along_x=True,
         )
         add(
             _object(
                 "rear.extension.roof",
                 SceneObjectKind.ROOF,
                 InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                14.32,
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m,
                 3.1,
-                5.35,
-                2.0,
+                rear_extension_width_m + 0.35,
+                rear_extension_depth_m + 0.25,
                 0.2,
                 SurfaceMaterial.SLATE,
                 "customer",
@@ -727,10 +864,10 @@ class ResidentialSceneGenerator:
                 "rear.extension.gutter.rear",
                 SceneObjectKind.GUTTER,
                 InteractionRole.STATIC_COLLIDABLE,
-                6.0,
-                15.42,
+                rear_extension_centre_x_m,
+                rear_extension_rear_y_m + 0.12,
                 3.0,
-                5.35,
+                rear_extension_width_m + 0.35,
                 0.12,
                 0.12,
                 SurfaceMaterial.METAL,
@@ -745,8 +882,8 @@ class ResidentialSceneGenerator:
                 "rear.extension.downpipe.rear.east",
                 SceneObjectKind.DOWNPIPE,
                 InteractionRole.STATIC_COLLIDABLE,
-                8.58,
-                15.45,
+                rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
+                rear_extension_rear_y_m + 0.15,
                 1.5,
                 0.12,
                 0.12,
@@ -992,11 +1129,18 @@ class SceneValidator:
                     SceneValidationReason.MISSING_PARENT,
                     (item.semantic_id, item.parent_id),
                 )
-            if item.kind is SceneObjectKind.PANE and item.parent_id != "house.main":
+            if item.kind is SceneObjectKind.PANE and item.parent_id not in {
+                "house.main",
+                "rear.extension",
+            }:
                 reject(SceneValidationReason.PANE_OUTSIDE_FACADE, (item.semantic_id,))
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 and _intersects_task_envelope(item.geometry)
+                and not {
+                    "non-colliding-grid",
+                    "transform-derived",
+                }.intersection(item.tags)
             ):
                 reject(
                     SceneValidationReason.VISUAL_ROLE_INTERSECTION, (item.semantic_id,)
@@ -1386,6 +1530,169 @@ def _object(
         reachable=reachable,
         tags=tags,
     )
+
+
+def _shared_extension_boundary_walls(
+    objects: list[SceneObject],
+    centre_x_m: float,
+    centre_y_m: float,
+    width_m: float,
+    depth_m: float,
+    height_m: float,
+) -> dict[str, str]:
+    """Find garden walls within 0.5 m of an extension side and overlapping it."""
+    result: dict[str, str] = {}
+    for side, x_m in (
+        ("front-left", centre_x_m - width_m / 2.0),
+        ("front-right", centre_x_m + width_m / 2.0),
+    ):
+        for item in objects:
+            if item.kind is not SceneObjectKind.WALL or "boundary" not in item.tags:
+                continue
+            bounds = item.geometry.world_bounds
+            overlaps_y = (
+                bounds.minimum.y_m < centre_y_m + depth_m / 2.0
+                and bounds.maximum.y_m > centre_y_m - depth_m / 2.0
+            )
+            if (
+                overlaps_y
+                and bounds.maximum.z_m >= height_m
+                and abs(item.geometry.center_x_m - x_m) < 0.5
+            ):
+                result[side] = item.semantic_id
+                break
+    return result
+
+
+def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
+    """Expose stable window roots for a local extension-wall configuration."""
+    return tuple(
+        f"rear.extension.wall.{spec.local_wall_id}.window.{index}"
+        for index, _ in enumerate(spec.windows, start=1)
+    )
+
+
+def _validate_extension_wall_spec(spec: ExtensionWallSpec, length_m: float) -> None:
+    """Reject overlapping or out-of-wall extension apertures before assembly."""
+    intervals: list[tuple[float, float]] = []
+    for window in spec.windows:
+        if window.width_m <= 0.0 or window.height_m <= 0.0:
+            raise ValueError("EXTENSION_WINDOW_NON_POSITIVE_SIZE")
+        if window.columns < 1 or window.rows < 1:
+            raise ValueError("EXTENSION_WINDOW_INVALID_SPLIT")
+        start_m = window.centre_m - window.width_m / 2.0
+        end_m = window.centre_m + window.width_m / 2.0
+        if start_m < 0.0 or end_m > length_m:
+            raise ValueError("EXTENSION_WINDOW_OUTSIDE_WALL")
+        if window.sill_m < 0.0 or window.sill_m + window.height_m > 3.0:
+            raise ValueError("EXTENSION_WINDOW_OUTSIDE_HEIGHT")
+        intervals.append((start_m, end_m))
+    for (_, end_m), (next_start_m, _) in zip(sorted(intervals), sorted(intervals)[1:]):
+        if end_m > next_start_m:
+            raise ValueError("EXTENSION_WINDOW_OVERLAPPING_APERTURES")
+
+
+def _append_extension_wall(
+    objects: list[SceneObject],
+    spec: ExtensionWallSpec,
+    *,
+    x_m: float,
+    y_m: float,
+    length_m: float,
+    along_x: bool,
+) -> None:
+    """Compile an aperture-aware local extension wall and its split glazing."""
+    _validate_extension_wall_spec(spec, length_m)
+    thickness_m = 0.24
+    origin_m = (x_m if along_x else y_m) - length_m / 2.0
+
+    def add_member(
+        identifier: str,
+        lateral_m: float,
+        z_m: float,
+        width_m: float,
+        height_m: float,
+        material: SurfaceMaterial,
+        kind: SceneObjectKind,
+        tags: tuple[str, ...],
+    ) -> None:
+        objects.append(
+            _object(
+                identifier,
+                kind,
+                InteractionRole.STATIC_COLLIDABLE,
+                lateral_m if along_x else x_m,
+                y_m if along_x else lateral_m,
+                z_m,
+                width_m if along_x else thickness_m,
+                thickness_m if along_x else width_m,
+                height_m,
+                material,
+                "customer",
+                parent_id="rear.extension",
+                tags=tags,
+            )
+        )
+
+    levels = sorted(
+        {
+            0.0,
+            3.0,
+            *(w.sill_m for w in spec.windows),
+            *(w.sill_m + w.height_m for w in spec.windows),
+        }
+    )
+    for band, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
+        intervals = sorted(
+            (w.centre_m - w.width_m / 2.0, w.centre_m + w.width_m / 2.0)
+            for w in spec.windows
+            if w.sill_m <= low_m and w.sill_m + w.height_m >= high_m
+        )
+        cursor_m = 0.0
+        for index, (start_m, end_m) in enumerate(intervals):
+            if start_m > cursor_m:
+                add_member(
+                    f"rear.extension.wall.{spec.local_wall_id}.band.{band}.pier.{index}",
+                    origin_m + (cursor_m + start_m) / 2.0,
+                    (low_m + high_m) / 2.0,
+                    start_m - cursor_m,
+                    high_m - low_m,
+                    SurfaceMaterial.BRICK,
+                    SceneObjectKind.FACADE,
+                    ("rear-extension", "structural-wall", spec.local_wall_id),
+                )
+            cursor_m = end_m
+        if cursor_m < length_m:
+            add_member(
+                f"rear.extension.wall.{spec.local_wall_id}.band.{band}.pier.final",
+                origin_m + (cursor_m + length_m) / 2.0,
+                (low_m + high_m) / 2.0,
+                length_m - cursor_m,
+                high_m - low_m,
+                SurfaceMaterial.BRICK,
+                SceneObjectKind.FACADE,
+                ("rear-extension", "structural-wall", spec.local_wall_id),
+            )
+    for index, window in enumerate(spec.windows, start=1):
+        root = f"rear.extension.wall.{spec.local_wall_id}.window.{index}"
+        centre_m = origin_m + window.centre_m
+        for column in range(window.columns):
+            for row in range(window.rows):
+                pane_width_m = (window.width_m - 0.16) / window.columns
+                pane_height_m = (window.height_m - 0.16) / window.rows
+                add_member(
+                    f"{root}.pane.{row}.{column}",
+                    centre_m
+                    - window.width_m / 2.0
+                    + 0.08
+                    + pane_width_m * (column + 0.5),
+                    window.sill_m + 0.08 + pane_height_m * (row + 0.5),
+                    pane_width_m - 0.04,
+                    pane_height_m - 0.04,
+                    SurfaceMaterial.GLASS,
+                    SceneObjectKind.PANE,
+                    ("rear-extension", "cleanable", "extension-glazing"),
+                )
 
 
 def _fallback_house_form(profile_id: str) -> str:
@@ -1939,7 +2246,9 @@ def _composition_evidence(
     )
 
 
-def _intersects_task_envelope(geometry: BoxGeometry | GablePrismGeometry) -> bool:
+def _intersects_task_envelope(
+    geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
+) -> bool:
     return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5
 
 
