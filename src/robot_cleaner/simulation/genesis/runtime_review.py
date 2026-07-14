@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict, dataclass
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
@@ -31,7 +32,7 @@ from robot_cleaner.simulation.genesis.runtime_review_contract import (
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
-RUNTIME_REVIEW_REVISION = "m8-runtime-review-v4"
+RUNTIME_REVIEW_REVISION = "m8-runtime-review-v5"
 RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -78,6 +79,21 @@ class _BoundsTensor(Protocol):
     def cpu(self) -> "_BoundsTensor": ...
 
     def numpy(self) -> Any: ...
+
+
+@dataclass(frozen=True)
+class RuntimeReviewCamera:
+    """One actual Genesis camera, including orthographic-equivalent calibration."""
+
+    position_m: tuple[float, float, float]
+    lookat_m: tuple[float, float, float]
+    up_m: tuple[float, float, float]
+    fov_degrees: float
+    far_m: float
+    projection: str
+    orthographic_equivalent_distance_m: float | None = None
+    maximum_depth_extent_m: float | None = None
+    maximum_scale_distortion: float | None = None
 
 
 def render_runtime_fixture_review(
@@ -175,12 +191,12 @@ def render_runtime_fixture_review(
             cameras = {
                 view_id: typed_scene.add_camera(
                     res=resolution,
-                    pos=pose[0],
-                    lookat=(0.0, 0.0, 1.0),
-                    up=pose[1],
-                    fov=38.0,
+                    pos=pose.position_m,
+                    lookat=pose.lookat_m,
+                    up=pose.up_m,
+                    fov=pose.fov_degrees,
                     GUI=False,
-                    far=100.0,
+                    far=pose.far_m,
                 )
                 for view_id, pose in _camera_poses().items()
             }
@@ -227,6 +243,9 @@ def render_runtime_fixture_review(
         finally:
             scene.destroy()
     runtime_manifest["semantic_colours"] = semantic_colours
+    runtime_manifest["camera_calibrations"] = {
+        view_id: asdict(camera) for view_id, camera in _camera_poses().items()
+    }
     runtime_manifest["artifact_digests"] = artifact_digests
     evidence = RuntimeReviewEvidence(
         review_revision=RUNTIME_REVIEW_REVISION,
@@ -253,18 +272,86 @@ def render_runtime_fixture_review(
     return manifest_path
 
 
-def _camera_poses() -> dict[
-    str, tuple[tuple[float, float, float], tuple[float, float, float]]
-]:
+def _camera_poses() -> dict[str, RuntimeReviewCamera]:
+    """Return six calibrated orthographic-equivalent and two perspective views.
+
+    Genesis 1.2.2 supplies pinhole/thin-lens/fisheye cameras, not a true
+    orthographic model.  The six canonical elevation views therefore use a
+    pinhole camera 2 km from the fixture with a narrow field of view.  The
+    maximum 12 m depth extent gives at most 0.61% scale variation, retaining a
+    real Genesis camera render while making dimensions reviewable.
+    """
+    equivalent_distance_m = 2000.0
+    maximum_depth_extent_m = 12.0
+    maximum_scale_distortion = maximum_depth_extent_m / (
+        equivalent_distance_m - maximum_depth_extent_m
+    )
+
+    def elevation_camera(
+        *,
+        position_m: tuple[float, float, float],
+        lookat_m: tuple[float, float, float],
+        up_m: tuple[float, float, float],
+    ) -> RuntimeReviewCamera:
+        return RuntimeReviewCamera(
+            position_m=position_m,
+            lookat_m=lookat_m,
+            up_m=up_m,
+            fov_degrees=0.35,
+            far_m=4000.0,
+            projection="ORTHOGRAPHIC_EQUIVALENT_PINHOLE",
+            orthographic_equivalent_distance_m=equivalent_distance_m,
+            maximum_depth_extent_m=maximum_depth_extent_m,
+            maximum_scale_distortion=maximum_scale_distortion,
+        )
+
     return {
-        "front": ((0.0, -12.0, 2.5), (0.0, 0.0, 1.0)),
-        "rear": ((0.0, 12.0, 2.5), (0.0, 0.0, 1.0)),
-        "left": ((-12.0, 0.0, 2.5), (0.0, 0.0, 1.0)),
-        "right": ((12.0, 0.0, 2.5), (0.0, 0.0, 1.0)),
-        "top": ((0.0, 0.0, 14.0), (0.0, 1.0, 0.0)),
-        "bottom": ((0.0, 0.0, -10.0), (0.0, -1.0, 0.0)),
-        "perspective-north-east": ((10.0, -10.0, 8.0), (0.0, 0.0, 1.0)),
-        "perspective-south-west": ((-10.0, 10.0, 7.0), (0.0, 0.0, 1.0)),
+        "front": elevation_camera(
+            position_m=(0.0, -equivalent_distance_m, 1.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+        ),
+        "rear": elevation_camera(
+            position_m=(0.0, equivalent_distance_m, 1.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+        ),
+        "left": elevation_camera(
+            position_m=(-equivalent_distance_m, 0.0, 1.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+        ),
+        "right": elevation_camera(
+            position_m=(equivalent_distance_m, 0.0, 1.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+        ),
+        "top": elevation_camera(
+            position_m=(0.0, 0.0, equivalent_distance_m),
+            lookat_m=(0.0, 0.0, 0.0),
+            up_m=(0.0, 1.0, 0.0),
+        ),
+        "bottom": elevation_camera(
+            position_m=(0.0, 0.0, -equivalent_distance_m),
+            lookat_m=(0.0, 0.0, 0.0),
+            up_m=(0.0, -1.0, 0.0),
+        ),
+        "perspective-north-east": RuntimeReviewCamera(
+            position_m=(10.0, -10.0, 8.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+            fov_degrees=38.0,
+            far_m=100.0,
+            projection="PERSPECTIVE_PINHOLE",
+        ),
+        "perspective-south-west": RuntimeReviewCamera(
+            position_m=(-10.0, 10.0, 7.0),
+            lookat_m=(0.0, 0.0, 1.0),
+            up_m=(0.0, 0.0, 1.0),
+            fov_degrees=38.0,
+            far_m=100.0,
+            projection="PERSPECTIVE_PINHOLE",
+        ),
     }
 
 
