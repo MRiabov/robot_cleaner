@@ -1974,10 +1974,12 @@ def _steep_grade_access_geometry(
             )
         )
     terrace_width_m = 3.5
+    previous_terrace_top_z_m = ground_base_z_m
     for index, fraction in enumerate((1 / 3, 2 / 3), start=1):
         terrace_y_m = start_y_m + run_m * fraction
         terrace_top_z_m = ground_base_z_m + (pad_rise_m - ground_base_z_m) * fraction
         terrace_height_m = terrace_top_z_m - ground_base_z_m
+        retaining_height_m = terrace_top_z_m - previous_terrace_top_z_m
         for side, x_offset_m in (("west", -2.9), ("east", 2.9)):
             result.append(
                 _object(
@@ -1995,22 +1997,23 @@ def _steep_grade_access_geometry(
                     tags=("frontage-grade", "terrace", "30-degree"),
                 )
             )
-        result.append(
-            _object(
-                f"site.grade.retaining-wall.{index}",
-                SceneObjectKind.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                centre_x_m,
-                terrace_y_m + 0.62,
-                ground_base_z_m + terrace_height_m / 2.0,
-                8.5,
-                0.28,
-                max(terrace_height_m, 0.28),
-                SurfaceMaterial.STONE,
-                "customer",
-                tags=("frontage-grade", "retaining", "30-degree"),
+            result.append(
+                _object(
+                    f"site.grade.retaining-wall.{index}.{side}",
+                    SceneObjectKind.WALL,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    centre_x_m + x_offset_m,
+                    terrace_y_m - 0.46,
+                    previous_terrace_top_z_m + retaining_height_m / 2.0,
+                    terrace_width_m,
+                    0.18,
+                    max(retaining_height_m, 0.28),
+                    SurfaceMaterial.STONE,
+                    "customer",
+                    tags=("frontage-grade", "retaining", "30-degree"),
+                )
             )
-        )
+        previous_terrace_top_z_m = terrace_top_z_m
     return result
 
 
