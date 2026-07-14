@@ -1,9 +1,9 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery required; `P1` accepted, no residential 3D object batch accepted
+Status: Recovery required; `P1` and `P2` accepted, no residential 3D object batch accepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `b2b235113d7d984e467ad5c3cf5bf65a194c6f7e` (P1 acceptance evidence)
+Audited code revision: `7e8e1050b11097e1456694ac125184fbdd0a4b61` (P2 acceptance evidence)
 
 ## Outcome
 
@@ -222,7 +222,7 @@ visual acceptance reviews.
 | Order | Objects added to the integrated scene | Depends on | Status |
 | --- | --- | --- | --- |
 | `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Accepted (2026-07-14) |
-| `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Not accepted |
+| `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Not accepted |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Not accepted |
 | `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Not accepted |
@@ -307,29 +307,53 @@ Deliver:
 
 Acceptance:
 
-- [ ] `usd-core` is locked through the selected Genesis USD dependency boundary;
+- [x] `usd-core` is locked through the selected Genesis USD dependency boundary;
   `pxr` imports exist only under `src/robot_cleaner/simulation/openusd/` and the
   Genesis adapter, and static tests reject boundary violations.
-- [ ] Two exports of nested non-commuting transforms, primitives/extrusions,
+- [x] Two exports of nested non-commuting transforms, primitives/extrusions,
   imported mesh, collidable, dynamic and visual-only fixture content produce
   identical canonical stage-inventory and sidecar digests.
-- [ ] Every materialized fixture geometry ID maps reversibly to one semantic root
+- [x] Every materialized fixture geometry ID maps reversibly to one semantic root
   prim; every child prim has one owner; and the sidecar names an unambiguous
   Genesis entity/subgeometry or visual-only locator, including batched context.
   Non-geometric IDs create no dummy prims. Neutral/USD/Genesis transforms,
   bounds, geometry, visibility and collision roles agree within declared
   tolerances; visual-only content has no rigid/contact/constraint state.
-- [ ] A neutral oriented box exported as `UsdGeom.Cube` remains native Genesis
+- [x] A neutral oriented box exported as `UsdGeom.Cube` remains native Genesis
   box collision and matches the existing `gs.morphs.Box` fixture for pose,
   dimensions, contacts, reset behavior, rendering, and build/step cost. Shared
   geometry-form primitive loading may remain; semantic-object bypasses may not.
-- [ ] Missing/extra prims, path collisions, stale references, unsupported USD
+- [x] Missing/extra prims, path collisions, stale references, unsupported USD
   features, sidecar changes, terrain/robot duplication, and parity mutations
   fail with stable reasons before review or policy use.
-- [ ] Cold/warm neutral compile, USD export/open and Genesis build/reset/step/
+- [x] Cold/warm neutral compile, USD export/open and Genesis build/reset/step/
   render measurements record time, memory, artifact bytes and
   prim/entity/mesh/material counts within checked-in fixture budgets.
-- [ ] `just check` and the USD parity command pass.
+- [x] `just check` and the USD parity command pass.
+
+### P2 independent acceptance — 2026-07-14
+
+Verdict: `PASS`. The implementation and evidence merged in
+[PR #85](https://github.com/MRiabov/robot_cleaner/pull/85) at
+`7e8e1050b11097e1456694ac125184fbdd0a4b61`. A fresh independent reviewer used
+a clean detached checkout of that merge commit and reproduced
+`just check-m8-p2-usd-parity`, focused OpenUSD/Genesis tests (17 passed), and
+`just check`. The reviewer observed identical cold/warm stage and sidecar
+digests, an AABB maximum error of `1.985e-7 m`, a non-collidable visual-only
+member with zero contacts, native `UsdGeom.Cube`/`gs.morphs.Box` pose/contact/
+reset parity, and a five-entity USD fixture integrated with native terrain and
+the actual URDF robot without duplication. Cold/warm scoped RSS growth was
+980,578,304/261,877,760 bytes, within the unchanged 3 GiB budget.
+
+The reviewer opened the original-detail P2 Genesis stage, native-box, and
+native-terrain-plus-URDF rasters; no schematic, blank, floating, or duplicate
+geometry defect was found. Because P2 changed the sidecar digest, they also
+opened and rehashed all 48 reissued P1 rasters plus the direct fixture; all
+manifest digests matched. See [the P2 parity evidence](../m8-p2-openusd-parity.md)
+for the digest-bound report and visual observations.
+
+This acceptance unblocks `P3` only. It does not accept P3 review capability,
+P4 materials/assets, or any residential object batch.
 
 ## P3 — Actual Genesis 3D Review Foundation
 

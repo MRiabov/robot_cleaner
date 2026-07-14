@@ -2,8 +2,9 @@
 
 Status: accepted P1 evidence. A fresh independent reviewer accepted P1 on
 2026-07-14 after reproducing this merged portfolio at
-`b2b235113d7d984e467ad5c3cf5bf65a194c6f7e`. This evidence does not accept P2
-or P3.
+`b2b235113d7d984e467ad5c3cf5bf65a194c6f7e`. This P1 evidence did not itself
+accept P2 or P3; P2 was later accepted independently after its sidecar-v2
+reissue and runtime-parity review. It does not accept P3.
 
 ## Purpose and scope
 
