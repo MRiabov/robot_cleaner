@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from robot_cleaner.domain.visual_review import ReviewCriterion
 from robot_cleaner.simulation.genesis.p1_fixture import (
     p1_fixture_geometry_digest,
     p1_native_terrain_digest,
@@ -41,6 +42,15 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
     }
     assert manifest["fixture_geometry_digest"] == p1_fixture_geometry_digest()
     assert manifest["native_terrain_digest"] == p1_native_terrain_digest()
+    assert manifest["evidence"]["evidence_kind"] == "GENESIS_CAMERA"
+    assert len(manifest["evidence_digest"]) == 64
+    review_checks = {
+        entry["criterion"]: entry for entry in manifest["evidence"]["checks"]
+    }
+    assert set(review_checks) == {criterion.value for criterion in ReviewCriterion}
+    assert review_checks["MATERIAL_UV"]["verdict"] == "NOT_APPLICABLE"
+    assert review_checks["NORMALS_TOPOLOGY"]["verdict"] == "NOT_IMPLEMENTED"
+    assert review_checks["NORMALS_TOPOLOGY"]["evidence_passes"] == ["normal", "edge"]
     assert set(manifest["world_bounds"]) == set(manifest["runtime_mapping"]) - {
         "fixture.terrain"
     }
