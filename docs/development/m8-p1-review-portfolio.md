@@ -41,10 +41,10 @@ The reviewed output used these binding digests:
 | P1 fixture geometry, including native terrain input | `b433f57fe5d63d7048938da2c6246914bbc0541aaf622d5230a1604068553db5` |
 | Native terrain input | `5aee659079c024b4f0817bf96236cbab7a7b1dfa2525168e964fdaa17ee5851d` |
 | Generated stage inventory | `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6` |
-| Runtime sidecar inventory | `07386c36004ce338e6d2967ca4bccde19e64b4828f74c373c7914b4cb3eb8956` |
+| Runtime sidecar inventory | `4f6d5c1d3e4f94e08de807351c467837eb5278755481861770fa34737bd7cfff` |
 
-Any change to the P1 geometry digest, native-terrain digest, or review revision
-invalidates this review and requires a fresh portfolio.
+Any change to the P1 geometry, native-terrain, stage, sidecar, or review-revision
+digest invalidates this review and requires a fresh portfolio.
 `m8-runtime-review-v3` supersedes the incomplete v2 portfolio.
 
 The v3 `runtime_mapping` contains all six P1 fixture inputs. Five entries carry
@@ -94,6 +94,7 @@ concepts.
 | `P1-VIS-002` | A neutral geometry fixture cannot evidence material/UV, glass, lighting, LOD, cleanable panes, or support/anchor behaviour. | These are explicitly excluded from P1 rather than marked as passing. The existing manifest records factual `NOT_APPLICABLE` values; later object batches must render and review the applicable properties. |
 | `P1-TRACE-001` | The v2 review manifest mapped semantic IDs only to USD paths. It omitted observed Genesis entity names/AABBs and the native terrain from the digest-bound review chain. | v3 captures the Genesis entities created by the adapter, validates every exported-form AABB against its compiled bound, and records concrete entity/AABB observations for all five USD forms plus the explicit native-terrain input digest and entity. |
 | `P1-TRACE-002` | The dynamic child resolves its initial fixture contact during a physics step, moving its runtime AABB by about 9.7 cm and making a compiled-pose review dishonest. | The P1 review instance now freezes bodies while preserving their collision-role diagnostic colours. The manifest declares this review-only mode; future P2 evidence must separately prove dynamic contact/reset parity. |
+| `P1-TRACE-003` | P2 replaced the opaque `fixture.native-or-usd:*` sidecar locator with an explicit `genesis.entity:<semantic-id>` locator plus visibility, collision, and geometry-form fields. This legitimately changed the sidecar digest after P1 acceptance. | The full 48-raster portfolio and direct Genesis fixture were regenerated from the P2 sidecar v2 and reopened at original detail. The P1 geometry, terrain, stage inventory, entity names, and observed AABBs are unchanged; P2 records the new sidecar digest and its runtime parity proof. |
 
 Genesis may log a non-watertight inertial-estimation warning while it builds the
 native terrain collider. The terrain-only reproduction described in
