@@ -120,6 +120,36 @@ class HeightFieldTerrain(BaseModel):
         return self.height_samples[x_index][y_index] * self.vertical_scale_m
 
 
+class ResidentialTerrainProfile(BaseModel):
+    """Neutral selection and support intent for a residential ground family.
+
+    This is deliberately a semantic request, not a Genesis morph configuration.
+    A simulator adapter maps the named case and difficulty to a pinned terrain
+    family, then records the resulting :class:`HeightFieldTerrain` samples.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    semantic_id: Annotated[str, Field(min_length=1)]
+    profile_id: Annotated[str, Field(min_length=1)]
+    terrain_case: Annotated[str, Field(min_length=1)]
+    difficulty: Annotated[int, Field(ge=0, le=3)]
+    generation_seed: Annotated[int, Field(ge=0)]
+    support_intent: Annotated[str, Field(min_length=1)]
+    frontage_grade_case: Annotated[str, Field(min_length=1)]
+    frontage_grade_deg: Annotated[float, Field(ge=0.0, le=30.0)]
+    frontage_transition: Annotated[str, Field(min_length=1)]
+    frontage_road_datum_y_m: float | None = None
+    frontage_house_pad_datum_y_m: float | None = None
+    frontage_road_surface_height_m: float | None = None
+    frontage_road_base_height_m: float | None = None
+    frontage_road_lower_edge_y_m: float | None = None
+    frontage_road_upper_edge_y_m: float | None = None
+    frontage_access_start_y_m: float | None = None
+    frontage_grid_resolution_m: float | None = None
+    frontage_grid_adjustment_m: float = 0.0
+
+
 class BoxGeometry(BaseModel):
     """Local-frame box with an explicit orientation for architectural members.
 
@@ -462,6 +492,7 @@ class ResidentialSceneSpec(BaseModel):
     profile_id: Annotated[str, Field(min_length=1)]
     frame_id: Annotated[str, Field(min_length=1)] = "site.local"
     difficulty: EnvironmentDifficulty
+    terrain_profile: ResidentialTerrainProfile
     terrain: HeightFieldTerrain
     active_lot: Polygon2D
     topology: ResidentialSiteTopology | None = None

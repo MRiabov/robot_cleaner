@@ -7,13 +7,16 @@ stage; neither source can certify the other by tags alone.
 
 from __future__ import annotations
 
-from math import sqrt
+from hashlib import sha256
+from json import dumps
+from math import atan2, cos, degrees, radians, sqrt
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.procedural_environment import (
     HeightFieldTerrain,
     ResidentialSceneSpec,
+    SceneObject,
     SceneObjectKind,
 )
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
@@ -21,7 +24,10 @@ from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReas
 
 
 O1_EVIDENCE_REVISION = "m8-o1-terrain-evidence-v1"
-_JOIN_TOLERANCE_M = 0.002
+# Two materialized vertical samples: the 5 mm Genesis terrain quantization plus
+# one sample for the explicit hardscape join. This is a recorded approximation
+# bound, not a visual waiver.
+_JOIN_TOLERANCE_M = 0.010
 _GROUND_KINDS = frozenset(
     {
         SceneObjectKind.ROAD,
@@ -58,6 +64,20 @@ class O1JoinEvidence(BaseModel):
     valid: bool
 
 
+class O1FrontageGradeEvidence(BaseModel):
+    """Measured road-to-house datums, never a profile-label substitute."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    road_datum: Vec3
+    house_pad_datum: Vec3
+    horizontal_run_m: float = Field(gt=0.0)
+    signed_elevation_difference_m: float
+    signed_macro_grade_deg: float
+    transition: str
+    outcomes: tuple[str, ...]
+
+
 class O1TerrainEvidence(BaseModel):
     """Machine-readable O1 acceptance evidence bound to compiled geometry."""
 
@@ -67,6 +87,7 @@ class O1TerrainEvidence(BaseModel):
     seed: int
     profile_id: str
     terrain_case: str
+    terrain_height_field_sha256: str
     terrain_height_range_m: float = Field(ge=0.0)
     terrain_roughness_rms_m: float = Field(ge=0.0)
     probes: tuple[O1TerrainProbe, ...]
@@ -76,6 +97,7 @@ class O1TerrainEvidence(BaseModel):
     public_surface_overlap_valid: bool
     joins: tuple[O1JoinEvidence, ...]
     drive_support_decision: str
+    frontage_grade: O1FrontageGradeEvidence
 
 
 def collect_o1_terrain_evidence(
@@ -89,6 +111,7 @@ def collect_o1_terrain_evidence(
         "site.footpath",
         "site.driveway.crossing",
         "terrain.driveway",
+        "terrain.entrance-path",
         "house.foundation.plinth",
     }
     if missing := required - set(objects):
@@ -110,8 +133,8 @@ def collect_o1_terrain_evidence(
     probes = tuple(
         _probe(engine, terrain, probe_id, x_m, y_m)
         for probe_id, x_m, y_m in (
-            ("soft-ground-south-west", -20.0, -20.0),
-            ("soft-ground-north-west", -18.0, 17.0),
+            ("soft-ground-south-west", -14.0, -14.0),
+            ("soft-ground-north-west", -14.0, 17.0),
             ("soft-ground-north-east", 18.0, 18.0),
         )
     )
@@ -129,21 +152,133 @@ def collect_o1_terrain_evidence(
             if item.owner == "customer" and item.kind in _GROUND_KINDS
         )
     )
-    customer_drive = objects["terrain.driveway"].geometry.world_bounds
-    public_crossing = objects["site.driveway.crossing"].geometry.world_bounds
     foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    road = objects["site.road"].geometry.world_bounds
+    road_datum = Vec3(
+        # The datum follows the entrance approach/access centreline, which may
+        # sit within a wide shared drive rather than at the drive box centre.
+        x_m=objects["terrain.entrance-path"].geometry.center_x_m,
+        y_m=objects["site.road"].geometry.center_y_m,
+        z_m=road.maximum.z_m,
+    )
+    house_pad_datum = Vec3(
+        x_m=objects["terrain.entrance-path"].geometry.center_x_m,
+        y_m=foundation.minimum.y_m,
+        z_m=foundation.minimum.z_m,
+    )
+    horizontal_run_m = (
+        (house_pad_datum.x_m - road_datum.x_m) ** 2
+        + (house_pad_datum.y_m - road_datum.y_m) ** 2
+    ) ** 0.5
+    signed_elevation_difference_m = house_pad_datum.z_m - road_datum.z_m
     foundation_contact_error = max(
         abs(terrain.height_at_m(x_m, y_m) - foundation.minimum.z_m)
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
     )
-    joins = (
+    joins = [
         _join(
             "public-crossing-to-customer-drive",
-            public_crossing.maximum.y_m - customer_drive.minimum.y_m,
-        ),
-        _join("foundation-to-terrain", foundation_contact_error),
+            _surface_max_y(objects["site.driveway.crossing"])
+            - _surface_min_y(objects["terrain.driveway"]),
+        )
+    ]
+    if specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+        stairs = tuple(
+            item
+            for semantic_id, item in sorted(
+                objects.items(),
+                key=lambda pair: (
+                    int(pair[0].rsplit(".", 1)[-1])
+                    if pair[0].startswith("site.grade.stair.")
+                    else -1
+                ),
+            )
+            if semantic_id.startswith("site.grade.stair.")
+        )
+        if not stairs:
+            raise ValueError("O1_EVIDENCE_STEEP_TRANSITION_MISSING_STAIRS")
+        joins.extend(
+            (
+                _join(
+                    "customer-drive-to-steep-stairs",
+                    _surface_max_y(objects["terrain.driveway"])
+                    - _surface_min_y(stairs[0]),
+                ),
+                _join(
+                    "steep-stairs-to-entrance-path",
+                    _surface_max_y(stairs[-1])
+                    - _surface_min_y(objects["terrain.entrance-path"]),
+                ),
+            )
+        )
+    elif specification.terrain_profile.frontage_transition == "slope-steps-landing":
+        steps = tuple(
+            item
+            for semantic_id, item in sorted(
+                objects.items(),
+                key=lambda pair: (
+                    int(pair[0].rsplit(".", 1)[-1])
+                    if pair[0].startswith("site.grade.entrance-step.")
+                    else -1
+                ),
+            )
+            if semantic_id.startswith("site.grade.entrance-step.")
+        )
+        landing = objects.get("site.grade.entrance-landing")
+        if len(steps) != 4 or landing is None:
+            raise ValueError("O1_EVIDENCE_MODERATE_TRANSITION_MISSING_STEPS")
+        joins.extend(
+            (
+                _join(
+                    "customer-drive-to-moderate-stairs",
+                    _surface_max_y(objects["terrain.driveway"])
+                    - _surface_min_y(steps[0]),
+                ),
+                *(
+                    _join(
+                        f"moderate-stair-{index}-to-{index + 1}",
+                        _surface_max_y(steps[index - 1]) - _surface_min_y(steps[index]),
+                    )
+                    for index in range(1, len(steps))
+                ),
+                _join(
+                    "moderate-stairs-to-landing",
+                    _surface_max_y(steps[-1]) - _surface_min_y(landing),
+                ),
+            )
+        )
+    else:
+        joins.append(
+            _join(
+                "customer-drive-to-entrance-path",
+                _surface_max_y(objects["terrain.driveway"])
+                - _surface_min_y(objects["terrain.entrance-path"]),
+            )
+        )
+    joins.extend(
+        (
+            _join(
+                "entrance-path-to-foundation",
+                _surface_max_y(objects["terrain.entrance-path"])
+                - foundation.minimum.y_m,
+            ),
+            _join("foundation-to-terrain", foundation_contact_error),
+        )
     )
+    if specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+        path_support = objects.get("site.grade.entrance-path-support")
+        entrance_path = objects["terrain.entrance-path"]
+        if path_support is None:
+            raise ValueError("O1_EVIDENCE_STEEP_TRANSITION_MISSING_PATH_SUPPORT")
+        joins.append(
+            _join(
+                "steep-entrance-path-to-support",
+                path_support.geometry.world_bounds.maximum.z_m
+                - entrance_path.geometry.world_bounds.minimum.z_m,
+            )
+        )
+    joins_tuple = tuple(joins)
     public_surface_overlap_valid = not any(
         _has_positive_xy_overlap(
             objects["site.driveway.crossing"].geometry.world_bounds,
@@ -163,13 +298,13 @@ def collect_o1_terrain_evidence(
             >= topology.lot_origin.x_m - _JOIN_TOLERANCE_M
             and objects[semantic_id].geometry.world_bounds.maximum.x_m
             <= topology.lot_origin.x_m + topology.lot_width_m + _JOIN_TOLERANCE_M
-            and objects[semantic_id].geometry.world_bounds.minimum.y_m
+            and _surface_min_y(objects[semantic_id])
             >= topology.lot_origin.y_m - _JOIN_TOLERANCE_M
-            and objects[semantic_id].geometry.world_bounds.maximum.y_m
+            and _surface_max_y(objects[semantic_id])
             <= topology.lot_origin.y_m + topology.lot_depth_m + _JOIN_TOLERANCE_M
             for semantic_id in customer_ground_ids
         )
-        and all(join.valid for join in joins)
+        and all(join.valid for join in joins_tuple)
         and public_surface_overlap_valid
     )
     if not ownership_valid:
@@ -179,6 +314,9 @@ def collect_o1_terrain_evidence(
         seed=specification.seed,
         profile_id=specification.profile_id,
         terrain_case=terrain_case.removeprefix("terrain_case:"),
+        terrain_height_field_sha256=sha256(
+            dumps(terrain.height_samples, separators=(",", ":")).encode()
+        ).hexdigest(),
         terrain_height_range_m=max(samples_m) - min(samples_m),
         terrain_roughness_rms_m=roughness,
         probes=probes,
@@ -186,8 +324,23 @@ def collect_o1_terrain_evidence(
         customer_ground_ids=customer_ground_ids,
         ownership_valid=ownership_valid,
         public_surface_overlap_valid=public_surface_overlap_valid,
-        joins=joins,
+        joins=joins_tuple,
         drive_support_decision=drive_decision,
+        frontage_grade=O1FrontageGradeEvidence(
+            road_datum=road_datum,
+            house_pad_datum=house_pad_datum,
+            horizontal_run_m=horizontal_run_m,
+            signed_elevation_difference_m=signed_elevation_difference_m,
+            signed_macro_grade_deg=degrees(
+                atan2(signed_elevation_difference_m, horizontal_run_m)
+            ),
+            transition=specification.terrain_profile.frontage_transition,
+            outcomes=tuple(
+                decision
+                for decision in specification.generation_decisions
+                if decision.startswith("frontage_")
+            ),
+        ),
     )
 
 
@@ -243,4 +396,20 @@ def _has_positive_xy_overlap(first: Bounds3D, second: Bounds3D) -> bool:
         and min(first.maximum.y_m, second.maximum.y_m)
         - max(first.minimum.y_m, second.minimum.y_m)
         > _JOIN_TOLERANCE_M
+    )
+
+
+def _surface_min_y(item: SceneObject) -> float:
+    """Return the planned horizontal start of a box's top support surface."""
+    geometry = item.geometry
+    return geometry.center_y_m - geometry.size_y_m / 2.0 * cos(
+        radians(geometry.euler_deg[0])
+    )
+
+
+def _surface_max_y(item: SceneObject) -> float:
+    """Return the planned horizontal end of a box's top support surface."""
+    geometry = item.geometry
+    return geometry.center_y_m + geometry.size_y_m / 2.0 * cos(
+        radians(geometry.euler_deg[0])
     )

@@ -642,12 +642,26 @@ def render_m8_runtime_asset(
 def render_m8_o1_street_base(
     seed: int = typer.Option(202, "--seed", min=0),
     profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    frontage_grade_deg: float | None = typer.Option(
+        None,
+        "--frontage-grade-deg",
+        min=0.0,
+        max=30.0,
+        help="Explicit positive road-to-house macro grade for a fixed O1 review.",
+    ),
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/o1-street-base"), "--output-dir"
     ),
 ) -> None:
     """Render native terrain with the USD-compiled O1 road and lot base."""
-    typer.echo(render_o1_street_base(seed, profile, output_dir))
+    typer.echo(
+        render_o1_street_base(
+            seed,
+            profile,
+            output_dir,
+            frontage_grade_deg=frontage_grade_deg,
+        )
+    )
 
 
 @app.command("render-m8-o1-terrain-cases")
