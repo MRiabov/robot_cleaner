@@ -1,7 +1,8 @@
 # M8 P2 OpenUSD And Genesis Parity Evidence
 
-Status: implementation evidence. `P2` remains **Not accepted** until this
-merged work receives a fresh independent acceptance review.
+Status: accepted P2 evidence. A fresh independent reviewer accepted P2 on
+2026-07-14 at merged commit `7e8e1050b11097e1456694ac125184fbdd0a4b61`.
+This evidence does not accept P3 or P4.
 
 ## Scope
 
@@ -108,3 +109,25 @@ This evidence does not accept P3’s richer review capability or P4’s asset an
 material pipeline. It also does not claim URDF robot integration beyond P2’s
 native-content duplication rejection; later scene batches must exercise the
 robot in their own integrated evidence.
+
+## Independent acceptance result
+
+An independent reviewer reproduced the parity command from a clean detached
+checkout of the merged P2 commit, together with focused OpenUSD/Genesis tests
+(17 passed) and `just check`. The cold and warm exports had the canonical stage
+digest `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6`
+and sidecar digest
+`4f6d5c1d3e4f94e08de807351c467837eb5278755481861770fa34737bd7cfff`.
+The review confirmed the `1e-6 m` AABB tolerance, visual-only zero-contact
+state, native Cube/Box contact and reset parity, and native terrain/actual
+URDF robot integration without a duplicate terrain or robot. Its cold/warm
+P2-pass RSS-growth measurements were 980,578,304 and 261,877,760 bytes,
+respectively, within the unchanged 3 GiB budget.
+
+The reviewer opened the P2 stage, native-box, and terrain-plus-URDF Genesis
+rasters at original 640 x 480 detail and found real runtime mesh geometry with
+no blank, floating, schematic, or duplicated-object defect. Because the P2
+sidecar digest invalidated earlier P1-bound review evidence, they also opened
+and rehashed all 48 reissued P1 960 x 720 rasters and the direct fixture; all
+digests matched the manifests. The acceptance is confined to P2's delivery
+boundary and does not approve P3 or later object/material work.
