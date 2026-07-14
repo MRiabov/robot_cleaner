@@ -25,9 +25,13 @@ inside the configured boundary buffer.
 - The M7 site-frame, semantic-boundary, approach-pose, and deterministic route
   contracts are implemented.
 - Final acceptance requires accepted
-  [`M3-R1`](./p0-genesis-robot-mobility.md), followed by a Genesis-backed rerun
-  that moves the instantiated chassis. The existing fake-environment scenario
-  is not sufficient.
+  [`M3-R1`](./p0-genesis-robot-mobility.md) complete model, wheel-propelled
+  drive, and runtime binding, followed by the `R6` Genesis-backed rerun that
+  moves the instantiated chassis. The existing fake-environment scenario is
+  not sufficient.
+- Navigation may use the recorded `visual_only` brush capability to avoid PBD
+  cost when no cleaning contact occurs. Such a run proves navigation only and
+  cannot be reused as pane-cleaning or brush-contact evidence.
 
 ## Contracts And Invariants
 

@@ -19,11 +19,13 @@ path, validated geometrically and visually, and accompanied by executable task
 truth.
 
 M8 object, material, rendering, export, and static-geometry batches may proceed
-while [`M3-R1`](./p0-genesis-robot-mobility.md) is open. Motion-dependent spawn,
-route, retreat, and task-execution evidence cannot be accepted from the current
-free-base/direct-joint adapter, and `M8-FINAL` is blocked until `M3-R1` plus the
-M7 Genesis navigation rerun pass. Scene or task truth does not become executable
-robot-motion evidence merely because its geometry is valid.
+while [`M3-R1`](./p0-genesis-robot-mobility.md) is open. The current box chassis,
+fixed decorative wheels, invisible supports, free-base drive, and direct-joint
+mast path cannot supply motion-dependent spawn, route, retreat, or task evidence.
+`M8-FINAL` is blocked until `M3-R1/R6` accepts the complete robot, its
+wheel/articulation controllers, its bounded compliant-brush mode, and the M5/M7
+Genesis reruns. Scene or task truth does not become executable robot-motion or
+cleaning-contact evidence merely because its geometry is valid.
 
 ## Visual Review Log
 
