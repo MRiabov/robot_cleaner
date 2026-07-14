@@ -1,5 +1,7 @@
 """Real runtime-camera evidence for the compiled O1 base stage."""
 
+from hashlib import sha256
+from json import loads
 from pathlib import Path
 
 import pytest
@@ -30,9 +32,30 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     assert (tmp_path / "stage" / "o1-street-base.usda").is_file()
     manifest_path = tmp_path / "o1-runtime-review-manifest.json"
     assert manifest_path.is_file()
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    assert set(manifest["passes"]) == {
+        "shaded",
+        "semantic-id",
+        "collision",
+        "normal",
+        "edge",
+        "world-bounds",
+    }
+    assert {
+        "street-overview",
+        "robot-height-drive",
+        "foundation-entrance-path-join-close-up",
+    } <= set(manifest["views"])
+    assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v1"
+    assert len(manifest["terrain_height_field_sha256"]) == 64
     for view_id in O1_RUNTIME_VIEW_IDS:
-        for pass_id in ("shaded", "semantic-id", "collision", "normal", "edge"):
-            assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
+        for pass_id in manifest["passes"]:
+            artifact = tmp_path / f"{view_id}-{pass_id}.png"
+            assert artifact.is_file()
+            assert (
+                manifest["artifact_digests"][artifact.name]
+                == sha256(artifact.read_bytes()).hexdigest()
+            )
     assert '"ownership_valid": true' in (
         tmp_path / "o1-terrain-evidence.json"
     ).read_text(encoding="utf-8")
