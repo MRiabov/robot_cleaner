@@ -1,8 +1,8 @@
 # M8 P4 runtime-asset preparation evidence
 
-Status: implementation evidence only. This record is not an acceptance decision;
-the P4 checkbox in the M8 tracker remains unchecked until a fresh independent
-reviewer repeats the commands and inspects the generated rasters.
+Status: accepted on 2026-07-14 after merged implementation PR #90 and a fresh
+independent original-detail review. The M8 tracker records acceptance against
+the exact merged revision and independently reproduced evidence.
 
 ## Scope and boundary
 
@@ -110,5 +110,19 @@ uv run --locked pytest tests/genesis/test_runtime_assets.py -q
 just check
 ```
 
-The P4 implementation PR must record the actual outputs from the reproduction
-commands and obtain a fresh independent review before the tracker changes.
+## Independent acceptance
+
+The independent reviewer used a clean detached checkout of merged revision
+`699a228221f0df29ddc6c3dafb963c8c261d993b`. They reproduced the local asset
+preparation/render commands, passed `just check`, the named 6-test preparation
+and CLI suite, and the named 3-test Genesis suite. They also confirmed the
+exact-merge GitHub checks: Python quality (244 tests), Genesis CPU integration
+(26 tests), Genesis rendering, and GitGuardian all passed.
+
+They rehashed all 18 listed review artifacts and opened those individual
+960×720 images plus the two 800×600 direct/reference images at original detail.
+Their observations match the implementation record: grounded intact low-LOD
+geometry, visible continuous checker UV texture, matching collision silhouette,
+closed normal/edge forms, matching bounds, and no blank, floating, duplicated,
+or detached-shard geometry. The native referenced-Xform limitation remains
+documented and is not represented as native USD render success.
