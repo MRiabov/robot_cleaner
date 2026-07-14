@@ -5,7 +5,7 @@ Date: 2026-07-14
 Owner: Maksym Riabov
 Related requirements: `ROB-001` through `ROB-006`, `MOB-017`, `ARM-012`
 Related architecture: [Simulation architecture](../software/simulation/architecture.md)
-Related pull requests: TBD
+Related pull requests: [#93](https://github.com/MRiabov/robot_cleaner/pull/93)
 
 ## Context
 
