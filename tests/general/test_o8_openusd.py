@@ -6,6 +6,7 @@ from pathlib import Path
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
     prepare_runtime_asset,
@@ -55,6 +56,31 @@ def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
         )
         assert stage.GetPrimAtPath(entry.prim_path).GetCustomDataByKey("m8:asset_id")
         assert entry.geometry_digest in load_o8_runtime_meshes(asset_root)
+
+
+def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
+    tmp_path: Path,
+) -> None:
+    asset_root = _write_catalog(tmp_path / "assets")
+    specification = ResidentialSceneGenerator().generate(
+        3012, "dublin-raised-basement-terrace"
+    )
+    sidecar = export_o8_imported_assets_stage(
+        specification, tmp_path / "stage", asset_root=asset_root
+    )
+
+    scene, mapping = build_usd_fixture_scene(
+        tmp_path / "stage" / "o8-imported-assets.usda",
+        sidecar,
+        build=False,
+        visual_only=True,
+        runtime_meshes=load_o8_runtime_meshes(asset_root),
+    )
+    try:
+        scene.build()
+        assert any(semantic_id.startswith("asset.vehicle.") for semantic_id in mapping)
+    finally:
+        scene.destroy()
 
 
 def _write_catalog(root: Path) -> Path:
