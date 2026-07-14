@@ -105,7 +105,7 @@ does not retrospectively alter the accepted v2 fixture evidence above.
   runtime GLB preserves those components, and the derived USD layer has one
   mesh and material binding per component. This avoids flattening authored bark,
   foliage, glass, or other material slots into one arbitrary texture.
-- MeshLab's pinned deterministic QEM decimator and SciPy's deterministic
+- Fast Quadric Mesh Simplification's pinned deterministic QEM decimator and SciPy's deterministic
   single-worker nearest-UV lookup are direct project dependencies. The former
   handles disconnected photographed foliage safely; the latter avoids the
   unbounded all-pairs UV transfer allocation that caused high-detail sources to
