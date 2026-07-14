@@ -22,16 +22,17 @@ source GLB -> deterministic normalisation/decimation + texture preparation
 
 The USD layer is derived from the prepared GLB's geometry, UVs, material slot,
 bounds and hashes. Composition records the selected variant, LOD, material,
-interaction role and collision decision on the instance. Genesis validates the
-prepared hash and triangle count, and loads only the exact prepared runtime GLB.
-It never receives the high-detail source path.
+interaction role and collision decision on the instance. The OpenUSD boundary
+validates the composed reference; Genesis validates the prepared hash and
+triangle count, then loads only the exact prepared runtime GLB. It never
+receives the high-detail source path or imports OpenUSD bindings.
 
 Genesis' headless native USD loader currently produces a blank runtime entity
-for a mesh reached through a referenced USD `Xform`. The adapter therefore
-validates the generated USD reference and its mesh facts first, then supplies
-the same hash-bound runtime GLB to Genesis. This is not a copied or separately
-modelled mesh and must remain explicit until the native loader supports that
-reference form.
+for a mesh reached through a referenced USD `Xform`. The OpenUSD boundary
+therefore validates the generated reference and its mesh facts first, then the
+Genesis adapter supplies the same hash-bound runtime GLB. This is not a copied
+or separately modelled mesh and must remain explicit until the native loader
+supports that reference form.
 
 ## Reproduction
 
