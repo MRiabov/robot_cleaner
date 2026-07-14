@@ -69,13 +69,14 @@ entire milestone or the whole policy program in one PR.
     its gate, do not extend it to substitute for an incomplete model capability;
     later deterministic changes require an attributed deterministic owner from
     an ablation or failure-remediation cycle.
-18. Genesis robot-execution evidence requires accepted `M3-R1/R5`. The complete
+18. Genesis robot-execution evidence requires accepted `M3-R1/R6`. The complete
     articulated model must be accepted before its represented wheels,
-    stabilizers, and mast can supply motion evidence. A placeholder assembly,
-    accepted command, fake-localization update, free-base write, hidden drive
-    body, or direct mast endpoint assignment cannot qualify a navigation,
-    alignment, cleaning, trajectory, integrated-policy, or autonomous-
-    completion episode.
+    stabilizers, mast, and compliant brush can supply motion/contact evidence.
+    A placeholder assembly, rigid or visual-only brush, accepted command,
+    fake-localization update, free-base write, hidden drive body, or direct mast
+    endpoint assignment cannot qualify a cleaning, trajectory, integrated-
+    policy, or autonomous-completion episode. Navigation-only evidence may use
+    the recorded `visual_only` brush mode but cannot be relabelled as cleaning.
 
 Status notation:
 
@@ -482,10 +483,11 @@ turn a failed model-backed claim into success.
 
 The initial execution horizon is:
 
-1. Accept `M3-R1/R1` through `R5` in order: complete articulated robot, direct
-   wheel motion, direct stabilizer/mast motion, runtime binding, and M5/M7
-   Genesis reruns. Contract-only work below may proceed in parallel, but no
-   motion-dependent acceptance may bypass these mechanism-first gates.
+1. Accept `M3-R1/R1` through `R6` in order: complete articulated robot, direct
+   wheel motion, direct stabilizer/mast motion, bounded compliant-brush contact,
+   runtime binding, and M5/M7 Genesis reruns. Contract-only work below may
+   proceed in parallel, but no motion/contact-dependent acceptance may bypass
+   these mechanism-first gates.
 2. Merge architecture PR #40.
 3. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when `M3-R1`, M8 P2 and
    qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against that

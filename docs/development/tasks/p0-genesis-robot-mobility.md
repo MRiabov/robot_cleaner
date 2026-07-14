@@ -13,7 +13,10 @@ window-cleaning robot, not a box with decorative wheels and semantic joint
 names. Its four wheels physically propel the instantiated chassis forward and
 backward and steer it through left and right curves. Its stabilizers, mast yaw,
 mast elevation, telescopic extension, and cleaning head visibly move through
-simulation time. Runtime commands use those working joints and controllers;
+simulation time. The cleaning head includes a visible brush whose deliberately
+coarse compliant contact volume compresses against glass and recovers after
+release without simulating individual bristles. Runtime commands use those
+working mechanisms and controllers;
 they do not make a task appear to move by writing the free base, assigning a
 final joint position, or changing fake localization.
 
@@ -39,6 +42,8 @@ not constitute the required robot:
   visually coherent as the mast changes elevation;
 - the mast is a pair of rectangular bars rather than visibly nested
   telescopic stages with a modelled mount and cleaning-head assembly;
+- the cleaning head is a smooth blue box with no visible bristle/tuft structure
+  and no compliant brush-contact material;
 - the only render assertion counts blue pixels, so missing parts, intersections,
   floating geometry, bad scale, and an implausible pose can all pass;
 - `execute_drive()` writes velocity to the six free-base DOFs and advances one
@@ -55,7 +60,7 @@ path; do not tune a replacement to make that old command-result object pass.
 
 ## Source Requirements
 
-- Product requirements: [ROB-001 through ROB-005](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach).
+- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
 - Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
@@ -89,7 +94,12 @@ The implementation is not blocked on another drivetrain study. For P0:
   camera use bounded Genesis joint controllers; and
 - the elevation joint remains the independent P0 coordinate. The visible
   linear actuator must follow the pose coherently, but P0 does not claim a
-  calibrated closed-loop linkage or actuator load model.
+  calibrated closed-loop linkage or actuator load model; and
+- the head backing remains a rigid URDF link while one coarse
+  `gs.materials.PBD.Elastic` volume represents the compliant brush medium. Its
+  backing-layer particles are attached to the rigid `cleaning_head` link; the
+  remaining particles deform and recover through rigid-PBD coupling. A
+  low-polygon tufted surface supplies the visible bristle character.
 
 This is a bounded software-simulation model. It is not a production drivetrain,
 CAD, suspension, tyre, actuator, or sim-to-real decision.
@@ -104,11 +114,17 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
   centre spacing `t`, desired forward speed `v`, and positive yaw rate `w`, the
   normalized targets are `left = (v - w*t/2)/r` and
   `right = (v + w*t/2)/r`. The Genesis binding owns any per-joint sign change.
-- One versioned set of wheel radius, track, controller, contact, and limit
-  parameters drives both the direct R2/R3 demonstrations and R4. Runtime
-  integration must not tune a second mechanism.
+- One versioned set of wheel, articulation, contact, and controller parameters
+  drives the direct R2-R4 demonstrations and R5. Runtime integration must not
+  tune a second version of any mechanism.
+- One versioned brush configuration owns its footprint, rest thickness,
+  particle size/count, attachment selection, PBD compliance/relaxation,
+  friction, solver iterations, contact mode, and performance measurements.
+  `soft_contact` is required for cleaning/contact evidence. `visual_only` may
+  omit the PBD entity for drive/navigation-only workloads but is a different
+  recorded capability mode and cannot silently satisfy cleaning acceptance.
 - An initial pose setter may place the robot before the scene is stepped. After
-  reset/placement, qualifying R2/R3 trajectories may call Genesis joint
+  reset/placement, qualifying R2-R4 trajectories may call Genesis joint
   controller APIs but not free-base or joint-state setters.
 - Drive controller targets remain active over simulation steps until replaced
   or halted. Mast/stabilizer targets complete from measured state/tolerance or
@@ -116,7 +132,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
   not itself mean the mechanism completed.
 - Stable semantic actuator, link, contact, and camera IDs remain the public
   boundary. Raw Genesis indexes, tensors, and API types do not escape the
-  Genesis adapter in R4/R5.
+  Genesis adapter in R5/R6.
 - Genesis owns reset, stepping, contact integration, and simulation time.
   Wall-clock sleeps or animation timing never advance qualification state.
 - Driving and mast/stabilizer motion remain mutually exclusive. No visual or
@@ -129,7 +145,8 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 
 - A complete P0 visual and collision assembly for the chassis shell, four
   tyres/wheels and hubs, yaw turntable, trunnion, elevation actuator depiction,
-  nested mast stages, cleaning head/brush face, front stabilizer legs and feet,
+  nested mast stages, rigid cleaning-head backing, visible bristle/tuft surface,
+  coarse compliant brush volume, front stabilizer legs and feet,
   front/rear/elevated/head camera housings, and the fixed mounts that connect
   them.
 - Functional wheel, yaw, elevation, extension, stabilizer, and elevated-camera
@@ -147,8 +164,9 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 ### Out Of Scope
 
 - Production CAD parity, detailed body panels, fasteners, internal electronics,
-  exact hose routing, fluid simulation, brush compliance, suspension, tyre
-  deformation, calibrated friction/slip, backlash, or system identification.
+  exact hose routing, fluid simulation, individual-bristle physics, calibrated
+  brush force/cleaning quality, suspension, tyre deformation, calibrated
+  friction/slip, backlash, or system identification.
 - Physical motors, firmware, encoders, Raspberry Pi packaging, board
   transports, manufacturing, HIL, or formal sim-to-real validation.
 - Reopening M1/M2 safety semantics, autonomous route planning, perception,
@@ -162,10 +180,10 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 2. Start each model/motion batch from the named visible Genesis outcome. Add
    only the loader, control, observation, or test code required to obtain and
    trust that outcome.
-3. `R1` through `R3` use a minimal direct Genesis demonstration. Do not route
+3. `R1` through `R4` use a minimal direct Genesis demonstration. Do not route
    them through the runtime kernel, policy, M5, M7, or a new artifact framework.
-4. Do not begin `R4` runtime plumbing until direct wheel motion and direct
-   articulation have passed independently on the complete robot.
+4. Do not begin `R5` runtime plumbing until direct wheel motion, articulation,
+   and compliant brush contact have passed independently on the complete robot.
 5. A batch cannot pass from URDF/XML inspection, mocked entities, semantic-name
    lookup, command acceptance, a final pose, or a still render alone. Movement
    requires an actual time sequence rendered and measured from Genesis.
@@ -190,8 +208,9 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Not accepted |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
-| `R4` | Existing runtime commands drive the accepted wheel and mast controllers | `R2`, `R3` | Not accepted |
-| `R5` | M5 and M7 succeed using measured Genesis robot movement | `R4` | Not accepted |
+| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3` | Not accepted |
+| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Not accepted |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -207,6 +226,10 @@ separate “verification plumbing” batch.
   is acceptable when it preserves the known silhouette, attachment, swept
   envelope, and scale; a placeholder box is not acceptable for an omitted
   mechanism.
+- Model a rigid cleaning-head backing/carrier plus a visibly brush-like working
+  face. Use a low-polygon tufted, ridged, or coarse-row surface whose silhouette
+  and edge views visibly contain bristles/tufts; do not use a smooth cuboid or
+  thousands of separately simulated/rendered filaments.
 - Keep visual detail separate from conservative collision primitives. Every
   part that can support, propel, collide with, or constrain the robot has an
   active collision representation; cameras and purely decorative housings may
@@ -228,13 +251,17 @@ separate “verification plumbing” batch.
   overlay passes derive from the same runtime geometry.
 - [ ] The review inventory explicitly accounts for chassis, four wheels/hubs,
   yaw base, trunnion, actuator body/rod, every represented mast stage, cleaning
-  head/brush, both stabilizers/feet, and all four camera roles.
+  head backing, visible bristle/tuft surface, both stabilizers/feet, and all four
+  camera roles.
 - [ ] The reviewer finds no missing named assembly, disconnected/floating part,
   unintended intersection, inverted wheel, wrong axle, implausible scale, or
   collision proxy extending outside its documented conservative allowance.
 - [ ] Minimum/mid/maximum articulation views remain mechanically coherent. A
   semantic name or a colored box without the corresponding visible assembly
   cannot pass.
+- [ ] Cleaning-head front, side, and three-quarter detail views distinguish the
+  rigid carrier from the brush depth and bristle/tuft direction at actual
+  runtime resolution; color alone cannot satisfy the distinction.
 
 ## R2 — Wheel-Propelled Chassis Motion
 
@@ -324,7 +351,77 @@ initial pose. Do not relax the case into direct base motion.
 - [ ] Code inspection and an instrumented guard prove that post-reset direct
   joint-position assignment is not used by an accepted trajectory.
 
-## R4 — Runtime Binding To The Working Controllers
+## R4 — Low-Resolution Compliant Brush
+
+### Deliver
+
+- Keep the URDF cleaning-head carrier/backing rigid. Add exactly one separate
+  coarse volumetric `gs.materials.PBD.Elastic` brush entity shaped to the
+  visible brush footprint. Do not create a rigid body, joint, or soft entity per
+  bristle.
+- After the Genesis scene is built, attach only the brush's backing-layer PBD
+  particles to the rigid `cleaning_head` link with the pinned PBD rigid-link
+  attachment API. The exposed particles remain free to compress and recover.
+- Use the default rigid-PBD coupling path in the pinned Genesis version. Record
+  particle size/count, compliance/relaxation, friction, density, solver
+  iterations, attachment indices/rule, and brush rest transform with the robot
+  revision.
+- A minimal direct Genesis contact case that moves the articulated head toward
+  a fixed pane, compresses the brush without allowing the rigid carrier to hit
+  the pane, holds briefly, retreats, and observes recovery.
+- Detail renders and an ordered motion sequence showing the visible tufted
+  surface, PBD particle/contact overlay, attached backing layer, compression,
+  maximum accepted deflection, and release.
+- A recorded `soft_contact` versus otherwise identical `visual_only` benchmark
+  on the named CPU runner. Drive/navigation-only scenes may select
+  `visual_only`; cleaning/contact evidence must select `soft_contact`.
+
+### Initial Performance Bound
+
+The first P0 representation uses one brush entity with at most 500 PBD
+particles per robot. Start with particle spacing no finer than `0.015 m` and the
+minimum constraint iterations that meet the contact/recovery checks. Finer
+resolution or additional soft entities require evidence that the acceptance
+failure cannot be fixed through shape, attachment, compliance, damping, or
+contact parameters.
+
+For one robot and one fixed pane on the documented CPU/EGL runner, compare 1,000
+post-warm-up simulation steps using identical timestep, renderer state, and
+robot pose. `soft_contact` must keep median step time at or below `1.5x` the
+`visual_only` baseline and add no more than `128 MiB` peak resident memory. The
+benchmark reports raw times, particle count, and runner identity rather than
+asserting that “soft” is inexpensive.
+
+### Acceptance
+
+- [ ] The runtime head visibly contains a brush face with depth and tuft/bristle
+  direction, backed by a distinct rigid carrier; it is not a renamed blue box.
+- [ ] Exactly one PBD elastic brush entity exists in `soft_contact`, contains no
+  more than 500 particles, and has only its backing layer attached to the
+  `cleaning_head` rigid link.
+- [ ] A controlled facade-normal approach compresses the brush by
+  `0.002-0.020 m` while the rigid carrier maintains at least `0.002 m` pane
+  clearance and no particle passes through the pane.
+- [ ] During a `0.5 s` hold the brush stays finite and attached without particle
+  explosion, detachment, or unbounded creep. Within `1.0 s` after retreat, its
+  mean exposed-face position returns within `0.002 m` of the pre-contact rest
+  position.
+- [ ] The head, mast, and base remain inside the existing R3 drift/attitude
+  bounds during the nominal contact case. This is a numerical/contact check,
+  not calibrated brush-force or glass-cleaning evidence.
+- [ ] Visual review opens the actual runtime surface and PBD/contact overlays at
+  full detail and confirms compression/recovery rather than inferring them from
+  a final scalar.
+- [ ] The fixed benchmark passes the particle, step-time, and memory bounds.
+  Navigation-only `visual_only` runs are labelled and cannot satisfy this batch
+  or any later cleaning-contact criterion.
+
+If PBD cannot meet both the contact and compute bounds, keep the failure
+evidence and request a representation decision. Do not silently increase
+particle density, model individual bristles, relabel a rigid spring as soft
+material, or remove compliance from cleaning evidence.
+
+## R5 — Runtime Binding To The Working Controllers
 
 ### Deliver
 
@@ -332,16 +429,20 @@ initial pose. Do not relax the case into direct base motion.
   wheel-controller targets derived from the runtime drive command.
 - Replace one-step `execute_mast()` endpoint assignment with the accepted
   bounded mast/stabilizer controller and measured completion/failure outcome.
-- Extend existing simulator-neutral observations only where R2/R3 demonstrated
+- Materialize the recorded brush capability mode. Cleaning execution requests
+  `soft_contact`; drive/navigation-only execution may request `visual_only`.
+  The selected mode and brush revision remain observable without exposing PBD
+  particles to policy code.
+- Extend existing simulator-neutral observations only where R2-R4 demonstrated
   a required measured field. Do not expose Genesis-local indexes.
 - Preserve M2 authority, physical-mode separation, watchdog, pause, stop,
   fault, and E-stop behavior.
 
 ### Acceptance
 
-- [ ] The exact R2 and R3 motion cases pass when dispatched through existing
-  runtime command types; their body/joint trajectories agree with the direct
-  demonstrations within the declared controller tolerances.
+- [ ] The exact R2-R4 cases pass through existing runtime commands and the
+  recorded brush capability mode; their body/joint/contact trajectories agree
+  with the direct demonstrations within the declared controller tolerances.
 - [ ] Driving is rejected outside `MOBILITY`; mast/stabilizer motion is rejected
   outside its authorized mode; chassis and mast persistent actuation never
   overlap.
@@ -350,20 +451,21 @@ initial pose. Do not relax the case into direct base motion.
 - [ ] Mock/unit tests remain useful for authority failures, but only real
   Genesis state closes successful movement cases.
 
-## R5 — Downstream Motion Reacceptance
+## R6 — Downstream Motion Reacceptance
 
 ### Deliver And Acceptance
 
 - [ ] The M5 single-pane scenario aligns, executes its bounded mast path, and
-  retracts using measured R4 trajectories. Its existing coverage and safety
-  evidence remains separate from this actuator-execution result.
+  makes compliant brush contact before retracting using measured R5
+  trajectories. Its existing coverage and safety evidence remains separate
+  from this actuator/contact-execution result.
 - [ ] The M7 two-window scenario drives the Genesis robot between both approach
-  poses and to the safe completion pose using R4. Every transition reconciles
+  poses and to the safe completion pose using R5. Every transition reconciles
   to measured body pose, wheel/contact state, and collision result.
 - [ ] M5/M7 cannot pass by mutating fake localization, setting the free base,
   assigning mast endpoints, or replaying the old fixture evidence.
 - [ ] M8's motion-dependent spawn/route/task gate is unblocked only after the
-  accepted R5 robot/controller revision is used in its scene.
+  accepted R6 robot/controller/brush revision is used in its scene.
 - [ ] `just check`, the focused Genesis commands, and `just ci` pass at the
   integrated revision.
 
@@ -372,7 +474,8 @@ initial pose. Do not relax the case into direct base motion.
 Each batch keeps a compact, versioned evidence directory containing:
 
 - exact command, seed, timestep/substeps, Genesis revision, robot-description
-  digest, controller parameters, initial pose, and contact parameters;
+  digest, controller parameters, brush/PBD configuration and particle count
+  where applicable, initial pose, and contact parameters;
 - the required actual Genesis renders or motion sequence;
 - measured body/joint/contact values needed by that batch's numeric criteria;
 - a concrete implementing-agent visual review and a separate acceptance review;
@@ -385,7 +488,7 @@ specific acceptance value above.
 
 ## Required Verification
 
-The first working version of R1-R3 may be exercised directly while it is being
+The first working version of R1-R4 may be exercised directly while it is being
 debugged. Before each batch PR is accepted, preserve one small reproducible
 entry point with these final command names (arguments may be added but the
 behavior may not be replaced by mocks):
@@ -398,11 +501,14 @@ PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_drive.py \
   --seed 41 --output-dir /tmp/m3-r1/drive
 PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_articulation.py \
   --seed 41 --output-dir /tmp/m3-r1/articulation
+PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_brush.py \
+  --seed 41 --output-dir /tmp/m3-r1/brush
 ```
 
 R1 requires the render command, R2 adds the drive command, and R3 adds the
-articulation command. R4 reuses the same cases through focused Genesis tests;
-it does not create a parallel demonstration framework. R5 runs the existing
+articulation command. R4 adds the brush contact/benchmark command. R5 reuses
+the same cases through focused Genesis tests; it does not create a parallel
+demonstration framework. R6 runs the existing
 single-pane command plus the Genesis-backed site-navigation command it owns.
 The integrated revision also runs `just ci`.
 
@@ -426,18 +532,25 @@ training data or model-backed autonomy.
 - If the independent elevation coordinate cannot keep a visually coherent
   actuator depiction, repair or simplify the depiction while retaining the
   mast joint. Do not claim closed-loop linkage or actuator-force fidelity.
+- If the pinned PBD elastic material or rigid-link attachment cannot meet the
+  R4 contact and compute bounds, preserve the smallest direct reproducer and
+  measured particle/time/memory results before proposing FEM, MPM, a bounded
+  rigid compliance approximation, or a solver/coupler change. Do not adopt a
+  heavier solver merely because it is more detailed.
 - Any new major simulator/control framework, weakened safety invariant, or P2
   hardware scope requires owner direction.
 
 ## Completion Checklist
 
-- [ ] `R1` through `R5` are independently accepted in order.
+- [ ] `R1` through `R6` are independently accepted in order.
 - [ ] The complete robot is visually represented and reviewed, including
   collision geometry and all named articulated assemblies.
 - [ ] Wheel contact, not free-base mutation, produces accepted drive motion.
 - [ ] Genesis controllers, not endpoint assignment, produce accepted
   stabilizer and mast motion.
-- [ ] Runtime, M5, and M7 use the accepted mechanisms.
+- [ ] One coarse attached PBD elastic brush compresses and recovers within the
+  particle, step-time, and memory budgets; no individual bristles are simulated.
+- [ ] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
 - [ ] Focused numeric, failure, deterministic-replay, and visual criteria pass.
 - [ ] `just check` and final `just ci` pass.
 - [ ] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.

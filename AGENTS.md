@@ -14,7 +14,8 @@ P0 validates runtime behavior, deterministic safety and stability, simulation in
   placeholder with fixed visual-only wheels, invisible support proxies, direct
   free-base velocity writes, and direct mast endpoint assignment. M3 must first
   model the complete articulated robot, then make its represented wheels and
-  working assemblies move in Genesis, and only then bind that motion to runtime.
+  working assemblies move in Genesis, prove the low-resolution compliant brush
+  contact, and only then bind those mechanisms to runtime.
   M5's deterministic cleaning policy and M7's boundary/navigation contracts
   remain useful references, but their final Genesis acceptance is suspended
   until `M3-R1` and their motion-backed reruns pass. None of these is evidence
@@ -46,7 +47,7 @@ Read the documents that own the area being changed before editing:
 - [MVP software stack](docs/software/stack.md) owns language and tool choices.
 - [Software quality standards](docs/software/quality-standards.md) own repository-wide verification expectations.
 - [M8 environment delivery tracker](docs/development/tasks/m8-implementation-tracker.md) owns M8's recovery state, delivery order, and 3D acceptance evidence.
-- [M3 Genesis robot model and motion remediation](docs/development/tasks/p0-genesis-robot-mobility.md) owns the complete articulated model, wheel/mast movement gate, and downstream M5/M7 reacceptance.
+- [M3 Genesis robot model and motion remediation](docs/development/tasks/p0-genesis-robot-mobility.md) owns the complete articulated model, wheel/mast movement and compliant-brush gates, and downstream M5/M7 reacceptance.
 - [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md) owns the M9–M22 delivery batches, data-adequacy gates, remediation routing, and policy-qualification execution state.
 
 Put a decision in the narrowest document that owns it. Link to other documents instead of duplicating their content.

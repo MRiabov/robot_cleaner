@@ -1,6 +1,6 @@
 # Agent Task: Autonomous Single-Pane Cleaning
 
-Status: Deterministic policy implemented; final Genesis mast-motion acceptance suspended
+Status: Deterministic policy implemented; final Genesis mast/brush execution acceptance suspended
 Owner: Maksym Riabov
 Branch: `feature/p0-single-pane-cleaning`
 Base: `feature/p0-stability-policy` at `2252a13`; M5 consumes M4's committed gate
@@ -26,8 +26,8 @@ injected cleaning faults.
 - M3 simulator-neutral Genesis adapter is present on `origin/main`.
 - Reopened [`M3-R1`](./p0-genesis-robot-mobility.md) must visually accept the
   complete robot, qualify direct time-progressive stabilizer/yaw/elevation/
-  extension motion, and bind it through `R4` before this task can claim final
-  Genesis actuator execution.
+  extension motion, qualify the low-resolution compliant brush, and bind those
+  mechanisms through `R5` before this task can claim final Genesis execution.
 - M4's authoritative stability-gate contract is available at `2252a13` and is this branch's direct base. Merge M4 before M5.
 
 ## In Scope
@@ -67,8 +67,10 @@ injected cleaning faults.
 - When: the workflow stabilizes, aligns, enables water, executes its vertical passes and optional edge/rinse path, disables water, and retracts.
 - Then: the runtime completes without routine human confirmation, all path points remain in the pane, coverage meets the configured threshold, water is off at completion, and the event stream is repeatable.
 - And: the accepted Genesis run moves mast yaw, elevation, and extension through
-  the bounded multi-step M3 controller; direct joint endpoint assignment is not
-  final actuator-motion evidence.
+  the bounded multi-step M3 controller and visibly compresses/releases the M3
+  compliant brush in recorded `soft_contact` mode; direct joint endpoint
+  assignment or a rigid/visual-only brush is not final cleaning-execution
+  evidence.
 
 ### Scenario: Unsafe or stale cleaning authorization
 
@@ -97,9 +99,10 @@ PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --s
 
 The Genesis scenario mounts the static pane asset, calls M4's real evaluator
 for every cleaning-stage authorization, and writes its fixed manifest. The
-current adapter assigns mast joint positions directly and steps once, so the
-scenario remains policy, safety-integration, endpoint, and artifact evidence;
-it does not qualify actuator motion until the `M3-R1` rerun passes.
+current adapter assigns mast joint positions directly and steps once, and its
+head has no qualified compliant contact, so the scenario remains policy,
+safety-integration, endpoint, and artifact evidence; it does not qualify
+actuator or cleaning-contact execution until the `M3-R1/R6` rerun passes.
 
 ## Demonstration Or Evaluation Artifacts
 
@@ -107,7 +110,8 @@ The executable demonstration writes a JSONL event stream. Its scenario manifest
 records seed, pane geometry revision, planner configuration, and M4 parameter
 revision. The Genesis command is the current M5 policy/endpoint integration
 evidence. It becomes final Genesis execution evidence only when rerun through
-the accepted M3 controller with measured per-step joint trajectories.
+the accepted M3 controller with measured per-step joint trajectories and the
+accepted compliant brush in `soft_contact` mode.
 
 ## Documentation Impact
 
@@ -119,13 +123,17 @@ dependency note matches the implemented adapter.
 
 - M4 owns the final safety decision schema, reason-code enum, parameter revision, and conservative freshness/uncertainty semantics. This implementation must adapt rather than fork those choices.
 - Exact Genesis pane mounting and inverse kinematic mapping must preserve the pane-local contract. Any new coordinate-frame convention requires the owning simulation/runtime documentation or a decision record.
-- Detailed water-flow, dirt, brush compliance, and physical quality remain excluded from P0.
+- Detailed water flow, dirt removal, calibrated bristle/force behaviour, and
+  real cleaning quality remain excluded from P0. M3-R1's coarse compliant
+  contact is required only to represent visible brush compression, clearance,
+  recovery, and contact execution at bounded compute cost.
 
 ## Completion Checklist
 
 - [x] Deterministic policy outcome is implemented.
-- [ ] Final Genesis stabilizer/yaw/elevation/extension motion is qualified
-  through `M3-R1/R1`-`R4` and the single-pane `R5` scenario is rerun.
+- [ ] Final Genesis stabilizer/yaw/elevation/extension motion and compliant
+  brush contact are qualified through `M3-R1/R1`-`R5`, and the single-pane
+  `R6` scenario is rerun in `soft_contact` mode.
 - [x] Success and meaningful failure paths are tested.
 - [ ] Final `just check` and `just ci` pass at the `M3-R1` reacceptance revision.
 - [x] Required demonstration or evaluation evidence is reproducible.
