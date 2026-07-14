@@ -79,6 +79,9 @@ jobs:
     env:
       PYOPENGL_PLATFORM: egl
       GS_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
+      QD_OFFLINE_CACHE: "1"
+      QD_OFFLINE_CACHE_CLEANING_POLICY: never
+      QD_OFFLINE_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
       GENESIS_SCENE_CACHE_MAX_BYTES: 2147483648
 
     steps:
@@ -105,10 +108,11 @@ jobs:
         with:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
-            ~/.cache/quadrants
-          key: genesis-cpu-v2-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'src/robot_cleaner/simulation/openusd/**', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**', 'scripts/manage_genesis_cache.py') }}
+            ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
+          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            genesis-cpu-v2-${{ runner.os }}-
+            genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-
+            genesis-cpu-v3-${{ runner.os }}-
 
       - name: Report restored Genesis scene cache
         run: uv run --locked python scripts/manage_genesis_cache.py --cache-root "$GS_CACHE_FILE_PATH"
@@ -117,20 +121,20 @@ jobs:
         run: uv tool run --from rust-just==1.56.0 just ci-genesis
 
       - name: Bound Genesis scene cache before save
-        if: steps.genesis-cpu-cache.outputs.cache-hit != 'true'
+        if: always()
         run: >-
           uv run --locked python scripts/manage_genesis_cache.py
           --cache-root "$GS_CACHE_FILE_PATH"
           --maximum-bytes "$GENESIS_SCENE_CACHE_MAX_BYTES"
 
       - name: Save Genesis CPU scene cache
-        if: steps.genesis-cpu-cache.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
-            ~/.cache/quadrants
-          key: genesis-cpu-v2-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'src/robot_cleaner/simulation/openusd/**', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**', 'scripts/manage_genesis_cache.py') }}
+            ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
+          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   rendering:
     name: Genesis rendering
