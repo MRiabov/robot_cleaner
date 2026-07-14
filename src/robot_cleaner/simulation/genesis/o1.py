@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 from itertools import batched
 from json import dumps, loads
+from math import atan2, degrees
 from pathlib import Path
 from typing import Any, Protocol, cast
 
@@ -280,7 +281,17 @@ def render_o1_rigid_collision_review(
         sidecar,
         build=False,
         surface_colours=collision_colours,
-        terrain_profile=specification.terrain_profile,
+        # Collision must bind the same compiled field as Kinematic review.
+        # This is intentionally slower than camera review and runs only in the
+        # dedicated collision-evidence tier.
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
         terrain_colour=(0.95, 0.82, 0.10),
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
@@ -418,7 +429,14 @@ def _render_o1_pass_batch_worker(
         sidecar,
         build=False,
         surface_colours=colours,
-        terrain_profile=specification.terrain_profile,
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
         terrain_colour=(0.20, 0.42, 0.16),
         visual_only=True,
         review_reference_position=reference_position,
@@ -735,7 +753,9 @@ def materialize_o1_runtime_specification(
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )
-    terrain = materialize_o1_terrain(specification.terrain_profile)
+    terrain = materialize_o1_terrain(
+        specification.terrain_profile, specification.objects
+    )
     return specification.model_copy(
         update={
             "terrain": terrain,
@@ -767,7 +787,12 @@ def _mount_o1_customer_objects_to_materialized_terrain(
             item.geometry.center_x_m, item.geometry.center_y_m
         )
         lift_m = support_height_m - bounds.minimum.z_m
-        if lift_m <= 0.01:
+        # A rough materialized field can be either above or below the neutral
+        # planning datum.  Mounting only upward fixes embedment but leaves
+        # trees, boundary pieces, and context objects visibly floating in a
+        # depression.  Customer-owned context is therefore grounded in both
+        # directions; structural and engineered objects remain excluded above.
+        if abs(lift_m) <= 0.01:
             mounted.append(item)
             continue
         mounted.append(
@@ -833,11 +858,30 @@ def _save_runtime_pass(
         stroke_fill="black",
     )
     terrain_profile = specification.terrain_profile
+    grade_caption = f"frontage grade: {terrain_profile.frontage_grade_deg:g}°"
+    if (
+        terrain_profile.frontage_elevation_cap_m is not None
+        and terrain_profile.frontage_target_rise_m is not None
+        and terrain_profile.frontage_road_datum_y_m is not None
+        and terrain_profile.frontage_house_pad_datum_y_m is not None
+    ):
+        run_m = (
+            terrain_profile.frontage_house_pad_datum_y_m
+            - terrain_profile.frontage_road_datum_y_m
+        )
+        if run_m <= 0.0:
+            raise ValueError("O1_RUNTIME_REVIEW_INVALID_FRONTAGE_GRADE_RUN")
+        realized_macro_grade_deg = degrees(
+            atan2(terrain_profile.frontage_target_rise_m, run_m)
+        )
+        grade_caption = (
+            f"frontage: requested local {terrain_profile.frontage_grade_deg:g}° | "
+            f"realized macro {realized_macro_grade_deg:.1f}° | "
+            f"rise cap {terrain_profile.frontage_elevation_cap_m:g} m"
+        )
     draw.text(
         (20, 58),
-        "frontage grade: "
-        f"{terrain_profile.frontage_grade_deg:g}° | "
-        f"transition: {terrain_profile.frontage_transition}",
+        grade_caption + f" | transition: {terrain_profile.frontage_transition}",
         fill="white",
         stroke_width=1,
         stroke_fill="black",

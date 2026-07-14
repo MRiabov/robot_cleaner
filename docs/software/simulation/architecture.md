@@ -571,17 +571,25 @@ The site grammar owns a frontage fall axis from the primary-frontage house-pad
 datum toward the connected public-road datum. The house-pad datum is the
 support-surface height at the primary entrance approach anchor; the road datum
 is the road-surface height where the site-access centreline reaches the frontage
-road. Its signed macro-grade angle is
+road. Its realized signed macro-grade angle is
 `atan2(z_house_pad - z_road, horizontal_distance)`, positive when the house
-starts above the road. Macro grade is distinct from local gradient,
-cross-slope, camber and micro-relief. The supported domain spans near-level
-sites through a positive `30-degree` house-to-road grade. A macro grade may be
-realized as a continuous surface, multiple sloped regions, or elevation bands
-joined by landings, stairs, terraces and retaining structures; it must never be
-silently flattened into a false traversable ramp. The house remains level and
-plumb and is not rotated with terrain. Every datum, grade interval, transition
-type and derived access/support outcome is recorded in the neutral manifest and
-checked against materialized terrain.
+starts above the road. Macro grade is distinct from requested local severity,
+local gradient, cross-slope, camber and micro-relief. The supported domain is
+the signed requested local interval `[-30, +30] degrees`; a seeded site samples
+a deterministic truncated normal distribution centered at `0 degrees` with a
+standard deviation of `10 degrees` within that interval unless a fixed grade
+case is requested. Positive grade
+raises the house above the road and negative grade lowers it. A steep request
+has a hard `|1.5 m|` road-to-pad elevation cap and is realized by an explicit
+access/retaining transition; it must never be silently flattened into a false
+traversable ramp or stretched into a whole-frontage cliff. The house remains
+level and plumb and is not rotated with terrain. The terrain is one site-wide
+height map: road height is the base datum, the house pad is the signed capped
+offset, and intervening natural ground uses smooth interpolation plus bounded
+seeded Genesis micro-relief, fading continuously to engineered support zones.
+Every datum, requested and realized grade, cap, transition type and derived
+access/support outcome is recorded in the neutral manifest and checked against
+materialized terrain.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;
