@@ -12,6 +12,7 @@ from PIL import Image
 from pxr import Usd
 
 from robot_cleaner.simulation.genesis.runtime_assets import (
+    runtime_asset_review_camera_poses,
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
     render_prepared_runtime_asset_review,
@@ -59,6 +60,20 @@ def _prepared(tmp_path: Path) -> PreparedRuntimeAsset:
         ),
         tmp_path / "prepared",
     )
+
+
+def test_asset_review_cameras_frame_the_prepared_mesh_bounds(tmp_path: Path) -> None:
+    prepared = _prepared(tmp_path)
+
+    poses = runtime_asset_review_camera_poses(prepared)
+
+    minimum = np.asarray(prepared.bounds_min_m)
+    maximum = np.asarray(prepared.bounds_max_m)
+    centre = (minimum + maximum) / 2.0 + np.asarray((0.0, 0.0, 0.5))
+    assert set(poses) == {"front", "side", "perspective-north-east"}
+    assert poses["front"][0][1] < minimum[1]
+    assert poses["side"][0][0] > maximum[0]
+    assert np.allclose(poses["front"][1], centre)
 
 
 def test_genesis_renders_the_exact_prepared_glb_and_composed_stage_references_usd_layer(
