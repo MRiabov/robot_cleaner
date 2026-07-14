@@ -109,6 +109,11 @@ Complexity notation:
 - M9 owns the policy-ready environment factory, calibrated observation/truth
   separation, raw episode recording/replay, and population catalog derived from
   the common source requirements in all later DQA gates.
+- The timestamped [M9 execution boundary recorded at 2026-07-14
+  06:54 IST](./m9-execution-boundary-2026-07-14.md) defines which fixture-backed
+  M9 implementation may proceed immediately while M8 and `M3-R1` remain open.
+  It authorizes parallel implementation, not early acceptance, and does not
+  replace the batch dependencies or evidence below.
 - `feature/p0-model-integration` at audited revision `963f619` contains reusable
   provider, subprocess, pane-proposal, gating, and evaluation work. It is
   unmerged and does not satisfy any batch until audited against M10 contracts.
