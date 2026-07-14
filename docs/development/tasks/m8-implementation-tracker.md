@@ -223,7 +223,7 @@ visual acceptance reviews.
 | --- | --- | --- | --- |
 | `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Accepted (2026-07-14) |
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
-| `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Not accepted |
+| `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Not accepted |
 | `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Not accepted |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
@@ -372,19 +372,43 @@ Deliver:
 
 Acceptance:
 
-- [ ] `just render-m8-runtime-review <scene-id>` writes real 3D renders and a
+- [x] `just render-m8-runtime-review <scene-id>` writes real 3D renders and a
   manifest mapping neutral IDs through USD prims to Genesis entities/visuals and
   runtime digests.
-- [ ] An injected diagram or reconstructed-bounds image is rejected as model
+- [x] An injected diagram or reconstructed-bounds image is rejected as model
   evidence.
-- [ ] Deliberately inverted normals, floating/intersecting geometry, wrong
+- [x] Deliberately inverted normals, floating/intersecting geometry, wrong
   scale and bad collision fit are visible in the appropriate pass and fail
   review.
-- [ ] A neutral fixture cannot pass material/UV, glass, lighting or LOD criteria
+- [x] A neutral fixture cannot pass material/UV, glass, lighting or LOD criteria
   that its images do not expose.
-- [ ] A fresh reviewer inspects the full fixture set at original detail and
+- [x] A fresh reviewer inspects the full fixture set at original detail and
   records specific observations.
-- [ ] `just check` and the runtime-review command pass.
+- [x] `just check` and the runtime-review command pass.
+
+### P3 independent acceptance — 2026-07-14
+
+Verdict: `PASS`. The calibrated orthographic-equivalent repair merged in
+[PR #88](https://github.com/MRiabov/robot_cleaner/pull/88) at
+`43d4f57b311b304abe2b9cce354379f8936a5cee`. A fresh independent reviewer used
+a clean detached checkout of that exact merge, ran `just check`, the named
+P3/debug suite (11 passed), `just render-m8-runtime-review p1-fixture`, and the
+defect portfolio command. They rehashed and opened all 48 fixture rasters plus
+all five defect rasters at original 960×720 detail.
+
+The reviewer verified actual Genesis camera provenance, the P2-to-Genesis
+mapping and P1 AABB error of `1.984720663372741e-7 m`, and rejected no visual
+defect. The six elevations are explicitly calibrated
+`ORTHOGRAPHIC_EQUIVALENT_PINHOLE` cameras: 2,000 m distance, 0.35° FOV,
+4,000 m far plane, 12 m reviewed depth, and maximum scale variation
+`0.006036217303822937` (<0.7%). The opposing three-quarter views remain actual
+perspective pinhole cameras. The independent v5 run recorded artifact-bound
+evidence `e45f29aab01da7328c415754e35752e5daf4b94002456c80a23c847dbd7d14c2`
+and canonical camera-calibration digest
+`36e90d68ae2a4859eeefeee82e50af0d22cbf84bfd1a1408bd381c65b`.
+
+This acceptance unblocks `P4` only. It does not accept P4 assets/materials or
+any residential object batch.
 
 ## P4 — Runtime Mesh And Material Foundation
 
