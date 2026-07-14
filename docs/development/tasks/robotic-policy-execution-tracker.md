@@ -341,6 +341,26 @@ flowchart TD
 | [ ] | `POP-1` | M | `TRACE-1`, M8 populations | Catalog for synthesis, development, validation, future-qualification, and challenge reservations with provenance, hashes, duplicate/near-duplicate checks, and throughput. | Population overlap/leakage and near duplicates fail; sealed outcomes remain inaccessible; representative consumer executes/replays mandatory strata; budgets and `just check` pass. |
 | [ ] | `DQA-9` | L | `POP-1` | Audit common source requirements derived from DQA-10 through DQA-22: provenance, frames/calibration/time, identity, label/visibility truth, continuity, terrain/dynamics, observation/action alignment, leakage, failure observability, diversity, and downstream derivability. | Every common requirement maps to an M8/M9 artifact and mutation test; inadequacy routes to its source; later dataset builders derive inputs without changing M8/M9 or reading hidden truth; consumer-specific adequacy remains with its DQA gate; `just check`. |
 
+### Fixture Foundation Evidence — 2026-07-14
+
+The dated [M9 execution boundary](m9-execution-boundary-2026-07-14.md) authorized
+fixture-backed implementation without accepting M9. The following foundations
+are merged, with their status cells above intentionally left unchecked:
+
+| Batch | Merged PR | Fixture-only delivered boundary | Mandatory closure rerun |
+| --- | --- | --- | --- |
+| `LOAD-1` | [#94](https://github.com/MRiabov/robot_cleaner/pull/94) | P2-stage inventory/exporter checks and semantic/root-prim/runtime-locator bindings | Accepted M8 qualified spawns, M3-R1 measured motion, and complete M8 sources |
+| `OBS-1` | [#95](https://github.com/MRiabov/robot_cleaner/pull/95) | Policy-visible channel/calibration/frame/time/revision schemas and no simulator-pose serialization | Final M8 sensor visibility/calibration and instantiated M3-R1 robot transforms |
+| `TRUTH-1` | [#96](https://github.com/MRiabov/robot_cleaner/pull/96) | Separate policy, training, and evaluator records with explicit join keys | Accepted M8 task truth, qualified spawns, and full scene identities |
+| `TRACE-1` | [#97](https://github.com/MRiabov/robot_cleaner/pull/97) | Append-only raw records, canonical digests, replay, and alignment rejection | Representative measured Genesis episodes after M3-R1 and accepted M8 dynamics/truth |
+| `POP-1` | [#98](https://github.com/MRiabov/robot_cleaner/pull/98) | Controlled catalog/reservation, split isolation, duplicate checks, sealed outcomes | M8 corpus, `ENV-011` reservation sizes/strata, and measured throughput |
+| `DQA-9` | [#99](https://github.com/MRiabov/robot_cleaner/pull/99) | Fixture audit schemas, structured failures, earliest-owner routing, and invalidation | Exact accepted M8/M9 sources, real reservations/traces, and motion-backed evidence |
+
+`ENVF-1` remains fixture/integration-incomplete despite the merged admission
+foundations in [#63](https://github.com/MRiabov/robot_cleaner/pull/63) and
+[#68](https://github.com/MRiabov/robot_cleaner/pull/68). The tracker must not
+mark any M9 batch accepted until its row's full real-source evidence passes.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
