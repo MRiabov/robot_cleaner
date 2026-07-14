@@ -22,6 +22,13 @@ Genesis loads.  The derived USD asset layer is a separate Z-up copy; its bounds
 and the `PreparedRuntimeAsset` spatial facts are therefore in site coordinates.
 No code may infer the runtime-GLB coordinate values from site bounds.
 
+An authored source may contain several mesh/material components. Preparation
+decimates every component independently, preserves its base-colour texture and
+UVs in the exact runtime GLB, and derives one USD mesh/material binding per
+component. It must never combine a multi-material source and silently retain
+only one component's texture. Visual review materializes these assets as
+Kinematic entities; rigid collision evidence remains a separate explicit tier.
+
 The preparation test must prove both sides: a Y-up source remains Y-up in the
 runtime GLB and is Z-up in the derived USD mesh.  A changed preparation revision
 invalidates earlier visual review digests for that asset.

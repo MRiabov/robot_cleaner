@@ -192,6 +192,53 @@ def test_y_up_source_preserves_runtime_glb_and_normalises_usd_site_mesh(
     assert np.ptp(points[:, 1]) == pytest.approx(0.25)
 
 
+def test_multi_material_source_preserves_each_component_in_runtime_glb_and_usd(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "multi-material-source.glb"
+    scene = trimesh.Scene()
+    for index, colour in enumerate(("#5c381d", "#3f7f34")):
+        mesh = trimesh.creation.box(extents=(0.5, 0.5, 0.5))
+        mesh.visual = trimesh.visual.TextureVisuals(
+            uv=np.tile(np.array(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))), (3, 1))[
+                : len(mesh.vertices)
+            ],
+            image=Image.new("RGB", (2, 2), colour),
+        )
+        scene.add_geometry(mesh, geom_name=f"part-{index}", node_name=f"part-{index}")
+    scene.export(source, file_type="glb")
+
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.multi-material",
+            source_glb=source,
+            source_sha256=sha256(source.read_bytes()).hexdigest(),
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/multi-material",
+            source_revision="fixture-v1",
+            target_triangles=24,
+            texture_max_px=1024,
+        ),
+        tmp_path / "prepared",
+    )
+
+    assert prepared.material_slots == 2
+    assert len(prepared.components) == 2
+    assert sum(component.triangle_count for component in prepared.components) == 24
+    runtime = trimesh.load(prepared.runtime_glb, force=None, process=False)
+    assert isinstance(runtime, trimesh.Scene)
+    assert len(runtime.geometry) == 2
+    stage = Usd.Stage.Open(str(prepared.usd_layer))
+    assert stage
+    assert stage.GetPrimAtPath("/Asset/mesh_000").IsValid()
+    assert stage.GetPrimAtPath("/Asset/mesh_001").IsValid()
+    assert (
+        UsdShade.Material.Get(stage, "/Asset/Materials/mesh_000")
+        .GetSurfaceOutput()
+        .HasConnectedSource()
+    )
+
+
 def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
     tmp_path: Path,
 ) -> None:
