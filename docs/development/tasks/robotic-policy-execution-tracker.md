@@ -69,11 +69,14 @@ entire milestone or the whole policy program in one PR.
     its gate, do not extend it to substitute for an incomplete model capability;
     later deterministic changes require an attributed deterministic owner from
     an ablation or failure-remediation cycle.
-18. Genesis motion evidence requires accepted `M3-R1`. An accepted command,
-    fake-localization update, free-base velocity write without the claimed
-    contact model, or direct mast joint endpoint assignment cannot qualify a
-    navigation, alignment, cleaning, trajectory, integrated-policy, or
-    autonomous-completion episode.
+18. Genesis robot-execution evidence requires accepted `M3-R1/R6`. The complete
+    articulated model must be accepted before its represented wheels,
+    stabilizers, mast, and compliant brush can supply motion/contact evidence.
+    A placeholder assembly, rigid or visual-only brush, accepted command,
+    fake-localization update, free-base write, hidden drive body, or direct mast
+    endpoint assignment cannot qualify a cleaning, trajectory, integrated-
+    policy, or autonomous-completion episode. Navigation-only evidence may use
+    the recorded `visual_only` brush mode but cannot be relabelled as cleaning.
 
 Status notation:
 
@@ -98,8 +101,9 @@ Complexity notation:
 - M1-M2, M4, and M6 are merged deterministic foundations.
 - M3 is reopened under
   [`M3-R1`](./p0-genesis-robot-mobility.md). Its reset/step, adapter, semantic
-  identifiers, and headless CI boundary remain usable, but prior chassis/mast
-  motion acceptance is invalid.
+  identifiers, and headless CI boundary remain usable. Its current box chassis,
+  fixed visual-only wheels, invisible support proxies, direct free-base drive,
+  and direct mast endpoints do not constitute an accepted robot or motion path.
 - M5's cleaning policy and M7's site-boundary/navigation contracts remain
   useful deterministic references. Their final Genesis acceptance is suspended
   until `M3-R1` and the respective single-pane/two-window reruns pass.
@@ -272,7 +276,7 @@ not mean that the robot acquired another autonomous capability.
 
 ```mermaid
 flowchart TD
-    M3R["M3-R1 Genesis mobility and articulation"] --> LOAD
+    M3R["M3-R1 articulated robot and motion"] --> LOAD
     M3R --> REF
     M8SRC["M8 worlds and truth"] --> ENVF["ENVF-1 artifact admission"]
     ENVF --> LOAD["LOAD-1 USD/Genesis materialization"]
@@ -484,9 +488,11 @@ turn a failed model-backed claim into success.
 
 The initial execution horizon is:
 
-1. Accept `M3-R1`, including its motion-model decision, chassis/mast
-   qualification artifact, and M5/M7 Genesis reruns. Contract-only work below
-   may proceed in parallel, but no motion-dependent acceptance may bypass it.
+1. Accept `M3-R1/R1` through `R6` in order: complete articulated robot, direct
+   wheel motion, direct stabilizer/mast motion, bounded compliant-brush contact,
+   runtime binding, and M5/M7 Genesis reruns. Contract-only work below may
+   proceed in parallel, but no motion/contact-dependent acceptance may bypass
+   these mechanism-first gates.
 2. Merge architecture PR #40.
 3. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when `M3-R1`, M8 P2 and
    qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against that

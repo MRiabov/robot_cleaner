@@ -191,101 +191,82 @@ Acceptance gate:
 
 Branch slug: `feature/p0-robot-simulation`
 
-Status: Reopened on 2026-07-13 through remediation batch `M3-R1`; the prior
-acceptance is invalid because it proved command plumbing, not qualified chassis
-or mast motion. The complete remediation task is
-[Genesis Robot Mobility And Articulation Remediation](../development/tasks/p0-genesis-robot-mobility.md).
+Status: Reopened through `M3-R1`; no remediation batch is accepted. The prior
+gate proved a loader, command plumbing, fake localization, and final mast
+coordinates. It did not deliver the articulated robot or make it move. The
+complete, measurable execution plan is
+[Model And Move The Genesis Robot](../development/tasks/p0-genesis-robot-mobility.md).
 
-Goal: prove that the selected Genesis version, robot description, contact model,
-and bounded controllers can implement the runtime contracts and move the
-instantiated robot before detailed scenario work.
+Goal: instantiate a recognisable articulated window-cleaning robot whose
+represented wheels propel it through Genesis contact and whose represented
+stabilizers and mast move over simulation time. Its visible low-resolution
+compliant brush compresses and recovers against glass. Only then are the working
+mechanisms bound to runtime and downstream tasks.
 
-The previous implementation remains a useful adapter baseline: it loads the
-robot, resets and steps Genesis, exposes stable identifiers, maps observations
-and faults, and reaches mast joint endpoints. It does not close this milestone.
-The chassis path writes velocity to free-base degrees of freedom while the four
-wheels are fixed visual links, the mast path assigns joint positions directly,
-and M7 changes abstract fake localization rather than Genesis body pose. Passing
-adapter tests or command acceptance cannot substitute for measured movement.
+The selected P0 model is one free articulated URDF with four collidable,
+inertial wheel links driven as left/right pairs, plus working stabilizer, mast
+yaw/elevation/extension, and camera joints. This decision is recorded in
+[Decision 0006](../decisions/0006-genesis-p0-robot-model-and-drive.md). It is a
+bounded simulator abstraction, not production CAD or calibrated drivetrain
+fidelity.
 
-Implement:
+Execute the remediation in this order:
 
-- Pin Genesis and any required runtime dependencies.
-- A minimal primitive model containing a collision-bearing wheeled chassis,
-  representative mast joints, cleaning-head frame, and two stabilizer contacts.
-- A documented P0 drive/turning and mast-control abstraction consistent with the
-  wheeled hardware direction. It must state what is dynamics-backed, idealized,
-  or unsupported and must not claim unmeasured physical drivetrain fidelity.
-- An explicit bounded command-to-motion path for sustained forward and reverse
-  travel, left and right turning, and stop behavior. Direct free-base
-  pose/velocity assignment may remain a named fixture but cannot by itself
-  qualify wheel-ground, terrain, stopping, collision, or navigation behavior.
-- Time-progressive bounded mast yaw, elevation, and extension control. Direct
-  joint-position assignment may initialize/reset fixtures but cannot be the
-  final actuator-motion evidence.
-- Genesis environment reset, step, observation, command-result, and fault
-  mapping, including measured chassis pose/velocity/attitude, joint
-  trajectories, required ground/support contacts, and collision outcomes.
-- Stable semantic actuator, sensor, link/frame, result, and fault identifiers.
-- Fixed-seed scenario replay with preregistered tolerances and a
-  machine-readable per-step command/state trace plus aggregate result.
-- A short architecture decision recording the initial URDF/Xacro or MJCF
-  choice, the selected drive/turning abstraction, the mast controller
-  abstraction, and observed Genesis limitations.
+| Batch | Required result | Work that may follow |
+| --- | --- | --- |
+| `R1` | Complete robot assembly rendered and independently reviewed in Genesis, including visual/collision geometry and articulation poses | Direct controller work |
+| `R2` | Four wheel joints physically drive the complete robot forward, backward, through left/right curves, and to rest without post-reset base writes | Drive runtime binding |
+| `R3` | Visible stabilizers and mast yaw/elevation/extension move through bounded multi-step trajectories without joint teleport | Mast runtime binding |
+| `R4` | One coarse PBD elastic brush attached to the rigid head visibly compresses and recovers within particle, CPU-step, and memory budgets | Runtime binding |
+| `R5` | Existing simulator-neutral runtime commands and brush capability mode use the accepted R2-R4 mechanisms and retain M2 safety authority | Downstream scenarios |
+| `R6` | M5 and M7 pass using measured Genesis body/joint/brush-contact motion | Motion-dependent M8/M9 and policy execution |
 
-Execute `M3-R1` as one milestone with these steps:
-
-1. Preserve the failed baseline trace, select the drive/turning and mast-control
-   abstractions, and freeze frames, signs, units, scenarios, and numeric
-   tolerances before inspecting replacement results.
-2. Implement collision/contact-bearing chassis mobility and bounded forward,
-   reverse, left/right turn, and stop control with semantic observation mapping.
-3. Implement bounded, multi-step mast yaw, elevation, and extension motion with
-   limit, stop, pause, watchdog, and E-stop behavior.
-4. Add fixed-seed Genesis qualification scenarios for displacement, heading,
-   stopping, attitude/support, terrain contact, collision, mast trajectories,
-   cross-mode rejection, and deterministic replay.
-5. Rerun M5 single-pane cleaning and M7 two-window navigation using measured
-   Genesis body/joint motion and update their acceptance statuses only from that
-   new evidence.
+`R1`-`R4` begin with minimal direct Genesis demonstrations on the complete
+robot. Runtime abstractions, generalized trace packaging, CLI polish, and broad
+scenario matrices do not precede those visible results. Tests and evidence are
+implemented with the mechanism-owning batch; there is no standalone plumbing or
+verification batch.
 
 Acceptance gate:
 
-- The runtime-kernel demonstration runs against Genesis without policy code
-  importing Genesis.
-- Fixed-seed forward, reverse, left-turn, right-turn, and stop cases measure
-  actual Genesis chassis-body displacement and yaw with the commanded sign and
-  preregistered magnitude, residual-speed, and stop-distance tolerances.
-- Every drive case remains within preregistered chassis-height, roll, pitch,
-  penetration, contact/support, slip where claimed, and collision limits. A
-  command-result object or abstract localization update is not motion evidence.
-- Mast yaw, elevation, and extension each progress over multiple simulation
-  steps, respect declared position and motion limits, reach target tolerance,
-  stop, and emit a measured trajectory. A one-step endpoint teleport cannot
-  pass.
-- Driving is rejected outside `MOBILITY`; mast motion is rejected outside
-  authorized `MAST_OPERATION`; pause, watchdog expiry, stop, fault, and E-stop
-  halt persistent actuation with stable reasons.
-- Joint limits, contact/collision state, simulation time, reset behavior, and
-  command failures map into typed runtime results.
-- Equivalent fixed-seed scenarios reproduce command/state traces within
-  documented numerical tolerances and record Genesis, robot-description,
-  controller, terrain/contact, timestep/substep, and initial-state revisions.
-- The M5 single-pane and M7 two-window scenarios pass through actual Genesis
-  motion; fake pose updates and direct joint endpoint assignment remain unit
-  fixtures only.
-- CI has a documented CPU/headless strategy for the qualification tests and
-  `just ci` passes.
+- `ROB-001` through `ROB-006` pass: the runtime model contains every required
+  assembly, active collision and joint roles are inspectable, and actual Genesis
+  geometry/motion receives independent visual review. The head has a visible
+  brush, not a smooth placeholder block.
+- Fixed-seed R2 cases meet the task's declared displacement, heading, stopping,
+  wheel-contact, attitude, body-height, and replay tolerances. Wheel actuation
+  and rigid contact cause the motion; free-base writes and hidden drive bodies
+  cannot pass.
+- Fixed-seed R3 cases meet the declared sample-count, target, limit, residual
+  speed, base-drift, attitude, attachment, and visual-coherence tolerances.
+  Direct final joint-state assignment cannot pass.
+- Fixed-seed R4 contact visibly compresses and recovers one coarse PBD elastic
+  brush attached to the rigid head, without carrier/pane collision, particle
+  failure, or exceeding the declared particle, step-time, and memory budgets.
+  Individual bristles are not simulated.
+- R5 reproduces the accepted direct behavior through existing runtime commands
+  while drive/mast mutual exclusion, pause, watchdog, stop, fault, and E-stop
+  remain deterministic and simulator-neutral.
+- R6 moves the instantiated robot through the single-pane and two-window tasks
+  and uses the compliant brush for cleaning contact; fake localization, rigid
+  brush modes, and endpoint fixtures remain supplementary evidence only.
+- Every model/controller batch supplies focused successful and failure tests,
+  actual Genesis rendered evidence, concrete implementing-agent observations,
+  and an independent acceptance review. A relevant model/controller digest
+  invalidates prior visual/motion acceptance.
+- `just check` passes per batch and `just ci` passes on the integrated R6
+  revision.
 
-P0 stops at a versioned, explicitly bounded simulator mobility/articulation
-model. Physical motors, firmware, encoders, calibrated tyre/terrain response,
-actuator identification, CAD parity, and sim-to-real validation remain P2.
+P0 stops at an explicit, versioned robot and controller suitable for software
+policy work. Physical motors, firmware, encoders, calibrated tyre/terrain
+response, actuator identification, CAD parity, and sim-to-real validation
+remain P2.
 
 Downstream acceptance rule: M5's final Genesis execution evidence, M7's
 navigation acceptance, M8's motion-dependent route/task evidence, and every
-M9-M22 Genesis episode or qualification are suspended until `M3-R1` passes.
-Contract, generator, and fake-environment work that does not claim robot motion
-may continue, but cannot be reported as closing those suspended gates.
+M9-M22 motion episode or qualification remain suspended until `M3-R1/R6`
+passes. Contract, static scene, generator, and fake-environment work may
+continue but cannot be reported as robot execution.
 
 ### Milestone 4: Stability And Wind Safety
 
@@ -315,7 +296,8 @@ Acceptance gate:
 Branch slug: `feature/p0-single-pane-cleaning`
 
 Status: deterministic policy and endpoint integration are implemented; final
-Genesis actuator-motion acceptance is suspended until `M3-R1` passes.
+Genesis actuator/contact acceptance is suspended until `M3-R1/R1`-`R5` pass
+and the single-pane `R6` rerun passes.
 
 Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
 
@@ -336,8 +318,10 @@ Acceptance gate:
 - Coverage meets the configured threshold without leaving pane or safety limits.
 - Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
 - The accepted Genesis path moves yaw, elevation, and extension through the
-  time-progressive bounded M3 controller. Direct joint-position assignment may
-  support unit fixtures but cannot close the final Genesis execution gate.
+  time-progressive bounded M3 controller and compresses/releases the compliant
+  brush in `soft_contact` mode. Direct joint-position assignment and a rigid or
+  visual-only brush may support fixtures but cannot close the final cleaning-
+  execution gate.
 
 Integration dependency: M5's policy must consume M4's authoritative
 versioned safety-gate contract for `safe_to_clean`, limits, freshness,
@@ -346,10 +330,11 @@ M5 unit and fake-environment work, but M5 must not duplicate stability logic
 and cannot claim its final Genesis acceptance gate until it replaces that fake
 with M4's implementation.
 
-M5 also depends on reopened `M3-R1` for the physical execution of mast targets.
+M5 also depends on reopened `M3-R1/R5` for runtime-bound mast and compliant-
+brush execution and on the M5 portion of `R6` for final Genesis acceptance.
 The existing deterministic coverage plan, safety integration, and endpoint
-tests remain reusable, but they do not prove actuator motion until the M3 gate
-and the Genesis single-pane rerun pass.
+tests remain reusable, but they do not prove actuator or cleaning-contact
+execution until the M3 gate and Genesis single-pane rerun pass.
 
 ### Milestone 6: Multi-Window Job Execution
 
@@ -380,7 +365,8 @@ Branch slug: `feature/p0-site-navigation`
 Status: deterministic boundary and navigation contracts are implemented; the
 previous navigation acceptance is invalidated because its delivered scenario
 updates `FakeEnvironment` localization rather than moving the Genesis robot.
-Final acceptance is suspended until `M3-R1` and the Genesis-backed rerun pass.
+Final acceptance is suspended until `M3-R1/R5` passes, followed by the M7
+portion of the `R6` Genesis-backed rerun.
 
 Goal: autonomously move between windows while enforcing the semantic operating region.
 
@@ -407,7 +393,9 @@ Acceptance gate:
 - Abstract localization mutation, accepted commands without measured body
   movement, or a `FakeEnvironment`-only end-to-end run cannot close the gate.
 
-Integration dependency: final M7 acceptance requires `M3-R1`. The implemented
+Integration dependency: final M7 acceptance requires `M3-R1/R5` plus the M7
+portion of the `R6` rerun. Navigation may use the recorded `visual_only` brush
+mode, but that result supplies no cleaning-contact evidence. The implemented
 site-frame, boundary, confidence/freshness, route-validation, and job-sequencing
 logic remains valid deterministic reference work while the physical-execution
 gate is open.
@@ -769,10 +757,11 @@ Integration dependency: M8 builds on M3's Genesis boundary and M7's local site
 frame, semantic-region, approach-pose, and deterministic navigation contracts.
 Scene grammar, export, rendering, and static geometry work may proceed while
 `M3-R1` is open. Motion-dependent spawn/route/task execution evidence and
-`M8-FINAL` cannot be accepted until the reopened M3 mobility/articulation gate
-passes and the affected M7 Genesis scenario is rerun. M8 semantic ground truth
-supports validation and later model evaluation, but it does not itself
-authorize motion or replace runtime safety gates.
+`M8-FINAL` cannot be accepted until `M3-R1/R6` accepts the complete robot,
+mobility/articulation, bounded compliant-brush mode, runtime binding, and the
+affected M5/M7 Genesis reruns. M8 semantic ground truth supports validation and
+later model evaluation, but it does not itself authorize motion or replace
+runtime safety gates.
 
 ### Milestone 9: Policy-Ready Simulation And Data Handoff
 
@@ -784,9 +773,10 @@ without importing Genesis or receiving evaluator-only oracle truth.
 
 Integration dependency: schema/admission work may begin against the stable M3
 boundary, but any M9 acceptance that executes or records chassis or mast motion
-requires accepted `M3-R1`. A trace of an accepted command, free-base velocity
-write, fake localization update, or direct mast endpoint assignment is not a
-qualified motion episode.
+or cleaning contact requires accepted `M3-R1/R6`. A trace of an accepted
+command, free-base velocity write, fake localization update, direct mast
+endpoint assignment, or rigid/visual-only brush is not a qualified cleaning
+episode.
 
 Implement:
 
@@ -1643,7 +1633,12 @@ Represent alignment as a bounded target pose and approach vector. The alignment 
 
 ### 6.4 Cleaning
 
-P0 cleaning quality means geometric coverage and correct workflow, not validated dirt removal. Record the cleaning-head path over pane geometry and use it to determine coverage gaps and second-pass decisions. Detailed water flow, dirt, streak, brush-compliance, and real glass quality remain physical validation work.
+P0 cleaning quality means geometric coverage and correct workflow, not
+validated dirt removal. Record the cleaning-head path over pane geometry and
+use it to determine coverage gaps and second-pass decisions. M3 supplies only a
+coarse, compute-bounded compliant brush for contact execution. Detailed water
+flow, dirt, streak, calibrated bristle/force behaviour, and real glass quality
+remain physical validation work.
 
 ### 6.5 Stability And Wind
 
@@ -1743,7 +1738,8 @@ Until the `Justfile` is implemented, use the equivalent commands documented in t
 - Hardware-in-the-loop and physical parameter calibration.
 - Formal sim-to-real transfer validation.
 - Photorealistic perception transfer unless a P0 model experiment demonstrates a blocking need.
-- Detailed fluid, brush, dirt-removal, streak, or cleaning-quality simulation.
+- Detailed fluid, individual-bristle, calibrated brush-force, dirt-removal,
+  streak, or cleaning-quality simulation beyond the coarse M3 contact model.
 - Physical battery-runtime, water-capacity, weight, and one-person deployment validation.
 - Customer-site privacy and production data-retention workflows.
 
