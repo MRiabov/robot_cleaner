@@ -533,10 +533,10 @@ multi-valued forms are explicit joined geometry.
 The sampled site also owns a signed frontage fall axis from its stable
 primary-frontage house-pad datum to the frontage road datum. Positive grade
 means the house starts above the road. Materialize near-level through
-`30-degree` road-facing macro grades without rotating the house: foundations
-remain level or stepped, while lawns, drives, paths, landings, stairs, terraces
-and retaining structures compose the elevation loss. Macro grade, local grade
-and cross-slope are separate evidence fields.
+`30-degree` road-facing macro grades while the house itself remains level and
+plumb: foundations remain level or stepped, while lawns, drives, paths,
+landings, stairs, terraces and retaining structures compose the elevation loss.
+Macro grade, local grade and cross-slope are separate evidence fields.
 
 Batch-specific acceptance:
 

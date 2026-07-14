@@ -497,12 +497,12 @@ Implement:
 - A signed house-to-road elevation relationship sampled independently from
   local terrain relief. Positive road-facing grade means the stable primary
   frontage house-pad datum is above the frontage road datum. Supported sites
-  span near-level through `30-degree` macro grades; the house remains plumb on
-  a level or stepped foundation while sloped lawns/drives/paths, landings,
-  terraces, stairs and retaining structures compose the elevation change. A
-  steep site may deliberately have no traversable direct ramp, but its spawn,
-  route/retreat, base-pose and skip/manual truth must remain geometrically
-  justified.
+  span near-level through `30-degree` macro grades; the house itself remains
+  level and plumb on a level or stepped foundation rather than following the
+  terrain angle. Sloped lawns/drives/paths, landings, terraces, stairs and
+  retaining structures compose the elevation change. A steep site may
+  deliberately have no traversable direct ramp, but its spawn, route/retreat,
+  base-pose and skip/manual truth must remain geometrically justified.
 - An expressive garden/site layout grammar based on parameterized regions and
   relationships rather than a fixed list of whole-garden templates. It must
   support variable counts, shapes, extents, orientations, adjacency, nesting,

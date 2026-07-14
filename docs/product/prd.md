@@ -236,9 +236,10 @@ mild falls, significant slopes, and bounded steep sites up to `30 degrees`. A
 steep site need not be one continuously traversable plane: lawns, drives and
 paths may slope while house pads remain level or stepped, and stairs, landings,
 terraces and retaining structures resolve larger elevation changes. The house
-remains plumb, joins must not be flattened into false ramps, and route, spawn,
-stabilizer, cleaning-base, retreat, skip and manual outcomes must follow from
-the materialized grade and support geometry.
+itself remains level and plumb rather than following the terrain angle. Joins
+must not be flattened into false ramps, and route, spawn, stabilizer,
+cleaning-base, retreat, skip and manual outcomes must follow from the
+materialized grade and support geometry.
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 

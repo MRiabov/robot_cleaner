@@ -551,10 +551,10 @@ cross-slope, camber and micro-relief. The supported domain spans near-level
 sites through a positive `30-degree` house-to-road grade. A macro grade may be
 realized as a continuous surface, multiple sloped regions, or elevation bands
 joined by landings, stairs, terraces and retaining structures; it must never be
-silently flattened into a false traversable ramp. The house is not rotated with
-terrain. Every datum, grade interval, transition type and derived access/support
-outcome is recorded in the neutral manifest and checked against materialized
-terrain.
+silently flattened into a false traversable ramp. The house remains level and
+plumb and is not rotated with terrain. Every datum, grade interval, transition
+type and derived access/support outcome is recorded in the neutral manifest and
+checked against materialized terrain.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;

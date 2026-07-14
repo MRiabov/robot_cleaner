@@ -75,10 +75,11 @@ not for reimplementing Genesis grass noise.
   greater-than-`15`-through-`30-degree` positive-grade bands. Clamp or reject
   values outside the declared `30-degree` capability instead of silently
   changing them.
-- [ ] Keep houses plumb on level or explicitly stepped foundation pads. Resolve
-  road-to-house elevation through coherent sloped lawns, drives or paths and,
-  where required, landings, stairs, terraces and retaining structures rather
-  than rotating the building or inserting an undeclared ramp.
+- [ ] Keep houses level and plumb on level or explicitly stepped foundation
+  pads; never rotate a house to follow the terrain angle. Resolve road-to-house
+  elevation through coherent sloped lawns, drives or paths and, where required,
+  landings, stairs, terraces and retaining structures rather than inserting an
+  undeclared ramp.
 - [ ] Preserve the sampled road, kerb, footpath, gate/drive entry, path, landing,
   threshold and foundation datums through terrain materialization. Validate
   every transition for cracks, floating edges, unintended overlaps, false
