@@ -93,7 +93,14 @@ def build_usd_fixture_scene(
                     terrain_morph,
                     material=gs.materials.Kinematic() if visual_only else None,
                     surface=(
-                        gs.surfaces.Default(color=terrain_colour, double_sided=False)
+                        # Genesis otherwise selects its top-only visual mesh
+                        # for a height field.  Elevated grade patches then
+                        # expose no real side faces in an oblique review and
+                        # read as floating ground.  Double-sided terrain uses
+                        # the same watertight height-field mesh as the native
+                        # collision representation, including its boundary
+                        # faces; it does not add review-only geometry.
+                        gs.surfaces.Default(color=terrain_colour, double_sided=True)
                         if terrain_colour is not None
                         else None
                     ),

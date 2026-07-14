@@ -1,12 +1,82 @@
 """Acceptance evidence tests for O1's terrain, joins, and ground ownership."""
 
-import pytest
+from math import atan2, cos, degrees, radians, tan
 from pathlib import Path
 
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+import pytest
+
+from robot_cleaner.domain.procedural_environment import BoxGeometry
+from robot_cleaner.policy.procedural_environment import (
+    ResidentialSceneGenerator,
+    sample_frontage_grade_deg,
+)
 from robot_cleaner.simulation.genesis.o1 import materialize_o1_runtime_specification
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
+
+
+def test_o1_seeded_frontage_grade_uses_a_zero_biased_normal_distribution() -> None:
+    """Ordinary sites are gentle; rare steep sites remain valid on both sides."""
+    grades = tuple(sample_frontage_grade_deg(seed) for seed in range(2_048))
+
+    assert all(-30.0 <= grade_deg <= 30.0 for grade_deg in grades)
+    assert any(grade_deg < 0.0 for grade_deg in grades)
+    assert any(grade_deg > 0.0 for grade_deg in grades)
+    assert sum(abs(grade_deg) <= 5.0 for grade_deg in grades) > 2 * sum(
+        abs(grade_deg) >= 20.0 for grade_deg in grades
+    )
+    assert grades == tuple(sample_frontage_grade_deg(seed) for seed in range(2_048))
+
+
+def test_o1_signed_grade_binds_road_and_house_pad_in_both_directions() -> None:
+    """The house-pad target is signed and the steep cap applies by magnitude."""
+    uphill = (
+        ResidentialSceneGenerator()
+        .generate(202, "dublin-raised-basement-terrace", frontage_grade_deg=30.0)
+        .terrain_profile
+    )
+    downhill = (
+        ResidentialSceneGenerator()
+        .generate(202, "dublin-raised-basement-terrace", frontage_grade_deg=-30.0)
+        .terrain_profile
+    )
+    moderate = (
+        ResidentialSceneGenerator()
+        .generate(202, "dublin-raised-basement-terrace", frontage_grade_deg=12.0)
+        .terrain_profile
+    )
+
+    assert uphill.frontage_target_rise_m == pytest.approx(1.5)
+    assert downhill.frontage_target_rise_m == pytest.approx(-1.5)
+    assert uphill.frontage_elevation_cap_m == pytest.approx(1.5)
+    assert downhill.frontage_elevation_cap_m == pytest.approx(1.5)
+    assert moderate.frontage_target_rise_m == pytest.approx(1.5)
+    assert uphill.frontage_transition == downhill.frontage_transition
+
+
+@pytest.mark.genesis
+def test_o1_materialized_downhill_grade_keeps_the_signed_pad_on_the_single_map() -> (
+    None
+):
+    """A downhill case is a real Genesis height field, not a sign-only manifest."""
+    specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", -12.0
+    )
+    report = collect_o1_terrain_evidence(specification)
+    foundation = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "house.foundation.plinth"
+    ).geometry.world_bounds
+
+    assert specification.terrain_profile.frontage_target_rise_m == pytest.approx(-1.5)
+    assert report.frontage_grade.signed_elevation_difference_m == pytest.approx(-1.5)
+    assert report.frontage_grade.signed_macro_grade_deg < 0.0
+    for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+        for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+            assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                foundation.minimum.z_m, abs=0.01
+            )
 
 
 def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support() -> (
@@ -14,7 +84,9 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
 ):
     reports = tuple(
         collect_o1_terrain_evidence(
-            ResidentialSceneGenerator().generate(seed, "dublin-raised-basement-terrace")
+            ResidentialSceneGenerator().generate(
+                seed, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+            )
         )
         for seed in range(7)
     )
@@ -117,7 +189,7 @@ def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
 
 
 def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> None:
-    """Moderate treads may not be buried; the steep path may not float."""
+    """Moderate treads may not be buried; steep access has no retained void."""
     moderate = ResidentialSceneGenerator().generate(
         3012, "dublin-raised-basement-terrace", frontage_grade_deg=12.0
     )
@@ -141,6 +213,13 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     steep_objects = {item.semantic_id: item for item in steep.objects}
     support = steep_objects["site.grade.entrance-path-support"].geometry.world_bounds
     path = steep_objects["terrain.entrance-path"].geometry.world_bounds
+    west_flank = steep_objects[
+        "site.grade.upper-platform-fill.west"
+    ].geometry.world_bounds
+    east_flank = steep_objects[
+        "site.grade.upper-platform-fill.east"
+    ].geometry.world_bounds
+    foundation = steep_objects["house.foundation.plinth"].geometry.world_bounds
     stairs = tuple(
         item.geometry.world_bounds
         for semantic_id, item in steep_objects.items()
@@ -150,6 +229,61 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     assert support.minimum.z_m == pytest.approx(
         min(stair.minimum.z_m for stair in stairs)
     )
+    # The upper platform is partitioned into west flank, actual path support,
+    # and east flank.  Their shared boundaries eliminate the former open void
+    # behind the stair while retaining a visibly separate entrance path.
+    assert west_flank.maximum.x_m == pytest.approx(support.minimum.x_m)
+    assert support.maximum.x_m == pytest.approx(east_flank.minimum.x_m)
+    assert west_flank.maximum.y_m == pytest.approx(foundation.minimum.y_m)
+    assert east_flank.maximum.y_m == pytest.approx(foundation.minimum.y_m)
+    assert west_flank.minimum.z_m == pytest.approx(support.minimum.z_m)
+    assert east_flank.minimum.z_m == pytest.approx(support.minimum.z_m)
+    assert west_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
+    assert east_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
+
+
+def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> None:
+    """The 12-degree drive/path surface must not cut diagonally through grass."""
+    scene = materialize_o1_runtime_specification(
+        3012, "dublin-raised-basement-terrace", 12.0
+    )
+    objects = {item.semantic_id: item for item in scene.objects}
+
+    for semantic_id in ("terrain.driveway", "terrain.entrance-path"):
+        geometry = objects[semantic_id].geometry
+        assert isinstance(geometry, BoxGeometry)
+        assert geometry.roll_deg > 0.0
+        projected_half_run_m = geometry.size_y_m * cos(radians(geometry.roll_deg)) / 2
+        top_offset_m = geometry.size_z_m / (2 * cos(radians(geometry.roll_deg)))
+        for y_m in (
+            geometry.center_y_m - projected_half_run_m,
+            geometry.center_y_m + projected_half_run_m,
+        ):
+            walking_surface_z_m = (
+                geometry.center_z_m
+                + (y_m - geometry.center_y_m) * tan(radians(geometry.roll_deg))
+                + top_offset_m
+            )
+            terrain_z_m = scene.terrain.height_at_m(geometry.center_x_m, y_m)
+            assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
+
+
+def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
+    """A retained stair landing must not regress to path-only support."""
+    scene = materialize_o1_runtime_specification(
+        3030, "dublin-raised-basement-terrace", 30.0
+    )
+    report = collect_o1_terrain_evidence(scene)
+    joins = {join.join_id: join for join in report.joins}
+
+    assert {
+        "steep-entrance-path-to-support",
+        "steep-upper-platform-west-to-path-support",
+        "steep-upper-platform-east-to-path-support",
+        "steep-upper-platform-west-to-foundation",
+        "steep-upper-platform-east-to-foundation",
+    } <= joins.keys()
+    assert all(join.valid for join in joins.values())
 
 
 @pytest.mark.genesis
@@ -171,16 +305,44 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
         for frontage_grade_deg, _, _ in cases
     )
 
-    for report, (expected_grade_deg, transition, drive_decision) in zip(
+    for report, (requested_grade_deg, transition, drive_decision) in zip(
         reports, cases, strict=True
     ):
         assert report.frontage_grade.transition == transition
-        assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
-            expected_grade_deg, abs=0.1
-        )
         assert report.drive_support_decision == drive_decision
         assert report.frontage_grade.signed_elevation_difference_m > 0.0
         assert all(join.valid for join in report.joins)
+
+        if abs(requested_grade_deg) <= 3.0:
+            assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
+                requested_grade_deg, abs=0.1
+            )
+
+    steep_specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", 30.0
+    )
+    steep_profile = steep_specification.terrain_profile
+    assert steep_profile.frontage_target_rise_m == pytest.approx(1.5)
+    assert steep_profile.frontage_elevation_cap_m == pytest.approx(1.5)
+    assert reports[2].frontage_grade.signed_elevation_difference_m <= 1.5
+    assert reports[2].frontage_grade.signed_macro_grade_deg == pytest.approx(
+        degrees(
+            atan2(
+                reports[2].frontage_grade.signed_elevation_difference_m,
+                reports[2].frontage_grade.horizontal_run_m,
+            )
+        )
+    )
+    steep_objects = {item.semantic_id: item for item in steep_specification.objects}
+    stairs = tuple(steep_objects[f"site.grade.stair.{index}"] for index in range(1, 11))
+    step_tops = tuple(stair.geometry.world_bounds.maximum.z_m for stair in stairs)
+    assert (
+        max(later - earlier for earlier, later in zip(step_tops, step_tops[1:])) <= 0.16
+    )
+    stair_run_m = stairs[0].geometry.size_y_m
+    assert degrees(atan2(step_tops[1] - step_tops[0], stair_run_m)) == pytest.approx(
+        31.0, abs=1.0
+    )
 
     assert "frontage_route:steps-required" in reports[1].frontage_grade.outcomes
     assert "frontage_manual:required" in reports[2].frontage_grade.outcomes
@@ -207,7 +369,9 @@ def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materializati
         pytest.approx(12.0)
     )
     report = collect_o1_terrain_evidence(specification)
-    assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(12.0, abs=0.1)
+    assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
+        degrees(atan2(1.5, report.frontage_grade.horizontal_run_m)), abs=0.1
+    )
     road = next(
         item for item in specification.objects if item.semantic_id == "site.road"
     )
@@ -243,6 +407,82 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
             item.geometry.center_x_m, item.geometry.world_bounds.minimum.y_m
         )
         assert item.geometry.world_bounds.minimum.z_m >= support_height_m - 0.01
+
+
+@pytest.mark.genesis
+def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support() -> (
+    None
+):
+    """Rough lawn regions must remain distinct from road and plinth support."""
+    specification = materialize_o1_runtime_specification(
+        3030,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    road_item = objects["site.road"]
+    road = road_item.geometry.world_bounds
+    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+
+    def roughness_range_m(
+        x_start_m: float, y_start_m: float, width_m: float, depth_m: float
+    ) -> float:
+        heights = tuple(
+            specification.terrain.height_at_m(x_start_m + x_m, y_start_m + y_m)
+            for x_m in (0.5, 1.5, 2.5, 3.5)
+            for y_m in (0.5, 1.5, 2.5, 3.5)
+            if x_m < width_m and y_m < depth_m
+        )
+        return max(heights) - min(heights)
+
+    # The physical west lawn is rolling, while the east lawn receives a
+    # smaller broken-ground variation. These samples sit outside every masked
+    # road, drive, stair, and foundation support envelope.
+    west_roughness_m = roughness_range_m(
+        road.minimum.x_m,
+        road.maximum.y_m,
+        5.0,
+        5.0,
+    )
+    east_roughness_m = roughness_range_m(
+        foundation.maximum.x_m,
+        road.maximum.y_m,
+        3.0,
+        3.0,
+    )
+    assert west_roughness_m >= 0.15
+    assert 0.02 <= east_roughness_m <= 0.095
+    assert west_roughness_m > east_roughness_m
+
+    assert (
+        specification.terrain.height_at_m(
+            road_item.geometry.center_x_m, road_item.geometry.center_y_m
+        )
+        <= road.minimum.z_m + 0.005
+    )
+    for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+        for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+            assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                foundation.minimum.z_m,
+                abs=0.01,
+            )
+
+
+@pytest.mark.genesis
+def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
+    """The rugged lawn cannot be a fixed-seed decorative terrain patch."""
+    first = materialize_o1_runtime_specification(
+        202,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+    second = materialize_o1_runtime_specification(
+        3030,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+
+    assert first.terrain.height_samples != second.terrain.height_samples
 
 
 @pytest.mark.genesis
