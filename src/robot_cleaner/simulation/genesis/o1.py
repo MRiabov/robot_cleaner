@@ -14,12 +14,18 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import (
     HeightFieldTerrain,
+    InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
-from robot_cleaner.simulation.genesis.environment import release_genesis_review_runtime
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.environment import (
+    release_genesis_review_runtime,
+)
 from robot_cleaner.simulation.genesis.o1_terrain import (
     O1_TERRAIN_ADAPTER_REVISION,
     materialize_o1_terrain,
@@ -201,6 +207,123 @@ def render_o1_street_base_review(
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest_path
+
+
+def render_o1_rigid_collision_review(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (960, 720),
+    frontage_grade_deg: float | None = None,
+    view_ids: tuple[str, ...] = O1_RUNTIME_VIEW_IDS,
+) -> Path:
+    """Render and bind the actual collision-enabled O1 Genesis entities.
+
+    This deliberately uses Genesis rigid entities exactly once per reviewed
+    scene digest. It is collision evidence, not part of the fast Kinematic
+    camera portfolio.
+    """
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError("O1_RIGID_COLLISION_REVIEW_RESOLUTION_TOO_SMALL")
+    specification = materialize_o1_runtime_specification(
+        seed, profile_id, frontage_grade_deg
+    )
+    poses = _camera_poses(specification)
+    unknown_views = set(view_ids).difference(poses)
+    if not view_ids or unknown_views:
+        raise ValueError("O1_RIGID_COLLISION_REVIEW_INVALID_VIEWS")
+    stage_dir = output_dir / "stage"
+    sidecar = export_o1_street_base_stage(specification, stage_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    collision_colours = {
+        entry.semantic_id: _collision_colour(entry.interaction_role)
+        for entry in sidecar.entries
+    }
+    release_genesis_review_runtime()
+    scene, mapping = build_usd_fixture_scene(
+        stage_dir / "o1-street-base.usda",
+        sidecar,
+        build=False,
+        surface_colours=collision_colours,
+        terrain_profile=specification.terrain_profile,
+        terrain_colour=(0.95, 0.82, 0.10),
+        runtime_entities=runtime_entities,
+        review_reference_position=_review_reference_position(specification),
+    )
+    typed = cast(_Scene, scene)
+    try:
+        cameras = {
+            view_id: typed.add_camera(
+                res=resolution,
+                pos=poses[view_id][0],
+                lookat=poses[view_id][1],
+                up=poses[view_id][2],
+                fov=80.0 if view_id == "robot-height-drive" else 45.0,
+                GUI=False,
+                far=120.0,
+            )
+            for view_id in view_ids
+        }
+        typed.build()
+        typed.step()
+        expected_rigid_ids = {
+            entry.semantic_id
+            for entry in sidecar.entries
+            if entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+        }
+        observed_rigid_ids = {
+            semantic_id
+            for semantic_id, entity in runtime_entities.items()
+            if semantic_id in expected_rigid_ids
+            and type(entity).__name__ == "RigidEntity"
+        }
+        if observed_rigid_ids != expected_rigid_ids:
+            raise RuntimeError("O1_RIGID_COLLISION_ENTITY_BINDING_INCOMPLETE")
+        artifact_digests: dict[str, str] = {}
+        for view_id, camera in cameras.items():
+            rgb, _, _, _ = camera.render(rgb=True, normal=False, force_render=True)
+            if rgb is None:
+                raise RuntimeError("O1_RIGID_COLLISION_REVIEW_NO_RGB")
+            image_path = output_dir / f"{view_id}-rigid-collision.png"
+            _save_runtime_pass(
+                np.asarray(rgb),
+                image_path,
+                view_id,
+                "rigid-collision",
+                specification,
+                sidecar_entries=tuple(mapping),
+            )
+            artifact_digests[image_path.name] = _digest_file(image_path)
+    finally:
+        typed.destroy()
+        release_genesis_review_runtime()
+    manifest_path = output_dir / "o1-rigid-collision-review-manifest.json"
+    manifest_path.write_text(
+        dumps(
+            {
+                "scene_spec_digest": _scene_spec_digest(specification),
+                "stage_inventory_digest": sidecar.stage_inventory_digest,
+                "sidecar_inventory_digest": sidecar.inventory_digest,
+                "views": view_ids,
+                "collision_representation": "GENESIS_RIGID_ENTITY",
+                "collision_enabled": True,
+                "runtime_entity_types": {
+                    semantic_id: type(entity).__name__
+                    for semantic_id, entity in sorted(runtime_entities.items())
+                },
+                "rigid_collision_ids": sorted(observed_rigid_ids),
+                "artifact_digests": artifact_digests,
+                "review_status": "PENDING_VISUAL_INSPECTION",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return manifest_path
 
 
@@ -738,6 +861,15 @@ def _semantic_colours(
         semantic_id: palette[index % len(palette)]
         for index, semantic_id in enumerate(semantic_ids)
     }
+
+
+def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
+    """Use colours only after loading the corresponding rigid runtime entity."""
+    if role is InteractionRole.KINEMATIC_VISUAL:
+        return (0.10, 0.50, 0.95)
+    if role is InteractionRole.DYNAMIC_RIGID:
+        return (0.95, 0.25, 0.10)
+    return (0.95, 0.82, 0.10)
 
 
 def _normal_rgb(normal: np.ndarray) -> np.ndarray:

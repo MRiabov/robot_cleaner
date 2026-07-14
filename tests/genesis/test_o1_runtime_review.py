@@ -11,6 +11,7 @@ from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
+    render_o1_rigid_collision_review,
     render_o1_street_base,
     render_o1_street_base_review,
 )
@@ -133,6 +134,32 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         }
     finally:
         scene.destroy()
+
+
+def test_o1_rigid_collision_review_binds_actual_collision_entities(
+    tmp_path: Path,
+) -> None:
+    manifest_path = render_o1_rigid_collision_review(
+        202,
+        "dublin-raised-basement-terrace",
+        tmp_path,
+        resolution=(320, 240),
+        view_ids=("road-facing-grade-elevation",),
+    )
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
+    assert manifest["collision_enabled"] is True
+    assert manifest["rigid_collision_ids"]
+    assert {
+        manifest["runtime_entity_types"][semantic_id]
+        for semantic_id in manifest["rigid_collision_ids"]
+    } == {"RigidEntity"}
+    image_path = tmp_path / "road-facing-grade-elevation-rigid-collision.png"
+    assert (
+        manifest["artifact_digests"][image_path.name]
+        == sha256(image_path.read_bytes()).hexdigest()
+    )
 
 
 def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> None:
