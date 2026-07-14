@@ -1856,11 +1856,11 @@ name = "robot-cleaner"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "fast-simplification" },
     { name = "genesis-world", extra = ["usd"] },
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "pymeshlab" },
     { name = "rich" },
     { name = "scipy" },
     { name = "seaborn" },
@@ -1884,11 +1884,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fast-simplification", specifier = "==0.1.13" },
     { name = "genesis-world", extras = ["usd"], specifier = "==1.2.2" },
     { name = "pillow", specifier = ">=11.3.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pydantic-settings", specifier = ">=2.14.2" },
-    { name = "pymeshlab", specifier = "==2025.7.post1" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "scipy", specifier = "==1.18.0" },
     { name = "seaborn", specifier = ">=0.13.2" },

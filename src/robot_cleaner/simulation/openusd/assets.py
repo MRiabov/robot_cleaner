@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import pymeshlab
+import fast_simplification
 import trimesh
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
@@ -641,25 +641,22 @@ def _decimate_component_mesh(
             uv=source_uv_array, image=texture
         )
         return runtime
-    mesh_set = pymeshlab.MeshSet()
-    mesh_set.add_mesh(
-        pymeshlab.Mesh(
-            vertex_matrix=np.asarray(source.vertices, dtype=np.float64),
-            face_matrix=np.asarray(source.faces, dtype=np.int32),
-        )
+    # Fast Quadric Mesh Simplification ships a portable prebuilt QEM binding
+    # for every supported CI platform.  The prior MeshLab binding exposed
+    # incompatible filter registries across local and CI wheels, so it could
+    # not reliably prepare a runtime asset. UVs are transferred below from the
+    # exact authored source mesh onto this decimated geometry.
+    simplified = fast_simplification.simplify(
+        np.asarray(source.vertices, dtype=np.float64),
+        np.asarray(source.faces, dtype=np.int32),
+        target_count=target_triangles,
     )
-    # Call the registered MeshLab filter rather than its generated convenience
-    # method.  The latter is omitted by some platform builds of pymeshlab even
-    # though the pinned filter itself is available, which made preparation fail
-    # in CI before it could produce any runtime asset.
-    mesh_set.apply_filter(
-        "meshing_decimation_quadric_edge_collapse",
-        targetfacenum=target_triangles,
-        preservenormal=True,
-    )
-    decimated = mesh_set.current_mesh()
+    vertices = np.asarray(simplified[0], dtype=np.float64)
+    faces = np.asarray(simplified[1], dtype=np.int64)
     runtime = trimesh.Trimesh(
-        vertices=decimated.vertex_matrix(), faces=decimated.face_matrix(), process=False
+        vertices=vertices,
+        faces=faces,
+        process=False,
     )
     runtime.visual = trimesh.visual.TextureVisuals(
         uv=_nearest_vertex_uv(
