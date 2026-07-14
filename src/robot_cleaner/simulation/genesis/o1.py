@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from itertools import batched
 from json import dumps, loads
+from multiprocessing import get_context
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Any, Protocol, cast
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -16,12 +18,20 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.environment import release_genesis_review_runtime
+from robot_cleaner.simulation.genesis.o1_terrain import (
+    O1_TERRAIN_ADAPTER_REVISION,
+    materialize_o1_terrain,
+)
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
+from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v1"
+_CAMERAS_PER_RUNTIME_SCENE = 2
 O1_RUNTIME_VIEW_IDS = (
+    "street-overview",
     "front",
     "rear",
     "left",
@@ -30,6 +40,8 @@ O1_RUNTIME_VIEW_IDS = (
     "bottom",
     "perspective-north-east",
     "perspective-south-west",
+    "robot-height-drive",
+    "foundation-entrance-path-join-close-up",
 )
 
 
@@ -72,7 +84,7 @@ def render_o1_street_base_review(
     """Render O1's runtime meshes in all required views and diagnostic passes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O1_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = _runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o1_street_base_stage(specification, stage_dir)
     evidence = collect_o1_terrain_evidence(specification)
@@ -94,84 +106,33 @@ def render_o1_street_base_review(
     poses = _camera_poses(specification)
     reference_position = _review_reference_position(specification)
     artifact_digests: dict[str, str] = {}
-    runtime_mapping: dict[str, str] = {}
+    runtime_mapping = {
+        entry.semantic_id: entry.geometry_prim_path for entry in sidecar.entries
+    }
+    # Genesis retains native terrain/SDF allocations past Scene.destroy() on
+    # this CPU build.  Each diagnostic batch therefore runs in a short-lived
+    # spawned process.  The parent only orchestrates immutable stage/spec data
+    # and hashes the actual camera rasters written by that process.
+    release_genesis_review_runtime()
     for pass_id, colours in passes.items():
-        scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o1-street-base.usda",
-            sidecar,
-            build=False,
-            surface_colours=colours,
-            terrain_height_field=np.asarray(
-                specification.terrain.height_samples, dtype=np.int16
-            ),
-            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
-            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
-            terrain_position=(
-                specification.terrain.origin_x_m,
-                specification.terrain.origin_y_m,
-                0.0,
-            ),
-            terrain_colour=(0.20, 0.42, 0.16),
-            review_reference_position=reference_position,
-        )
-        runtime_mapping = mapping
-        typed = cast(_Scene, scene)
-        try:
-            cameras = {
-                view_id: typed.add_camera(
-                    res=resolution,
-                    pos=pose[0],
-                    lookat=pose[1],
-                    up=pose[2],
-                    fov=45.0,
-                    GUI=False,
-                    far=120.0,
-                )
-                for view_id, pose in poses.items()
-            }
-            typed.build()
-            typed.step()
-            for view_id, camera in cameras.items():
-                rgb, _, _, normal = camera.render(
-                    rgb=True, normal=pass_id == "shaded", force_render=True
-                )
-                if rgb is None:
-                    raise RuntimeError("O1_RUNTIME_REVIEW_NO_RGB")
-                image_path = output_dir / f"{view_id}-{pass_id}.png"
-                _save_runtime_pass(
-                    np.asarray(rgb),
-                    image_path,
-                    view_id,
-                    pass_id,
+        for pose_batch in batched(poses.items(), _CAMERAS_PER_RUNTIME_SCENE):
+            output_names = _batch_output_names(pass_id, pose_batch)
+            if not all(
+                (output_dir / output_name).is_file() for output_name in output_names
+            ):
+                _render_o1_pass_batch_isolated(
+                    stage_dir / "o1-street-base.usda",
+                    sidecar,
                     specification,
-                    sidecar_entries=tuple(mapping),
+                    output_dir,
+                    pass_id,
+                    colours,
+                    pose_batch,
+                    resolution,
+                    reference_position,
                 )
-                artifact_digests[image_path.name] = _digest_file(image_path)
-                if pass_id == "shaded":
-                    if normal is None:
-                        raise RuntimeError("O1_RUNTIME_REVIEW_NO_NORMAL_PASS")
-                    normal_path = output_dir / f"{view_id}-normal.png"
-                    _save_runtime_pass(
-                        _normal_rgb(np.asarray(normal)),
-                        normal_path,
-                        view_id,
-                        "normal",
-                        specification,
-                        sidecar_entries=tuple(mapping),
-                    )
-                    artifact_digests[normal_path.name] = _digest_file(normal_path)
-                    edge_path = output_dir / f"{view_id}-edge.png"
-                    _save_runtime_pass(
-                        _edge_rgb(np.asarray(normal)),
-                        edge_path,
-                        view_id,
-                        "edge",
-                        specification,
-                        sidecar_entries=tuple(mapping),
-                    )
-                    artifact_digests[edge_path.name] = _digest_file(edge_path)
-        finally:
-            typed.destroy()
+            for output_name in output_names:
+                artifact_digests[output_name] = _digest_file(output_dir / output_name)
     canonical = output_dir / "perspective-south-west-shaded.png"
     (output_dir / "o1-street-base.png").write_bytes(canonical.read_bytes())
     artifact_digests["o1-street-base.png"] = _digest_file(
@@ -192,16 +153,169 @@ def render_o1_street_base_review(
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": O1_RUNTIME_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
+        "passes": (
+            "shaded",
+            "semantic-id",
+            "collision",
+            "normal",
+            "edge",
+            "world-bounds",
+        ),
         "runtime_mapping": runtime_mapping,
         "semantic_colours": semantic_colours,
         "artifact_digests": artifact_digests,
+        "terrain_profile": specification.terrain_profile.model_dump(mode="json"),
+        "terrain_adapter_revision": O1_TERRAIN_ADAPTER_REVISION,
+        "terrain_height_field_sha256": evidence.terrain_height_field_sha256,
         "terrain_evidence": evidence_path.name,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o1-runtime-review-manifest.json"
     manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path
+
+
+def _render_o1_pass_batch_isolated(
+    stage_path: Path,
+    sidecar: UsdStageSidecar,
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    pass_id: str,
+    colours: dict[str, tuple[float, float, float]],
+    pose_batch: tuple[Any, ...],
+    resolution: tuple[int, int],
+    reference_position: tuple[float, float, float],
+) -> None:
+    """Render one bounded view batch in a clean Genesis process."""
+    context = get_context("spawn")
+    result_queue = context.Queue()
+    process = context.Process(
+        target=_render_o1_pass_batch_worker,
+        args=(
+            result_queue,
+            stage_path,
+            sidecar,
+            specification,
+            output_dir,
+            pass_id,
+            colours,
+            pose_batch,
+            resolution,
+            reference_position,
+        ),
+    )
+    process.start()
+    process.join()
+    if process.exitcode != 0:
+        raise RuntimeError(f"O1_RUNTIME_REVIEW_WORKER_EXIT:{process.exitcode}")
+    success, detail = cast(tuple[bool, str], result_queue.get())
+    if not success:
+        raise RuntimeError(f"O1_RUNTIME_REVIEW_WORKER_FAILED:{detail}")
+
+
+def _batch_output_names(pass_id: str, pose_batch: tuple[Any, ...]) -> tuple[str, ...]:
+    """List every digest-bound artifact one worker must produce."""
+    names: list[str] = []
+    for view_id, _ in pose_batch:
+        names.append(f"{view_id}-{pass_id}.png")
+        if pass_id == "shaded":
+            names.extend(
+                (
+                    f"{view_id}-normal.png",
+                    f"{view_id}-edge.png",
+                    f"{view_id}-world-bounds.png",
+                )
+            )
+    return tuple(names)
+
+
+def _render_o1_pass_batch_worker(
+    result_queue: Any,
+    stage_path: Path,
+    sidecar: UsdStageSidecar,
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    pass_id: str,
+    colours: dict[str, tuple[float, float, float]],
+    pose_batch: tuple[Any, ...],
+    resolution: tuple[int, int],
+    reference_position: tuple[float, float, float],
+) -> None:
+    """Worker body intentionally owns every native resource it allocates."""
+    scene, mapping = build_usd_fixture_scene(
+        stage_path,
+        sidecar,
+        build=False,
+        surface_colours=colours,
+        terrain_profile=specification.terrain_profile,
+        terrain_colour=(0.20, 0.42, 0.16),
+        review_reference_position=reference_position,
+    )
+    typed = cast(_Scene, scene)
+    try:
+        cameras = {
+            view_id: typed.add_camera(
+                res=resolution,
+                pos=pose[0],
+                lookat=pose[1],
+                up=pose[2],
+                fov=80.0 if view_id == "robot-height-drive" else 45.0,
+                GUI=False,
+                far=120.0,
+            )
+            for view_id, pose in pose_batch
+        }
+        typed.build()
+        typed.step()
+        for view_id, camera in cameras.items():
+            rgb, _, _, normal = camera.render(
+                rgb=True, normal=pass_id == "shaded", force_render=True
+            )
+            if rgb is None:
+                raise RuntimeError("O1_RUNTIME_REVIEW_NO_RGB")
+            _save_runtime_pass(
+                np.asarray(rgb),
+                output_dir / f"{view_id}-{pass_id}.png",
+                view_id,
+                pass_id,
+                specification,
+                sidecar_entries=tuple(mapping),
+            )
+            if pass_id == "shaded":
+                if normal is None:
+                    raise RuntimeError("O1_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                _save_runtime_pass(
+                    _normal_rgb(np.asarray(normal)),
+                    output_dir / f"{view_id}-normal.png",
+                    view_id,
+                    "normal",
+                    specification,
+                    sidecar_entries=tuple(mapping),
+                )
+                _save_runtime_pass(
+                    _edge_rgb(np.asarray(normal)),
+                    output_dir / f"{view_id}-edge.png",
+                    view_id,
+                    "edge",
+                    specification,
+                    sidecar_entries=tuple(mapping),
+                )
+                _save_runtime_pass(
+                    np.asarray(rgb),
+                    output_dir / f"{view_id}-world-bounds.png",
+                    view_id,
+                    "world-bounds",
+                    specification,
+                    sidecar_entries=tuple(mapping),
+                )
+    except BaseException as error:
+        result_queue.put((False, f"{type(error).__name__}:{error}"))
+        raise
+    else:
+        result_queue.put((True, ""))
+    finally:
+        typed.destroy()
+        release_genesis_review_runtime()
 
 
 def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
@@ -211,9 +325,7 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
     for seed in range(7):
         case_dir = output_dir / f"seed-{seed}"
         manifest_path = case_dir / "o1-runtime-review-manifest.json"
-        expected_digest = _scene_spec_digest(
-            ResidentialSceneGenerator().generate(seed, profile_id)
-        )
+        expected_digest = _scene_spec_digest(_runtime_specification(seed, profile_id))
         if (
             not manifest_path.is_file()
             or loads(manifest_path.read_text(encoding="utf-8")).get("scene_spec_digest")
@@ -294,7 +406,28 @@ def _camera_poses(
     span = max(maximum_x - minimum_x, maximum_y - minimum_y)
     distance = max(span * 0.9, 15.0)
     target = (center_x, center_y, 0.2)
+    objects = {item.semantic_id: item for item in specification.objects}
+    driveway = objects["terrain.driveway"].geometry.world_bounds
+    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    drive_center = (
+        (driveway.minimum.x_m + driveway.maximum.x_m) / 2.0,
+        (driveway.minimum.y_m + driveway.maximum.y_m) / 2.0,
+    )
+    entrance_path = objects["terrain.entrance-path"].geometry.world_bounds
+    entrance_path_center_x = (
+        entrance_path.minimum.x_m + entrance_path.maximum.x_m
+    ) / 2.0
+    foundation_entrance_join = (
+        entrance_path_center_x,
+        foundation.minimum.y_m,
+        foundation.minimum.z_m + 0.10,
+    )
     return {
+        "street-overview": (
+            (center_x - distance * 0.8, minimum_y - distance * 0.9, distance * 0.9),
+            target,
+            (0.0, 0.0, 1.0),
+        ),
         "front": ((center_x, minimum_y - distance, 14.0), target, (0.0, 0.0, 1.0)),
         "rear": ((center_x, maximum_y + distance, 14.0), target, (0.0, 0.0, 1.0)),
         "left": ((minimum_x - distance, center_y, 14.0), target, (0.0, 0.0, 1.0)),
@@ -311,7 +444,29 @@ def _camera_poses(
             target,
             (0.0, 0.0, 1.0),
         ),
+        "robot-height-drive": (
+            (drive_center[0] - 0.7, driveway.minimum.y_m - 3.1, 1.20),
+            (drive_center[0], driveway.minimum.y_m - 1.0, 0.10),
+            (0.0, 0.0, 1.0),
+        ),
+        "foundation-entrance-path-join-close-up": (
+            (
+                foundation_entrance_join[0] + 3.4,
+                foundation_entrance_join[1] - 2.2,
+                2.1,
+            ),
+            foundation_entrance_join,
+            (0.0, 0.0, 1.0),
+        ),
     }
+
+
+def _runtime_specification(seed: int, profile_id: str) -> ResidentialSceneSpec:
+    """Bind policy-neutral terrain selection to Genesis-materialized samples."""
+    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    return specification.model_copy(
+        update={"terrain": materialize_o1_terrain(specification.terrain_profile)}
+    )
 
 
 def _review_reference_position(
@@ -372,6 +527,19 @@ def _save_runtime_pass(
             stroke_width=1,
             stroke_fill="black",
         )
+    if pass_id == "world-bounds":
+        draw.rectangle(
+            (14, 72, 735, 72 + 18 * len(sidecar_entries) + 8), fill=(0, 0, 0)
+        )
+        objects = {item.semantic_id: item for item in specification.objects}
+        for index, semantic_id in enumerate(sidecar_entries):
+            bounds = objects[semantic_id].geometry.world_bounds
+            draw.text(
+                (20, 78 + 18 * index),
+                f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
+                f"({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f}) m",
+                fill="white",
+            )
     rendered.save(path)
 
 

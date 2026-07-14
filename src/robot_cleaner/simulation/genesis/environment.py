@@ -193,6 +193,8 @@ class _GenesisModule(Protocol):
 
     def set_random_seed(self, seed: int) -> None: ...
 
+    def destroy(self) -> None: ...
+
     def Scene(
         self,
         *,
@@ -220,6 +222,20 @@ def get_genesis_module(seed: int) -> _GenesisModule:
     else:
         _genesis_module.set_random_seed(seed)
     return _genesis_module
+
+
+def release_genesis_review_runtime() -> None:
+    """Release Genesis globals after an isolated render pass has destroyed scenes.
+
+    This is intentionally not a general runtime reset.  It is only for review
+    renderers that have completed a pass and must bound native terrain/SDF
+    resources before starting the next independent diagnostic pass.
+    """
+    global _genesis_module
+    if _genesis_module is None:
+        return
+    _genesis_module.destroy()
+    _genesis_module = None
 
 
 @dataclass

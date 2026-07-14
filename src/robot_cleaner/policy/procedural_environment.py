@@ -13,6 +13,7 @@ from robot_cleaner.domain.procedural_environment import (
     GablePrismGeometry,
     PolygonPaneGeometry,
     InteractionRole,
+    ResidentialTerrainProfile,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
     SceneCompositionEvidence,
@@ -485,16 +486,39 @@ class ResidentialSceneGenerator:
                 tags=("traversable", f"drive-form:{topology.drive_variant}"),
             )
         )
+        foundation = next(
+            (
+                item
+                for item in objects
+                if item.semantic_id in {"house.foundation.plinth", "house.main"}
+            ),
+            None,
+        )
+        if foundation is None:
+            raise ValueError("O1_MISSING_FOUNDATION_SUPPORT_BOUNDARY")
+        front_door = next(
+            (item for item in objects if item.semantic_id == "house.door.front"),
+            None,
+        )
+        foundation_front_y_m = foundation.geometry.world_bounds.minimum.y_m
+        drive_end_y_m = customer_drive_end_y_m - topology.house_translation.y_m
+        entrance_path_length_m = foundation_front_y_m - drive_end_y_m
+        if entrance_path_length_m <= 0.0:
+            raise ValueError("O1_ENTRANCE_PATH_NO_CLEAR_FOUNDATION_JOIN")
         add(
             _object(
                 "terrain.entrance-path",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
-                5.45,
-                7.3,
+                (
+                    front_door.geometry.center_x_m
+                    if front_door is not None
+                    else foundation.geometry.center_x_m
+                ),
+                drive_end_y_m + entrance_path_length_m / 2.0,
                 0.05,
                 1.1,
-                1.5,
+                entrance_path_length_m,
                 0.1,
                 SurfaceMaterial.PAVING,
                 "customer",
@@ -1025,6 +1049,12 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
+        terrain_profile = _terrain_profile(
+            seed,
+            profile.profile_id,
+            profile.difficulty,
+            terrain_case,
+        )
         terrain = _generate_terrain(
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
@@ -1048,6 +1078,7 @@ class ResidentialSceneGenerator:
             asset_catalog_revision=ASSET_CATALOG_REVISION,
             profile_id=profile.profile_id,
             difficulty=profile.difficulty,
+            terrain_profile=terrain_profile,
             terrain=terrain,
             active_lot=lot,
             topology=topology,
@@ -1400,6 +1431,23 @@ def _generate_terrain(
         horizontal_scale_m=horizontal_scale_m,
         vertical_scale_m=vertical_scale_m,
         height_samples=tuple(samples),
+    )
+
+
+def _terrain_profile(
+    seed: int,
+    profile_id: str,
+    difficulty: EnvironmentDifficulty,
+    terrain_case: str,
+) -> ResidentialTerrainProfile:
+    """Select terrain semantics; Genesis owns the concrete family mapping."""
+    return ResidentialTerrainProfile(
+        semantic_id="terrain.site.profile",
+        profile_id=profile_id,
+        terrain_case=terrain_case,
+        difficulty=difficulty.terrain,
+        generation_seed=seed,
+        support_intent="continuous-rigid-ground",
     )
 
 

@@ -7,6 +7,8 @@ stage; neither source can certify the other by tags alone.
 
 from __future__ import annotations
 
+from hashlib import sha256
+from json import dumps
 from math import sqrt
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -67,6 +69,7 @@ class O1TerrainEvidence(BaseModel):
     seed: int
     profile_id: str
     terrain_case: str
+    terrain_height_field_sha256: str
     terrain_height_range_m: float = Field(ge=0.0)
     terrain_roughness_rms_m: float = Field(ge=0.0)
     probes: tuple[O1TerrainProbe, ...]
@@ -89,6 +92,7 @@ def collect_o1_terrain_evidence(
         "site.footpath",
         "site.driveway.crossing",
         "terrain.driveway",
+        "terrain.entrance-path",
         "house.foundation.plinth",
     }
     if missing := required - set(objects):
@@ -110,8 +114,8 @@ def collect_o1_terrain_evidence(
     probes = tuple(
         _probe(engine, terrain, probe_id, x_m, y_m)
         for probe_id, x_m, y_m in (
-            ("soft-ground-south-west", -20.0, -20.0),
-            ("soft-ground-north-west", -18.0, 17.0),
+            ("soft-ground-south-west", -14.0, -14.0),
+            ("soft-ground-north-west", -14.0, 17.0),
             ("soft-ground-north-east", 18.0, 18.0),
         )
     )
@@ -130,6 +134,7 @@ def collect_o1_terrain_evidence(
         )
     )
     customer_drive = objects["terrain.driveway"].geometry.world_bounds
+    entrance_path = objects["terrain.entrance-path"].geometry.world_bounds
     public_crossing = objects["site.driveway.crossing"].geometry.world_bounds
     foundation = objects["house.foundation.plinth"].geometry.world_bounds
     foundation_contact_error = max(
@@ -141,6 +146,14 @@ def collect_o1_terrain_evidence(
         _join(
             "public-crossing-to-customer-drive",
             public_crossing.maximum.y_m - customer_drive.minimum.y_m,
+        ),
+        _join(
+            "customer-drive-to-entrance-path",
+            customer_drive.maximum.y_m - entrance_path.minimum.y_m,
+        ),
+        _join(
+            "entrance-path-to-foundation",
+            entrance_path.maximum.y_m - foundation.minimum.y_m,
         ),
         _join("foundation-to-terrain", foundation_contact_error),
     )
@@ -179,6 +192,9 @@ def collect_o1_terrain_evidence(
         seed=specification.seed,
         profile_id=specification.profile_id,
         terrain_case=terrain_case.removeprefix("terrain_case:"),
+        terrain_height_field_sha256=sha256(
+            dumps(terrain.height_samples, separators=(",", ":")).encode()
+        ).hexdigest(),
         terrain_height_range_m=max(samples_m) - min(samples_m),
         terrain_roughness_rms_m=roughness,
         probes=probes,

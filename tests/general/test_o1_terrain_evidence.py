@@ -33,7 +33,19 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
     assert all(probe.normal.z_m > 0.0 for report in reports for probe in report.probes)
     assert reports[0].terrain_height_range_m == 0.0
     assert reports[0].terrain_roughness_rms_m == 0.0
+    assert len({report.terrain_height_field_sha256 for report in reports}) == 7
     assert all(report.public_surface_overlap_valid for report in reports)
+    assert all(join.valid for report in reports for join in report.joins)
+    assert all(
+        {join.join_id for join in report.joins}
+        == {
+            "public-crossing-to-customer-drive",
+            "customer-drive-to-entrance-path",
+            "entrance-path-to-foundation",
+            "foundation-to-terrain",
+        }
+        for report in reports
+    )
     assert any(
         report.drive_support_decision == "drive_support:grade-rejected"
         for report in reports

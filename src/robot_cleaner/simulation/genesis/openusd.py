@@ -11,11 +11,15 @@ from typing import Any, Protocol, cast
 import numpy as np
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialTerrainProfile,
+)
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morph
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
@@ -39,6 +43,7 @@ def build_usd_fixture_scene(
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
+    terrain_profile: ResidentialTerrainProfile | None = None,
     terrain_horizontal_scale_m: float = 2.0,
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
@@ -61,21 +66,26 @@ def build_usd_fixture_scene(
         show_viewer=False,
     )
     try:
+        terrain_morph = (
+            o1_terrain_morph(gs, terrain_profile)
+            if terrain_profile is not None
+            else gs.morphs.Terrain(
+                height_field=(
+                    np.zeros((4, 4), dtype=np.int16)
+                    if terrain_height_field is None
+                    else terrain_height_field
+                ),
+                horizontal_scale=terrain_horizontal_scale_m,
+                vertical_scale=terrain_vertical_scale_m,
+                pos=terrain_position,
+            )
+        )
         terrain_entity = cast(
             RuntimeEntityProtocol,
             scene.add_entity(
-                gs.morphs.Terrain(
-                    height_field=(
-                        np.zeros((4, 4), dtype=np.int16)
-                        if terrain_height_field is None
-                        else terrain_height_field
-                    ),
-                    horizontal_scale=terrain_horizontal_scale_m,
-                    vertical_scale=terrain_vertical_scale_m,
-                    pos=terrain_position,
-                ),
+                terrain_morph,
                 surface=(
-                    gs.surfaces.Default(color=terrain_colour)
+                    gs.surfaces.Default(color=terrain_colour, double_sided=False)
                     if terrain_colour is not None
                     else None
                 ),
