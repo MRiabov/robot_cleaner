@@ -114,11 +114,6 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
             request.model_copy(update={"license_id": "PROJECT-OWNED", "units": "cm"}),
             tmp_path / "output-centimetres",
         )
-    with pytest.raises(ValueError, match="ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION"):
-        prepare_runtime_asset(
-            request.model_copy(update={"license_id": "PROJECT-OWNED", "up_axis": "Y"}),
-            tmp_path / "output-y-up",
-        )
     no_uv = tmp_path / "no-uv.glb"
     trimesh.creation.box().export(no_uv, file_type="glb")
     with pytest.raises(ValueError, match="ASSET_MISSING_UV"):
@@ -153,6 +148,48 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
             request.model_copy(update={"license_id": "PROJECT-OWNED"}),
             tmp_path / "output-no-material",
         )
+
+
+def test_y_up_source_preserves_runtime_glb_and_normalises_usd_site_mesh(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "y-up-source.glb"
+    mesh = trimesh.creation.box(extents=(0.5, 2.0, 0.25))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        uv=np.tile(np.array(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))), (3, 1))[
+            : len(mesh.vertices)
+        ],
+        image=Image.new("RGB", (2, 2), "#386b2d"),
+    )
+    mesh.export(source, file_type="glb")
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.y-up-tree",
+            source_glb=source,
+            source_sha256=sha256(source.read_bytes()).hexdigest(),
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/y-up-tree",
+            source_revision="fixture-v1",
+            target_triangles=12,
+            texture_max_px=1024,
+            up_axis="Y",
+        ),
+        tmp_path / "prepared",
+    )
+
+    runtime_mesh = trimesh.load(prepared.runtime_glb, force="mesh", process=False)
+    assert isinstance(runtime_mesh, trimesh.Trimesh)
+    assert np.ptp(runtime_mesh.vertices[:, 1]) == pytest.approx(2.0)
+    assert np.ptp(runtime_mesh.vertices[:, 2]) == pytest.approx(0.25)
+    assert prepared.bounds_max_m[2] - prepared.bounds_min_m[2] == pytest.approx(2.0)
+    assert prepared.bounds_max_m[1] - prepared.bounds_min_m[1] == pytest.approx(0.25)
+    stage = Usd.Stage.Open(str(prepared.usd_layer))
+    assert stage
+    points = np.asarray(
+        UsdGeom.Mesh(stage.GetPrimAtPath("/Asset/mesh")).GetPointsAttr().Get()
+    )
+    assert np.ptp(points[:, 2]) == pytest.approx(2.0)
+    assert np.ptp(points[:, 1]) == pytest.approx(0.25)
 
 
 def test_asset_catalog_requires_collision_to_follow_the_interaction_role(

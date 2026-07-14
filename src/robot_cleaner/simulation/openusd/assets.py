@@ -17,7 +17,7 @@ from pxr import Sdf, Usd, UsdGeom, UsdShade
 from robot_cleaner.domain.procedural_environment import InteractionRole
 
 
-ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v2"
+ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"
 _ALLOWED_LICENSES = frozenset({"CC0-1.0", "PROJECT-OWNED"})
 
@@ -235,7 +235,7 @@ def prepare_runtime_asset(
     """Normalize a local GLB, enforce a triangle ceiling, and derive—not author—a USD mesh layer."""
     if request.license_id not in _ALLOWED_LICENSES:
         raise ValueError("ASSET_UNKNOWN_LICENSE")
-    if request.units != "m" or request.up_axis != "Z":
+    if request.units != "m" or request.up_axis not in {"Y", "Z"}:
         raise ValueError("ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION")
     if not request.source_glb.is_file():
         raise ValueError("ASSET_SOURCE_MISSING")
@@ -289,13 +289,17 @@ def prepare_runtime_asset(
     if runtime_uv is None or len(runtime_uv) != len(reloaded.vertices):
         raise ValueError("ASSET_RUNTIME_UV_LOST")
     usd_layer = output_dir / f"{request.asset_id}.runtime.usda"
+    site_mesh = _normalise_mesh_for_site(reloaded, request.up_axis)
     _write_usd_layer(
-        reloaded,
+        site_mesh,
         usd_layer,
         texture_file_name=prepared_texture.texture_path.name,
         runtime_glb_sha256=_file_hash(runtime_glb),
     )
-    bounds = reloaded.bounds
+    # The portable runtime GLB deliberately preserves its source glTF convention:
+    # Genesis' mesh importer applies that convention when materializing the mesh.
+    # USD geometry and all compiled-scene spatial facts are always Z-up.
+    bounds = site_mesh.bounds
     prepared = PreparedRuntimeAsset(
         asset_id=request.asset_id,
         preparation_revision=ASSET_PREPARATION_REVISION,
@@ -501,6 +505,16 @@ def _write_usd_layer(
     material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
     UsdShade.MaterialBindingAPI(target).Bind(material)
     stage.GetRootLayer().Save()
+
+
+def _normalise_mesh_for_site(mesh: trimesh.Trimesh, up_axis: str) -> trimesh.Trimesh:
+    """Return a Z-up copy for compiled USD/site geometry without changing the GLB."""
+    site_mesh = mesh.copy()
+    if up_axis == "Y":
+        site_mesh.apply_transform(
+            trimesh.transformations.rotation_matrix(np.pi / 2.0, (1.0, 0.0, 0.0))
+        )
+    return site_mesh
 
 
 def _prepare_base_colour_texture(

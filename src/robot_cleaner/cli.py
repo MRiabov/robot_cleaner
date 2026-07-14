@@ -542,6 +542,12 @@ def prepare_m8_runtime_asset(
     license_id: str = typer.Option("CC0-1.0", "--license-id"),
     source_uri: str = typer.Option(..., "--source-uri"),
     source_revision: str = typer.Option(..., "--source-revision"),
+    up_axis: str = typer.Option(
+        "Z",
+        "--up-axis",
+        case_sensitive=False,
+        help="Declared source GLB up axis: Y or Z.",
+    ),
     output_dir: Path = typer.Option(
         Path("data/m8-runtime-assets/prepared"), "--output-dir"
     ),
@@ -559,6 +565,7 @@ def prepare_m8_runtime_asset(
             source_revision=source_revision,
             target_triangles=target_triangles,
             texture_max_px=1024,
+            up_axis=up_axis.upper(),
         ),
         output_dir,
     )
