@@ -170,8 +170,39 @@ def collect_o1_terrain_evidence(
         + (house_pad_datum.y_m - road_datum.y_m) ** 2
     ) ** 0.5
     signed_elevation_difference_m = house_pad_datum.z_m - road_datum.z_m
+
+    def foundation_support_height_m(x_m: float, y_m: float) -> float:
+        """Resolve terrain or an explicit retained fill below the plinth.
+
+        Steep O1 access deliberately uses collidable upper-platform fills in
+        place of a fabricated terrain ramp.  At their shared boundary the
+        terrain is correctly lower than the plinth, while the fill's top face
+        is the actual support.  Only these named structural support members may
+        substitute for terrain in foundation-contact evidence.
+        """
+        support_height_m = terrain.height_at_m(x_m, y_m)
+        for semantic_id in (
+            "site.grade.entrance-path-support",
+            "site.grade.upper-platform-fill.west",
+            "site.grade.upper-platform-fill.east",
+        ):
+            support = objects.get(semantic_id)
+            if support is None:
+                continue
+            bounds = support.geometry.world_bounds
+            if (
+                bounds.minimum.x_m - _JOIN_TOLERANCE_M
+                <= x_m
+                <= bounds.maximum.x_m + _JOIN_TOLERANCE_M
+                and bounds.minimum.y_m - _JOIN_TOLERANCE_M
+                <= y_m
+                <= bounds.maximum.y_m + _JOIN_TOLERANCE_M
+            ):
+                support_height_m = max(support_height_m, bounds.maximum.z_m)
+        return support_height_m
+
     foundation_contact_error = max(
-        abs(terrain.height_at_m(x_m, y_m) - foundation.minimum.z_m)
+        abs(foundation_support_height_m(x_m, y_m) - foundation.minimum.z_m)
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
     )
