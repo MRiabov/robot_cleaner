@@ -455,7 +455,11 @@ Implement:
   project-owned Hugging Face dataset locked to an immutable revision and hashes.
   The same preparation deterministically derives referenced USD asset layers
   from the normalized GLB, with geometry, transform, bounds, UV/material-slot,
-  and hash parity rather than a separately authored USD copy.
+  and hash parity rather than a separately authored USD copy. Every accepted
+  M8 model begins from a realistically proportioned, non-stylized source or a
+  project-authored equivalent; Kenney, Quaternius and comparable stylized packs
+  are debug-fixture-only and cannot enter any M8 scene/profile or acceptance
+  corpus.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars,
   operating style, projection/reveal, glazing treatment, state, elevation,
@@ -536,6 +540,8 @@ Implement:
   review, and perception-evaluation profiles. The detailed minimum is the [M8
   realistic rendering pipeline
   checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+  `ci_fast` uses cheaper LODs/material settings from the same acceptable
+  realistic catalog; it does not replace them with stylized assets.
 - Nearby vehicles and structured clutter such as bins, plant pots, garden
   furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
   storage items, and other residential obstacles selected from a versioned

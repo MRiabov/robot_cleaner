@@ -101,11 +101,22 @@ M8 selects Option 3, with small repository fixtures from Option 4.
    no-derivatives, and editorial assets are outside the default external-asset
    allowlist.
 4. Simple generic unbranded project-authored Blender models fill gaps where no
-   visually coherent CC0 asset exists.
-5. Kenney or Quaternius CC0 assets may support `ci_fast` or distant context, but
-   stylized assets do not satisfy foreground `review` or `perception_eval`
-   requirements unless the visual-review record explicitly establishes style
-   compatibility.
+   visually coherent CC0 asset exists, but they must still use realistic
+   proportions, recognizable construction and coherent residential materials.
+5. Kenney, Quaternius and comparable deliberately stylized or toy-like low-poly
+   packs are excluded from the accepted M8 visual-asset catalog. They cannot be
+   selected by `ci_fast`, `review`, `perception_eval`, fixed business/reference
+   scenes, distant neighbourhood context or the `ENV-012` corpus. They may
+   appear only in isolated loader/unit fixtures explicitly marked
+   `debug_fixture_only`; those fixtures are not M8 visual, diversity, rendering
+   or investor-review evidence.
+
+This is a visual-quality boundary independent of licensing. A CC0 asset can
+still be unsuitable. M8 obtains performance by decimating and texturing
+realistically proportioned assets, not by substituting an intentionally
+stylized source. Decimation may reduce small detail and triangle count, but it
+must preserve believable proportions, silhouette, major construction, material
+regions and recognition in the required in-scene cameras.
 
 Every selected external asset remains individually reviewable. M8 does not copy
 provider thumbnails, descriptive text, or catalog metadata wholesale; it stores

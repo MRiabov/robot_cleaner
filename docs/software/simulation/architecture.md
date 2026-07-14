@@ -419,12 +419,16 @@ M8 asset acquisition and distribution follow [Decision
 current non-commercial PoC, the preparation tooling selectively acquires
 manifest-named CC0 assets from Poly Haven, supplements residential surfaces from
 ambientCG, and uses individually verified CC0 gap assets or project-authored
-generic models where necessary. It does not mirror an upstream catalog. The
-processed, visually reviewed GLB/texture/HDRI pack is distributed through a
-project-owned public Hugging Face dataset pinned by immutable revision and file
-hashes. Runtime and always-on tests never query marketplace APIs; tiny fixtures
-remain local and the complete pack is fetched only by an explicit setup or
-evaluation command.
+generic models where necessary. Accepted sources must be realistically
+proportioned and materially coherent; Kenney, Quaternius and comparable
+stylized/toy-like packs are excluded even from `ci_fast` and distant context.
+They may be used only by isolated non-evidence loader/unit fixtures that the M8
+generator and render profiles cannot select. The acquisition pipeline does not
+mirror an upstream catalog. The processed, visually reviewed GLB/texture/HDRI
+pack is distributed through a project-owned public Hugging Face dataset pinned
+by immutable revision and file hashes. Runtime and always-on tests never query
+marketplace APIs; tiny fixtures remain local and the complete pack is fetched
+only by an explicit setup or evaluation command.
 
 Genesis never loads an imported high-detail source mesh. An object inside a
 conservative normal/fault/recovery interaction envelope defaults to one
@@ -760,6 +764,8 @@ asset-specific LOD or hierarchical context simplification, and a versioned
 residential surface/texture catalog. It covers ground, facade, roof, window,
 door, vegetation, vehicle, clutter, glass, metal, plastic, and weathered or
 wet-looking appearances without treating visual appearance as physical truth.
+Low resolution is achieved by reviewed decimation/LOD of realistic sources,
+not by introducing a deliberately stylized asset family.
 
 Rendering has deterministic `ci_fast`, `review`, and `perception_eval`
 profiles. Each pins its supported renderer/backend, resolution, mesh/texture

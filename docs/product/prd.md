@@ -213,6 +213,13 @@ physical material, collision geometry, and cleanability remain separate
 contracts. This supports review and early perception evaluation without
 claiming photorealism or production sim-to-real transfer.
 
+Low-resolution rendering means deterministic decimation and LOD of
+realistically proportioned, materially coherent source assets. Deliberately
+stylized or toy-like low-poly libraries such as Kenney are not acceptable M8
+site content, including fast-CI scenes and distant neighbourhood context. Such
+assets may exist only in isolated debug fixtures that cannot satisfy visual,
+environment-diversity, perception, business-scene or investor-facing evidence.
+
 P0 terrain generation must use Genesis terrain facilities to exercise
 stability-relevant ground geometry rather than representing grass, gravel,
 dirt, and sloped gardens as flat labelled planes or hand-building a competing
