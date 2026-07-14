@@ -78,7 +78,7 @@ later milestones measure:
   failures.
 
 The PRD owns these product-facing requirements under `ENV-001` through
-`ENV-012`. M8 supplies deterministic inputs, ground truth, expected outcomes,
+`ENV-013`. M8 supplies deterministic inputs, ground truth, expected outcomes,
 and disjoint development, validation, future-qualification, and challenge
 reservations. M21 executes development/validation reliability cycles; M22 uses
 a separately sealed suite for the final 90% policy qualification and reports
@@ -127,8 +127,13 @@ challenge populations.
   render meshes and LODs, UVs, surfaces/textures, glass, lighting, deterministic
   renderer profiles, asset provenance, diagnostic overlays, and visual
   performance evidence.
-- Deterministic collision-bearing height-field terrain, explicit structural
-  ground geometry, residential slope/roughness profiles, conservative grass and
+- Exactly one deterministic scene-wide collision-bearing height map and one
+  native Genesis `Terrain`, with all ordinary ground represented as
+  surface/material regions rather than separate terrain entities, planes, or
+  supporting boxes. House, front/side/rear garden region trees and placed objects
+  compose on top. The default road/house surface uses the bounded centre-biased
+  signed offset, quintic interpolation and surface-specific relief owned by
+  `ENV-013`, alongside explicit structural ground geometry, conservative grass/
   soft-ground semantics, terrain queries, stability evidence, and Genesis
   materialization comparisons.
 - A bounded Genesis beyond-rigid-ground evaluation comparing the required rigid
@@ -430,8 +435,8 @@ credibility.
   other feature that cannot be faithfully represented as a single-valued height
   field, plus adjacent continuous lawn or driveway relief.
 - When: the generator validates and materializes the scene.
-- Then: continuous ground uses collision-bearing height fields, structural or
-  multi-valued features use joined explicit geometry, sub-grid hazards are
+- Then: continuous ground uses the one scene-wide collision-bearing height map,
+  structural or multi-valued features use joined explicit geometry, sub-grid hazards are
   conservatively inflated or rejected, and unsupported topology fails with a
   stable reason rather than becoming a false ramp or flat patch.
 
@@ -760,7 +765,8 @@ remain visible and do not count as passed.
       deterministic renderer profiles, performance evidence, diagnostic
       overlays, and review artifacts or explicit approved deferral.
 - [ ] Terrain and ground-stability requirements are resolved with deterministic
-      height fields, explicit non-heightfield structures, grass/soft-ground
+      one-map/one-native-entity evidence, explicit non-heightfield structures,
+      centre-biased bounded frontage interpolation, surface-specific relief, grass/soft-ground
       semantics, resolution validation, fixed stability profiles, Genesis
       comparisons, diagnostic overlays, and performance evidence or explicit
       approved deferral.
