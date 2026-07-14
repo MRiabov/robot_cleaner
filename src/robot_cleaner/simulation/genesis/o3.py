@@ -110,6 +110,7 @@ def render_o3_doors_windows_review(
             ),
             terrain_colour=(0.20, 0.42, 0.16),
             review_reference_position=house_review_reference_position(specification),
+            review_lighting=True,
         )
         runtime_mapping = mapping
         typed = cast(HouseReviewScene, scene)

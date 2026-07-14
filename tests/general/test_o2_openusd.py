@@ -91,6 +91,30 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
     assert "house.party-wall.west" not in detached_ids
 
 
+def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        301, "dublin-reference-01", frontage_grade_deg=0.0
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    foundation_top_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_bounds.maximum.z_m
+    structural_ids = (
+        "house.party-wall.west",
+        "house.door.front",
+        "house.door.front.threshold",
+        "house.downpipe.front.west",
+    )
+    for semantic_id in structural_ids:
+        assert (
+            objects[semantic_id].geometry.world_bounds.minimum.z_m
+            >= foundation_top_z_m - 1e-6
+        )
+    assert objects["house.roof.west"].geometry.world_bounds.maximum.z_m > (
+        objects["house.party-wall.west"].geometry.world_bounds.maximum.z_m
+    )
+
+
 def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
     tmp_path: Path,
 ) -> None:
