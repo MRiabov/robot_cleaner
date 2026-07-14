@@ -21,6 +21,9 @@ contract states that kinematic entities are rendered but do not participate in
 physics simulation, collision detection, or constraint solving. It also states
 that raycaster sensors ignore them by default unless
 `use_visual_raycasting=True` includes their visual mesh in the raycaster BVH.
+In pinned 1.2.2 this material routes entity creation through `KinematicSolver`
+and returns `KinematicEntity`; it does not merely disable collision on a
+`RigidEntity`.
 
 ## Terminology
 
@@ -50,7 +53,13 @@ role:
 
 These names describe the neutral contract. The Genesis adapter maps
 `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` when the pinned version and
-selected morph support it.
+selected morph support it. The mapping happens before scene build and must
+produce an actual kinematic-solver-owned `KinematicEntity`. A fixed or
+collision-disabled `RigidEntity` is rejected even if it renders identically,
+because it retains the rigid construction/compilation cost this role exists to
+avoid. Genesis `RigidEntity` subclasses `KinematicEntity`, so runtime validation
+must additionally assert that the entity is not a `RigidEntity`; a broad
+`isinstance(..., KinematicEntity)` assertion is insufficient.
 
 ## Task-Region Classification Rule
 
@@ -164,6 +173,12 @@ evidence, or deterministic manifests. Numeric thresholds should be derived from
 the specified all-rigid-versus-tiered representative-scene benchmark rather
 than invented in this planning document.
 
+The project must not use the deprecated `compile_kernels` option as an escape
+hatch. Discussion #2517 states that rendering still invokes kernels; the
+supported optimization is to keep visual-only context out of the rigid solver
+by materializing it as kinematic entities. Benchmarks therefore record both
+kinematic and rigid solver counts in addition to wall-clock build/compile time.
+
 ## Implementation Checklist
 
 - [ ] Add the neutral interaction-role enum and require it for every generated
@@ -175,7 +190,11 @@ than invented in this planning document.
 - [ ] Require all geometry entirely outside the task interaction region to be
   `KINEMATIC_VISUAL`; partition boundary-spanning geometry or retain collision.
 - [ ] Map `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` inside the Genesis
-  adapter only.
+  adapter only, before `Scene.build()`, and prove the runtime entity is
+  kinematic-solver-owned and not a `RigidEntity`.
+- [ ] Reject fixed/collision-disabled rigid fallback, post-build role relabelling,
+  and any whole-stage import path that materializes a `KINEMATIC_VISUAL` prim in
+  the rigid solver.
 - [ ] Keep visual-only context out of rigid collision/contact/constraint state.
 - [ ] Prove collidable imported runtime GLBs render and generate contact under an
   injected policy failure, while visual-only GLBs generate no contact.
@@ -192,5 +211,7 @@ than invented in this planning document.
   the task region and produces no physics state; reject any visual trajectory
   whose swept volume touches the region.
 - [ ] Produce the all-rigid versus tiered-materialization benchmark report.
+- [ ] Record kinematic-solver and rigid-solver entity/geometry counts and prove
+  visual-only context adds zero rigid entities/geometries in the tiered scene.
 - [ ] Verify the same task-relevant collision, safety, and policy outcomes in
   both benchmark variants.
