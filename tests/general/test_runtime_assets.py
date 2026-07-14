@@ -85,8 +85,8 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
     )
 
 
-def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
-    tmp_path: Path,
+def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = tmp_path / "source.glb"
     digest = _source_glb(source)
@@ -109,6 +109,16 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
             ),
             tmp_path / "output",
         )
+    with pytest.raises(ValueError, match="ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED", "units": "cm"}),
+            tmp_path / "output-centimetres",
+        )
+    with pytest.raises(ValueError, match="ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED", "up_axis": "Y"}),
+            tmp_path / "output-y-up",
+        )
     no_uv = tmp_path / "no-uv.glb"
     trimesh.creation.box().export(no_uv, file_type="glb")
     with pytest.raises(ValueError, match="ASSET_MISSING_UV"):
@@ -124,6 +134,20 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
                 texture_max_px=1024,
             ),
             tmp_path / "output-no-uv",
+        )
+    no_material = trimesh.creation.box()
+    no_material.visual = trimesh.visual.TextureVisuals(
+        uv=np.zeros((len(no_material.vertices), 2))
+    )
+    no_material.visual.material = None
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.openusd.assets.trimesh.load",
+        lambda *_args, **_kwargs: no_material,
+    )
+    with pytest.raises(ValueError, match="ASSET_MISSING_MATERIAL"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED"}),
+            tmp_path / "output-no-material",
         )
 
 
