@@ -39,3 +39,16 @@ Resolution:
 
 This record invalidates neither the source archive nor existing O7 prototype
 assets; it specifically prevents this extracted candidate from being promoted.
+
+## 2026-07-14 — Rejected current Kenney oak prototype
+
+The currently referenced `kenney.tree-oak` runtime asset was also rendered at
+960x720 through the same real Genesis visual-only path.  Its shaded front and
+north-east views were opened at original detail.  The 196-triangle mesh did
+not read as a coherent upright tree: the visible teal canopy and brown trunk
+appeared separated/sideways in the review framing.  It cannot pass O7's
+recognisable tree, trunk, canopy, or root visual criteria.
+
+Resolution: retain the asset preparation code only as a pipeline fixture.  It
+is prototype inventory, not accepted O7 scene evidence.  The O7 catalogue must
+move to a reviewed authored tree source before O7 can be proposed for review.
