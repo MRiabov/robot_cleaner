@@ -29,11 +29,11 @@ from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.genesis.p2_parity import verify_p2_fixture_parity
 from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
 from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
 from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
-    verify_fixture_export_parity,
 )
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
@@ -491,8 +491,8 @@ def check_m8_p2_usd_parity(
         help="Directory for deterministic P2 USD parity evidence.",
     ),
 ) -> None:
-    """Verify two independent generated fixture stages have identical inventory."""
-    typer.echo(verify_fixture_export_parity(output_dir).model_dump_json(indent=2))
+    """Verify deterministic USD and observed Genesis P2 fixture parity."""
+    typer.echo(verify_p2_fixture_parity(output_dir).model_dump_json(indent=2))
 
 
 @app.command("render-m8-runtime-review")
