@@ -805,11 +805,20 @@ solving. This follows the Genesis collaborator recommendation in [discussion
 #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
 and the merged [`gs view` kinematic migration
 #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
+The role must be resolved before `Scene.build()`: loading visual context as a
+fixed or collision-disabled `RigidEntity` and relabelling it afterward is not
+equivalent because it still enters rigid-solver construction and kernel
+compilation. The project does not rely on the deprecated `compile_kernels`
+switch; upstream states that visualization still invokes kernels, while the
+kinematic entity path makes the required compilation materially lighter.
 The USD loader must preserve this behavior: it may enumerate or selectively
 materialize stage prims through the adapter, but it cannot turn visual-only
 prims into fixed rigid bodies merely because `scene.add_stage()` discovers rigid
 entities. Stage/runtime parity tests assert that visual-only content has no
-rigid-body, collision, contact, or constraint state.
+rigid-body, collision, contact, or constraint state. Because Genesis
+`RigidEntity` subclasses `KinematicEntity`, verification must also prove that
+the runtime object is not a `RigidEntity` and is owned by the kinematic solver;
+a broad `isinstance(entity, KinematicEntity)` check alone is insufficient.
 
 Classification is exhaustive. An object touching or inside the task interaction
 region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh or
@@ -837,7 +846,8 @@ The adapter should group/batch compatible static visual context where measured
 to reduce entity and draw overhead, while preserving stable semantic mappings
 needed by renders and evaluation. M8 records all-rigid and tiered benchmark
 results for build/compile, reset/first-render, step, render, memory, and
-entity/geometry counts. The upstream source supports a qualitative improvement,
+kinematic-versus-rigid solver entity/geometry counts. The upstream source
+supports a qualitative improvement,
 not an unmeasured exponential guarantee; acceptance thresholds come from that
 all-rigid-versus-tiered benchmark.
 

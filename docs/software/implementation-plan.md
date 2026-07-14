@@ -592,11 +592,14 @@ Implement:
   interaction roles plus a conservative 3D task interaction region containing
   all normal, fault, recovery, manual-transit, drive, stabilizer, mast/tool/hose,
   contact, support, collision-test, and sensor-physics envelopes. Every object
-  entirely outside that region materializes as visual-only Genesis kinematic
-  context with no physics state; touching/inside objects remain collidable or
-  dynamic. External context may use deterministic simulation-time visual motion
-  only while its full trajectory stays outside the region. The verified contract
-  and promotion rules are defined in [Genesis visual-only context
+  entirely outside that region materializes through `gs.materials.Kinematic()`
+  as an actual Genesis `KinematicEntity` with no physics state; a fixed,
+  collision-disabled `RigidEntity` does not satisfy this role because it still
+  enters the rigid build/compilation path. Classification and role-specific
+  materialization happen before scene build. Touching/inside objects remain
+  collidable or dynamic. External context may use deterministic simulation-time
+  visual motion only while its full trajectory stays outside the region. The
+  verified contract and promotion rules are defined in [Genesis visual-only context
   research](../research/procedural-environments/genesis-visual-only-context.md).
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial
@@ -702,7 +705,10 @@ Acceptance gate:
   render-purpose or collision/physics-declaration loss, and sidecar disagreement
   before policy use. A
   `KINEMATIC_VISUAL` prim cannot acquire rigid-body, collision, contact, or
-  constraint state through stage import.
+  constraint state through stage import. Runtime parity proves it is owned by
+  the Genesis kinematic solver as a `KinematicEntity` and is not a
+  `RigidEntity`; disabling collision on a rigid entity is a failure, not an
+  equivalent result.
 - The evaluation set varies property topology, terrain, surface material,
   access width, slope/elevation, tree placement and canopy clearance,
   neighbourhood layout, vehicle placement, obstacle density, and clutter
@@ -733,7 +739,9 @@ Acceptance gate:
   preserving stable identifiers and simulator-neutral runtime contracts. The
   comparison report records neutral compilation, USD export/open, Genesis
   build/reset/step/render, memory, artifact size, and prim/entity/mesh/material
-  counts for cold and warm runs.
+  counts for cold and warm runs. It separately records kinematic-solver and
+  rigid-solver entity/geometry counts so reduced compilation/build time cannot
+  be claimed while visual-only context still enters the rigid solver.
 - Fixed-seed review scenes satisfy the realistic-rendering checklist across
   foreground active-property assets and bounded neighbourhood context. Fast
   and review profiles meet versioned measured budgets for mesh/texture memory,

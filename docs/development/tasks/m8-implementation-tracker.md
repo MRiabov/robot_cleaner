@@ -778,7 +778,10 @@ Make them coherent with the O1 street and O2-O8 active property. Compile the 3D
 task interaction region from every normal/fault/recovery robot and task envelope.
 Context wholly outside it is visual-only; touching/inside objects are collidable
 or dynamic. Seeded visual motion uses simulation time and stays outside the
-region for its complete trajectory.
+region for its complete trajectory. The Genesis adapter must materialize every
+visual-only object before scene build through `gs.materials.Kinematic()` as a
+kinematic-solver-owned `KinematicEntity`, never as a fixed or
+collision-disabled `RigidEntity`.
 
 Batch-specific acceptance:
 
@@ -786,11 +789,16 @@ Batch-specific acceptance:
   the neighbourhood coherent and distinguish customer, public and neighbour
   ownership.
 - [ ] Visual-only Genesis entities retain render/semantic identity and add no
-  collision, contact, constraint or rigid state; ray behavior is recorded.
+  collision, contact, constraint or rigid state; runtime type/solver evidence
+  proves they are not `RigidEntity` objects, and ray behavior is recorded.
+- [ ] A mutation that replaces a visual-only `KinematicEntity` with a fixed,
+  collision-disabled `RigidEntity` fails even when rendered pixels match.
 - [ ] Objects just outside, touching, inside and crossing each interaction
   envelope are classified, rejected or promoted correctly.
 - [ ] Equivalent all-rigid and tiered scenes preserve task-relevant outcomes and
-  demonstrate measured build/step/render/memory improvement.
+  demonstrate measured build/compile/step/render/memory improvement; the tiered
+  report proves external context contributes zero rigid-solver entities or
+  geometries.
 - [ ] Fixed gate/door, vehicle/bin and vegetation/clutter events use simulation
   time and produce deterministic evidence invalidation and recovery outcomes.
 

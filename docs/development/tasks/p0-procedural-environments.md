@@ -512,11 +512,13 @@ credibility.
 - Given: generated neighbourhood buildings, roofs, vegetation, vehicles, and
   street context entirely outside the compiled 3D task interaction region.
 - When: the Genesis adapter materializes the scene.
-- Then: those objects use visual-only kinematic entities, remain visible with
-  stable semantic identities, contribute no rigid collision/contact/constraint
-  state, and produce the documented default or enabled raycaster behavior.
-  Seeded minor visual animation remains kinematic, deterministic in simulation
-  time, and outside the region for its full trajectory.
+- Then: before scene build, those objects use `gs.materials.Kinematic()` and
+  become actual kinematic-solver-owned `KinematicEntity` objects—not fixed or
+  collision-disabled `RigidEntity` objects. They remain visible with stable
+  semantic identities, contribute no rigid collision/contact/constraint state,
+  and produce the documented default or enabled raycaster behavior. Seeded
+  minor visual animation remains kinematic, deterministic in simulation time,
+  and outside the region for its full trajectory.
 
 ### Scenario: Context object touches or enters the task region
 
