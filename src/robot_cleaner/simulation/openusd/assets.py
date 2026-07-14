@@ -391,6 +391,42 @@ def compose_catalog_asset_reference(
     return stage_path
 
 
+def validate_composed_runtime_asset_reference(
+    prepared: PreparedRuntimeAsset, stage_path: Path
+) -> None:
+    """Reject a composed stage that does not resolve to the prepared mesh facts.
+
+    This remains on the OpenUSD side of the delivery boundary. Genesis receives
+    only a successful validation result and the already hash-bound runtime GLB.
+    """
+    stage = Usd.Stage.Open(str(stage_path))
+    if stage is None:
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_STAGE_OPEN_FAILED")
+    instance = stage.GetPrimAtPath("/M8/fixture")
+    if not instance.IsValid():
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_INSTANCE_MISSING")
+    if (
+        instance.GetCustomDataByKey("m8:runtime_glb_sha256")
+        != prepared.runtime_glb_sha256
+    ):
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GLB_HASH_MISMATCH")
+    if instance.GetCustomDataByKey("m8:usd_layer_sha256") != prepared.usd_layer_sha256:
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_USD_HASH_MISMATCH")
+    references = instance.GetMetadata("references")
+    if str(prepared.usd_layer) not in str(references):
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_LAYER_MISMATCH")
+    mesh = UsdGeom.Mesh(stage.GetPrimAtPath("/M8/fixture/mesh"))
+    points = mesh.GetPointsAttr().Get()
+    face_counts = mesh.GetFaceVertexCountsAttr().Get()
+    if points is None or face_counts is None:
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
+    if (
+        len(points) != prepared.vertex_count
+        or len(face_counts) != prepared.triangle_count
+    ):
+        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GEOMETRY_MISMATCH")
+
+
 def write_tiny_project_owned_runtime_fixture(output_path: Path) -> str:
     """Write P4's deterministic, license-safe textured source fixture under ``data/``."""
     mesh = trimesh.creation.box(extents=(1.0, 0.72, 0.56))

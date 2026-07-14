@@ -11,8 +11,6 @@ from typing import Protocol, cast
 import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
-from pxr import Usd, UsdGeom
-
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -20,6 +18,7 @@ from robot_cleaner.simulation.genesis.environment import (
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     compose_asset_reference,
+    validate_composed_runtime_asset_reference,
 )
 
 
@@ -128,7 +127,7 @@ def render_composed_runtime_asset_reference(
     stage_path = compose_asset_reference(
         prepared, output_dir / f"{prepared.asset_id}.composed.usda", "fixture"
     )
-    _validate_composed_runtime_asset_reference(prepared, stage_path)
+    validate_composed_runtime_asset_reference(prepared, stage_path)
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
@@ -195,38 +194,6 @@ def render_composed_runtime_asset_reference(
         return manifest_path
     finally:
         scene.destroy()
-
-
-def _validate_composed_runtime_asset_reference(
-    prepared: PreparedRuntimeAsset, stage_path: Path
-) -> None:
-    """Reject a stage that does not resolve to the prepared runtime mesh facts."""
-    stage = Usd.Stage.Open(str(stage_path))
-    if stage is None:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_STAGE_OPEN_FAILED")
-    instance = stage.GetPrimAtPath("/M8/fixture")
-    if not instance.IsValid():
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_INSTANCE_MISSING")
-    if (
-        instance.GetCustomDataByKey("m8:runtime_glb_sha256")
-        != prepared.runtime_glb_sha256
-    ):
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GLB_HASH_MISMATCH")
-    if instance.GetCustomDataByKey("m8:usd_layer_sha256") != prepared.usd_layer_sha256:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_USD_HASH_MISMATCH")
-    references = instance.GetMetadata("references")
-    if str(prepared.usd_layer) not in str(references):
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_LAYER_MISMATCH")
-    mesh = UsdGeom.Mesh(stage.GetPrimAtPath("/M8/fixture/mesh"))
-    points = mesh.GetPointsAttr().Get()
-    face_counts = mesh.GetFaceVertexCountsAttr().Get()
-    if points is None or face_counts is None:
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
-    if (
-        len(points) != prepared.vertex_count
-        or len(face_counts) != prepared.triangle_count
-    ):
-        raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GEOMETRY_MISMATCH")
 
 
 def _validate_prepared_runtime_asset_for_genesis(
