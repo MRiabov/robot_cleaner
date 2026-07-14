@@ -31,7 +31,9 @@ sidecars, Genesis camera rasters, native-box camera rasters, and one
 The report fails closed if either export changes its canonical stage or sidecar
 inventory, an entity/bounds/runtime-role binding drifts, a visual-only entity
 has contact state, native-box contact/reset parity changes, or a checked-in
-time/memory/size/count budget is exceeded.
+time/P2-pass-memory-growth/size/count budget is exceeded. The memory metric is
+sampled resident-set growth relative to the start of each P2 pass; it does not
+reuse a test worker's lifetime high-water mark from unrelated earlier scenes.
 
 The implementation evidence used this digest-bound content:
 
@@ -50,12 +52,12 @@ as native Genesis input instead.
 
 ## Observed development result
 
-The command’s cold run measured 0.30 ms neutral compilation, 21.29 ms USD
-export, 0.40 ms stage open/validated-bounds read, 7.67 s Genesis assembly,
-4.19 s build, 2.34 ms reset, 0.85 ms step, and 194.02 ms camera render. Its
-peak process RSS was 1.12 GiB. The warm run measured 0.29 ms, 6.72 ms,
-0.43 ms, 35.83 ms, 1.09 s, 2.15 ms, 0.95 ms, and 185.97 ms respectively,
-with 1.43 GiB peak RSS. Both runs produced 2,902-byte stages, 3,076-byte
+The command’s cold run measured 0.30 ms neutral compilation, 20.83 ms USD
+export, 2.69 ms stage open/validated-bounds read, 7.74 s Genesis assembly,
+4.25 s build, 2.10 ms reset, 0.83 ms step, and 196.20 ms camera render. Its
+peak P2-pass RSS growth was 0.92 GiB. The warm run measured 0.24 ms, 6.62 ms,
+2.53 ms, 31.04 ms, 1.03 s, 2.05 ms, 0.85 ms, and 178.74 ms respectively,
+with 0.24 GiB peak P2-pass RSS growth. Both runs produced 2,902-byte stages, 3,076-byte
 sidecars, five exported roots, six Genesis entities including terrain, two USD
 meshes, zero USD materials, and six rendered entities.
 
