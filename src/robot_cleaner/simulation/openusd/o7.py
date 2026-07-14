@@ -54,7 +54,7 @@ def export_o7_vegetation_stage(
     or regenerated, and remains independently hash-bound in its prepared
     manifest.
     """
-    assets = _load_o7_assets(asset_root)
+    assets = load_o7_vegetation_assets(asset_root)
     o6 = export_o6_backyard_access_stage(specification, output_dir / "o6-context")
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o7-vegetation.usda"
@@ -120,7 +120,9 @@ def export_o7_vegetation_stage(
     return sidecar
 
 
-def _load_o7_assets(asset_root: Path | None) -> dict[str, PreparedRuntimeAsset]:
+def load_o7_vegetation_assets(
+    asset_root: Path | None,
+) -> dict[str, PreparedRuntimeAsset]:
     root = asset_root or Path(__file__).resolve().parents[4]
     assets: dict[str, PreparedRuntimeAsset] = {}
     for name, relative_manifest in O7_ASSET_MANIFESTS.items():
@@ -198,6 +200,7 @@ def _add_asset_instance(
     instance.GetPrim().SetCustomDataByKey(
         "m8:runtime_glb_sha256", asset.runtime_glb_sha256
     )
+    instance.GetPrim().SetCustomDataByKey("m8:asset_id", asset.asset_id)
     instance.GetPrim().SetCustomDataByKey("m8:usd_layer_sha256", asset.usd_layer_sha256)
     instance.GetPrim().SetCustomDataByKey("m8:source_semantic_id", item.semantic_id)
     instance.GetPrim().SetCustomDataByKey(

@@ -6,7 +6,7 @@ from __future__ import annotations
 from hashlib import sha256
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any, Protocol, cast
+from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
 from pxr import Usd, UsdGeom
@@ -21,6 +21,7 @@ from robot_cleaner.simulation.genesis.environment import (
 )
 from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morphs
 from robot_cleaner.simulation.openusd.stage import (
+    UsdSidecarEntry,
     UsdStageSidecar,
     validate_fixture_stage,
 )
@@ -50,6 +51,7 @@ def build_usd_fixture_scene(
     terrain_colour: tuple[float, float, float] | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
+    runtime_meshes: Mapping[str, Path] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
@@ -187,9 +189,15 @@ def build_usd_fixture_scene(
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
                 }
+                mesh_path = _runtime_mesh_path(
+                    root,
+                    entry,
+                    runtime_meshes,
+                    fallback_mesh=UsdGeom.Mesh(prim),
+                )
                 entity = scene.add_entity(
                     gs.morphs.Mesh(
-                        file=str(_resolved_usd_mesh_path(UsdGeom.Mesh(prim))),
+                        file=str(mesh_path),
                         pos=tuple(values["translate"]),
                         euler=tuple(values["rotateXYZ"]),
                         fixed=fixed,
@@ -275,4 +283,31 @@ def _resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:
         + "\n",
         encoding="utf-8",
     )
+    return path
+
+
+def _runtime_mesh_path(
+    root: Usd.Prim,
+    entry: UsdSidecarEntry,
+    runtime_meshes: Mapping[str, Path] | None,
+    *,
+    fallback_mesh: UsdGeom.Mesh,
+) -> Path:
+    """Use the exact reviewed GLB when a stage supplies its hash-bound asset.
+
+    Generic generated meshes still materialise deterministically from USD.  A
+    referenced authored asset must instead be supplied by the caller's local
+    asset catalog: silently converting it to OBJ would lose its material and
+    texture payload and make a visual review misleading.
+    """
+    runtime_digest = root.GetCustomDataByKey("m8:runtime_glb_sha256")
+    if runtime_digest is None:
+        return _resolved_usd_mesh_path(fallback_mesh)
+    if not isinstance(runtime_digest, str) or runtime_digest != entry.geometry_digest:
+        raise ValueError(f"RUNTIME_ASSET_STAGE_HASH_MISMATCH:{entry.semantic_id}")
+    if runtime_meshes is None or runtime_digest not in runtime_meshes:
+        raise ValueError(f"RUNTIME_ASSET_MESH_MISSING:{entry.semantic_id}")
+    path = runtime_meshes[runtime_digest]
+    if not path.is_file() or sha256(path.read_bytes()).hexdigest() != runtime_digest:
+        raise ValueError(f"RUNTIME_ASSET_MESH_HASH_MISMATCH:{entry.semantic_id}")
     return path
