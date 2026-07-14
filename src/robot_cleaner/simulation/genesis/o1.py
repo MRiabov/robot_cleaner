@@ -5,7 +5,6 @@ from __future__ import annotations
 from hashlib import sha256
 from itertools import batched
 from json import dumps, loads
-from multiprocessing import get_context
 from pathlib import Path
 from typing import Any, Protocol, cast
 
@@ -52,15 +51,22 @@ O1_RUNTIME_VIEW_IDS = (
     "foundation-entrance-path-join-close-up",
 )
 # Review scenes use KinematicEntity throughout, so they neither build SDFs nor
-# retain rigid-terrain allocations. One spawned worker now owns every camera in
-# a material pass: three workers total, rather than the former six two-camera
-# rigid scenes or the accidental two-batch kinematic split.
+# retain rigid-terrain allocations. Every material pass creates and destroys
+# one bounded in-process scene. The Genesis module stays initialized across the
+# two passes because pinned Genesis 1.2.2 does not safely reinitialize after a
+# headless renderer shutdown; it is released after the complete review.
 _CAMERAS_PER_RUNTIME_SCENE = len(O1_RUNTIME_VIEW_IDS)
 
 
 class _Camera(Protocol):
     def render(
-        self, *, rgb: bool, normal: bool, force_render: bool
+        self,
+        *,
+        rgb: bool,
+        segmentation: bool = False,
+        colorize_seg: bool = False,
+        normal: bool = False,
+        force_render: bool,
     ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
@@ -142,7 +148,6 @@ def _render_o1_street_base_review_from_specification(
             entry.semantic_id: _surface_colour(entry.semantic_id)
             for entry in sidecar.entries
         },
-        "semantic-id": semantic_colours,
     }
     poses = _camera_poses(specification)
     reference_position = _review_reference_position(specification)
@@ -166,25 +171,30 @@ def _render_o1_street_base_review_from_specification(
     # materializes KinematicEntity geometry, so it can render every review view
     # without the former rigid/SDF compile and allocation cost.
     release_genesis_review_runtime()
-    for pass_id, colours in passes.items():
-        for pose_batch in batched(poses.items(), _CAMERAS_PER_RUNTIME_SCENE):
-            output_names = _batch_output_names(pass_id, pose_batch)
-            if not reuse_existing_artifacts or not all(
-                (output_dir / output_name).is_file() for output_name in output_names
-            ):
-                _render_o1_pass_batch_isolated(
-                    stage_dir / "o1-street-base.usda",
-                    sidecar,
-                    specification,
-                    output_dir,
-                    pass_id,
-                    colours,
-                    pose_batch,
-                    resolution,
-                    reference_position,
-                )
-            for output_name in output_names:
-                artifact_digests[output_name] = _digest_file(output_dir / output_name)
+    try:
+        for pass_id, colours in passes.items():
+            for pose_batch in batched(poses.items(), _CAMERAS_PER_RUNTIME_SCENE):
+                output_names = _batch_output_names(pass_id, pose_batch)
+                if not reuse_existing_artifacts or not all(
+                    (output_dir / output_name).is_file() for output_name in output_names
+                ):
+                    _render_o1_pass_batch_isolated(
+                        stage_dir / "o1-street-base.usda",
+                        sidecar,
+                        specification,
+                        output_dir,
+                        pass_id,
+                        colours,
+                        pose_batch,
+                        resolution,
+                        reference_position,
+                    )
+                for output_name in output_names:
+                    artifact_digests[output_name] = _digest_file(
+                        output_dir / output_name
+                    )
+    finally:
+        release_genesis_review_runtime()
     canonical = output_dir / "perspective-south-west-shaded.png"
     (output_dir / "o1-street-base.png").write_bytes(canonical.read_bytes())
     artifact_digests["o1-street-base.png"] = _digest_file(
@@ -359,31 +369,18 @@ def _render_o1_pass_batch_isolated(
     resolution: tuple[int, int],
     reference_position: tuple[float, float, float],
 ) -> None:
-    """Render one bounded view batch in a clean Genesis process."""
-    context = get_context("spawn")
-    result_queue = context.Queue()
-    process = context.Process(
-        target=_render_o1_pass_batch_worker,
-        args=(
-            result_queue,
-            stage_path,
-            sidecar,
-            specification,
-            output_dir,
-            pass_id,
-            colours,
-            pose_batch,
-            resolution,
-            reference_position,
-        ),
+    """Render one bounded view batch in the review's existing Genesis module."""
+    _render_o1_pass_batch_worker(
+        stage_path,
+        sidecar,
+        specification,
+        output_dir,
+        pass_id,
+        colours,
+        pose_batch,
+        resolution,
+        reference_position,
     )
-    process.start()
-    process.join()
-    if process.exitcode != 0:
-        raise RuntimeError(f"O1_RUNTIME_REVIEW_WORKER_EXIT:{process.exitcode}")
-    success, detail = cast(tuple[bool, str], result_queue.get())
-    if not success:
-        raise RuntimeError(f"O1_RUNTIME_REVIEW_WORKER_FAILED:{detail}")
 
 
 def _batch_output_names(pass_id: str, pose_batch: tuple[Any, ...]) -> tuple[str, ...]:
@@ -395,6 +392,7 @@ def _batch_output_names(pass_id: str, pose_batch: tuple[Any, ...]) -> tuple[str,
             names.extend(
                 (
                     f"{view_id}-normal.png",
+                    f"{view_id}-semantic-id.png",
                     f"{view_id}-edge.png",
                     f"{view_id}-world-bounds.png",
                 )
@@ -403,7 +401,6 @@ def _batch_output_names(pass_id: str, pose_batch: tuple[Any, ...]) -> tuple[str,
 
 
 def _render_o1_pass_batch_worker(
-    result_queue: Any,
     stage_path: Path,
     sidecar: UsdStageSidecar,
     specification: ResidentialSceneSpec,
@@ -414,7 +411,7 @@ def _render_o1_pass_batch_worker(
     resolution: tuple[int, int],
     reference_position: tuple[float, float, float],
 ) -> None:
-    """Worker body intentionally owns every native resource it allocates."""
+    """Render one pass and destroy its native scene before the next pass."""
     scene, mapping = build_usd_fixture_scene(
         stage_path,
         sidecar,
@@ -442,8 +439,12 @@ def _render_o1_pass_batch_worker(
         typed.build()
         typed.step()
         for view_id, camera in cameras.items():
-            rgb, _, _, normal = camera.render(
-                rgb=True, normal=pass_id == "shaded", force_render=True
+            rgb, _, segmentation, normal = camera.render(
+                rgb=True,
+                segmentation=pass_id == "shaded",
+                colorize_seg=pass_id == "shaded",
+                normal=pass_id == "shaded",
+                force_render=True,
             )
             if rgb is None:
                 raise RuntimeError("O1_RUNTIME_REVIEW_NO_RGB")
@@ -458,6 +459,16 @@ def _render_o1_pass_batch_worker(
             if pass_id == "shaded":
                 if normal is None:
                     raise RuntimeError("O1_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                if segmentation is None:
+                    raise RuntimeError("O1_RUNTIME_REVIEW_NO_SEMANTIC_PASS")
+                _save_runtime_pass(
+                    np.asarray(segmentation),
+                    output_dir / f"{view_id}-semantic-id.png",
+                    view_id,
+                    "semantic-id",
+                    specification,
+                    sidecar_entries=tuple(mapping),
+                )
                 _save_runtime_pass(
                     _normal_rgb(np.asarray(normal)),
                     output_dir / f"{view_id}-normal.png",
@@ -482,14 +493,8 @@ def _render_o1_pass_batch_worker(
                     specification,
                     sidecar_entries=tuple(mapping),
                 )
-    except BaseException as error:
-        result_queue.put((False, f"{type(error).__name__}:{error}"))
-        raise
-    else:
-        result_queue.put((True, ""))
     finally:
         typed.destroy()
-        release_genesis_review_runtime()
 
 
 def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
@@ -511,7 +516,7 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
         expected_digest = _scene_spec_digest(specification)
         expected_review_configuration_digest = o1_review_configuration_digest(
             poses=_camera_poses(specification),
-            pass_ids=("shaded", "semantic-id"),
+            pass_ids=("shaded",),
             resolution=(960, 720),
         )
         if not _manifest_matches_current_review(
