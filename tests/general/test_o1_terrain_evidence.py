@@ -113,6 +113,43 @@ def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
     assert "site.grade.retaining-wall.1.west" in exported_ids
     assert "site.grade.retaining-wall.1.east" in exported_ids
     assert "site.grade.retaining-wall.1" not in exported_ids
+    assert "site.grade.entrance-path-support" in exported_ids
+
+
+def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> None:
+    """Moderate treads may not be buried; the steep path may not float."""
+    moderate = ResidentialSceneGenerator().generate(
+        3012, "dublin-raised-basement-terrace", frontage_grade_deg=12.0
+    )
+    moderate_objects = {item.semantic_id: item for item in moderate.objects}
+    steps = tuple(
+        moderate_objects[f"site.grade.entrance-step.{index}"] for index in range(1, 5)
+    )
+    drive_top_z_m = moderate_objects[
+        "terrain.driveway"
+    ].geometry.world_bounds.maximum.z_m
+    landing_top_z_m = moderate_objects[
+        "site.grade.entrance-landing"
+    ].geometry.world_bounds.maximum.z_m
+    step_tops = tuple(step.geometry.world_bounds.maximum.z_m for step in steps)
+    assert drive_top_z_m < step_tops[0] < step_tops[1] < step_tops[2] < step_tops[3]
+    assert step_tops[3] < landing_top_z_m
+
+    steep = ResidentialSceneGenerator().generate(
+        3030, "dublin-raised-basement-terrace", frontage_grade_deg=30.0
+    )
+    steep_objects = {item.semantic_id: item for item in steep.objects}
+    support = steep_objects["site.grade.entrance-path-support"].geometry.world_bounds
+    path = steep_objects["terrain.entrance-path"].geometry.world_bounds
+    stairs = tuple(
+        item.geometry.world_bounds
+        for semantic_id, item in steep_objects.items()
+        if semantic_id.startswith("site.grade.stair.")
+    )
+    assert support.maximum.z_m == pytest.approx(path.minimum.z_m)
+    assert support.minimum.z_m == pytest.approx(
+        min(stair.minimum.z_m for stair in stairs)
+    )
 
 
 @pytest.mark.genesis
