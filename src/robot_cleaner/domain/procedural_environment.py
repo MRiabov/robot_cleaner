@@ -142,6 +142,10 @@ class ResidentialTerrainProfile(BaseModel):
     frontage_road_datum_y_m: float | None = None
     frontage_house_pad_datum_y_m: float | None = None
     frontage_road_surface_height_m: float | None = None
+    frontage_road_base_height_m: float | None = None
+    frontage_road_lower_edge_y_m: float | None = None
+    frontage_road_upper_edge_y_m: float | None = None
+    frontage_access_start_y_m: float | None = None
     frontage_grid_resolution_m: float | None = None
     frontage_grid_adjustment_m: float = 0.0
 

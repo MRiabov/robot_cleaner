@@ -1,9 +1,11 @@
 """Acceptance evidence tests for O1's terrain, joins, and ground ownership."""
 
 import pytest
+from pathlib import Path
 
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.o1 import materialize_o1_runtime_specification
+from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
 
@@ -86,6 +88,27 @@ def test_o1_ground_ownership_evidence_rejects_a_customer_drive_across_lot_bounda
         collect_o1_terrain_evidence(invalid_scene)
 
 
+def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
+    tmp_path: Path,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(
+        202, "dublin-raised-basement-terrace", frontage_grade_deg=30.0
+    )
+    sidecar = export_o1_street_base_stage(scene, tmp_path)
+    exported_ids = {entry.semantic_id for entry in sidecar.entries}
+
+    assert any(
+        semantic_id.startswith("site.grade.stair.") for semantic_id in exported_ids
+    )
+    assert any(
+        semantic_id.startswith("site.grade.terrace.") for semantic_id in exported_ids
+    )
+    assert any(
+        semantic_id.startswith("site.grade.retaining-wall.")
+        for semantic_id in exported_ids
+    )
+
+
 @pytest.mark.genesis
 def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() -> None:
     cases = (
@@ -118,3 +141,62 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
 
     assert "frontage_route:steps-required" in reports[1].frontage_grade.outcomes
     assert "frontage_manual:required" in reports[2].frontage_grade.outcomes
+
+
+@pytest.mark.genesis
+def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materialization() -> (
+    None
+):
+    """A non-grid-aligned sampled frontage must not reach Genesis unchanged."""
+    specification = materialize_o1_runtime_specification(
+        3012,
+        "dublin-raised-basement-terrace",
+        12.0,
+    )
+    profile = specification.terrain_profile
+    assert profile.frontage_grid_resolution_m == pytest.approx(0.25)
+    assert profile.frontage_grid_adjustment_m == pytest.approx(-0.09)
+    assert profile.frontage_road_datum_y_m is not None
+    assert profile.frontage_house_pad_datum_y_m is not None
+    assert profile.frontage_road_lower_edge_y_m is not None
+    assert profile.frontage_road_upper_edge_y_m is not None
+    assert (profile.frontage_house_pad_datum_y_m - profile.frontage_road_datum_y_m) == (
+        pytest.approx(12.0)
+    )
+    report = collect_o1_terrain_evidence(specification)
+    assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(12.0, abs=0.1)
+    road = next(
+        item for item in specification.objects if item.semantic_id == "site.road"
+    )
+    # The native terrain may support the road at its underside, but it must not
+    # rise into the road slab or z-fight the visible road surface.
+    assert (
+        specification.terrain.height_at_m(
+            road.geometry.center_x_m, road.geometry.center_y_m
+        )
+        <= road.geometry.world_bounds.minimum.z_m + 0.005
+    )
+
+
+@pytest.mark.genesis
+def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> None:
+    """A grade must not leave garden/context components at the flat-site datum."""
+    specification = materialize_o1_runtime_specification(
+        3012,
+        "dublin-raised-basement-terrace",
+        12.0,
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    for semantic_id in (
+        "garden.bed",
+        "garden.deck",
+        "garden.rear-ground",
+        "tree.front.trunk",
+        "vehicle.customer",
+        "boundary.west.front-wall",
+    ):
+        item = objects[semantic_id]
+        support_height_m = specification.terrain.height_at_m(
+            item.geometry.center_x_m, item.geometry.world_bounds.minimum.y_m
+        )
+        assert item.geometry.world_bounds.minimum.z_m >= support_height_m - 0.01

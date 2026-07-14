@@ -13,8 +13,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import (
+    HeightFieldTerrain,
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
@@ -29,11 +31,6 @@ from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v1"
-# Review scenes use KinematicEntity throughout, so they neither build SDFs nor
-# retain rigid-terrain allocations. One spawned worker can therefore render the
-# complete camera portfolio for one material pass instead of recompiling six
-# two-camera rigid scenes.
-_CAMERAS_PER_RUNTIME_SCENE = 12
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -49,6 +46,11 @@ O1_RUNTIME_VIEW_IDS = (
     "robot-height-drive",
     "foundation-entrance-path-join-close-up",
 )
+# Review scenes use KinematicEntity throughout, so they neither build SDFs nor
+# retain rigid-terrain allocations. One spawned worker now owns every camera in
+# a material pass: three workers total, rather than the former six two-camera
+# rigid scenes or the accidental two-batch kinematic split.
+_CAMERAS_PER_RUNTIME_SCENE = len(O1_RUNTIME_VIEW_IDS)
 
 
 class _Camera(Protocol):
@@ -441,6 +443,7 @@ def _camera_poses(
             "site.drain.frontage",
             "house.foundation.plinth",
         }
+        or item.semantic_id.startswith("site.grade.")
     ]
     minimum_x = min(bounds.minimum.x_m for bounds in reviewed)
     maximum_x = max(bounds.maximum.x_m for bounds in reviewed)
@@ -468,6 +471,21 @@ def _camera_poses(
     )
     target = (center_x, center_y, foundation.minimum.z_m * 0.45)
     grade_view_height_m = max(foundation.minimum.z_m + 4.5, 7.0)
+    road_datum_y_m = specification.terrain_profile.frontage_road_datum_y_m
+    house_pad_datum_y_m = specification.terrain_profile.frontage_house_pad_datum_y_m
+    road_surface_z_m = specification.terrain_profile.frontage_road_surface_height_m
+    if (
+        road_datum_y_m is None
+        or house_pad_datum_y_m is None
+        or road_surface_z_m is None
+    ):
+        grade_target = target
+    else:
+        grade_target = (
+            center_x,
+            (road_datum_y_m + house_pad_datum_y_m) / 2.0,
+            (road_surface_z_m + foundation.minimum.z_m) / 2.0,
+        )
     return {
         "street-overview": (
             (
@@ -495,13 +513,13 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "road-facing-grade-elevation": (
-            (center_x, minimum_y - 9.0, grade_view_height_m),
-            (center_x, foundation.minimum.y_m, foundation.minimum.z_m * 0.55),
+            (center_x, minimum_y - 7.0, grade_target[2] + 1.8),
+            grade_target,
             (0.0, 0.0, 1.0),
         ),
         "side-grade-elevation": (
-            (minimum_x - 11.0, center_y, grade_view_height_m),
-            (center_x, foundation.minimum.y_m, foundation.minimum.z_m * 0.55),
+            (minimum_x - 8.0, grade_target[1], grade_target[2] + 1.8),
+            grade_target,
             (0.0, 0.0, 1.0),
         ),
         "robot-height-drive": (
@@ -536,9 +554,51 @@ def materialize_o1_runtime_specification(
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )
+    terrain = materialize_o1_terrain(specification.terrain_profile)
     return specification.model_copy(
-        update={"terrain": materialize_o1_terrain(specification.terrain_profile)}
+        update={
+            "terrain": terrain,
+            "objects": _mount_o1_customer_objects_to_materialized_terrain(
+                specification, terrain
+            ),
+        }
     )
+
+
+def _mount_o1_customer_objects_to_materialized_terrain(
+    specification: ResidentialSceneSpec, terrain: HeightFieldTerrain
+) -> tuple[SceneObject, ...]:
+    """Lift non-structural customer geometry out of replaced planning relief.
+
+    The neutral generator deliberately has no Genesis dependency. Once its
+    terrain profile is materialized, this adapter owns the final support datum
+    for garden, boundary, vehicle, and context components. Structural, route,
+    and explicit-grade assemblies retain their separately compiled joins.
+    """
+    mounted: list[SceneObject] = []
+    excluded_prefixes = ("house.", "rear.", "terrain.", "site.grade.")
+    for item in specification.objects:
+        if item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
+            mounted.append(item)
+            continue
+        bounds = item.geometry.world_bounds
+        support_height_m = terrain.height_at_m(
+            item.geometry.center_x_m, item.geometry.center_y_m
+        )
+        lift_m = support_height_m - bounds.minimum.z_m
+        if lift_m <= 0.01:
+            mounted.append(item)
+            continue
+        mounted.append(
+            item.model_copy(
+                update={
+                    "geometry": item.geometry.model_copy(
+                        update={"center_z_m": item.geometry.center_z_m + lift_m}
+                    )
+                }
+            )
+        )
+    return tuple(mounted)
 
 
 def _review_reference_position(
@@ -636,6 +696,12 @@ def _surface_colour(semantic_id: str) -> tuple[float, float, float]:
         return (0.42, 0.40, 0.36)
     if "foundation" in semantic_id:
         return (0.42, 0.37, 0.31)
+    if semantic_id.startswith("site.grade.stair."):
+        return (0.72, 0.68, 0.59)
+    if semantic_id.startswith("site.grade.terrace."):
+        return (0.52, 0.42, 0.30)
+    if semantic_id.startswith("site.grade.retaining-wall."):
+        return (0.40, 0.24, 0.16)
     return (0.62, 0.60, 0.54)
 
 
