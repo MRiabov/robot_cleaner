@@ -12,6 +12,7 @@ from PIL import Image
 from pxr import Usd
 
 from robot_cleaner.simulation.genesis.runtime_assets import (
+    render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
 )
 from robot_cleaner.simulation.openusd.assets import (
@@ -50,7 +51,10 @@ def _prepared(tmp_path: Path):
             source_glb=source,
             source_sha256=sha256(source.read_bytes()).hexdigest(),
             license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/textured-box",
+            source_revision="fixture-v1",
             target_triangles=12,
+            texture_max_px=1024,
         ),
         tmp_path / "prepared",
     )
@@ -64,9 +68,36 @@ def test_genesis_renders_the_exact_prepared_glb_and_composed_stage_references_us
     manifest = loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["runtime_glb_sha256"] == prepared.runtime_glb_sha256
     assert manifest["collision_representation"] == "runtime_mesh"
-    assert (tmp_path / "render" / "fixture.textured-box-runtime.png").is_file()
+    direct_image = tmp_path / "render" / "fixture.textured-box-runtime.png"
+    assert direct_image.is_file()
     composed = compose_asset_reference(prepared, tmp_path / "composed.usda", "fixture")
     stage = Usd.Stage.Open(str(composed))
     assert stage
     references = stage.GetPrimAtPath("/M8/fixture").GetMetadata("references")
     assert str(prepared.usd_layer) in str(references)
+    usd_manifest_path = render_composed_runtime_asset_reference(
+        prepared, tmp_path / "usd-render"
+    )
+    usd_manifest = loads(usd_manifest_path.read_text(encoding="utf-8"))
+    assert usd_manifest["derived_usd_layer_sha256"] == prepared.usd_layer_sha256
+    assert usd_manifest["collision_representation"] == "runtime_mesh"
+    assert usd_manifest["genesis_binding"] == "validated-usd-reference-runtime-glb"
+    referenced_image = tmp_path / "usd-render" / "fixture.textured-box-usd-runtime.png"
+    assert referenced_image.is_file()
+    assert np.array_equal(
+        np.asarray(Image.open(direct_image)), np.asarray(Image.open(referenced_image))
+    )
+
+
+def test_genesis_rejects_tampered_or_over_budget_prepared_runtime_mesh(
+    tmp_path: Path,
+) -> None:
+    prepared = _prepared(tmp_path)
+    with pytest.raises(ValueError, match="ASSET_RUNTIME_TRIANGLE_BUDGET_EXCEEDED"):
+        render_prepared_runtime_asset(
+            prepared.model_copy(update={"target_triangles": 11}),
+            tmp_path / "over-budget",
+        )
+    prepared.runtime_glb.write_bytes(prepared.runtime_glb.read_bytes() + b"tampered")
+    with pytest.raises(ValueError, match="ASSET_RUNTIME_HASH_MISMATCH"):
+        render_prepared_runtime_asset(prepared, tmp_path / "tampered")

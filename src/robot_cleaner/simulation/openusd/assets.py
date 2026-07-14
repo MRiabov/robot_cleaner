@@ -4,18 +4,21 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from pathlib import Path
 from enum import StrEnum
+from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import trimesh
+from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 from pxr import Sdf, Usd, UsdGeom, UsdShade
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 
 
-ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v1"
+ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v2"
+ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"
 _ALLOWED_LICENSES = frozenset({"CC0-1.0", "PROJECT-OWNED"})
 
 
@@ -67,9 +70,26 @@ class RuntimeAssetRequest(BaseModel):
     source_glb: Path
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     license_id: str
+    source_uri: str = Field(min_length=1)
+    source_revision: str = Field(min_length=1)
     target_triangles: int = Field(ge=1)
+    texture_max_px: int = Field(ge=1, le=1024)
     units: str = "m"
     up_axis: str = "Z"
+    origin_m: tuple[float, float, float] = (0.0, 0.0, 0.0)
+
+
+class PreparedTexture(BaseModel):
+    """A deterministic sRGB base-colour texture used by the runtime mesh and USD."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    preparation_revision: str
+    texture_path: Path
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    width_px: int = Field(ge=1, le=1024)
+    height_px: int = Field(ge=1, le=1024)
+    colour_space: str = "sRGB"
 
 
 class PreparedRuntimeAsset(BaseModel):
@@ -79,17 +99,43 @@ class PreparedRuntimeAsset(BaseModel):
 
     asset_id: str
     preparation_revision: str
+    catalog_revision: str
     source_sha256: str
+    source_uri: str
+    source_revision: str
+    license_id: str
+    units: str
+    up_axis: str
+    origin_m: tuple[float, float, float]
     runtime_glb: Path
     runtime_glb_sha256: str
     usd_layer: Path
     usd_layer_sha256: str
+    base_colour_texture: PreparedTexture
+    source_triangle_count: int = Field(ge=1)
+    target_triangles: int = Field(ge=1)
     triangle_count: int = Field(ge=1)
     vertex_count: int = Field(ge=3)
     material_slots: int = Field(ge=1)
     has_uv: bool
     bounds_min_m: tuple[float, float, float]
     bounds_max_m: tuple[float, float, float]
+
+
+class BoundedCollisionProxy(BaseModel):
+    """A separately reviewable bounded proxy, allowed only with an explicit catalog choice."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    proxy_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
+    shape: Literal["box"]
+    offset_m: tuple[float, float, float]
+    size_m: tuple[float, float, float]
+    geometry_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    def model_post_init(self, __context: object) -> None:
+        if any(dimension <= 0.0 for dimension in self.size_m):
+            raise ValueError("ASSET_PROXY_NONPOSITIVE_DIMENSION")
 
 
 class RuntimeAssetCatalogEntry(BaseModel):
@@ -100,8 +146,11 @@ class RuntimeAssetCatalogEntry(BaseModel):
     asset: PreparedRuntimeAsset
     material: MaterialCatalogEntry
     profile: RuntimeRenderProfile
+    asset_variant: str = Field(default="default", pattern=r"^[a-z][a-z0-9_.-]*$")
+    lod_id: str = Field(default="lod0", pattern=r"^lod[0-9]+$")
     interaction_role: InteractionRole
     collision_representation: CollisionRepresentation
+    collision_proxy: BoundedCollisionProxy | None = None
 
     def model_post_init(self, __context: object) -> None:
         if (
@@ -114,6 +163,16 @@ class RuntimeAssetCatalogEntry(BaseModel):
             and self.collision_representation is CollisionRepresentation.NONE
         ):
             raise ValueError("ASSET_COLLIDABLE_REQUIRES_MESH_OR_PROXY")
+        if (
+            self.collision_representation is CollisionRepresentation.BOUNDED_PROXY
+            and self.collision_proxy is None
+        ):
+            raise ValueError("ASSET_BOUNDED_PROXY_DEFINITION_MISSING")
+        if (
+            self.collision_representation is not CollisionRepresentation.BOUNDED_PROXY
+            and self.collision_proxy is not None
+        ):
+            raise ValueError("ASSET_UNSELECTED_PROXY_FORBIDDEN")
 
 
 def runtime_profile_manifest(profile: RuntimeRenderProfile) -> RuntimeProfileManifest:
@@ -193,13 +252,34 @@ def prepare_runtime_asset(
     uv = getattr(mesh.visual, "uv", None)
     if uv is None or len(uv) != len(mesh.vertices):
         raise ValueError("ASSET_MISSING_UV")
-    if getattr(mesh.visual, "material", None) is None:
+    material = getattr(mesh.visual, "material", None)
+    if material is None:
         raise ValueError("ASSET_MISSING_MATERIAL")
+    source_texture = getattr(material, "image", None) or getattr(
+        material, "baseColorTexture", None
+    )
+    if not isinstance(source_texture, Image.Image):
+        raise ValueError("ASSET_MISSING_BASE_COLOUR_TEXTURE")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    prepared_texture = _prepare_base_colour_texture(
+        source_texture, request.texture_max_px, output_dir, request.asset_id
+    )
+    prepared_image = Image.open(prepared_texture.texture_path).copy()
+    if hasattr(material, "baseColorTexture"):
+        material.baseColorTexture = prepared_image
+    else:
+        material.image = prepared_image
+    source_triangle_count = len(mesh.faces)
+    source_vertices = np.asarray(mesh.vertices, dtype=np.float64)
+    source_uv = np.asarray(uv, dtype=np.float64)
     if len(mesh.faces) > request.target_triangles:
         mesh = mesh.simplify_quadric_decimation(face_count=request.target_triangles)
+        mesh.visual = trimesh.visual.TextureVisuals(
+            uv=_nearest_vertex_uv(source_vertices, source_uv, mesh.vertices),
+            image=prepared_image,
+        )
     if len(mesh.faces) > request.target_triangles:
         raise ValueError("ASSET_TRIANGLE_BUDGET_EXCEEDED")
-    output_dir.mkdir(parents=True, exist_ok=True)
     runtime_glb = output_dir / f"{request.asset_id}.runtime.glb"
     mesh.export(runtime_glb, file_type="glb")
     reloaded = trimesh.load(runtime_glb, force="mesh", process=False)
@@ -209,16 +289,31 @@ def prepare_runtime_asset(
     if runtime_uv is None or len(runtime_uv) != len(reloaded.vertices):
         raise ValueError("ASSET_RUNTIME_UV_LOST")
     usd_layer = output_dir / f"{request.asset_id}.runtime.usda"
-    _write_usd_layer(reloaded, usd_layer)
+    _write_usd_layer(
+        reloaded,
+        usd_layer,
+        texture_file_name=prepared_texture.texture_path.name,
+        runtime_glb_sha256=_file_hash(runtime_glb),
+    )
     bounds = reloaded.bounds
     prepared = PreparedRuntimeAsset(
         asset_id=request.asset_id,
         preparation_revision=ASSET_PREPARATION_REVISION,
+        catalog_revision=ASSET_CATALOG_REVISION,
         source_sha256=source_hash,
+        source_uri=request.source_uri,
+        source_revision=request.source_revision,
+        license_id=request.license_id,
+        units=request.units,
+        up_axis=request.up_axis,
+        origin_m=request.origin_m,
         runtime_glb=runtime_glb,
         runtime_glb_sha256=_file_hash(runtime_glb),
         usd_layer=usd_layer,
         usd_layer_sha256=_file_hash(usd_layer),
+        base_colour_texture=prepared_texture,
+        source_triangle_count=source_triangle_count,
+        target_triangles=request.target_triangles,
         triangle_count=len(reloaded.faces),
         vertex_count=len(reloaded.vertices),
         material_slots=1,
@@ -233,13 +328,22 @@ def prepare_runtime_asset(
 
 
 def compose_asset_reference(
-    prepared: PreparedRuntimeAsset, stage_path: Path, semantic_id: str
+    prepared: PreparedRuntimeAsset,
+    stage_path: Path,
+    semantic_id: str,
+    *,
+    asset_variant: str = "default",
+    lod_id: str = "lod0",
 ) -> Path:
-    """Compose the derived layer by reference; never copy or independently model its mesh."""
+    """Compose a selected asset LOD by reference; never copy or remodel its mesh."""
     if not prepared.usd_layer.is_file():
         raise ValueError("ASSET_DERIVED_LAYER_MISSING")
     if not semantic_id or "/" in semantic_id:
         raise ValueError("ASSET_INVALID_SEMANTIC_ID")
+    if not asset_variant or "/" in asset_variant:
+        raise ValueError("ASSET_INVALID_VARIANT")
+    if not lod_id.startswith("lod") or not lod_id[3:].isdigit():
+        raise ValueError("ASSET_INVALID_LOD")
     stage_path.parent.mkdir(parents=True, exist_ok=True)
     stage = Usd.Stage.CreateNew(str(stage_path))
     root = UsdGeom.Xform.Define(stage, "/M8")
@@ -252,15 +356,81 @@ def compose_asset_reference(
     instance.GetPrim().SetCustomDataByKey(
         "m8:usd_layer_sha256", prepared.usd_layer_sha256
     )
+    instance.GetPrim().SetCustomDataByKey("m8:asset_variant", asset_variant)
+    instance.GetPrim().SetCustomDataByKey("m8:lod_id", lod_id)
     stage.GetRootLayer().Save()
     return stage_path
 
 
-def _write_usd_layer(mesh: trimesh.Trimesh, output_path: Path) -> None:
+def compose_catalog_asset_reference(
+    entry: RuntimeAssetCatalogEntry, stage_path: Path, semantic_id: str
+) -> Path:
+    """Compose one explicit catalog selection and retain its material/role facts."""
+    stage_path = compose_asset_reference(
+        entry.asset,
+        stage_path,
+        semantic_id,
+        asset_variant=entry.asset_variant,
+        lod_id=entry.lod_id,
+    )
+    stage = Usd.Stage.Open(str(stage_path))
+    if stage is None:
+        raise RuntimeError("ASSET_COMPOSED_STAGE_OPEN_FAILED")
+    instance = stage.GetPrimAtPath(f"/M8/{semantic_id}")
+    instance.SetCustomDataByKey("m8:material_id", entry.material.material_id)
+    instance.SetCustomDataByKey("m8:render_profile", entry.profile.value)
+    instance.SetCustomDataByKey("m8:interaction_role", entry.interaction_role.value)
+    instance.SetCustomDataByKey(
+        "m8:collision_representation", entry.collision_representation.value
+    )
+    if entry.collision_proxy is not None:
+        instance.SetCustomDataByKey(
+            "m8:collision_proxy_sha256", entry.collision_proxy.geometry_sha256
+        )
+    stage.GetRootLayer().Save()
+    return stage_path
+
+
+def write_tiny_project_owned_runtime_fixture(output_path: Path) -> str:
+    """Write P4's deterministic, license-safe textured source fixture under ``data/``."""
+    mesh = trimesh.creation.box(extents=(1.0, 0.72, 0.56))
+    mesh = mesh.subdivide().subdivide()
+    # Keep the subdivided box topologically connected for quadric decimation.
+    # Splitting every triangle here makes a 12-triangle LOD collapse into a
+    # disconnected shard cloud, which is not an admissible runtime mesh.
+    vertices = np.asarray(mesh.vertices, dtype=np.float64)
+    uv = np.column_stack(
+        (
+            vertices[:, 0] + 0.5,
+            vertices[:, 1] / 0.72 + 0.5,
+        )
+    )
+    texture = Image.new("RGB", (4, 4))
+    texture.putdata(
+        tuple(
+            (166, 78, 38) if (x + y) % 2 == 0 else (48, 118, 178)
+            for y in range(4)
+            for x in range(4)
+        )
+    )
+    mesh.visual = trimesh.visual.TextureVisuals(uv=uv, image=texture)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    mesh.export(output_path, file_type="glb")
+    return _file_hash(output_path)
+
+
+def _write_usd_layer(
+    mesh: trimesh.Trimesh,
+    output_path: Path,
+    *,
+    texture_file_name: str,
+    runtime_glb_sha256: str,
+) -> None:
     """Translate the normalized GLB mesh data into a reusable, referenced USD layer."""
     stage = Usd.Stage.CreateNew(str(output_path))
     root = UsdGeom.Xform.Define(stage, "/Asset")
     stage.SetDefaultPrim(root.GetPrim())
+    root.GetPrim().SetCustomDataByKey("m8:runtime_glb_sha256", runtime_glb_sha256)
     target = UsdGeom.Mesh.Define(stage, "/Asset/mesh")
     target.GetPointsAttr().Set(
         [tuple(float(value) for value in point) for point in mesh.vertices]
@@ -274,12 +444,68 @@ def _write_usd_layer(mesh: trimesh.Trimesh, output_path: Path) -> None:
         "st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex
     ).Set([tuple(float(value) for value in point) for point in uv])
     material = UsdShade.Material.Define(stage, "/Asset/Materials/default")
+    texture = UsdShade.Shader.Define(stage, "/Asset/Materials/default/base_colour")
+    texture.CreateIdAttr("UsdUVTexture")
+    texture.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(
+        Sdf.AssetPath(texture_file_name)
+    )
+    texture.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
+    reader = UsdShade.Shader.Define(stage, "/Asset/Materials/default/st_reader")
+    reader.CreateIdAttr("UsdPrimvarReader_float2")
+    reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
+    texture.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(
+        reader.ConnectableAPI(), "result"
+    )
+    texture.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
     shader = UsdShade.Shader.Define(stage, "/Asset/Materials/default/preview")
     shader.CreateIdAttr("UsdPreviewSurface")
-    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set((0.5, 0.5, 0.5))
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
+        texture.ConnectableAPI(), "rgb"
+    )
     material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
     UsdShade.MaterialBindingAPI(target).Bind(material)
     stage.GetRootLayer().Save()
+
+
+def _prepare_base_colour_texture(
+    source_texture: Image.Image,
+    maximum_size_px: int,
+    output_dir: Path,
+    asset_id: str,
+) -> PreparedTexture:
+    """Normalise a texture deterministically for both GLB and USD consumers."""
+    texture = source_texture.convert("RGBA")
+    width, height = texture.size
+    scale = min(1.0, maximum_size_px / max(width, height))
+    if scale < 1.0:
+        texture = texture.resize(
+            (round(width * scale), round(height * scale)), Image.Resampling.LANCZOS
+        )
+    texture_path = output_dir / f"{asset_id}.base-colour.png"
+    texture.save(texture_path, format="PNG", optimize=False)
+    prepared_width, prepared_height = texture.size
+    return PreparedTexture(
+        preparation_revision=ASSET_PREPARATION_REVISION,
+        texture_path=texture_path,
+        sha256=_file_hash(texture_path),
+        width_px=prepared_width,
+        height_px=prepared_height,
+    )
+
+
+def _nearest_vertex_uv(
+    source_vertices: np.ndarray, source_uv: np.ndarray, target_vertices: np.ndarray
+) -> np.ndarray:
+    """Transfer UVs after deterministic decimation without an external remesher."""
+    target_uv: list[np.ndarray] = []
+    for start in range(0, len(target_vertices), 512):
+        targets = target_vertices[start : start + 512]
+        squared_distance = np.sum(
+            (targets[:, np.newaxis, :] - source_vertices[np.newaxis, :, :]) ** 2,
+            axis=2,
+        )
+        target_uv.append(source_uv[np.argmin(squared_distance, axis=1)])
+    return np.concatenate(target_uv, axis=0)
 
 
 def _file_hash(path: Path) -> str:
