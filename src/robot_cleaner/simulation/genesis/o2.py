@@ -123,6 +123,7 @@ def render_o2_house_structural_review(
             ),
             terrain_colour=(0.20, 0.42, 0.16),
             review_reference_position=_review_reference_position(specification),
+            review_lighting=True,
         )
         runtime_mapping = mapping
         typed = cast(_Scene, scene)
@@ -289,6 +290,7 @@ def _camera_poses(
             "GUTTER",
             "DOWNPIPE",
             "EXTENSION",
+            "NEIGHBOUR_HOUSE",
         }
     ]
     minimum_x = min(bounds.minimum.x_m for bounds in house_bounds)

@@ -55,6 +55,7 @@ def build_usd_fixture_scene(
     visual_only: bool = False,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
+    review_lighting: bool = False,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     validate_fixture_stage(stage_path, sidecar)
@@ -65,6 +66,16 @@ def build_usd_fixture_scene(
     scene: GenesisSceneProtocol = gs.Scene(
         sim_options=gs.options.SimOptions(dt=0.01, gravity=gravity),
         show_viewer=False,
+        vis_options=(
+            gs.options.VisOptions(
+                background_color=(0.72, 0.82, 0.92),
+                ambient_light=(0.62, 0.62, 0.62),
+                shadow=True,
+                plane_reflection=False,
+            )
+            if review_lighting
+            else None
+        ),
     )
     try:
         terrain_morphs = (
