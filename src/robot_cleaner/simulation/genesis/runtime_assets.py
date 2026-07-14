@@ -298,21 +298,28 @@ def render_prepared_runtime_asset_review(
         }
         try:
             scene.add_entity(gs.morphs.Plane(), name="asset.review.ground")
-            kwargs: dict[str, object] = {
-                "file": str(prepared.runtime_glb),
-                "pos": (0.0, 0.0, 0.5),
-                "fixed": True,
-                "collision": True,
-                "convexify": False,
-                "watertighten": 0,
-            }
             if colour is None:
                 scene.add_entity(
-                    gs.morphs.Mesh(**kwargs), name=f"asset.{prepared.asset_id}"
+                    gs.morphs.Mesh(
+                        file=str(prepared.runtime_glb),
+                        pos=(0.0, 0.0, 0.5),
+                        fixed=True,
+                        collision=True,
+                        convexify=False,
+                        watertighten=0,
+                    ),
+                    name=f"asset.{prepared.asset_id}",
                 )
             else:
                 scene.add_entity(
-                    gs.morphs.Mesh(**kwargs),
+                    gs.morphs.Mesh(
+                        file=str(prepared.runtime_glb),
+                        pos=(0.0, 0.0, 0.5),
+                        fixed=True,
+                        collision=True,
+                        convexify=False,
+                        watertighten=0,
+                    ),
                     surface=gs.surfaces.Default(color=colour),
                     name=f"asset.{prepared.asset_id}",
                 )
