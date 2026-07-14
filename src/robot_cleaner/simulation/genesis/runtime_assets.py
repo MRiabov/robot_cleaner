@@ -10,7 +10,7 @@ from typing import Protocol, cast
 
 import numpy as np
 import trimesh
-from PIL import Image
+from PIL import Image, ImageDraw
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.genesis.environment import (
@@ -25,7 +25,7 @@ from robot_cleaner.simulation.openusd.assets import (
 
 class _Camera(Protocol):
     def render(
-        self, *, rgb: bool, force_render: bool
+        self, *, rgb: bool, normal: bool = False, force_render: bool
     ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
@@ -258,4 +258,195 @@ def render_runtime_asset_evidence(
         render_composed_runtime_asset_reference(
             prepared, output_dir / "referenced-usd"
         ),
+    )
+
+
+def render_prepared_runtime_asset_review(
+    prepared: PreparedRuntimeAsset,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (960, 720),
+) -> Path:
+    """Write inspectable actual-Genesis material, mesh and collision passes for P4."""
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError("ASSET_REVIEW_RESOLUTION_TOO_SMALL")
+    _validate_prepared_runtime_asset_for_genesis(prepared)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    artifact_digests: dict[str, str] = {}
+    poses = {
+        "front": ((0.0, -2.4, 1.1), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
+        "side": ((2.4, 0.0, 1.1), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
+        "perspective-north-east": ((1.7, -1.7, 1.4), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
+    }
+    for pass_id, colour in (
+        ("shaded", None),
+        ("semantic-id", (0.86, 0.20, 0.18)),
+        ("collision", (0.95, 0.82, 0.10)),
+    ):
+        gs = get_genesis_module(seed=20260714)
+        scene = cast(_Scene, gs.Scene(show_viewer=False))
+        cameras = {
+            view_id: scene.add_camera(
+                res=resolution,
+                pos=pose[0],
+                lookat=pose[1],
+                up=pose[2],
+                fov=42.0,
+                GUI=False,
+            )
+            for view_id, pose in poses.items()
+        }
+        try:
+            scene.add_entity(gs.morphs.Plane(), name="asset.review.ground")
+            kwargs: dict[str, object] = {
+                "file": str(prepared.runtime_glb),
+                "pos": (0.0, 0.0, 0.5),
+                "fixed": True,
+                "collision": True,
+                "convexify": False,
+                "watertighten": 0,
+            }
+            if colour is None:
+                scene.add_entity(
+                    gs.morphs.Mesh(**kwargs), name=f"asset.{prepared.asset_id}"
+                )
+            else:
+                scene.add_entity(
+                    gs.morphs.Mesh(**kwargs),
+                    surface=gs.surfaces.Default(color=colour),
+                    name=f"asset.{prepared.asset_id}",
+                )
+            scene.build()
+            scene.step()
+            for view_id, camera in cameras.items():
+                rgb, _, _, normal = camera.render(
+                    rgb=True, normal=pass_id == "shaded", force_render=True
+                )
+                if rgb is None:
+                    raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_RGB")
+                path = output_dir / f"{view_id}-{pass_id}.png"
+                _save_asset_review_pass(
+                    np.asarray(rgb), path, view_id, pass_id, prepared
+                )
+                artifact_digests[path.name] = sha256(path.read_bytes()).hexdigest()
+                if pass_id == "shaded":
+                    if normal is None:
+                        raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_NORMAL")
+                    for diagnostic, image in (
+                        ("normal", _asset_normal_rgb(np.asarray(normal))),
+                        ("edge", _asset_edge_rgb(np.asarray(normal))),
+                    ):
+                        diagnostic_path = output_dir / f"{view_id}-{diagnostic}.png"
+                        _save_asset_review_pass(
+                            image, diagnostic_path, view_id, diagnostic, prepared
+                        )
+                        artifact_digests[diagnostic_path.name] = sha256(
+                            diagnostic_path.read_bytes()
+                        ).hexdigest()
+                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    _save_asset_review_pass(
+                        np.asarray(rgb), bounds_path, view_id, "world-bounds", prepared
+                    )
+                    artifact_digests[bounds_path.name] = sha256(
+                        bounds_path.read_bytes()
+                    ).hexdigest()
+        finally:
+            scene.destroy()
+    manifest_path = output_dir / "runtime-asset-review-manifest.json"
+    manifest_path.write_text(
+        dumps(
+            {
+                "review_revision": "m8-p4-runtime-asset-review-v1",
+                "asset_id": prepared.asset_id,
+                "runtime_glb_sha256": prepared.runtime_glb_sha256,
+                "usd_layer_sha256": prepared.usd_layer_sha256,
+                "views": tuple(poses),
+                "passes": (
+                    "shaded",
+                    "semantic-id",
+                    "collision",
+                    "normal",
+                    "edge",
+                    "world-bounds",
+                ),
+                "artifact_digests": artifact_digests,
+                "review_status": "PENDING_VISUAL_INSPECTION",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return manifest_path
+
+
+def _save_asset_review_pass(
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    pass_id: str,
+    prepared: PreparedRuntimeAsset,
+) -> None:
+    rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(rendered)
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | P4 asset | {view_id} | {pass_id}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    draw.text(
+        (20, 40),
+        f"{prepared.asset_id} | {prepared.triangle_count}/{prepared.target_triangles} triangles | runtime GLB",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    if pass_id == "world-bounds":
+        draw.rectangle((16, 64, 620, 110), fill=(0, 0, 0))
+        draw.text(
+            (22, 72),
+            f"AABB m: {prepared.bounds_min_m} -> {prepared.bounds_max_m}",
+            fill="white",
+        )
+        draw.text(
+            (22, 92),
+            f"USD {prepared.usd_layer_sha256[:16]}… | GLB {prepared.runtime_glb_sha256[:16]}…",
+            fill="white",
+        )
+    draw.rectangle(
+        (20, rendered.height - 38, 120, rendered.height - 28),
+        fill="white",
+        outline="black",
+    )
+    draw.text(
+        (20, rendered.height - 58),
+        "1 m reference",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    rendered.save(path)
+
+
+def _asset_normal_rgb(normal: np.ndarray) -> np.ndarray:
+    channels = normal[..., :3]
+    if np.issubdtype(channels.dtype, np.integer) or float(np.max(channels)) > 1.5:
+        return np.clip(channels, 0, 255).astype(np.uint8)
+    return np.clip((channels + 1.0) * 127.5, 0, 255).astype(np.uint8)
+
+
+def _asset_edge_rgb(normal: np.ndarray) -> np.ndarray:
+    encoded = _asset_normal_rgb(normal).astype(np.int16)
+    change = np.zeros(encoded.shape[:2], dtype=np.uint8)
+    change[1:, :] = np.maximum(
+        change[1:, :], np.max(np.abs(np.diff(encoded, axis=0)), axis=2)
+    )
+    change[:, 1:] = np.maximum(
+        change[:, 1:], np.max(np.abs(np.diff(encoded, axis=1)), axis=2)
+    )
+    return np.repeat(
+        np.where(change > 24, 255, 0).astype(np.uint8)[..., None], 3, axis=2
     )

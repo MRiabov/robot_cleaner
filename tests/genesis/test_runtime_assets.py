@@ -14,6 +14,7 @@ from pxr import Usd
 from robot_cleaner.simulation.genesis.runtime_assets import (
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
+    render_prepared_runtime_asset_review,
 )
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
@@ -101,3 +102,35 @@ def test_genesis_rejects_tampered_or_over_budget_prepared_runtime_mesh(
     prepared.runtime_glb.write_bytes(prepared.runtime_glb.read_bytes() + b"tampered")
     with pytest.raises(ValueError, match="ASSET_RUNTIME_HASH_MISMATCH"):
         render_prepared_runtime_asset(prepared, tmp_path / "tampered")
+
+
+def test_genesis_runtime_asset_review_writes_hash_bound_actual_render_passes(
+    tmp_path: Path,
+) -> None:
+    prepared = _prepared(tmp_path)
+
+    manifest_path = render_prepared_runtime_asset_review(
+        prepared, tmp_path / "review", resolution=(160, 120)
+    )
+
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
+    assert manifest["runtime_glb_sha256"] == prepared.runtime_glb_sha256
+    assert manifest["usd_layer_sha256"] == prepared.usd_layer_sha256
+    assert set(manifest["views"]) == {"front", "side", "perspective-north-east"}
+    assert set(manifest["passes"]) == {
+        "shaded",
+        "semantic-id",
+        "collision",
+        "normal",
+        "edge",
+        "world-bounds",
+    }
+    assert len(manifest["artifact_digests"]) == 18
+    for filename, digest in manifest["artifact_digests"].items():
+        artifact = manifest_path.parent / filename
+        assert artifact.is_file()
+        assert sha256(artifact.read_bytes()).hexdigest() == digest
+    assert np.any(
+        np.asarray(Image.open(manifest_path.parent / "front-shaded.png")) != 0
+    )

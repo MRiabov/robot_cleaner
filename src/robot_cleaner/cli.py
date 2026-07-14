@@ -50,6 +50,7 @@ from robot_cleaner.simulation.genesis.runtime_review_defects import (
     render_runtime_review_defect_portfolio,
 )
 from robot_cleaner.simulation.genesis.runtime_assets import (
+    render_prepared_runtime_asset_review,
     render_runtime_asset_evidence,
 )
 from robot_cleaner.simulation.genesis.o1 import (
@@ -606,9 +607,14 @@ def render_m8_runtime_asset(
         prepared_manifest.read_text(encoding="utf-8")
     )
     direct, referenced = render_runtime_asset_evidence(prepared, output_dir)
+    review = render_prepared_runtime_asset_review(prepared, output_dir / "review")
     typer.echo(
         dumps(
-            {"direct_glb": str(direct), "referenced_usd": str(referenced)},
+            {
+                "direct_glb": str(direct),
+                "referenced_usd": str(referenced),
+                "review": str(review),
+            },
             indent=2,
             sort_keys=True,
         )
