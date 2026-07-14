@@ -15,7 +15,7 @@ weight, or generated runtime output.
 The path is:
 
 ```text
-source GLB -> deterministic normalisation/decimation + texture preparation
+source glTF/GLB -> deterministic normalisation/decimation + texture preparation
            -> hash-bound runtime GLB + referenced USD layer
            -> composed USD instance and Genesis runtime-mesh adapter
 ```
@@ -94,6 +94,46 @@ implementation observations only; the manifest intentionally says
 2. A native Genesis USD-reference attempt produced blank geometry. The explicit
    validated-reference/runtime-GLB adapter described above replaces that
    unsupported render route without weakening USD reference validation.
+
+### Post-acceptance v3 extension — pending independent review
+
+The following repair changes `ASSET_PREPARATION_REVISION` to v3 and therefore
+invalidates all prior review digests for any asset prepared by this new path. It
+does not retrospectively alter the accepted v2 fixture evidence above.
+
+- A prepared asset may now retain multiple source mesh/material components. The
+  runtime GLB preserves those components, and the derived USD layer has one
+  mesh and material binding per component. This avoids flattening authored bark,
+  foliage, glass, or other material slots into one arbitrary texture.
+- MeshLab's pinned deterministic QEM decimator and SciPy's deterministic
+  single-worker nearest-UV lookup are direct project dependencies. The former
+  handles disconnected photographed foliage safely; the latter avoids the
+  unbounded all-pairs UV transfer allocation that caused high-detail sources to
+  abort during preparation.
+- `render-m8-runtime-asset` now defaults to Kinematic-only visual review. The
+  red semantic, yellow collision-selection, normal and edge outputs remain
+  diagnostics. They do not claim contact or collision behavior. The former
+  rigid evidence tier is available only through the explicit
+  `--include-rigid-collision-evidence` option.
+
+Implementation review candidate, not accepted O7 evidence:
+
+- Source: Poly Haven `tree_small_02`, CC0, local source package under
+  `data/source-assets/polyhaven/tree_small_02/`, source digest
+  `3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d`.
+- The real three-component source rendered upright and recognisably as a tree
+  in Genesis. It has 2,062,487 source triangles and three 1K base-colour
+  material slots.
+- The v3 8,000-triangle output preserved all three components and produced a
+  hash-bound 18-raster Kinematic portfolio. All rasters were opened at original
+  detail. Front, side and oblique shaded views expose an overly sparse canopy;
+  edge and normal views confirm that the issue is decimated leaf-card coverage,
+  not a missing component or axis error.
+- Verdict: `FAIL` for this particular 8k LOD. It must not enter O7, a reference
+  scene, or a context scene. A future asset-specific higher LOD or derived
+  imposter requires a measured performance/collision decision and a complete
+  fresh review portfolio; the source must not be substituted with a procedural
+  tree or stylized pack.
 
 ## Automated checks
 

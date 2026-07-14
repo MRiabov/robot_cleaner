@@ -535,7 +535,7 @@ def render_m8_runtime_review_defects(
 @app.command("prepare-m8-runtime-asset")
 def prepare_m8_runtime_asset(
     source_glb: Path = typer.Argument(
-        help="Local source GLB; keep it under data/ when retained."
+        help="Local source glTF or GLB; keep it under data/ when retained."
     ),
     asset_id: str = typer.Option("fixture.runtime-asset", "--asset-id"),
     target_triangles: int = typer.Option(1000, "--target-triangles", min=1),
@@ -552,9 +552,11 @@ def prepare_m8_runtime_asset(
         Path("data/m8-runtime-assets/prepared"), "--output-dir"
     ),
 ) -> None:
-    """Prepare one local GLB and derive its reusable USD layer deterministically."""
+    """Prepare one local glTF/GLB source and derive its reusable USD layer deterministically."""
     if not source_glb.is_file():
-        raise typer.BadParameter("source GLB does not exist", param_hint="source_glb")
+        raise typer.BadParameter(
+            "source glTF/GLB does not exist", param_hint="source_glb"
+        )
     prepared = prepare_runtime_asset(
         RuntimeAssetRequest(
             asset_id=asset_id,
@@ -603,8 +605,13 @@ def render_m8_runtime_asset(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/p4-runtime-asset"), "--output-dir"
     ),
+    include_rigid_collision_evidence: bool = typer.Option(
+        False,
+        "--include-rigid-collision-evidence",
+        help="Also run the separate slow rigid collision-evidence tier; visual review stays Kinematic.",
+    ),
 ) -> None:
-    """Render the exact prepared GLB and its referenced USD layer through Genesis."""
+    """Render Kinematic visual review; rigid collision evidence is an explicit separate tier."""
     if not prepared_manifest.is_file():
         raise typer.BadParameter(
             "prepared runtime asset manifest does not exist",
@@ -613,13 +620,16 @@ def render_m8_runtime_asset(
     prepared = PreparedRuntimeAsset.model_validate_json(
         prepared_manifest.read_text(encoding="utf-8")
     )
-    direct, referenced = render_runtime_asset_evidence(prepared, output_dir)
     review = render_prepared_runtime_asset_review(prepared, output_dir / "review")
+    direct: Path | None = None
+    referenced: Path | None = None
+    if include_rigid_collision_evidence:
+        direct, referenced = render_runtime_asset_evidence(prepared, output_dir)
     typer.echo(
         dumps(
             {
-                "direct_glb": str(direct),
-                "referenced_usd": str(referenced),
+                "direct_glb": str(direct) if direct is not None else None,
+                "referenced_usd": str(referenced) if referenced is not None else None,
                 "review": str(review),
             },
             indent=2,

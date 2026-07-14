@@ -117,6 +117,11 @@ def test_genesis_runtime_asset_review_writes_hash_bound_actual_render_passes(
     assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
     assert manifest["runtime_glb_sha256"] == prepared.runtime_glb_sha256
     assert manifest["usd_layer_sha256"] == prepared.usd_layer_sha256
+    assert manifest["render_materialization"] == {
+        "entity_kind": "KINEMATIC_VISUAL",
+        "collision_enabled": False,
+        "claim_boundary": "visual geometry review only",
+    }
     assert set(manifest["views"]) == {"front", "side", "perspective-north-east"}
     assert set(manifest["passes"]) == {
         "shaded",
