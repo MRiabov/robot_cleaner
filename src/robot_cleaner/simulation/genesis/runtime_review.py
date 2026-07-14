@@ -31,7 +31,7 @@ from robot_cleaner.simulation.genesis.runtime_review_contract import (
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
-RUNTIME_REVIEW_REVISION = "m8-runtime-review-v3"
+RUNTIME_REVIEW_REVISION = "m8-runtime-review-v4"
 RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -200,7 +200,7 @@ def render_runtime_fixture_review(
                 if rgb is None:
                     raise RuntimeError("GENESIS_RUNTIME_REVIEW_NO_RGB")
                 image_path = output_dir / f"{view_id}-{pass_id}.png"
-                _save_rgb_with_scale(
+                save_rgb_with_scale(
                     np.asarray(rgb),
                     image_path,
                     view_id,
@@ -291,7 +291,7 @@ def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
     return (0.95, 0.82, 0.10)
 
 
-def _save_rgb_with_scale(
+def save_rgb_with_scale(
     image: np.ndarray,
     path: Path,
     view_id: str,
@@ -379,7 +379,7 @@ def _draw_scale(draw: ImageDraw.ImageDraw, height: int) -> None:
 
 def _save_normal(normal: np.ndarray, path: Path, view_id: str) -> None:
     encoded = _normal_rgb(normal)
-    _save_rgb_with_scale(encoded, path, view_id, "normal")
+    save_rgb_with_scale(encoded, path, view_id, "normal")
 
 
 def _save_edge(normal: np.ndarray, path: Path, view_id: str) -> None:
@@ -391,7 +391,7 @@ def _save_edge(normal: np.ndarray, path: Path, view_id: str) -> None:
     horizontal[:, 1:] = np.max(np.abs(np.diff(signed, axis=1)), axis=2)
     changes = np.maximum(vertical, horizontal)
     edge = np.where(changes > 24, 255, 0).astype(np.uint8)
-    _save_rgb_with_scale(np.repeat(edge[..., None], 3, axis=2), path, view_id, "edge")
+    save_rgb_with_scale(np.repeat(edge[..., None], 3, axis=2), path, view_id, "edge")
 
 
 def _normal_rgb(normal: np.ndarray) -> np.ndarray:
