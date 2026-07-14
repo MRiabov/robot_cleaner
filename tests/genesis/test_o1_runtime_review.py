@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from json import loads
+import numpy as np
 from pathlib import Path
 
 import pytest
@@ -125,7 +126,14 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         tmp_path / "o1-street-base.usda",
         sidecar,
         build=False,
-        terrain_profile=specification.terrain_profile,
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
         visual_only=True,
         runtime_entities=runtime_entities,
     )
@@ -135,6 +143,14 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         assert {type(entity).__name__ for entity in runtime_entities.values()} == {
             "KinematicEntity"
         }
+        # The review must bind the same compiled height field as O1 evidence,
+        # rather than independently rebuilding terrain patches with a visually
+        # divergent seam at the steep upper pad.
+        assert "m8.native.terrain" in runtime_entities
+        assert not any(
+            semantic_id.startswith("m8.native.terrain.patch.")
+            for semantic_id in runtime_entities
+        )
     finally:
         scene.destroy()
 

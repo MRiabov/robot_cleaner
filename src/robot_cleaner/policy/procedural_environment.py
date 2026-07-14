@@ -2050,6 +2050,55 @@ def _steep_grade_access_geometry(
             tags=("frontage-grade", "support-plinth", "30-degree"),
         )
     )
+    # The stair and path cannot terminate against an empty volume below the
+    # raised house.  The house plinth is intentionally a thin visible finish,
+    # not the 6--7 m structural element that carries a 30-degree site.  Build
+    # a retained upper platform from the same lower datum as the stairs:
+    #
+    # - the centre is the named entrance-path support above;
+    # - two flanks close the space either side of that access path; and
+    #
+    # The native Genesis upper pad carries the house foundation itself.  This
+    # explicit band is therefore deliberately limited to the final run before
+    # that pad, where the terrain is lower and the path/stair transition needs
+    # a visible retained face.
+    #
+    # These are adjacent, not overlapping, volumes.  That keeps the stair
+    # readable, gives the support a real continuous load path, and prevents
+    # dark background voids from reading as a detached house or a gap behind
+    # the upper stair riser.
+    foundation_bounds = foundation.geometry.world_bounds
+    upper_platform_depth_m = entrance_path.geometry.size_y_m
+    upper_platform_y_m = entrance_path.geometry.center_y_m
+    flank_ranges = (
+        ("west", foundation_bounds.minimum.x_m, path_bounds.minimum.x_m),
+        ("east", path_bounds.maximum.x_m, foundation_bounds.maximum.x_m),
+    )
+    for side, minimum_x_m, maximum_x_m in flank_ranges:
+        width_m = maximum_x_m - minimum_x_m
+        if width_m <= 0.0:
+            raise ValueError("O1_STEEP_GRADE_INVALID_UPPER_PLATFORM_FLANK")
+        result.append(
+            _object(
+                f"site.grade.upper-platform-fill.{side}",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                (minimum_x_m + maximum_x_m) / 2.0,
+                upper_platform_y_m,
+                ground_base_z_m + support_height_m / 2.0,
+                width_m,
+                upper_platform_depth_m,
+                support_height_m,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=(
+                    "frontage-grade",
+                    "retained-platform",
+                    "stair-backfill",
+                    "30-degree",
+                ),
+            )
+        )
     return result
 
 
