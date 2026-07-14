@@ -71,6 +71,19 @@ def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
         if semantic_id != "fixture.terrain"
     )
     assert "NOT_APPLICABLE" in manifest["overlays"]["anchors_support"]
+    orthographic_views = {"front", "rear", "left", "right", "top", "bottom"}
+    assert set(manifest["camera_calibrations"]) == set(manifest["views"])
+    for view_id in orthographic_views:
+        calibration = manifest["camera_calibrations"][view_id]
+        assert calibration["projection"] == "ORTHOGRAPHIC_EQUIVALENT_PINHOLE"
+        assert calibration["orthographic_equivalent_distance_m"] == 2000.0
+        assert calibration["maximum_depth_extent_m"] == 12.0
+        assert calibration["maximum_scale_distortion"] < 0.007
+        assert calibration["far_m"] > calibration["orthographic_equivalent_distance_m"]
+    assert (
+        manifest["camera_calibrations"]["perspective-north-east"]["projection"]
+        == "PERSPECTIVE_PINHOLE"
+    )
     shaded = np.asarray(Image.open(tmp_path / "perspective-north-east-shaded.png"))
     normal = np.asarray(Image.open(tmp_path / "perspective-north-east-normal.png"))
     semantic = np.asarray(
