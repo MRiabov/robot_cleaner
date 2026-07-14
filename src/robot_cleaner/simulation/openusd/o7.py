@@ -25,7 +25,7 @@ from robot_cleaner.simulation.openusd.stage import (
 
 
 O7_ASSET_CATALOG_REVISION = "m8-o7-vegetation-assets-v1"
-_ASSET_MANIFESTS = {
+O7_ASSET_MANIFESTS = {
     "mature-tree": "data/m8-runtime-assets/kenney/tree-oak/kenney.tree-oak.prepared.json",
     "young-tree": "data/m8-runtime-assets/kenney/tree-small/kenney.tree-small.prepared.json",
     "flower": "data/m8-runtime-assets/kenney/flower-purple-a/kenney.flower-purple-a.prepared.json",
@@ -42,7 +42,10 @@ _VEGETATION_KINDS = frozenset(
 
 
 def export_o7_vegetation_stage(
-    specification: ResidentialSceneSpec, output_dir: Path
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    *,
+    asset_root: Path | None = None,
 ) -> UsdStageSidecar:
     """Compose hash-bound vegetation meshes instead of exporting vegetation boxes.
 
@@ -52,7 +55,7 @@ def export_o7_vegetation_stage(
     or regenerated, and remains independently hash-bound in its prepared
     manifest.
     """
-    assets = _load_o7_assets()
+    assets = _load_o7_assets(asset_root)
     o6 = export_o6_backyard_access_stage(specification, output_dir / "o6-context")
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o7-vegetation.usda"
@@ -118,10 +121,10 @@ def export_o7_vegetation_stage(
     return sidecar
 
 
-def _load_o7_assets() -> dict[str, PreparedRuntimeAsset]:
-    root = Path(__file__).resolve().parents[4]
+def _load_o7_assets(asset_root: Path | None) -> dict[str, PreparedRuntimeAsset]:
+    root = asset_root or Path(__file__).resolve().parents[4]
     assets: dict[str, PreparedRuntimeAsset] = {}
-    for name, relative_manifest in _ASSET_MANIFESTS.items():
+    for name, relative_manifest in O7_ASSET_MANIFESTS.items():
         manifest = root / relative_manifest
         if not manifest.is_file():
             raise ValueError(

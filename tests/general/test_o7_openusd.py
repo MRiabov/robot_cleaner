@@ -6,7 +6,15 @@ from pathlib import Path
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.openusd.o7 import export_o7_vegetation_stage
+from robot_cleaner.simulation.openusd.assets import (
+    RuntimeAssetRequest,
+    prepare_runtime_asset,
+    write_tiny_project_owned_runtime_fixture,
+)
+from robot_cleaner.simulation.openusd.o7 import (
+    O7_ASSET_MANIFESTS,
+    export_o7_vegetation_stage,
+)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 
@@ -17,7 +25,8 @@ def test_o7_stage_replaces_tree_box_visuals_with_hash_bound_mesh_references(
         3012, "dublin-raised-basement-terrace"
     )
 
-    sidecar = export_o7_vegetation_stage(specification, tmp_path)
+    asset_root = _write_prepared_catalog(tmp_path / "asset-root")
+    sidecar = export_o7_vegetation_stage(specification, tmp_path, asset_root=asset_root)
 
     validate_fixture_stage(tmp_path / "o7-vegetation.usda", sidecar)
     instances = [
@@ -35,3 +44,25 @@ def test_o7_stage_replaces_tree_box_visuals_with_hash_bound_mesh_references(
             entry.prim_path
         ).GetCustomDataByKey("m8:runtime_glb_sha256")
         assert stage.GetPrimAtPath(f"{entry.prim_path}/Materials/default").IsValid()
+
+
+def _write_prepared_catalog(root: Path) -> Path:
+    source = root / "fixture-source.glb"
+    source_sha256 = write_tiny_project_owned_runtime_fixture(source)
+    for name, relative_manifest in O7_ASSET_MANIFESTS.items():
+        manifest = root / relative_manifest
+        prepared = prepare_runtime_asset(
+            RuntimeAssetRequest(
+                asset_id=f"fixture.{name}",
+                source_glb=source,
+                source_sha256=source_sha256,
+                license_id="PROJECT-OWNED",
+                source_uri="project://m8/o7-test-fixture",
+                source_revision="fixture-v1",
+                target_triangles=100,
+                texture_max_px=512,
+            ),
+            manifest.parent,
+        )
+        manifest.write_text(prepared.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    return root
