@@ -44,7 +44,6 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     assert set(manifest["passes"]) == {
         "shaded",
         "semantic-id",
-        "collision",
         "normal",
         "edge",
         "world-bounds",
@@ -91,13 +90,13 @@ def test_o1_review_configuration_digest_changes_with_camera_or_resolution() -> N
     }
     baseline = o1_review_configuration_digest(
         poses=poses,
-        pass_ids=("shaded", "semantic-id", "collision"),
+        pass_ids=("shaded", "semantic-id"),
         resolution=(960, 720),
     )
 
     assert baseline != o1_review_configuration_digest(
         poses=poses,
-        pass_ids=("shaded", "semantic-id", "collision"),
+        pass_ids=("shaded", "semantic-id"),
         resolution=(1280, 720),
     )
     altered_poses = dict(poses)
@@ -105,7 +104,7 @@ def test_o1_review_configuration_digest_changes_with_camera_or_resolution() -> N
     altered_poses["front"] = ((position[0] + 0.1, *position[1:]), lookat, up)
     assert baseline != o1_review_configuration_digest(
         poses=altered_poses,
-        pass_ids=("shaded", "semantic-id", "collision"),
+        pass_ids=("shaded", "semantic-id"),
         resolution=(960, 720),
     )
 

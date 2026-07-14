@@ -22,10 +22,19 @@ This v1 review is superseded by the `m8-o1-runtime-review-v2` camera revision.
 The old camera configuration was not part of the scene digest, so a view change
 must invalidate it explicitly.
 
+## Kinematic Review Scope
+
+The fast camera portfolio deliberately contains only shaded, semantic-ID,
+normal, edge, and world-bounds views. It does not emit a colour-coded
+"collision" image, because KinematicEntity review scenes have collision
+disabled and such an image would merely visualise declared roles rather than
+actual Genesis collision geometry. Collision/SDF evidence is a separate rigid
+validation record and is still required before O1 can be accepted.
+
 Opened at original detail:
 
 - `road-facing-grade-elevation-{shaded,semantic-id}.png`;
-- `side-grade-elevation-{shaded,collision}.png`; and
+- `side-grade-elevation-{shaded,semantic-id}.png`; and
 - `foundation-entrance-path-join-close-up-shaded.png`.
 
 The evidence measures the road datum at `(5.75, -4.79, 0.10)`, the plumb
