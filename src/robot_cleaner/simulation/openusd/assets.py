@@ -648,8 +648,14 @@ def _decimate_component_mesh(
             face_matrix=np.asarray(source.faces, dtype=np.int32),
         )
     )
-    mesh_set.meshing_decimation_quadric_edge_collapse(
-        targetfacenum=target_triangles, preservenormal=True
+    # Call the registered MeshLab filter rather than its generated convenience
+    # method.  The latter is omitted by some platform builds of pymeshlab even
+    # though the pinned filter itself is available, which made preparation fail
+    # in CI before it could produce any runtime asset.
+    mesh_set.apply_filter(
+        "meshing_decimation_quadric_edge_collapse",
+        targetfacenum=target_triangles,
+        preservenormal=True,
     )
     decimated = mesh_set.current_mesh()
     runtime = trimesh.Trimesh(
