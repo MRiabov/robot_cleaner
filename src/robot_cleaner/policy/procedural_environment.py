@@ -1962,7 +1962,7 @@ def _moderate_grade_access_geometry(
     # from the actual end face of the compiled drive to the landing's walking
     # surface instead: each tread remains visible above its immediate approach
     # and the final riser lands exactly on the landing.
-    drive_end_top_z_m = drive.geometry.world_bounds.maximum.z_m
+    drive_end_top_z_m = _box_walking_surface_z_m(drive_geometry, drive_end_y_m)
     landing_top_z_m = result[0].geometry.world_bounds.maximum.z_m
     first_y_m = drive_end_y_m + step_run_m / 2.0
     for index in range(step_count):
@@ -1987,6 +1987,28 @@ def _moderate_grade_access_geometry(
             )
         )
     return result
+
+
+def _box_walking_surface_z_m(geometry: BoxGeometry, y_m: float) -> float:
+    """Return a rolled hardscape slab's physical top surface at world Y.
+
+    An axis-aligned bound's maximum Z is only the approach endpoint for a
+    positive roll.  Downhill grades reverse that relationship, so using it for
+    access steps creates a visible flying first tread.
+    """
+    roll_rad = radians(geometry.roll_deg)
+    projected_half_run_m = geometry.size_y_m * cos(roll_rad) / 2.0
+    if not (
+        geometry.center_y_m - projected_half_run_m - 1e-9
+        <= y_m
+        <= geometry.center_y_m + projected_half_run_m + 1e-9
+    ):
+        raise ValueError("O1_HARDSCAPE_WALKING_SURFACE_OUTSIDE_SLAB")
+    return (
+        geometry.center_z_m
+        + (y_m - geometry.center_y_m) * tan(roll_rad)
+        + geometry.size_z_m / (2.0 * cos(roll_rad))
+    )
 
 
 def _steep_grade_access_geometry(
