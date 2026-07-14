@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from robot_cleaner.domain.procedural_environment import BoxGeometry
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.o1 import materialize_o1_runtime_specification
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
@@ -181,6 +182,7 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
 
     for semantic_id in ("terrain.driveway", "terrain.entrance-path"):
         geometry = objects[semantic_id].geometry
+        assert isinstance(geometry, BoxGeometry)
         assert geometry.roll_deg > 0.0
         projected_half_run_m = geometry.size_y_m * cos(radians(geometry.roll_deg)) / 2
         top_offset_m = geometry.size_z_m / (2 * cos(radians(geometry.roll_deg)))
@@ -334,6 +336,65 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
             item.geometry.center_x_m, item.geometry.world_bounds.minimum.y_m
         )
         assert item.geometry.world_bounds.minimum.z_m >= support_height_m - 0.01
+
+
+@pytest.mark.genesis
+def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support() -> (
+    None
+):
+    """Rough lawn regions must remain distinct from road and plinth support."""
+    specification = materialize_o1_runtime_specification(
+        3030,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    road_item = objects["site.road"]
+    road = road_item.geometry.world_bounds
+    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+
+    def roughness_range_m(
+        x_start_m: float, y_start_m: float, width_m: float, depth_m: float
+    ) -> float:
+        heights = tuple(
+            specification.terrain.height_at_m(x_start_m + x_m, y_start_m + y_m)
+            for x_m in (0.5, 1.5, 2.5, 3.5)
+            for y_m in (0.5, 1.5, 2.5, 3.5)
+            if x_m < width_m and y_m < depth_m
+        )
+        return max(heights) - min(heights)
+
+    # The physical west lawn is rolling, while the east lawn receives a
+    # smaller broken-ground variation. These samples sit outside every masked
+    # road, drive, stair, and foundation support envelope.
+    west_roughness_m = roughness_range_m(
+        road.minimum.x_m,
+        road.maximum.y_m,
+        5.0,
+        5.0,
+    )
+    east_roughness_m = roughness_range_m(
+        foundation.maximum.x_m,
+        road.maximum.y_m,
+        3.0,
+        3.0,
+    )
+    assert west_roughness_m >= 0.15
+    assert 0.02 <= east_roughness_m <= 0.09
+    assert west_roughness_m > east_roughness_m
+
+    assert (
+        specification.terrain.height_at_m(
+            road_item.geometry.center_x_m, road_item.geometry.center_y_m
+        )
+        <= road.minimum.z_m + 0.005
+    )
+    for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+        for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+            assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                foundation.minimum.z_m,
+                abs=0.01,
+            )
 
 
 @pytest.mark.genesis
