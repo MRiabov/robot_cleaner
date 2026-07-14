@@ -49,6 +49,7 @@ O1_RUNTIME_VIEW_IDS = (
     "side-grade-elevation",
     "robot-height-drive",
     "foundation-entrance-path-join-close-up",
+    "frontage-grade-join-close-up",
 )
 # Review scenes use KinematicEntity throughout, so they neither build SDFs nor
 # retain rigid-terrain allocations. Every material pass creates and destroys
@@ -706,6 +707,22 @@ def _camera_poses(
                 foundation.minimum.z_m + 2.0,
             ),
             foundation_entrance_join,
+            (0.0, 0.0, 1.0),
+        ),
+        # This low side-on camera exposes whether a graded path/landing and
+        # plinth actually meet terrain or structural support. The older
+        # overhead close-up hid that relationship behind the slab side face.
+        "frontage-grade-join-close-up": (
+            (
+                foundation_entrance_join[0] + 3.4,
+                foundation_entrance_join[1] - 2.1,
+                foundation.minimum.z_m + 0.45,
+            ),
+            (
+                foundation_entrance_join[0],
+                foundation_entrance_join[1] - 0.32,
+                foundation.minimum.z_m + 0.18,
+            ),
             (0.0, 0.0, 1.0),
         ),
     }
