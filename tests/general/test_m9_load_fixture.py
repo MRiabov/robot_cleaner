@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+from typing import Never
 
 import pytest
 
@@ -86,10 +87,15 @@ def test_load_rejects_inventory_or_exporter_before_genesis(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str, value: str, reason: str
 ) -> None:
     artifacts = _artifacts(tmp_path).model_copy(update={field: value})
+
+    def builder_must_not_run(*args: object, **kwargs: object) -> Never:
+        del args, kwargs
+        pytest.fail("Genesis builder called")
+
     monkeypatch.setattr(
         load,
         "build_usd_fixture_scene",
-        lambda *_: pytest.fail("Genesis builder called"),
+        builder_must_not_run,
     )
     with pytest.raises(ValueError, match=reason):
         load.load_registered_fixture_bundle(artifacts)
