@@ -206,3 +206,25 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
             item.geometry.center_x_m, item.geometry.world_bounds.minimum.y_m
         )
         assert item.geometry.world_bounds.minimum.z_m >= support_height_m - 0.01
+
+
+@pytest.mark.genesis
+def test_o1_continuous_grade_native_pad_supports_every_foundation_corner() -> None:
+    """The rotated native slope may not choose an unrelated raw-array pad height."""
+    specification = materialize_o1_runtime_specification(
+        3003,
+        "dublin-raised-basement-terrace",
+        3.0,
+    )
+    foundation = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "house.foundation.plinth"
+    ).geometry.world_bounds
+
+    for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+        for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+            assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                foundation.minimum.z_m,
+                abs=0.01,
+            )
