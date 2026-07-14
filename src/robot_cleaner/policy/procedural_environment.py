@@ -1691,13 +1691,14 @@ def _apply_frontage_grade(
         )
 
     if profile.frontage_transition != "terraces-retaining-stairs":
-        # The grass exposed beside the hardscape begins at the *far edge* of
-        # the road, not at the road centre.  Starting the slabs at zero and
-        # measuring their rise from the centre datum made the driveway cut
-        # diagonally through the actual terrain: a conspicuous triangular
-        # buried edge in the 12-degree review.  Keep the hardscape walking
-        # planes parallel with the compiler's local road-edge-to-pad grade.
-        local_grade_start_y_m = road.geometry.world_bounds.maximum.y_m
+        # The public crossing owns the span from the road's far edge to the
+        # customer driveway.  Start the customer slope at its actual physical
+        # start, not at the road edge behind that separate slab; otherwise the
+        # compiler creates a hidden height discontinuity below their named
+        # join.  The small 15 mm finish separation is intentional.
+        local_grade_start_y_m = (
+            drive.geometry.center_y_m - drive.geometry.size_y_m / 2.0
+        )
         local_grade_run_m = house_pad_y_m - local_grade_start_y_m
         if local_grade_run_m <= 0.0:
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")

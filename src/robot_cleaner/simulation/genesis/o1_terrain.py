@@ -8,6 +8,7 @@ from typing import Any, Sequence
 import numpy as np
 
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     HeightFieldTerrain,
     ResidentialTerrainProfile,
     SceneObject,
@@ -156,7 +157,17 @@ def _compile_frontage_height_map(
     ).astype(np.int64)
     custom_height_samples = natural_macro_samples.copy()
     nearest_custom_height_m = np.full(native_relief.shape, np.inf)
-    for item in controlled_objects:
+    # The driveway crossing and the customer driveway share a zero-width
+    # logical boundary. On the sampled lattice that boundary can occupy one
+    # common cell, so materialize the public crossing first and let the
+    # customer walking surface own the shared cell. This avoids a one-cell
+    # road-height notch beneath the start of the sloped driveway.
+    for item in sorted(
+        controlled_objects,
+        key=lambda candidate: (
+            0 if candidate.semantic_id == "site.driveway.crossing" else 1
+        ),
+    ):
         if not (
             item.semantic_id
             in {
@@ -173,18 +184,33 @@ def _compile_frontage_height_map(
             continue
         bounds = item.geometry.world_bounds
         # The terrain belongs directly below the object, not through its
-        # visible finish. A foundation is its own exact pad datum; other
-        # bounded hardscape and structural components use their lower face.
-        support_height_m = bounds.minimum.z_m
-        if item.semantic_id == "house.foundation.plinth":
-            support_height_m = bounds.minimum.z_m
+        # visible finish. A foundation is its own exact pad datum.  A rolled
+        # drive/path is different: a single AABB lower-face height would turn
+        # its actual walking plane into a wedge against the height map.  Write
+        # the same physical plane used by the compiler, minus its recorded
+        # 15 mm construction separation, at every covered terrain cell.
+        if item.semantic_id in {
+            "terrain.driveway",
+            "terrain.entrance-path",
+        } and isinstance(item.geometry, BoxGeometry):
+            roll_rad = np.radians(item.geometry.roll_deg)
+            support_height_m = (
+                item.geometry.center_z_m
+                + (grid_y_m - item.geometry.center_y_m) * np.tan(roll_rad)
+                + item.geometry.size_z_m / (2.0 * np.cos(roll_rad))
+                - 0.015
+            )
+        else:
+            support_height_m = np.full(native_relief.shape, bounds.minimum.z_m)
         inside = (
             (grid_x_m >= bounds.minimum.x_m)
             & (grid_x_m <= bounds.maximum.x_m)
             & (grid_y_m >= bounds.minimum.y_m)
             & (grid_y_m <= bounds.maximum.y_m)
         )
-        custom_height_samples[inside] = round(support_height_m / _VERTICAL_SCALE_M)
+        custom_height_samples[inside] = np.rint(
+            support_height_m[inside] / _VERTICAL_SCALE_M
+        ).astype(np.int64)
         outside_x_m = np.maximum(
             np.maximum(bounds.minimum.x_m - grid_x_m, 0.0),
             grid_x_m - bounds.maximum.x_m,
@@ -202,7 +228,27 @@ def _compile_frontage_height_map(
     # drive or path cannot acquire a sudden terrain bump at its edge.
     transition = np.clip(nearest_custom_height_m / 1.5, 0.0, 1.0)
     natural_weight = transition * transition * (3.0 - 2.0 * transition)
-    natural_height_samples = natural_macro_samples + native_relief
+    foundation = next(
+        (
+            item
+            for item in controlled_objects
+            if item.semantic_id == "house.foundation.plinth"
+        ),
+        None,
+    )
+    if foundation is None:
+        raise ValueError("O1_FRONTAGE_TERRAIN_MISSING_FOUNDATION")
+    # Keep one Genesis-generated relief field, but give the narrow east lawn a
+    # lower-amplitude expression of those exact samples.  The half-metre
+    # smooth blend avoids a visible terrain seam; road and hardscape masks
+    # still replace the field wherever engineered support is required.
+    east_start_x_m = foundation.geometry.world_bounds.maximum.x_m
+    east_fraction = np.clip((grid_x_m - east_start_x_m) / 0.5, 0.0, 1.0)
+    east_blend = east_fraction * east_fraction * (3.0 - 2.0 * east_fraction)
+    relief_scale = 1.0 - 0.5 * east_blend
+    natural_height_samples = natural_macro_samples + np.rint(
+        native_relief * relief_scale
+    ).astype(np.int64)
     return np.rint(
         custom_height_samples * (1.0 - natural_weight)
         + natural_height_samples * natural_weight

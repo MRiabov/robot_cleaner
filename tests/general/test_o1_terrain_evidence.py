@@ -258,9 +258,13 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
         assert geometry.roll_deg > 0.0
         projected_half_run_m = geometry.size_y_m * cos(radians(geometry.roll_deg)) / 2
         top_offset_m = geometry.size_z_m / (2 * cos(radians(geometry.roll_deg)))
+        # Query one terrain lattice spacing inside each slab endpoint. The
+        # exact lower driveway endpoint joins the separately-owned public
+        # crossing, where the named construction separation is tested below.
+        interior_margin_m = scene.terrain.horizontal_scale_m
         for y_m in (
-            geometry.center_y_m - projected_half_run_m,
-            geometry.center_y_m + projected_half_run_m,
+            geometry.center_y_m - projected_half_run_m + interior_margin_m,
+            geometry.center_y_m + projected_half_run_m - interior_margin_m,
         ):
             walking_surface_z_m = (
                 geometry.center_z_m
@@ -269,6 +273,22 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
             )
             terrain_z_m = scene.terrain.height_at_m(geometry.center_x_m, y_m)
             assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
+
+    drive = objects["terrain.driveway"].geometry
+    crossing = objects["site.driveway.crossing"].geometry
+    assert isinstance(drive, BoxGeometry)
+    drive_start_y_m = (
+        drive.center_y_m - drive.size_y_m * cos(radians(drive.roll_deg)) / 2
+    )
+    drive_start_top_z_m = (
+        drive.center_z_m
+        + (drive_start_y_m - drive.center_y_m) * tan(radians(drive.roll_deg))
+        + drive.size_z_m / (2 * cos(radians(drive.roll_deg)))
+    )
+    assert drive_start_top_z_m == pytest.approx(
+        crossing.world_bounds.maximum.z_m + 0.015,
+        abs=0.03,
+    )
 
 
 def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
@@ -472,12 +492,33 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
     road_item = objects["site.road"]
     road = road_item.geometry.world_bounds
     foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    profile = specification.terrain_profile
+    assert profile.frontage_road_datum_y_m is not None
+    assert profile.frontage_house_pad_datum_y_m is not None
+    assert profile.frontage_target_rise_m is not None
+    assert profile.frontage_road_surface_height_m is not None
+    road_datum_y_m = profile.frontage_road_datum_y_m
+    house_pad_y_m = profile.frontage_house_pad_datum_y_m
+    target_rise_m = profile.frontage_target_rise_m
+    road_surface_height_m = profile.frontage_road_surface_height_m
+
+    def macro_height_m(y_m: float) -> float:
+        fraction = min(
+            max(
+                (y_m - road_datum_y_m) / (house_pad_y_m - road_datum_y_m),
+                0.0,
+            ),
+            1.0,
+        )
+        smooth_fraction = fraction * fraction * (3.0 - 2.0 * fraction)
+        return road_surface_height_m + target_rise_m * smooth_fraction
 
     def roughness_range_m(
         x_start_m: float, y_start_m: float, width_m: float, depth_m: float
     ) -> float:
         heights = tuple(
             specification.terrain.height_at_m(x_start_m + x_m, y_start_m + y_m)
+            - macro_height_m(y_start_m + y_m)
             for x_m in (0.5, 1.5, 2.5, 3.5)
             for y_m in (0.5, 1.5, 2.5, 3.5)
             if x_m < width_m and y_m < depth_m
