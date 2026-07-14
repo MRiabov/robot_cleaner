@@ -20,7 +20,6 @@ _O5_REQUIRED_IDS = frozenset(
         "boundary.west.front-wall",
         "garden.bed",
         "garden.retaining-edge",
-        "terrain.driveway",
         "terrain.entrance-path",
     }
 )
