@@ -123,10 +123,19 @@ door thresholds expose anchors used by steps and paths; extensions attach to
 building anchors; garden region trees respect building and access footprints.
 The compiler validates those interfaces before flattening the scene.
 
+Terrain is the one scene-base exception to ordinary aggregate multiplicity.
+Each scene owns exactly one canonical height map spanning the declared ground
+footprint and materializes exactly one native Genesis `gs.morphs.Terrain`.
+Public, active-lot, neighbouring, hard and soft ground are regions of that map,
+not separate terrain aggregates, planes, or supporting boxes. The house,
+garden/front-yard/backyard region trees, structures and imported-asset leaves
+compose and ground on top. Multi-valued structural geometry may join or replace
+the height surface locally, but cannot introduce overlapping hidden support.
+
 All aggregates and asset leaves compile to a small shared geometry vocabulary,
-initially height fields, oriented primitives, extruded polygons, and imported
-triangle-mesh instances. Additional geometry forms require a cross-cutting need,
-not one semantic asset request.
+initially the one scene-wide height field, oriented primitives, extruded
+polygons, and imported triangle-mesh instances. Additional geometry forms
+require a cross-cutting need, not one semantic asset request.
 
 Bounds, broad-phase occupancy, spatial-index entries, and compound extents are
 derived centrally from the compiled geometry and transforms. They are caches or
@@ -236,8 +245,8 @@ contacts, collision type, render appearance, reset behavior, and measured cost.
 The generated environment stage deliberately does not replace:
 
 - the URDF/Xacro robot description and its stable link/joint contract;
-- neutral height-field truth or native `gs.morphs.Terrain` materialization for
-  collision-bearing continuous terrain;
+- the one neutral scene-wide height-map truth or its one native
+  `gs.morphs.Terrain` materialization for collision-bearing continuous terrain;
 - supported localized Genesis beyond-rigid-body ground compositions; or
 - task, policy, observation, training-truth, or evaluator-oracle records.
 

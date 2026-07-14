@@ -518,13 +518,26 @@ Implement:
   and planted/soil areas, with configurable wet or low-traction semantics
   without claiming production-grade soil or fluid physics.
 - A Genesis-backed terrain pipeline configured through simulator-neutral
-  residential profiles rather than a hand-built lawn height-field generator.
-  The adapter uses version-pinned `gs.morphs.Terrain` families/parameters and
-  exports deterministic materialized queries for height, normal,
-  slope/cross-slope, roughness, surface ownership, and support suitability. It
-  covers bounded lawn/grass relief, roots, ruts, depressions, gravel/dirt
-  irregularity, driveway grade/camber, mixed transitions, and explicit
-  non-heightfield structures. The detailed minimum is the [M8 terrain and ground-stability
+  residential profiles and compiled into exactly one canonical scene-wide
+  height map and one native `gs.morphs.Terrain` entity. Road, footpath, verge,
+  lots, drives, paths, lawns, dirt, gravel and gardens are regions of that one
+  base support field, never separate terrain entities, planes or supporting
+  boxes. Genesis terrain families may supply component relief that the adapter
+  deterministically blends into the final field; the runtime result is still
+  one height map. House, garden/front-yard/backyard region trees and placed
+  objects compose on top of that base. The ordinary default records road height
+  at `base_height`, a signed house-pad offset sampled from a versioned zero-
+  centred truncated normal distribution with default `sigma = 0.5 m` and bounds
+  `[-1.5 m, +1.5 m]`, quintic-smoothstep endpoint-preserving interpolation, and
+  distinct seeded relief parameters for each modelled surface. The `1.5 m`
+  absolute road-to-house-pad elevation bound
+  also applies to the named steep cases through `30 degrees`; their run and
+  structural transitions create the grade. The adapter exports deterministic
+  materialized queries for height, normal, slope/cross-slope, roughness, surface ownership, and support
+  suitability. It covers bounded lawn/grass relief, roots, ruts, depressions,
+  gravel/dirt irregularity, driveway grade/camber, mixed transitions, and
+  explicit non-heightfield structures joined without duplicate support. The
+  detailed minimum is the [M8 terrain and ground-stability
   checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
 - A Genesis beyond-rigid-ground comparison, not a hand-built soft-ground solver.
   Fixed equivalent terrain cases determine whether a supported localized
@@ -578,8 +591,9 @@ Implement:
   entity/subgeometry or visual-only outcomes. The stage is not hand edited or
   reverse-imported and carries no task-oracle authority or custom M8 USD schema.
 - A Genesis materialization boundary that loads supported environment content
-  from the USD stage, native collision-bearing height fields through
-  `gs.morphs.Terrain`, the robot through URDF/Xacro, and supported dynamic or
+  from the USD stage, the one native scene-wide collision-bearing height map
+  through one `gs.morphs.Terrain`, the robot through URDF/Xacro, and supported
+  dynamic or
   non-rigid elements through their owning adapter paths. Policy, job,
   navigation, and generation logic must not import Genesis or `pxr` APIs.
 - Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
@@ -613,7 +627,7 @@ Acceptance gate:
   is the code audit and gap-closure execution ledger. M8 cannot be marked complete
   while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
-- Product requirements `ENV-001` through `ENV-012` pass. In particular, nominal
+- Product requirements `ENV-001` through `ENV-013` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
   and base poses, a qualified default spawn connected to the required route,
   safe completion, and unambiguous completion denominators; exception scenes
