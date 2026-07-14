@@ -8,17 +8,20 @@ import numpy as np
 import pytest
 import trimesh
 from PIL import Image
-from pxr import Usd, UsdGeom
+from pxr import Usd, UsdGeom, UsdShade
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.simulation.openusd.assets import (
+    BoundedCollisionProxy,
     CollisionRepresentation,
     MaterialCatalogEntry,
     RuntimeAssetRequest,
     RuntimeAssetCatalogEntry,
     RuntimeRenderProfile,
+    compose_catalog_asset_reference,
     prepare_runtime_asset,
     runtime_profile_manifest,
+    write_tiny_project_owned_runtime_fixture,
 )
 
 
@@ -43,7 +46,10 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
         source_glb=source,
         source_sha256=_source_glb(source),
         license_id="PROJECT-OWNED",
+        source_uri="project://m8/fixtures/textured-box",
+        source_revision="fixture-v1",
         target_triangles=12,
+        texture_max_px=1024,
     )
 
     first = prepare_runtime_asset(request, tmp_path / "first")
@@ -51,6 +57,14 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
 
     assert first.triangle_count == second.triangle_count == 12
     assert first.has_uv and second.has_uv
+    assert first.source_triangle_count == second.source_triangle_count == 12
+    assert first.base_colour_texture.sha256 == second.base_colour_texture.sha256
+    assert (
+        first.base_colour_texture.width_px == first.base_colour_texture.height_px == 2
+    )
+    assert first.source_uri == "project://m8/fixtures/textured-box"
+    assert first.source_revision == "fixture-v1"
+    assert first.units == "m" and first.up_axis == "Z"
     assert first.bounds_min_m == second.bounds_min_m == (-0.5, -0.25, -0.125)
     assert first.bounds_max_m == second.bounds_max_m == (0.5, 0.25, 0.125)
     stage = Usd.Stage.Open(str(first.usd_layer))
@@ -58,10 +72,21 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
     mesh = UsdGeom.Mesh(stage.GetPrimAtPath("/Asset/mesh"))
     assert len(mesh.GetPointsAttr().Get()) == first.vertex_count
     assert UsdGeom.PrimvarsAPI(mesh).GetPrimvar("st").IsDefined()
+    material = UsdShade.Material.Get(stage, "/Asset/Materials/default")
+    assert material.GetSurfaceOutput().HasConnectedSource()
+    texture = UsdShade.Shader.Get(stage, "/Asset/Materials/default/base_colour")
+    assert (
+        texture.GetInput("file").Get().path
+        == first.base_colour_texture.texture_path.name
+    )
+    assert (
+        stage.GetPrimAtPath("/Asset").GetCustomDataByKey("m8:runtime_glb_sha256")
+        == first.runtime_glb_sha256
+    )
 
 
-def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
-    tmp_path: Path,
+def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = tmp_path / "source.glb"
     digest = _source_glb(source)
@@ -70,7 +95,10 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
         source_glb=source,
         source_sha256=digest,
         license_id="UNKNOWN",
+        source_uri="project://m8/fixtures/textured-box",
+        source_revision="fixture-v1",
         target_triangles=12,
+        texture_max_px=1024,
     )
     with pytest.raises(ValueError, match="ASSET_UNKNOWN_LICENSE"):
         prepare_runtime_asset(request, tmp_path / "output")
@@ -81,6 +109,16 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
             ),
             tmp_path / "output",
         )
+    with pytest.raises(ValueError, match="ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED", "units": "cm"}),
+            tmp_path / "output-centimetres",
+        )
+    with pytest.raises(ValueError, match="ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED", "up_axis": "Y"}),
+            tmp_path / "output-y-up",
+        )
     no_uv = tmp_path / "no-uv.glb"
     trimesh.creation.box().export(no_uv, file_type="glb")
     with pytest.raises(ValueError, match="ASSET_MISSING_UV"):
@@ -90,9 +128,30 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_uv(
                 source_glb=no_uv,
                 source_sha256=sha256(no_uv.read_bytes()).hexdigest(),
                 license_id="PROJECT-OWNED",
+                source_uri="project://m8/fixtures/no-uv",
+                source_revision="fixture-v1",
                 target_triangles=12,
+                texture_max_px=1024,
             ),
             tmp_path / "output-no-uv",
+        )
+    no_material = trimesh.creation.box()
+    no_material.visual = trimesh.visual.TextureVisuals(
+        uv=np.zeros((len(no_material.vertices), 2))
+    )
+    no_material.visual.material = None
+
+    def load_without_material(*_args: object, **_kwargs: object) -> trimesh.Trimesh:
+        return no_material
+
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.openusd.assets.trimesh.load",
+        load_without_material,
+    )
+    with pytest.raises(ValueError, match="ASSET_MISSING_MATERIAL"):
+        prepare_runtime_asset(
+            request.model_copy(update={"license_id": "PROJECT-OWNED"}),
+            tmp_path / "output-no-material",
         )
 
 
@@ -106,7 +165,10 @@ def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
             source_glb=source,
             source_sha256=_source_glb(source),
             license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/textured-box",
+            source_revision="fixture-v1",
             target_triangles=12,
+            texture_max_px=1024,
         ),
         tmp_path / "prepared",
     )
@@ -132,6 +194,79 @@ def test_asset_catalog_requires_collision_to_follow_the_interaction_role(
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             collision_representation=CollisionRepresentation.RUNTIME_MESH,
         )
+
+
+def test_project_owned_fixture_decimates_with_uv_and_requires_bounded_proxy_definition(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "fixture-source.glb"
+    source_sha256 = write_tiny_project_owned_runtime_fixture(source)
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.textured-lod",
+            source_glb=source,
+            source_sha256=source_sha256,
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/textured-lod",
+            source_revision="fixture-v1",
+            target_triangles=100,
+            texture_max_px=1024,
+        ),
+        tmp_path / "prepared",
+    )
+    assert prepared.source_triangle_count == 192
+    assert prepared.triangle_count == 100
+    assert prepared.has_uv
+    assert prepared.base_colour_texture.texture_path.is_file()
+
+    material = MaterialCatalogEntry(
+        material_id="neutral.fixture",
+        family="neutral",
+        base_colour=(0.5, 0.5, 0.5),
+        texture_max_px=512,
+    )
+    with pytest.raises(ValueError, match="ASSET_BOUNDED_PROXY_DEFINITION_MISSING"):
+        RuntimeAssetCatalogEntry(
+            asset=prepared,
+            material=material,
+            profile=RuntimeRenderProfile.CI_FAST,
+            interaction_role=InteractionRole.STATIC_COLLIDABLE,
+            collision_representation=CollisionRepresentation.BOUNDED_PROXY,
+        )
+    catalog_entry = RuntimeAssetCatalogEntry(
+        asset=prepared,
+        material=material,
+        profile=RuntimeRenderProfile.REVIEW,
+        asset_variant="brick-colourway-a",
+        lod_id="lod0",
+        interaction_role=InteractionRole.STATIC_COLLIDABLE,
+        collision_representation=CollisionRepresentation.BOUNDED_PROXY,
+        collision_proxy=BoundedCollisionProxy(
+            proxy_id="fixture.textured-lod.proxy",
+            shape="box",
+            offset_m=(0.0, 0.0, 0.0),
+            size_m=(1.0, 1.0, 1.0),
+            geometry_sha256="a" * 64,
+        ),
+    )
+    assert catalog_entry.collision_proxy is not None
+    first_stage = compose_catalog_asset_reference(
+        catalog_entry, tmp_path / "first-composed.usda", "fixture"
+    )
+    second_stage = compose_catalog_asset_reference(
+        catalog_entry, tmp_path / "second-composed.usda", "fixture"
+    )
+    assert (
+        sha256(first_stage.read_bytes()).hexdigest()
+        == sha256(second_stage.read_bytes()).hexdigest()
+    )
+    stage = Usd.Stage.Open(str(first_stage))
+    assert stage
+    instance = stage.GetPrimAtPath("/M8/fixture")
+    assert instance.GetCustomDataByKey("m8:asset_variant") == "brick-colourway-a"
+    assert instance.GetCustomDataByKey("m8:lod_id") == "lod0"
+    assert instance.GetCustomDataByKey("m8:material_id") == "neutral.fixture"
+    assert instance.GetCustomDataByKey("m8:collision_proxy_sha256") == "a" * 64
 
 
 def test_profile_manifests_have_all_required_material_families_and_stable_budgets() -> (
