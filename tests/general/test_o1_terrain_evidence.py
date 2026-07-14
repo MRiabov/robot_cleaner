@@ -117,7 +117,7 @@ def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
 
 
 def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> None:
-    """Moderate treads may not be buried; the steep path may not float."""
+    """Moderate treads may not be buried; steep access has no retained void."""
     moderate = ResidentialSceneGenerator().generate(
         3012, "dublin-raised-basement-terrace", frontage_grade_deg=12.0
     )
@@ -141,6 +141,13 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     steep_objects = {item.semantic_id: item for item in steep.objects}
     support = steep_objects["site.grade.entrance-path-support"].geometry.world_bounds
     path = steep_objects["terrain.entrance-path"].geometry.world_bounds
+    west_flank = steep_objects[
+        "site.grade.upper-platform-fill.west"
+    ].geometry.world_bounds
+    east_flank = steep_objects[
+        "site.grade.upper-platform-fill.east"
+    ].geometry.world_bounds
+    foundation = steep_objects["house.foundation.plinth"].geometry.world_bounds
     stairs = tuple(
         item.geometry.world_bounds
         for semantic_id, item in steep_objects.items()
@@ -150,6 +157,35 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     assert support.minimum.z_m == pytest.approx(
         min(stair.minimum.z_m for stair in stairs)
     )
+    # The upper platform is partitioned into west flank, actual path support,
+    # and east flank.  Their shared boundaries eliminate the former open void
+    # behind the stair while retaining a visibly separate entrance path.
+    assert west_flank.maximum.x_m == pytest.approx(support.minimum.x_m)
+    assert support.maximum.x_m == pytest.approx(east_flank.minimum.x_m)
+    assert west_flank.maximum.y_m == pytest.approx(foundation.minimum.y_m)
+    assert east_flank.maximum.y_m == pytest.approx(foundation.minimum.y_m)
+    assert west_flank.minimum.z_m == pytest.approx(support.minimum.z_m)
+    assert east_flank.minimum.z_m == pytest.approx(support.minimum.z_m)
+    assert west_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
+    assert east_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
+
+
+def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
+    """A retained stair landing must not regress to path-only support."""
+    scene = materialize_o1_runtime_specification(
+        3030, "dublin-raised-basement-terrace", 30.0
+    )
+    report = collect_o1_terrain_evidence(scene)
+    joins = {join.join_id: join for join in report.joins}
+
+    assert {
+        "steep-entrance-path-to-support",
+        "steep-upper-platform-west-to-path-support",
+        "steep-upper-platform-east-to-path-support",
+        "steep-upper-platform-west-to-foundation",
+        "steep-upper-platform-east-to-foundation",
+    } <= joins.keys()
+    assert all(join.valid for join in joins.values())
 
 
 @pytest.mark.genesis

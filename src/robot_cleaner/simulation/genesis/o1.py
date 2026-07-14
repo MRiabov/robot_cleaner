@@ -280,6 +280,10 @@ def render_o1_rigid_collision_review(
         sidecar,
         build=False,
         surface_colours=collision_colours,
+        # Collision keeps the native terrain patches that produced the exact
+        # compiled height samples above.  Building their one-piece visual
+        # height field as a rigid SDF is materially slower, while the patched
+        # collision top surface remains the source of those samples.
         terrain_profile=specification.terrain_profile,
         terrain_colour=(0.95, 0.82, 0.10),
         runtime_entities=runtime_entities,
@@ -418,7 +422,14 @@ def _render_o1_pass_batch_worker(
         sidecar,
         build=False,
         surface_colours=colours,
-        terrain_profile=specification.terrain_profile,
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
         terrain_colour=(0.20, 0.42, 0.16),
         visual_only=True,
         review_reference_position=reference_position,
