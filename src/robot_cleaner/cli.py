@@ -1,5 +1,6 @@
 """Scriptable command-line demonstrations for the P0 runtime foundation."""
 
+from json import dumps
 from pathlib import Path
 
 import typer
@@ -36,8 +37,10 @@ from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
 )
 from robot_cleaner.simulation.openusd.assets import (
+    PreparedRuntimeAsset,
     RuntimeAssetRequest,
     prepare_runtime_asset,
+    write_tiny_project_owned_runtime_fixture,
 )
 from hashlib import sha256
 from robot_cleaner.simulation.genesis.runtime_review import (
@@ -45,6 +48,10 @@ from robot_cleaner.simulation.genesis.runtime_review import (
 )
 from robot_cleaner.simulation.genesis.runtime_review_defects import (
     render_runtime_review_defect_portfolio,
+)
+from robot_cleaner.simulation.genesis.runtime_assets import (
+    render_prepared_runtime_asset_review,
+    render_runtime_asset_evidence,
 )
 from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
@@ -533,6 +540,8 @@ def prepare_m8_runtime_asset(
     asset_id: str = typer.Option("fixture.runtime-asset", "--asset-id"),
     target_triangles: int = typer.Option(1000, "--target-triangles", min=1),
     license_id: str = typer.Option("CC0-1.0", "--license-id"),
+    source_uri: str = typer.Option(..., "--source-uri"),
+    source_revision: str = typer.Option(..., "--source-revision"),
     output_dir: Path = typer.Option(
         Path("data/m8-runtime-assets/prepared"), "--output-dir"
     ),
@@ -546,11 +555,70 @@ def prepare_m8_runtime_asset(
             source_glb=source_glb,
             source_sha256=sha256(source_glb.read_bytes()).hexdigest(),
             license_id=license_id,
+            source_uri=source_uri,
+            source_revision=source_revision,
             target_triangles=target_triangles,
+            texture_max_px=1024,
         ),
         output_dir,
     )
-    typer.echo(prepared.model_dump_json(indent=2))
+    manifest_path = output_dir / f"{asset_id}.prepared.json"
+    manifest_path.write_text(
+        prepared.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    output = prepared.model_dump(mode="json")
+    output["prepared_manifest"] = str(manifest_path)
+    typer.echo(dumps(output, indent=2, sort_keys=True))
+
+
+@app.command("create-m8-runtime-asset-fixture")
+def create_m8_runtime_asset_fixture(
+    output_path: Path = typer.Option(
+        Path("data/m8-runtime-assets/fixture-source.glb"), "--output-path"
+    ),
+) -> None:
+    """Create P4's tiny project-owned textured GLB under the owner-visible data path."""
+    source_sha256 = write_tiny_project_owned_runtime_fixture(output_path)
+    typer.echo(
+        dumps(
+            {"source_glb": str(output_path), "source_sha256": source_sha256},
+            indent=2,
+            sort_keys=True,
+        )
+    )
+
+
+@app.command("render-m8-runtime-asset")
+def render_m8_runtime_asset(
+    prepared_manifest: Path = typer.Argument(
+        help="PreparedRuntimeAsset JSON written by prepare-m8-runtime-asset."
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/p4-runtime-asset"), "--output-dir"
+    ),
+) -> None:
+    """Render the exact prepared GLB and its referenced USD layer through Genesis."""
+    if not prepared_manifest.is_file():
+        raise typer.BadParameter(
+            "prepared runtime asset manifest does not exist",
+            param_hint="prepared_manifest",
+        )
+    prepared = PreparedRuntimeAsset.model_validate_json(
+        prepared_manifest.read_text(encoding="utf-8")
+    )
+    direct, referenced = render_runtime_asset_evidence(prepared, output_dir)
+    review = render_prepared_runtime_asset_review(prepared, output_dir / "review")
+    typer.echo(
+        dumps(
+            {
+                "direct_glb": str(direct),
+                "referenced_usd": str(referenced),
+                "review": str(review),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
 
 
 @app.command("render-m8-o1-street-base")

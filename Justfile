@@ -85,9 +85,17 @@ render-m8-runtime-review scene_id="p1-fixture" output_dir="artifacts/milestone-8
 render-m8-runtime-review-defects output_dir="artifacts/milestone-8/runtime-review-defects":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-runtime-review-defects --output-dir {{output_dir}}
 
-# Prepare a local GLB under data/ and derive the runtime GLB plus referenced USD layer.
-prepare-m8-runtime-asset source_glb asset_id="fixture.runtime-asset" target_triangles="1000" output_dir="data/m8-runtime-assets/prepared":
-    uv run --locked robot-cleaner --logs-dir {{output_dir}} prepare-m8-runtime-asset {{source_glb}} --asset-id {{asset_id}} --target-triangles {{target_triangles}} --output-dir {{output_dir}}
+# Create P4's tiny project-owned source fixture in the owner-visible data directory.
+create-m8-runtime-asset-fixture output_path="data/m8-runtime-assets/fixture-source.glb":
+    uv run --locked robot-cleaner --logs-dir data/m8-runtime-assets create-m8-runtime-asset-fixture --output-path {{output_path}}
+
+# Prepare an owner-visible local GLB and derive its runtime GLB, texture and referenced USD layer.
+prepare-m8-runtime-asset source_glb asset_id="fixture.runtime-asset" target_triangles="1000" source_uri="project://m8/local-asset" source_revision="local-v1" output_dir="data/m8-runtime-assets/prepared":
+    uv run --locked robot-cleaner --logs-dir {{output_dir}} prepare-m8-runtime-asset {{source_glb}} --asset-id {{asset_id}} --target-triangles {{target_triangles}} --source-uri {{source_uri}} --source-revision {{source_revision}} --output-dir {{output_dir}}
+
+# Render the exact prepared GLB and the generated referenced USD composition through Genesis.
+render-m8-runtime-asset prepared_manifest output_dir="artifacts/milestone-8/p4-runtime-asset":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-runtime-asset {{prepared_manifest}} --output-dir {{output_dir}}
 
 # Render the native height-field plus USD-compiled O1 street/lot base.
 render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-street-base":
