@@ -15,10 +15,11 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.genesis.environment import get_genesis_module
 
-# v2 changes both the road-footprint composition and graded-slope calibration.
-# Genesis uses the morph name in its terrain cache path, so this revision bump
-# is required to prevent old raw samples from being reused as new terrain.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v5"
+# v6 changes the compiled hardscape support planes and applies the natural
+# relief attenuation east of the foundation. Genesis uses the morph name in
+# its terrain cache path, so this revision bump prevents old raw samples from
+# being reused for this changed terrain field.
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v6"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
