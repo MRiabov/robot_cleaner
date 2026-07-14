@@ -5,7 +5,6 @@ from xml.etree import ElementTree
 
 import pytest
 
-
 ROBOT_DESCRIPTION = (
     Path(__file__).parents[2]
     / "src"

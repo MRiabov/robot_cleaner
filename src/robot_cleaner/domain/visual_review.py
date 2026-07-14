@@ -9,7 +9,6 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
 ISOLATED_VIEW_IDS = (
     "front",
     "rear",

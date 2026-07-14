@@ -14,7 +14,6 @@ from robot_cleaner.simulation.genesis.runtime_review_defects import (
     render_runtime_review_defect_portfolio,
 )
 
-
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
     pytest.mark.genesis,

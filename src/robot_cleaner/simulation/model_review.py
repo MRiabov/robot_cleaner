@@ -10,19 +10,18 @@ from PIL import Image, ImageDraw, ImageFont
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.domain.scene_geometry import (
-    Bounds3D,
     GEOMETRY_KERNEL_REVISION,
+    Bounds3D,
     world_bounds,
 )
 from robot_cleaner.domain.visual_review import (
-    CameraManifest,
     ISOLATED_VIEW_IDS,
-    ReviewUnit,
     SCENE_VIEW_IDS,
+    CameraManifest,
+    ReviewUnit,
     VisualReviewRecord,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-
 
 RENDERER_REVISION = "m8-bounds-diagram-debug-v1"
 CAMERA_REVISION = "m8-canonical-cameras-v1"

@@ -31,7 +31,6 @@ from robot_cleaner.simulation.genesis.runtime_review_contract import (
 )
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
-
 RUNTIME_REVIEW_REVISION = "m8-runtime-review-v5"
 RUNTIME_VIEW_IDS = (
     "front",

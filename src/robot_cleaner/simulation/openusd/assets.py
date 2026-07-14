@@ -3,21 +3,20 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 from enum import StrEnum
+from hashlib import sha256
 from pathlib import Path
 from typing import Literal
 
-import numpy as np
 import fast_simplification
+import numpy as np
 import trimesh
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field
 from pxr import Sdf, Usd, UsdGeom, UsdShade
+from pydantic import BaseModel, ConfigDict, Field
 from scipy.spatial import cKDTree
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
-
 
 ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"

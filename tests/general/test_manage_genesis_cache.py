@@ -8,7 +8,6 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-
 SCRIPT = Path("scripts/manage_genesis_cache.py")
 
 

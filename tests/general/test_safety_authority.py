@@ -1,13 +1,14 @@
 """Milestone 2 deterministic safety and operator-authority acceptance tests."""
 
-from hypothesis import given, strategies as st
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
     invariant,
     rule,
+    run_state_machine_as_test,  # pyright: ignore[reportUnknownVariableType]
 )
-from hypothesis.stateful import run_state_machine_as_test  # pyright: ignore[reportUnknownVariableType]
-import pytest
 
 from robot_cleaner.domain.commands import (
     CommandAuthority,
@@ -15,8 +16,11 @@ from robot_cleaner.domain.commands import (
     MastPositionCommand,
     WaterSetCommand,
 )
-from robot_cleaner.domain.faults import CommandRejectionReason
-from robot_cleaner.domain.faults import RuntimeFault, RuntimeFaultCode
+from robot_cleaner.domain.faults import (
+    CommandRejectionReason,
+    RuntimeFault,
+    RuntimeFaultCode,
+)
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState

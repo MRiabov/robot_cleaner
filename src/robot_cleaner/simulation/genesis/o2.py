@@ -19,7 +19,6 @@ from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerato
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 
-
 O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v1"
 O2_RUNTIME_VIEW_IDS = (
     "front",

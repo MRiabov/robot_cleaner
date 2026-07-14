@@ -8,18 +8,18 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
+from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
+from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
     ExtrudedPolygon,
     OrientedBox,
-    TriangleMeshGeometry,
     Transform3D,
+    TriangleMeshGeometry,
     Vec3,
     world_bounds,
 )
-from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
-from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
-from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 
 

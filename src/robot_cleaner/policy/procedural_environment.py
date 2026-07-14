@@ -1,7 +1,7 @@
 """Seeded, compositional residential scene generation and deterministic validation."""
 
 from dataclasses import dataclass
-from math import atan2, cos, copysign, degrees, radians, sin, tan
+from math import atan2, copysign, cos, degrees, radians, sin, tan
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
@@ -9,21 +9,41 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ClearanceExpectation,
     EnvironmentDifficulty,
-    HeightFieldTerrain,
     GablePrismGeometry,
-    PolygonPaneGeometry,
+    HeightFieldTerrain,
     InteractionRole,
-    ResidentialTerrainProfile,
+    PolygonPaneGeometry,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
+    ResidentialTerrainProfile,
     SceneCompositionEvidence,
-    SceneValidationEvidence,
     SceneObject,
     SceneObjectKind,
+    SceneValidationEvidence,
     SceneValidationReason,
     SceneValidationReport,
     SupportExpectation,
     SurfaceMaterial,
+)
+from robot_cleaner.domain.residential_garden import (
+    GardenConnectionType,
+    GardenContentCategory,
+    GardenPlacement,
+    ResidentialGardenComposition,
+    select_garden_variants,
+)
+from robot_cleaner.domain.residential_regions import (
+    DeliberateRegionConnection,
+    ElevationBand,
+    RegionUse,
+    ResidentialRegion,
+    ResidentialRegionTree,
+    compile_region_tree,
+)
+from robot_cleaner.domain.residential_topology import (
+    ResidentialSiteTopology,
+    sample_residential_topology,
+    settlement_family_for_form,
 )
 from robot_cleaner.domain.scene_aggregate import (
     GardenAggregateInput,
@@ -49,26 +69,6 @@ from robot_cleaner.domain.scene_anchors import (
     validate_anchor_interfaces,
 )
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3, world_bounds
-from robot_cleaner.domain.residential_topology import (
-    ResidentialSiteTopology,
-    sample_residential_topology,
-    settlement_family_for_form,
-)
-from robot_cleaner.domain.residential_garden import (
-    GardenConnectionType,
-    GardenContentCategory,
-    GardenPlacement,
-    ResidentialGardenComposition,
-    select_garden_variants,
-)
-from robot_cleaner.domain.residential_regions import (
-    DeliberateRegionConnection,
-    ElevationBand,
-    RegionUse,
-    ResidentialRegion,
-    ResidentialRegionTree,
-    compile_region_tree,
-)
 from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
 from robot_cleaner.policy.residential_architecture import (
@@ -82,7 +82,6 @@ from robot_cleaner.policy.residential_frontages import (
     reference_grammar_profiles,
     sample_frontage,
 )
-
 
 GENERATOR_REVISION = "p0-residential-grammar-v1"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"

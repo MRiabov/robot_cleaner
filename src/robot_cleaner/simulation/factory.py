@@ -25,7 +25,6 @@ from robot_cleaner.domain.commands import (
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
 from robot_cleaner.simulation.contracts import SimulationFault, SimulationObservation
 
-
 _SHA256_PATTERN = r"^[0-9a-f]{64}$"
 
 
