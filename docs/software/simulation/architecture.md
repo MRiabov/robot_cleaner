@@ -34,48 +34,59 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-### 1.1 P0 Genesis Motion Qualification
+### 1.1 P0 Genesis Robot Model And Motion
 
-P0 requires measured movement of the instantiated Genesis robot. An accepted
-drive command, incremented simulation clock, changed task-localization field, or
-directly assigned body/joint state does not by itself prove mobility or
-articulation.
+P0 requires both the robot and its movement. An accepted drive command,
+incremented simulation clock, changed task-localization field, colored chassis
+box, decorative wheel, or directly assigned body/joint state cannot substitute
+for a represented mechanism moving in Genesis.
 
-The chassis qualification boundary requires:
+The canonical P0 robot is one free articulated URDF entity. Its visual assembly
+contains the chassis, four wheel/tyre and hub assemblies, mast yaw base,
+trunnion/elevation mechanism, visible actuator depiction, nested telescopic
+stages, cleaning head/brush, two stabilizer legs and feet, and the four camera
+roles. Every part used to propel, support, contact, collide with, or constrain
+the robot has active collision geometry plus the joint and inertial properties
+needed by the claimed behavior. Purely visual housings remain explicitly
+visual-only. Visual geometry may be more detailed than conservative collision
+geometry, but both representations must be reviewed together.
 
-- a versioned, explicit wheeled drive and turning abstraction consistent with
-  the hardware architecture, including what is dynamics-backed, idealized, and
-  unsupported;
-- collision-bearing ground-contact geometry and observable contact/support
-  state for every wheel or other element claimed to carry or propel the chassis;
-- bounded forward, reverse, left-turn, right-turn, and stop commands whose
-  displacement, heading, velocity, stop distance, height, roll/pitch,
-  contact/slip where claimed, penetration, and collision outcomes are measured
-  from the Genesis body state over simulation time; and
-- fixed-seed terrain and obstacle cases that prove the selected abstraction
-  interacts with the environment at the fidelity claimed.
+[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
+selects a four-wheel differential/skid-steer abstraction for P0. Each wheel is
+a collidable rigid link on a continuous revolute joint. Equal left/right pair
+targets produce straight motion; differential pair targets produce forward
+curves. P0 does not require or claim zero-radius turning, suspension, deformable
+tyres, calibrated slip, or production drivetrain fidelity.
 
-A free-base state or velocity injection may remain a clearly named fixture or a
-decision-backed constrained kinematic model. It cannot satisfy wheel-ground,
-terrain, traction, stopping, collision, or navigation claims unless the
-corresponding behavior is explicitly modeled, measured, and bounded. Abstract
-localization must remain an observation/estimate of robot motion, never the
-mechanism that makes the task appear to move.
+After reset and initial placement, wheel-joint actuation and rigid contact are
+the only accepted causes of chassis displacement and heading change. The
+chassis boundary measures forward/reverse translation, curved left/right
+heading, stopping, wheel contact, collision, body height, roll/pitch, and
+deterministic replay from Genesis state. A free-base state/velocity setter or a
+hidden driven primitive may remain a clearly named fixture, but cannot provide
+navigation, terrain, traction, stopping, or collision evidence. Localization is
+an observation/estimate of body motion, never the mechanism that moves a task.
 
-The mast qualification boundary requires yaw, elevation, and extension to
-progress over multiple Genesis steps under bounded controllers. Position,
-velocity, acceleration where represented, effort, limit, pause, stop, watchdog,
-and fault semantics must match the simulator-neutral runtime contract. Direct
-joint-position assignment is permitted for reset/initialization fixtures, but
-not as final evidence of commanded actuator motion.
+The working assembly boundary also requires stabilizer deployment and mast yaw,
+elevation, extension, and retraction to progress through multiple Genesis steps
+under bounded joint controllers. The visible feet, yaw stage, trunnion,
+actuator depiction, nested mast stages, cleaning head, camera, and their active
+collision shapes remain connected and coherent through minimum, intermediate,
+and maximum poses. Direct joint assignment is permitted only for reset fixtures.
 
-The fixed qualification artifact records commands and measured per-step body,
-joint, contact, collision, and fault state together with the seed, timestep and
-substeps, Genesis/backend, robot-description, controller, terrain/contact, and
-initial-state revisions. Numeric tolerances are declared before replacement
-results are inspected. The artifact includes sustained forward/reverse motion,
-left/right turns, stop/settling, mast-axis trajectories, cross-mode rejection,
-collision/terrain response, pause/watchdog/E-stop, and deterministic replay.
+Delivery deliberately separates physics from application plumbing:
+
+1. model and visually review the complete runtime robot;
+2. make its wheel and articulation joints work in minimal direct Genesis
+   demonstrations;
+3. bind the already working controllers to simulator-neutral runtime commands;
+   and
+4. rerun downstream cleaning and navigation.
+
+No general telemetry, report, CLI, or scenario framework is a prerequisite for
+steps 1 or 2. Each batch emits only the actual Genesis renders/motion sequence
+and measured state needed by its acceptance criteria. A full-model or
+controller digest change invalidates the corresponding visual/motion review.
 
 This boundary is reopened under
 [`M3-R1`](../../development/tasks/p0-genesis-robot-mobility.md). It validates a
@@ -864,20 +875,43 @@ This allows verification of safety gating before running high-risk physical test
 - P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
 - P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
 
-The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). The checked-in model is primitive URDF, with Xacro reserved as a later generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model.
+The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly and four-wheel differential drive that must replace the checked-in placeholder.
 
-The original M3 adapter acceptance is invalidated for motion. Its current drive
-path writes velocity to the six free-base degrees of freedom and steps once;
-the four wheels are fixed visual links without collision or actuation. Its mast
-path assigns joint positions directly before stepping. These paths remain useful
-for adapter and reset fixtures but cannot satisfy Section 1.1 or supply
-qualified navigation, terrain, alignment, cleaning, or policy episodes. The
-`M3-R1` task owns the replacement drive/turning and mast-control decision,
-implementation, evidence, and downstream M5/M7 reruns.
+The original M3 adapter acceptance is invalidated for the robot model and
+motion. Its current drive path writes velocity to the six free-base degrees of
+freedom and steps once; the four wheels are fixed visual links without
+collision, inertia, joints, or actuation. Its mast path assigns joint positions
+directly before stepping. The supports are invisible collision spheres, and the
+actuator body/rod are fixed decoration. These paths remain useful for loader,
+mapping, reset, and rejection fixtures but cannot satisfy Section 1.1 or supply
+qualified navigation, terrain, alignment, cleaning, or policy episodes.
 
-The primitive exterior geometry follows the hardware drafts where they are explicit: approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting side-mounted wheels, an offset `200 mm`-radius yaw turntable, an offset mast trunnion, a linear elevation actuator, two front stabilizers deploying forward-outward at approximately `45°`, and four named camera frames (front, rear, elevated, and cleaning head). The cleaning head spans laterally across the facade; its cleaning face and head-mounted camera are normal to the facade-facing `+X` axis. The exact physical crane-leg arrangement is deferred: the supplied references do not define the separate two-strut anchors, knee/foot linkage, stowed envelope, or actuator path. P0 therefore retains only non-visual, simulator contact proxies and actuator/state semantics for each front support; it makes no visual, collision-sweep, load, or stability claim for a physical leg. The fixed-seed drive replay leaves those proxies retracted, so both contact observations are deterministically `false`; merely exposing the named sensors does not assert deployed support. The implementation must be replaced by a drawing-backed, multi-link model before stability evaluation. The elevated camera is a retractable, off-centre roof-mounted assembly: a low fixed housing and nested inner mast keep the stowed camera low; its prismatic joint raises it when an elevated view is needed. These remain representative P0 geometry rather than production CAD.
+The P0 exterior geometry follows the hardware drafts where they are explicit:
+approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting
+side-mounted wheels, an offset `200 mm`-radius yaw turntable, an offset mast
+trunnion, a visible linear-elevation actuator depiction, two front stabilizers
+deploying forward-outward at approximately `30-45 deg`, and four named camera
+frames (front, rear, elevated, and cleaning head). The cleaning head spans
+laterally across the facade; its cleaning face and head-mounted camera are
+normal to facade-facing `+X`.
 
-URDF is a tree and cannot directly represent the closed kinematic loop formed by the yaw plate, mast trunnion, mast, and two-ended linear actuator. Genesis therefore uses `mast_elevation` as the independent revolute simulation coordinate; the actuator body/rod geometry depicts the physical source of that rotation at the documented approximately `75°` reference pose. A later calibrated mechanism model must map actuator stroke and force to mast angle and moment before physical-readiness claims.
+Missing detailed drawings do not justify omitting the robot assembly. R1 uses
+labelled P0 estimates to provide visible, articulated stabilizer arms/feet,
+nested mast stages, mounts, housings, and conservative collision geometry while
+preserving the known envelope and attachment relationships. This geometry is
+adequate for software interaction and visual review, not a claim about final
+linkage, swept volume, support load, manufacture, or CAD parity. Drawing-backed
+mechanics and calibrated mass/load behavior remain required before physical
+stability claims. The elevated camera is an off-centre retractable assembly
+with a visible housing, inner mast, camera, and prismatic joint.
+
+URDF is a tree and cannot directly represent the closed kinematic loop formed
+by the yaw plate, mast trunnion, mast, and two-ended linear actuator. Genesis
+therefore uses `mast_elevation` as the independent revolute simulation
+coordinate. The actuator body/rod depiction must remain visibly connected and
+coherent across the R3 review poses, but does not supply a calibrated
+stroke-to-angle or force mapping. A later mechanism model must provide those
+relationships before physical-readiness claims.
 
 Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning head uses the conservative `500 g` brush-only assumption. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF is sufficient for software integration and contact smoke tests, but not for a real stability or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
 
@@ -897,7 +931,14 @@ Tests are divided by expensive runtime boundary:
 
 The Genesis job runs only when a pull request or main-branch push changes `tests/genesis/`, `src/robot_cleaner/simulation/genesis/`, Python dependencies or lockfile, test recipes, or the CI workflow. This is an explicit ownership boundary: code outside those paths does not cause Genesis initialization. Cross-boundary compatibility is protected by simulator-neutral contract tests and static import-boundary enforcement in the always-on general tier. When a shared contract intentionally changes, the same changeset must update the Genesis adapter or its tests, which then triggers the expensive job naturally.
 
-The rendering job is narrower still: it runs for `tests/rendering/`, the Genesis rendering module, robot visual assets, the render script, dependencies, locks, recipes, or the workflow. It verifies PNG production, requested dimensions, and visible blue robot surfaces. It does not claim photorealism, detailed CAD parity, or cleaning-scene fidelity.
+The current rendering job is narrower still: it runs for `tests/rendering/`,
+the Genesis rendering module, robot visual assets, the render script,
+dependencies, locks, recipes, or the workflow. Its existing PNG-size and blue-
+pixel assertion is only a render-path smoke test. It cannot accept the robot
+model. R1 adds canonical actual-Genesis views, known scale, semantic and active-
+collision overlays, articulation poses, concrete visual observations, and an
+independent review. R2/R3 add rendered motion sequences. None claims
+photorealism, detailed CAD parity, or cleaning-scene fidelity.
 
 `just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
 
@@ -909,6 +950,9 @@ The Genesis CPU job uses a dedicated `GS_CACHE_FILE_PATH` so it can retain Genes
 
 - Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Genesis simulation can replay representative scenarios with realistic latency settings.
+- The instantiated robot satisfies `ROB-001` through `ROB-005`: its complete
+  articulated visual/collision assembly is inspectable, independently reviewed,
+  and visibly coherent through its accepted motion sequences.
 - Forward/reverse travel, left/right chassis turning, stopping, and mast
   yaw/elevation/extension are measured from the instantiated Genesis robot and
   meet preregistered command-tracking, attitude/support, contact/collision,

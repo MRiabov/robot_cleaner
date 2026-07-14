@@ -1,262 +1,443 @@
-# Agent Task: Genesis Robot Mobility And Articulation Remediation
+# Agent Task: Model And Move The Genesis Robot
 
-Status: Reopened; prior M3 acceptance invalidated; not accepted
+Status: Reopened; prior M3 acceptance invalidated; no remediation batch accepted
 Owner: Maksym Riabov
-Branch: `feature/genesis-mobility-validation`
-Base: `origin/main`
+Branch family: `feature/m3-r1-*`
+Base: `origin/main`, then the previously merged `M3-R1` batch
 Remediation ID: `M3-R1`
 
 ## Outcome
 
-The instantiated Genesis robot moves its chassis forward and in reverse, turns
-left and right, stops, and moves mast yaw, elevation, and extension through
-simulated time in response to bounded runtime commands. The resulting body and
-joint motion is measured from Genesis state, remains stable and collision-aware,
-and is reproducible from a fixed seed.
+Genesis contains a recognisable, articulated three-dimensional model of the
+window-cleaning robot, not a box with decorative wheels and semantic joint
+names. Its four wheels physically propel the instantiated chassis forward and
+backward and steer it through left and right curves. Its stabilizers, mast yaw,
+mast elevation, telescopic extension, and cleaning head visibly move through
+simulation time. Runtime commands use those working joints and controllers;
+they do not make a task appear to move by writing the free base, assigning a
+final joint position, or changing fake localization.
 
-This is the single remediation milestone for robot movement. It reopens
-[Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation)
-and supplies the physical-execution prerequisite missing from M5 and M7. It does
-not create a new product milestone number or distribute drivetrain and mast
-qualification across later policy milestones.
+This reopens
+[Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
+The task deliberately puts the unusual work first: model the robot, make the
+complete model move in a minimal Genesis scene, and only then connect it to the
+existing runtime and downstream scenarios. Schema design, trace packaging,
+CLI polish, and broad test matrices are supporting work and cannot precede or
+substitute for those physical demonstrations.
 
-## Why The Previous Gate Is Invalid
+## Current Failure, Preserved As Baseline
 
-The 2026-07-13 audit found that the current Genesis adapter proves command
-dispatch, time advancement, reset determinism, joint-limit rejection, and mast
-joint endpoints, but not qualified robot movement:
+The checked-in `p0_robot.urdf` and adapter are useful prototypes, but they do
+not constitute the required robot:
 
-- chassis commands write planar velocity directly to the free-base degrees of
-  freedom and step once;
-- all four wheel links are fixed, visual-only links without collision geometry,
-  rotational joints, or a traction-producing controller;
-- a representative `0.1 m/s`, `0.2 rad/s`, `1 s` command produced only about
-  `0.016 m` translation and `0.014 rad` yaw while the chassis dropped about
-  `0.033 m` and pitched about `0.24 rad`;
-- mast commands directly assign joint positions and then step once, so endpoint
-  observations do not prove time-progressive bounded actuator motion; and
-- the M7 scenario changes abstract fake-environment localization instead of
-  moving the Genesis robot between approach poses.
+- the chassis is one blue box and the four wheel cylinders are fixed,
+  visual-only links with no collision geometry, inertia, wheel joints, or
+  drive controller;
+- the stabilizers are invisible collision spheres on abstract prismatic axes,
+  not visible articulated legs and feet;
+- the elevation actuator body and rod are fixed decoration and do not remain
+  visually coherent as the mast changes elevation;
+- the mast is a pair of rectangular bars rather than visibly nested
+  telescopic stages with a modelled mount and cleaning-head assembly;
+- the only render assertion counts blue pixels, so missing parts, intersections,
+  floating geometry, bad scale, and an implausible pose can all pass;
+- `execute_drive()` writes velocity to the six free-base DOFs and advances one
+  step instead of actuating wheels over a duration;
+- `execute_mast()` assigns final joint coordinates and advances one step instead
+  of controlling an actuator trajectory; and
+- the delivered M7 scenario advances `FakeEnvironment` localization rather
+  than the Genesis body.
 
-Those results are diagnostic evidence, not acceptance tolerances. The
-implementation must declare tolerances before producing replacement evidence.
+A previous diagnostic command of `0.1 m/s`, `0.2 rad/s` for `1 s` produced only
+about `0.016 m` translation and `0.014 rad` yaw while the chassis dropped about
+`0.033 m` and pitched about `0.24 rad`. Preserve this as evidence of the failed
+path; do not tune a replacement to make that old command-result object pass.
 
 ## Source Requirements
 
-- Product requirements: [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach), and [AUT-003, AUT-008, and AUT-010](../../product/prd.md#116-ai-perception-and-autonomy).
+- Product requirements: [ROB-001 through ROB-005](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
-- Owning architecture: [P0 Genesis motion qualification](../../software/simulation/architecture.md#11-p0-genesis-motion-qualification) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
-- Runtime invariants: [physical motion modes](../../software/robot-runtime/architecture.md#71-physical-motion-modes).
-- Hardware constraints: [wheeled chassis](../../hardware/architecture.md#41-baseline-choice-wheeled-rather-than-tracked) and [mast axes](../../hardware/architecture.md#51-axes-of-motion).
-- Existing robot-description decision: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md).
+- Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
+- Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
+- Decisions: [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md) and [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
 
 ## Dependencies
 
-- M1 supplies typed bounded drive/mast commands, results, faults, and simulation
-  time semantics.
-- M2 supplies drive/mast mutual exclusion, stop/E-stop, watchdog, freshness, and
-  physical-mode authorization.
-- The pinned Genesis version, URDF boundary, headless CI path, and stable
-  semantic identifiers from the original M3 implementation remain reusable.
-- The selected turning and actuation abstraction must be recorded before the
-  drivetrain implementation is accepted. It must remain compatible with the
-  hardware architecture's wheeled chassis without claiming unmeasured physical
-  drivetrain fidelity.
+- M1 supplies typed bounded drive and mast commands, results, faults, and
+  simulation-time semantics.
+- M2 supplies drive/mast mutual exclusion, stop/E-stop, watchdog, freshness,
+  and physical-mode authorization.
+- The pinned Genesis version, URDF loader boundary, CPU/EGL path, current robot
+  reference images, and stable semantic identifiers are reusable.
+- The model may use Genesis-supported URDF primitives and checked-in low-poly
+  visual meshes. It must not introduce a second hand-maintained MJCF model or
+  depend on production CAD.
 
-## In Scope
+## Selected P0 Mechanical Abstraction
 
-- A versioned Genesis mobility model with collision-bearing ground-contact
-  geometry and an explicit bounded command-to-chassis-motion path.
-- The steering/turning abstraction required for forward, reverse, left-turn,
-  right-turn, and stop behavior.
-- Time-progressive mast yaw, elevation, and extension control with configured
-  position, velocity, acceleration where represented, effort, and stop limits.
-- Measured chassis pose, velocity, roll/pitch/yaw, vertical drift, joint state,
-  wheel/support contact, collision, command-result, and fault observations.
-- Fixed-seed flat-ground, turn, stop, combined-motion, terrain-contact,
-  obstruction, mast-axis, limit, mode-interlock, pause, and E-stop scenarios.
-- A machine-readable trace and summary that compare commanded and observed
-  motion against preregistered tolerances.
-- Re-execution of the M5 Genesis single-pane and M7 two-approach-pose scenarios
-  after the motion gate passes.
+The implementation is not blocked on another drivetrain study. For P0:
 
-## Out Of Scope
+- the robot is a free articulated rigid body loaded from canonical URDF;
+- all four wheels have collision geometry, inertial properties, and continuous
+  revolute joints about the physical axle direction;
+- the left wheel pair shares one target angular velocity and the right pair
+  shares another, producing a four-wheel differential/skid-steer abstraction;
+- curved left and right motion is required; zero-radius turning and calibrated
+  tyre slip are not claimed;
+- the base moves only from wheel actuation and contact after reset;
+- mast yaw, elevation, extension, stabilizer deployment, and the elevated
+  camera use bounded Genesis joint controllers; and
+- the elevation joint remains the independent P0 coordinate. The visible
+  linear actuator must follow the pose coherently, but P0 does not claim a
+  calibrated closed-loop linkage or actuator load model.
 
-- Physical motor selection, firmware, motor-current control, encoders,
-  drivetrain manufacture, Raspberry Pi packaging, or board transports.
-- Calibrated real-world tyre friction, slip, suspension, backlash, actuator
-  response, mast compliance, system identification, or sim-to-real validation.
-- Production CAD parity or claims that Genesis success proves physical mobility
-  or physical cleaning quality.
-- Autonomous route planning, perception, model training, or learned action
-  selection beyond the deterministic scenarios needed to qualify execution.
+This is a bounded software-simulation model. It is not a production drivetrain,
+CAD, suspension, tyre, actuator, or sim-to-real decision.
 
 ## Contracts And Invariants
 
-- Genesis owns reset, stepping, contact integration, and simulation time. No
-  qualification scenario advances robot state by wall-clock time.
-- Policy and runtime modules remain Genesis-independent and use stable semantic
-  actuator, sensor, frame, result, and fault identifiers.
-- Qualifying chassis displacement and heading come from the instantiated
-  Genesis robot body. Updating localization, task progress, or a fake pose does
-  not count as motion.
-- A free-base pose/velocity write may be retained only as a clearly named test
-  fixture or explicitly decision-backed constrained model. It cannot by itself
-  satisfy wheel-ground, terrain, collision, stopping, or navigation evidence.
-- The selected P0 drivetrain must make its ground-contact and turning model
-  explicit. Any wheel/traction claim requires collision-bearing wheel geometry,
-  commanded actuation, and observed contact/slip evidence.
-- Mast axes progress over more than one simulation step under bounded control.
-  Direct joint-position assignment may reset fixtures but cannot satisfy
-  commanded actuator-motion acceptance.
-- Chassis driving and mast operation remain mutually exclusive. Pause, stop,
-  watchdog expiry, fault, and E-stop produce the existing deterministic safe
-  outcomes.
-- Scenario tolerances, seed, timestep/substeps, robot-description revision,
-  controller revision, terrain/contact parameters, and initial state are frozen
-  before qualification results are inspected.
+- Robot and site coordinates use metres, seconds, radians, and SI-derived
+  units. Robot `+X` is forward, `+Y` is left, and `+Z` is up. Positive chassis
+  yaw is counter-clockwise about `+Z` when viewed from above.
+- The controller exposes semantic forward wheel speed independent of the raw
+  URDF axis sign. With effective wheel radius `r`, left/right ground-contact
+  centre spacing `t`, desired forward speed `v`, and positive yaw rate `w`, the
+  normalized targets are `left = (v - w*t/2)/r` and
+  `right = (v + w*t/2)/r`. The Genesis binding owns any per-joint sign change.
+- One versioned set of wheel radius, track, controller, contact, and limit
+  parameters drives both the direct R2/R3 demonstrations and R4. Runtime
+  integration must not tune a second mechanism.
+- An initial pose setter may place the robot before the scene is stepped. After
+  reset/placement, qualifying R2/R3 trajectories may call Genesis joint
+  controller APIs but not free-base or joint-state setters.
+- Drive controller targets remain active over simulation steps until replaced
+  or halted. Mast/stabilizer targets complete from measured state/tolerance or
+  fail by a bounded simulation-time timeout; a command method returning does
+  not itself mean the mechanism completed.
+- Stable semantic actuator, link, contact, and camera IDs remain the public
+  boundary. Raw Genesis indexes, tensors, and API types do not escape the
+  Genesis adapter in R4/R5.
+- Genesis owns reset, stepping, contact integration, and simulation time.
+  Wall-clock sleeps or animation timing never advance qualification state.
+- Driving and mast/stabilizer motion remain mutually exclusive. No visual or
+  controller change weakens M2 authorization, stop, watchdog, fault, or E-stop
+  behavior.
 
-## Milestone Steps
+## Scope
 
-All five steps belong to `M3-R1` and close one acceptance gate.
+### In Scope
 
-1. **`M3-R1.1` — Baseline and motion-model decision.** Preserve the failing
-   baseline trace, select and document the wheeled drive/turning abstraction and
-   mast control abstraction, define frames/signs/units, and preregister numeric
-   tolerances and fixed scenarios.
-2. **`M3-R1.2` — Chassis mobility.** Add the required collision/contact model,
-   drive and steering/turning actuation, bounded controller, semantic bindings,
-   and observations for forward, reverse, left/right turn, and stop.
-3. **`M3-R1.3` — Mast articulation.** Replace acceptance dependence on direct
-   joint teleport with bounded time-progressive yaw/elevation/extension motion,
-   limit handling, stop behavior, and motion/result telemetry.
-4. **`M3-R1.4` — Qualification scenarios and artifact.** Run fixed-seed
-   displacement, heading, attitude, contact, collision, mast, interlock, and
-   fault scenarios; emit a trace and pass/fail summary; cover successful and
-   meaningful failure paths in Genesis tests.
-5. **`M3-R1.5` — Downstream reacceptance.** Run the M5 single-pane and M7
-   two-window navigation scenarios using actual Genesis motion. Update their
-   task status only from the new evidence; do not reuse fake-localization or
-   direct-joint-endpoint evidence as final acceptance.
+- A complete P0 visual and collision assembly for the chassis shell, four
+  tyres/wheels and hubs, yaw turntable, trunnion, elevation actuator depiction,
+  nested mast stages, cleaning head/brush face, front stabilizer legs and feet,
+  front/rear/elevated/head camera housings, and the fixed mounts that connect
+  them.
+- Functional wheel, yaw, elevation, extension, stabilizer, and elevated-camera
+  joints with explicit axes, limits, inertias, collision roles, and stable
+  semantic names.
+- Direct Genesis demonstrations of wheel-propelled drive and time-progressive
+  articulation on the complete model before runtime integration.
+- Bounded wheel-velocity and mast/stabilizer position controllers, then their
+  binding to existing simulator-neutral runtime commands.
+- Measured body, joint, wheel-contact, support-contact, collision, and stop
+  outcomes sufficient for M5/M7/M8 and later policy work.
+- Actual Genesis camera renders and motion sequences reviewed visually at the
+  resolution produced, plus focused numeric acceptance checks.
 
-## Acceptance Scenarios
+### Out Of Scope
 
-### Scenario: Sustained forward and reverse drive
+- Production CAD parity, detailed body panels, fasteners, internal electronics,
+  exact hose routing, fluid simulation, brush compliance, suspension, tyre
+  deformation, calibrated friction/slip, backlash, or system identification.
+- Physical motors, firmware, encoders, Raspberry Pi packaging, board
+  transports, manufacturing, HIL, or formal sim-to-real validation.
+- Reopening M1/M2 safety semantics, autonomous route planning, perception,
+  model training, or learned action selection.
+- Building a general robot-description framework, general telemetry platform,
+  or custom dynamics engine.
 
-- Given: a fixed-seed flat collision-bearing surface, the qualified initial
-  robot state, and `MOBILITY` mode.
-- When: equal-duration bounded forward, stop, and reverse commands execute.
-- Then: Genesis body displacement has the commanded sign and preregistered
-  magnitude tolerance, the stop settles within the residual speed/distance
-  bounds, height and roll/pitch remain bounded, required ground contacts remain
-  valid, and replay stays within deterministic tolerances.
+## Execution Rules
 
-### Scenario: Left and right chassis turning
+1. Execute the first unaccepted batch below whose dependencies are merged.
+2. Start each model/motion batch from the named visible Genesis outcome. Add
+   only the loader, control, observation, or test code required to obtain and
+   trust that outcome.
+3. `R1` through `R3` use a minimal direct Genesis demonstration. Do not route
+   them through the runtime kernel, policy, M5, M7, or a new artifact framework.
+4. Do not begin `R4` runtime plumbing until direct wheel motion and direct
+   articulation have passed independently on the complete robot.
+5. A batch cannot pass from URDF/XML inspection, mocked entities, semantic-name
+   lookup, command acceptance, a final pose, or a still render alone. Movement
+   requires an actual time sequence rendered and measured from Genesis.
+6. Tests and manifests document a working mechanism; they are never the
+   mechanism. If the model falls, wheels fail to propel, joints explode, or
+   geometry disconnects, work on that physical failure instead of expanding
+   schemas, CLIs, traces, CI, or downstream adapters.
+7. Every changed robot model or controller receives a fresh visual review. The
+   implementing agent records concrete observations, and a fresh agent context
+   or human accepts the batch after its implementation and evidence merge.
+8. Use one coherent implementation PR per batch unless a measured repository
+   constraint requires two. Do not split “plumbing,” “verification,” and the
+   actual movement into separate foundation projects.
+9. Every PR runs `just check` and the focused command named by its batch. `just
+   ci` is the final integrated gate, not a reason to defer the direct motion
+   result.
 
-- Given: the same robot and declared drive/turning model.
-- When: bounded left and right turn cases execute for preregistered durations.
-- Then: measured Genesis body yaw has the commanded sign and magnitude tolerance,
-  translation/slip matches the declared turn model, the chassis does not fall or
-  penetrate terrain, and an abstract localization update is not used as evidence.
+## Delivery Batches
 
-### Scenario: Time-progressive mast motion
+| Order | Observable result | Depends on | Status |
+| --- | --- | --- | --- |
+| `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
+| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Not accepted |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
+| `R4` | Existing runtime commands drive the accepted wheel and mast controllers | `R2`, `R3` | Not accepted |
+| `R5` | M5 and M7 succeed using measured Genesis robot movement | `R4` | Not accepted |
 
-- Given: a stationary chassis in authorized `MAST_OPERATION` with current
-  support/stability inputs.
-- When: bounded yaw, elevation, and extension targets execute independently and
-  in an allowed coordinated sequence.
-- Then: each Genesis joint progresses over multiple simulation steps, respects
-  configured motion and position limits, reaches the target tolerance, stops,
-  and reports a replayable measured trajectory.
+Evidence is produced with the batch that owns the mechanism. There is no
+separate “verification plumbing” batch.
 
-### Scenario: Unsafe or obstructed motion
+## R1 — Complete Articulated Robot Model
 
-- Given: a prohibited physical mode, E-stop/watchdog/freshness failure, or a
-  collision-bearing obstacle/terrain case.
-- When: a drive or mast command is attempted.
-- Then: deterministic authority rejects or halts it with a stable reason,
-  persistent actuation ceases, no prohibited cross-mode motion occurs, and the
-  trace records the physical and command outcome.
+### Deliver
 
-### Scenario: Genesis-backed downstream navigation
+- Replace the fixed visual wheels with four named wheel/tyre assemblies whose
+  URDF links each contain visual, collision, and inertial geometry and whose
+  joints rotate about correctly aligned axle axes.
+- Model every visible assembly named in Scope. Primitive or low-poly geometry
+  is acceptable when it preserves the known silhouette, attachment, swept
+  envelope, and scale; a placeholder box is not acceptable for an omitted
+  mechanism.
+- Keep visual detail separate from conservative collision primitives. Every
+  part that can support, propel, collide with, or constrain the robot has an
+  active collision representation; cameras and purely decorative housings may
+  be visual-only and must be labelled as such.
+- Make the initial mobility pose coherent: mast contracted to the documented
+  P0 length represented by the current model, held near the documented
+  approximately `75 deg` travel angle, cleaning head secured, stabilizers
+  retracted, and no parts floating or visibly intersecting.
+- Provide inspectable joint limits and minimum/mid/maximum posed renders for
+  stabilizers, yaw, elevation, extension, and elevated camera.
 
-- Given: the fixed M7 two-window site and the accepted M3 robot/controller
-  revisions.
-- When: the navigation policy visits both approach poses and finishes at the
-  safe in-region completion pose.
-- Then: every pose transition reconciles to measured Genesis chassis motion and
-  collision/contact state; direct mutation of fake localization cannot satisfy
-  the scenario.
+### Acceptance
 
-## Model And Data Work
+- [ ] Genesis loads one free articulated robot and resolves the four wheel
+  joints plus all required mast, stabilizer, camera, link, and contact IDs.
+- [ ] Front, rear, left, right, top, bottom, and two opposing three-quarter
+  Genesis views show the actual runtime model at a known scale.
+- [ ] Separate neutral, edge/wireframe, semantic-member, and active-collision
+  overlay passes derive from the same runtime geometry.
+- [ ] The review inventory explicitly accounts for chassis, four wheels/hubs,
+  yaw base, trunnion, actuator body/rod, every represented mast stage, cleaning
+  head/brush, both stabilizers/feet, and all four camera roles.
+- [ ] The reviewer finds no missing named assembly, disconnected/floating part,
+  unintended intersection, inverted wheel, wrong axle, implausible scale, or
+  collision proxy extending outside its documented conservative allowance.
+- [ ] Minimum/mid/maximum articulation views remain mechanically coherent. A
+  semantic name or a colored box without the corresponding visible assembly
+  cannot pass.
 
-Not applicable. This is deterministic simulator/runtime execution work. Fixed
-scenario inputs and generated traces are verification artifacts, not ML data or
-model-backed capability evidence.
+## R2 — Wheel-Propelled Chassis Motion
+
+### Deliver
+
+- A minimal direct Genesis command that loads the complete `R1` robot on a flat
+  collision-bearing plane, settles it, applies bounded targets to the four
+  wheel DOFs for several simulation seconds, commands zero speed, and records
+  body and wheel state.
+- Left/right wheel-pair conversion from desired planar linear/angular velocity
+  using the declared wheel radius and track. Targets are bounded by named P0
+  speed, acceleration, controller-gain, force/torque, and stop parameters.
+- Straight forward, straight reverse, left curve, right curve, and stop cases.
+  Turning cases use forward curves; the milestone does not require or claim
+  zero-radius turning.
+- A rendered motion sequence for each case showing start, intermediate, command
+  release, and settled poses from a fixed world camera. Wheel rotation and body
+  displacement must both be visible.
+
+After scene reset/initial placement, the qualifying path must not call a free
+base pose or velocity setter. Wheel-joint controller targets and rigid contact
+must cause all accepted displacement and heading change.
+
+### Acceptance
+
+Use a `0.01 s` simulation step and seed `41` unless the implementation records
+and justifies a smaller stable step. Measure after an initial settle period:
+
+- [ ] A `0.20 m/s` straight target held for `2.0 s` produces `0.25-0.55 m`
+  forward displacement, less than `0.05 m` lateral drift, and less than
+  `0.10 rad` absolute heading error.
+- [ ] The equivalent reverse case produces negative longitudinal displacement
+  with magnitude within 25% of the forward case and the same drift/heading
+  bounds.
+- [ ] `0.15 m/s`, `+0.30 rad/s` and `0.15 m/s`, `-0.30 rad/s` targets held for
+  `2.0 s` each produce the matching yaw sign, `0.35-0.85 rad` absolute heading
+  change, and at least `0.15 m` planar displacement.
+- [ ] After wheel targets become zero, chassis planar speed falls below
+  `0.02 m/s` within `1.0 s` and additional travel remains below `0.10 m`.
+- [ ] During steady travel at least three wheels retain ground contact, every
+  driven wheel records contact during the case, the chassis does not contact
+  the ground, and no body penetrates or tunnels through the plane.
+- [ ] Chassis roll and pitch remain within `10 deg` and settled body height
+  remains within `0.03 m` of its post-settle reference.
+- [ ] Repeating a case with the same seed and revisions reproduces final planar
+  pose within `1e-4 m` and `1e-4 rad` on the named reference runner.
+- [ ] Code inspection and an instrumented guard prove no qualifying post-reset
+  free-base pose/velocity write occurs.
+
+If the numbers fail, tune or repair the robot mass/inertia, wheel geometry,
+joint axes, contact/friction, controller gains, force bounds, timestep, or
+initial pose. Do not relax the case into direct base motion.
+
+## R3 — Time-Progressive Stabilizer And Mast Motion
+
+### Deliver
+
+- A minimal direct Genesis command that loads the complete robot, settles and
+  stops the chassis, deploys both visible stabilizers, and drives mast yaw,
+  elevation, extension, and retraction with Genesis joint controllers.
+- Bounded target profiles with named velocity, gain/damping, force, tolerance,
+  timeout, and stop behavior. Controller targets persist across simulation
+  steps; state is sampled throughout the trajectory.
+- Fixed-camera motion sequences plus minimum/mid/maximum detail views showing
+  the stabilizer linkage/feet, yaw base, trunnion/elevation mechanism, nested
+  mast stages, head, and their active collision shapes.
+
+### Acceptance
+
+- [ ] Left and right stabilizers move from retracted to deployed over at least
+  `0.5 s`, remain visibly attached, bring their feet into the declared support
+  pose, and report their actual contact state.
+- [ ] Yaw, elevation, and extension each produce at least 20 monotonically
+  progressing non-terminal samples before reaching target; no accepted axis
+  reaches its requested endpoint in the first simulation step.
+- [ ] Each axis reaches within `0.01 rad` for revolute joints or `0.01 m` for
+  prismatic joints, remains inside its URDF limit, settles below the declared
+  residual joint-speed bound, and retracts without teleporting.
+- [ ] The full robot remains within `5 deg` roll/pitch and `0.02 m` base drift
+  during the nominal articulation sequence. These are P0 controller checks,
+  not M4 physical stability claims.
+- [ ] The visible actuator depiction, mast stages, brush, camera, stabilizers,
+  and collision overlay remain attached and free of unintended self-
+  intersection through minimum/mid/maximum poses.
+- [ ] Stop, timeout, and out-of-limit cases cease persistent actuation and
+  retain a valid finite Genesis state.
+- [ ] Code inspection and an instrumented guard prove that post-reset direct
+  joint-position assignment is not used by an accepted trajectory.
+
+## R4 — Runtime Binding To The Working Controllers
+
+### Deliver
+
+- Replace `GenesisEnvironment.execute_drive()` free-base writes with persistent
+  wheel-controller targets derived from the runtime drive command.
+- Replace one-step `execute_mast()` endpoint assignment with the accepted
+  bounded mast/stabilizer controller and measured completion/failure outcome.
+- Extend existing simulator-neutral observations only where R2/R3 demonstrated
+  a required measured field. Do not expose Genesis-local indexes.
+- Preserve M2 authority, physical-mode separation, watchdog, pause, stop,
+  fault, and E-stop behavior.
+
+### Acceptance
+
+- [ ] The exact R2 and R3 motion cases pass when dispatched through existing
+  runtime command types; their body/joint trajectories agree with the direct
+  demonstrations within the declared controller tolerances.
+- [ ] Driving is rejected outside `MOBILITY`; mast/stabilizer motion is rejected
+  outside its authorized mode; chassis and mast persistent actuation never
+  overlap.
+- [ ] Stop, pause, watchdog expiry, fault, and E-stop send zero/hold controller
+  targets and the measured robot reaches the documented safe outcome.
+- [ ] Mock/unit tests remain useful for authority failures, but only real
+  Genesis state closes successful movement cases.
+
+## R5 — Downstream Motion Reacceptance
+
+### Deliver And Acceptance
+
+- [ ] The M5 single-pane scenario aligns, executes its bounded mast path, and
+  retracts using measured R4 trajectories. Its existing coverage and safety
+  evidence remains separate from this actuator-execution result.
+- [ ] The M7 two-window scenario drives the Genesis robot between both approach
+  poses and to the safe completion pose using R4. Every transition reconciles
+  to measured body pose, wheel/contact state, and collision result.
+- [ ] M5/M7 cannot pass by mutating fake localization, setting the free base,
+  assigning mast endpoints, or replaying the old fixture evidence.
+- [ ] M8's motion-dependent spawn/route/task gate is unblocked only after the
+  accepted R5 robot/controller revision is used in its scene.
+- [ ] `just check`, the focused Genesis commands, and `just ci` pass at the
+  integrated revision.
+
+## Required Evidence
+
+Each batch keeps a compact, versioned evidence directory containing:
+
+- exact command, seed, timestep/substeps, Genesis revision, robot-description
+  digest, controller parameters, initial pose, and contact parameters;
+- the required actual Genesis renders or motion sequence;
+- measured body/joint/contact values needed by that batch's numeric criteria;
+- a concrete implementing-agent visual review and a separate acceptance review;
+  and
+- the commit/PR that produced the model and evidence.
+
+The final index may reference those batch artifacts. Do not build a new generic
+trace or report framework unless the compact batch output cannot express a
+specific acceptance value above.
 
 ## Required Verification
 
+The first working version of R1-R3 may be exercised directly while it is being
+debugged. Before each batch PR is accepted, preserve one small reproducible
+entry point with these final command names (arguments may be added but the
+behavior may not be replaced by mocks):
+
 ```bash
 just check
-PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis -q
-PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-mobility-demo \
-  --seed 41 --artifact-dir /tmp/genesis-mobility
-PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo \
-  --seed 17 --events-path /tmp/single-pane-events.jsonl
-PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner site-navigation-demo \
-  --seed 23 --environment genesis --artifact-dir /tmp/site-navigation
-just ci
+PYOPENGL_PLATFORM=egl uv run python scripts/render_genesis_robot.py \
+  --output /tmp/m3-r1/robot.png
+PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_drive.py \
+  --seed 41 --output-dir /tmp/m3-r1/drive
+PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_articulation.py \
+  --seed 41 --output-dir /tmp/m3-r1/articulation
 ```
 
-The mobility command and Genesis navigation options that do not yet exist are
-required deliverables, not claims about the current command surface.
+R1 requires the render command, R2 adds the drive command, and R3 adds the
+articulation command. R4 reuses the same cases through focused Genesis tests;
+it does not create a parallel demonstration framework. R5 runs the existing
+single-pane command plus the Genesis-backed site-navigation command it owns.
+The integrated revision also runs `just ci`.
 
-## Demonstration Or Evaluation Artifacts
+## Model And Data Work
 
-The mobility demonstration writes a versioned manifest, per-step command and
-state trace, and summary containing:
+Not applicable. This is deterministic robot modelling and simulator execution.
+Rendered sequences and state samples are verification evidence, not model
+training data or model-backed autonomy.
 
-- seed, timestep/substeps, Genesis/backend, robot-description, controller,
-  terrain/contact, and scenario revisions;
-- commanded and measured displacement, heading, velocity, stop distance,
-  height, roll/pitch, joint trajectories, contact/collision state, and faults;
-- preregistered tolerances plus pass/fail for every scenario; and
-- links or digests for the rerun M5 and M7 artifacts.
+## Open Decisions And Escalation
 
-## Documentation Impact
-
-- The implementation plan owns the reopened M3 scope and downstream gate.
-- The simulation architecture owns the P0 motion-fidelity boundary.
-- The M5 and M7 task documents own their invalidated and later reaccepted
-  status.
-- The policy execution tracker records that M9-M22 Genesis execution cannot
-  rely on the previously accepted M3/M7 movement evidence.
-
-## Open Decisions And Escalation Points
-
-- Record the P0 steering/turning and actuation abstraction before implementing
-  it. Compare the smallest credible wheeled alternatives against Genesis
-  contact stability, controllability, terrain needs, maintainability, and the
-  hardware architecture. Do not infer a production drivetrain from the current
-  four fixed visual wheels.
-- If the selected abstraction cannot provide wheel-ground evidence, explicitly
-  limit its claim and keep terrain/navigation qualification blocked rather than
-  relabeling body motion as traction.
-- A new major simulator/control framework, weakened safety invariant, physical
-  firmware scope, or product operating-domain reduction requires owner
-  direction.
+- Missing source dimensions may be represented by labelled P0 estimates that
+  preserve the documented `0.75 m x 0.40 m` chassis envelope and known
+  attachment relationships. Do not invent production-CAD precision.
+- If Genesis cannot stably propel the four-wheel differential model after the
+  focused R2 work has tested joint axes, inertia, contact/friction, gains,
+  effort bounds, timestep, and initial pose, report the smallest reproducer and
+  measured failure. Do not silently fall back to base motion. Changing to
+  Ackermann, a hidden drive body, MJCF, or a kinematic controller requires an
+  explicit decision update.
+- If the independent elevation coordinate cannot keep a visually coherent
+  actuator depiction, repair or simplify the depiction while retaining the
+  mast joint. Do not claim closed-loop linkage or actuator-force fidelity.
+- Any new major simulator/control framework, weakened safety invariant, or P2
+  hardware scope requires owner direction.
 
 ## Completion Checklist
 
-- [ ] Motion-model decision and preregistered tolerances are committed.
-- [ ] Forward, reverse, left/right turn, and stop pass from measured Genesis
-  body state.
-- [ ] Mast yaw, elevation, and extension pass with time-progressive bounded
-  trajectories.
-- [ ] Contact, collision, attitude, mode-interlock, stop, and fault paths pass.
-- [ ] M5 and M7 Genesis scenarios pass without direct pose/joint teleport as
-  acceptance evidence.
-- [ ] `just check` and `just ci` pass.
-- [ ] Reproducible artifacts and exact validation commands are recorded.
-- [ ] Canonical documents and downstream task statuses match the evidence.
-- [ ] No P2 physical implementation or sim-to-real claim is included.
+- [ ] `R1` through `R5` are independently accepted in order.
+- [ ] The complete robot is visually represented and reviewed, including
+  collision geometry and all named articulated assemblies.
+- [ ] Wheel contact, not free-base mutation, produces accepted drive motion.
+- [ ] Genesis controllers, not endpoint assignment, produce accepted
+  stabilizer and mast motion.
+- [ ] Runtime, M5, and M7 use the accepted mechanisms.
+- [ ] Focused numeric, failure, deterministic-replay, and visual criteria pass.
+- [ ] `just check` and final `just ci` pass.
+- [ ] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.

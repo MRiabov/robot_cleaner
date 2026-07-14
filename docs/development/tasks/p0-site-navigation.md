@@ -25,9 +25,10 @@ inside the configured boundary buffer.
 - The M7 site-frame, semantic-boundary, approach-pose, and deterministic route
   contracts are implemented.
 - Final acceptance requires accepted
-  [`M3-R1`](./p0-genesis-robot-mobility.md), followed by a Genesis-backed rerun
-  that moves the instantiated chassis. The existing fake-environment scenario
-  is not sufficient.
+  [`M3-R1`](./p0-genesis-robot-mobility.md) complete model, wheel-propelled
+  drive, and runtime binding, followed by the `R5` Genesis-backed rerun that
+  moves the instantiated chassis. The existing fake-environment scenario is
+  not sufficient.
 
 ## Contracts And Invariants
 

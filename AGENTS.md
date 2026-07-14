@@ -9,12 +9,16 @@ P0 validates runtime behavior, deterministic safety and stability, simulation in
 ## Current Delivery Position
 
 - Milestones 1–2, M4, and M6 have deterministic runtime/policy foundations.
-  M3 is reopened under [`M3-R1`](docs/development/tasks/p0-genesis-robot-mobility.md): its adapter and mast endpoints exist, but the
-  previous gate did not prove qualified Genesis chassis or mast motion. M5's
-  deterministic cleaning policy and M7's boundary/navigation contracts remain
-  useful reference implementations, but their final Genesis acceptance is
-  suspended until `M3-R1` and their motion-backed reruns pass. None of these is
-  evidence that a model-backed policy has met the P0 autonomy gate.
+  M3 is reopened under [`M3-R1`](docs/development/tasks/p0-genesis-robot-mobility.md):
+  its adapter and mast endpoints exist, but its robot remains a partial
+  placeholder with fixed visual-only wheels, invisible support proxies, direct
+  free-base velocity writes, and direct mast endpoint assignment. M3 must first
+  model the complete articulated robot, then make its represented wheels and
+  working assemblies move in Genesis, and only then bind that motion to runtime.
+  M5's deterministic cleaning policy and M7's boundary/navigation contracts
+  remain useful references, but their final Genesis acceptance is suspended
+  until `M3-R1` and their motion-backed reruns pass. None of these is evidence
+  that a model-backed policy has met the P0 autonomy gate.
 - Milestone 8 is in recovery. Its [delivery tracker](docs/development/tasks/m8-implementation-tracker.md)
   is authoritative: no 3D object batch is accepted, and earlier schematic
   review outputs must not be reused as completed Genesis-scene evidence.
@@ -42,7 +46,7 @@ Read the documents that own the area being changed before editing:
 - [MVP software stack](docs/software/stack.md) owns language and tool choices.
 - [Software quality standards](docs/software/quality-standards.md) own repository-wide verification expectations.
 - [M8 environment delivery tracker](docs/development/tasks/m8-implementation-tracker.md) owns M8's recovery state, delivery order, and 3D acceptance evidence.
-- [M3 Genesis mobility remediation](docs/development/tasks/p0-genesis-robot-mobility.md) owns the reopened chassis/mast movement gate and downstream M5/M7 reacceptance.
+- [M3 Genesis robot model and motion remediation](docs/development/tasks/p0-genesis-robot-mobility.md) owns the complete articulated model, wheel/mast movement gate, and downstream M5/M7 reacceptance.
 - [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md) owns the M9–M22 delivery batches, data-adequacy gates, remediation routing, and policy-qualification execution state.
 
 Put a decision in the narrowest document that owns it. Link to other documents instead of duplicating their content.
