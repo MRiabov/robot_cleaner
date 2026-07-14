@@ -15,6 +15,7 @@ from robot_cleaner.simulation.openusd.o7 import O7_ASSET_MANIFESTS
 from robot_cleaner.simulation.openusd.o8 import (
     O8_ASSET_MANIFESTS,
     export_o8_imported_assets_stage,
+    load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
@@ -52,6 +53,8 @@ def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
             )
             == entry.geometry_digest
         )
+        assert stage.GetPrimAtPath(entry.prim_path).GetCustomDataByKey("m8:asset_id")
+        assert entry.geometry_digest in load_o8_runtime_meshes(asset_root)
 
 
 def _write_catalog(root: Path) -> Path:
