@@ -122,7 +122,11 @@ def _apply_native_frontage_relief(
             vertical_scale=_VERTICAL_SCALE_M,
             subterrain_types=terrain_type,
             subterrain_parameters=parameters,
-            randomize=False,
+            # `randomize=False` resets NumPy to zero for every native tile,
+            # which makes a nominally random lawn identical for every seed.
+            # The Genesis module is seeded from the profile before this call,
+            # so this remains reproducible while varying across environments.
+            randomize=True,
             name=(
                 f"m8-o1-{O1_TERRAIN_ADAPTER_REVISION}-frontage-relief-"
                 f"{name_suffix}-{profile.frontage_grade_case}-{profile.generation_seed}"
@@ -178,27 +182,35 @@ def _apply_native_frontage_relief(
     # underneath the driveway, stairs, or foundation masks. They therefore
     # read as rough lawn regions rather than free-standing decorative squares.
     add_native_tile(
-        "wave_terrain",
-        {"wave_terrain": {"num_waves": 2.0, "amplitude": 0.12}},
+        "random_uniform_terrain",
+        {
+            "random_uniform_terrain": {
+                # The primary lawn is deliberately more difficult than the
+                # secondary lawn: frequent 75 cm-scale variations make route
+                # and stabilisation policy observe terrain rather than a
+                # decorative sinusoid.
+                "min_height": -0.12,
+                "max_height": 0.12,
+                "step": _VERTICAL_SCALE_M,
+                "downsampled_scale": 0.75,
+            }
+        },
         x_min_m=road.geometry.world_bounds.minimum.x_m,
         y_min_m=road.geometry.world_bounds.maximum.y_m,
         # Six metres stays below the pinned renderer's practical irregular
         # height-field build limit; the lawn boundary placement above means it
         # still occupies a real garden region rather than a decorative island.
         size_m=6.0,
-        name_suffix="rolling-west-lawn",
+        name_suffix="rugged-west-lawn",
     )
     add_native_tile(
         "random_uniform_terrain",
         {
             "random_uniform_terrain": {
-                "min_height": -0.045,
-                "max_height": 0.045,
+                "min_height": -0.06,
+                "max_height": 0.06,
                 "step": _VERTICAL_SCALE_M,
-                # Four metres needs at least four source points for Genesis's
-                # cubic interpolation; 1.5 m leaves too few and fails inside
-                # the native generator.
-                "downsampled_scale": 1.0,
+                "downsampled_scale": 0.5,
             }
         },
         x_min_m=foundation.geometry.world_bounds.maximum.x_m,

@@ -398,6 +398,23 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
 
 
 @pytest.mark.genesis
+def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
+    """The rugged lawn cannot be a fixed-seed decorative terrain patch."""
+    first = materialize_o1_runtime_specification(
+        202,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+    second = materialize_o1_runtime_specification(
+        3030,
+        "dublin-raised-basement-terrace",
+        30.0,
+    )
+
+    assert first.terrain.height_samples != second.terrain.height_samples
+
+
+@pytest.mark.genesis
 def test_o1_continuous_grade_native_pad_supports_every_foundation_corner() -> None:
     """The rotated native slope may not choose an unrelated raw-array pad height."""
     specification = materialize_o1_runtime_specification(
