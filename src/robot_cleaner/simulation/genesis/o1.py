@@ -14,7 +14,6 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import (
     HeightFieldTerrain,
-    InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
 )
@@ -117,10 +116,6 @@ def render_o1_street_base_review(
             for entry in sidecar.entries
         },
         "semantic-id": semantic_colours,
-        "collision": {
-            entry.semantic_id: _collision_colour(entry.interaction_role)
-            for entry in sidecar.entries
-        },
     }
     poses = _camera_poses(specification)
     reference_position = _review_reference_position(specification)
@@ -187,7 +182,6 @@ def render_o1_street_base_review(
         "passes": (
             "shaded",
             "semantic-id",
-            "collision",
             "normal",
             "edge",
             "world-bounds",
@@ -376,7 +370,7 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
                     seed, profile_id, frontage_grade_deg
                 )
             ),
-            pass_ids=("shaded", "semantic-id", "collision"),
+            pass_ids=("shaded", "semantic-id"),
             resolution=(960, 720),
         )
         if not _manifest_matches_current_review(
@@ -686,7 +680,7 @@ def _save_runtime_pass(
         stroke_width=1,
         stroke_fill="black",
     )
-    if pass_id in {"semantic-id", "collision"}:
+    if pass_id == "semantic-id":
         draw.text(
             (20, 78),
             "runtime IDs: " + ", ".join(sidecar_entries),
@@ -744,14 +738,6 @@ def _semantic_colours(
         semantic_id: palette[index % len(palette)]
         for index, semantic_id in enumerate(semantic_ids)
     }
-
-
-def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
-    if role is InteractionRole.KINEMATIC_VISUAL:
-        return (0.10, 0.50, 0.95)
-    if role is InteractionRole.DYNAMIC_RIGID:
-        return (0.95, 0.25, 0.10)
-    return (0.95, 0.82, 0.10)
 
 
 def _normal_rgb(normal: np.ndarray) -> np.ndarray:
