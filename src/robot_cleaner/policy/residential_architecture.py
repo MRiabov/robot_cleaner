@@ -40,6 +40,7 @@ class HouseShellProfile:
     has_rear_conservatory: bool = False
     front_window_count: int = 0
     rear_extension_rear_y_m: float | None = None
+    settlement_attachment: str = "detached"
 
 
 def build_house_shell(
@@ -197,6 +198,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             front_y_m=7.8,
             storeys=2,
             has_raised_entry=True,
+            settlement_attachment="terrace",
         )
     if house_form in {"glazed-bungalow", "partitioned-bungalow", "topiary-bungalow"}:
         return HouseShellProfile(
@@ -253,6 +255,9 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             front_y_m=7.75,
             storeys=2,
             has_porch=house_form in {"large-semi", "compact-semi"},
+            settlement_attachment=(
+                "terrace" if house_form == "paired-terrace" else "semi-detached"
+            ),
         )
     return HouseShellProfile(
         width_m=(9.4 if house_form == "terrace" else 10.0) + width_offset,
@@ -265,6 +270,11 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         has_porch=house_form in {"linked-porch", "linked-projection"},
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
+        settlement_attachment=(
+            "terrace"
+            if house_form in {"terrace", "urban-bay-terrace", "end-terrace"}
+            else "detached"
+        ),
     )
 
 
@@ -297,22 +307,27 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             tags=("customer-building", "structural-floor-root"),
         )
     )
-    if profile.floor_z_m > 0.11:
-        add(
-            _object(
-                "house.foundation.plinth",
-                SceneObjectKind.HOUSE,
-                centre_x_m,
-                profile.front_y_m + profile.depth_m / 2.0,
-                profile.floor_z_m / 2.0,
-                profile.width_m,
-                profile.depth_m,
-                profile.floor_z_m,
-                SurfaceMaterial.BRICK,
-                parent_id="house.main",
-                tags=("foundation", "terrain-supported", "raised-ground-floor"),
-            )
+    add(
+        _object(
+            "house.foundation.plinth",
+            SceneObjectKind.HOUSE,
+            centre_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            profile.floor_z_m / 2.0,
+            profile.width_m,
+            profile.depth_m,
+            profile.floor_z_m,
+            SurfaceMaterial.BRICK,
+            parent_id="house.main",
+            tags=(
+                "foundation",
+                "terrain-supported",
+                "raised-ground-floor"
+                if profile.floor_z_m > 0.11
+                else "ground-floor-plinth",
+            ),
         )
+    )
     openings = build_front_openings(profile, centre_x_m)
     rear_openings = _rear_openings(profile, centre_x_m)
     east_openings = _east_openings(profile, right_x_m)
@@ -346,21 +361,29 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         facade="east",
         centre_x_m=right_x_m,
     )
-    add(
-        _object(
-            "house.wall.west",
-            SceneObjectKind.FACADE,
-            left_x_m,
-            profile.front_y_m + profile.depth_m / 2.0,
-            wall_centre_z_m,
-            wall_thickness_m,
-            profile.depth_m,
-            wall_height_m,
-            SurfaceMaterial.BRICK,
-            parent_id="house.main",
-            tags=("structural-wall", "west"),
+    if profile.settlement_attachment == "detached":
+        add(
+            _object(
+                "house.wall.west",
+                SceneObjectKind.FACADE,
+                left_x_m,
+                profile.front_y_m + profile.depth_m / 2.0,
+                wall_centre_z_m,
+                wall_thickness_m,
+                profile.depth_m,
+                wall_height_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=("structural-wall", "west", "detached-edge"),
+            )
         )
-    )
+    else:
+        _add_adjoining_settlement_shell(
+            objects,
+            profile,
+            left_x_m,
+            wall_thickness_m,
+        )
     for opening in (*openings, *rear_openings, *east_openings):
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
@@ -387,6 +410,104 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
     return tuple(objects)
+
+
+def _add_adjoining_settlement_shell(
+    objects: list[SceneObject],
+    profile: HouseShellProfile,
+    subject_left_x_m: float,
+    wall_thickness_m: float,
+) -> None:
+    """Attach a bounded roofed neighbour to a terrace or semi-detached shell.
+
+    A shared party wall must be geometry, not an attribute on an otherwise
+    detached cuboid.  The adjoining elevation is intentionally modest: it is
+    sufficient to establish the shared wall, continuous roofline and changed
+    building footprint without pre-implementing O9's wider neighbourhood.
+    """
+    adjoining_width_m = 4.7 if profile.settlement_attachment == "terrace" else 5.4
+    adjoining_centre_x_m = subject_left_x_m - adjoining_width_m / 2.0
+    centre_y_m = profile.front_y_m + profile.depth_m / 2.0
+    rise_m = adjoining_width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
+    roof_thickness_m = 0.16
+
+    objects.extend(
+        (
+            _object(
+                "house.party-wall.west",
+                SceneObjectKind.FACADE,
+                subject_left_x_m,
+                centre_y_m,
+                profile.eaves_z_m / 2.0,
+                wall_thickness_m,
+                profile.depth_m,
+                profile.eaves_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=("structural-wall", "west", "shared-party-wall"),
+            ),
+            _object(
+                "house.adjoining.west.front",
+                SceneObjectKind.NEIGHBOUR_HOUSE,
+                adjoining_centre_x_m,
+                profile.front_y_m + wall_thickness_m / 2.0,
+                profile.eaves_z_m / 2.0,
+                adjoining_width_m,
+                wall_thickness_m,
+                profile.eaves_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                owner="neighbour",
+                tags=("settlement-attachment", "front-facade", "adjoining-house"),
+            ),
+            _object(
+                "house.adjoining.west.rear",
+                SceneObjectKind.NEIGHBOUR_HOUSE,
+                adjoining_centre_x_m,
+                profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
+                profile.eaves_z_m / 2.0,
+                adjoining_width_m,
+                wall_thickness_m,
+                profile.eaves_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                owner="neighbour",
+                tags=("settlement-attachment", "rear-facade", "adjoining-house"),
+            ),
+            _object(
+                "house.adjoining.west.outer-wall",
+                SceneObjectKind.NEIGHBOUR_HOUSE,
+                subject_left_x_m - adjoining_width_m,
+                centre_y_m,
+                profile.eaves_z_m / 2.0,
+                wall_thickness_m,
+                profile.depth_m,
+                profile.eaves_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                owner="neighbour",
+                tags=("settlement-attachment", "outer-wall", "adjoining-house"),
+            ),
+        )
+    )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        objects.append(
+            _object(
+                f"house.adjoining.west.roof.{side}",
+                SceneObjectKind.ROOF,
+                adjoining_centre_x_m + direction * adjoining_width_m / 4.0,
+                centre_y_m,
+                profile.eaves_z_m + rise_m / 2.0,
+                adjoining_width_m / 2.0 + 0.22,
+                profile.depth_m + 0.34,
+                roof_thickness_m,
+                SurfaceMaterial.SLATE,
+                parent_id="house.main",
+                owner="neighbour",
+                pitch_deg=direction * profile.roof_pitch_deg,
+                tags=("settlement-attachment", "pitched-roof", side),
+            )
+        )
 
 
 @dataclass(frozen=True)

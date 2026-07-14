@@ -52,7 +52,9 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     stages: list[dict[str, str]] = []
     for index, profile_id in enumerate(profiles):
         stage = export_o2_house_structural_stage(
-            ResidentialSceneGenerator().generate(202 + index, profile_id),
+            ResidentialSceneGenerator().generate(
+                202 + index, profile_id, frontage_grade_deg=0.0
+            ),
             tmp_path / profile_id,
         )
         stages.append(
@@ -61,6 +63,32 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
 
     assert len({tuple(sorted(stage.items())) for stage in stages}) == len(profiles)
     assert all("house.roof.west" in stage for stage in stages)
+
+
+def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
+    tmp_path: Path,
+) -> None:
+    attached_profiles = ("dublin-reference-01", "dublin-reference-04")
+    for seed, profile_id in enumerate(attached_profiles, start=301):
+        specification = ResidentialSceneGenerator().generate(
+            seed, profile_id, frontage_grade_deg=0.0
+        )
+        objects = {item.semantic_id: item for item in specification.objects}
+        stage = export_o2_house_structural_stage(specification, tmp_path / profile_id)
+        semantic_ids = {entry.semantic_id for entry in stage.entries}
+        party_wall = objects["house.party-wall.west"].geometry.world_bounds
+        adjoining_front = objects["house.adjoining.west.front"].geometry.world_bounds
+        assert {
+            "house.party-wall.west",
+            "house.adjoining.west.roof.west",
+        } <= semantic_ids
+        party_wall_centre_x_m = (party_wall.minimum.x_m + party_wall.maximum.x_m) / 2.0
+        assert abs(adjoining_front.maximum.x_m - party_wall_centre_x_m) < 1e-6
+
+    detached = ResidentialSceneGenerator().generate(303, "tralee-reference-01")
+    detached_ids = {item.semantic_id for item in detached.objects}
+    assert "house.wall.west" in detached_ids
+    assert "house.party-wall.west" not in detached_ids
 
 
 def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
