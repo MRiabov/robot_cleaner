@@ -109,6 +109,27 @@ def render_o1_street_base_review(
     specification = materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
+    return _render_o1_street_base_review_from_specification(
+        specification,
+        output_dir,
+        resolution=resolution,
+    )
+
+
+def _render_o1_street_base_review_from_specification(
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int],
+) -> Path:
+    """Render one already-materialized O1 specification exactly as supplied.
+
+    The terrain-case portfolio must derive its expected digests and render from
+    the same native Genesis terrain samples.  Regenerating the terrain for each
+    of those steps made the portfolio needlessly slow and risked comparing
+    separately materialized results.  This helper deliberately accepts the
+    immutable compiled specification rather than a neutral request.
+    """
     stage_dir = output_dir / "stage"
     sidecar = export_o1_street_base_stage(specification, stage_dir)
     evidence = collect_o1_terrain_evidence(specification)
@@ -178,8 +199,8 @@ def render_o1_street_base_review(
     )
     manifest = {
         "review_revision": O1_RUNTIME_REVIEW_REVISION,
-        "seed": seed,
-        "profile_id": profile_id,
+        "seed": specification.seed,
+        "profile_id": specification.profile_id,
         "scene_spec_digest": scene_spec_digest,
         "review_configuration_digest": review_configuration_digest,
         "stage_inventory_digest": sidecar.stage_inventory_digest,
@@ -484,15 +505,12 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
     for case_id, seed, frontage_grade_deg in requested_cases:
         case_dir = output_dir / case_id
         manifest_path = case_dir / "o1-runtime-review-manifest.json"
-        expected_digest = _scene_spec_digest(
-            materialize_o1_runtime_specification(seed, profile_id, frontage_grade_deg)
+        specification = materialize_o1_runtime_specification(
+            seed, profile_id, frontage_grade_deg
         )
+        expected_digest = _scene_spec_digest(specification)
         expected_review_configuration_digest = o1_review_configuration_digest(
-            poses=_camera_poses(
-                materialize_o1_runtime_specification(
-                    seed, profile_id, frontage_grade_deg
-                )
-            ),
+            poses=_camera_poses(specification),
             pass_ids=("shaded", "semantic-id"),
             resolution=(960, 720),
         )
@@ -501,11 +519,10 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
             scene_spec_digest=expected_digest,
             review_configuration_digest=expected_review_configuration_digest,
         ):
-            manifest_path = render_o1_street_base_review(
-                seed,
-                profile_id,
+            manifest_path = _render_o1_street_base_review_from_specification(
+                specification,
                 case_dir,
-                frontage_grade_deg=frontage_grade_deg,
+                resolution=(960, 720),
             )
         evidence_path = case_dir / "o1-terrain-evidence.json"
         evidence = loads(evidence_path.read_text(encoding="utf-8"))

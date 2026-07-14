@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
@@ -15,6 +16,8 @@ from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_street_base_review,
 )
+from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -187,3 +190,81 @@ def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> Non
     assert reports[1].drive_support_decision == "drive_support:grade-rejected"
     assert reports[2].drive_support_decision == "drive_support:manual-required"
     assert reports[2].frontage_grade.transition == "terraces-retaining-stairs"
+
+
+def test_o1_terrain_portfolio_materializes_each_case_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Digest calculation and rendering share one native terrain result per case."""
+    calls: list[tuple[int, str, float | None]] = []
+    terrain_cases = (
+        "flat",
+        "longitudinal-slope",
+        "cross-slope",
+        "uneven-grass",
+        "gravel-dirt",
+        "cambered-drive",
+        "mixed-edge",
+    )
+
+    def fake_materialize(
+        seed: int, profile_id: str, frontage_grade_deg: float | None = None
+    ) -> ResidentialSceneSpec:
+        calls.append((seed, profile_id, frontage_grade_deg))
+        return ResidentialSceneGenerator().generate(
+            seed, profile_id, frontage_grade_deg=frontage_grade_deg
+        )
+
+    def matching_manifest(
+        _manifest_path: Path,
+        *,
+        scene_spec_digest: str,
+        review_configuration_digest: str,
+    ) -> bool:
+        del scene_spec_digest, review_configuration_digest
+        return True
+
+    monkeypatch.setattr(
+        o1_runtime_review, "materialize_o1_runtime_specification", fake_materialize
+    )
+    monkeypatch.setattr(
+        o1_runtime_review,
+        "_manifest_matches_current_review",
+        matching_manifest,
+    )
+    for seed, terrain_case in enumerate(terrain_cases):
+        case_dir = tmp_path / f"terrain-{seed}"
+        case_dir.mkdir()
+        (case_dir / "o1-runtime-review-manifest.json").write_text(
+            "{}", encoding="utf-8"
+        )
+        (case_dir / "o1-terrain-evidence.json").write_text(
+            '{"terrain_case": "'
+            + terrain_case
+            + '", "frontage_grade": {"signed_macro_grade_deg": 0.0}}',
+            encoding="utf-8",
+        )
+    for grade in (3, 12, 30):
+        case_dir = tmp_path / f"frontage-{grade}-degree"
+        case_dir.mkdir()
+        (case_dir / "o1-runtime-review-manifest.json").write_text(
+            "{}", encoding="utf-8"
+        )
+        (case_dir / "o1-terrain-evidence.json").write_text(
+            '{"terrain_case": "flat", "frontage_grade": '
+            + '{"signed_macro_grade_deg": '
+            + str(float(grade))
+            + "}}",
+            encoding="utf-8",
+        )
+
+    o1_runtime_review.render_o1_terrain_case_portfolio(
+        "dublin-raised-basement-terrace", tmp_path
+    )
+
+    assert calls == [
+        *((seed, "dublin-raised-basement-terrace", None) for seed in range(7)),
+        (3003, "dublin-raised-basement-terrace", 3.0),
+        (3012, "dublin-raised-basement-terrace", 12.0),
+        (3030, "dublin-raised-basement-terrace", 30.0),
+    ]
