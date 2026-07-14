@@ -124,6 +124,18 @@ def render_o1_street_base_review(
     }
     poses = _camera_poses(specification)
     reference_position = _review_reference_position(specification)
+    scene_spec_digest = _scene_spec_digest(specification)
+    review_configuration_digest = o1_review_configuration_digest(
+        poses=poses,
+        pass_ids=tuple(passes),
+        resolution=resolution,
+    )
+    manifest_path = output_dir / "o1-runtime-review-manifest.json"
+    reuse_existing_artifacts = _manifest_matches_current_review(
+        manifest_path,
+        scene_spec_digest=scene_spec_digest,
+        review_configuration_digest=review_configuration_digest,
+    )
     artifact_digests: dict[str, str] = {}
     runtime_mapping = {
         entry.semantic_id: entry.geometry_prim_path for entry in sidecar.entries
@@ -135,7 +147,7 @@ def render_o1_street_base_review(
     for pass_id, colours in passes.items():
         for pose_batch in batched(poses.items(), _CAMERAS_PER_RUNTIME_SCENE):
             output_names = _batch_output_names(pass_id, pose_batch)
-            if not all(
+            if not reuse_existing_artifacts or not all(
                 (output_dir / output_name).is_file() for output_name in output_names
             ):
                 _render_o1_pass_batch_isolated(
@@ -167,7 +179,8 @@ def render_o1_street_base_review(
         "review_revision": O1_RUNTIME_REVIEW_REVISION,
         "seed": seed,
         "profile_id": profile_id,
-        "scene_spec_digest": _scene_spec_digest(specification),
+        "scene_spec_digest": scene_spec_digest,
+        "review_configuration_digest": review_configuration_digest,
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": O1_RUNTIME_VIEW_IDS,
@@ -193,7 +206,6 @@ def render_o1_street_base_review(
         "terrain_evidence": evidence_path.name,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
-    manifest_path = output_dir / "o1-runtime-review-manifest.json"
     manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path
 
@@ -358,10 +370,19 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
         expected_digest = _scene_spec_digest(
             materialize_o1_runtime_specification(seed, profile_id, frontage_grade_deg)
         )
-        if (
-            not manifest_path.is_file()
-            or loads(manifest_path.read_text(encoding="utf-8")).get("scene_spec_digest")
-            != expected_digest
+        expected_review_configuration_digest = o1_review_configuration_digest(
+            poses=_camera_poses(
+                materialize_o1_runtime_specification(
+                    seed, profile_id, frontage_grade_deg
+                )
+            ),
+            pass_ids=("shaded", "semantic-id", "collision"),
+            resolution=(960, 720),
+        )
+        if not _manifest_matches_current_review(
+            manifest_path,
+            scene_spec_digest=expected_digest,
+            review_configuration_digest=expected_review_configuration_digest,
         ):
             manifest_path = render_o1_street_base_review(
                 seed,
@@ -753,6 +774,45 @@ def _edge_rgb(normal: np.ndarray) -> np.ndarray:
 
 def _digest_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
+
+
+def _manifest_matches_current_review(
+    manifest_path: Path,
+    *,
+    scene_spec_digest: str,
+    review_configuration_digest: str,
+) -> bool:
+    """Return whether an existing artifact set is valid for this exact review."""
+    if not manifest_path.is_file():
+        return False
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    return (
+        manifest.get("scene_spec_digest") == scene_spec_digest
+        and manifest.get("review_configuration_digest") == review_configuration_digest
+    )
+
+
+def o1_review_configuration_digest(
+    *,
+    poses: dict[str, tuple[tuple[float, float, float], ...]],
+    pass_ids: tuple[str, ...],
+    resolution: tuple[int, int],
+) -> str:
+    """Bind visual evidence to the complete camera and pass configuration."""
+    return sha256(
+        dumps(
+            {
+                "review_revision": O1_RUNTIME_REVIEW_REVISION,
+                "entity_kind": "KINEMATIC_VISUAL",
+                "collision_enabled": False,
+                "resolution": resolution,
+                "passes": pass_ids,
+                "poses": poses,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
 
 
 def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
