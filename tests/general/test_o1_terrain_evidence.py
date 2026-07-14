@@ -204,7 +204,7 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
         "terrain.driveway"
     ].geometry.world_bounds.maximum.z_m
     landing_top_z_m = moderate_objects[
-        "site.grade.entrance-landing"
+        "terrain.entrance-path"
     ].geometry.world_bounds.maximum.z_m
     step_tops = tuple(step.geometry.world_bounds.maximum.z_m for step in steps)
     assert drive_top_z_m < step_tops[0] < step_tops[1] < step_tops[2] < step_tops[3]
@@ -252,29 +252,35 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
     )
     objects = {item.semantic_id: item for item in scene.objects}
 
-    for semantic_id in ("terrain.driveway", "terrain.entrance-path"):
-        geometry = objects[semantic_id].geometry
-        assert isinstance(geometry, BoxGeometry)
-        assert geometry.roll_deg > 0.0
-        projected_half_run_m = geometry.size_y_m * cos(radians(geometry.roll_deg)) / 2
-        top_offset_m = geometry.size_z_m / (2 * cos(radians(geometry.roll_deg)))
-        # Query one terrain lattice spacing inside each slab endpoint. The
-        # exact lower driveway endpoint joins the separately-owned public
-        # crossing, where the named construction separation is tested below.
-        interior_margin_m = scene.terrain.horizontal_scale_m
-        for y_m in (
-            geometry.center_y_m - projected_half_run_m + interior_margin_m,
-            geometry.center_y_m + projected_half_run_m - interior_margin_m,
-        ):
-            walking_surface_z_m = (
-                geometry.center_z_m
-                + (y_m - geometry.center_y_m) * tan(radians(geometry.roll_deg))
-                + top_offset_m
-            )
-            terrain_z_m = scene.terrain.height_at_m(geometry.center_x_m, y_m)
-            assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
+    driveway = objects["terrain.driveway"].geometry
+    assert isinstance(driveway, BoxGeometry)
+    assert driveway.roll_deg > 0.0
+    projected_half_run_m = driveway.size_y_m * cos(radians(driveway.roll_deg)) / 2
+    top_offset_m = driveway.size_z_m / (2 * cos(radians(driveway.roll_deg)))
+    # Query one terrain lattice spacing inside each slab endpoint. The exact
+    # lower driveway endpoint joins the separately-owned public crossing,
+    # where the named construction separation is tested below.
+    interior_margin_m = scene.terrain.horizontal_scale_m
+    for y_m in (
+        driveway.center_y_m - projected_half_run_m + interior_margin_m,
+        driveway.center_y_m + projected_half_run_m - interior_margin_m,
+    ):
+        walking_surface_z_m = (
+            driveway.center_z_m
+            + (y_m - driveway.center_y_m) * tan(radians(driveway.roll_deg))
+            + top_offset_m
+        )
+        terrain_z_m = scene.terrain.height_at_m(driveway.center_x_m, y_m)
+        assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
 
-    drive = objects["terrain.driveway"].geometry
+    landing = objects["terrain.entrance-path"].geometry
+    assert isinstance(landing, BoxGeometry)
+    assert landing.roll_deg == pytest.approx(0.0)
+    assert scene.terrain.height_at_m(
+        landing.center_x_m, landing.center_y_m
+    ) == pytest.approx(landing.world_bounds.minimum.z_m, abs=0.03)
+
+    drive = driveway
     crossing = objects["site.driveway.crossing"].geometry
     assert isinstance(drive, BoxGeometry)
     drive_start_y_m = (
@@ -306,9 +312,7 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
         + (drive_end_y_m - drive.center_y_m) * tan(radians(drive.roll_deg))
         + drive.size_z_m / (2.0 * cos(radians(drive.roll_deg)))
     )
-    landing_top_z_m = objects[
-        "site.grade.entrance-landing"
-    ].geometry.world_bounds.maximum.z_m
+    landing_top_z_m = objects["terrain.entrance-path"].geometry.world_bounds.maximum.z_m
     step_tops = tuple(
         objects[f"site.grade.entrance-step.{index}"].geometry.world_bounds.maximum.z_m
         for index in range(1, 5)
@@ -318,6 +322,52 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     assert drive_end_top_z_m > step_tops[0] > step_tops[1] > step_tops[2] > step_tops[3]
     assert step_tops[3] > landing_top_z_m
     assert drive_end_top_z_m - step_tops[0] < 0.16
+    landing = objects["terrain.entrance-path"].geometry
+    assert isinstance(landing, BoxGeometry)
+    assert landing.roll_deg == pytest.approx(0.0)
+    assert objects[
+        "site.grade.entrance-step.4"
+    ].geometry.world_bounds.maximum.y_m == pytest.approx(
+        landing.world_bounds.minimum.y_m
+    )
+
+    # Materialize the same native Genesis field used for review.  Every
+    # moderate tread must have a named support down to one grounded stair base,
+    # while the final level landing meets the field at its lower face. A thin
+    # overlapping inclined path is not support evidence.
+    runtime_scene = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", -12.0
+    )
+    runtime_objects = {item.semantic_id: item for item in runtime_scene.objects}
+    runtime_steps = tuple(
+        runtime_objects[f"site.grade.entrance-step.{index}"].geometry
+        for index in range(1, 5)
+    )
+    assert all(isinstance(geometry, BoxGeometry) for geometry in runtime_steps)
+    support_floor_z_m = min(
+        geometry.world_bounds.minimum.z_m for geometry in runtime_steps
+    )
+    for index, geometry in enumerate(runtime_steps, start=1):
+        assert isinstance(geometry, BoxGeometry)
+        support = runtime_objects.get(f"site.grade.entrance-step-support.{index}")
+        if support is None:
+            assert geometry.world_bounds.minimum.z_m == pytest.approx(support_floor_z_m)
+        else:
+            support_bounds = support.geometry.world_bounds
+            assert support_bounds.maximum.z_m == pytest.approx(
+                geometry.world_bounds.minimum.z_m
+            )
+            assert support_bounds.minimum.z_m == pytest.approx(support_floor_z_m)
+        assert (
+            runtime_scene.terrain.height_at_m(geometry.center_x_m, geometry.center_y_m)
+            <= geometry.world_bounds.minimum.z_m + 0.03
+        )
+
+    runtime_landing = runtime_objects["terrain.entrance-path"].geometry
+    assert isinstance(runtime_landing, BoxGeometry)
+    assert runtime_scene.terrain.height_at_m(
+        runtime_landing.center_x_m, runtime_landing.center_y_m
+    ) == pytest.approx(runtime_landing.world_bounds.minimum.z_m, abs=0.03)
 
 
 def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:

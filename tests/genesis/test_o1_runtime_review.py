@@ -57,7 +57,7 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "robot-height-drive",
         "foundation-entrance-path-join-close-up",
     } <= set(manifest["views"])
-    assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v6"
+    assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v7"
     assert len(manifest["review_configuration_digest"]) == 64
     assert manifest["render_materialization"] == {
         "entity_kind": "KINEMATIC_VISUAL",
