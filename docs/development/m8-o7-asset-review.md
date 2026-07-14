@@ -40,6 +40,35 @@ Resolution:
 This record invalidates neither the source archive nor existing O7 prototype
 assets; it specifically prevents this extracted candidate from being promoted.
 
+## 2026-07-14 — Rejected CC0 pine-tree-group Genesis import
+
+Source retained locally only: `data/source-assets/happykeys-pine-trees/`.
+The source is the authored `PinetreeGroup.glb` from Trekkerac's CC0 Low Poly
+Pine Trees package at <https://happykeys.itch.io/pine-trees>.  It is a genuine
+asset, not repository-authored geometry: source digest
+`b71ae1fdb2419c9ad2ae5f0d07e054a8e58f463edde0f653b4b21069a532e98a`,
+9,228 triangles, UVs, and a base-colour material.  The prepared candidate kept
+that mesh within its 10,000-triangle budget and is stored only under ignored
+`data/m8-runtime-assets/happykeys/pine-tree-group/`.
+
+Actual Genesis Kinematic visual review was rendered at 960x720 and every
+original-detail output was opened: front, side, and north-east perspective;
+shaded, semantic-ID, normal, edge, bounds, and diagnostic collision colour.
+The review manifest is
+`/tmp/m8-o7-pine-tree-review/runtime-asset-review-manifest.json` and binds
+runtime GLB digest
+`9fe31b0f2876c8b2eb8dbb7db1a1605cfaf85b4b22e77d07492b341f4c99ee1b`.
+
+Defect: all three shaded views are blank; normal, edge, semantic, and collision
+passes likewise contain no rendered asset although the prepared/site AABB is
+non-empty.  This is a renderer/import compatibility failure, not evidence that
+the tree is present or suitable for the scene.
+
+Resolution: do not reference this candidate from the O7 exporter.  The local
+source is retained for reproducing the fault.  O7 still needs a different
+authored tree source which is visibly renderable by the exact Genesis runtime
+path before it can be accepted.
+
 ## 2026-07-14 — Rejected current Kenney oak prototype
 
 The currently referenced `kenney.tree-oak` runtime asset was also rendered at
