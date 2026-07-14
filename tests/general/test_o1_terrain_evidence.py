@@ -10,7 +10,10 @@ from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     sample_frontage_grade_deg,
 )
-from robot_cleaner.simulation.genesis.o1 import materialize_o1_runtime_specification
+from robot_cleaner.simulation.genesis.o1 import (
+    materialize_o1_runtime_specification,
+    o1_runtime_camera_poses,
+)
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
@@ -295,6 +298,23 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     assert drive_end_top_z_m > step_tops[0] > step_tops[1] > step_tops[2] > step_tops[3]
     assert step_tops[3] > landing_top_z_m
     assert drive_end_top_z_m - step_tops[0] < 0.16
+
+
+def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
+    """The declared road-to-pad review cannot aim through the road itself."""
+    scene = ResidentialSceneGenerator().generate(
+        202, "dublin-raised-basement-terrace", frontage_grade_deg=-12.0
+    )
+    road = next(item for item in scene.objects if item.semantic_id == "site.road")
+    camera_position, target, _ = o1_runtime_camera_poses(scene)[
+        "road-facing-grade-elevation"
+    ]
+
+    assert camera_position[2] >= road.geometry.world_bounds.maximum.z_m + 4.0
+    assert camera_position[2] > target[2] + 3.0
+    assert target[1] == pytest.approx(
+        scene.terrain_profile.frontage_house_pad_datum_y_m
+    )
 
 
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:

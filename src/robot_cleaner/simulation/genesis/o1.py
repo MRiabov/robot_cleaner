@@ -34,7 +34,7 @@ from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
-O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v2"
+O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v4"
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -150,7 +150,7 @@ def _render_o1_street_base_review_from_specification(
             for entry in sidecar.entries
         },
     }
-    poses = _camera_poses(specification)
+    poses = o1_runtime_camera_poses(specification)
     reference_position = _review_reference_position(specification)
     scene_spec_digest = _scene_spec_digest(specification)
     review_configuration_digest = o1_review_configuration_digest(
@@ -262,7 +262,7 @@ def render_o1_rigid_collision_review(
     specification = materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
-    poses = _camera_poses(specification)
+    poses = o1_runtime_camera_poses(specification)
     unknown_views = set(view_ids).difference(poses)
     if not view_ids or unknown_views:
         raise ValueError("O1_RIGID_COLLISION_REVIEW_INVALID_VIEWS")
@@ -533,7 +533,7 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
         )
         expected_digest = _scene_spec_digest(specification)
         expected_review_configuration_digest = o1_review_configuration_digest(
-            poses=_camera_poses(specification),
+            poses=o1_runtime_camera_poses(specification),
             pass_ids=("shaded",),
             resolution=(960, 720),
         )
@@ -596,7 +596,7 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
     return portfolio_path
 
 
-def _camera_poses(
+def o1_runtime_camera_poses(
     specification: ResidentialSceneSpec,
 ) -> dict[
     str,
@@ -664,6 +664,15 @@ def _camera_poses(
             (road_datum_y_m + house_pad_datum_y_m) / 2.0,
             (road_surface_z_m + foundation.minimum.z_m) / 2.0,
         )
+    road_facing_target = (
+        (
+            center_x,
+            house_pad_datum_y_m,
+            foundation.minimum.z_m + 0.20,
+        )
+        if house_pad_datum_y_m is not None
+        else grade_target
+    )
     return {
         "street-overview": (
             (
@@ -691,8 +700,22 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "road-facing-grade-elevation": (
-            (center_x, minimum_y - 7.0, grade_target[2] + 1.8),
-            grade_target,
+            # Keep the road slab below the sight line. The former low camera
+            # aimed through the slab at the grade target, so its nominal
+            # elevation review showed only tarmac and could not inspect either
+            # declared datum or the access transition.
+            (
+                center_x,
+                minimum_y - 7.0,
+                max(
+                    road_surface_z_m + 4.5 if road_surface_z_m is not None else 4.5,
+                    grade_target[2] + 4.5,
+                ),
+            ),
+            # Aim through the whole road-to-pad run. A midpoint target made
+            # the road occupy most of the foreground and left the downhill
+            # transition insufficiently inspectable in a nominal elevation.
+            road_facing_target,
             (0.0, 0.0, 1.0),
         ),
         "side-grade-elevation": (
