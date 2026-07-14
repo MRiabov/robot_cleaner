@@ -1664,7 +1664,6 @@ def _apply_frontage_grade(
     drive_bounds = drive.geometry.world_bounds
     drive_start_y_m = drive_bounds.minimum.y_m
     drive_end_y_m = drive_bounds.maximum.y_m
-    drive_end_rise_m = pad_rise_m * (drive_end_y_m - road_y_m) / horizontal_run_m
 
     def replace_geometry(item: SceneObject, **updates: float) -> SceneObject:
         return item.model_copy(
@@ -1672,34 +1671,65 @@ def _apply_frontage_grade(
         )
 
     if profile.frontage_transition != "terraces-retaining-stairs":
-        drive_grade_deg = degrees(
-            atan2_positive(drive_end_rise_m, drive_end_y_m - drive_start_y_m)
-        )
-        drive_run_m = drive_end_y_m - drive_start_y_m
-        drive = replace_geometry(
-            drive,
-            center_z_m=drive.geometry.size_z_m / 2.0 + drive_end_rise_m / 2.0,
-            size_y_m=drive_run_m / cos(radians(drive_grade_deg)),
-            roll_deg=drive_grade_deg,
-        )
-        path_bounds = entrance_path.geometry.world_bounds
-        path_start_rise_m = (
-            pad_rise_m * (path_bounds.minimum.y_m - road_y_m) / horizontal_run_m
-        )
-        path_grade_deg = degrees(
-            atan2_positive(
-                pad_rise_m - path_start_rise_m,
-                path_bounds.maximum.y_m - path_bounds.minimum.y_m,
+        # The grass exposed beside the hardscape begins at the *far edge* of
+        # the road, not at the road centre.  Starting the slabs at zero and
+        # measuring their rise from the centre datum made the driveway cut
+        # diagonally through the actual terrain: a conspicuous triangular
+        # buried edge in the 12-degree review.  Keep the hardscape walking
+        # planes parallel with the compiler's local road-edge-to-pad grade.
+        local_grade_start_y_m = road.geometry.world_bounds.maximum.y_m
+        local_grade_run_m = house_pad_y_m - local_grade_start_y_m
+        if local_grade_run_m <= 0.0:
+            raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")
+
+        def local_ground_height_m(y_m: float) -> float:
+            if y_m <= local_grade_start_y_m:
+                return road.geometry.world_bounds.maximum.z_m
+            if y_m >= house_pad_y_m:
+                return pad_rise_m
+            return road.geometry.world_bounds.maximum.z_m + (
+                (pad_rise_m - road.geometry.world_bounds.maximum.z_m)
+                * (y_m - local_grade_start_y_m)
+                / local_grade_run_m
             )
-        )
-        path_run_m = path_bounds.maximum.y_m - path_bounds.minimum.y_m
-        entrance_path = replace_geometry(
-            entrance_path,
-            center_z_m=entrance_path.geometry.size_z_m / 2.0
-            + (path_start_rise_m + pad_rise_m) / 2.0,
-            size_y_m=path_run_m / cos(radians(path_grade_deg)),
-            roll_deg=path_grade_deg,
-        )
+
+        def align_slab_to_local_grade(item: SceneObject) -> SceneObject:
+            if not isinstance(item.geometry, BoxGeometry):
+                raise ValueError("O1_FRONTAGE_GRADE_SLAB_NOT_BOX")
+            geometry = item.geometry
+            plan_start_y_m = geometry.center_y_m - geometry.size_y_m / 2.0
+            plan_end_y_m = geometry.center_y_m + geometry.size_y_m / 2.0
+            # A small positive construction offset prevents coplanar terrain
+            # faces from z-fighting through the finished paving, while keeping
+            # the two planes parallel rather than turning it into a wedge.
+            hardscape_clearance_m = 0.015
+            start_height_m = (
+                local_ground_height_m(plan_start_y_m) + hardscape_clearance_m
+            )
+            end_height_m = local_ground_height_m(plan_end_y_m) + hardscape_clearance_m
+            grade_deg = degrees(
+                atan2_positive(
+                    end_height_m - start_height_m, plan_end_y_m - plan_start_y_m
+                )
+            )
+            # For a rolled box the walking plane is offset above its centre by
+            # t / (2 cos(theta)).  Put that plane, not the box centre or its
+            # AABB, onto the local ground grade.
+            center_z_m = (start_height_m + end_height_m) / 2.0 - geometry.size_z_m / (
+                2.0 * cos(radians(grade_deg))
+            )
+            return replace_geometry(
+                item,
+                center_z_m=center_z_m,
+                size_y_m=(plan_end_y_m - plan_start_y_m) / cos(radians(grade_deg)),
+                roll_deg=grade_deg,
+            )
+
+        drive_run_m = drive_end_y_m - drive_start_y_m
+        if drive_run_m <= 0.0:
+            raise ValueError("O1_FRONTAGE_GRADE_INVALID_DRIVE_RUN")
+        drive = align_slab_to_local_grade(drive)
+        entrance_path = align_slab_to_local_grade(entrance_path)
         graded = [
             drive
             if item.semantic_id == drive.semantic_id

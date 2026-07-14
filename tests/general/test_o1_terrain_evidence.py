@@ -1,7 +1,9 @@
 """Acceptance evidence tests for O1's terrain, joins, and ground ownership."""
 
-import pytest
+from math import cos, radians, tan
 from pathlib import Path
+
+import pytest
 
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.o1 import materialize_o1_runtime_specification
@@ -168,6 +170,31 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     assert east_flank.minimum.z_m == pytest.approx(support.minimum.z_m)
     assert west_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
     assert east_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
+
+
+def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> None:
+    """The 12-degree drive/path surface must not cut diagonally through grass."""
+    scene = materialize_o1_runtime_specification(
+        3012, "dublin-raised-basement-terrace", 12.0
+    )
+    objects = {item.semantic_id: item for item in scene.objects}
+
+    for semantic_id in ("terrain.driveway", "terrain.entrance-path"):
+        geometry = objects[semantic_id].geometry
+        assert geometry.roll_deg > 0.0
+        projected_half_run_m = geometry.size_y_m * cos(radians(geometry.roll_deg)) / 2
+        top_offset_m = geometry.size_z_m / (2 * cos(radians(geometry.roll_deg)))
+        for y_m in (
+            geometry.center_y_m - projected_half_run_m,
+            geometry.center_y_m + projected_half_run_m,
+        ):
+            walking_surface_z_m = (
+                geometry.center_z_m
+                + (y_m - geometry.center_y_m) * tan(radians(geometry.roll_deg))
+                + top_offset_m
+            )
+            terrain_z_m = scene.terrain.height_at_m(geometry.center_x_m, y_m)
+            assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
 
 
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
