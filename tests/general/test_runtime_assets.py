@@ -140,9 +140,13 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
         uv=np.zeros((len(no_material.vertices), 2))
     )
     no_material.visual.material = None
+
+    def load_without_material(*_args: object, **_kwargs: object) -> trimesh.Trimesh:
+        return no_material
+
     monkeypatch.setattr(
         "robot_cleaner.simulation.openusd.assets.trimesh.load",
-        lambda *_args, **_kwargs: no_material,
+        load_without_material,
     )
     with pytest.raises(ValueError, match="ASSET_MISSING_MATERIAL"):
         prepare_runtime_asset(
