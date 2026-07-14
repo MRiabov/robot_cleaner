@@ -300,6 +300,7 @@ class ResidentialSceneGenerator:
             "SHARED": (3.4, 5.6),
             "NONE": (5.45, 1.1),
         }[topology.drive_variant]
+        has_driveway = topology.drive_variant != "NONE"
         driveway_world_x_m = driveway_center_x_m + topology.house_translation.x_m
         street_left_x_m = topology.lot_origin.x_m - 1.0
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
@@ -327,24 +328,40 @@ class ResidentialSceneGenerator:
         )
         drain_center_x_m = topology.lot_origin.x_m + topology.lot_width_m * 0.72
         drain_half_width_m = 0.48 / 2.0
-        kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
-        if seed % 2 == 0:
-            kerb_segments.extend(
-                (
-                    (
-                        ".east.west",
-                        crossing_right_x_m,
-                        drain_center_x_m - drain_half_width_m,
-                    ),
-                    (
-                        ".east.east",
-                        drain_center_x_m + drain_half_width_m,
-                        street_right_x_m,
-                    ),
-                )
-            )
+        if not has_driveway and seed % 2 != 0:
+            kerb_segments = [("", street_left_x_m, street_right_x_m)]
+        elif not has_driveway:
+            kerb_segments = [
+                ("", street_left_x_m, drain_center_x_m - drain_half_width_m),
+                (".east", drain_center_x_m + drain_half_width_m, street_right_x_m),
+            ]
         else:
-            kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+            kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
+            if seed % 2 == 0:
+                kerb_segments.extend(
+                    (
+                        (
+                            ".east.west",
+                            crossing_right_x_m,
+                            drain_center_x_m - drain_half_width_m,
+                        ),
+                        (
+                            ".east.east",
+                            drain_center_x_m + drain_half_width_m,
+                            street_right_x_m,
+                        ),
+                    )
+                )
+            else:
+                kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+        frontage_surface_segments = (
+            (
+                ("", street_left_x_m, crossing_left_x_m),
+                (".east", crossing_right_x_m, street_right_x_m),
+            )
+            if has_driveway
+            else (("", street_left_x_m, street_right_x_m),)
+        )
         for suffix, left_x_m, right_x_m in kerb_segments:
             add(
                 _object(
@@ -366,10 +383,7 @@ class ResidentialSceneGenerator:
                 )
             )
         if topology.verge_width_m > 0.0:
-            for suffix, left_x_m, right_x_m in (
-                ("", street_left_x_m, crossing_left_x_m),
-                (".east", crossing_right_x_m, street_right_x_m),
-            ):
+            for suffix, left_x_m, right_x_m in frontage_surface_segments:
                 add(
                     _object(
                         f"site.verge{suffix}",
@@ -388,10 +402,7 @@ class ResidentialSceneGenerator:
                         tags=("public", "verge"),
                     )
                 )
-        for suffix, left_x_m, right_x_m in (
-            ("", street_left_x_m, crossing_left_x_m),
-            (".east", crossing_right_x_m, street_right_x_m),
-        ):
+        for suffix, left_x_m, right_x_m in frontage_surface_segments:
             add(
                 _object(
                     f"site.footpath{suffix}",
@@ -464,47 +475,48 @@ class ResidentialSceneGenerator:
         customer_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
         customer_drive_start_y_m = topology.lot_origin.y_m
         customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
-        add(
-            _object(
-                "site.driveway.crossing",
-                SceneObjectKind.DRIVEWAY,
-                InteractionRole.STATIC_COLLIDABLE,
-                driveway_world_x_m,
-                topology.lot_origin.y_m
-                - (
+        if has_driveway:
+            add(
+                _object(
+                    "site.driveway.crossing",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_world_x_m,
+                    topology.lot_origin.y_m
+                    - (
+                        topology.kerb_width_m
+                        + topology.verge_width_m
+                        + topology.footpath_width_m
+                    )
+                    / 2.0,
+                    0.05,
+                    driveway_width_m,
                     topology.kerb_width_m
                     + topology.verge_width_m
-                    + topology.footpath_width_m
+                    + topology.footpath_width_m,
+                    0.1,
+                    driveway_material,
+                    "public",
+                    tags=("public", "driveway-crossing"),
                 )
-                / 2.0,
-                0.05,
-                driveway_width_m,
-                topology.kerb_width_m
-                + topology.verge_width_m
-                + topology.footpath_width_m,
-                0.1,
-                driveway_material,
-                "public",
-                tags=("public", "driveway-crossing"),
             )
-        )
-        add(
-            _object(
-                "terrain.driveway",
-                SceneObjectKind.DRIVEWAY,
-                InteractionRole.STATIC_COLLIDABLE,
-                driveway_center_x_m,
-                (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
-                - topology.house_translation.y_m,
-                0.05,
-                driveway_width_m,
-                customer_drive_length_m,
-                0.1,
-                driveway_material,
-                "customer",
-                tags=("traversable", f"drive-form:{topology.drive_variant}"),
+            add(
+                _object(
+                    "terrain.driveway",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_center_x_m,
+                    (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
+                    - topology.house_translation.y_m,
+                    0.05,
+                    driveway_width_m,
+                    customer_drive_length_m,
+                    0.1,
+                    driveway_material,
+                    "customer",
+                    tags=("traversable", f"drive-form:{topology.drive_variant}"),
+                )
             )
-        )
         foundation = next(
             (
                 item
@@ -1078,18 +1090,33 @@ class ResidentialSceneGenerator:
         objects = _apply_frontage_grade(objects, terrain_profile)
         compiled_objects = _compile_generated_objects(objects)
         driveway = next(
-            item for item in compiled_objects if item.semantic_id == "terrain.driveway"
+            (
+                item
+                for item in compiled_objects
+                if item.semantic_id == "terrain.driveway"
+            ),
+            None,
         )
-        drive_support = SurfaceQueryEngine((), terrain).query(
-            Vec3(
-                x_m=driveway.geometry.center_x_m,
-                y_m=driveway.geometry.center_y_m,
-                z_m=1.0,
+        drive_support = (
+            SurfaceQueryEngine((), terrain).query(
+                Vec3(
+                    x_m=driveway.geometry.center_x_m,
+                    y_m=driveway.geometry.center_y_m,
+                    z_m=1.0,
+                )
             )
+            if driveway is not None
+            else None
         )
         decisions = (
             *decisions,
-            _frontage_drive_support_decision(terrain_profile, drive_support.grade_rad),
+            (
+                _frontage_drive_support_decision(
+                    terrain_profile, drive_support.grade_rad
+                )
+                if drive_support is not None
+                else "drive_support:not-applicable-no-drive"
+            ),
             *_frontage_access_outcomes(terrain_profile),
         )
         garden = _garden_composition(topology, compiled_objects, garden_materials)
@@ -2604,9 +2631,12 @@ def _garden_composition(
         )
 
     by_id = {item.semantic_id: item for item in objects}
-    drive_material = by_id["terrain.driveway"].material
-    if drive_material is None:
-        raise ValueError("driveway must declare a supporting material")
+    driveway = by_id.get("terrain.driveway")
+    drive_material = grass
+    if driveway is not None:
+        if driveway.material is None:
+            raise ValueError("driveway must declare a supporting material")
+        drive_material = driveway.material
     regions = (
         ResidentialRegion(
             region_id="garden.bed",
@@ -2715,7 +2745,9 @@ def _garden_composition(
                     source_anchor_id="drive.entry",
                     target_anchor_id="path.door",
                 ),
-            ),
+            )
+            if driveway is not None
+            else (),
         )
     )
 
@@ -2744,8 +2776,16 @@ def _garden_composition(
     composition = ResidentialGardenComposition(
         regions=tree,
         placements=(
-            placement(
-                "terrain.driveway", "garden.drive", GardenContentCategory.STRUCTURE
+            *(
+                (
+                    placement(
+                        "terrain.driveway",
+                        "garden.drive",
+                        GardenContentCategory.STRUCTURE,
+                    ),
+                )
+                if driveway is not None
+                else ()
             ),
             placement(
                 "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
@@ -3025,22 +3065,30 @@ def _composition_evidence(
             target_owner_id="house.main",
         ),
     )
+    has_driveway = any(item.semantic_id == "terrain.driveway" for item in objects)
+    support_expectations = (
+        *(
+            (
+                SupportExpectation(
+                    object_id="terrain.driveway",
+                    support_geometry_id="terrain.site.heightfield",
+                    contact_point=point(3.0, 3.75, 0.0),
+                ),
+            )
+            if has_driveway
+            else ()
+        ),
+        SupportExpectation(
+            object_id="terrain.entrance-path",
+            support_geometry_id="terrain.site.heightfield",
+            contact_point=point(5.45, 7.3, 0.0),
+        ),
+    )
     return SceneCompositionEvidence(
         compiled_object_ids=tuple(item.semantic_id for item in objects),
         anchors=anchors,
         connections=connections,
-        support_expectations=(
-            SupportExpectation(
-                object_id="terrain.driveway",
-                support_geometry_id="terrain.site.heightfield",
-                contact_point=point(3.0, 3.75, 0.0),
-            ),
-            SupportExpectation(
-                object_id="terrain.entrance-path",
-                support_geometry_id="terrain.site.heightfield",
-                contact_point=point(5.45, 7.3, 0.0),
-            ),
-        ),
+        support_expectations=support_expectations,
         exclusive_object_ids=("vehicle.customer", "rear.shed"),
         clearance_expectations=(
             ClearanceExpectation(
