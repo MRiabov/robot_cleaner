@@ -30,7 +30,7 @@ from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evid
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
 
-O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v1"
+O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v2"
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -518,8 +518,12 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "side-grade-elevation": (
-            (minimum_x - 8.0, grade_target[1], grade_target[2] + 1.8),
-            grade_target,
+            (
+                minimum_x - 8.0,
+                grade_target[1],
+                grade_target[2] + 0.35,
+            ),
+            (grade_target[0], grade_target[1], grade_target[2] + 0.35),
             (0.0, 0.0, 1.0),
         ),
         "robot-height-drive": (
