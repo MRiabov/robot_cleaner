@@ -191,6 +191,15 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     assert rear_gutter.minimum.z_m <= extension_roof.maximum.z_m
     assert rear_gutter.maximum.z_m >= extension_roof.minimum.z_m
     assert rear_downpipe.maximum.z_m >= rear_gutter.minimum.z_m
+    house_foundation_top_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_bounds.maximum.z_m
+    assert abs(extension.maximum.z_m - house_foundation_top_z_m) < 1e-6
+    assert all(
+        item.geometry.world_bounds.minimum.z_m >= house_foundation_top_z_m - 1e-6
+        for item in specification.objects
+        if item.parent_id == "rear.extension"
+    )
 
 
 def test_o2_gable_end_is_a_closed_vertical_triangle_mesh() -> None:

@@ -767,13 +767,14 @@ class ResidentialSceneGenerator:
                 tags=("canopy", "mast-exclusion"),
             )
         )
+        extension_floor_z_m = _house_finished_floor_z_m(objects)
         shared_extension_walls = _shared_extension_boundary_walls(
             objects,
             rear_extension_centre_x_m,
             rear_extension_centre_y_m,
             rear_extension_width_m,
             rear_extension_depth_m,
-            3.0,
+            extension_floor_z_m + 3.0,
         )
         add(
             _object(
@@ -782,10 +783,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
-                0.1,
+                extension_floor_z_m / 2.0,
                 rear_extension_width_m,
                 rear_extension_depth_m,
-                0.2,
+                extension_floor_z_m,
                 SurfaceMaterial.CONCRETE,
                 "customer",
                 parent_id="house.main",
@@ -819,7 +820,7 @@ class ResidentialSceneGenerator:
                         InteractionRole.STATIC_COLLIDABLE,
                         (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
                         rear_extension_centre_y_m,
-                        1.5,
+                        extension_floor_z_m + 1.5,
                         join_width_m,
                         rear_extension_depth_m,
                         3.0,
@@ -847,6 +848,7 @@ class ResidentialSceneGenerator:
                 y_m=rear_extension_centre_y_m,
                 length_m=rear_extension_depth_m,
                 along_x=False,
+                base_z_m=extension_floor_z_m,
             )
             continue
             add(
@@ -883,6 +885,7 @@ class ResidentialSceneGenerator:
             y_m=rear_extension_rear_y_m - rear_extension_wall_thickness_m / 2.0,
             length_m=rear_extension_width_m,
             along_x=True,
+            base_z_m=extension_floor_z_m,
         )
         add(
             _object(
@@ -891,7 +894,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
-                3.1,
+                extension_floor_z_m + 3.1,
                 rear_extension_width_m + 0.35,
                 rear_extension_depth_m + 0.25,
                 0.2,
@@ -909,7 +912,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_rear_y_m + 0.12,
-                3.0,
+                extension_floor_z_m + 3.0,
                 rear_extension_width_m + 0.35,
                 0.12,
                 0.12,
@@ -927,7 +930,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
                 rear_extension_rear_y_m + 0.15,
-                1.5,
+                extension_floor_z_m + 1.5,
                 0.12,
                 0.12,
                 3.0,
@@ -2364,6 +2367,17 @@ def _shared_extension_boundary_walls(
     return result
 
 
+def _house_finished_floor_z_m(objects: list[SceneObject]) -> float:
+    """Read the house-owned finished-floor datum for attached assemblies."""
+    foundation = next(
+        (item for item in objects if item.semantic_id == "house.foundation.plinth"),
+        None,
+    )
+    if foundation is None:
+        raise ValueError("O2_EXTENSION_MISSING_HOUSE_FOUNDATION")
+    return foundation.geometry.world_bounds.maximum.z_m
+
+
 def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
     """Expose stable window roots for a local extension-wall configuration."""
     return tuple(
@@ -2400,6 +2414,7 @@ def _append_extension_wall(
     y_m: float,
     length_m: float,
     along_x: bool,
+    base_z_m: float,
 ) -> None:
     """Compile an aperture-aware local extension wall and its split glazing."""
     _validate_extension_wall_spec(spec, length_m)
@@ -2423,7 +2438,7 @@ def _append_extension_wall(
                 InteractionRole.STATIC_COLLIDABLE,
                 lateral_m if along_x else x_m,
                 y_m if along_x else lateral_m,
-                z_m,
+                base_z_m + z_m,
                 width_m if along_x else thickness_m,
                 thickness_m if along_x else width_m,
                 height_m,
