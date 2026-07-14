@@ -29,35 +29,52 @@ Soft ground therefore needs a separately supported Genesis soft-body
 composition rather than assuming that changing the `Terrain` material is valid.
 
 M8 must use these Genesis terrain facilities rather than hand-building a second
-lawn height-field or terrain-mesh generator. The neutral scene selects a
-versioned residential terrain profile and semantic intent; the Genesis adapter
-maps it to supported `Terrain` subterrain families and parameters, then exports
-the resulting height field and metadata through a simulator-neutral query and
-evidence contract. Custom height maps are reserved for imported/measured
-fixtures or terrain classes that a fixed Genesis built-in-capability evaluation
-demonstrates cannot satisfy the required geometry and support-query tolerances—
-not for reimplementing Genesis grass noise.
+lawn height-field or terrain-mesh generator. Every scene compiles exactly one
+canonical height map spanning the declared ground footprint and materializes it
+as exactly one native `gs.morphs.Terrain` entity. Road, footpath, verge, active
+and neighbouring lots, drives, paths, lawns, dirt, gravel, gardens and other
+ordinary single-valued ground are regions of that map, not separate terrain
+entities, planes, or supporting boxes. The neutral scene selects versioned
+residential region profiles and semantic intent; the Genesis adapter uses
+supported `Terrain` families and parameters to produce component relief,
+blends it deterministically with the site macro surface, and exports the one
+final map and metadata through a simulator-neutral query and evidence contract.
+The compiler does not reimplement Genesis grass or other built-in relief
+algorithms.
 
 ## Neutral Recipe And Materialized Height-Field Contract Checklist
 
-- [ ] Represent every collision-bearing terrain patch with a stable ID, site
-  frame, XY bounds, neutral residential profile, surface ownership, requested
-  relief/difficulty bounds, horizontal/vertical scale, and Genesis-adapter
-  capability revision.
+- [ ] Represent the entire declared scene ground footprint with one stable
+  scene-base height-map ID, site frame, XY bounds, origin, sample dimensions,
+  horizontal/vertical scale, integral samples, content digest, and Genesis-
+  adapter capability revision.
+- [ ] Represent public/customer/neighbour ownership, concrete/grass/gravel/dirt
+  and other surface classes, relief profiles, confidence and support intent as
+  regions or overlays on the one map. Do not materialize a terrain, plane, box,
+  slab, or hidden support body per region.
+- [ ] Compose the house, garden/front-yard/backyard region trees, structures,
+  vegetation, vehicles, clutter and every other placed object on top of the
+  scene-base map. Each object has a terrain support sample or an explicit
+  attachment to an owning structure; none introduces an implicit ground body.
 - [ ] Map neutral profiles to version-pinned Genesis `Terrain` subterrain types
   and parameters inside the adapter; policy, runtime, and the residential scene
   grammar must not import or reproduce Genesis terrain-generator code.
-- [ ] Record the Genesis seed, terrain options, subterrain arrangement and
-  parameters, cache identity, material/solver profile, generated height-field
-  content hash, and exact materialized height samples used by evaluation.
+- [ ] Record the Genesis seed, terrain options, source-region arrangement and
+  relief parameters, blend rules, cache identity, material/solver profile, the
+  single final height-map content hash, exact materialized height samples, and
+  the single native Genesis terrain locator used by evaluation.
 - [ ] Provide deterministic queries for height, surface normal, local gradient,
   slope/cross-slope, curvature or roughness metric, and owning semantic surface
   at arbitrary in-bounds XY positions.
 - [ ] Keep geometric height/normal separate from appearance, friction/traction,
   soft-ground risk, traversability, water/mud risk, and operator-policy labels.
-- [ ] Define explicit behavior for out-of-bounds queries, patch seams, holes,
-  discontinuities, and overlap with steps, kerbs, retaining structures, drains,
-  or other separately modelled geometry.
+- [ ] Define explicit behavior for out-of-bounds queries, semantic-region blend
+  boundaries, discontinuities, and overlap with steps, kerbs, retaining
+  structures, drains, or other separately modelled geometry.
+- [ ] Reject multiple native terrain entities, incomplete height-map coverage,
+  ground-support boxes or planes, and coincident alternative ground support at
+  the same elevation. Intended foundation-on-terrain contact is not duplicate
+  ground authority.
 - [ ] Preserve terrain semantic IDs and expose materialized query results without
   leaking Genesis geometry indexes, SDF indexes, or cache paths into policy and
   runtime contracts.
@@ -70,11 +87,31 @@ not for reimplementing Genesis grass noise.
   frontage road. Record horizontal run, signed elevation difference, and signed
   macro-grade angle; positive means the house is above the road. Do not infer
   this relationship from a profile label.
+- [ ] Define the ordinary default elevation law as
+  `road_height = base_height` and
+  `house_pad_height = base_height + signed_house_offset`. Sample the offset
+  deterministically from a versioned zero-centred truncated normal distribution
+  with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`; record its
+  parameters and sampling revision. For clamped normalized progress `t` along
+  the road-to-house run, use quintic smoothstep
+  `s(t) = 6t^5 - 15t^4 + 10t^3` and
+  `z_macro(t) = road_height + s(t) * signed_house_offset`.
+- [ ] Compose seeded surface-specific relief into the same final height map.
+  Concrete, grass, gravel, dirt and every other supported surface profile has
+  distinct recorded amplitude, wavelength/correlation, spectrum and edge-
+  blending parameters. Relief must not move level foundation pads or exact
+  road, threshold, landing, route and drainage datums outside tolerance.
 - [ ] Sample the house-to-road macro grade independently from local relief and
   cover near-level, `1-5 degree`, greater-than-`5`-through-`15-degree`, and
   greater-than-`15`-through-`30-degree` positive-grade bands. Clamp or reject
-  values outside the declared `30-degree` capability instead of silently
-  changing them.
+  values outside the declared `30-degree` capability or any result with
+  `abs(house_pad_height - road_height) > 1.5 m` instead of silently changing
+  them. Steep grades use shorter horizontal runs, landings, stairs, terraces or
+  retaining transitions; they do not increase the total elevation bound.
+- [ ] Permit fixed coverage profiles to condition sign, grade band and
+  transition form for mandatory strata, while recording the conditioning and
+  retaining the same `1.5 m` elevation bound. Do not report such a case as an
+  unconditioned sample from the ordinary default distribution.
 - [ ] Keep houses level and plumb on level or explicitly stepped foundation
   pads; never rotate a house to follow the terrain angle. Resolve road-to-house
   elevation through coherent sloped lawns, drives or paths and, where required,
@@ -99,9 +136,10 @@ not for reimplementing Genesis grass noise.
   patched tarmac, driveway fall, local repair lips, and drain approaches at
   task-relevant scale; use texture/normal maps only below the collision-clearance
   threshold.
-- [ ] Compose terrain independently across front, side, and rear regions while
-  validating plausible drainage direction, access connectivity, elevation
-  transitions, and building/door/step relationships.
+- [ ] Compose independently selected front, side, rear, public and neighbouring
+  region profiles into the one final height map while validating plausible
+  drainage direction, access connectivity, elevation transitions, and
+  building/door/step relationships.
 - [ ] Support mixed hard/soft boundaries, narrow firm strips, soft verges,
   planted no-go ground, tree-root regions, and local stabilizer exclusions.
 - [ ] Use explicit geometry for vertical or multi-valued features that a height
@@ -152,9 +190,9 @@ not for reimplementing Genesis grass noise.
   quantization or SDF/build cost; include quantization error in stability and
   clearance margins.
 - [ ] Validate finite bounded heights, maximum gradient, curvature/roughness,
-  height discontinuities, patch continuity, sample dimensions, scale divisibility,
-  origin/orientation, and absence of unintended needle-like height artifacts or
-  pits.
+  height discontinuities, region-blend continuity, sample dimensions, scale
+  divisibility, origin/orientation, and absence of unintended needle-like height
+  artifacts or pits.
 - [ ] Validate that terrain simplification and Genesis materialization preserve
   sampled support heights/normals within documented tolerances at all wheel,
   stabilizer, route, approach, recovery, and collision-test locations.
@@ -212,8 +250,14 @@ not for reimplementing Genesis grass noise.
   a measurable stability decision.
 - [ ] Fixed seed: mixed hard/soft transition, narrow firm path, soft verge, and
   at least one pose rejected for partial support on unsuitable ground.
-- [ ] Fixed seed: split levels, kerb/step/retaining geometry, and height-field
-  patches joined to explicit structural geometry without cracks or false ramps.
+- [ ] Fixed seed: split levels, kerb/step/retaining geometry, and the single
+  height map joined to explicit structural geometry without cracks, duplicate
+  support or false ramps.
+- [ ] Mutation cases adding a second `Terrain`, ground plane, supporting box or
+  per-surface terrain body fail with stable reasons before policy execution.
+- [ ] Fixed ordinary seeds prove centre-biased signed house offsets within
+  `[-1.5 m, +1.5 m]`, exact road/house-pad endpoints, smooth interpolation, and
+  physically different deterministic concrete, grass, gravel and dirt relief.
 - [ ] Fixed seed: intentionally unresolvable or unsupported terrain feature that
   fails validation with a stable reason instead of being flattened.
 - [ ] Produce height, normal, slope/cross-slope, roughness, surface class,
@@ -243,7 +287,7 @@ not for reimplementing Genesis grass noise.
 ## Completion Rule
 
 M8 terrain is not complete when varied ground merely renders. Completion
-requires Genesis-generated deterministic collision-bearing height fields,
+requires one Genesis-backed deterministic collision-bearing scene height map,
 explicit non-heightfield structures, surface-specific residential variation,
 conservative grass/soft-ground semantics, resolution and approximation
 evidence, stability-aware route and base-pose decisions, Genesis

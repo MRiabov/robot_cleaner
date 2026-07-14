@@ -220,19 +220,46 @@ site content, including fast-CI scenes and distant neighbourhood context. Such
 assets may exist only in isolated debug fixtures that cannot satisfy visual,
 environment-diversity, perception, business-scene or investor-facing evidence.
 
-P0 terrain generation must use Genesis terrain facilities to exercise
-stability-relevant ground geometry rather than representing grass, gravel,
-dirt, and sloped gardens as flat labelled planes or hand-building a competing
-lawn mesh generator. Collision-bearing height fields should represent bounded
-slope,
-cross-slope, undulation, roots, ruts, depressions, settlement, and transitions;
-steps, kerbs, retaining structures, drains, and other non-heightfield features
-remain explicit geometry. Grass may use a rigid uneven-terrain approximation
-plus conservative traction/soft-ground semantics. Any deformable-ground trial
-must compose the Genesis terrain profile with a supported Genesis soft body or
-other demonstrated Genesis multi-solver setup and benchmark it rather than
-implement custom physics; P0 does not claim turf, sinkage, mud, or soil-bearing
-fidelity.
+P0 terrain generation must use one scene-wide, collision-bearing height map
+materialized as one native Genesis `gs.morphs.Terrain` entity. That height map
+is the base support surface everywhere in the declared scene footprint except
+where a genuinely non-heightfield structure replaces or joins it. Road,
+footpath, verge, active and neighbouring lots, drives, paths, lawns, dirt,
+gravel, gardens, macro grade, drainage fall, and local relief are regions of
+the same height field, not separate terrain entities, planes, or supporting
+boxes. Semantic surface and appearance regions may vary independently, but do
+not create a second ground-collision authority.
+
+The ordinary default frontage sets the connected road datum to a configurable
+`base_height`, samples a signed house-pad offset from a zero-centred truncated
+normal distribution bounded to `[-1.5 m, +1.5 m]`, and uses a smooth endpoint-
+preserving interpolation between those datums. The distribution revision and
+standard deviation are recorded so the centre-biased sampling is reproducible;
+the default standard deviation is `0.5 m`. The default interpolation is quintic
+smoothstep, `s(t) = 6t^5 - 15t^4 + 10t^3`, along the clamped road-to-house run.
+Seeded, bounded, surface-specific relief is then composed into the same final
+height map: concrete, grass, gravel, dirt, and other surfaces use distinct recorded
+noise amplitude, wavelength/correlation, and blending parameters. Required
+road/access datums and level house pads remain exact rather than being moved by
+noise. The absolute road-to-house-pad elevation difference never exceeds
+`1.5 m`, including explicit steep-site profiles; coherent positive macro grades
+through `30 degrees` arise from the horizontal run and structural transitions
+rather than a larger total elevation.
+
+The height map is scene-base geometry. House, garden/front-yard/backyard region
+trees, structures, vegetation, vehicles, clutter, and other placed content are
+composed and grounded on top of it; they do not replace the base with their own
+terrain bodies. The unified height field represents bounded slope, cross-slope,
+undulation,
+roots, ruts, depressions, settlement, and transitions. Steps, kerbs, retaining
+faces, drains, and other multi-valued or structural features remain explicit
+geometry joined without cracks, floating edges, duplicate hidden support, or
+overlapping ground collision. Grass may use a rigid uneven-terrain
+approximation plus conservative traction/soft-ground semantics. Any deformable-
+ground trial must compose the Genesis terrain profile with a supported Genesis
+soft body or other demonstrated Genesis multi-solver setup and benchmark it
+rather than implement custom physics; P0 does not claim turf, sinkage, mud, or
+soil-bearing fidelity.
 
 Irish residential frontage generation must treat a house-above-road fall as a
 first-class site relationship rather than an occasional noise perturbation.
@@ -580,6 +607,7 @@ frequency of Irish housing or that simulated success proves physical readiness.
 | ENV-010 | P0 | Every distinct visible generated model/assembly family and every imported render LOD/collision proxy shall pass recorded agent visual inspection of the actual runtime 3D geometry materialized and camera-rendered through the Genesis scene path. Canonical orthographic, perspective, scale-reference, wireframe/edge, normal, semantic, bounds, collision, and task-specific views shall derive from that same geometry. Diagrams, SVGs, plotting output, projected bounds, or separately reconstructed illustration geometry shall not satisfy visual acceptance. A model or relevant renderer digest change invalidates the prior review; every object batch and the final reference/business portfolio also require a second visual pass by a fresh agent context or human. |
 | ENV-011 | P0 | The environment pipeline shall reserve disjoint development, validation, future-qualification, and challenge populations. Validation and each fresh M22 qualification suite shall contain at least 100 unique completion-eligible job manifests plus at least 20 eligible attempts in every mandatory stratum; the challenge suite is separate. Required strata cover settlement/property form, front/side/rear access, target height, concrete/asphalt, grass, rock/irregular/obstructed terrain, positive house-to-road grade (`1-5 degrees`, greater than `5` through `15 degrees`, and greater than `15` through `30 degrees`), raised or terraced frontage access, narrow access, hose-connected/tank-reserve operation, and solvable dynamic-site changes. Model or policy results shall not select, remove, or relabel manifests. |
 | ENV-012 | P0 | M8 shall synthesize a preregistered corpus of exactly 1,000 valid and materially distinct residential environments from 1,000 fixed seeds without replacement, retry, or post-result filtering. All 1,000 shall compile, materialize, reset, step, and produce an actual low-resolution 3D Genesis overview render. Material distinctness shall be established by a versioned structural-diversity signature covering building/lot topology, window assembly, front/side/rear garden topology, terrain/surfaces/elevation, access, vegetation/assets/clutter, neighbourhood composition, and task truth while excluding seed/identifier changes, colour or lighting variation, and sub-threshold coordinate jitter. The corpus shall satisfy declared per-stratum minima and compatible pairwise coverage, publish machine-readable manifests/signatures/coverage/performance results, and receive deterministic stratified visual inspection. It shall remain disjoint from ENV-011 validation, future-qualification, and challenge populations. |
+| ENV-013 | P0 | Every accepted M8 scene shall have exactly one canonical scene-wide terrain height map and exactly one native Genesis `Terrain` entity spanning the declared ground footprint. All ordinary single-valued public, customer, neighbour, hard and soft ground elevations shall be samples or semantic/material regions of that map; separate per-region terrain entities, ground planes, and supporting boxes are forbidden. House, garden/front-yard/backyard region trees and every placed object shall be composed and grounded on top. The default frontage shall record `road_height = base_height`, `house_pad_height = base_height + signed_house_offset` with the offset sampled from a versioned zero-centred truncated normal distribution with `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, quintic-smoothstep endpoint-preserving interpolation between them, and seeded surface-specific relief. No M8 profile may exceed `abs(house_pad_height - road_height) = 1.5 m`; steep grades through `30 degrees` use shorter runs or structural transitions. Explicit non-heightfield structures shall join or replace the height map without gaps, false ramps, or duplicate support. Entity-count, height-map digest, support-authority, join, materialization-parity, and mutation evidence shall enforce this contract. |
 
 ### 11.12 P0 Robot Simulation Qualification
 
