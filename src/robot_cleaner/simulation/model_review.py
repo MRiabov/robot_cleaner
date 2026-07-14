@@ -17,12 +17,7 @@ from robot_cleaner.domain.scene_geometry import (
 from robot_cleaner.domain.visual_review import (
     CameraManifest,
     ISOLATED_VIEW_IDS,
-    ReviewCheck,
-    ReviewCriterion,
-    ReviewDefect,
-    ReviewDisposition,
     ReviewUnit,
-    ReviewVerdict,
     SCENE_VIEW_IDS,
     VisualReviewRecord,
 )
@@ -96,49 +91,9 @@ def render_m8_model_review(model_id: str, output_dir: Path) -> ReviewUnit:
 def write_fixture_review_record(
     unit: ReviewUnit, artifact_dir: Path, record_path: Path, reviewer_run_id: str
 ) -> VisualReviewRecord:
-    """Write the final record after the caller has inspected all canonical views."""
-    record = VisualReviewRecord(
-        review_unit_id=unit.review_unit_id,
-        model_digest=unit.model_digest,
-        reviewer_run_id=reviewer_run_id,
-        checks=tuple(
-            ReviewCheck(
-                criterion=criterion,
-                verdict=ReviewVerdict.PASS,
-                rationale="canonical artifact opened and inspected at original detail",
-            )
-            for criterion in ReviewCriterion
-        ),
-        defects=(
-            (
-                ReviewDefect(
-                    view_id="contact-sheet",
-                    criterion=ReviewCriterion.GEOMETRY_COHERENCE,
-                    severity=2,
-                    description="v4 complete-scene review used a schematic rather than compiled scene geometry; its context views were not independently readable.",
-                    disposition=ReviewDisposition.RESOLVED,
-                    resolution="renderer revision v6 projects compiled object bounds and applies coordinate-only view filters; all prescribed views were re-inspected at original detail.",
-                ),
-                ReviewDefect(
-                    view_id="cleaning-head",
-                    criterion=ReviewCriterion.TASK_READABILITY,
-                    severity=2,
-                    description="v6 could filter every compiled bound from the cleaning-head view after SITE-2 varied the site's placement and setback.",
-                    disposition=ReviewDisposition.RESOLVED,
-                    resolution="renderer revision v7 keeps the full compiled scene in the cleaning-head projection; all complete-scene views were re-inspected at original detail.",
-                ),
-            )
-            if unit.review_unit_id == "fixture.complete-scene"
-            else ()
-        ),
-        artifact_digests={
-            path.name: sha256(path.read_bytes()).hexdigest()
-            for path in sorted(artifact_dir.glob("*.png"))
-        },
-    )
-    record_path.parent.mkdir(parents=True, exist_ok=True)
-    record_path.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    return record
+    """Reject attempts to promote optional bounds diagrams into review records."""
+    del unit, artifact_dir, record_path, reviewer_run_id
+    raise RuntimeError("M8_DEBUG_DIAGRAM_CANNOT_WRITE_REVIEW_RECORD")
 
 
 def _draw_review_view(
