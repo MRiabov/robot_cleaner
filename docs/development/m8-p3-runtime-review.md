@@ -4,6 +4,23 @@ Status: implementation evidence only; **not accepted**. P3 can be accepted only
 after this implementation PR merges and a fresh reviewer records a verdict
 against its exact digests in the M8 delivery tracker.
 
+## 2026-07-14 independent-review correction
+
+The independent review of merged P3 revision `v4` rejected acceptance despite
+all other portfolio checks passing: the six views labelled front, rear, left,
+right, top, and bottom were ordinary Genesis pinhole views at 38 degrees, so
+their perspective foreshortening could not support dimensional inspection.
+Those v4 images and their review digest are invalid for P3 acceptance.
+
+Genesis 1.2.2 has no orthographic camera model. Revision `v5` therefore uses
+actual Genesis pinhole cameras 2,000 m from the fixture with a 0.35-degree
+field of view for those six views. The manifest records
+`ORTHOGRAPHIC_EQUIVALENT_PINHOLE`, camera pose, far plane, a conservative 12 m
+depth extent, and the resulting maximum scale distortion below 0.7%. The two
+three-quarter cameras remain explicitly `PERSPECTIVE_PINHOLE`. This is an
+orthographic-equivalent calibration, not a diagram or post-projected image; all
+v5 images require a fresh original-detail review.
+
 ## Scope and boundary
 
 P3 makes review images accountable to the meshes loaded by Genesis. It does not
@@ -22,10 +39,10 @@ evidence contract also rejects `BOUNDS_DIAGRAM` and
 
 ## Reproduction and provenance
 
-Run the portfolio from the implementation commit:
+Run the corrected portfolio from the implementation commit:
 
 ```bash
-just render-m8-runtime-review p1-fixture /tmp/m8-p3-runtime-review-v4-20260714
+just render-m8-runtime-review p1-fixture /tmp/m8-p3-runtime-review-v5-20260714
 just render-m8-runtime-review-defects /tmp/m8-p3-defect-portfolio-20260714-v3
 ```
 
@@ -41,7 +58,8 @@ The inspected run recorded:
 | --- | --- |
 | runtime scene | `d7671fca5e044eabd4a0c30f5e761040b0bc0528f50a275aba7d3d0dc1009bc5` |
 | runtime mapping | `913d49252ba28adc3e7cf517d0b01231687201151b9ba7504aff6511ef51a55b` |
-| P3 evidence | `008adb3b2188550c9047c610c6840036a616012316af9d4686502f5d71b8e80b` |
+| P3 v5 evidence | `0d6d23488552f68e8c7e121024664595ae0b28b5072aed711dab86914c9df4d7` |
+| camera-calibration record | `ddbad00e667cfdf958c56c51240f12bde3441b849c3e40428087b5e0705a7197` |
 | P2 stage inventory | `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6` |
 | P2 sidecar inventory | `4f6d5c1d3e4f94e08de807351c467837eb5278755481861770fa34737bd7cfff` |
 
@@ -51,7 +69,7 @@ be regenerated for review.
 
 ## Implementer original-detail inspection
 
-On 2026-07-14, the implementing agent opened all 48 individual v4 rasters at
+On 2026-07-14, the implementing agent opened all 48 individual v5 rasters at
 their original 960×720 detail, rather than inspecting a contact sheet.
 
 - The shaded, edge, and normal passes show the same five P2 fixture meshes and
@@ -59,6 +77,11 @@ their original 960×720 detail, rather than inspecting a contact sheet.
   member, extruded gable, nested cube, and imported mesh outlines; the normal
   pass uses normal-vector colours, which are diagnostic colours rather than
   real-world surface colours.
+- The six elevation views have their calibrated 2,000 m, 0.35-degree pinhole
+  pose in the manifest. Their fixed maximum 12 m reviewed depth gives less than
+  0.7% projected scale variation, while the opposing three-quarter views remain
+  visibly perspective Genesis camera images. No view is a post-projected or
+  vector-like diagram.
 - The semantic-ID pass contains an in-image legend for all five stable fixture
   IDs. The world-bounds pass lists each compiled P1 AABB in metres. The
   collision pass distinguishes collidable fixture objects from the visual-only
@@ -104,7 +127,7 @@ uv run --locked pytest tests/general/test_model_review_debug_only.py \
   tests/general/test_runtime_review_contract.py \
   tests/genesis/test_runtime_review.py \
   tests/genesis/test_runtime_review_defects.py -q
-just render-m8-runtime-review p1-fixture /tmp/m8-p3-runtime-review-v4-20260714
+just render-m8-runtime-review p1-fixture /tmp/m8-p3-runtime-review-v5-20260714
 just render-m8-runtime-review-defects /tmp/m8-p3-defect-portfolio-20260714-v3
 just check
 ```
