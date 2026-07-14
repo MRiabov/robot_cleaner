@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
+from os import sysconf
 from pathlib import Path
-from resource import RUSAGE_SELF, getrusage
 from time import perf_counter_ns
 from typing import Any, Mapping, Protocol, cast
 
@@ -114,7 +114,7 @@ class P2PhaseMeasurement(BaseModel):
     genesis_reset_ns: int = Field(ge=0)
     genesis_step_ns: int = Field(ge=0)
     genesis_render_ns: int = Field(ge=0)
-    process_peak_rss_bytes: int = Field(ge=0)
+    runtime_pass_peak_rss_growth_bytes: int = Field(ge=0)
     stage_bytes: int = Field(ge=0)
     sidecar_bytes: int = Field(ge=0)
     prim_count: int = Field(ge=0)
@@ -174,7 +174,7 @@ class P2PerformanceBudget(BaseModel):
     max_genesis_reset_ns: int = Field(gt=0)
     max_genesis_step_ns: int = Field(gt=0)
     max_genesis_render_ns: int = Field(gt=0)
-    max_process_peak_rss_bytes: int = Field(gt=0)
+    max_runtime_pass_peak_rss_growth_bytes: int = Field(gt=0)
     max_stage_bytes: int = Field(gt=0)
     max_sidecar_bytes: int = Field(gt=0)
     expected_prim_count: int = Field(gt=0)
@@ -192,7 +192,7 @@ P2_FIXTURE_BUDGET = P2PerformanceBudget(
     max_genesis_reset_ns=10_000_000_000,
     max_genesis_step_ns=10_000_000_000,
     max_genesis_render_ns=30_000_000_000,
-    max_process_peak_rss_bytes=3 * 1024 * 1024 * 1024,
+    max_runtime_pass_peak_rss_growth_bytes=3 * 1024 * 1024 * 1024,
     max_stage_bytes=64 * 1024,
     max_sidecar_bytes=64 * 1024,
     expected_prim_count=5,
@@ -237,8 +237,8 @@ def verify_p2_fixture_parity(output_dir: Path) -> P2ParityReport:
         raise RuntimeError("P2_USD_EXPORT_NONDETERMINISTIC")
     if cold.bindings != warm.bindings:
         raise RuntimeError("P2_RUNTIME_BINDING_NONDETERMINISTIC")
-    _validate_budget(cold.measurement)
-    _validate_budget(warm.measurement)
+    validate_p2_fixture_budget(cold.measurement)
+    validate_p2_fixture_budget(warm.measurement)
     _validate_native_box_budget(cold.native_box_comparison)
     _validate_native_box_budget(warm.native_box_comparison)
     native_site = _verify_native_site_integration(
@@ -264,20 +264,24 @@ def verify_p2_fixture_parity(output_dir: Path) -> P2ParityReport:
 
 def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
     output_dir.mkdir(parents=True, exist_ok=True)
+    rss_samples = [_current_rss_bytes()]
     started = perf_counter_ns()
     fixture = p1_fixture_geometry()
     p1_fixture_geometry_digest(fixture)
     neutral_compile_ns = perf_counter_ns() - started
+    rss_samples.append(_current_rss_bytes())
 
     started = perf_counter_ns()
     sidecar = export_fixture_stage(output_dir)
     usd_export_ns = perf_counter_ns() - started
+    rss_samples.append(_current_rss_bytes())
     stage_path = output_dir / "p1-fixture.usda"
     sidecar_path = output_dir / "p1-fixture.sidecar.json"
 
     started = perf_counter_ns()
     usd_bounds_by_id = stage_geometry_bounds(stage_path, sidecar)
     usd_open_ns = perf_counter_ns() - started
+    rss_samples.append(_current_rss_bytes())
 
     entities: dict[str, RuntimeEntityProtocol] = {}
     started = perf_counter_ns()
@@ -288,6 +292,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
         runtime_entities=entities,
     )
     genesis_assembly_ns = perf_counter_ns() - started
+    rss_samples.append(_current_rss_bytes())
     typed_scene = cast(_Scene, scene)
     camera = typed_scene.add_camera(
         res=(640, 480),
@@ -302,24 +307,28 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
         started = perf_counter_ns()
         scene.build()
         genesis_build_ns = perf_counter_ns() - started
+        rss_samples.append(_current_rss_bytes())
         bindings = _runtime_bindings(usd_bounds_by_id, sidecar, fixture, entities)
         reference_bounds = _entity_bounds(entities["fixture.nested-parent"])
 
         started = perf_counter_ns()
         scene.reset()
         genesis_reset_ns = perf_counter_ns() - started
+        rss_samples.append(_current_rss_bytes())
         stage_reset_aabb_max_error_m = _bounds_error(
             reference_bounds, _entity_bounds(entities["fixture.nested-parent"])
         )
         started = perf_counter_ns()
         scene.step()
         genesis_step_ns = perf_counter_ns() - started
+        rss_samples.append(_current_rss_bytes())
         bindings = _with_contact_counts(bindings, sidecar, entities)
         started = perf_counter_ns()
         rgb, _, segmentation, _ = camera.render(
             rgb=True, segmentation=True, force_render=True
         )
         genesis_render_ns = perf_counter_ns() - started
+        rss_samples.append(_current_rss_bytes())
         if rgb is None or segmentation is None:
             raise RuntimeError("P2_GENESIS_RENDER_INCOMPLETE")
         image_path = output_dir / f"p2-{label}-stage.png"
@@ -335,6 +344,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             genesis_step_ns,
             image_path,
         )
+        rss_samples.append(_current_rss_bytes())
         measurement = P2PhaseMeasurement(
             neutral_compile_ns=neutral_compile_ns,
             usd_export_ns=usd_export_ns,
@@ -344,7 +354,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             genesis_reset_ns=genesis_reset_ns,
             genesis_step_ns=genesis_step_ns,
             genesis_render_ns=genesis_render_ns,
-            process_peak_rss_bytes=_peak_rss_bytes(),
+            runtime_pass_peak_rss_growth_bytes=max(rss_samples) - rss_samples[0],
             stage_bytes=stage_path.stat().st_size,
             sidecar_bytes=sidecar_path.stat().st_size,
             prim_count=len(sidecar.entries),
@@ -703,34 +713,71 @@ def _contact_count(
     return len(contacts["geom_a"])
 
 
-def _peak_rss_bytes() -> int:
-    # Linux reports ru_maxrss in KiB, the CI platform and supported local runtime.
-    return int(getrusage(RUSAGE_SELF).ru_maxrss) * 1024
+def _current_rss_bytes() -> int:
+    """Return current Linux RSS, without inheriting a test worker's high-water mark."""
+    values = Path("/proc/self/statm").read_text(encoding="utf-8").split()
+    if len(values) < 2:
+        raise RuntimeError("P2_CURRENT_RSS_UNAVAILABLE")
+    return int(values[1]) * int(sysconf("SC_PAGE_SIZE"))
 
 
 def _digest_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
 
 
-def _validate_budget(measurement: P2PhaseMeasurement) -> None:
+def validate_p2_fixture_budget(measurement: P2PhaseMeasurement) -> None:
     limits = (
-        (measurement.neutral_compile_ns, P2_FIXTURE_BUDGET.max_neutral_compile_ns),
-        (measurement.usd_export_ns, P2_FIXTURE_BUDGET.max_usd_export_ns),
-        (measurement.usd_open_ns, P2_FIXTURE_BUDGET.max_usd_open_ns),
-        (measurement.genesis_assembly_ns, P2_FIXTURE_BUDGET.max_genesis_assembly_ns),
-        (measurement.genesis_build_ns, P2_FIXTURE_BUDGET.max_genesis_build_ns),
-        (measurement.genesis_reset_ns, P2_FIXTURE_BUDGET.max_genesis_reset_ns),
-        (measurement.genesis_step_ns, P2_FIXTURE_BUDGET.max_genesis_step_ns),
-        (measurement.genesis_render_ns, P2_FIXTURE_BUDGET.max_genesis_render_ns),
         (
-            measurement.process_peak_rss_bytes,
-            P2_FIXTURE_BUDGET.max_process_peak_rss_bytes,
+            "neutral_compile_ns",
+            measurement.neutral_compile_ns,
+            P2_FIXTURE_BUDGET.max_neutral_compile_ns,
         ),
-        (measurement.stage_bytes, P2_FIXTURE_BUDGET.max_stage_bytes),
-        (measurement.sidecar_bytes, P2_FIXTURE_BUDGET.max_sidecar_bytes),
+        (
+            "usd_export_ns",
+            measurement.usd_export_ns,
+            P2_FIXTURE_BUDGET.max_usd_export_ns,
+        ),
+        ("usd_open_ns", measurement.usd_open_ns, P2_FIXTURE_BUDGET.max_usd_open_ns),
+        (
+            "genesis_assembly_ns",
+            measurement.genesis_assembly_ns,
+            P2_FIXTURE_BUDGET.max_genesis_assembly_ns,
+        ),
+        (
+            "genesis_build_ns",
+            measurement.genesis_build_ns,
+            P2_FIXTURE_BUDGET.max_genesis_build_ns,
+        ),
+        (
+            "genesis_reset_ns",
+            measurement.genesis_reset_ns,
+            P2_FIXTURE_BUDGET.max_genesis_reset_ns,
+        ),
+        (
+            "genesis_step_ns",
+            measurement.genesis_step_ns,
+            P2_FIXTURE_BUDGET.max_genesis_step_ns,
+        ),
+        (
+            "genesis_render_ns",
+            measurement.genesis_render_ns,
+            P2_FIXTURE_BUDGET.max_genesis_render_ns,
+        ),
+        (
+            "runtime_pass_peak_rss_growth_bytes",
+            measurement.runtime_pass_peak_rss_growth_bytes,
+            P2_FIXTURE_BUDGET.max_runtime_pass_peak_rss_growth_bytes,
+        ),
+        ("stage_bytes", measurement.stage_bytes, P2_FIXTURE_BUDGET.max_stage_bytes),
+        (
+            "sidecar_bytes",
+            measurement.sidecar_bytes,
+            P2_FIXTURE_BUDGET.max_sidecar_bytes,
+        ),
     )
-    if any(value > maximum for value, maximum in limits):
-        raise RuntimeError("P2_FIXTURE_PERFORMANCE_BUDGET_EXCEEDED")
+    for field, value, maximum in limits:
+        if value > maximum:
+            raise RuntimeError(f"P2_FIXTURE_PERFORMANCE_BUDGET_EXCEEDED:{field}")
     if (
         measurement.prim_count != P2_FIXTURE_BUDGET.expected_prim_count
         or measurement.entity_count != P2_FIXTURE_BUDGET.expected_entity_count

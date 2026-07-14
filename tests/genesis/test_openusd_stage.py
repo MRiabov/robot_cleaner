@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from robot_cleaner.simulation.genesis import p2_parity
 from robot_cleaner.simulation.genesis.openusd import (
     materialize_usd_boxes,
     materialize_usd_fixture,
@@ -75,9 +76,19 @@ def test_p2_fixture_parity_observes_native_usd_and_genesis_contracts(
         <= P2_AABB_TOLERANCE_M
     )
     assert (
-        report.cold.process_peak_rss_bytes
-        <= P2_FIXTURE_BUDGET.max_process_peak_rss_bytes
+        report.cold.runtime_pass_peak_rss_growth_bytes
+        <= P2_FIXTURE_BUDGET.max_runtime_pass_peak_rss_growth_bytes
     )
+    constrained_budget = report.budget.model_copy(
+        update={"max_stage_bytes": report.cold.stage_bytes - 1}
+    )
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(p2_parity, "P2_FIXTURE_BUDGET", constrained_budget)
+        with pytest.raises(
+            RuntimeError,
+            match="P2_FIXTURE_PERFORMANCE_BUDGET_EXCEEDED:stage_bytes",
+        ):
+            p2_parity.validate_p2_fixture_budget(report.cold)
     assert report.native_site_integration.terrain_entity_name == "fixture.terrain"
     assert report.native_site_integration.robot_entity_name == "m8.p2.robot"
     assert report.native_site_integration.robot_within_terrain_xy
