@@ -1505,6 +1505,7 @@ def _frontage_grade_deg(seed: int) -> float:
 
 
 _O1_FRONTAGE_TERRAIN_GRID_M = 0.25
+_O1_STEEP_FRONTAGE_ELEVATION_CAP_M = 1.5
 
 
 def _place_graded_frontage_on_terrain_grid(
@@ -1582,32 +1583,51 @@ def _bind_frontage_datums(
     road = by_id.get("site.road")
     foundation = by_id.get("house.foundation.plinth")
     drive = by_id.get("terrain.driveway")
-    if road is None or foundation is None or drive is None:
+    entrance_path = by_id.get("terrain.entrance-path")
+    if road is None or foundation is None or drive is None or entrance_path is None:
         raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
+    road_surface_height_m = road.geometry.world_bounds.maximum.z_m
+    house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
+    requested_rise_m = tan(radians(profile.frontage_grade_deg)) * (
+        house_pad_y_m - road.geometry.center_y_m
+    )
+    elevation_cap_m = (
+        _O1_STEEP_FRONTAGE_ELEVATION_CAP_M
+        if profile.frontage_transition == "terraces-retaining-stairs"
+        else None
+    )
+    target_rise_m = (
+        min(requested_rise_m, elevation_cap_m)
+        if elevation_cap_m is not None
+        else requested_rise_m
+    )
     if profile.frontage_transition == "terraces-retaining-stairs":
-        raw_access_start_y_m = drive.geometry.world_bounds.minimum.y_m + min(
-            1.6, drive.geometry.size_y_m
-        )
-        raw_access_run_m = (
-            foundation.geometry.world_bounds.minimum.y_m - raw_access_start_y_m
-        )
+        # Make the explicit stair itself the requested severe local grade.  A
+        # 1.5 m capped rise at 30 degrees needs roughly 2.6 m of run; align it
+        # to the native 0.25 m terrain lattice rather than stretching that
+        # climb over the whole frontage and creating tall, implausible risers.
+        raw_access_run_m = target_rise_m / tan(radians(profile.frontage_grade_deg))
         access_run_m = round(raw_access_run_m / _O1_FRONTAGE_TERRAIN_GRID_M) * (
             _O1_FRONTAGE_TERRAIN_GRID_M
         )
         if access_run_m <= 0.0:
             raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_ACCESS_RUN")
-        access_start_y_m = foundation.geometry.world_bounds.minimum.y_m - access_run_m
+        access_start_y_m = (
+            entrance_path.geometry.world_bounds.minimum.y_m - access_run_m
+        )
     else:
         access_start_y_m = road.geometry.world_bounds.maximum.y_m
     return profile.model_copy(
         update={
             "frontage_road_datum_y_m": road.geometry.center_y_m,
-            "frontage_house_pad_datum_y_m": foundation.geometry.world_bounds.minimum.y_m,
-            "frontage_road_surface_height_m": road.geometry.world_bounds.maximum.z_m,
+            "frontage_house_pad_datum_y_m": house_pad_y_m,
+            "frontage_road_surface_height_m": road_surface_height_m,
             "frontage_road_base_height_m": road.geometry.world_bounds.minimum.z_m,
             "frontage_road_lower_edge_y_m": road.geometry.world_bounds.minimum.y_m,
             "frontage_road_upper_edge_y_m": road.geometry.world_bounds.maximum.y_m,
             "frontage_access_start_y_m": access_start_y_m,
+            "frontage_target_rise_m": target_rise_m,
+            "frontage_elevation_cap_m": elevation_cap_m,
         }
     )
 
@@ -1642,10 +1662,10 @@ def _apply_frontage_grade(
     # The public road's *top* is the declared road-surface datum. The plumb
     # house-pad datum must be elevated from that surface, not from the terrain
     # mesh underneath the road construction.
-    pad_rise_m = (
-        road.geometry.world_bounds.maximum.z_m
-        + tan(radians(profile.frontage_grade_deg)) * horizontal_run_m
-    )
+    target_rise_m = profile.frontage_target_rise_m
+    if target_rise_m is None:
+        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
+    pad_rise_m = road.geometry.world_bounds.maximum.z_m + target_rise_m
 
     def translate_up(item: SceneObject) -> SceneObject:
         geometry = item.geometry.model_copy(
@@ -1988,13 +2008,14 @@ def _steep_grade_access_geometry(
     if run_m <= 0.0:
         raise ValueError("O1_STEEP_GRADE_NO_TRANSITION_RUN")
     centre_x_m = entrance_path.geometry.center_x_m
-    step_count = 19
+    total_rise_m = pad_rise_m - ground_base_z_m
+    # Keep residential risers below 0.16 m.  The capped 1.5 m steep case
+    # therefore becomes ten ordinary treads, not nineteen 0.36 m blocks.
+    step_count = max(1, round(total_rise_m / 0.15))
     step_run_m = run_m / step_count
     result: list[SceneObject] = []
     for index in range(step_count):
-        top_elevation_m = (
-            ground_base_z_m + (pad_rise_m - ground_base_z_m) * (index + 1) / step_count
-        )
+        top_elevation_m = ground_base_z_m + total_rise_m * (index + 1) / step_count
         height_m = top_elevation_m - ground_base_z_m
         result.append(
             _object(

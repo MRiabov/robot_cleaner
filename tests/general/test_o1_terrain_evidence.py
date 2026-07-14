@@ -1,6 +1,6 @@
 """Acceptance evidence tests for O1's terrain, joins, and ground ownership."""
 
-from math import cos, radians, tan
+from math import atan2, cos, degrees, radians, tan
 from pathlib import Path
 
 import pytest
@@ -234,16 +234,44 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
         for frontage_grade_deg, _, _ in cases
     )
 
-    for report, (expected_grade_deg, transition, drive_decision) in zip(
+    for report, (requested_grade_deg, transition, drive_decision) in zip(
         reports, cases, strict=True
     ):
         assert report.frontage_grade.transition == transition
-        assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
-            expected_grade_deg, abs=0.1
-        )
         assert report.drive_support_decision == drive_decision
         assert report.frontage_grade.signed_elevation_difference_m > 0.0
         assert all(join.valid for join in report.joins)
+
+        if requested_grade_deg < 30.0:
+            assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
+                requested_grade_deg, abs=0.1
+            )
+
+    steep_specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", 30.0
+    )
+    steep_profile = steep_specification.terrain_profile
+    assert steep_profile.frontage_target_rise_m == pytest.approx(1.5)
+    assert steep_profile.frontage_elevation_cap_m == pytest.approx(1.5)
+    assert reports[2].frontage_grade.signed_elevation_difference_m <= 1.5
+    assert reports[2].frontage_grade.signed_macro_grade_deg == pytest.approx(
+        degrees(
+            atan2(
+                reports[2].frontage_grade.signed_elevation_difference_m,
+                reports[2].frontage_grade.horizontal_run_m,
+            )
+        )
+    )
+    steep_objects = {item.semantic_id: item for item in steep_specification.objects}
+    stairs = tuple(steep_objects[f"site.grade.stair.{index}"] for index in range(1, 11))
+    step_tops = tuple(stair.geometry.world_bounds.maximum.z_m for stair in stairs)
+    assert (
+        max(later - earlier for earlier, later in zip(step_tops, step_tops[1:])) <= 0.16
+    )
+    stair_run_m = stairs[0].geometry.size_y_m
+    assert degrees(atan2(step_tops[1] - step_tops[0], stair_run_m)) == pytest.approx(
+        31.0, abs=1.0
+    )
 
     assert "frontage_route:steps-required" in reports[1].frontage_grade.outcomes
     assert "frontage_manual:required" in reports[2].frontage_grade.outcomes

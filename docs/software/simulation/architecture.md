@@ -571,17 +571,18 @@ The site grammar owns a frontage fall axis from the primary-frontage house-pad
 datum toward the connected public-road datum. The house-pad datum is the
 support-surface height at the primary entrance approach anchor; the road datum
 is the road-surface height where the site-access centreline reaches the frontage
-road. Its signed macro-grade angle is
+road. Its realized signed macro-grade angle is
 `atan2(z_house_pad - z_road, horizontal_distance)`, positive when the house
-starts above the road. Macro grade is distinct from local gradient,
-cross-slope, camber and micro-relief. The supported domain spans near-level
-sites through a positive `30-degree` house-to-road grade. A macro grade may be
-realized as a continuous surface, multiple sloped regions, or elevation bands
-joined by landings, stairs, terraces and retaining structures; it must never be
-silently flattened into a false traversable ramp. The house remains level and
-plumb and is not rotated with terrain. Every datum, grade interval, transition
-type and derived access/support outcome is recorded in the neutral manifest and
-checked against materialized terrain.
+starts above the road. Macro grade is distinct from requested local severity,
+local gradient, cross-slope, camber and micro-relief. The supported domain spans
+near-level sites through a requested positive `30-degree` local transition. A
+steep request has a hard `1.5 m` road-to-pad elevation cap and is realized by a
+short, explicit stair/retaining assembly; it must never be silently flattened
+into a false traversable ramp or stretched into a whole-frontage cliff. The
+house remains level and plumb and is not rotated with terrain. Every datum,
+requested and realized grade, cap, transition type and derived access/support
+outcome is recorded in the neutral manifest and checked against materialized
+terrain.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;
