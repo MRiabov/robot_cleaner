@@ -41,6 +41,17 @@ class HouseShellProfile:
     front_window_count: int = 0
     rear_extension_rear_y_m: float | None = None
     settlement_attachment: str = "detached"
+    has_complex_glazing: bool = False
+
+
+def _eaves_world_z_m(profile: HouseShellProfile) -> float:
+    """Return the eaves elevation above the shared terrain datum.
+
+    ``floor_z_m`` is the finished-floor elevation, not a window-only offset.
+    Keeping that datum explicit prevents walls and roof assemblies from being
+    compiled through the terrain while their apertures float above them.
+    """
+    return profile.floor_z_m + profile.eaves_z_m
 
 
 def build_house_shell(
@@ -227,6 +238,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             has_bay=house_form != "villa",
             bay_count=2 if house_form != "villa" else 0,
             has_porch=house_form == "glazed-bay-detached",
+            has_complex_glazing=True,
         )
     if house_form in {
         "detached-extension",
@@ -270,6 +282,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         has_porch=house_form in {"linked-porch", "linked-projection"},
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
+        has_complex_glazing=house_form in {"urban-bay-terrace", "glazed-bay-detached"},
         settlement_attachment=(
             "terrace"
             if house_form in {"terrace", "urban-bay-terrace", "end-terrace"}
@@ -288,7 +301,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     rear_y_m = profile.front_y_m + profile.depth_m
     wall_thickness_m = 0.24
     wall_height_m = profile.eaves_z_m
-    wall_centre_z_m = wall_height_m / 2.0
+    wall_centre_z_m = profile.floor_z_m + wall_height_m / 2.0
 
     # The root is a real structural floor.  Each exterior wall is emitted as
     # aperture-aware facade members so an entrance never sits in front of a
@@ -317,7 +330,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             profile.width_m,
             profile.depth_m,
             profile.floor_z_m,
-            SurfaceMaterial.BRICK,
+            SurfaceMaterial.CONCRETE,
             parent_id="house.main",
             tags=(
                 "foundation",
@@ -388,11 +401,9 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_opening_geometry(objects, profile, opening, wall_thickness_m)
 
     _add_roof(objects, profile, centre_x_m)
-    if profile.roof_form == "gable":
+    if profile.has_complex_glazing and profile.roof_form == "gable":
         _add_gable_glazing(objects, profile, centre_x_m)
-    # A conservatory reference keeps its front elevation legible.  The shaped
-    # demonstration openings belong to a separate dwelling, not on top of it.
-    if not profile.has_rear_conservatory:
+    if profile.has_complex_glazing and not profile.has_rear_conservatory:
         _add_supported_glazing_forms(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
@@ -405,7 +416,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         else:
             _add_bow_bay(objects, profile, centre_x_m)
             _add_corner_oriel(objects, profile, centre_x_m)
-    if not profile.has_rear_conservatory:
+    if profile.has_complex_glazing and not profile.has_rear_conservatory:
         _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
@@ -438,7 +449,7 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.FACADE,
                 subject_left_x_m,
                 centre_y_m,
-                profile.eaves_z_m / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 wall_thickness_m,
                 profile.depth_m,
                 profile.eaves_z_m,
@@ -451,7 +462,7 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 adjoining_centre_x_m,
                 profile.front_y_m + wall_thickness_m / 2.0,
-                profile.eaves_z_m / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 adjoining_width_m,
                 wall_thickness_m,
                 profile.eaves_z_m,
@@ -465,7 +476,7 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 adjoining_centre_x_m,
                 profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
-                profile.eaves_z_m / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 adjoining_width_m,
                 wall_thickness_m,
                 profile.eaves_z_m,
@@ -479,7 +490,7 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 subject_left_x_m - adjoining_width_m,
                 centre_y_m,
-                profile.eaves_z_m / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 wall_thickness_m,
                 profile.depth_m,
                 profile.eaves_z_m,
@@ -497,7 +508,7 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.ROOF,
                 adjoining_centre_x_m + direction * adjoining_width_m / 4.0,
                 centre_y_m,
-                profile.eaves_z_m + rise_m / 2.0,
+                _eaves_world_z_m(profile) + rise_m / 2.0,
                 adjoining_width_m / 2.0 + 0.22,
                 profile.depth_m + 0.34,
                 roof_thickness_m,
@@ -555,7 +566,7 @@ def build_front_openings(
             "house.door.front",
             door_centre_x_m,
             door_width_m,
-            0.0,
+            profile.floor_z_m,
             2.1,
             is_door=True,
         ),
@@ -741,7 +752,7 @@ def _rear_openings(
             "house.door.rear",
             door_centre_x_m,
             door_width_m,
-            0.0,
+            profile.floor_z_m,
             2.1,
             is_door=True,
             facade="rear",
@@ -793,7 +804,7 @@ def _east_openings(
             "house.door.side.east",
             right_x_m,
             1.0,
-            0.0,
+            profile.floor_z_m,
             2.05,
             is_door=True,
             facade="east",
@@ -830,8 +841,8 @@ def _add_x_aperture_wall(
     """
     elevations = sorted(
         {
-            0.0,
-            profile.eaves_z_m,
+            profile.floor_z_m,
+            _eaves_world_z_m(profile),
             *(opening.bottom_z_m for opening in openings),
             *(opening.bottom_z_m + opening.height_m for opening in openings),
         }
@@ -887,8 +898,8 @@ def _add_y_aperture_wall(
     """Fill a y-aligned facade around side-access openings without overlays."""
     elevations = sorted(
         {
-            0.0,
-            profile.eaves_z_m,
+            profile.floor_z_m,
+            _eaves_world_z_m(profile),
             *(opening.bottom_z_m for opening in openings),
             *(opening.bottom_z_m + opening.height_m for opening in openings),
         }
@@ -1093,7 +1104,7 @@ def _add_opening_geometry(
                     SceneObjectKind.STEP,
                     lateral_m,
                     0.22,
-                    0.06,
+                    profile.floor_z_m + 0.06,
                     opening.width_m + 0.2,
                     0.34,
                     0.12,
@@ -1393,7 +1404,7 @@ def _add_roof(
                 SceneObjectKind.ROOF,
                 centre_x_m,
                 profile.front_y_m + profile.depth_m / 2.0,
-                profile.eaves_z_m + 0.1,
+                _eaves_world_z_m(profile) + 0.1,
                 profile.width_m + 0.45,
                 profile.depth_m + 0.45,
                 0.2,
@@ -1419,7 +1430,7 @@ def _add_gable_glazing(
             geometry=GablePrismGeometry(
                 center_x_m=centre_x_m,
                 center_y_m=profile.front_y_m - 0.03,
-                center_z_m=profile.eaves_z_m + rise_m * 0.28,
+                center_z_m=_eaves_world_z_m(profile) + rise_m * 0.28,
                 size_x_m=min(1.6, profile.width_m * 0.24),
                 size_y_m=0.04,
                 size_z_m=rise_m * 0.55,
@@ -1461,13 +1472,13 @@ def _add_supported_glazing_forms(
         (
             "ellipse",
             centre_x_m - profile.width_m * 0.42,
-            min(base_z_m + 2.05, profile.eaves_z_m - 0.5),
+            min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
             _ellipse_outline(0.48, 0.30),
         ),
         (
             "trapezoid",
             centre_x_m + profile.width_m * 0.09,
-            min(base_z_m + 2.05, profile.eaves_z_m - 0.5),
+            min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
             ((-0.52, -0.34), (0.52, -0.34), (0.34, 0.34), (-0.34, 0.34)),
         ),
     )
@@ -1577,7 +1588,7 @@ def _add_hip_roof(
         * tan(radians(profile.roof_pitch_deg))
         / 2.0
     )
-    ridge_z_m = profile.eaves_z_m + rise_m
+    ridge_z_m = _eaves_world_z_m(profile) + rise_m
     objects.append(
         SceneObject(
             semantic_id="house.roof.west",
@@ -1586,7 +1597,7 @@ def _add_hip_roof(
             geometry=HipRoofGeometry(
                 center_x_m=centre_x_m,
                 center_y_m=profile.front_y_m + profile.depth_m / 2.0,
-                center_z_m=(profile.eaves_z_m + ridge_z_m) / 2.0,
+                center_z_m=(_eaves_world_z_m(profile) + ridge_z_m) / 2.0,
                 size_x_m=profile.width_m + 0.4,
                 size_y_m=profile.depth_m + 0.4,
                 size_z_m=rise_m,
@@ -1632,10 +1643,11 @@ def _add_gable_roof(
     pitch_rad = radians(profile.roof_pitch_deg)
     wall_rise_m = half_width_m * tan(pitch_rad)
     outer_run_m = half_width_m + overhang_x_m
-    outer_eave_z_m = profile.eaves_z_m - overhang_x_m * tan(pitch_rad)
+    eaves_z_m = _eaves_world_z_m(profile)
+    outer_eave_z_m = eaves_z_m - overhang_x_m * tan(pitch_rad)
     slope_length_m = outer_run_m / cos(pitch_rad)
     roof_z_m = (
-        outer_eave_z_m + profile.eaves_z_m + wall_rise_m
+        outer_eave_z_m + eaves_z_m + wall_rise_m
     ) / 2.0 + roof_thickness_m * cos(pitch_rad) / 2.0
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
@@ -1666,7 +1678,7 @@ def _add_gable_roof(
                 geometry=GablePrismGeometry(
                     center_x_m=centre_x_m,
                     center_y_m=y_m,
-                    center_z_m=profile.eaves_z_m + wall_rise_m / 2.0,
+                    center_z_m=eaves_z_m + wall_rise_m / 2.0,
                     size_x_m=profile.width_m,
                     size_y_m=0.24,
                     size_z_m=wall_rise_m,
@@ -1685,7 +1697,7 @@ def _add_gable_roof(
             SceneObjectKind.ROOF_RIDGE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
-            profile.eaves_z_m + wall_rise_m + roof_thickness_m * cos(pitch_rad),
+            eaves_z_m + wall_rise_m + roof_thickness_m * cos(pitch_rad),
             0.18,
             profile.depth_m + 2.0 * overhang_y_m + 0.08,
             0.18,
@@ -1723,7 +1735,7 @@ def _add_gable_roof(
                 SceneObjectKind.ROOF_SOFFIT,
                 centre_x_m,
                 y_m,
-                profile.eaves_z_m - 0.06,
+                eaves_z_m - 0.06,
                 profile.width_m + 2.0 * overhang_x_m,
                 0.28,
                 0.12,
@@ -1750,7 +1762,7 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.GUTTER,
                 centre_x_m,
                 profile.front_y_m - 0.15,
-                profile.eaves_z_m - 0.08,
+                _eaves_world_z_m(profile) - 0.08,
                 profile.width_m + 0.45,
                 0.12,
                 0.12,
@@ -1764,7 +1776,7 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.GUTTER,
                 centre_x_m,
                 rear_y_m + 0.15,
-                profile.eaves_z_m - 0.08,
+                _eaves_world_z_m(profile) - 0.08,
                 profile.width_m + 0.45,
                 0.12,
                 0.12,
@@ -1778,10 +1790,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
                 profile.front_y_m - 0.17,
-                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m - profile.floor_z_m,
+                profile.eaves_z_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -1792,10 +1804,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 profile.front_y_m - 0.17,
-                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m - profile.floor_z_m,
+                profile.eaves_z_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -1806,10 +1818,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
                 rear_y_m + 0.17,
-                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m - profile.floor_z_m,
+                profile.eaves_z_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -1820,10 +1832,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 rear_y_m + 0.17,
-                (profile.floor_z_m + profile.eaves_z_m) / 2.0,
+                profile.floor_z_m + profile.eaves_z_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m - profile.floor_z_m,
+                profile.eaves_z_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -1838,7 +1850,7 @@ def _add_eaves_and_chimney(
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
-            profile.eaves_z_m + roof_rise_m * 0.7,
+            _eaves_world_z_m(profile) + roof_rise_m * 0.7,
             0.72,
             0.72,
             1.55,
@@ -1854,7 +1866,7 @@ def _add_eaves_and_chimney(
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
-            profile.eaves_z_m + roof_rise_m * 0.7 + 1.02,
+            _eaves_world_z_m(profile) + roof_rise_m * 0.7 + 1.02,
             0.46,
             0.46,
             0.5,
@@ -2371,7 +2383,7 @@ def _add_dormer_and_clerestory_glazing(
 ) -> None:
     """Add roof and high-wall panes with distinct physical frames."""
     rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
-    dormer_z_m = profile.eaves_z_m + min(0.95, rise_m * 0.54)
+    dormer_z_m = _eaves_world_z_m(profile) + min(0.95, rise_m * 0.54)
     objects.extend(
         (
             _object(
@@ -2416,7 +2428,7 @@ def _add_dormer_and_clerestory_glazing(
     # place the pane wholly beyond it instead of embedding its glass volume.
     clerestory_x_m = centre_x_m + profile.width_m / 2.0 + 0.16
     clerestory_y_m = profile.front_y_m + profile.depth_m * 0.30
-    clerestory_z_m = profile.eaves_z_m - 0.58
+    clerestory_z_m = _eaves_world_z_m(profile) - 0.58
     objects.append(
         _object(
             "house.clerestory.pane",
