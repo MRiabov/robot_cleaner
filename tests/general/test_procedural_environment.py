@@ -348,7 +348,18 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
         crossing.geometry.world_bounds.maximum.y_m
         == driveway.geometry.world_bounds.minimum.y_m
     )
-    assert entrance_path.geometry.overlaps_xy(driveway.geometry)
+    assert (
+        driveway.geometry.world_bounds.maximum.y_m
+        == entrance_path.geometry.world_bounds.minimum.y_m
+    )
+    assert (
+        abs(
+            entrance_path.geometry.world_bounds.maximum.y_m
+            - foundation.geometry.world_bounds.minimum.y_m
+        )
+        <= 1e-6
+    )
+    assert not entrance_path.geometry.overlaps_xy(foundation.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 
 

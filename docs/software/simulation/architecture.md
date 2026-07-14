@@ -632,6 +632,17 @@ validation and inspection. Custom height fields are limited to imported or
 measured fixtures or a demonstrated built-in capability gap, not reimplementation
 of Genesis grass terrain.
 
+For a graded frontage, the site compiler quantizes the road-to-house-pad run to
+the declared Genesis terrain horizontal scale *before* it compiles the house,
+drive, path, regions, and task poses. The compiled terrain profile records both
+that scale and the bounded placement adjustment. This makes every built-in
+terrain patch dimension valid while keeping the recorded road and house-pad
+datums, the generated geometry, and the exported materialized samples identical;
+the adapter must never silently move a completed scene to make a patch build.
+Camera-only review is a separate non-physics materialization: it uses
+`KinematicEntity` with collision disabled, whereas collision/SDF evidence must
+be produced by a dedicated rigid-terrain validation run.
+
 Height fields represent single-valued ground relief: planar and compound
 slopes, camber, broad undulation, lawn micro-relief, roots, ruts, shallow
 depressions, settlement, and surface transitions. Retaining walls, vertical
