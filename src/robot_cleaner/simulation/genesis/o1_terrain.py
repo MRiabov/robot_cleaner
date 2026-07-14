@@ -125,9 +125,9 @@ def o1_terrain_morphs(gs: Any, profile: ResidentialTerrainProfile) -> tuple[Any,
     # were the house pad: doing so detached the native upper pad from the
     # compiler-owned foundation datum.  Bind that pad to the exact declared
     # road-to-house elevation instead.
-    pad_height_m = road_height_m + np.tan(np.deg2rad(profile.frontage_grade_deg)) * (
-        house_pad_y_m - road_datum_y_m
-    )
+    if profile.frontage_target_rise_m is None:
+        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
+    pad_height_m = road_height_m + profile.frontage_target_rise_m
     if profile.frontage_transition == "terraces-retaining-stairs":
         # The steep terrain is level below the explicit stairs and retaining
         # faces, but the plumb upper pad remains at the same declared datum.
@@ -254,9 +254,9 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
     # exact local rise needed to reach that independently compiled pad. A 30°
     # transition uses Genesis's stepped terrain family across the site width;
     # it never hides a continuous ramp below the explicit stair assembly.
-    target_rise_m = np.tan(np.deg2rad(profile.frontage_grade_deg)) * (
-        house_pad_y_m - road_datum_y_m
-    )
+    if profile.frontage_target_rise_m is None:
+        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
+    target_rise_m = profile.frontage_target_rise_m
     is_stepped_transition = profile.frontage_transition == "terraces-retaining-stairs"
     # Genesis applies `stairs_terrain` across the raw width before the pinned
     # 90-degree terrain orientation. The transverse source dimension is thus

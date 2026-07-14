@@ -534,20 +534,22 @@ multi-valued forms are explicit joined geometry.
 
 The sampled site also owns a signed frontage fall axis from its stable
 primary-frontage house-pad datum to the frontage road datum. Positive grade
-means the house starts above the road. Materialize near-level through
-`30-degree` road-facing macro grades while the house itself remains level and
-plumb: foundations remain level or stepped, while lawns, drives, paths,
-landings, stairs, terraces and retaining structures compose the elevation loss.
-Macro grade, local grade and cross-slope are separate evidence fields.
+means the house starts above the road. Materialize near-level through requested
+`30-degree` road-facing local access grades while the house itself remains level
+and plumb. A steep request caps road-to-pad elevation at `1.5 m`; foundations
+remain level or stepped, while the explicit stair/retaining transition realizes
+the severe local grade. Requested grade, realized macro grade, local grade,
+cross-slope, and the cap are separate evidence fields.
 
 Batch-specific acceptance:
 
 - [ ] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
-- [ ] Fixed `3`, `12`, and `30-degree` positive house-to-road cases pass the
-  terrain checklist. Actual Genesis road-facing and side-elevation reviews show
-  all declared datums and joins; the `30-degree` case uses coherent stepped,
+- [ ] Fixed `3`, `12`, and requested-`30-degree` positive frontage cases pass
+  the terrain checklist. Actual Genesis road-facing and side-elevation reviews
+  show all declared datums, realized macro/local grades, the `1.5 m` steep-rise
+  cap, and joins; the requested-`30-degree` case uses coherent stepped,
   terraced or retained geometry and never a fabricated traversable planar ramp.
 - [ ] Foundation and public/customer ground joins have no visible crack, false
   ramp, unexplained overlap, or floating edge beyond recorded tolerance.

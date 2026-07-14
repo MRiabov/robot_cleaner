@@ -196,12 +196,13 @@ def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> Non
     ] == [
         3,
         12,
-        30,
+        7,
     ]
     assert all(
         abs(report.frontage_grade.signed_macro_grade_deg - expected_grade_deg) <= 0.5
-        for report, expected_grade_deg in zip(reports, (3.0, 12.0, 30.0), strict=True)
+        for report, expected_grade_deg in zip(reports[:2], (3.0, 12.0), strict=True)
     )
+    assert reports[2].frontage_grade.signed_elevation_difference_m <= 1.5
     assert reports[0].drive_support_decision == "drive_support:allowed"
     assert reports[1].drive_support_decision == "drive_support:grade-rejected"
     assert reports[2].drive_support_decision == "drive_support:manual-required"

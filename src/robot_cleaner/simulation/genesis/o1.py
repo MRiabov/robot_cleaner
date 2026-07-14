@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 from itertools import batched
 from json import dumps, loads
+from math import atan2, degrees
 from pathlib import Path
 from typing import Any, Protocol, cast
 
@@ -844,11 +845,30 @@ def _save_runtime_pass(
         stroke_fill="black",
     )
     terrain_profile = specification.terrain_profile
+    grade_caption = f"frontage grade: {terrain_profile.frontage_grade_deg:g}°"
+    if (
+        terrain_profile.frontage_elevation_cap_m is not None
+        and terrain_profile.frontage_target_rise_m is not None
+        and terrain_profile.frontage_road_datum_y_m is not None
+        and terrain_profile.frontage_house_pad_datum_y_m is not None
+    ):
+        run_m = (
+            terrain_profile.frontage_house_pad_datum_y_m
+            - terrain_profile.frontage_road_datum_y_m
+        )
+        if run_m <= 0.0:
+            raise ValueError("O1_RUNTIME_REVIEW_INVALID_FRONTAGE_GRADE_RUN")
+        realized_macro_grade_deg = degrees(
+            atan2(terrain_profile.frontage_target_rise_m, run_m)
+        )
+        grade_caption = (
+            f"frontage: requested local {terrain_profile.frontage_grade_deg:g}° | "
+            f"realized macro {realized_macro_grade_deg:.1f}° | "
+            f"rise cap {terrain_profile.frontage_elevation_cap_m:g} m"
+        )
     draw.text(
         (20, 58),
-        "frontage grade: "
-        f"{terrain_profile.frontage_grade_deg:g}° | "
-        f"transition: {terrain_profile.frontage_transition}",
+        grade_caption + f" | transition: {terrain_profile.frontage_transition}",
         fill="white",
         stroke_width=1,
         stroke_fill="black",

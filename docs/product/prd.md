@@ -236,17 +236,20 @@ fidelity.
 
 Irish residential frontage generation must treat a house-above-road fall as a
 first-class site relationship rather than an occasional noise perturbation.
-The generator records a signed house-to-road macro grade from a stable primary
-frontage house-pad datum to the frontage road datum, with positive grade meaning
-that the house starts above the road. It must cover near-level sites, ordinary
-mild falls, significant slopes, and bounded steep sites up to `30 degrees`. A
-steep site need not be one continuously traversable plane: lawns, drives and
-paths may slope while house pads remain level or stepped, and stairs, landings,
-terraces and retaining structures resolve larger elevation changes. The house
-itself remains level and plumb rather than following the terrain angle. Joins
-must not be flattened into false ramps, and route, spawn, stabilizer,
-cleaning-base, retreat, skip and manual outcomes must follow from the
-materialized grade and support geometry.
+The generator records the realized signed house-to-road macro grade from a
+stable primary-frontage house-pad datum to the frontage road datum, with
+positive grade meaning that the house starts above the road. It must cover
+near-level sites, ordinary mild falls, significant slopes, and steep local
+access transitions requested up to `30 degrees`. A steep request is bounded to
+a `1.5 m` road-to-pad elevation difference: its explicit stair/retaining run,
+not an implausible whole-frontage cliff, realizes the severe local grade. Lawns,
+drives and paths may slope while house pads remain level or stepped, and stairs,
+landings, terraces and retaining structures resolve the bounded elevation
+change. Evidence records the requested severity, realized macro grade, local
+grade, and cap. The house itself remains level and plumb rather than following
+the terrain angle. Joins must not be flattened into false ramps, and route,
+spawn, stabilizer, cleaning-base, retreat, skip and manual outcomes must follow
+from the materialized grade and support geometry.
 
 This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
 
