@@ -19,7 +19,7 @@ from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
-from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morph
+from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morphs
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
@@ -52,6 +52,7 @@ def build_usd_fixture_scene(
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
+    visual_only: bool = False,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
@@ -66,34 +67,43 @@ def build_usd_fixture_scene(
         show_viewer=False,
     )
     try:
-        terrain_morph = (
-            o1_terrain_morph(gs, terrain_profile)
+        terrain_morphs = (
+            o1_terrain_morphs(gs, terrain_profile)
             if terrain_profile is not None
-            else gs.morphs.Terrain(
-                height_field=(
-                    np.zeros((4, 4), dtype=np.int16)
-                    if terrain_height_field is None
-                    else terrain_height_field
+            else (
+                gs.morphs.Terrain(
+                    height_field=(
+                        np.zeros((4, 4), dtype=np.int16)
+                        if terrain_height_field is None
+                        else terrain_height_field
+                    ),
+                    horizontal_scale=terrain_horizontal_scale_m,
+                    vertical_scale=terrain_vertical_scale_m,
+                    pos=terrain_position,
                 ),
-                horizontal_scale=terrain_horizontal_scale_m,
-                vertical_scale=terrain_vertical_scale_m,
-                pos=terrain_position,
             )
         )
-        terrain_entity = cast(
-            RuntimeEntityProtocol,
-            scene.add_entity(
-                terrain_morph,
-                surface=(
-                    gs.surfaces.Default(color=terrain_colour, double_sided=False)
-                    if terrain_colour is not None
-                    else None
+        for terrain_index, terrain_morph in enumerate(terrain_morphs):
+            terrain_id = (
+                native_terrain_semantic_id
+                if terrain_index == 0
+                else f"{native_terrain_semantic_id}.upper-pad"
+            )
+            terrain_entity = cast(
+                RuntimeEntityProtocol,
+                scene.add_entity(
+                    terrain_morph,
+                    material=gs.materials.Kinematic() if visual_only else None,
+                    surface=(
+                        gs.surfaces.Default(color=terrain_colour, double_sided=False)
+                        if terrain_colour is not None
+                        else None
+                    ),
+                    name=terrain_id,
                 ),
-                name=native_terrain_semantic_id,
-            ),
-        )
-        if runtime_entities is not None:
-            runtime_entities[native_terrain_semantic_id] = terrain_entity
+            )
+            if runtime_entities is not None:
+                runtime_entities[terrain_id] = terrain_entity
         if review_reference_position is not None:
             scene.add_entity(
                 gs.morphs.Box(
@@ -102,6 +112,7 @@ def build_usd_fixture_scene(
                     fixed=True,
                     collision=False,
                 ),
+                material=gs.materials.Kinematic() if visual_only else None,
                 surface=gs.surfaces.Default(color=(1.0, 1.0, 1.0)),
                 name="m8.review.one-metre-reference",
             )
@@ -117,6 +128,7 @@ def build_usd_fixture_scene(
                     fixed=True,
                     collision=False,
                 ),
+                material=gs.materials.Kinematic() if visual_only else None,
                 surface=gs.surfaces.Default(color=(0.92, 0.16, 0.72)),
                 name="m8.review.cleaning-head-clearance",
             )
@@ -124,15 +136,20 @@ def build_usd_fixture_scene(
         for entry in sidecar.entries:
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
-            fixed = freeze_runtime_entities or (
-                entry.interaction_role is not InteractionRole.DYNAMIC_RIGID
+            fixed = (
+                visual_only
+                or freeze_runtime_entities
+                or (entry.interaction_role is not InteractionRole.DYNAMIC_RIGID)
             )
             material = (
                 gs.materials.Kinematic()
-                if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+                if visual_only
+                or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 else None
             )
-            collision = entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            collision = not visual_only and (
+                entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            )
             surface = (
                 gs.surfaces.Default(color=surface_colours[entry.semantic_id])
                 if surface_colours is not None

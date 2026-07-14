@@ -136,6 +136,14 @@ class ResidentialTerrainProfile(BaseModel):
     difficulty: Annotated[int, Field(ge=0, le=3)]
     generation_seed: Annotated[int, Field(ge=0)]
     support_intent: Annotated[str, Field(min_length=1)]
+    frontage_grade_case: Annotated[str, Field(min_length=1)]
+    frontage_grade_deg: Annotated[float, Field(ge=0.0, le=30.0)]
+    frontage_transition: Annotated[str, Field(min_length=1)]
+    frontage_road_datum_y_m: float | None = None
+    frontage_house_pad_datum_y_m: float | None = None
+    frontage_road_surface_height_m: float | None = None
+    frontage_grid_resolution_m: float | None = None
+    frontage_grid_adjustment_m: float = 0.0
 
 
 class BoxGeometry(BaseModel):

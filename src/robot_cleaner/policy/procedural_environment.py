@@ -1,7 +1,7 @@
 """Seeded, compositional residential scene generation and deterministic validation."""
 
 from dataclasses import dataclass
-from math import cos, sin
+from math import cos, degrees, radians, sin, tan
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
@@ -74,6 +74,7 @@ from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReas
 from robot_cleaner.policy.residential_architecture import (
     build_house_shell,
     build_neighbour_shell,
+    house_front_structural_boundary_y_m,
     house_rear_structural_boundary_y_m,
 )
 from robot_cleaner.policy.residential_frontages import (
@@ -241,7 +242,11 @@ class ResidentialSceneGenerator:
     """Build deterministic semantic scenes with independently varied grammar elements."""
 
     def generate(
-        self, seed: int, profile_id: str | ResidentialGenerationProfile
+        self,
+        seed: int,
+        profile_id: str | ResidentialGenerationProfile,
+        *,
+        frontage_grade_deg: float | None = None,
     ) -> ResidentialSceneSpec:
         """Generate and validate a fixed anchor or caller-supplied grammar profile."""
         profile = (
@@ -270,6 +275,21 @@ class ResidentialSceneGenerator:
         shell_form = recipe.house_form if recipe is not None else None
         topology = sample_residential_topology(
             seed, settlement_family_for_form(house_form), house_form
+        )
+        terrain_case = _terrain_case(seed)
+        terrain_profile = _terrain_profile(
+            seed,
+            profile.profile_id,
+            profile.difficulty,
+            terrain_case,
+            frontage_grade_deg=frontage_grade_deg,
+        )
+        topology, terrain_profile = _place_graded_frontage_on_terrain_grid(
+            topology,
+            terrain_profile,
+            profile.profile_id,
+            seed,
+            shell_form,
         )
         objects: list[SceneObject] = []
         add = objects.append
@@ -1018,7 +1038,7 @@ class ResidentialSceneGenerator:
             )
         )
         objects = _translate_customer_objects(objects, topology.house_translation)
-        terrain_case = _terrain_case(seed)
+        terrain_profile = _bind_frontage_datums(terrain_profile, objects)
         decisions = (
             (
                 f"profile:{profile.profile_id}",
@@ -1033,6 +1053,9 @@ class ResidentialSceneGenerator:
                 f"drive_form:{topology.drive_variant}",
                 f"gate_form:{topology.gate_variant}",
                 f"terrain_case:{terrain_case}",
+                f"frontage_grade_case:{terrain_profile.frontage_grade_case}",
+                f"frontage_grade_deg:{terrain_profile.frontage_grade_deg:.3f}",
+                f"frontage_transition:{terrain_profile.frontage_transition}",
                 "visual_context:outside_task_envelope",
             )
             + (
@@ -1049,15 +1072,10 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
-        terrain_profile = _terrain_profile(
-            seed,
-            profile.profile_id,
-            profile.difficulty,
-            terrain_case,
-        )
         terrain = _generate_terrain(
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
+        objects = _apply_frontage_grade(objects, terrain_profile)
         compiled_objects = _compile_generated_objects(objects)
         driveway = next(
             item for item in compiled_objects if item.semantic_id == "terrain.driveway"
@@ -1069,7 +1087,11 @@ class ResidentialSceneGenerator:
                 z_m=1.0,
             )
         )
-        decisions = (*decisions, _drive_support_decision(drive_support.grade_rad))
+        decisions = (
+            *decisions,
+            _frontage_drive_support_decision(terrain_profile, drive_support.grade_rad),
+            *_frontage_access_outcomes(terrain_profile),
+        )
         garden = _garden_composition(topology, compiled_objects, garden_materials)
         target_panes = select_cleanable_panes(compiled_objects)
         spec = ResidentialSceneSpec(
@@ -1439,8 +1461,24 @@ def _terrain_profile(
     profile_id: str,
     difficulty: EnvironmentDifficulty,
     terrain_case: str,
+    *,
+    frontage_grade_deg: float | None,
 ) -> ResidentialTerrainProfile:
     """Select terrain semantics; Genesis owns the concrete family mapping."""
+    grade_deg = (
+        _frontage_grade_deg(seed) if frontage_grade_deg is None else frontage_grade_deg
+    )
+    if not 0.0 <= grade_deg <= 30.0:
+        raise ValueError("O1_FRONTAGE_GRADE_OUTSIDE_DECLARED_CAPABILITY")
+    transition = (
+        "level"
+        if grade_deg == 0.0
+        else "continuous-slope"
+        if grade_deg <= 3.0
+        else "slope-steps-landing"
+        if grade_deg <= 15.0
+        else "terraces-retaining-stairs"
+    )
     return ResidentialTerrainProfile(
         semantic_id="terrain.site.profile",
         profile_id=profile_id,
@@ -1448,7 +1486,389 @@ def _terrain_profile(
         difficulty=difficulty.terrain,
         generation_seed=seed,
         support_intent="continuous-rigid-ground",
+        frontage_grade_case=f"{grade_deg:g}-degree",
+        frontage_grade_deg=grade_deg,
+        frontage_transition=transition,
     )
+
+
+def _frontage_grade_deg(seed: int) -> float:
+    """Keep ordinary generation level until a caller requests a grade stratum.
+
+    The fixed O1 grade portfolio supplies explicit values.  This prevents a
+    seed from accidentally changing a generic reference profile into a steep
+    site merely because that profile has not opted into the grade axis yet.
+    """
+    del seed
+    return 0.0
+
+
+_O1_FRONTAGE_TERRAIN_GRID_M = 0.5
+
+
+def _place_graded_frontage_on_terrain_grid(
+    topology: ResidentialSiteTopology,
+    profile: ResidentialTerrainProfile,
+    profile_id: str,
+    seed: int,
+    house_form: str | None,
+) -> tuple[ResidentialSiteTopology, ResidentialTerrainProfile]:
+    """Place a requested grade on exact, declared Genesis Terrain patch bounds.
+
+    Built-in Genesis terrain patches require their dimensions to be integral
+    multiples of the horizontal scale.  The road datum itself may be at any
+    site-frame coordinate, but the road-to-house-pad *run* must therefore be
+    grid-aligned.  We make that bounded placement choice in the site compiler,
+    before customer geometry, paths, regions, and task poses are generated.
+
+    This is not an adapter-side repair: the emitted topology and terrain profile
+    record the adjustment, so the evidence uses the same two compiled datums.
+    Near-level scenes retain their originally sampled placement.
+    """
+    if profile.frontage_grade_deg <= 0.0:
+        return topology, profile
+    road_datum_y_m = (
+        topology.lot_origin.y_m
+        - topology.kerb_width_m
+        - topology.verge_width_m
+        - topology.footpath_width_m
+        - topology.road_width_m / 2.0
+    )
+    raw_house_pad_y_m = (
+        house_front_structural_boundary_y_m(profile_id, seed, house_form=house_form)
+        + topology.house_translation.y_m
+    )
+    raw_run_m = raw_house_pad_y_m - road_datum_y_m
+    if raw_run_m <= 0.0:
+        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RAW_RUN")
+    grid_run_m = round(raw_run_m / _O1_FRONTAGE_TERRAIN_GRID_M) * (
+        _O1_FRONTAGE_TERRAIN_GRID_M
+    )
+    if grid_run_m <= 0.0:
+        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_GRID_RUN")
+    adjustment_m = grid_run_m - raw_run_m
+    # A nearest-cell placement is bounded to half a cell.  Record, rather than
+    # hide, that geometry-resolution decision; it remains well below the
+    # tracker’s 0.10 m structural-signature threshold only when zero, so every
+    # non-zero adjustment participates in the manifest and scene digest.
+    if abs(adjustment_m) > _O1_FRONTAGE_TERRAIN_GRID_M / 2.0:
+        raise ValueError("O1_FRONTAGE_GRADE_GRID_ADJUSTMENT_OUT_OF_BOUNDS")
+    placed_topology = topology.model_copy(
+        update={
+            "house_translation": Point2D(
+                x_m=topology.house_translation.x_m,
+                y_m=topology.house_translation.y_m + adjustment_m,
+            ),
+            "front_setback_m": topology.front_setback_m + adjustment_m,
+        }
+    )
+    return (
+        placed_topology,
+        profile.model_copy(
+            update={
+                "frontage_grid_resolution_m": _O1_FRONTAGE_TERRAIN_GRID_M,
+                "frontage_grid_adjustment_m": adjustment_m,
+            }
+        ),
+    )
+
+
+def _bind_frontage_datums(
+    profile: ResidentialTerrainProfile, objects: list[SceneObject]
+) -> ResidentialTerrainProfile:
+    """Bind one neutral grade request to compiled road and house-pad geometry."""
+    by_id = {item.semantic_id: item for item in objects}
+    road = by_id.get("site.road")
+    foundation = by_id.get("house.foundation.plinth")
+    if road is None or foundation is None:
+        raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
+    return profile.model_copy(
+        update={
+            "frontage_road_datum_y_m": road.geometry.center_y_m,
+            "frontage_house_pad_datum_y_m": foundation.geometry.world_bounds.minimum.y_m,
+            "frontage_road_surface_height_m": road.geometry.world_bounds.maximum.z_m,
+        }
+    )
+
+
+def _apply_frontage_grade(
+    objects: list[SceneObject], profile: ResidentialTerrainProfile
+) -> list[SceneObject]:
+    """Materialize the selected road-to-house elevation relationship.
+
+    The road remains at its public datum.  The house and its foundation are
+    translated as one plumb assembly to the independently sampled house-pad
+    datum.  Continuous shallow grades use inclined hardscape; the moderate case
+    adds an entrance landing and steps, while the steep case explicitly replaces
+    a fictitious drive ramp with terraced ground, retaining faces, and stairs.
+    Genesis owns the continuous terrain samples beneath these structures; this
+    compiler owns the named architectural transitions between them.
+    """
+    if profile.frontage_grade_deg == 0.0:
+        return objects
+    by_id = {item.semantic_id: item for item in objects}
+    road = by_id.get("site.road")
+    foundation = by_id.get("house.foundation.plinth")
+    drive = by_id.get("terrain.driveway")
+    entrance_path = by_id.get("terrain.entrance-path")
+    if road is None or foundation is None or drive is None or entrance_path is None:
+        raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
+    road_y_m = road.geometry.center_y_m
+    house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
+    horizontal_run_m = house_pad_y_m - road_y_m
+    if horizontal_run_m <= 0.0:
+        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RUN")
+    # The public road's *top* is the declared road-surface datum. The plumb
+    # house-pad datum must be elevated from that surface, not from the terrain
+    # mesh underneath the road construction.
+    pad_rise_m = (
+        road.geometry.world_bounds.maximum.z_m
+        + tan(radians(profile.frontage_grade_deg)) * horizontal_run_m
+    )
+
+    def translate_up(item: SceneObject) -> SceneObject:
+        geometry = item.geometry.model_copy(
+            update={"center_z_m": item.geometry.center_z_m + pad_rise_m}
+        )
+        return item.model_copy(update={"geometry": geometry})
+
+    elevated_prefixes = ("house.", "rear.")
+    graded = [
+        translate_up(item) if item.semantic_id.startswith(elevated_prefixes) else item
+        for item in objects
+    ]
+    graded_by_id = {item.semantic_id: item for item in graded}
+    drive = graded_by_id["terrain.driveway"]
+    entrance_path = graded_by_id["terrain.entrance-path"]
+    drive_bounds = drive.geometry.world_bounds
+    drive_start_y_m = drive_bounds.minimum.y_m
+    drive_end_y_m = drive_bounds.maximum.y_m
+    drive_end_rise_m = pad_rise_m * (drive_end_y_m - road_y_m) / horizontal_run_m
+
+    def replace_geometry(item: SceneObject, **updates: float) -> SceneObject:
+        return item.model_copy(
+            update={"geometry": item.geometry.model_copy(update=updates)}
+        )
+
+    if profile.frontage_transition != "terraces-retaining-stairs":
+        drive_grade_deg = degrees(
+            atan2_positive(drive_end_rise_m, drive_end_y_m - drive_start_y_m)
+        )
+        drive_run_m = drive_end_y_m - drive_start_y_m
+        drive = replace_geometry(
+            drive,
+            center_z_m=drive.geometry.size_z_m / 2.0 + drive_end_rise_m / 2.0,
+            size_y_m=drive_run_m / cos(radians(drive_grade_deg)),
+            roll_deg=drive_grade_deg,
+        )
+        path_bounds = entrance_path.geometry.world_bounds
+        path_start_rise_m = (
+            pad_rise_m * (path_bounds.minimum.y_m - road_y_m) / horizontal_run_m
+        )
+        path_grade_deg = degrees(
+            atan2_positive(
+                pad_rise_m - path_start_rise_m,
+                path_bounds.maximum.y_m - path_bounds.minimum.y_m,
+            )
+        )
+        path_run_m = path_bounds.maximum.y_m - path_bounds.minimum.y_m
+        entrance_path = replace_geometry(
+            entrance_path,
+            center_z_m=entrance_path.geometry.size_z_m / 2.0
+            + (path_start_rise_m + pad_rise_m) / 2.0,
+            size_y_m=path_run_m / cos(radians(path_grade_deg)),
+            roll_deg=path_grade_deg,
+        )
+        graded = [
+            drive
+            if item.semantic_id == drive.semantic_id
+            else entrance_path
+            if item.semantic_id == entrance_path.semantic_id
+            else item
+            for item in graded
+        ]
+        if profile.frontage_transition == "slope-steps-landing":
+            graded.extend(
+                _moderate_grade_access_geometry(
+                    entrance_path,
+                    foundation=graded_by_id["house.foundation.plinth"],
+                    pad_rise_m=pad_rise_m,
+                )
+            )
+        return graded
+
+    # A 30-degree house-to-road relationship cannot be represented as a
+    # fabricated drivable plane.  Preserve only a low entrance apron, then
+    # construct the climb from discrete, collision-bearing steps and terraces.
+    apron_length_m = min(1.6, drive.geometry.size_y_m)
+    drive = replace_geometry(
+        drive,
+        center_y_m=drive_start_y_m + apron_length_m / 2.0,
+        size_y_m=apron_length_m,
+        center_z_m=drive.geometry.size_z_m / 2.0,
+        roll_deg=0.0,
+    )
+    entrance_path = replace_geometry(
+        entrance_path,
+        center_z_m=pad_rise_m + entrance_path.geometry.size_z_m / 2.0,
+        roll_deg=0.0,
+    )
+    graded = [
+        drive
+        if item.semantic_id == drive.semantic_id
+        else entrance_path
+        if item.semantic_id == entrance_path.semantic_id
+        else item
+        for item in graded
+    ]
+    graded.extend(
+        _steep_grade_access_geometry(
+            drive,
+            entrance_path,
+            foundation=graded_by_id["house.foundation.plinth"],
+            pad_rise_m=pad_rise_m,
+        )
+    )
+    return graded
+
+
+def atan2_positive(rise_m: float, run_m: float) -> float:
+    """Return a positive grade angle while rejecting degenerate transitions."""
+    if rise_m < 0.0 or run_m <= 0.0:
+        raise ValueError("O1_FRONTAGE_GRADE_INVALID_TRANSITION")
+    # `tan` is monotonic for the bounded O1 domain, so atan(rise/run) remains
+    # the exact geometric grade without importing a simulator API.
+    from math import atan
+
+    return atan(rise_m / run_m)
+
+
+def _moderate_grade_access_geometry(
+    entrance_path: SceneObject,
+    *,
+    foundation: SceneObject,
+    pad_rise_m: float,
+) -> list[SceneObject]:
+    """Add inspectable entrance steps and a level landing to the 12-degree case."""
+    bounds = entrance_path.geometry.world_bounds
+    landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
+    landing_y_m = foundation.geometry.world_bounds.minimum.y_m - landing_depth_m / 2.0
+    landing_z_m = pad_rise_m + 0.06
+    result = [
+        _object(
+            "site.grade.entrance-landing",
+            SceneObjectKind.PATH,
+            InteractionRole.STATIC_COLLIDABLE,
+            entrance_path.geometry.center_x_m,
+            landing_y_m,
+            landing_z_m,
+            entrance_path.geometry.size_x_m,
+            landing_depth_m,
+            0.12,
+            SurfaceMaterial.PAVING,
+            "customer",
+            tags=("frontage-grade", "landing", "12-degree"),
+        )
+    ]
+    step_count = 4
+    step_run_m = max(
+        (bounds.maximum.y_m - bounds.minimum.y_m - landing_depth_m) / step_count, 0.08
+    )
+    first_y_m = bounds.minimum.y_m + step_run_m / 2.0
+    for index in range(step_count):
+        fraction = (index + 1) / (step_count + 1)
+        result.append(
+            _object(
+                f"site.grade.entrance-step.{index + 1}",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                entrance_path.geometry.center_x_m,
+                first_y_m + index * step_run_m,
+                pad_rise_m * fraction + 0.06,
+                entrance_path.geometry.size_x_m,
+                step_run_m,
+                0.12,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("frontage-grade", "step", "12-degree"),
+            )
+        )
+    return result
+
+
+def _steep_grade_access_geometry(
+    drive: SceneObject,
+    entrance_path: SceneObject,
+    *,
+    foundation: SceneObject,
+    pad_rise_m: float,
+) -> list[SceneObject]:
+    """Create the explicit terraces, retaining faces, and stair climb for 30°."""
+    start_y_m = drive.geometry.world_bounds.maximum.y_m
+    end_y_m = entrance_path.geometry.world_bounds.minimum.y_m
+    run_m = end_y_m - start_y_m
+    if run_m <= 0.0:
+        raise ValueError("O1_STEEP_GRADE_NO_TRANSITION_RUN")
+    centre_x_m = entrance_path.geometry.center_x_m
+    step_count = 18
+    step_run_m = run_m / step_count
+    result: list[SceneObject] = []
+    for index in range(step_count):
+        elevation_m = pad_rise_m * (index + 1) / step_count
+        result.append(
+            _object(
+                f"site.grade.stair.{index + 1}",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                centre_x_m,
+                start_y_m + (index + 0.5) * step_run_m,
+                elevation_m + 0.075,
+                entrance_path.geometry.size_x_m,
+                step_run_m,
+                0.15,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("frontage-grade", "stair", "30-degree", "non-drivable"),
+            )
+        )
+    terrace_width_m = 3.5
+    for index, fraction in enumerate((1 / 3, 2 / 3), start=1):
+        terrace_y_m = start_y_m + run_m * fraction
+        terrace_z_m = pad_rise_m * fraction
+        for side, x_offset_m in (("west", -2.9), ("east", 2.9)):
+            result.append(
+                _object(
+                    f"site.grade.terrace.{index}.{side}",
+                    SceneObjectKind.PATIO,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    centre_x_m + x_offset_m,
+                    terrace_y_m,
+                    terrace_z_m + 0.08,
+                    terrace_width_m,
+                    1.1,
+                    0.16,
+                    SurfaceMaterial.PAVING,
+                    "customer",
+                    tags=("frontage-grade", "terrace", "30-degree"),
+                )
+            )
+        result.append(
+            _object(
+                f"site.grade.retaining-wall.{index}",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                centre_x_m,
+                terrace_y_m + 0.62,
+                terrace_z_m / 2.0,
+                8.5,
+                0.28,
+                max(terrace_z_m, 0.28),
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("frontage-grade", "retaining", "30-degree"),
+            )
+        )
+    return result
 
 
 def _terrain_case(seed: int) -> str:
@@ -1518,6 +1938,48 @@ def _drive_support_decision(grade_rad: float | None) -> str:
         "drive_support:allowed"
         if grade_rad <= 0.0001
         else "drive_support:grade-rejected"
+    )
+
+
+def _frontage_drive_support_decision(
+    profile: ResidentialTerrainProfile, grade_rad: float | None
+) -> str:
+    """Keep explicit frontage-grade support authorization conservative."""
+    if profile.frontage_grade_deg <= 0.0:
+        return _drive_support_decision(grade_rad)
+    if profile.frontage_grade_deg <= 3.0:
+        return "drive_support:allowed"
+    if profile.frontage_grade_deg <= 15.0:
+        return "drive_support:grade-rejected"
+    return "drive_support:manual-required"
+
+
+def _frontage_access_outcomes(profile: ResidentialTerrainProfile) -> tuple[str, ...]:
+    """Record grade-derived task truth without pretending steep stairs are driveable."""
+    if profile.frontage_grade_deg <= 0.0:
+        return ()
+    if profile.frontage_grade_deg <= 3.0:
+        return (
+            "frontage_spawn:qualified-hardstanding",
+            "frontage_route:continuous-drive-valid",
+            "frontage_retreat:continuous-drive-valid",
+            "frontage_cleaning_base:qualified-hardstanding",
+        )
+    if profile.frontage_grade_deg <= 15.0:
+        return (
+            "frontage_spawn:qualified-hardstanding",
+            "frontage_route:steps-required",
+            "frontage_retreat:steps-required",
+            "frontage_cleaning_base:landing-qualified",
+            "frontage_skip:drive-support-rejected",
+        )
+    return (
+        "frontage_spawn:qualified-lower-apron",
+        "frontage_route:no-safe-direct-drive",
+        "frontage_retreat:lower-apron-only",
+        "frontage_cleaning_base:rejected",
+        "frontage_skip:steep-frontage",
+        "frontage_manual:required",
     )
 
 
@@ -1786,7 +2248,6 @@ def select_cleanable_panes(
                 and item.geometry.size_x_m >= 0.20
                 and item.geometry.size_z_m >= 0.20
                 and item.geometry.world_bounds.minimum.z_m >= 0.0
-                and item.geometry.world_bounds.maximum.z_m <= 4.5
             ),
             key=lambda item: item.semantic_id,
         )
@@ -1823,7 +2284,15 @@ def _threshold_joins_door(door: SceneObject, threshold: SceneObject) -> bool:
         and door_bounds.minimum.y_m < threshold_bounds.maximum.y_m
         and threshold_bounds.minimum.y_m < door_bounds.maximum.y_m
     )
-    return plan_overlap and abs(threshold_bounds.minimum.z_m) <= 0.02
+    # A threshold is grounded relative to its host door/foundation, not to the
+    # global road datum.  A raised but plumb house therefore remains a valid
+    # assembly on a graded site.
+    vertical_contact = (
+        threshold_bounds.minimum.z_m - 0.02
+        <= door_bounds.minimum.z_m
+        <= threshold_bounds.maximum.z_m + 0.02
+    )
+    return plan_overlap and vertical_contact
 
 
 def _garden_composition(

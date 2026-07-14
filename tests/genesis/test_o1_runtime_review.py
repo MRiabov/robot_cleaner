@@ -9,9 +9,16 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
+    materialize_o1_runtime_specification,
     render_o1_street_base,
     render_o1_street_base_review,
 )
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
 
 pytestmark = [
@@ -47,6 +54,11 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "foundation-entrance-path-join-close-up",
     } <= set(manifest["views"])
     assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v1"
+    assert manifest["render_materialization"] == {
+        "entity_kind": "KINEMATIC_VISUAL",
+        "collision_enabled": False,
+        "reason": "camera review does not create physics evidence",
+    }
     assert len(manifest["terrain_height_field_sha256"]) == 64
     for view_id in O1_RUNTIME_VIEW_IDS:
         for pass_id in manifest["passes"]:
@@ -69,3 +81,56 @@ def test_o1_runtime_review_rejects_too_small_images(tmp_path: Path) -> None:
             tmp_path,
             resolution=(63, 720),
         )
+
+
+def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
+    tmp_path: Path,
+) -> None:
+    specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace"
+    )
+    sidecar = export_o1_street_base_stage(specification, tmp_path)
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    scene, _ = build_usd_fixture_scene(
+        tmp_path / "o1-street-base.usda",
+        sidecar,
+        build=False,
+        terrain_profile=specification.terrain_profile,
+        visual_only=True,
+        runtime_entities=runtime_entities,
+    )
+    try:
+        scene.build()
+        assert runtime_entities
+        assert {type(entity).__name__ for entity in runtime_entities.values()} == {
+            "KinematicEntity"
+        }
+    finally:
+        scene.destroy()
+
+
+def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> None:
+    reports = tuple(
+        collect_o1_terrain_evidence(
+            materialize_o1_runtime_specification(
+                202, "dublin-raised-basement-terrace", grade
+            )
+        )
+        for grade in (3.0, 12.0, 30.0)
+    )
+
+    assert [
+        round(report.frontage_grade.signed_macro_grade_deg) for report in reports
+    ] == [
+        3,
+        12,
+        30,
+    ]
+    assert all(
+        abs(report.frontage_grade.signed_macro_grade_deg - expected_grade_deg) <= 0.5
+        for report, expected_grade_deg in zip(reports, (3.0, 12.0, 30.0), strict=True)
+    )
+    assert reports[0].drive_support_decision == "drive_support:allowed"
+    assert reports[1].drive_support_decision == "drive_support:grade-rejected"
+    assert reports[2].drive_support_decision == "drive_support:manual-required"
+    assert reports[2].frontage_grade.transition == "terraces-retaining-stairs"
