@@ -23,6 +23,11 @@ from robot_cleaner.simulation.genesis.p1_fixture import (
     p1_native_terrain_digest,
     p1_native_terrain_spec,
 )
+from robot_cleaner.simulation.genesis.runtime_review_contract import (
+    RuntimeReviewEvidence,
+    RuntimeReviewEvidenceKind,
+    neutral_fixture_checks,
+)
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
@@ -223,6 +228,26 @@ def render_runtime_fixture_review(
             scene.destroy()
     runtime_manifest["semantic_colours"] = semantic_colours
     runtime_manifest["artifact_digests"] = artifact_digests
+    evidence = RuntimeReviewEvidence(
+        review_revision=RUNTIME_REVIEW_REVISION,
+        scene_id=scene_id,
+        evidence_kind=RuntimeReviewEvidenceKind.GENESIS_CAMERA,
+        runtime_scene_digest=_digest_payload(
+            {
+                "fixture_geometry_digest": runtime_manifest["fixture_geometry_digest"],
+                "native_terrain_digest": runtime_manifest["native_terrain_digest"],
+                "stage_inventory_digest": runtime_manifest["stage_inventory_digest"],
+                "sidecar_inventory_digest": runtime_manifest[
+                    "sidecar_inventory_digest"
+                ],
+            }
+        ),
+        runtime_mapping_digest=_digest_payload(runtime_manifest["runtime_mapping"]),
+        artifact_digests=artifact_digests,
+        checks=neutral_fixture_checks(),
+    )
+    runtime_manifest["evidence"] = evidence.model_dump(mode="json")
+    runtime_manifest["evidence_digest"] = evidence.digest
     manifest_path = output_dir / "runtime-review-manifest.json"
     manifest_path.write_text(dumps(runtime_manifest, indent=2, sort_keys=True) + "\n")
     return manifest_path
@@ -465,3 +490,9 @@ def _entity_bounds(
 
 def _digest_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
+
+
+def _digest_payload(payload: object) -> str:
+    return sha256(
+        dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
