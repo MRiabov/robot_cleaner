@@ -266,6 +266,18 @@ def collect_o1_terrain_evidence(
             _join("foundation-to-terrain", foundation_contact_error),
         )
     )
+    if specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+        path_support = objects.get("site.grade.entrance-path-support")
+        entrance_path = objects["terrain.entrance-path"]
+        if path_support is None:
+            raise ValueError("O1_EVIDENCE_STEEP_TRANSITION_MISSING_PATH_SUPPORT")
+        joins.append(
+            _join(
+                "steep-entrance-path-to-support",
+                path_support.geometry.world_bounds.maximum.z_m
+                - entrance_path.geometry.world_bounds.minimum.z_m,
+            )
+        )
     joins_tuple = tuple(joins)
     public_surface_overlap_valid = not any(
         _has_positive_xy_overlap(

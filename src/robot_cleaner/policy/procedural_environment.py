@@ -1714,7 +1714,6 @@ def _apply_frontage_grade(
                     entrance_path,
                     drive=drive,
                     foundation=graded_by_id["house.foundation.plinth"],
-                    pad_rise_m=pad_rise_m,
                 )
             )
         return _mount_customer_components_to_frontage(
@@ -1877,12 +1876,11 @@ def _moderate_grade_access_geometry(
     *,
     drive: SceneObject,
     foundation: SceneObject,
-    pad_rise_m: float,
 ) -> list[SceneObject]:
     """Add inspectable entrance steps and a level landing to the 12-degree case."""
     landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
     landing_y_m = foundation.geometry.world_bounds.minimum.y_m - landing_depth_m / 2.0
-    landing_z_m = pad_rise_m + 0.06
+    landing_z_m = foundation.geometry.world_bounds.minimum.z_m + 0.06
     result = [
         _object(
             "site.grade.entrance-landing",
@@ -1912,9 +1910,20 @@ def _moderate_grade_access_geometry(
     step_run_m = (landing_start_y_m - drive_end_y_m) / step_count
     if step_run_m < 0.08:
         raise ValueError("O1_MODERATE_GRADE_INSUFFICIENT_STEP_RUN")
+    # The preceding drive is already on the native grade.  The former
+    # implementation used the complete house-pad elevation here, which put
+    # every thin step *inside* the last section of that slope.  Interpolate
+    # from the actual end face of the compiled drive to the landing's walking
+    # surface instead: each tread remains visible above its immediate approach
+    # and the final riser lands exactly on the landing.
+    drive_end_top_z_m = drive.geometry.world_bounds.maximum.z_m
+    landing_top_z_m = result[0].geometry.world_bounds.maximum.z_m
     first_y_m = drive_end_y_m + step_run_m / 2.0
     for index in range(step_count):
         fraction = (index + 1) / (step_count + 1)
+        step_top_z_m = (
+            drive_end_top_z_m + (landing_top_z_m - drive_end_top_z_m) * fraction
+        )
         result.append(
             _object(
                 f"site.grade.entrance-step.{index + 1}",
@@ -1922,7 +1931,7 @@ def _moderate_grade_access_geometry(
                 InteractionRole.STATIC_COLLIDABLE,
                 entrance_path.geometry.center_x_m,
                 first_y_m + index * step_run_m,
-                pad_rise_m * fraction + 0.06,
+                step_top_z_m - 0.06,
                 entrance_path.geometry.size_x_m,
                 step_run_m,
                 0.12,
@@ -2014,6 +2023,33 @@ def _steep_grade_access_geometry(
                 )
             )
         previous_terrace_top_z_m = terrace_top_z_m
+    # The terrain deliberately remains level below the steep structural climb.
+    # Stairs and terraces therefore carry their own mass down to that datum.
+    # The final path used to remain a thin slab at the house pad, visibly
+    # floating above the last stair and lower terrain.  Keep the path itself
+    # readable as paving, but give it an explicit named plinth that is grounded
+    # at the same datum as the stair and terrace supports.
+    path_bounds = entrance_path.geometry.world_bounds
+    support_top_z_m = path_bounds.minimum.z_m
+    support_height_m = support_top_z_m - ground_base_z_m
+    if support_height_m <= 0.0:
+        raise ValueError("O1_STEEP_GRADE_INVALID_ENTRANCE_PATH_SUPPORT")
+    result.append(
+        _object(
+            "site.grade.entrance-path-support",
+            SceneObjectKind.WALL,
+            InteractionRole.STATIC_COLLIDABLE,
+            entrance_path.geometry.center_x_m,
+            entrance_path.geometry.center_y_m,
+            ground_base_z_m + support_height_m / 2.0,
+            entrance_path.geometry.size_x_m,
+            entrance_path.geometry.size_y_m,
+            support_height_m,
+            SurfaceMaterial.STONE,
+            "customer",
+            tags=("frontage-grade", "support-plinth", "30-degree"),
+        )
+    )
     return result
 
 
