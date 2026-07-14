@@ -84,11 +84,9 @@ def build_usd_fixture_scene(
             )
         )
         for terrain_index, terrain_morph in enumerate(terrain_morphs):
-            terrain_id = (
-                native_terrain_semantic_id
-                if terrain_index == 0
-                else f"{native_terrain_semantic_id}.upper-pad"
-            )
+            terrain_id = native_terrain_semantic_id
+            if len(terrain_morphs) > 1:
+                terrain_id = f"{native_terrain_semantic_id}.patch.{terrain_index}"
             terrain_entity = cast(
                 RuntimeEntityProtocol,
                 scene.add_entity(

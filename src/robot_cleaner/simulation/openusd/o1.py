@@ -37,6 +37,7 @@ def export_o1_street_base_stage(
         for item in specification.objects
         if item.kind in O1_STREET_BASE_KINDS
         or item.semantic_id == "house.foundation.plinth"
+        or item.semantic_id.startswith("site.grade.")
     }
     if "site.road" not in selected or "terrain.driveway" not in selected:
         raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")

@@ -67,6 +67,19 @@ def house_rear_structural_boundary_y_m(
     return profile.front_y_m + profile.depth_m
 
 
+def house_front_structural_boundary_y_m(
+    profile_id: str, seed: int, *, house_form: str | None = None
+) -> float:
+    """Return the shell's front foundation boundary before site placement.
+
+    The terrain compiler uses this stable structural anchor to place a graded
+    house on the declared Genesis terrain grid *before* it emits any customer
+    geometry.  It is deliberately the same profile source as the generated
+    shell, rather than a duplicate frontage constant in the terrain adapter.
+    """
+    return _shell_profile(profile_id, seed, house_form=house_form).front_y_m
+
+
 def build_neighbour_shell(
     semantic_id: str, centre_x_m: float, centre_y_m: float
 ) -> tuple[SceneObject, ...]:

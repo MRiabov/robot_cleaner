@@ -212,6 +212,42 @@ def collect_o1_terrain_evidence(
                 ),
             )
         )
+    elif specification.terrain_profile.frontage_transition == "slope-steps-landing":
+        steps = tuple(
+            item
+            for semantic_id, item in sorted(
+                objects.items(),
+                key=lambda pair: (
+                    int(pair[0].rsplit(".", 1)[-1])
+                    if pair[0].startswith("site.grade.entrance-step.")
+                    else -1
+                ),
+            )
+            if semantic_id.startswith("site.grade.entrance-step.")
+        )
+        landing = objects.get("site.grade.entrance-landing")
+        if len(steps) != 4 or landing is None:
+            raise ValueError("O1_EVIDENCE_MODERATE_TRANSITION_MISSING_STEPS")
+        joins.extend(
+            (
+                _join(
+                    "customer-drive-to-moderate-stairs",
+                    _surface_max_y(objects["terrain.driveway"])
+                    - _surface_min_y(steps[0]),
+                ),
+                *(
+                    _join(
+                        f"moderate-stair-{index}-to-{index + 1}",
+                        _surface_max_y(steps[index - 1]) - _surface_min_y(steps[index]),
+                    )
+                    for index in range(1, len(steps))
+                ),
+                _join(
+                    "moderate-stairs-to-landing",
+                    _surface_max_y(steps[-1]) - _surface_min_y(landing),
+                ),
+            )
+        )
     else:
         joins.append(
             _join(
