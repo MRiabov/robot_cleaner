@@ -15,11 +15,11 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.genesis.environment import get_genesis_module
 
-# v6 changes the compiled hardscape support planes and applies the natural
-# relief attenuation east of the foundation. Genesis uses the morph name in
-# its terrain cache path, so this revision bump prevents old raw samples from
-# being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v6"
+# v7 changes moderate-grade ownership: explicit stair supports override the
+# coarser driveway sample and the level landing owns its lower support face.
+# Genesis uses the morph name in its terrain cache path, so this revision bump
+# prevents old raw samples from being reused for this changed terrain field.
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v7"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -158,16 +158,30 @@ def _compile_frontage_height_map(
     ).astype(np.int64)
     custom_height_samples = natural_macro_samples.copy()
     nearest_custom_height_m = np.full(native_relief.shape, np.inf)
+
     # The driveway crossing and the customer driveway share a zero-width
     # logical boundary. On the sampled lattice that boundary can occupy one
     # common cell, so materialize the public crossing first and let the
-    # customer walking surface own the shared cell. This avoids a one-cell
-    # road-height notch beneath the start of the sloped driveway.
+    # customer walking surface own the shared cell. Explicit grade components
+    # must then own their overlap with the driveway/path: a 0.25 m terrain
+    # sample can straddle a 0.10 m stair tread. Within the stair assembly, its
+    # named support owns the terrain datum beneath the thin visible tread.
+    def height_owner_priority(candidate: SceneObject) -> int:
+        if candidate.semantic_id == "site.driveway.crossing":
+            return 0
+        if candidate.semantic_id.startswith("site.grade.entrance-step."):
+            return 2
+        if candidate.semantic_id.startswith("site.grade.entrance-step-support."):
+            return 3
+        if candidate.semantic_id.startswith("site.grade."):
+            return 3
+        if candidate.semantic_id == "house.foundation.plinth":
+            return 4
+        return 1
+
     for item in sorted(
         controlled_objects,
-        key=lambda candidate: (
-            0 if candidate.semantic_id == "site.driveway.crossing" else 1
-        ),
+        key=height_owner_priority,
     ):
         if not (
             item.semantic_id
@@ -190,10 +204,11 @@ def _compile_frontage_height_map(
         # its actual walking plane into a wedge against the height map.  Write
         # the same physical plane used by the compiler, minus its recorded
         # 15 mm construction separation, at every covered terrain cell.
-        if item.semantic_id in {
-            "terrain.driveway",
-            "terrain.entrance-path",
-        } and isinstance(item.geometry, BoxGeometry):
+        if (
+            item.semantic_id in {"terrain.driveway", "terrain.entrance-path"}
+            and isinstance(item.geometry, BoxGeometry)
+            and abs(item.geometry.roll_deg) > 1e-6
+        ):
             roll_rad = np.radians(item.geometry.roll_deg)
             support_height_m = (
                 item.geometry.center_z_m
@@ -202,6 +217,11 @@ def _compile_frontage_height_map(
                 - 0.015
             )
         else:
+            # The level moderate entrance-path is a visible landing above its
+            # support, not an embedded continuous paving finish.  Its lower
+            # face therefore owns the terrain datum. The inclined driveway
+            # and shallow continuous entrance path retain their 15 mm finish
+            # separation through the branch above.
             support_height_m = np.full(native_relief.shape, bounds.minimum.z_m)
         inside = (
             (grid_x_m >= bounds.minimum.x_m)

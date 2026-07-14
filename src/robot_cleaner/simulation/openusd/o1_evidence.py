@@ -255,7 +255,7 @@ def collect_o1_terrain_evidence(
             )
             if semantic_id.startswith("site.grade.entrance-step.")
         )
-        landing = objects.get("site.grade.entrance-landing")
+        landing = objects.get("terrain.entrance-path")
         if len(steps) != 4 or landing is None:
             raise ValueError("O1_EVIDENCE_MODERATE_TRANSITION_MISSING_STEPS")
         joins.extend(
