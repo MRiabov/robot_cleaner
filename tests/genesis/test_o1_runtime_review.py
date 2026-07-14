@@ -10,6 +10,7 @@ from PIL import Image
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
+    o1_review_configuration_digest,
     render_o1_street_base,
     render_o1_street_base_review,
 )
@@ -54,6 +55,7 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "foundation-entrance-path-join-close-up",
     } <= set(manifest["views"])
     assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v2"
+    assert len(manifest["review_configuration_digest"]) == 64
     assert manifest["render_materialization"] == {
         "entity_kind": "KINEMATIC_VISUAL",
         "collision_enabled": False,
@@ -81,6 +83,31 @@ def test_o1_runtime_review_rejects_too_small_images(tmp_path: Path) -> None:
             tmp_path,
             resolution=(63, 720),
         )
+
+
+def test_o1_review_configuration_digest_changes_with_camera_or_resolution() -> None:
+    poses = {
+        "front": ((0.0, 0.0, 1.0), (0.0, 1.0, 1.0), (0.0, 0.0, 1.0)),
+    }
+    baseline = o1_review_configuration_digest(
+        poses=poses,
+        pass_ids=("shaded", "semantic-id", "collision"),
+        resolution=(960, 720),
+    )
+
+    assert baseline != o1_review_configuration_digest(
+        poses=poses,
+        pass_ids=("shaded", "semantic-id", "collision"),
+        resolution=(1280, 720),
+    )
+    altered_poses = dict(poses)
+    position, lookat, up = altered_poses["front"]
+    altered_poses["front"] = ((position[0] + 0.1, *position[1:]), lookat, up)
+    assert baseline != o1_review_configuration_digest(
+        poses=altered_poses,
+        pass_ids=("shaded", "semantic-id", "collision"),
+        resolution=(960, 720),
+    )
 
 
 def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
