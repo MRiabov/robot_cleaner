@@ -64,6 +64,26 @@ not for reimplementing Genesis grass noise.
 
 ## Residential Terrain Grammar Checklist
 
+- [ ] Define a frontage fall axis from the stable primary-frontage house-pad
+  datum—the support-surface height at the primary entrance approach anchor—to
+  the road-surface datum where the site-access centreline meets the connected
+  frontage road. Record horizontal run, signed elevation difference, and signed
+  macro-grade angle; positive means the house is above the road. Do not infer
+  this relationship from a profile label.
+- [ ] Sample the house-to-road macro grade independently from local relief and
+  cover near-level, `1-5 degree`, greater-than-`5`-through-`15-degree`, and
+  greater-than-`15`-through-`30-degree` positive-grade bands. Clamp or reject
+  values outside the declared `30-degree` capability instead of silently
+  changing them.
+- [ ] Keep houses level and plumb on level or explicitly stepped foundation
+  pads; never rotate a house to follow the terrain angle. Resolve road-to-house
+  elevation through coherent sloped lawns, drives or paths and, where required,
+  landings, stairs, terraces and retaining structures rather than inserting an
+  undeclared ramp.
+- [ ] Preserve the sampled road, kerb, footpath, gate/drive entry, path, landing,
+  threshold and foundation datums through terrain materialization. Validate
+  every transition for cracks, floating edges, unintended overlaps, false
+  ramps and implausible drainage traps within recorded tolerances.
 - [ ] Configure Genesis flat, random-uniform, sloped, pyramid-sloped, wave,
   fractal, discrete-obstacle, stair, and stepping-stone terrain families—or a
   validated compatible subset—to produce bounded residential grade, cross-slope,
@@ -169,6 +189,17 @@ not for reimplementing Genesis grass noise.
 
 ## Required Profiles And Evidence Checklist
 
+- [ ] Fixed seed: `3-degree` continuous house-to-road fall with a raised house
+  datum, coherent footpath/gate/drive joins, a valid route and a stable
+  hardstanding cleaning pose.
+- [ ] Fixed seed: `12-degree` house-to-road macro grade resolved by a sloped
+  garden/drive plus entrance steps and landings; grade materially changes route
+  or cleaning-base evidence relative to a flat approximation.
+- [ ] Fixed seed: `30-degree` house-to-road macro grade with the house on an
+  upper plumb-supporting pad and the frontage resolved by explicit terracing,
+  retaining geometry and stairs. The scene must preserve a qualified spawn and
+  safe retreat or a structured no-safe-access/manual outcome; it must not
+  invent a traversable planar ramp.
 - [ ] Fixed seed: mildly uneven dry lawn with a valid slow route and at least one
   stable hardstanding cleaning pose.
 - [ ] Fixed seed: sloped or cross-sloped lawn where driving may be allowed but
@@ -188,6 +219,11 @@ not for reimplementing Genesis grass noise.
 - [ ] Produce height, normal, slope/cross-slope, roughness, surface class,
   confidence, traversability, stabilizer suitability, support-point, contact,
   and stability-margin overlays for representative scenes.
+- [ ] Produce actual Genesis road-facing and side-elevation review views for the
+  `3`, `12`, and `30-degree` fixed cases, with overlays identifying the road,
+  footpath, gate/drive entry, house/foundation, threshold and landing datums;
+  frontage fall axis; signed macro grade; local grades; structural transitions;
+  route; spawn; and accepted/rejected support poses.
 - [ ] Compare neutral terrain queries with Genesis materialized heights,
   collision/contact observations, chassis attitude, wheel support, and
   stabilizer contact under recorded fixed seeds and tolerances.

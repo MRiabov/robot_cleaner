@@ -533,9 +533,28 @@ The neutral scene owns an immutable sampled height field with origin, horizontal
 and vertical scale, and integral height samples. Genesis materializes that
 height field through `gs.morphs.Terrain`, so the same terrain supplies rendered
 ground and rigid collision/SDF queries. Building foundations, street,
-footpath, drive and declared hardscape zones are level, attached regions of
-that field; grass and unpaved zones may carry bounded slope and unevenness.
-Flat display slabs are not an alternative terrain authority.
+footpath, drive and declared hardscape zones are attached regions of that field
+but are not assumed mutually level: roads and footpaths may carry declared
+longitudinal grade/crossfall, drives and paths may slope, and house foundations
+remain plumb-supporting level or stepped pads. Grass and unpaved zones may carry
+bounded slope and unevenness. Flat display slabs are not an alternative terrain
+authority.
+
+The site grammar owns a frontage fall axis from the primary-frontage house-pad
+datum toward the connected public-road datum. The house-pad datum is the
+support-surface height at the primary entrance approach anchor; the road datum
+is the road-surface height where the site-access centreline reaches the frontage
+road. Its signed macro-grade angle is
+`atan2(z_house_pad - z_road, horizontal_distance)`, positive when the house
+starts above the road. Macro grade is distinct from local gradient,
+cross-slope, camber and micro-relief. The supported domain spans near-level
+sites through a positive `30-degree` house-to-road grade. A macro grade may be
+realized as a continuous surface, multiple sloped regions, or elevation bands
+joined by landings, stairs, terraces and retaining structures; it must never be
+silently flattened into a false traversable ramp. The house remains level and
+plumb and is not rotated with terrain. Every datum, grade interval, transition
+type and derived access/support outcome is recorded in the neutral manifest and
+checked against materialized terrain.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;
@@ -630,6 +649,8 @@ Difficulty controls should be orthogonal where practical and include:
 - Neighbourhood topology, adjacent-property arrangement, street/footpath
   geometry, and density of surrounding context.
 - Terrain relief, slope, cross-slope, and surface transitions.
+- Signed house-to-road macro grade, house-pad elevation above the road, and
+  continuous-slope versus stepped/terraced/retained frontage composition.
 - Side-access width, turns, protrusions, and clearance.
 - Window count, elevation, reachability, occlusion, and approach geometry.
 - Vehicle location and distance to navigation, support, and mast workspaces.
