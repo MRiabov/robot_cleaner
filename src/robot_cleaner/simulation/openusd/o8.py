@@ -16,7 +16,10 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
 )
 from robot_cleaner.simulation.openusd.assets import PreparedRuntimeAsset
-from robot_cleaner.simulation.openusd.o7 import export_o7_vegetation_stage
+from robot_cleaner.simulation.openusd.o7 import (
+    export_o7_vegetation_stage,
+    load_o7_vegetation_assets,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,
@@ -94,6 +97,13 @@ def _load_asset(root: Path, name: str) -> PreparedRuntimeAsset:
     return asset
 
 
+def load_o8_runtime_meshes(asset_root: Path | None = None) -> dict[str, Path]:
+    """Return only verified local GLBs indexed by the digest embedded in USD."""
+    root = asset_root or Path(__file__).resolve().parents[4]
+    assets = [*load_o7_vegetation_assets(root).values(), _load_asset(root, "sedan")]
+    return {asset.runtime_glb_sha256: asset.runtime_glb for asset in assets}
+
+
 def _add_sedan_instance(
     stage: Usd.Stage,
     source_id: str,
@@ -114,6 +124,7 @@ def _add_sedan_instance(
     )
     prim = instance.GetPrim()
     prim.SetCustomDataByKey("m8:runtime_glb_sha256", asset.runtime_glb_sha256)
+    prim.SetCustomDataByKey("m8:asset_id", asset.asset_id)
     prim.SetCustomDataByKey("m8:usd_layer_sha256", asset.usd_layer_sha256)
     prim.SetCustomDataByKey("m8:source_semantic_id", source_id)
     return UsdSidecarEntry(
