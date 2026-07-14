@@ -1,7 +1,9 @@
 # M8 P1 Real-Genesis Review Portfolio
 
-Status: implementation review evidence only. `P1` remains **Not accepted**
-until this merged portfolio receives a fresh independent acceptance review.
+Status: accepted P1 evidence. A fresh independent reviewer accepted P1 on
+2026-07-14 after reproducing this merged portfolio at
+`b2b235113d7d984e467ad5c3cf5bf65a194c6f7e`. This evidence does not accept P2
+or P3.
 
 ## Purpose and scope
 
@@ -99,6 +101,18 @@ native terrain collider. The terrain-only reproduction described in
 terrain-collider diagnostic, not a raster or fixture-OBJ defect. It did not
 prevent any of the 48 reviewed camera outputs from being generated.
 
-This document is deliberately not an acceptance verdict. The next independent
-reviewer must validate the merged command, manifest, and original-detail images
-before the P1 status in the delivery tracker changes.
+## Independent acceptance result
+
+On 2026-07-14, a fresh reviewer reproduced the 48-raster runtime portfolio and
+the direct fixture render at original 960 x 720 detail. They recomputed every
+portfolio PNG digest and the direct raster digest against their manifests;
+all matched. Focused P1 tests passed (32 tests), as did `just check`. The
+reviewer confirmed the five USD forms each bind a semantic ID, USD prim, actual
+Genesis entity, and observed AABB within `1e-6 m`; the terrain is explicitly
+native Genesis content with a matching input digest, actual entity, observed
+AABB, and no dummy USD prim.
+
+The review found no blocking visual defect. The P1 freeze mode remains limited
+to compiled-pose geometry review, so it makes no claim about P2 dynamics,
+contacts, reset, or performance parity. The delivery tracker records the
+corresponding P1 acceptance.
