@@ -50,6 +50,11 @@ derived-pack ceiling.
 - ambientCG supplies CC0 residential PBR surface gaps. Individually verified
   CC0 Blendkit/Sketchfab assets or project-authored generic unbranded models may
   fill missing vehicle, bicycle, or prop categories.
+- Kenney, Quaternius and comparable deliberately stylized/toy-like low-poly
+  packs are not accepted M8 scene assets, regardless of permissive licensing.
+  They may appear only in isolated `debug_fixture_only` loader/unit tests and
+  cannot be selected by any M8 renderer profile, fixed scene, generated corpus
+  or visual-review path.
 - An unofficial Hugging Face mirror is not an authoritative source. The project
   publishes its own processed pack as a public Hugging Face dataset and consumes
   only an immutable commit revision with expected hashes and allowlisted paths.
@@ -79,6 +84,13 @@ derived-pack ceiling.
 - [ ] Reject missing assets, unsupported texture channels, invalid UVs,
   incompatible surface/mesh combinations, or unlicensed catalog entries with
   stable reason codes rather than silently substituting unrelated assets.
+- [ ] Reject a catalog entry whose source is deliberately stylized, toy-like,
+  materially flat or implausibly proportioned for the realistic residential
+  scene, including Kenney/Quaternius-style assets. Licensing and recognizability
+  alone do not satisfy this gate.
+- [ ] Mark any permitted synthetic loader/unit model `debug_fixture_only` and
+  prove the scene generator, `ci_fast`, `review`, `perception_eval`, business
+  portfolio and `ENV-012` inputs reject it.
 - [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
   batching, atlasing, instancing, and visual-only materialization.
 - [ ] Give each visible materialized semantic ID one stable root prim, own every
@@ -96,6 +108,10 @@ derived-pack ceiling.
 - [ ] Use task-recognizable, low-polygon render meshes with coherent silhouette,
   scale, normals, UVs, and attachment/support points for houses, roofs, windows,
   doors, walls, fences, vehicles, vegetation, street furniture, and clutter.
+- [ ] Derive low-resolution runtime meshes by decimating or authoring against a
+  realistic shape/material target. Preserve believable proportions, major
+  construction, silhouette and material regions; do not treat a stylized
+  low-poly source as an LOD optimization.
 - [ ] Normalize and decimate imported cars, shovels, tyres, benches, bins,
   furniture, tools, toys, and similar clutter through one versioned offline
   process; record source/derived hashes, processing revision, source/output
@@ -179,6 +195,9 @@ derived-pack ceiling.
 - [ ] Define a deterministic `ci_fast` profile optimized for headless regression
   and geometry/semantic overlays, using bounded image resolution, inexpensive
   lighting, low asset LODs, and only the surface features its renderer supports.
+- [ ] Make `ci_fast` select cheaper LODs and renderer settings from the same
+  accepted realistic asset catalog. It must not substitute stylized fixtures
+  for vehicles, vegetation, clutter, houses or neighbourhood context.
 - [ ] Define a deterministic `review` profile that renders the realistic surface
   catalog, glass, reflection, shadows, environment lighting, and representative
   camera views at a documented quality/cost point.

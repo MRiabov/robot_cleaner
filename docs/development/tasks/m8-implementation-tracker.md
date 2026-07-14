@@ -755,6 +755,11 @@ Batch-specific acceptance:
 
 - [ ] Every asset is licensed/provenanced, normalized to metres, aggressively
   decimated, hash-pinned and inspected as the same runtime GLB loaded by Genesis.
+- [ ] Every visible source/runtime asset is realistically proportioned and
+  materially coherent after decimation. Kenney, Quaternius and comparable
+  stylized/toy-like packs are absent from the M8 catalog and every generated,
+  fixed, `ci_fast`, `review`, `perception_eval` and `ENV-012` scene; any isolated
+  `debug_fixture_only` asset is mechanically unselectable by those paths.
 - [ ] Reachable/protected assets render and collide through the runtime mesh or
   a measured bounded proxy; outside-context assets have no collision state.
 - [ ] Scale, grounding, material/UV, collision fit and recognition pass both
@@ -790,6 +795,9 @@ Batch-specific acceptance:
 - [ ] Actual overview, street, active-property and semantic/collision views make
   the neighbourhood coherent and distinguish customer, public and neighbour
   ownership.
+- [ ] Distant context uses reviewed realistic-source LODs, impostors or
+  billboards; distance and kinematic materialization never permit a stylized
+  asset pack to enter accepted M8 imagery.
 - [ ] Visual-only Genesis entities retain render/semantic identity and add no
   collision, contact, constraint or rigid state; runtime type/solver evidence
   proves they are not `RigidEntity` objects, and ray behavior is recorded.
