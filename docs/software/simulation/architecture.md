@@ -74,18 +74,30 @@ actuator depiction, nested mast stages, cleaning head, camera, and their active
 collision shapes remain connected and coherent through minimum, intermediate,
 and maximum poses. Direct joint assignment is permitted only for reset fixtures.
 
+The cleaning head separates its rigid articulated backing from its brush
+medium. A low-polygon tufted surface makes the brush visible without rendering
+individual filaments. Cleaning-capable scenes add one coarse
+`gs.materials.PBD.Elastic` volume, attach its backing-layer particles to the
+rigid `cleaning_head` link, and leave the exposed particles compliant through
+the pinned default rigid-PBD coupling. The initial P0 limit is 500 particles per
+robot; R4 also enforces step-time and memory overhead. Drive/navigation-only
+scenes may record `visual_only` and omit the PBD entity, but only
+`soft_contact` supplies brush-contact or cleaning-execution evidence.
+
 Delivery deliberately separates physics from application plumbing:
 
 1. model and visually review the complete runtime robot;
 2. make its wheel and articulation joints work in minimal direct Genesis
    demonstrations;
-3. bind the already working controllers to simulator-neutral runtime commands;
-   and
-4. rerun downstream cleaning and navigation.
+3. prove low-resolution compliant brush contact and recovery within the compute
+   budget;
+4. bind the already working controllers and brush mode to simulator-neutral
+   runtime commands; and
+5. rerun downstream cleaning and navigation.
 
 No general telemetry, report, CLI, or scenario framework is a prerequisite for
-steps 1 or 2. Each batch emits only the actual Genesis renders/motion sequence
-and measured state needed by its acceptance criteria. A full-model or
+steps 1 through 3. Each batch emits only the actual Genesis renders/motion
+sequence and measured state needed by its acceptance criteria. A full-model or
 controller digest change invalidates the corresponding visual/motion review.
 
 This boundary is reopened under
@@ -875,7 +887,7 @@ This allows verification of safety gating before running high-risk physical test
 - P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
 - P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
 
-The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly and four-wheel differential drive that must replace the checked-in placeholder.
+The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly, four-wheel differential drive, and coarse PBD brush that must replace the checked-in placeholders.
 
 The original M3 adapter acceptance is invalidated for the robot model and
 motion. Its current drive path writes velocity to the six free-base degrees of
@@ -885,6 +897,8 @@ directly before stepping. The supports are invisible collision spheres, and the
 actuator body/rod are fixed decoration. These paths remain useful for loader,
 mapping, reset, and rejection fixtures but cannot satisfy Section 1.1 or supply
 qualified navigation, terrain, alignment, cleaning, or policy episodes.
+The current cleaning head is also a smooth rigid blue box; it has neither
+visible tuft/bristle structure nor a compliant contact medium.
 
 The P0 exterior geometry follows the hardware drafts where they are explicit:
 approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting
@@ -894,6 +908,14 @@ deploying forward-outward at approximately `30-45 deg`, and four named camera
 frames (front, rear, elevated, and cleaning head). The cleaning head spans
 laterally across the facade; its cleaning face and head-mounted camera are
 normal to facade-facing `+X`.
+
+The cleaning head uses a rigid backing/carrier in the URDF and a visibly
+tufted low-polygon surface. R4 adds its separate coarse PBD elastic contact
+volume after loading the rigid robot, then attaches only the volume's backing
+particles to the `cleaning_head` link. This avoids thousands of individual
+bristle bodies while preserving visible brush depth and bounded compliance.
+Its PBD configuration and `soft_contact`/`visual_only` capability mode are
+versioned with the robot/controller inputs.
 
 Missing detailed drawings do not justify omitting the robot assembly. R1 uses
 labelled P0 estimates to provide visible, articulated stabilizer arms/feet,
@@ -913,7 +935,7 @@ coherent across the R3 review poses, but does not supply a calibrated
 stroke-to-angle or force mapping. A later mechanism model must provide those
 relationships before physical-readiness claims.
 
-Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning head uses the conservative `500 g` brush-only assumption. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF is sufficient for software integration and contact smoke tests, but not for a real stability or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
+Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD brush use the conservative `500 g` brush-only assumption until component data exist. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF plus attached brush entity is sufficient for software integration and contact smoke tests, but not for a real stability, brush-force, or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
 
 Milestone 4 keeps that parameterized mass model outside the URDF in a versioned feasibility configuration. Its deterministic support-edge moment evaluator accepts explicit scenario support geometry, tank fill, slope, wind profiles, freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection and scenario comparison, but must not be used as a physical validation claim until the crane-leg linkage, contact geometry, component masses, and load data are drawing-backed and calibrated.
 
@@ -937,7 +959,7 @@ dependencies, locks, recipes, or the workflow. Its existing PNG-size and blue-
 pixel assertion is only a render-path smoke test. It cannot accept the robot
 model. R1 adds canonical actual-Genesis views, known scale, semantic and active-
 collision overlays, articulation poses, concrete visual observations, and an
-independent review. R2/R3 add rendered motion sequences. None claims
+independent review. R2-R4 add rendered motion/contact sequences. None claims
 photorealism, detailed CAD parity, or cleaning-scene fidelity.
 
 `just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
@@ -950,9 +972,10 @@ The Genesis CPU job uses a dedicated `GS_CACHE_FILE_PATH` so it can retain Genes
 
 - Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
 - Genesis simulation can replay representative scenarios with realistic latency settings.
-- The instantiated robot satisfies `ROB-001` through `ROB-005`: its complete
+- The instantiated robot satisfies `ROB-001` through `ROB-006`: its complete
   articulated visual/collision assembly is inspectable, independently reviewed,
-  and visibly coherent through its accepted motion sequences.
+  and visibly coherent through its accepted motion sequences; its cleaning head
+  has an accepted coarse compliant brush rather than a rigid placeholder.
 - Forward/reverse travel, left/right chassis turning, stopping, and mast
   yaw/elevation/extension are measured from the instantiated Genesis robot and
   meet preregistered command-tracking, attitude/support, contact/collision,
@@ -960,6 +983,8 @@ The Genesis CPU job uses a dedicated `GS_CACHE_FILE_PATH` so it can retain Genes
 - Fake localization updates, command/result plumbing, direct free-base motion
   injection without the claimed contact model, and direct mast joint endpoint
   assignment do not satisfy end-to-end movement acceptance.
+- A `visual_only` brush mode may reduce drive/navigation cost, but cannot supply
+  brush-contact, pane-cleaning execution, or end-to-end cleaning evidence.
 - The accepted M5 and M7 scenarios use the qualified M3 controller and reconcile
   policy progress with Genesis body/joint motion and physical outcomes.
 
