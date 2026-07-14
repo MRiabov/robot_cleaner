@@ -107,6 +107,12 @@ def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
         semantic_id.startswith("site.grade.retaining-wall.")
         for semantic_id in exported_ids
     )
+    # Retaining faces flank the stair; a full-width wall would turn the central
+    # non-drivable access climb into an unreadable solid block in road-facing
+    # review and conceal the actual stair geometry.
+    assert "site.grade.retaining-wall.1.west" in exported_ids
+    assert "site.grade.retaining-wall.1.east" in exported_ids
+    assert "site.grade.retaining-wall.1" not in exported_ids
 
 
 @pytest.mark.genesis
