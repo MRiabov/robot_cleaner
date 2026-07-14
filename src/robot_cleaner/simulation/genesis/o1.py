@@ -29,7 +29,11 @@ from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v1"
-_CAMERAS_PER_RUNTIME_SCENE = 2
+# Review scenes use KinematicEntity throughout, so they neither build SDFs nor
+# retain rigid-terrain allocations. One spawned worker can therefore render the
+# complete camera portfolio for one material pass instead of recompiling six
+# two-camera rigid scenes.
+_CAMERAS_PER_RUNTIME_SCENE = 12
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -40,6 +44,8 @@ O1_RUNTIME_VIEW_IDS = (
     "bottom",
     "perspective-north-east",
     "perspective-south-west",
+    "road-facing-grade-elevation",
+    "side-grade-elevation",
     "robot-height-drive",
     "foundation-entrance-path-join-close-up",
 )
@@ -68,9 +74,17 @@ class _Scene(Protocol):
     def destroy(self) -> None: ...
 
 
-def render_o1_street_base(seed: int, profile_id: str, output_dir: Path) -> Path:
+def render_o1_street_base(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    frontage_grade_deg: float | None = None,
+) -> Path:
     """Write the canonical O1 in-scene Genesis render and full review portfolio."""
-    render_o1_street_base_review(seed, profile_id, output_dir)
+    render_o1_street_base_review(
+        seed, profile_id, output_dir, frontage_grade_deg=frontage_grade_deg
+    )
     return output_dir / "o1-street-base.png"
 
 
@@ -80,11 +94,14 @@ def render_o1_street_base_review(
     output_dir: Path,
     *,
     resolution: tuple[int, int] = (960, 720),
+    frontage_grade_deg: float | None = None,
 ) -> Path:
     """Render O1's runtime meshes in all required views and diagnostic passes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O1_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = _runtime_specification(seed, profile_id)
+    specification = materialize_o1_runtime_specification(
+        seed, profile_id, frontage_grade_deg
+    )
     stage_dir = output_dir / "stage"
     sidecar = export_o1_street_base_stage(specification, stage_dir)
     evidence = collect_o1_terrain_evidence(specification)
@@ -109,10 +126,9 @@ def render_o1_street_base_review(
     runtime_mapping = {
         entry.semantic_id: entry.geometry_prim_path for entry in sidecar.entries
     }
-    # Genesis retains native terrain/SDF allocations past Scene.destroy() on
-    # this CPU build.  Each diagnostic batch therefore runs in a short-lived
-    # spawned process.  The parent only orchestrates immutable stage/spec data
-    # and hashes the actual camera rasters written by that process.
+    # Each visual pass runs in its own short-lived worker. The worker only
+    # materializes KinematicEntity geometry, so it can render every review view
+    # without the former rigid/SDF compile and allocation cost.
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
         for pose_batch in batched(poses.items(), _CAMERAS_PER_RUNTIME_SCENE):
@@ -167,6 +183,11 @@ def render_o1_street_base_review(
         "terrain_profile": specification.terrain_profile.model_dump(mode="json"),
         "terrain_adapter_revision": O1_TERRAIN_ADAPTER_REVISION,
         "terrain_height_field_sha256": evidence.terrain_height_field_sha256,
+        "render_materialization": {
+            "entity_kind": "KINEMATIC_VISUAL",
+            "collision_enabled": False,
+            "reason": "camera review does not create physics evidence",
+        },
         "terrain_evidence": evidence_path.name,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
@@ -249,6 +270,7 @@ def _render_o1_pass_batch_worker(
         surface_colours=colours,
         terrain_profile=specification.terrain_profile,
         terrain_colour=(0.20, 0.42, 0.16),
+        visual_only=True,
         review_reference_position=reference_position,
     )
     typed = cast(_Scene, scene)
@@ -322,22 +344,39 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
     """Render every fixed O1 terrain case and index their digest-bound portfolios."""
     output_dir.mkdir(parents=True, exist_ok=True)
     cases: list[dict[str, object]] = []
-    for seed in range(7):
-        case_dir = output_dir / f"seed-{seed}"
+    requested_cases = (
+        *((f"terrain-{seed}", seed, None) for seed in range(7)),
+        ("frontage-3-degree", 3003, 3.0),
+        ("frontage-12-degree", 3012, 12.0),
+        ("frontage-30-degree", 3030, 30.0),
+    )
+    for case_id, seed, frontage_grade_deg in requested_cases:
+        case_dir = output_dir / case_id
         manifest_path = case_dir / "o1-runtime-review-manifest.json"
-        expected_digest = _scene_spec_digest(_runtime_specification(seed, profile_id))
+        expected_digest = _scene_spec_digest(
+            materialize_o1_runtime_specification(seed, profile_id, frontage_grade_deg)
+        )
         if (
             not manifest_path.is_file()
             or loads(manifest_path.read_text(encoding="utf-8")).get("scene_spec_digest")
             != expected_digest
         ):
-            manifest_path = render_o1_street_base_review(seed, profile_id, case_dir)
+            manifest_path = render_o1_street_base_review(
+                seed,
+                profile_id,
+                case_dir,
+                frontage_grade_deg=frontage_grade_deg,
+            )
         evidence_path = case_dir / "o1-terrain-evidence.json"
         evidence = loads(evidence_path.read_text(encoding="utf-8"))
         cases.append(
             {
                 "seed": seed,
+                "case_id": case_id,
                 "terrain_case": evidence["terrain_case"],
+                "frontage_grade_deg": evidence["frontage_grade"][
+                    "signed_macro_grade_deg"
+                ],
                 "review_manifest": str(manifest_path.relative_to(output_dir)),
                 "review_manifest_sha256": _digest_file(manifest_path),
                 "terrain_evidence": str(evidence_path.relative_to(output_dir)),
@@ -354,6 +393,12 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
         "mixed-edge",
     }:
         raise RuntimeError("O1_RUNTIME_REVIEW_TERRAIN_CASE_PORTFOLIO_INCOMPLETE")
+    if {case["case_id"] for case in cases} < {
+        "frontage-3-degree",
+        "frontage-12-degree",
+        "frontage-30-degree",
+    }:
+        raise RuntimeError("O1_RUNTIME_REVIEW_FRONTAGE_GRADE_PORTFOLIO_INCOMPLETE")
     portfolio_path = output_dir / "o1-terrain-case-portfolio.json"
     portfolio_path.write_text(
         dumps(
@@ -404,8 +449,7 @@ def _camera_poses(
     center_x = (minimum_x + maximum_x) / 2.0
     center_y = (minimum_y + maximum_y) / 2.0
     span = max(maximum_x - minimum_x, maximum_y - minimum_y)
-    distance = max(span * 0.9, 15.0)
-    target = (center_x, center_y, 0.2)
+    distance = max(span * 0.6, 12.0)
     objects = {item.semantic_id: item for item in specification.objects}
     driveway = objects["terrain.driveway"].geometry.world_bounds
     foundation = objects["house.foundation.plinth"].geometry.world_bounds
@@ -422,9 +466,15 @@ def _camera_poses(
         foundation.minimum.y_m,
         foundation.minimum.z_m + 0.10,
     )
+    target = (center_x, center_y, foundation.minimum.z_m * 0.45)
+    grade_view_height_m = max(foundation.minimum.z_m + 4.5, 7.0)
     return {
         "street-overview": (
-            (center_x - distance * 0.8, minimum_y - distance * 0.9, distance * 0.9),
+            (
+                center_x - distance * 0.7,
+                minimum_y - distance * 0.65,
+                grade_view_height_m,
+            ),
             target,
             (0.0, 0.0, 1.0),
         ),
@@ -444,16 +494,34 @@ def _camera_poses(
             target,
             (0.0, 0.0, 1.0),
         ),
+        "road-facing-grade-elevation": (
+            (center_x, minimum_y - 9.0, grade_view_height_m),
+            (center_x, foundation.minimum.y_m, foundation.minimum.z_m * 0.55),
+            (0.0, 0.0, 1.0),
+        ),
+        "side-grade-elevation": (
+            (minimum_x - 11.0, center_y, grade_view_height_m),
+            (center_x, foundation.minimum.y_m, foundation.minimum.z_m * 0.55),
+            (0.0, 0.0, 1.0),
+        ),
         "robot-height-drive": (
-            (drive_center[0] - 0.7, driveway.minimum.y_m - 3.1, 1.20),
-            (drive_center[0], driveway.minimum.y_m - 1.0, 0.10),
+            (
+                drive_center[0],
+                driveway.minimum.y_m - 1.8,
+                max(2.2, foundation.minimum.z_m + 2.0),
+            ),
+            (
+                drive_center[0],
+                driveway.maximum.y_m - 0.45,
+                driveway.maximum.z_m,
+            ),
             (0.0, 0.0, 1.0),
         ),
         "foundation-entrance-path-join-close-up": (
             (
-                foundation_entrance_join[0] + 3.4,
-                foundation_entrance_join[1] - 2.2,
-                2.1,
+                foundation_entrance_join[0] + 2.3,
+                foundation_entrance_join[1] - 2.8,
+                foundation.minimum.z_m + 2.0,
             ),
             foundation_entrance_join,
             (0.0, 0.0, 1.0),
@@ -461,9 +529,13 @@ def _camera_poses(
     }
 
 
-def _runtime_specification(seed: int, profile_id: str) -> ResidentialSceneSpec:
-    """Bind policy-neutral terrain selection to Genesis-materialized samples."""
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+def materialize_o1_runtime_specification(
+    seed: int, profile_id: str, frontage_grade_deg: float | None = None
+) -> ResidentialSceneSpec:
+    """Bind neutral selection to the exact Genesis-materialized terrain samples."""
+    specification = ResidentialSceneGenerator().generate(
+        seed, profile_id, frontage_grade_deg=frontage_grade_deg
+    )
     return specification.model_copy(
         update={"terrain": materialize_o1_terrain(specification.terrain_profile)}
     )
@@ -519,9 +591,19 @@ def _save_runtime_pass(
         stroke_width=1,
         stroke_fill="black",
     )
+    terrain_profile = specification.terrain_profile
+    draw.text(
+        (20, 58),
+        "frontage grade: "
+        f"{terrain_profile.frontage_grade_deg:g}° | "
+        f"transition: {terrain_profile.frontage_transition}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
     if pass_id in {"semantic-id", "collision"}:
         draw.text(
-            (20, 58),
+            (20, 78),
             "runtime IDs: " + ", ".join(sidecar_entries),
             fill="white",
             stroke_width=1,
