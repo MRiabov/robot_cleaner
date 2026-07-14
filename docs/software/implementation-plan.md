@@ -494,6 +494,15 @@ Implement:
 - Property and access geometry including front gardens, lawns, driveways,
   paths, walls, fences, gates, steps, stairs, kerbs, level changes, slopes,
   cross-slopes, and irregular ground.
+- A signed house-to-road elevation relationship sampled independently from
+  local terrain relief. Positive road-facing grade means the stable primary
+  frontage house-pad datum is above the frontage road datum. Supported sites
+  span near-level through `30-degree` macro grades; the house remains plumb on
+  a level or stepped foundation while sloped lawns/drives/paths, landings,
+  terraces, stairs and retaining structures compose the elevation change. A
+  steep site may deliberately have no traversable direct ramp, but its spawn,
+  route/retreat, base-pose and skip/manual truth must remain geometrically
+  justified.
 - An expressive garden/site layout grammar based on parameterized regions and
   relationships rather than a fixed list of whole-garden templates. It must
   support variable counts, shapes, extents, orientations, adjacency, nesting,
@@ -625,6 +634,15 @@ Acceptance gate:
   exclude seed/ID, colour/lighting, and sub-threshold coordinate changes; the
   report proves per-stratum minima and compatible pairwise coverage. This corpus
   remains disjoint from validation, future-qualification, and challenge suites.
+- The same synthesis report derives signed house-to-road grade from materialized
+  datums rather than requested tags. At least 600 scenes place the house at a
+  positive macro grade of at least `1 degree`. At least 100 scenes occupy each
+  of the `1-5 degree`, greater-than-`5`-through-`15-degree`, and
+  greater-than-`15`-through-`30-degree` bands, including at least 20 in the
+  `27-30 degree` near-maximum band. These are generator-coverage targets, not a
+  statistical prevalence claim. Every steep scene records whether the elevation
+  is resolved by continuous slope, steps, terraces, retaining structures, or a
+  composition of them and supplies the resulting robot task outcome.
 - Every distinct generated model/assembly family and imported LOD/proxy has a
   current digest-bound visual-inspection record covering actual runtime 3D
   model views, geometry/collision/task overlays, and resolved defects. Every
