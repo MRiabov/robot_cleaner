@@ -1029,3 +1029,13 @@ def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
+
+
+# Shared O1+ site-review vocabulary. Later object batches reuse the actual
+# terrain-aware camera calibration and pass encodings, not a second renderer.
+O1ReviewScene = _Scene
+o1_camera_poses = _camera_poses
+o1_digest_file = _digest_file
+o1_edge_rgb = _edge_rgb
+o1_normal_rgb = _normal_rgb
+o1_review_reference_position = _review_reference_position
