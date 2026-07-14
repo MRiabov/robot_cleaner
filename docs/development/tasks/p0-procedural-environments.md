@@ -49,9 +49,9 @@ close this task.
 
 - M3 supplies the isolated Genesis adapter, reset/step ownership, simulation
   time, stable semantic identifiers, and headless CI strategy. Its reopened
-  [`M3-R1`](./p0-genesis-robot-mobility.md) gate must pass before M8 can accept
-  motion-dependent spawn, route, retreat, or task-execution evidence and before
-  `M8-FINAL`.
+  [`M3-R1`](./p0-genesis-robot-mobility.md) complete-model, wheel-motion,
+  articulation, and runtime gates must pass before M8 can accept motion-dependent
+  spawn, route, retreat, or task-execution evidence and before `M8-FINAL`.
 - M6 supplies stable job, window, and pane identities.
 - M7 supplies the immutable local site frame, semantic stay/no-go regions,
   approach poses, boundary buffers, and deterministic navigation contracts.

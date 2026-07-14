@@ -24,9 +24,10 @@ injected cleaning faults.
 
 - M2 runtime command authority and water interlocks are present on `origin/main`.
 - M3 simulator-neutral Genesis adapter is present on `origin/main`.
-- Reopened [`M3-R1`](./p0-genesis-robot-mobility.md) must qualify
-  time-progressive yaw, elevation, and extension before this task can claim
-  final Genesis actuator execution.
+- Reopened [`M3-R1`](./p0-genesis-robot-mobility.md) must visually accept the
+  complete robot, qualify direct time-progressive stabilizer/yaw/elevation/
+  extension motion, and bind it through `R4` before this task can claim final
+  Genesis actuator execution.
 - M4's authoritative stability-gate contract is available at `2252a13` and is this branch's direct base. Merge M4 before M5.
 
 ## In Scope
@@ -123,8 +124,8 @@ dependency note matches the implemented adapter.
 ## Completion Checklist
 
 - [x] Deterministic policy outcome is implemented.
-- [ ] Final Genesis yaw/elevation/extension motion is qualified through
-  `M3-R1` and the single-pane scenario is rerun.
+- [ ] Final Genesis stabilizer/yaw/elevation/extension motion is qualified
+  through `M3-R1/R1`-`R4` and the single-pane `R5` scenario is rerun.
 - [x] Success and meaningful failure paths are tested.
 - [ ] Final `just check` and `just ci` pass at the `M3-R1` reacceptance revision.
 - [x] Required demonstration or evaluation evidence is reproducible.

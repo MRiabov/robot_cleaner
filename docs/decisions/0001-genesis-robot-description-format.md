@@ -1,6 +1,6 @@
 # 0001: Use URDF/Xacro For The Initial Genesis Robot Description
 
-Status: Proposed
+Status: Accepted
 Date: 2026-07-11
 Owner: Maksym Riabov
 Related requirements: Software implementation plan, Milestone 3
@@ -9,7 +9,12 @@ Related pull requests: #12
 
 ## Context
 
-Milestone 3 requires a versioned primitive robot model that Genesis can load while runtime and policy continue to use simulator-neutral semantic identifiers. The initial model must represent free chassis motion, representative mast joints, a cleaning-head frame, and two stabilizer contacts without depending on production CAD or sim-to-real calibration.
+Milestone 3 requires a versioned articulated robot model that Genesis can load
+while runtime and policy continue to use simulator-neutral semantic identifiers.
+The description must represent the complete P0 assembly selected by
+[Decision 0006](0006-genesis-p0-robot-model-and-drive.md) without depending on
+production CAD or sim-to-real calibration. This record chooses the source
+format; loading a URDF does not by itself accept the model or its movement.
 
 Genesis 1.2.2 loads both URDF/Xacro and MJCF. The CPU/headless import-and-contact
 evaluation loaded the primitive URDF as an 11-DOF articulated entity: six
@@ -72,6 +77,11 @@ Do not maintain an independent MJCF copy. Revisit MJCF only if a measured Genesi
 
 ## Validation And Revisit Trigger
 
-The decision is validated by a fixed-seed, headless CPU scenario that loads the model, resolves every required semantic identifier, steps and resets Genesis, reports joint limits and stabilizer contacts, and reproduces state within `1e-7` absolute tolerance in one environment.
+The format decision is validated by a fixed-seed, headless CPU scenario that
+loads the model, resolves every required semantic identifier, steps and resets
+Genesis, reports joint limits and contacts, and reproduces reset state within
+`1e-7` absolute tolerance in one environment. Robot-model and movement
+acceptance additionally requires the visual, collision, drive, and articulation
+criteria in `M3-R1`; loader validation cannot satisfy them.
 
 Revisit this decision if Genesis cannot reproduce required contact behavior, joint/controller semantics, or model-loading fidelity with URDF primitives, or if maintaining interoperability creates a measured delivery cost greater than an MJCF-only path.
