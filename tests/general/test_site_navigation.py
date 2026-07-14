@@ -23,12 +23,12 @@ from robot_cleaner.policy.navigation import (
     DeterministicOracleSiteGeometryProvider,
     SiteNavigationWorkflow,
 )
+from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.scenarios.site_navigation import (
     run_site_navigation_scenario,
 )
-from robot_cleaner.runtime.controller import RuntimeController
 
 
 def rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:

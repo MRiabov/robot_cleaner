@@ -3,10 +3,12 @@
 
 from pathlib import Path
 
+import pytest
 from pxr import Usd, UsdGeom
 
-import pytest
-
+from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.scene_geometry import world_bounds
+from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_fixture_stage,
@@ -14,9 +16,6 @@ from robot_cleaner.simulation.openusd.stage import (
     validate_fixture_stage,
     verify_fixture_export_parity,
 )
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.domain.scene_geometry import world_bounds
-from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
 
 
 def test_fixture_export_is_deterministic_and_maps_geometry_to_one_root_prim(

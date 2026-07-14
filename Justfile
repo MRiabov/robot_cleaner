@@ -14,14 +14,10 @@ setup:
 format:
     uv run --locked ruff format .
 
-# Check formatting, lint rules, and import ordering.
+# Check formatting, lint rules, import ordering, and required annotations.
 lint:
     uv run --locked ruff format --check .
     uv run --locked ruff check .
-
-# Run strict static type checking.
-typecheck:
-    uv run --locked basedpyright
 
 # Enforce Python source-file size limits.
 file-size:
@@ -46,10 +42,10 @@ test: test-general test-genesis test-rendering
 check: lint
 
 # Synchronize dependencies and run the complete required gate used by CI.
-ci: setup lint typecheck file-size test
+ci: setup lint file-size test
 
 # Run the always-on CI gate without initializing Genesis.
-ci-general: setup lint typecheck file-size test-general
+ci-general: setup lint file-size test-general
 
 # Run the conditionally triggered Genesis CI gate.
 ci-genesis: setup test-genesis

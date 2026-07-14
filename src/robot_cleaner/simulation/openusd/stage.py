@@ -9,8 +9,8 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import Literal, Mapping
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pxr import Usd, UsdGeom
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import (
@@ -21,7 +21,6 @@ from robot_cleaner.domain.scene_geometry import (
     TriangleMeshReference,
 )
 from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
-
 
 USD_EXPORT_REVISION = "m8-openusd-export-v2"
 

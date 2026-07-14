@@ -19,10 +19,6 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-)
 from robot_cleaner.simulation.genesis.environment import (
     release_genesis_review_runtime,
 )
@@ -30,10 +26,13 @@ from robot_cleaner.simulation.genesis.o1_terrain import (
     O1_TERRAIN_ADAPTER_REVISION,
     materialize_o1_terrain,
 )
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
-
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v2"
 O1_RUNTIME_VIEW_IDS = (

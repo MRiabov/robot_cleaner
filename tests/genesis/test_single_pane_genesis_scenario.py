@@ -7,7 +7,6 @@ from robot_cleaner.simulation.scenarios.single_pane import (
     run_single_pane_genesis_scenario,
 )
 
-
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
     pytest.mark.genesis,

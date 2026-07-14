@@ -8,6 +8,7 @@ from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.domain.procedural_environment import SurfaceMaterial
 from robot_cleaner.domain.residential_regions import (
     DeliberateRegionConnection,
+    DerivedRegionRelationship,
     ElevationBand,
     RegionCapabilityManifest,
     RegionTreeError,
@@ -102,7 +103,9 @@ def _tree() -> ResidentialRegionTree:
     )
 
 
-def _relationship(tree: ResidentialRegionTree, first: str, second: str):
+def _relationship(
+    tree: ResidentialRegionTree, first: str, second: str
+) -> DerivedRegionRelationship:
     compiled = compile_region_tree(tree)
     return next(
         item

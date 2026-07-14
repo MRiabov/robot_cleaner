@@ -14,7 +14,6 @@ from robot_cleaner.simulation.openusd.stage import (
     export_geometry_stage,
 )
 
-
 _O2_KINDS = frozenset(
     {
         SceneObjectKind.HOUSE,

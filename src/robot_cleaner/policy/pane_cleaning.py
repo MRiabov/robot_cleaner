@@ -18,8 +18,8 @@ from robot_cleaner.domain.faults import (
     RuntimeFaultCode,
 )
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
-from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.domain.stability import StabilityAssessment
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
 from robot_cleaner.policy.oracle import PaneTargetProvider

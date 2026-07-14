@@ -8,7 +8,6 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
 
-
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
 
 

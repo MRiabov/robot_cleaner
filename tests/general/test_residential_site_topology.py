@@ -18,7 +18,6 @@ from robot_cleaner.policy.procedural_environment import (
     SceneValidator,
 )
 
-
 _FAMILY_PROFILES: tuple[tuple[SettlementFamily, str], ...] = (
     (SettlementFamily.TERRACE, "dublin-raised-basement-terrace"),
     (SettlementFamily.SEMI_DETACHED, "tralee-wide-gated-semi"),

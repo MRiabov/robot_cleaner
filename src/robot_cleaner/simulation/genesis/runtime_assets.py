@@ -11,6 +11,7 @@ from typing import Protocol, cast
 import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
+
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,

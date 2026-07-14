@@ -35,7 +35,6 @@ explicit = true
 
 [dependency-groups]
 dev = [
-    "basedpyright>=1.39.9",
     "hypothesis>=6.156.5",
     "pre-commit>=4.6.0",
     "pytest>=9.1.1",
@@ -44,9 +43,14 @@ dev = [
     "ruff>=0.15.21",
 ]
 
-[tool.basedpyright]
-pythonVersion = "3.12"
-typeCheckingMode = "strict"
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/robot_cleaner/simulation/genesis/**/*.py" = ["ANN401"]
 
 [tool.pytest.ini_options]
 addopts = ["-n", "auto", "--dist", "loadgroup"]

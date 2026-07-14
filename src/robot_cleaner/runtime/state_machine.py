@@ -2,7 +2,6 @@
 
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 
-
 WORKFLOW_TRANSITIONS: dict[WorkflowState, frozenset[WorkflowState]] = {
     WorkflowState.BOOTING: frozenset({WorkflowState.DISABLED, WorkflowState.E_STOP}),
     WorkflowState.DISABLED: frozenset({WorkflowState.MANUAL, WorkflowState.E_STOP}),

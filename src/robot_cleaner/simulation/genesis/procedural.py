@@ -10,20 +10,19 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from robot_cleaner.domain.procedural_environment import (
-    InteractionRole,
-    GablePrismGeometry,
     BoxGeometry,
+    GablePrismGeometry,
+    InteractionRole,
     PolygonPaneGeometry,
     ResidentialSceneSpec,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.procedural_environment import SceneValidator
 from robot_cleaner.domain.scene_geometry import world_vertices
+from robot_cleaner.policy.procedural_environment import SceneValidator
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
-
 
 _SKY_DOME_TEXTURE = (
     Path(__file__).resolve().parents[4]

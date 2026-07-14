@@ -3,8 +3,9 @@
 from collections.abc import Callable
 from math import pi
 
-from hypothesis import given, strategies as st
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from robot_cleaner.domain.stability import (
     MastMassCase,
