@@ -3,7 +3,6 @@
 import ast
 from pathlib import Path
 
-
 SOURCE_ROOT = Path(__file__).parents[2] / "src" / "robot_cleaner"
 GENESIS_BOUNDARY = SOURCE_ROOT / "simulation" / "genesis"
 

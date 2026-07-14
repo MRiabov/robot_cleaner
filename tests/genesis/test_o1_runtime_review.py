@@ -2,13 +2,15 @@
 
 from hashlib import sha256
 from json import loads
-import numpy as np
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
@@ -17,15 +19,12 @@ from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_street_base_review,
 )
-from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
-
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),

@@ -51,13 +51,14 @@ Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonst
 
 `Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
 
-## Formatting, Linting, And Typing
+## Formatting, Linting, And Annotations
 
 - [ ] `ruff format` for formatting.
-- [ ] `ruff check` for linting and import ordering.
-- [ ] `basedpyright` in strict mode for static type checking.
+- [ ] `ruff check` for linting, import ordering, and function-annotation presence.
 
-Do not add Black, Flake8, isort, mypy, or Pylint for responsibilities already covered by this toolchain without a demonstrated gap.
+Ruff enforces annotation presence, not type compatibility. [Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this boundary. If a future P0 milestone requires static compatibility analysis, it must select and document a type checker through a new decision record rather than assuming Ruff provides one.
+
+Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for responsibilities already covered by this toolchain without a demonstrated gap.
 
 ## Data Validation And Configuration
 
@@ -104,7 +105,6 @@ Once the corresponding tools are configured, the standard local and CI commands 
 uv sync --locked
 uv run ruff format --check .
 uv run ruff check .
-uv run basedpyright
 uv run pytest
 ```
 
@@ -113,7 +113,6 @@ Once configured, the `Justfile` should expose at least:
 - `just setup`: create or synchronize the locked development environment.
 - `just format`: apply repository formatting.
 - `just lint`: run formatting checks and linting.
-- `just typecheck`: run strict static typing.
 - `just test`: run the deterministic test suite.
 - `just test-general`: run tests that do not initialize Genesis.
 - `just test-genesis`: run the sequential headless Genesis integration group.

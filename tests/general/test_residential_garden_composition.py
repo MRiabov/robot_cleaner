@@ -11,7 +11,6 @@ from robot_cleaner.policy.procedural_environment import (
     SceneValidator,
 )
 
-
 _FAMILY_PROFILES = (
     "dublin-raised-basement-terrace",
     "tralee-wide-gated-semi",

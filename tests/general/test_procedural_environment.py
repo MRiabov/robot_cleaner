@@ -1,9 +1,10 @@
 """M8 deterministic scene grammar, validation, and visual-review acceptance."""
 
-from pathlib import Path
 from math import cos, isclose, radians
+from pathlib import Path
 
 from PIL import Image
+
 from robot_cleaner.domain.procedural_environment import (
     EnvironmentDifficulty,
     GablePrismGeometry,

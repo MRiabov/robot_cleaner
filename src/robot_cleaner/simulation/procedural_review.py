@@ -12,7 +12,6 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.policy.procedural_environment import FIXED_PROFILES
 
-
 _COLORS = {
     SceneObjectKind.HOUSE: "#d9a679",
     SceneObjectKind.FACADE: "#b9784a",

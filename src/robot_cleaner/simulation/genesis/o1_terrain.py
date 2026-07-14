@@ -14,7 +14,6 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.genesis.environment import get_genesis_module
 
-
 # v2 changes both the road-footprint composition and graded-slope calibration.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # is required to prevent old raw samples from being reused as new terrain.

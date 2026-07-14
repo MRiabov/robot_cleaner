@@ -173,8 +173,8 @@ Run the fast local formatting and lint check:
 just check
 ```
 
-Reproduce the complete CI setup and quality sequence, including type checking,
-file-size enforcement, and all test tiers:
+Reproduce the complete CI setup and quality sequence, including annotation and
+lint checks, file-size enforcement, and all test tiers:
 
 ```bash
 just ci
@@ -214,8 +214,7 @@ Consequential architectural choices should use the [decision-record template](./
 The required gate runs:
 
 - Ruff formatting checks.
-- Ruff linting and import checks.
-- Strict basedpyright.
+- Ruff linting, import-order, and function-annotation checks.
 - Python file-size enforcement.
 - Pytest.
 

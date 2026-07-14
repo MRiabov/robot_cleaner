@@ -4,8 +4,8 @@ from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarg
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFault, CleaningFaultCode
 from robot_cleaner.domain.observations import SafetyInputs
-from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.domain.stability import StabilityReason
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
 from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider

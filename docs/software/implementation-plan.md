@@ -161,7 +161,7 @@ Acceptance gate:
 - The same command is rejected in `MAST_OPERATION`, `FAULT_LOCKOUT`, and `E_STOP` with stable reason codes.
 - A stale command is rejected.
 - A fixed input and seed produce the same ordered event stream.
-- Formatting, linting, strict typing, file-size, and tests pass in CI and locally.
+- Formatting, linting, annotation, file-size, and tests pass in CI and locally.
 
 ### Milestone 2: Safety Enforcement And Operator Control
 
@@ -1724,7 +1724,7 @@ a specific P0 blocker.
 
 Every delivery milestone must:
 
-- Preserve strong typing under strict `basedpyright`.
+- Preserve explicit function annotations under the configured Ruff rules.
 - Pass formatting, linting, file-size, and deterministic test gates.
 - Add unit tests for deterministic logic and integration tests for the delivered behavior.
 - Use fixed seeds and record scenario parameters where stochastic behavior exists.
