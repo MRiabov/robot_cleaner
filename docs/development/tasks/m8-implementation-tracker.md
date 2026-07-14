@@ -530,11 +530,23 @@ profiles for continuous uneven ground; do not hand-author a competing grass
 height-field generator. Kerbs, drains, retaining faces, steps, and other
 multi-valued forms are explicit joined geometry.
 
+The sampled site also owns a signed frontage fall axis from its stable
+primary-frontage house-pad datum to the frontage road datum. Positive grade
+means the house starts above the road. Materialize near-level through
+`30-degree` road-facing macro grades while the house itself remains level and
+plumb: foundations remain level or stepped, while lawns, drives, paths,
+landings, stairs, terraces and retaining structures compose the elevation loss.
+Macro grade, local grade and cross-slope are separate evidence fields.
+
 Batch-specific acceptance:
 
 - [ ] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
+- [ ] Fixed `3`, `12`, and `30-degree` positive house-to-road cases pass the
+  terrain checklist. Actual Genesis road-facing and side-elevation reviews show
+  all declared datums and joins; the `30-degree` case uses coherent stepped,
+  terraced or retained geometry and never a fabricated traversable planar ramp.
 - [ ] Foundation and public/customer ground joins have no visible crack, false
   ramp, unexplained overlap, or floating edge beyond recorded tolerance.
 - [ ] Full bounds keep customer and public ground ownership distinct.
@@ -850,6 +862,16 @@ required but cannot substitute for structural-signature uniqueness.
   environments; a scene may contribute to more than one stratum.
 - Every mandatory `ENV-011` terrain, access, target-height, water and dynamic
   stratum appears in at least 100 environments in this synthesis corpus.
+- At least 600 environments have a materialized positive house-to-road macro
+  grade of at least `1 degree`. At least 100 environments occupy each of the
+  `1-5 degree`, greater-than-`5`-through-`15-degree`, and
+  greater-than-`15`-through-`30-degree` bands, including at least 20 in the
+  `27-30 degree` near-maximum band. Counts derive from the materialized
+  house/road datums and geometry, not requested profile tags.
+- Every above-`15-degree` site declares whether continuous slope, steps,
+  terraces, retaining structures, or their composition realizes the elevation
+  change and records the resulting spawn, route/retreat, support, cleaning-base,
+  skip and manual outcome.
 - Every supported categorical value owned by `O1`-`O9` appears in at least 20
   environments unless a stricter minimum above applies.
 - Every declared compatible pair of categorical values appears in at least five
