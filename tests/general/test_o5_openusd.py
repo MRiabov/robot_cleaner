@@ -41,3 +41,28 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         }
         & identifiers
     )
+
+
+def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
+    tmp_path: Path,
+) -> None:
+    """No-drive is physical absence, never a narrow hardstanding with a new tag."""
+    specification = ResidentialSceneGenerator().generate(
+        4, "dublin-mixed-lawn-drive-row"
+    )
+
+    assert specification.topology.drive_variant == "NONE"
+    identifiers = {item.semantic_id for item in specification.objects}
+    assert "terrain.driveway" not in identifiers
+    assert "site.driveway.crossing" not in identifiers
+    for prefix in ("site.kerb", "site.footpath", "site.verge"):
+        members = [
+            item
+            for item in specification.objects
+            if item.semantic_id.startswith(prefix)
+        ]
+        assert members
+        assert all(item.geometry.size_x_m > 0.0 for item in members)
+
+    sidecar = export_o5_front_garden_access_stage(specification, tmp_path)
+    assert "terrain.driveway" not in {entry.semantic_id for entry in sidecar.entries}
