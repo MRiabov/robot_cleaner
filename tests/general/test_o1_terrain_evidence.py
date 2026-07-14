@@ -268,6 +268,35 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
             assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
 
 
+def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
+    """A negative roll must not use the drive AABB's opposite high corner."""
+    scene = ResidentialSceneGenerator().generate(
+        202, "dublin-raised-basement-terrace", frontage_grade_deg=-12.0
+    )
+    objects = {item.semantic_id: item for item in scene.objects}
+    drive = objects["terrain.driveway"].geometry
+    assert isinstance(drive, BoxGeometry)
+    projected_half_run_m = drive.size_y_m * cos(radians(drive.roll_deg)) / 2.0
+    drive_end_y_m = drive.center_y_m + projected_half_run_m
+    drive_end_top_z_m = (
+        drive.center_z_m
+        + (drive_end_y_m - drive.center_y_m) * tan(radians(drive.roll_deg))
+        + drive.size_z_m / (2.0 * cos(radians(drive.roll_deg)))
+    )
+    landing_top_z_m = objects[
+        "site.grade.entrance-landing"
+    ].geometry.world_bounds.maximum.z_m
+    step_tops = tuple(
+        objects[f"site.grade.entrance-step.{index}"].geometry.world_bounds.maximum.z_m
+        for index in range(1, 5)
+    )
+
+    assert drive.roll_deg < 0.0
+    assert drive_end_top_z_m > step_tops[0] > step_tops[1] > step_tops[2] > step_tops[3]
+    assert step_tops[3] > landing_top_z_m
+    assert drive_end_top_z_m - step_tops[0] < 0.16
+
+
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
     """A retained stair landing must not regress to path-only support."""
     scene = materialize_o1_runtime_specification(
