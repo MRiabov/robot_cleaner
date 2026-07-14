@@ -281,11 +281,17 @@ def render_o1_rigid_collision_review(
         sidecar,
         build=False,
         surface_colours=collision_colours,
-        # Collision keeps the native terrain patches that produced the exact
-        # compiled height samples above.  Building their one-piece visual
-        # height field as a rigid SDF is materially slower, while the patched
-        # collision top surface remains the source of those samples.
-        terrain_profile=specification.terrain_profile,
+        # Collision must bind the same compiled field as Kinematic review.
+        # This is intentionally slower than camera review and runs only in the
+        # dedicated collision-evidence tier.
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
         terrain_colour=(0.95, 0.82, 0.10),
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
@@ -747,7 +753,9 @@ def materialize_o1_runtime_specification(
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )
-    terrain = materialize_o1_terrain(specification.terrain_profile)
+    terrain = materialize_o1_terrain(
+        specification.terrain_profile, specification.objects
+    )
     return specification.model_copy(
         update={
             "terrain": terrain,
@@ -779,7 +787,12 @@ def _mount_o1_customer_objects_to_materialized_terrain(
             item.geometry.center_x_m, item.geometry.center_y_m
         )
         lift_m = support_height_m - bounds.minimum.z_m
-        if lift_m <= 0.01:
+        # A rough materialized field can be either above or below the neutral
+        # planning datum.  Mounting only upward fixes embedment but leaves
+        # trees, boundary pieces, and context objects visibly floating in a
+        # depression.  Customer-owned context is therefore grounded in both
+        # directions; structural and engineered objects remain excluded above.
+        if abs(lift_m) <= 0.01:
             mounted.append(item)
             continue
         mounted.append(
