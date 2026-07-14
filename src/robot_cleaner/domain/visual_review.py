@@ -204,7 +204,10 @@ class ReviewRegistry(BaseModel):
         failures: list[str] = []
         for unit in self.units:
             record = by_id.get(unit.review_unit_id)
-            if "bounds-diagram" in unit.renderer_revision:
+            if any(
+                debug_revision in unit.renderer_revision
+                for debug_revision in ("bounds-diagram", "reconstructed-bounds")
+            ):
                 failures.append(f"DEBUG_ONLY_EVIDENCE:{unit.review_unit_id}")
             elif record is None:
                 failures.append(f"UNREVIEWED:{unit.review_unit_id}")

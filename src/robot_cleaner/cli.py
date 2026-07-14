@@ -43,6 +43,9 @@ from hashlib import sha256
 from robot_cleaner.simulation.genesis.runtime_review import (
     render_runtime_fixture_review,
 )
+from robot_cleaner.simulation.genesis.runtime_review_defects import (
+    render_runtime_review_defect_portfolio,
+)
 from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
@@ -508,6 +511,18 @@ def render_m8_runtime_review(
 ) -> None:
     """Render the P2 USD fixture through Genesis with diagnostic runtime passes."""
     typer.echo(render_runtime_fixture_review(output_dir, scene_id=scene_id))
+
+
+@app.command("render-m8-runtime-review-defects")
+def render_m8_runtime_review_defects(
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/runtime-review-defects"),
+        "--output-dir",
+        help="Directory for actual Genesis P3 adversarial review renders.",
+    ),
+) -> None:
+    """Render real Genesis defect cases that must receive failed review verdicts."""
+    typer.echo(render_runtime_review_defect_portfolio(output_dir))
 
 
 @app.command("prepare-m8-runtime-asset")
