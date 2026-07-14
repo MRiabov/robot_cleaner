@@ -9,15 +9,17 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
+import fast_simplification
 import trimesh
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 from pxr import Sdf, Usd, UsdGeom, UsdShade
+from scipy.spatial import cKDTree
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 
 
-ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v2"
+ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"
 _ALLOWED_LICENSES = frozenset({"CC0-1.0", "PROJECT-OWNED"})
 
@@ -62,7 +64,7 @@ class RuntimeProfileManifest(BaseModel):
 
 
 class RuntimeAssetRequest(BaseModel):
-    """A local source asset and its explicit runtime policy; source data stays under data/."""
+    """A local glTF/GLB source and its explicit runtime policy; source data stays under data/."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -90,6 +92,18 @@ class PreparedTexture(BaseModel):
     width_px: int = Field(ge=1, le=1024)
     height_px: int = Field(ge=1, le=1024)
     colour_space: str = "sRGB"
+
+
+class PreparedRuntimeComponent(BaseModel):
+    """One source mesh/material slot preserved in the prepared runtime GLB."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    component_id: str = Field(pattern=r"^component-[0-9]{3}$")
+    base_colour_texture: PreparedTexture
+    source_triangle_count: int = Field(ge=1)
+    triangle_count: int = Field(ge=1)
+    vertex_count: int = Field(ge=3)
 
 
 class PreparedRuntimeAsset(BaseModel):
@@ -120,6 +134,7 @@ class PreparedRuntimeAsset(BaseModel):
     has_uv: bool
     bounds_min_m: tuple[float, float, float]
     bounds_max_m: tuple[float, float, float]
+    components: tuple[PreparedRuntimeComponent, ...] = ()
 
 
 class BoundedCollisionProxy(BaseModel):
@@ -232,70 +247,77 @@ def runtime_profile_manifest(profile: RuntimeRenderProfile) -> RuntimeProfileMan
 def prepare_runtime_asset(
     request: RuntimeAssetRequest, output_dir: Path
 ) -> PreparedRuntimeAsset:
-    """Normalize a local GLB, enforce a triangle ceiling, and derive—not author—a USD mesh layer."""
+    """Normalize a local glTF/GLB source, enforce a ceiling, and derive—not author—a USD layer."""
     if request.license_id not in _ALLOWED_LICENSES:
         raise ValueError("ASSET_UNKNOWN_LICENSE")
-    if request.units != "m" or request.up_axis != "Z":
+    if request.units != "m" or request.up_axis not in {"Y", "Z"}:
         raise ValueError("ASSET_UNSUPPORTED_UNITS_OR_ORIENTATION")
     if not request.source_glb.is_file():
         raise ValueError("ASSET_SOURCE_MISSING")
     source_hash = _file_hash(request.source_glb)
     if source_hash != request.source_sha256:
         raise ValueError("ASSET_SOURCE_HASH_MISMATCH")
-    mesh = trimesh.load(request.source_glb, force="mesh", process=False)
-    if not isinstance(mesh, trimesh.Trimesh):
-        raise ValueError("ASSET_SOURCE_NOT_SINGLE_MESH")
-    if len(mesh.faces) == 0 or len(mesh.vertices) < 3:
-        raise ValueError("ASSET_EMPTY_GEOMETRY")
-    if not np.isfinite(mesh.vertices).all():
-        raise ValueError("ASSET_NONFINITE_VERTICES")
-    uv = getattr(mesh.visual, "uv", None)
-    if uv is None or len(uv) != len(mesh.vertices):
-        raise ValueError("ASSET_MISSING_UV")
-    material = getattr(mesh.visual, "material", None)
-    if material is None:
-        raise ValueError("ASSET_MISSING_MATERIAL")
-    source_texture = getattr(material, "image", None) or getattr(
-        material, "baseColorTexture", None
-    )
-    if not isinstance(source_texture, Image.Image):
-        raise ValueError("ASSET_MISSING_BASE_COLOUR_TEXTURE")
+    source_components = _load_source_components(request.source_glb)
     output_dir.mkdir(parents=True, exist_ok=True)
-    prepared_texture = _prepare_base_colour_texture(
-        source_texture, request.texture_max_px, output_dir, request.asset_id
+    target_counts = _allocate_component_triangle_budgets(
+        source_components, request.target_triangles
     )
-    prepared_image = Image.open(prepared_texture.texture_path).copy()
-    if hasattr(material, "baseColorTexture"):
-        material.baseColorTexture = prepared_image
-    else:
-        material.image = prepared_image
-    source_triangle_count = len(mesh.faces)
-    source_vertices = np.asarray(mesh.vertices, dtype=np.float64)
-    source_uv = np.asarray(uv, dtype=np.float64)
-    if len(mesh.faces) > request.target_triangles:
-        mesh = mesh.simplify_quadric_decimation(face_count=request.target_triangles)
-        mesh.visual = trimesh.visual.TextureVisuals(
-            uv=_nearest_vertex_uv(source_vertices, source_uv, mesh.vertices),
-            image=prepared_image,
+    runtime_scene = trimesh.Scene()
+    prepared_components: list[PreparedRuntimeComponent] = []
+    for component_id, mesh, source_texture, target_count in zip(
+        (f"component-{index:03d}" for index in range(len(source_components))),
+        source_components,
+        _source_component_textures(source_components),
+        target_counts,
+        strict=True,
+    ):
+        prepared_texture = _prepare_base_colour_texture(
+            source_texture,
+            request.texture_max_px,
+            output_dir,
+            f"{request.asset_id}.{component_id}",
         )
-    if len(mesh.faces) > request.target_triangles:
+        prepared_image = Image.open(prepared_texture.texture_path).copy()
+        runtime_mesh = _decimate_component_mesh(mesh, target_count, prepared_image)
+        runtime_scene.add_geometry(
+            runtime_mesh, geom_name=component_id, node_name=component_id
+        )
+        prepared_components.append(
+            PreparedRuntimeComponent(
+                component_id=component_id,
+                base_colour_texture=prepared_texture,
+                source_triangle_count=len(mesh.faces),
+                triangle_count=len(runtime_mesh.faces),
+                vertex_count=len(runtime_mesh.vertices),
+            )
+        )
+    if (
+        sum(component.triangle_count for component in prepared_components)
+        > request.target_triangles
+    ):
         raise ValueError("ASSET_TRIANGLE_BUDGET_EXCEEDED")
     runtime_glb = output_dir / f"{request.asset_id}.runtime.glb"
-    mesh.export(runtime_glb, file_type="glb")
-    reloaded = trimesh.load(runtime_glb, force="mesh", process=False)
-    if not isinstance(reloaded, trimesh.Trimesh):
-        raise ValueError("ASSET_RUNTIME_NOT_SINGLE_MESH")
-    runtime_uv = getattr(reloaded.visual, "uv", None)
-    if runtime_uv is None or len(runtime_uv) != len(reloaded.vertices):
-        raise ValueError("ASSET_RUNTIME_UV_LOST")
+    runtime_scene.export(runtime_glb, file_type="glb")
+    reloaded_components = _load_source_components(runtime_glb)
+    if len(reloaded_components) != len(prepared_components):
+        raise ValueError("ASSET_RUNTIME_COMPONENT_COUNT_MISMATCH")
     usd_layer = output_dir / f"{request.asset_id}.runtime.usda"
-    _write_usd_layer(
-        reloaded,
+    site_components = tuple(
+        _normalise_mesh_for_site(mesh, request.up_axis) for mesh in reloaded_components
+    )
+    _write_usd_component_layers(
+        site_components,
         usd_layer,
-        texture_file_name=prepared_texture.texture_path.name,
+        texture_file_names=tuple(
+            component.base_colour_texture.texture_path.name
+            for component in prepared_components
+        ),
         runtime_glb_sha256=_file_hash(runtime_glb),
     )
-    bounds = reloaded.bounds
+    # The portable runtime GLB deliberately preserves its source glTF convention:
+    # Genesis' mesh importer applies that convention when materializing the mesh.
+    # USD geometry and all compiled-scene spatial facts are always Z-up.
+    bounds = _combined_bounds(site_components)
     prepared = PreparedRuntimeAsset(
         asset_id=request.asset_id,
         preparation_revision=ASSET_PREPARATION_REVISION,
@@ -311,15 +333,20 @@ def prepare_runtime_asset(
         runtime_glb_sha256=_file_hash(runtime_glb),
         usd_layer=usd_layer,
         usd_layer_sha256=_file_hash(usd_layer),
-        base_colour_texture=prepared_texture,
-        source_triangle_count=source_triangle_count,
+        base_colour_texture=prepared_components[0].base_colour_texture,
+        source_triangle_count=sum(
+            component.source_triangle_count for component in prepared_components
+        ),
         target_triangles=request.target_triangles,
-        triangle_count=len(reloaded.faces),
-        vertex_count=len(reloaded.vertices),
-        material_slots=1,
+        triangle_count=sum(
+            component.triangle_count for component in prepared_components
+        ),
+        vertex_count=sum(component.vertex_count for component in prepared_components),
+        material_slots=len(prepared_components),
         has_uv=True,
         bounds_min_m=(float(bounds[0][0]), float(bounds[0][1]), float(bounds[0][2])),
         bounds_max_m=(float(bounds[1][0]), float(bounds[1][1]), float(bounds[1][2])),
+        components=tuple(prepared_components),
     )
     (output_dir / f"{request.asset_id}.runtime.manifest.json").write_text(
         prepared.model_dump_json(indent=2) + "\n", encoding="utf-8"
@@ -415,15 +442,21 @@ def validate_composed_runtime_asset_reference(
     references = instance.GetMetadata("references")
     if str(prepared.usd_layer) not in str(references):
         raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_LAYER_MISMATCH")
-    mesh = UsdGeom.Mesh(stage.GetPrimAtPath("/M8/fixture/mesh"))
-    points = mesh.GetPointsAttr().Get()
-    face_counts = mesh.GetFaceVertexCountsAttr().Get()
-    if points is None or face_counts is None:
+    meshes = tuple(
+        UsdGeom.Mesh(prim) for prim in Usd.PrimRange(instance) if prim.IsA(UsdGeom.Mesh)
+    )
+    if not meshes:
         raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
-    if (
-        len(points) != prepared.vertex_count
-        or len(face_counts) != prepared.triangle_count
-    ):
+    point_count = 0
+    face_count = 0
+    for mesh in meshes:
+        points = mesh.GetPointsAttr().Get()
+        face_counts = mesh.GetFaceVertexCountsAttr().Get()
+        if points is None or face_counts is None:
+            raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_MESH_MISSING")
+        point_count += len(points)
+        face_count += len(face_counts)
+    if point_count != prepared.vertex_count or face_count != prepared.triangle_count:
         raise RuntimeError("GENESIS_RUNTIME_ASSET_REFERENCE_GEOMETRY_MISMATCH")
 
 
@@ -455,19 +488,33 @@ def write_tiny_project_owned_runtime_fixture(output_path: Path) -> str:
     return _file_hash(output_path)
 
 
-def _write_usd_layer(
-    mesh: trimesh.Trimesh,
+def _write_usd_component_layers(
+    meshes: tuple[trimesh.Trimesh, ...],
     output_path: Path,
     *,
-    texture_file_name: str,
+    texture_file_names: tuple[str, ...],
     runtime_glb_sha256: str,
 ) -> None:
-    """Translate the normalized GLB mesh data into a reusable, referenced USD layer."""
+    """Translate every authored material component into one referenced USD layer."""
+    if len(meshes) != len(texture_file_names) or not meshes:
+        raise ValueError("ASSET_USD_COMPONENT_MATERIAL_MISMATCH")
     stage = Usd.Stage.CreateNew(str(output_path))
     root = UsdGeom.Xform.Define(stage, "/Asset")
     stage.SetDefaultPrim(root.GetPrim())
     root.GetPrim().SetCustomDataByKey("m8:runtime_glb_sha256", runtime_glb_sha256)
-    target = UsdGeom.Mesh.Define(stage, "/Asset/mesh")
+    for index, (mesh, texture_file_name) in enumerate(
+        zip(meshes, texture_file_names, strict=True)
+    ):
+        component_id = "mesh" if len(meshes) == 1 else f"mesh_{index:03d}"
+        _write_usd_mesh_component(stage, component_id, mesh, texture_file_name)
+    stage.GetRootLayer().Save()
+
+
+def _write_usd_mesh_component(
+    stage: Usd.Stage, component_id: str, mesh: trimesh.Trimesh, texture_file_name: str
+) -> None:
+    """Write one already-decimated mesh/material component without remodelling it."""
+    target = UsdGeom.Mesh.Define(stage, f"/Asset/{component_id}")
     target.GetPointsAttr().Set(
         [tuple(float(value) for value in point) for point in mesh.vertices]
     )
@@ -479,8 +526,11 @@ def _write_usd_layer(
     UsdGeom.PrimvarsAPI(target).CreatePrimvar(
         "st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex
     ).Set([tuple(float(value) for value in point) for point in uv])
-    material = UsdShade.Material.Define(stage, "/Asset/Materials/default")
-    texture = UsdShade.Shader.Define(stage, "/Asset/Materials/default/base_colour")
+    material_id = "default" if component_id == "mesh" else component_id
+    material = UsdShade.Material.Define(stage, f"/Asset/Materials/{material_id}")
+    texture = UsdShade.Shader.Define(
+        stage, f"/Asset/Materials/{material_id}/base_colour"
+    )
     texture.CreateIdAttr("UsdUVTexture")
     texture.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(
         Sdf.AssetPath(texture_file_name)
@@ -500,7 +550,133 @@ def _write_usd_layer(
     )
     material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
     UsdShade.MaterialBindingAPI(target).Bind(material)
-    stage.GetRootLayer().Save()
+
+
+def _normalise_mesh_for_site(mesh: trimesh.Trimesh, up_axis: str) -> trimesh.Trimesh:
+    """Return a Z-up copy for compiled USD/site geometry without changing the GLB."""
+    site_mesh = mesh.copy()
+    if up_axis == "Y":
+        site_mesh.apply_transform(
+            trimesh.transformations.rotation_matrix(np.pi / 2.0, (1.0, 0.0, 0.0))
+        )
+    return site_mesh
+
+
+def _load_source_components(path: Path) -> tuple[trimesh.Trimesh, ...]:
+    """Load one or more authored geometry/material components with source transforms applied."""
+    loaded = trimesh.load(path, force=None, process=False)
+    if isinstance(loaded, trimesh.Trimesh):
+        components = (loaded,)
+    elif isinstance(loaded, trimesh.Scene):
+        components = tuple(
+            mesh
+            for mesh in loaded.dump(concatenate=False)
+            if isinstance(mesh, trimesh.Trimesh)
+        )
+    else:
+        raise ValueError("ASSET_SOURCE_NOT_MESH")
+    if not components or any(
+        len(mesh.faces) == 0
+        or len(mesh.vertices) < 3
+        or not np.isfinite(mesh.vertices).all()
+        for mesh in components
+    ):
+        raise ValueError("ASSET_EMPTY_GEOMETRY")
+    for mesh in components:
+        uv = getattr(mesh.visual, "uv", None)
+        if uv is None or len(uv) != len(mesh.vertices):
+            raise ValueError("ASSET_MISSING_UV")
+    textures = _source_component_textures(components)
+    if len(textures) != len(components):
+        raise ValueError("ASSET_MISSING_BASE_COLOUR_TEXTURE")
+    return components
+
+
+def _source_component_textures(
+    components: tuple[trimesh.Trimesh, ...],
+) -> tuple[Image.Image, ...]:
+    """Return the base-colour image for every authored material slot."""
+    textures: list[Image.Image] = []
+    for mesh in components:
+        material = getattr(mesh.visual, "material", None)
+        if material is None:
+            raise ValueError("ASSET_MISSING_MATERIAL")
+        texture = getattr(material, "image", None) or getattr(
+            material, "baseColorTexture", None
+        )
+        if not isinstance(texture, Image.Image):
+            raise ValueError("ASSET_MISSING_BASE_COLOUR_TEXTURE")
+        textures.append(texture)
+    return tuple(textures)
+
+
+def _allocate_component_triangle_budgets(
+    components: tuple[trimesh.Trimesh, ...], target_triangles: int
+) -> tuple[int, ...]:
+    """Allocate a deterministic, non-empty aggregate triangle budget by source area."""
+    if target_triangles < len(components):
+        raise ValueError("ASSET_TRIANGLE_BUDGET_BELOW_COMPONENT_COUNT")
+    source_counts = np.asarray([len(mesh.faces) for mesh in components], dtype=np.int64)
+    minimum = np.ones(len(components), dtype=np.int64)
+    remaining = target_triangles - len(components)
+    weights = source_counts / source_counts.sum()
+    allocated = minimum + np.floor(weights * remaining).astype(np.int64)
+    remainder = target_triangles - int(allocated.sum())
+    for index in np.argsort(-source_counts, kind="stable")[:remainder]:
+        allocated[index] += 1
+    return tuple(int(count) for count in allocated)
+
+
+def _decimate_component_mesh(
+    source: trimesh.Trimesh, target_triangles: int, texture: Image.Image
+) -> trimesh.Trimesh:
+    """Decimate a disconnected authored component without collapsing it into another material."""
+    source_uv = getattr(source.visual, "uv", None)
+    if source_uv is None:
+        raise ValueError("ASSET_MISSING_UV")
+    source_uv_array = np.asarray(source_uv, dtype=np.float64)
+    if len(source.faces) <= target_triangles:
+        runtime = source.copy()
+        runtime.visual = trimesh.visual.TextureVisuals(
+            uv=source_uv_array, image=texture
+        )
+        return runtime
+    # Fast Quadric Mesh Simplification ships a portable prebuilt QEM binding
+    # for every supported CI platform.  The prior MeshLab binding exposed
+    # incompatible filter registries across local and CI wheels, so it could
+    # not reliably prepare a runtime asset. UVs are transferred below from the
+    # exact authored source mesh onto this decimated geometry.
+    simplified = fast_simplification.simplify(
+        np.asarray(source.vertices, dtype=np.float64),
+        np.asarray(source.faces, dtype=np.int32),
+        target_count=target_triangles,
+    )
+    vertices = np.asarray(simplified[0], dtype=np.float64)
+    faces = np.asarray(simplified[1], dtype=np.int64)
+    runtime = trimesh.Trimesh(
+        vertices=vertices,
+        faces=faces,
+        process=False,
+    )
+    runtime.visual = trimesh.visual.TextureVisuals(
+        uv=_nearest_vertex_uv(
+            np.asarray(source.vertices, dtype=np.float64),
+            source_uv_array,
+            runtime.vertices,
+        ),
+        image=texture,
+    )
+    return runtime
+
+
+def _combined_bounds(meshes: tuple[trimesh.Trimesh, ...]) -> np.ndarray:
+    """Return the aggregate site bounds for all authored runtime components."""
+    return np.array(
+        (
+            np.min(np.vstack(tuple(mesh.bounds[0] for mesh in meshes)), axis=0),
+            np.max(np.vstack(tuple(mesh.bounds[1] for mesh in meshes)), axis=0),
+        )
+    )
 
 
 def _prepare_base_colour_texture(
@@ -532,16 +708,9 @@ def _prepare_base_colour_texture(
 def _nearest_vertex_uv(
     source_vertices: np.ndarray, source_uv: np.ndarray, target_vertices: np.ndarray
 ) -> np.ndarray:
-    """Transfer UVs after deterministic decimation without an external remesher."""
-    target_uv: list[np.ndarray] = []
-    for start in range(0, len(target_vertices), 512):
-        targets = target_vertices[start : start + 512]
-        squared_distance = np.sum(
-            (targets[:, np.newaxis, :] - source_vertices[np.newaxis, :, :]) ** 2,
-            axis=2,
-        )
-        target_uv.append(source_uv[np.argmin(squared_distance, axis=1)])
-    return np.concatenate(target_uv, axis=0)
+    """Transfer UVs after decimation with a bounded-memory deterministic KD query."""
+    _, nearest = cKDTree(source_vertices).query(target_vertices, workers=1)
+    return source_uv[np.asarray(nearest, dtype=np.intp)]
 
 
 def _file_hash(path: Path) -> str:

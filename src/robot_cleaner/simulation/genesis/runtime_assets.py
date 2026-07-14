@@ -234,17 +234,18 @@ def render_prepared_runtime_asset_review(
     *,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Write inspectable actual-Genesis material, mesh and collision passes for P4."""
+    """Write Kinematic-only actual-Genesis visual passes for one prepared runtime mesh.
+
+    The collision-colour pass identifies the selected collision representation;
+    it does not exercise contact.  Collision/contact evidence uses its dedicated
+    rigid scenario rather than compiling a rigid solver during visual review.
+    """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("ASSET_REVIEW_RESOLUTION_TOO_SMALL")
     _validate_prepared_runtime_asset_for_genesis(prepared)
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_digests: dict[str, str] = {}
-    poses = {
-        "front": ((0.0, -2.4, 1.1), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
-        "side": ((2.4, 0.0, 1.1), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
-        "perspective-north-east": ((1.7, -1.7, 1.4), (0.0, 0.0, 0.5), (0.0, 0.0, 1.0)),
-    }
+    poses = runtime_asset_review_camera_poses(prepared)
     for pass_id, colour in (
         ("shaded", None),
         ("semantic-id", (0.86, 0.20, 0.18)),
@@ -264,17 +265,22 @@ def render_prepared_runtime_asset_review(
             for view_id, pose in poses.items()
         }
         try:
-            scene.add_entity(gs.morphs.Plane(), name="asset.review.ground")
+            scene.add_entity(
+                gs.morphs.Plane(),
+                material=gs.materials.Kinematic(),
+                name="asset.review.ground",
+            )
             if colour is None:
                 scene.add_entity(
                     gs.morphs.Mesh(
                         file=str(prepared.runtime_glb),
                         pos=(0.0, 0.0, 0.5),
                         fixed=True,
-                        collision=True,
+                        collision=False,
                         convexify=False,
                         watertighten=0,
                     ),
+                    material=gs.materials.Kinematic(),
                     name=f"asset.{prepared.asset_id}",
                 )
             else:
@@ -283,10 +289,11 @@ def render_prepared_runtime_asset_review(
                         file=str(prepared.runtime_glb),
                         pos=(0.0, 0.0, 0.5),
                         fixed=True,
-                        collision=True,
+                        collision=False,
                         convexify=False,
                         watertighten=0,
                     ),
+                    material=gs.materials.Kinematic(),
                     surface=gs.surfaces.Default(color=colour),
                     name=f"asset.{prepared.asset_id}",
                 )
@@ -343,6 +350,11 @@ def render_prepared_runtime_asset_review(
                     "edge",
                     "world-bounds",
                 ),
+                "render_materialization": {
+                    "entity_kind": "KINEMATIC_VISUAL",
+                    "collision_enabled": False,
+                    "claim_boundary": "visual geometry review only",
+                },
                 "artifact_digests": artifact_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
             },
@@ -353,6 +365,59 @@ def render_prepared_runtime_asset_review(
         encoding="utf-8",
     )
     return manifest_path
+
+
+def runtime_asset_review_camera_poses(
+    prepared: PreparedRuntimeAsset,
+) -> dict[
+    str,
+    tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+]:
+    """Frame the actual prepared bounds rather than assuming a small prop."""
+    minimum = np.asarray(prepared.bounds_min_m, dtype=float)
+    maximum = np.asarray(prepared.bounds_max_m, dtype=float)
+    extent = maximum - minimum
+    largest_extent = float(np.max(extent))
+    if largest_extent <= 0.0:
+        raise ValueError("ASSET_REVIEW_NONPOSITIVE_BOUNDS")
+    centre = (minimum + maximum) / 2.0 + np.asarray((0.0, 0.0, 0.5))
+    distance = largest_extent * 1.9
+    elevation = largest_extent * 0.12
+    lookat = (float(centre[0]), float(centre[1]), float(centre[2]))
+    up = (0.0, 0.0, 1.0)
+    return {
+        "front": (
+            (
+                float(centre[0]),
+                float(centre[1] - distance),
+                float(centre[2] + elevation),
+            ),
+            lookat,
+            up,
+        ),
+        "side": (
+            (
+                float(centre[0] + distance),
+                float(centre[1]),
+                float(centre[2] + elevation),
+            ),
+            lookat,
+            up,
+        ),
+        "perspective-north-east": (
+            (
+                float(centre[0] + distance * 0.707),
+                float(centre[1] - distance * 0.707),
+                float(centre[2] + largest_extent * 0.55),
+            ),
+            lookat,
+            up,
+        ),
+    }
 
 
 def _save_asset_review_pass(
