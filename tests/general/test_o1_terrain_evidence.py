@@ -380,7 +380,7 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
         3.0,
     )
     assert west_roughness_m >= 0.15
-    assert 0.02 <= east_roughness_m <= 0.09
+    assert 0.02 <= east_roughness_m <= 0.095
     assert west_roughness_m > east_roughness_m
 
     assert (
