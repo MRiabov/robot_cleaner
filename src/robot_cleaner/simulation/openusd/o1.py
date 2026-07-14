@@ -15,7 +15,6 @@ from robot_cleaner.simulation.openusd.stage import (
     export_geometry_stage,
 )
 
-
 O1_STREET_BASE_KINDS = frozenset(
     {
         SceneObjectKind.ROAD,

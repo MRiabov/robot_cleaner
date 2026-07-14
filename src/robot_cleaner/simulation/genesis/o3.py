@@ -29,7 +29,6 @@ from robot_cleaner.simulation.genesis.o2 import (
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.o3 import export_o3_doors_windows_stage
 
-
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v1"
 O3_RUNTIME_VIEW_IDS = (
     *O2_RUNTIME_VIEW_IDS,

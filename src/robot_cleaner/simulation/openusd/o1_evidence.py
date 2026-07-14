@@ -22,7 +22,6 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
 
-
 O1_EVIDENCE_REVISION = "m8-o1-terrain-evidence-v1"
 # Two materialized vertical samples: the 5 mm Genesis terrain quantization plus
 # one sample for the explicit hardscape join. This is a recorded approximation

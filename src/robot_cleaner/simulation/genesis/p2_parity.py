@@ -41,7 +41,6 @@ from robot_cleaner.simulation.openusd.stage import (
     stage_geometry_bounds,
 )
 
-
 P2_PARITY_REVISION = "m8-p2-parity-v1"
 P2_AABB_TOLERANCE_M = 1.0e-6
 

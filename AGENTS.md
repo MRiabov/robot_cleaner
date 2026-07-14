@@ -110,7 +110,7 @@ P0 still models the contracts and failure semantics needed to represent later ph
 ## Implementation Standards
 
 - Use Python 3.12 or later and the tools already selected in `pyproject.toml`.
-- Keep production Python strongly typed and passing strict `basedpyright`.
+- Keep production Python explicitly annotated and passing the configured Ruff checks.
 - Use Pydantic at external, file, configuration, model, simulator, or hardware boundaries. Prefer lighter typed structures for trusted internal high-rate data.
 - Keep source files under the repository size thresholds.
 - Do not add a competing formatter, linter, type checker, package manager, task runner, validation library, or test runner without a documented stack decision.

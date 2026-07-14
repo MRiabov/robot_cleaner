@@ -17,11 +17,11 @@ from robot_cleaner.simulation.genesis.runtime_assets import (
     render_prepared_runtime_asset_review,
 )
 from robot_cleaner.simulation.openusd.assets import (
+    PreparedRuntimeAsset,
     RuntimeAssetRequest,
     compose_asset_reference,
     prepare_runtime_asset,
 )
-
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
@@ -30,7 +30,7 @@ pytestmark = [
 ]
 
 
-def _prepared(tmp_path: Path):
+def _prepared(tmp_path: Path) -> PreparedRuntimeAsset:
     source = tmp_path / "source.glb"
     mesh = trimesh.creation.box(extents=(1.0, 0.5, 0.25))
     mesh.unmerge_vertices()

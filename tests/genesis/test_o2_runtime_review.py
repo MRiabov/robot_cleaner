@@ -8,7 +8,6 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.o2 import render_o2_house_structural
 
-
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
 
 

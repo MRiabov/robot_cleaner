@@ -1,5 +1,6 @@
 """Scriptable command-line demonstrations for the P0 runtime foundation."""
 
+from hashlib import sha256
 from json import dumps
 from pathlib import Path
 
@@ -9,10 +10,6 @@ from robot_cleaner.domain.commands import DriveVelocityCommand
 from robot_cleaner.domain.job import CleaningJob, JobPane, JobWindow, PaneJobStatus
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.procedural_environment import ResidentialGenerationProfile
-from robot_cleaner.policy.procedural_environment import (
-    ResidentialSceneGenerator,
-    SceneValidator,
-)
 from robot_cleaner.domain.results import CommandResult
 from robot_cleaner.domain.stability import (
     MastMassCase,
@@ -21,38 +18,23 @@ from robot_cleaner.domain.stability import (
     WindProfile,
     WindProfileKind,
 )
+from robot_cleaner.policy.job import JobWorkflow
+from robot_cleaner.policy.procedural_environment import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
+from robot_cleaner.policy.procedural_qualification_runner import (
+    M8SuiteName,
+    evaluate_procedural_environments,
+)
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.runtime.stability import (
     StabilityEvaluator,
     load_stability_parameters,
 )
-from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
-from robot_cleaner.simulation.genesis.p2_parity import verify_p2_fixture_parity
-from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
-from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
-from robot_cleaner.simulation.openusd.stage import (
-    export_fixture_stage,
-)
-from robot_cleaner.simulation.openusd.assets import (
-    PreparedRuntimeAsset,
-    RuntimeAssetRequest,
-    prepare_runtime_asset,
-    write_tiny_project_owned_runtime_fixture,
-)
-from hashlib import sha256
-from robot_cleaner.simulation.genesis.runtime_review import (
-    render_runtime_fixture_review,
-)
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
-    render_runtime_review_defect_portfolio,
-)
-from robot_cleaner.simulation.genesis.runtime_assets import (
-    render_prepared_runtime_asset_review,
-    render_runtime_asset_evidence,
-)
 from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
@@ -63,6 +45,33 @@ from robot_cleaner.simulation.genesis.o2 import (
 )
 from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
 from robot_cleaner.simulation.genesis.o4 import render_o4_complex_glazing
+from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
+from robot_cleaner.simulation.genesis.p2_parity import verify_p2_fixture_parity
+from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
+from robot_cleaner.simulation.genesis.runtime_assets import (
+    render_prepared_runtime_asset_review,
+    render_runtime_asset_evidence,
+)
+from robot_cleaner.simulation.genesis.runtime_review import (
+    render_runtime_fixture_review,
+)
+from robot_cleaner.simulation.genesis.runtime_review_defects import (
+    render_runtime_review_defect_portfolio,
+)
+from robot_cleaner.simulation.model_review import (
+    render_m8_model_review,
+    write_fixture_review_record,
+)
+from robot_cleaner.simulation.openusd.assets import (
+    PreparedRuntimeAsset,
+    RuntimeAssetRequest,
+    prepare_runtime_asset,
+    write_tiny_project_owned_runtime_fixture,
+)
+from robot_cleaner.simulation.openusd.stage import (
+    export_fixture_stage,
+)
+from robot_cleaner.simulation.procedural_review import write_coverage_report
 from robot_cleaner.simulation.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -71,15 +80,6 @@ from robot_cleaner.simulation.scenarios.single_pane import (
 from robot_cleaner.simulation.scenarios.site_navigation import (
     SiteNavigationScenarioRun,
     run_site_navigation_scenario,
-)
-from robot_cleaner.simulation.procedural_review import write_coverage_report
-from robot_cleaner.simulation.model_review import (
-    render_m8_model_review,
-    write_fixture_review_record,
-)
-from robot_cleaner.policy.procedural_qualification_runner import (
-    M8SuiteName,
-    evaluate_procedural_environments,
 )
 from robot_cleaner.telemetry.logger import configure_logging
 

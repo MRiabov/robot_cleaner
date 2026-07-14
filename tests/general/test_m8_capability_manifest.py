@@ -13,11 +13,11 @@ from robot_cleaner.domain.procedural_qualification import (
     CoveragePredicateResult,
     DeferredApproval,
     QualificationResult,
-    QualificationSummary,
     QualificationStatus,
+    QualificationSummary,
     evaluate_coverage_predicate,
-    qualify_scene,
     qualification_input_digest,
+    qualify_scene,
 )
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 

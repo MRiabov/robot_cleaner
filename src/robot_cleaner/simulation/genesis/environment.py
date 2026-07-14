@@ -27,7 +27,6 @@ from robot_cleaner.simulation.contracts import (
     SimulationObservation,
 )
 
-
 logger = structlog.get_logger(__name__)
 
 

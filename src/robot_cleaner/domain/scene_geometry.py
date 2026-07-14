@@ -8,7 +8,6 @@ from typing import Annotated, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
 GEOMETRY_KERNEL_REVISION = "m8-geometry-kernel-v1"
 
 

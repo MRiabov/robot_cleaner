@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
 from robot_cleaner.domain.events import RuntimeEvent
 from robot_cleaner.domain.observations import SafetyInputs
-from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.domain.stability import (
     MastMassCase,
     StabilityInput,
@@ -17,6 +16,7 @@ from robot_cleaner.domain.stability import (
     WindProfile,
     WindProfileKind,
 )
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning_safety import M4CleaningSafetyGate
 from robot_cleaner.policy.oracle import DeterministicOraclePaneProvider
