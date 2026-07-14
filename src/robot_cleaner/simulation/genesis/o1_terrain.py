@@ -119,22 +119,19 @@ def o1_terrain_morphs(gs: Any, profile: ResidentialTerrainProfile) -> tuple[Any,
     if profile.frontage_grade_deg <= 0.0:
         return (o1_terrain_morph(gs, profile),)
     front = _frontage_slope_morph(gs, profile)
-    from genesis.utils.terrain import parse_terrain
-
-    _, _, front_samples = parse_terrain(
-        front, gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False)
+    road_datum_y_m, house_pad_y_m, road_height_m, _, _, _ = _frontage_datums(profile)
+    # The slope morph is rotated into the world frontage frame.  Its raw
+    # height-field array therefore cannot be indexed as though the final row
+    # were the house pad: doing so detached the native upper pad from the
+    # compiler-owned foundation datum.  Bind that pad to the exact declared
+    # road-to-house elevation instead.
+    pad_height_m = road_height_m + np.tan(np.deg2rad(profile.frontage_grade_deg)) * (
+        house_pad_y_m - road_datum_y_m
     )
     if profile.frontage_transition == "terraces-retaining-stairs":
-        road_datum_y_m, house_pad_y_m, road_height_m, _, _, _ = _frontage_datums(
-            profile
-        )
-        pad_height_m = road_height_m + np.tan(
-            np.deg2rad(profile.frontage_grade_deg)
-        ) * (house_pad_y_m - road_datum_y_m)
-    else:
-        pad_height_m = float(
-            np.asarray(front_samples)[-1, 0]
-        ) * _VERTICAL_SCALE_M + float(front.pos[2])
+        # The steep terrain is level below the explicit stairs and retaining
+        # faces, but the plumb upper pad remains at the same declared datum.
+        pass
     shared = (
         _frontage_lower_pad_morph(gs, profile),
         _frontage_road_underlay_morph(gs, profile),
