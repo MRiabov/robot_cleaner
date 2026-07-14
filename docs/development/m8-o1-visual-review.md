@@ -3,7 +3,7 @@
 This is a defect record for the in-progress O1 terrain/street-base batch. It
 does not accept O1 or change the delivery tracker.
 
-## Current 30-Degree Review
+## Superseded 30-Degree Review
 
 - Render command: `uv run robot-cleaner render-m8-o1-street-base --seed 202
   --profile dublin-raised-basement-terrace --frontage-grade-deg 30 --output-dir
@@ -17,6 +17,10 @@ does not accept O1 or change the delivery tracker.
   `0f3ee3b39af04f0e10be4f18a5c3d43190a26acbf2f4ff9de5ee895ddb5c6eb4`
 - Materialized terrain digest:
   `2b5717417f7b6dd1361548fd53b8c5d6453c062c636f372f95b6ff445f70f7c7`
+
+This v1 review is superseded by the `m8-o1-runtime-review-v2` camera revision.
+The old camera configuration was not part of the scene digest, so a view change
+must invalidate it explicitly.
 
 Opened at original detail:
 
@@ -35,7 +39,8 @@ direct drive.
 | Digest state | Finding | Resolution | Status |
 | --- | --- | --- | --- |
 | Reviews before `71c6e66d` | The full-width retaining faces obscured the central stair and read as a single solid wall. | Replaced each full-width face with a west/east pair that flanks the central stair. | Invalidated by the current digest. |
-| `71c6e66d` | The actual road-facing and side-elevation renders now expose a central non-drivable stair, two retained terrace sides, a level lower apron, and a raised house pad. The O1 base-only scene remains deliberately sparse because the O2 shell is not part of O1. | Keep this review pending until all seven fixed terrain families and all three grade cases have fresh complete portfolios and an independent reviewer evaluates the revised digest. | Pending; not accepted. |
+| `71c6e66d` / v1 | The actual road-facing and side-elevation renders expose a central non-drivable stair, two retained terrace sides, a level lower apron, and a raised house pad. | Invalidated by the v2 camera revision. | Invalidated. |
+| v2 fresh grade reviews | `/tmp/m8-o1-grade-3-fresh-0757-20260714` and `/tmp/m8-o1-grade-12-fresh-0800-20260714` were created after the camera revision and opened at original detail. Their side-elevation views expose the 3-degree continuous slope and 12-degree slope-plus-step/landing topology. | Keep all O1 views pending until the seven fixed terrain-family portfolios are fresh and an independent reviewer evaluates the current digest. | Pending; not accepted. |
 
 The incomplete `/tmp/m8-o1-terrain-cases-v1-20260714` portfolio was terminated
 before completion and is not evidence. Render success, this record, manifest
