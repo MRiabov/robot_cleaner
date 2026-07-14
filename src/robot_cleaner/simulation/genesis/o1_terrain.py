@@ -18,7 +18,7 @@ from robot_cleaner.simulation.genesis.environment import get_genesis_module
 # v2 changes both the road-footprint composition and graded-slope calibration.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # is required to prevent old raw samples from being reused as new terrain.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v3"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v4"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -66,7 +66,7 @@ def materialize_o1_terrain(
             axis=1,
         )
         if controlled_objects:
-            rounded = _apply_native_frontage_relief(
+            rounded = _compile_frontage_height_map(
                 gs, profile, rounded, controlled_objects
             )
     else:
@@ -89,13 +89,19 @@ def materialize_o1_terrain(
     )
 
 
-def _apply_native_frontage_relief(
+def _compile_frontage_height_map(
     gs: Any,
     profile: ResidentialTerrainProfile,
     base_samples: np.ndarray,
     controlled_objects: Sequence[SceneObject],
 ) -> np.ndarray:
-    """Add varied native Genesis relief only outside engineered support zones."""
+    """Compile one authoritative height map from native and custom-height zones.
+
+    Genesis supplies the seeded random-uniform samples for unpaved terrain.
+    The site compiler, rather than random noise, owns every height that must
+    join to a road, hardscape, foundation, stair, or retaining assembly. The
+    returned array is the sole terrain source for visual and rigid evidence.
+    """
     from genesis.utils.terrain import parse_terrain
 
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
@@ -218,7 +224,11 @@ def _apply_native_frontage_relief(
         size_m=4.0,
         name_suffix="broken-east-lawn",
     )
-    controlled = np.zeros(base_samples.shape, dtype=bool)
+    # `base_samples` holds the purposefully compiled road/pad/slope/stair
+    # underlay values. Copy it explicitly as the custom-height layer, then
+    # expose native relief only where no named built support owns the height.
+    custom_height_samples = base_samples.copy()
+    custom_height_mask = np.zeros(base_samples.shape, dtype=bool)
     for item in controlled_objects:
         if not (
             item.semantic_id
@@ -236,13 +246,18 @@ def _apply_native_frontage_relief(
             continue
         bounds = item.geometry.world_bounds
         margin_m = 0.25
-        controlled |= (
+        custom_height_mask |= (
             (grid_x_m >= bounds.minimum.x_m - margin_m)
             & (grid_x_m <= bounds.maximum.x_m + margin_m)
             & (grid_y_m >= bounds.minimum.y_m - margin_m)
             & (grid_y_m <= bounds.maximum.y_m + margin_m)
         )
-    return np.where(controlled, base_samples, base_samples + relief).astype(np.int64)
+    natural_height_samples = base_samples + relief
+    return np.where(
+        custom_height_mask,
+        custom_height_samples,
+        natural_height_samples,
+    ).astype(np.int64)
 
 
 def o1_terrain_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
