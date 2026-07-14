@@ -224,7 +224,7 @@ visual acceptance reviews.
 | `P1` | Correct transforms, geometry, composition and spatial queries | current prototype | Accepted (2026-07-14) |
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
-| `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Not accepted |
+| `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
 | `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Not accepted |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
@@ -433,22 +433,58 @@ Deliver:
 
 Acceptance:
 
-- [ ] The same prepared fixture GLB is rendered by Genesis, inspected in P3 and
+- [x] The same prepared fixture GLB is rendered by Genesis, inspected in P3 and
   used for collision unless its catalog explicitly selects a measured proxy;
   the integrated scene references its generated USD asset layer rather than
   copying or independently remodelling it.
-- [ ] Repeated asset-layer and composed-stage builds preserve asset references/
+- [x] Repeated asset-layer and composed-stage builds preserve asset references/
   any parity-approved instances, declared variant and LOD selection, material
   binding, prim mapping, and canonical inventory digests.
-- [ ] High-detail source meshes cannot reach Genesis; changed hashes, unknown
+- [x] High-detail source meshes cannot reach Genesis; changed hashes, unknown
   license, invalid units/orientation, missing UV/material data and over-budget
   outputs fail before materialization.
-- [ ] Material/UV and collision verdicts are based on actual fixture renders
+- [x] Material/UV and collision verdicts are based on actual fixture renders
   that expose those properties.
-- [ ] Reprocessing identical inputs produces identical runtime hashes and
+- [x] Reprocessing identical inputs produces identical runtime hashes and
   manifests.
-- [ ] `just check`, preparation, Genesis render and collision fixture commands
+- [x] `just check`, preparation, Genesis render and collision fixture commands
   pass.
+
+### P4 independent acceptance — 2026-07-14
+
+Verdict: `PASS`. The implementation and evidence merged in
+[PR #90](https://github.com/MRiabov/robot_cleaner/pull/90) at
+`699a228221f0df29ddc6c3dafb963c8c261d993b`. A fresh reviewer used a clean,
+detached checkout of that exact merge. They passed `just check`, the named
+preparation/CLI suite (6 passed), and the named Genesis suite (3 passed). The
+repository CI for the exact merge also passed Python quality (244 tests),
+Genesis CPU integration (26 tests), Genesis rendering, and GitGuardian.
+
+The reviewer reproduced the local fixture under
+`/tmp/m8-p4-independent-20260714`: a 192-triangle source prepared to an
+8-vertex, 12-triangle metres/Z-up runtime GLB with one material slot and UVs.
+They independently rehashed the runtime GLB
+`72b1dc3de61e24438bfa44387335b973002c80680ed3765bc9ea2b832b2c1ef2`,
+the generated USD layer
+`6f7df4425402b02dc68871fee1f15b531856d3ca334406bac9ee8f77be5ab6a8`,
+and all 18 original 960×720 review images in manifest
+`fe79f08cc8fc76ca530c45358a4324af4fe8f39e86993c579e761e881d8d53f9`.
+The direct GLB and validated-reference Genesis images were byte- and
+pixel-identical, each with digest
+`f4712652ace192be975c6dcb749bb8f1f0fb1fded4acd1099c8ba77092aee723`.
+
+The reviewer opened all 18 front/side/north-east review passes and both
+direct/reference images at original detail. They found the textured low-LOD
+fixture intact and grounded, with continuous UV-bearing checker texture;
+matching semantic/collision silhouettes; closed normal/edge forms; matching
+metres-space bounds; and no blank, floating, duplicate, detached-shard, or
+collision-fit defect. They also verified that OpenUSD-reference validation
+remains inside the OpenUSD boundary and that Genesis receives only the exact
+hash-bound runtime GLB. Native Genesis rendering of a referenced mesh beneath
+an Xform remains an explicit known limitation, not an acceptance claim.
+
+This acceptance unblocks `O1` only. It does not accept any terrain, house,
+window, material-quality, residential-asset, or later object batch.
 
 ## Object-Batch Acceptance Contract
 
