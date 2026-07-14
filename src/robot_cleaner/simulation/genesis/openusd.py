@@ -174,9 +174,9 @@ def build_usd_fixture_scene(
                 )
                 entity = scene.add_entity(
                     gs.morphs.Box(
-                        pos=tuple(values["translate"]),
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
                         size=tuple(value * 2.0 for value in scale),
-                        euler=tuple(values["rotateXYZ"]),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         fixed=fixed,
                         collision=collision,
                     ),
@@ -198,8 +198,8 @@ def build_usd_fixture_scene(
                 entity = scene.add_entity(
                     gs.morphs.Mesh(
                         file=str(mesh_path),
-                        pos=tuple(values["translate"]),
-                        euler=tuple(values["rotateXYZ"]),
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         fixed=fixed,
                         collision=collision,
                     ),
