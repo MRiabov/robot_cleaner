@@ -18,7 +18,7 @@ from robot_cleaner.simulation.genesis.environment import get_genesis_module
 # v2 changes both the road-footprint composition and graded-slope calibration.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # is required to prevent old raw samples from being reused as new terrain.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v4"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v5"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -42,45 +42,35 @@ def materialize_o1_terrain(
 ) -> HeightFieldTerrain:
     """Export the exact samples produced by the configured Genesis family."""
     gs = get_genesis_module(seed=profile.generation_seed)
-    morphs = o1_terrain_morphs(gs, profile)
     # Genesis's pinned parser is the single source of the terrain samples that
     # its Terrain morph will use for visual and collision meshes.  We retain
     # only its simulator-neutral integer samples for policy-side queries.
     from genesis.utils.terrain import parse_terrain
 
     surface = gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False)
-    if profile.frontage_grade_deg > 0.0:
-        samples = tuple(
-            _world_oriented_samples(parse_terrain(morph, surface)[2])
-            for morph in morphs
+    if profile.frontage_grade_deg != 0.0:
+        # One Genesis-generated, site-wide field is the natural layer.  The
+        # previous patch-by-patch parser composition retained multiple large
+        # intermediate meshes and also made the lawn visibly rectangular.
+        # Built heights are now compiled directly into this same field.
+        native_relief = _materialize_site_wide_native_relief(
+            gs, profile, _GRADE_WORLD_WIDTH_M
         )
-        offsets = tuple(
-            round(float(morph.pos[2]) / _VERTICAL_SCALE_M) for morph in morphs
+        rounded = _compile_frontage_height_map(
+            profile, native_relief, controlled_objects
         )
-        non_terminal_samples = tuple(
-            sample[:, :-1] + offset
-            for sample, offset in zip(samples[:-1], offsets[:-1], strict=True)
-        )
-        rounded = np.concatenate(
-            (*non_terminal_samples, samples[-1] + offsets[-1]),
-            axis=1,
-        )
-        if controlled_objects:
-            rounded = _compile_frontage_height_map(
-                gs, profile, rounded, controlled_objects
-            )
     else:
-        rounded = np.rint(np.asarray(parse_terrain(morphs[0], surface)[2])).astype(
-            np.int64
-        )
+        rounded = np.rint(
+            np.asarray(parse_terrain(o1_terrain_morph(gs, profile), surface)[2])
+        ).astype(np.int64)
     return HeightFieldTerrain(
         semantic_id="terrain.site.heightfield",
         origin_x_m=(
-            _GRADE_WORLD_MIN_X_M if profile.frontage_grade_deg > 0.0 else _ORIGIN_M[0]
+            _GRADE_WORLD_MIN_X_M if profile.frontage_grade_deg != 0.0 else _ORIGIN_M[0]
         ),
         origin_y_m=(
             _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
-            if profile.frontage_grade_deg > 0.0
+            if profile.frontage_grade_deg != 0.0
             else _ORIGIN_M[1]
         ),
         horizontal_scale_m=_HORIZONTAL_SCALE_M,
@@ -89,10 +79,47 @@ def materialize_o1_terrain(
     )
 
 
+def _materialize_site_wide_native_relief(
+    gs: Any, profile: ResidentialTerrainProfile, site_depth_m: float
+) -> np.ndarray:
+    """Materialize the smooth, profile-seeded Genesis natural-ground field."""
+    from genesis.utils.terrain import parse_terrain
+
+    origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
+    native_morph = gs.morphs.Terrain(
+        pos=(_GRADE_WORLD_MIN_X_M, origin_y_m, 0.0),
+        n_subterrains=(1, 1),
+        subterrain_size=(_GRADE_WORLD_WIDTH_M, site_depth_m),
+        horizontal_scale=_HORIZONTAL_SCALE_M,
+        vertical_scale=_VERTICAL_SCALE_M,
+        subterrain_types="random_uniform_terrain",
+        subterrain_parameters={
+            "random_uniform_terrain": {
+                "min_height": -0.12,
+                "max_height": 0.12,
+                "step": _VERTICAL_SCALE_M,
+                "downsampled_scale": 2.0,
+            }
+        },
+        randomize=True,
+        name=(
+            f"m8-o1-{O1_TERRAIN_ADAPTER_REVISION}-site-wide-natural-relief-"
+            f"{profile.frontage_grade_case}-{profile.generation_seed}"
+        ),
+    )
+    return np.rint(
+        np.asarray(
+            parse_terrain(
+                native_morph,
+                gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False),
+            )[2]
+        )
+    ).astype(np.int64)
+
+
 def _compile_frontage_height_map(
-    gs: Any,
     profile: ResidentialTerrainProfile,
-    base_samples: np.ndarray,
+    native_relief: np.ndarray,
     controlled_objects: Sequence[SceneObject],
 ) -> np.ndarray:
     """Compile one authoritative height map from native and custom-height zones.
@@ -102,133 +129,34 @@ def _compile_frontage_height_map(
     join to a road, hardscape, foundation, stair, or retaining assembly. The
     returned array is the sole terrain source for visual and rigid evidence.
     """
-    from genesis.utils.terrain import parse_terrain
-
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
-    relief = np.zeros(base_samples.shape, dtype=np.int64)
-    x_m = _GRADE_WORLD_MIN_X_M + np.arange(base_samples.shape[0]) * _HORIZONTAL_SCALE_M
-    y_m = origin_y_m + np.arange(base_samples.shape[1]) * _HORIZONTAL_SCALE_M
+    x_m = _GRADE_WORLD_MIN_X_M + np.arange(native_relief.shape[0]) * _HORIZONTAL_SCALE_M
+    y_m = origin_y_m + np.arange(native_relief.shape[1]) * _HORIZONTAL_SCALE_M
     grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
-
-    def add_native_tile(
-        terrain_type: str,
-        parameters: dict[str, dict[str, float]],
-        *,
-        x_min_m: float,
-        y_min_m: float,
-        size_m: float,
-        name_suffix: str,
-    ) -> None:
-        """Blend one bounded Genesis relief region into the compiled terrain."""
-        morph = gs.morphs.Terrain(
-            pos=(x_min_m, y_min_m, 0.0),
-            n_subterrains=(1, 1),
-            subterrain_size=(size_m, size_m),
-            horizontal_scale=_HORIZONTAL_SCALE_M,
-            vertical_scale=_VERTICAL_SCALE_M,
-            subterrain_types=terrain_type,
-            subterrain_parameters=parameters,
-            # `randomize=False` resets NumPy to zero for every native tile,
-            # which makes a nominally random lawn identical for every seed.
-            # The Genesis module is seeded from the profile before this call,
-            # so this remains reproducible while varying across environments.
-            randomize=True,
-            name=(
-                f"m8-o1-{O1_TERRAIN_ADAPTER_REVISION}-frontage-relief-"
-                f"{name_suffix}-{profile.frontage_grade_case}-{profile.generation_seed}"
-            ),
-        )
-        samples = np.rint(
-            np.asarray(
-                parse_terrain(
-                    morph,
-                    gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False),
-                )[2]
-            )
-        ).astype(np.int64)
-        # The boundary is a one-metre fade between two Genesis-generated
-        # fields. It removes a vertical lawn seam; engineered support zones
-        # are separately masked below and remain exactly flat.
-        edge_samples = 4
-        x_weight = np.minimum(
-            np.minimum(np.arange(samples.shape[0]), np.arange(samples.shape[0])[::-1])
-            / edge_samples,
-            1.0,
-        )
-        y_weight = np.minimum(
-            np.minimum(np.arange(samples.shape[1]), np.arange(samples.shape[1])[::-1])
-            / edge_samples,
-            1.0,
-        )
-        samples = np.rint(samples * np.minimum.outer(x_weight, y_weight)).astype(
-            np.int64
-        )
-        x_index = round((x_min_m - _GRADE_WORLD_MIN_X_M) / _HORIZONTAL_SCALE_M)
-        y_index = round((y_min_m - origin_y_m) / _HORIZONTAL_SCALE_M)
-        x_end = x_index + samples.shape[0]
-        y_end = y_index + samples.shape[1]
-        terrain_row_count = len(relief)
-        terrain_column_count = len(relief[0])
-        if (
-            x_index < 0
-            or y_index < 0
-            or x_end > terrain_row_count
-            or y_end > terrain_column_count
-        ):
-            raise RuntimeError("O1_FRONTAGE_RELIEF_TILE_OUT_OF_BOUNDS")
-        relief[x_index:x_end, y_index:y_end] += samples
-
-    foundation = next(
-        item
-        for item in controlled_objects
-        if item.semantic_id == "house.foundation.plinth"
+    (
+        road_datum_y_m,
+        house_pad_y_m,
+        road_surface_height_m,
+        _,
+        _,
+        _,
+    ) = _frontage_datums(profile)
+    if profile.frontage_target_rise_m is None:
+        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
+    interpolation = np.clip(
+        (grid_y_m - road_datum_y_m) / (house_pad_y_m - road_datum_y_m),
+        0.0,
+        1.0,
     )
-    road = next(item for item in controlled_objects if item.semantic_id == "site.road")
-    # These terrain regions start against actual road/site boundaries and end
-    # underneath the driveway, stairs, or foundation masks. They therefore
-    # read as rough lawn regions rather than free-standing decorative squares.
-    add_native_tile(
-        "random_uniform_terrain",
-        {
-            "random_uniform_terrain": {
-                # The primary lawn is deliberately more difficult than the
-                # secondary lawn: frequent 75 cm-scale variations make route
-                # and stabilisation policy observe terrain rather than a
-                # decorative sinusoid.
-                "min_height": -0.12,
-                "max_height": 0.12,
-                "step": _VERTICAL_SCALE_M,
-                "downsampled_scale": 0.75,
-            }
-        },
-        x_min_m=road.geometry.world_bounds.minimum.x_m,
-        y_min_m=road.geometry.world_bounds.maximum.y_m,
-        # Six metres stays below the pinned renderer's practical irregular
-        # height-field build limit; the lawn boundary placement above means it
-        # still occupies a real garden region rather than a decorative island.
-        size_m=6.0,
-        name_suffix="rugged-west-lawn",
-    )
-    add_native_tile(
-        "random_uniform_terrain",
-        {
-            "random_uniform_terrain": {
-                "min_height": -0.06,
-                "max_height": 0.06,
-                "step": _VERTICAL_SCALE_M,
-                "downsampled_scale": 0.5,
-            }
-        },
-        x_min_m=foundation.geometry.world_bounds.maximum.x_m,
-        y_min_m=road.geometry.world_bounds.maximum.y_m,
-        size_m=4.0,
-        name_suffix="broken-east-lawn",
-    )
-    # `base_samples` holds the purposefully compiled road/pad/slope/stair
-    # underlay values. Copy it explicitly as the custom-height layer, then
-    # expose native relief only where no named built support owns the height.
-    custom_height_samples = base_samples.copy()
-    custom_height_mask = np.zeros(base_samples.shape, dtype=bool)
+    # Smoothstep fixes the road and house-pad heights exactly while removing
+    # the abrupt slope change produced by a piecewise flat/rough terrain map.
+    smooth_interpolation = interpolation * interpolation * (3.0 - 2.0 * interpolation)
+    natural_macro_samples = np.rint(
+        (road_surface_height_m + profile.frontage_target_rise_m * smooth_interpolation)
+        / _VERTICAL_SCALE_M
+    ).astype(np.int64)
+    custom_height_samples = natural_macro_samples.copy()
+    nearest_custom_height_m = np.full(native_relief.shape, np.inf)
     for item in controlled_objects:
         if not (
             item.semantic_id
@@ -245,24 +173,46 @@ def _compile_frontage_height_map(
         ):
             continue
         bounds = item.geometry.world_bounds
-        margin_m = 0.25
-        custom_height_mask |= (
-            (grid_x_m >= bounds.minimum.x_m - margin_m)
-            & (grid_x_m <= bounds.maximum.x_m + margin_m)
-            & (grid_y_m >= bounds.minimum.y_m - margin_m)
-            & (grid_y_m <= bounds.maximum.y_m + margin_m)
+        # The terrain belongs directly below the object, not through its
+        # visible finish. A foundation is its own exact pad datum; other
+        # bounded hardscape and structural components use their lower face.
+        support_height_m = bounds.minimum.z_m
+        if item.semantic_id == "house.foundation.plinth":
+            support_height_m = bounds.minimum.z_m
+        inside = (
+            (grid_x_m >= bounds.minimum.x_m)
+            & (grid_x_m <= bounds.maximum.x_m)
+            & (grid_y_m >= bounds.minimum.y_m)
+            & (grid_y_m <= bounds.maximum.y_m)
         )
-    natural_height_samples = base_samples + relief
-    return np.where(
-        custom_height_mask,
-        custom_height_samples,
-        natural_height_samples,
+        custom_height_samples[inside] = round(support_height_m / _VERTICAL_SCALE_M)
+        outside_x_m = np.maximum(
+            np.maximum(bounds.minimum.x_m - grid_x_m, 0.0),
+            grid_x_m - bounds.maximum.x_m,
+        )
+        outside_y_m = np.maximum(
+            np.maximum(bounds.minimum.y_m - grid_y_m, 0.0),
+            grid_y_m - bounds.maximum.y_m,
+        )
+        nearest_custom_height_m = np.minimum(
+            nearest_custom_height_m,
+            np.hypot(outside_x_m, outside_y_m),
+        )
+    # A 1.5 m smoothstep blend band joins the custom-height surface to the
+    # map-wide natural field. It blends the whole height, not only noise, so a
+    # drive or path cannot acquire a sudden terrain bump at its edge.
+    transition = np.clip(nearest_custom_height_m / 1.5, 0.0, 1.0)
+    natural_weight = transition * transition * (3.0 - 2.0 * transition)
+    natural_height_samples = natural_macro_samples + native_relief
+    return np.rint(
+        custom_height_samples * (1.0 - natural_weight)
+        + natural_height_samples * natural_weight
     ).astype(np.int64)
 
 
 def o1_terrain_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
     """Map a neutral O1 terrain request to a validated Genesis terrain family."""
-    if profile.frontage_grade_deg > 0.0:
+    if profile.frontage_grade_deg != 0.0:
         return o1_terrain_morphs(gs, profile)[
             3 if profile.frontage_transition == "terraces-retaining-stairs" else 2
         ]
@@ -293,7 +243,7 @@ def o1_terrain_morphs(gs: Any, profile: ResidentialTerrainProfile) -> tuple[Any,
     the rear foundation in a global slope. Stairs and retaining faces remain
     explicit scene geometry, as required for multi-valued transitions.
     """
-    if profile.frontage_grade_deg <= 0.0:
+    if profile.frontage_grade_deg == 0.0:
         return (o1_terrain_morph(gs, profile),)
     front = _frontage_slope_morph(gs, profile)
     _, _, road_height_m, _, _, _ = _frontage_datums(profile)
@@ -502,8 +452,8 @@ def _frontage_slope_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:
         )[2]
     )
     materialized_rise_m = float(samples[-1, 0] - samples[0, 0]) * _VERTICAL_SCALE_M
-    if materialized_rise_m <= 0.0:
-        raise ValueError("O1_FRONTAGE_GRADE_GENERATOR_NON_ASCENDING")
+    if np.isclose(materialized_rise_m, 0.0):
+        raise ValueError("O1_FRONTAGE_GRADE_GENERATOR_ZERO_RISE")
     return build_slope(requested_parameter * target_rise_m / materialized_rise_m)
 
 
@@ -532,11 +482,6 @@ def _frontage_pad_morph(
             f"{profile.frontage_grade_case}-{profile.generation_seed}"
         ),
     )
-
-
-def _world_oriented_samples(samples: Any) -> np.ndarray:
-    """Express a Z-rotated Genesis terrain in neutral X-major site samples."""
-    return np.rint(np.asarray(samples)).astype(np.int64).T[::-1, :]
 
 
 def _frontage_datums(
