@@ -246,7 +246,8 @@ objects, not another feature batch.
 
 This batch owns only the mathematical and ownership contracts needed by every
 later object. It uses a small actual 3D fixture containing nested boxes, a
-pitched/gabled form, an extruded polygon, a terrain patch and an imported mesh.
+pitched/gabled form, an extruded polygon, one scene-base height-map terrain and
+an imported mesh.
 
 Deliver:
 
@@ -520,33 +521,58 @@ object requirements:
 
 Add these 3D objects:
 
-- collision-bearing Genesis terrain for the active lot and continuous ground;
-- explicit active-lot surface regions;
+- exactly one canonical scene-wide collision-bearing height map and exactly one
+  native Genesis `gs.morphs.Terrain` entity spanning the declared ground
+  footprint;
+- explicit public, active-lot and neighbouring surface/material regions on that
+  one map;
 - road, footpath, grass verge, kerb and driveway crossing;
 - drains or gratings where selected; and
 - house foundation/support slab attached to the terrain datum.
 
 Make them coherent by deriving street-to-lot orientation, frontage, ownership,
-elevation, joins, and task boundary from one sampled site. Use Genesis terrain
-profiles for continuous uneven ground; do not hand-author a competing grass
-height-field generator. Kerbs, drains, retaining faces, steps, and other
-multi-valued forms are explicit joined geometry.
+elevation, joins, and task boundary from one sampled site. Road, footpath,
+verge, lots, drives, paths, lawns, dirt, gravel and garden ground are regions of
+the single final height map, never separate terrains, ground planes, or
+supporting boxes. Genesis terrain profiles supply continuous uneven-ground
+relief that is deterministically blended into that final map; do not hand-
+author competing grass relief algorithms. The house, garden/front-yard/backyard
+trees and every placed object in later batches compose and ground on top.
+Kerbs, drains, retaining faces, steps, and other multi-valued forms are explicit
+joined geometry with no duplicate hidden support.
 
-The sampled site also owns a signed frontage fall axis from its stable
+The ordinary default records `road_height = base_height`, samples
+`signed_house_offset` from a versioned zero-centred truncated normal
+distribution with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, sets
+`house_pad_height = base_height + signed_house_offset`, and smoothly
+interpolates between those endpoint-preserved datums using quintic smoothstep
+`s(t) = 6t^5 - 15t^4 + 10t^3`. Concrete, grass, gravel,
+dirt and other surfaces use distinct deterministic recorded relief/noise
+parameters. The sampled site also owns a signed frontage fall axis from its stable
 primary-frontage house-pad datum to the frontage road datum. Positive grade
 means the house starts above the road; negative grade means it starts below.
-Seeded generation samples a deterministic truncated normal distribution centered
-at `0 degrees` with a standard deviation of `10 degrees` in `[-30, +30]`, while
-fixed cases may select an exact value. The road is the base datum and the
-house-pad target is a signed, capped offset of at most `|1.5 m|`; the single
-site-wide terrain map smoothly interpolates between them and adds bounded
-Genesis-native micro-relief outside engineered support zones. Foundations
-remain level or stepped, while an explicit access/retaining transition realizes
-severe local grade. Requested grade, realized macro grade, local grade,
-cross-slope, and the cap are separate evidence fields.
+Materialize signed near-level through `30-degree` road-facing macro grades while
+the house itself remains level and plumb. Foundations remain level or stepped;
+lawns, drives, paths, landings, stairs, terraces and retaining structures
+compose the elevation change. No case exceeds
+`abs(house_pad_height - road_height) = 1.5 m`; steep cases use a shorter run or
+structural transitions and must not stretch the entire frontage into a cliff.
+Requested grade, realized macro grade, local grade, cross-slope and the cap are
+separate evidence fields. Fixed coverage profiles may condition the sign, grade
+band and transition form to meet declared suite strata, but they keep the same
+elevation bound and record that conditioning rather than claiming an
+unconditioned default sample.
 
 Batch-specific acceptance:
 
+- [ ] Every fixed and generated scene manifest contains one scene-base height-
+  map ID/digest and materializes exactly one native Genesis `Terrain`. Mutation
+  cases adding a second terrain, per-region terrain, ground plane, supporting
+  box, incomplete map coverage, or overlapping support fail with stable reasons.
+- [ ] Fixed ordinary seeds prove the bounded centre-biased signed-offset
+  distribution, exact road/house-pad endpoints, smooth interpolation and
+  physically distinct deterministic concrete, grass, gravel and dirt relief in
+  the same final height map.
 - [ ] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
@@ -911,6 +937,9 @@ required but cannot substitute for structural-signature uniqueness.
 ### Runtime and visual evidence
 
 - All 1,000 scenes compile and pass complete geometry/task validation.
+- Every manifest contains exactly one canonical scene-wide height-map digest;
+  every runtime contains exactly one matching native Genesis `Terrain` entity
+  and no supporting ground plane, box, or per-region terrain body.
 - All 1,000 materialize, reset at their qualified deterministic default spawn,
   and step in Genesis while retaining stable semantic entity mapping.
 - Every scene writes at least one low-resolution actual-3D Genesis overview plus
@@ -928,6 +957,9 @@ required but cannot substitute for structural-signature uniqueness.
 - [ ] Exactly 1,000 registered seeds produce exactly 1,000 valid scene
   manifests, Genesis runs and actual-3D overview renders with no hidden retry,
   replacement or filtering.
+- [ ] All 1,000 satisfy `ENV-013`, including the one-map/one-entity count,
+  bounded centre-biased house offset, surface-specific relief, join and support-
+  authority mutation tests.
 - [ ] Exactly 1,000 unique structural-diversity signatures pass the exclusion
   and quantization rules above.
 - [ ] Settlement, work-region, mandatory-stratum, categorical, compatible-pair
@@ -979,8 +1011,9 @@ The gate requires:
   truth, Genesis observations and current asset reviews, never requested tags.
 - [ ] Every accepted scene has a valid generated OpenUSD stage and sidecar;
   neutral-to-USD-to-Genesis identity, transform, geometry/material, visibility,
-  and collision-role parity passes, and native terrain/URDF robot geometry is
-  coherent without duplication.
+  and collision-role parity passes; exactly one native scene-wide terrain
+  matches its neutral height-map digest; and no USD or primitive ground support
+  duplicates it or the URDF robot geometry.
 - [ ] Deterministic regeneration, Genesis numeric/image tolerances and numeric
   performance budgets pass on the named runner.
 - [ ] A fresh reviewer inspects every fixed business/reference site and the

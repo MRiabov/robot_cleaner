@@ -556,12 +556,21 @@ share cleaning semantics merely because their render assets look alike.
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
 Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
-The neutral scene owns an immutable sampled height field with origin, horizontal
-and vertical scale, and integral height samples. Genesis materializes that
-height field through `gs.morphs.Terrain`, so the same terrain supplies rendered
-ground and rigid collision/SDF queries. Building foundations, street,
-footpath, drive and declared hardscape zones are attached regions of that field
-but are not assumed mutually level: roads and footpaths may carry declared
+The neutral scene owns exactly one immutable sampled height map spanning its
+declared ground footprint, with one origin, horizontal and vertical scale,
+dimensions, integral height samples, and content digest. Genesis materializes
+that map as exactly one native `gs.morphs.Terrain` entity, so the same scene-base
+geometry supplies rendered ground and rigid collision/SDF queries. Road,
+footpath, verge, active and neighbouring lots, drive, path, lawn, dirt, gravel,
+garden and other ordinary single-valued ground are semantic/material regions of
+that one field. They are not separate terrain entities, planes, or supporting
+boxes.
+
+House, garden/front-yard/backyard region trees, structures, vegetation,
+vehicles, clutter and all other placed content compose and ground on top of the
+scene base. Their ownership and surface/material overlays do not create a
+second collision-support authority. Building foundations and hardscape zones
+are not assumed mutually level: roads and footpaths may carry declared
 longitudinal grade/crossfall, drives and paths may slope, and house foundations
 remain plumb-supporting level or stepped pads. Grass and unpaved zones may carry
 bounded slope and unevenness. Flat display slabs are not an alternative terrain
@@ -573,23 +582,30 @@ support-surface height at the primary entrance approach anchor; the road datum
 is the road-surface height where the site-access centreline reaches the frontage
 road. Its realized signed macro-grade angle is
 `atan2(z_house_pad - z_road, horizontal_distance)`, positive when the house
-starts above the road. Macro grade is distinct from requested local severity,
-local gradient, cross-slope, camber and micro-relief. The supported domain is
-the signed requested local interval `[-30, +30] degrees`; a seeded site samples
-a deterministic truncated normal distribution centered at `0 degrees` with a
-standard deviation of `10 degrees` within that interval unless a fixed grade
-case is requested. Positive grade
-raises the house above the road and negative grade lowers it. A steep request
-has a hard `|1.5 m|` road-to-pad elevation cap and is realized by an explicit
-access/retaining transition; it must never be silently flattened into a false
-traversable ramp or stretched into a whole-frontage cliff. The house remains
-level and plumb and is not rotated with terrain. The terrain is one site-wide
-height map: road height is the base datum, the house pad is the signed capped
-offset, and intervening natural ground uses smooth interpolation plus bounded
-seeded Genesis micro-relief, fading continuously to engineered support zones.
-Every datum, requested and realized grade, cap, transition type and derived
-access/support outcome is recorded in the neutral manifest and checked against
-materialized terrain.
+starts above the road and negative when it starts below. Macro grade is distinct
+from requested local severity, local gradient, cross-slope, camber and micro-
+relief. The ordinary default fixes
+`z_road = base_height`, samples `z_house_pad - z_road` from a versioned zero-
+centred truncated normal distribution with default `sigma = 0.5 m` and bounds
+`[-1.5 m, +1.5 m]`. For normalized clamped progress `t` along the road-to-house
+run, the default macro surface uses quintic smoothstep
+`s(t) = 6t^5 - 15t^4 + 10t^3` and
+`z_macro(t) = z_road + s(t) * (z_house_pad - z_road)`. The interpolation and
+subsequently composed surface-specific relief preserve both endpoints. Concrete, grass,
+gravel, dirt and other supported surfaces use distinct recorded relief spectra,
+amplitudes, correlation lengths and blending rules rather than one generic
+noise function. Relief fades continuously to engineered support zones. The
+supported requested local interval is `[-30, +30] degrees`, and every realized
+case satisfies `abs(z_house_pad - z_road) <= 1.5 m`. A macro grade may be
+realized as a continuous surface, multiple sloped regions, or elevation bands
+joined by landings, stairs, terraces and retaining structures; it must never be
+silently flattened into a false traversable ramp or stretched into a whole-
+frontage cliff. The house remains level and plumb and is not rotated with
+terrain. Fixed coverage cases may condition a requested sign, grade band or
+transition form, but record that conditioning rather than claiming an ordinary
+default sample. Every datum, requested and realized grade, cap, transition type
+and derived access/support outcome is recorded in the neutral manifest and
+checked against materialized terrain.
 All placed objects have a supporting surface or an explicit attachment to an
 owning structure. Doors and windows belong to valid facade regions; stairs and
 steps connect declared levels; paths and gates connect meaningful regions;
@@ -601,6 +617,11 @@ and boundaries.
 
 Generation validates at least:
 
+- Exactly one canonical scene-base height-map ID and content digest, and exactly
+  one native Genesis `Terrain` locator after materialization.
+- Rejection of a second terrain entity, supporting ground plane/box, per-surface
+  terrain body, missing map coverage, or coincident alternative ground support
+  at the same elevation.
 - Finite, in-bounds geometry and valid polygon topology.
 - No unintended solid intersections or floating/unsupported objects.
 - Pane containment within its owning facade and stable object references.
@@ -619,34 +640,39 @@ Generation validates at least:
 
 M8 implements the [terrain and ground-stability
 requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
-The neutral scene owns residential terrain profile selection, semantic surface,
-confidence, support intent, and difficulty bounds. The Genesis adapter owns
-mapping those profiles to version-pinned terrain families and exports the exact
-materialized height field plus simulator-neutral queries for height, normal,
-local grade, cross-slope, roughness, and support suitability. Horizontal and
-vertical sampling scales are capability parameters selected against wheel,
-stabilizer-foot, clearance, and hazard dimensions; Genesis defaults are not
-assumed sufficient.
+The neutral scene owns the one residential site height map, profile selection,
+semantic surface regions, confidence, support intent, and difficulty bounds.
+The Genesis adapter owns mapping region profiles to version-pinned terrain
+families, deterministically blending their relief with the site macro surface,
+and exporting the exact final height field plus simulator-neutral queries for
+height, normal, local grade, cross-slope, roughness, and support suitability.
+Horizontal and vertical sampling scales are capability parameters selected
+against wheel, stabilizer-foot, clearance, and hazard dimensions; Genesis
+defaults are not assumed sufficient.
 
-The Genesis adapter maps eligible patches to `gs.morphs.Terrain` using validated
-built-in subterrain configurations. The pinned Genesis implementation routes
-`Terrain` through static rigid height-field collision, a watertight
+Validated built-in Genesis subterrain configurations may generate component
+relief for regions of the final array. They are offline inputs to one compiled
+site height map, not separate runtime terrain patches or entities. The adapter
+submits that final array once to one `gs.morphs.Terrain`. The pinned Genesis
+implementation routes `Terrain` through static rigid height-field collision, a
+watertight
 collision/SDF mesh, simplified visual geometry, procedural
 subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,
 SDF resolution, mesh indexes, and randomization do not leak into policy
-contracts. The manifest records the Genesis seed/options and generated
-height-field hash; the adapter exports materialized samples for deterministic
-validation and inspection. Custom height fields are limited to imported or
-measured fixtures or a demonstrated built-in capability gap, not reimplementation
-of Genesis grass terrain.
+contracts. The manifest records the Genesis seed/options, every region's surface
+relief recipe, the single final height-map hash, and the one runtime terrain
+locator; the adapter exports materialized samples for deterministic validation
+and inspection. The site compiler may blend supported Genesis-generated relief
+and endpoint-preserving macro interpolation, but it must not reimplement the
+built-in relief algorithms.
 
 For a graded frontage, the site compiler quantizes the road-to-house-pad run to
 the declared Genesis terrain horizontal scale *before* it compiles the house,
 drive, path, regions, and task poses. The compiled terrain profile records both
-that scale and the bounded placement adjustment. This makes every built-in
-terrain patch dimension valid while keeping the recorded road and house-pad
+that scale and the bounded placement adjustment. This makes every source-region
+extent valid on the one site grid while keeping the recorded road and house-pad
 datums, the generated geometry, and the exported materialized samples identical;
-the adapter must never silently move a completed scene to make a patch build.
+the adapter must never silently move a completed scene to make a region build.
 Camera-only review is a separate non-physics materialization: it uses
 `KinematicEntity` with collision disabled, whereas collision/SDF evidence must
 be produced by a dedicated rigid-terrain validation run.
@@ -655,8 +681,8 @@ Height fields represent single-valued ground relief: planar and compound
 slopes, camber, broad undulation, lawn micro-relief, roots, ruts, shallow
 depressions, settlement, and surface transitions. Retaining walls, vertical
 step/kerb faces, overhangs, undercuts, deep drains, gratings, and other
-multi-valued or structural features remain explicit geometry joined to terrain
-patches. Unrepresentable features are rejected or declared unsupported rather
+multi-valued or structural features remain explicit geometry joined to the one
+height map. Unrepresentable features are rejected or declared unsupported rather
 than flattened into false ramps.
 
 Grass has separate geometry, physics, semantics, and appearance. Genesis
@@ -670,7 +696,8 @@ deformable profile, if required, composes the terrain profile with a supported
 localized Genesis soft body or other verified multi-solver setup and must
 justify its timestep/substeps, bounded solver domain, particle/grid density,
 memory, coupling, and stability value against the rigid-terrain baseline; M8
-implements neither its own terrain generator nor its own ground solver. Chassis
+implements neither competing built-in relief algorithms nor its own ground
+solver. Chassis
 driving, cleaning-base selection, and
 stabilizer/mast authorization evaluate different conservative limits using
 wheel and foot support samples, roll/pitch, clearance, terrain uncertainty, and
@@ -869,8 +896,10 @@ the runtime object is not a `RigidEntity` and is owned by the kinematic solver;
 a broad `isinstance(entity, KinematicEntity)` check alone is insufficient.
 
 Classification is exhaustive. An object touching or inside the task interaction
-region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh or
-terrain patch is partitioned or remains collidable. Neighbour ownership,
+region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh is
+partitioned or remains collidable. The one scene-wide native terrain remains the
+single ground-support authority and is not duplicated to optimize context.
+Neighbour ownership,
 non-target status, or nominal avoidance is not enough to make reachable geometry
 visual-only. The detailed construction, promotion, and evidence rules are
 recorded in [Genesis visual-only context research](../../research/procedural-environments/genesis-visual-only-context.md).
