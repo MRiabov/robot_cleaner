@@ -34,6 +34,14 @@ def test_fixture_export_is_deterministic_and_maps_geometry_to_one_root_prim(
         first.entries
     )
     assert len({entry.genesis_locator for entry in first.entries}) == len(first.entries)
+    assert all(
+        entry.genesis_entity_name == entry.semantic_id
+        and entry.genesis_locator == f"genesis.entity:{entry.semantic_id}"
+        and entry.visible
+        and entry.collision_enabled
+        == (entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL)
+        for entry in first.entries
+    )
     assert {entry.interaction_role for entry in first.entries} == set(InteractionRole)
     stage = Usd.Stage.Open(str(tmp_path / "first" / "p1-fixture.usda"))
     assert stage
@@ -52,12 +60,14 @@ def test_fixture_export_is_deterministic_and_maps_geometry_to_one_root_prim(
 
 def test_pxr_import_is_confined_to_openusd_boundary() -> None:
     root = Path(__file__).parents[2] / "src" / "robot_cleaner"
+    allowed = {
+        *(root / "simulation" / "openusd").rglob("*.py"),
+        root / "simulation" / "genesis" / "openusd.py",
+    }
     offenders = [
         path
         for path in root.rglob("*.py")
-        if "from pxr" in path.read_text(encoding="utf-8")
-        and "simulation/openusd" not in str(path)
-        and "simulation/genesis" not in str(path)
+        if "from pxr" in path.read_text(encoding="utf-8") and path not in allowed
     ]
 
     assert offenders == []
@@ -98,6 +108,32 @@ def test_sidecar_validator_rejects_prim_path_collisions(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="USD_SIDECAR_PATH_COLLISION"):
         validate_fixture_stage(tmp_path / "p1-fixture.usda", collided)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "reason"),
+    (
+        (
+            {"genesis_locator": "genesis.entity:wrong"},
+            "USD_SIDECAR_RUNTIME_LOCATOR_MISMATCH",
+        ),
+        ({"genesis_entity_name": "wrong"}, "USD_SIDECAR_ENTITY_NAME_MISMATCH"),
+        ({"visible": False}, "USD_SIDECAR_INVISIBLE_GEOMETRY"),
+        ({"collision_enabled": False}, "USD_SIDECAR_COLLISION_ROLE_MISMATCH"),
+        ({"geometry_form": "cube"}, "USD_SIDECAR_GEOMETRY_FORM_MISMATCH"),
+    ),
+)
+def test_sidecar_validator_rejects_runtime_delivery_mutations(
+    tmp_path: Path, mutation: dict[str, object], reason: str
+) -> None:
+    sidecar = export_fixture_stage(tmp_path)
+    first, *remaining = sidecar.entries
+    mutated = sidecar.model_copy(
+        update={"entries": (first.model_copy(update=mutation), *remaining)}
+    )
+
+    with pytest.raises(ValueError, match=reason):
+        validate_fixture_stage(tmp_path / "p1-fixture.usda", mutated)
 
 
 def test_stage_world_bounds_match_neutral_geometry_within_tolerance(
