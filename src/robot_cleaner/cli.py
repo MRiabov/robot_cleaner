@@ -645,9 +645,9 @@ def render_m8_o1_street_base(
     frontage_grade_deg: float | None = typer.Option(
         None,
         "--frontage-grade-deg",
-        min=0.0,
+        min=-30.0,
         max=30.0,
-        help="Explicit positive road-to-house macro grade for a fixed O1 review.",
+        help="Explicit signed road-to-house local grade for a fixed O1 review.",
     ),
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/o1-street-base"), "--output-dir"

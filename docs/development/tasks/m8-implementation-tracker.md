@@ -534,11 +534,15 @@ multi-valued forms are explicit joined geometry.
 
 The sampled site also owns a signed frontage fall axis from its stable
 primary-frontage house-pad datum to the frontage road datum. Positive grade
-means the house starts above the road. Materialize near-level through requested
-`30-degree` road-facing local access grades while the house itself remains level
-and plumb. A steep request caps road-to-pad elevation at `1.5 m`; foundations
-remain level or stepped, while the explicit stair/retaining transition realizes
-the severe local grade. Requested grade, realized macro grade, local grade,
+means the house starts above the road; negative grade means it starts below.
+Seeded generation samples a deterministic truncated normal distribution centered
+at `0 degrees` with a standard deviation of `10 degrees` in `[-30, +30]`, while
+fixed cases may select an exact value. The road is the base datum and the
+house-pad target is a signed, capped offset of at most `|1.5 m|`; the single
+site-wide terrain map smoothly interpolates between them and adds bounded
+Genesis-native micro-relief outside engineered support zones. Foundations
+remain level or stepped, while an explicit access/retaining transition realizes
+severe local grade. Requested grade, realized macro grade, local grade,
 cross-slope, and the cap are separate evidence fields.
 
 Batch-specific acceptance:
@@ -546,11 +550,12 @@ Batch-specific acceptance:
 - [ ] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
-- [ ] Fixed `3`, `12`, and requested-`30-degree` positive frontage cases pass
-  the terrain checklist. Actual Genesis road-facing and side-elevation reviews
-  show all declared datums, realized macro/local grades, the `1.5 m` steep-rise
-  cap, and joins; the requested-`30-degree` case uses coherent stepped,
-  terraced or retained geometry and never a fabricated traversable planar ramp.
+- [ ] Fixed `-30`, `-12`, `-3`, `3`, `12`, and requested-`30-degree` frontage
+  cases pass the terrain checklist. Actual Genesis road-facing and
+  side-elevation reviews show all declared datums, realized signed macro/local
+  grades, the `|1.5 m|` steep-rise cap, and joins; the requested-`30-degree`
+  case uses coherent stepped, terraced or retained geometry and never a
+  fabricated traversable planar ramp.
 - [ ] Foundation and public/customer ground joins have no visible crack, false
   ramp, unexplained overlap, or floating edge beyond recorded tolerance.
 - [ ] Full bounds keep customer and public ground ownership distinct.

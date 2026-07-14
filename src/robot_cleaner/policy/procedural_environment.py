@@ -1,7 +1,7 @@
 """Seeded, compositional residential scene generation and deterministic validation."""
 
 from dataclasses import dataclass
-from math import cos, degrees, radians, sin, tan
+from math import atan2, cos, copysign, degrees, radians, sin, tan
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
@@ -1038,7 +1038,7 @@ class ResidentialSceneGenerator:
             )
         )
         objects = _translate_customer_objects(objects, topology.house_translation)
-        if terrain_profile.frontage_grade_deg > 0.0:
+        if terrain_profile.frontage_grade_deg != 0.0:
             terrain_profile = _bind_frontage_datums(terrain_profile, objects)
         decisions = (
             (
@@ -1467,17 +1467,19 @@ def _terrain_profile(
 ) -> ResidentialTerrainProfile:
     """Select terrain semantics; Genesis owns the concrete family mapping."""
     grade_deg = (
-        _frontage_grade_deg(seed) if frontage_grade_deg is None else frontage_grade_deg
+        sample_frontage_grade_deg(seed)
+        if frontage_grade_deg is None
+        else frontage_grade_deg
     )
-    if not 0.0 <= grade_deg <= 30.0:
+    if not -30.0 <= grade_deg <= 30.0:
         raise ValueError("O1_FRONTAGE_GRADE_OUTSIDE_DECLARED_CAPABILITY")
     transition = (
         "level"
         if grade_deg == 0.0
         else "continuous-slope"
-        if grade_deg <= 3.0
+        if abs(grade_deg) <= 3.0
         else "slope-steps-landing"
-        if grade_deg <= 15.0
+        if abs(grade_deg) <= 15.0
         else "terraces-retaining-stairs"
     )
     return ResidentialTerrainProfile(
@@ -1493,15 +1495,15 @@ def _terrain_profile(
     )
 
 
-def _frontage_grade_deg(seed: int) -> float:
-    """Keep ordinary generation level until a caller requests a grade stratum.
-
-    The fixed O1 grade portfolio supplies explicit values.  This prevents a
-    seed from accidentally changing a generic reference profile into a steep
-    site merely because that profile has not opted into the grade axis yet.
-    """
-    del seed
-    return 0.0
+def sample_frontage_grade_deg(seed: int) -> float:
+    """Choose a reproducible zero-biased grade from the declared O1 range."""
+    random = Random(seed)
+    while True:
+        grade_deg = random.gauss(0.0, 10.0)
+        if -30.0 <= grade_deg <= 30.0:
+            # Quantization keeps manifests and review captions legible without
+            # adding an artificial spike at either hard boundary.
+            return round(grade_deg, 1)
 
 
 _O1_FRONTAGE_TERRAIN_GRID_M = 0.25
@@ -1527,7 +1529,7 @@ def _place_graded_frontage_on_terrain_grid(
     record the adjustment, so the evidence uses the same two compiled datums.
     Near-level scenes retain their originally sampled placement.
     """
-    if profile.frontage_grade_deg <= 0.0:
+    if profile.frontage_grade_deg == 0.0:
         return topology, profile
     road_datum_y_m = (
         topology.lot_origin.y_m
@@ -1591,22 +1593,21 @@ def _bind_frontage_datums(
     requested_rise_m = tan(radians(profile.frontage_grade_deg)) * (
         house_pad_y_m - road.geometry.center_y_m
     )
-    elevation_cap_m = (
-        _O1_STEEP_FRONTAGE_ELEVATION_CAP_M
-        if profile.frontage_transition == "terraces-retaining-stairs"
-        else None
-    )
-    target_rise_m = (
-        min(requested_rise_m, elevation_cap_m)
-        if elevation_cap_m is not None
-        else requested_rise_m
+    # The road is the site base datum and the house pad always remains within
+    # ±1.5 m of it. Requested angle chooses the local access treatment, not an
+    # unbounded elevation difference across an arbitrary frontage depth.
+    elevation_cap_m = _O1_STEEP_FRONTAGE_ELEVATION_CAP_M
+    target_rise_m = copysign(
+        min(abs(requested_rise_m), elevation_cap_m), requested_rise_m
     )
     if profile.frontage_transition == "terraces-retaining-stairs":
         # Make the explicit stair itself the requested severe local grade.  A
         # 1.5 m capped rise at 30 degrees needs roughly 2.6 m of run; align it
         # to the native 0.25 m terrain lattice rather than stretching that
         # climb over the whole frontage and creating tall, implausible risers.
-        raw_access_run_m = target_rise_m / tan(radians(profile.frontage_grade_deg))
+        raw_access_run_m = abs(target_rise_m) / tan(
+            radians(abs(profile.frontage_grade_deg))
+        )
         access_run_m = round(raw_access_run_m / _O1_FRONTAGE_TERRAIN_GRID_M) * (
             _O1_FRONTAGE_TERRAIN_GRID_M
         )
@@ -1728,7 +1729,7 @@ def _apply_frontage_grade(
             )
             end_height_m = local_ground_height_m(plan_end_y_m) + hardscape_clearance_m
             grade_deg = degrees(
-                atan2_positive(
+                frontage_grade_angle(
                     end_height_m - start_height_m, plan_end_y_m - plan_start_y_m
                 )
             )
@@ -1853,7 +1854,7 @@ def _mount_customer_components_to_frontage(
     garden components or leaving trees, boundaries, clutter, and vehicles at
     the former flat-site zero datum.
     """
-    if profile.frontage_grade_deg <= 0.0:
+    if profile.frontage_grade_deg == 0.0:
         return objects
     local_run_m = house_pad_y_m - road_upper_edge_y_m
     if local_run_m <= 0.0:
@@ -1887,7 +1888,7 @@ def _mount_customer_components_to_frontage(
             end_height_m = support_height_m(bounds.maximum.y_m)
             plan_run_m = bounds.maximum.y_m - bounds.minimum.y_m
             grade_deg = degrees(
-                atan2_positive(end_height_m - start_height_m, plan_run_m)
+                frontage_grade_angle(end_height_m - start_height_m, plan_run_m)
             )
             geometry = item.geometry.model_copy(
                 update={
@@ -1910,15 +1911,11 @@ def _mount_customer_components_to_frontage(
     return mounted
 
 
-def atan2_positive(rise_m: float, run_m: float) -> float:
-    """Return a positive grade angle while rejecting degenerate transitions."""
-    if rise_m < 0.0 or run_m <= 0.0:
+def frontage_grade_angle(rise_m: float, run_m: float) -> float:
+    """Return the signed grade angle while rejecting a degenerate transition."""
+    if run_m <= 0.0:
         raise ValueError("O1_FRONTAGE_GRADE_INVALID_TRANSITION")
-    # `tan` is monotonic for the bounded O1 domain, so atan(rise/run) remains
-    # the exact geometric grade without importing a simulator API.
-    from math import atan
-
-    return atan(rise_m / run_m)
+    return atan2(rise_m, run_m)
 
 
 def _moderate_grade_access_geometry(
@@ -2009,14 +2006,19 @@ def _steep_grade_access_geometry(
         raise ValueError("O1_STEEP_GRADE_NO_TRANSITION_RUN")
     centre_x_m = entrance_path.geometry.center_x_m
     total_rise_m = pad_rise_m - ground_base_z_m
-    # Keep residential risers below 0.16 m.  The capped 1.5 m steep case
-    # therefore becomes ten ordinary treads, not nineteen 0.36 m blocks.
-    step_count = max(1, round(total_rise_m / 0.15))
+    # Keep residential risers below 0.16 m for either an uphill or downhill
+    # frontage. The sign controls the direction of travel; the structural
+    # height of every tread is measured from the lower of the two datums.
+    step_count = max(1, round(abs(total_rise_m) / 0.15))
     step_run_m = run_m / step_count
+    lower_datum_z_m = min(ground_base_z_m, pad_rise_m)
     result: list[SceneObject] = []
     for index in range(step_count):
         top_elevation_m = ground_base_z_m + total_rise_m * (index + 1) / step_count
-        height_m = top_elevation_m - ground_base_z_m
+        # The final downhill tread terminates exactly at the lower pad. Keep a
+        # thin, explicit finished tread there rather than constructing a
+        # zero-height box or leaving an unmodelled final step.
+        height_m = max(top_elevation_m - lower_datum_z_m, 0.04)
         result.append(
             _object(
                 f"site.grade.stair.{index + 1}",
@@ -2024,7 +2026,7 @@ def _steep_grade_access_geometry(
                 InteractionRole.STATIC_COLLIDABLE,
                 centre_x_m,
                 start_y_m + (index + 0.5) * step_run_m,
-                ground_base_z_m + height_m / 2.0,
+                lower_datum_z_m + height_m / 2.0,
                 entrance_path.geometry.size_x_m,
                 step_run_m,
                 height_m,
@@ -2038,8 +2040,8 @@ def _steep_grade_access_geometry(
     for index, fraction in enumerate((1 / 3, 2 / 3), start=1):
         terrace_y_m = start_y_m + run_m * fraction
         terrace_top_z_m = ground_base_z_m + (pad_rise_m - ground_base_z_m) * fraction
-        terrace_height_m = terrace_top_z_m - ground_base_z_m
-        retaining_height_m = terrace_top_z_m - previous_terrace_top_z_m
+        terrace_height_m = terrace_top_z_m - lower_datum_z_m
+        retaining_height_m = abs(terrace_top_z_m - previous_terrace_top_z_m)
         for side, x_offset_m in (("west", -2.9), ("east", 2.9)):
             result.append(
                 _object(
@@ -2048,7 +2050,7 @@ def _steep_grade_access_geometry(
                     InteractionRole.STATIC_COLLIDABLE,
                     centre_x_m + x_offset_m,
                     terrace_y_m,
-                    ground_base_z_m + terrace_height_m / 2.0,
+                    lower_datum_z_m + terrace_height_m / 2.0,
                     terrace_width_m,
                     1.1,
                     terrace_height_m,
@@ -2064,7 +2066,8 @@ def _steep_grade_access_geometry(
                     InteractionRole.STATIC_COLLIDABLE,
                     centre_x_m + x_offset_m,
                     terrace_y_m - 0.46,
-                    previous_terrace_top_z_m + retaining_height_m / 2.0,
+                    min(previous_terrace_top_z_m, terrace_top_z_m)
+                    + retaining_height_m / 2.0,
                     terrace_width_m,
                     0.18,
                     max(retaining_height_m, 0.28),
@@ -2076,6 +2079,12 @@ def _steep_grade_access_geometry(
         previous_terrace_top_z_m = terrace_top_z_m
     # The terrain deliberately remains level below the steep structural climb.
     # Stairs and terraces therefore carry their own mass down to that datum.
+    # For a downhill frontage the house pad is the lower datum and the native
+    # upper pad directly supports the entrance path. There is no suspended
+    # volume to retain beneath it, so adding an uphill-style plinth would be a
+    # duplicate, floating assembly.
+    if total_rise_m < 0.0:
+        return result
     # The final path used to remain a thin slab at the house pad, visibly
     # floating above the last stair and lower terrain.  Keep the path itself
     # readable as paving, but give it an explicit named plinth that is grounded
@@ -2227,27 +2236,27 @@ def _frontage_drive_support_decision(
     profile: ResidentialTerrainProfile, grade_rad: float | None
 ) -> str:
     """Keep explicit frontage-grade support authorization conservative."""
-    if profile.frontage_grade_deg <= 0.0:
+    if profile.frontage_grade_deg == 0.0:
         return _drive_support_decision(grade_rad)
-    if profile.frontage_grade_deg <= 3.0:
+    if abs(profile.frontage_grade_deg) <= 3.0:
         return "drive_support:allowed"
-    if profile.frontage_grade_deg <= 15.0:
+    if abs(profile.frontage_grade_deg) <= 15.0:
         return "drive_support:grade-rejected"
     return "drive_support:manual-required"
 
 
 def _frontage_access_outcomes(profile: ResidentialTerrainProfile) -> tuple[str, ...]:
     """Record grade-derived task truth without pretending steep stairs are driveable."""
-    if profile.frontage_grade_deg <= 0.0:
+    if profile.frontage_grade_deg == 0.0:
         return ()
-    if profile.frontage_grade_deg <= 3.0:
+    if abs(profile.frontage_grade_deg) <= 3.0:
         return (
             "frontage_spawn:qualified-hardstanding",
             "frontage_route:continuous-drive-valid",
             "frontage_retreat:continuous-drive-valid",
             "frontage_cleaning_base:qualified-hardstanding",
         )
-    if profile.frontage_grade_deg <= 15.0:
+    if abs(profile.frontage_grade_deg) <= 15.0:
         return (
             "frontage_spawn:qualified-hardstanding",
             "frontage_route:steps-required",

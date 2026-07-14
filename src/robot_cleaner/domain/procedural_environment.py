@@ -137,12 +137,13 @@ class ResidentialTerrainProfile(BaseModel):
     generation_seed: Annotated[int, Field(ge=0)]
     support_intent: Annotated[str, Field(min_length=1)]
     frontage_grade_case: Annotated[str, Field(min_length=1)]
-    # Requested terrain-severity band.  For steep frontages the realized
-    # house-to-road elevation is deliberately capped; evidence records the
-    # resulting macro grade separately from this request.
-    frontage_grade_deg: Annotated[float, Field(ge=0.0, le=30.0)]
+    # Requested signed terrain-severity band. Positive values raise the house
+    # above the road and negative values lower it. For steep frontages the
+    # realized house-to-road elevation is capped in magnitude; evidence records
+    # the resulting signed macro grade separately from this request.
+    frontage_grade_deg: Annotated[float, Field(ge=-30.0, le=30.0)]
     frontage_transition: Annotated[str, Field(min_length=1)]
-    frontage_target_rise_m: Annotated[float | None, Field(ge=0.0)] = None
+    frontage_target_rise_m: float | None = None
     frontage_elevation_cap_m: Annotated[float | None, Field(gt=0.0)] = None
     frontage_road_datum_y_m: float | None = None
     frontage_house_pad_datum_y_m: float | None = None
