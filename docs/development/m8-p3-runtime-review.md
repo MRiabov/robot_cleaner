@@ -1,8 +1,8 @@
 # M8 P3 Genesis Runtime Review Evidence
 
-Status: implementation evidence only; **not accepted**. P3 can be accepted only
-after this implementation PR merges and a fresh reviewer records a verdict
-against its exact digests in the M8 delivery tracker.
+Status: accepted on 2026-07-14 after the merged v5 implementation and a fresh
+independent original-detail review. The tracker records the acceptance against
+the exact merged revision and its independently reproduced evidence.
 
 ## 2026-07-14 independent-review correction
 
@@ -59,13 +59,18 @@ The inspected run recorded:
 | runtime scene | `d7671fca5e044eabd4a0c30f5e761040b0bc0528f50a275aba7d3d0dc1009bc5` |
 | runtime mapping | `913d49252ba28adc3e7cf517d0b01231687201151b9ba7504aff6511ef51a55b` |
 | P3 v5 evidence | `0d6d23488552f68e8c7e121024664595ae0b28b5072aed711dab86914c9df4d7` |
-| camera-calibration record | `ddbad00e667cfdf958c56c51240f12bde3441b849c3e40428087b5e0705a7197` |
+| canonical camera-calibration record | `36e90d68ae2a4859eeefeee82e50af0d22cbf84bfd1a1408bd381c65b` |
 | P2 stage inventory | `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6` |
 | P2 sidecar inventory | `4f6d5c1d3e4f94e08de807351c467837eb5278755481861770fa34737bd7cfff` |
 
 Any runtime scene, mapping, or artifact digest change invalidates this review
 run. Generated rasters are intentionally outside Git, under `/tmp`, and must
 be regenerated for review.
+
+The calibration digest is SHA-256 of UTF-8 JSON for `camera_calibrations` with
+keys sorted, compact separators, and no trailing newline. This replaces the
+former unbound `ddbad00…` shell-pipeline value, whose whitespace serialization
+was not specified and therefore was not independently reproducible.
 
 ## Implementer original-detail inspection
 
