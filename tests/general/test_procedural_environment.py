@@ -85,7 +85,11 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
         )
         for scene in scenes
     }
-    assert decisions == {"drive_support:allowed", "drive_support:grade-rejected"}
+    assert decisions == {
+        "drive_support:allowed",
+        "drive_support:grade-rejected",
+        "drive_support:not-applicable-no-drive",
+    }
 
 
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
