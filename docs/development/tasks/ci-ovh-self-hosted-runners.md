@@ -67,6 +67,9 @@ daily attempt.
 - A daily completion marker is keyed by the exact default-branch commit. Test
   failures create the marker after every tier completes, while cancellation or
   timeout does not.
+- Change-triggered rendering is limited to rendering-owned tests,
+  implementation, and command code. Geometry, assets, robot definitions,
+  dependencies, and unrelated CI changes wait for the daily visual backstop.
 
 ## Acceptance Scenarios
 

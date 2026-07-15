@@ -43,6 +43,12 @@ execution outside Python coverage tracking. Pull-request and push runs apply
 one of those broad changes forces a complete tier. Local verification is not
 failure-capped.
 
+Change-triggered rendering runs only for rendering-owned tests, the Genesis
+rendering implementation, or the render command. Geometry, simulator assets,
+robot definitions, non-rendering tests, dependencies, and CI configuration do
+not trigger this specialized visual-regression gate; their rendering impact is
+covered by the conditional daily full suite.
+
 At 14:00 `Europe/Dublin`, scheduled CI compares the current default-branch SHA
 with a completion marker for the last daily attempt. An unchanged SHA consumes
 only the short preflight job and skips all quality and test jobs. A changed SHA
