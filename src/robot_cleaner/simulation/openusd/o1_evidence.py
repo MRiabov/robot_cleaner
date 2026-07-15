@@ -301,41 +301,58 @@ def collect_o1_terrain_evidence(
         upper_platform_west = objects.get("site.grade.upper-platform-fill.west")
         upper_platform_east = objects.get("site.grade.upper-platform-fill.east")
         entrance_path = objects["terrain.entrance-path"]
-        if (
+        if signed_elevation_difference_m < 0.0:
+            # In the signed downhill case the house pad is the lower datum.
+            # The native upper-pad terrain reaches the final entrance-path
+            # lower face directly; an uphill retained fill here would be a
+            # duplicate, free-standing volume. Measure that real support
+            # instead of treating an uphill-only component as a requirement.
+            joins.append(
+                _join(
+                    "steep-downhill-entrance-path-to-terrain",
+                    terrain.height_at_m(
+                        entrance_path.geometry.center_x_m,
+                        entrance_path.geometry.center_y_m,
+                    )
+                    - entrance_path.geometry.world_bounds.minimum.z_m,
+                )
+            )
+        elif (
             path_support is None
             or upper_platform_west is None
             or upper_platform_east is None
         ):
             raise ValueError("O1_EVIDENCE_STEEP_TRANSITION_MISSING_RETAINED_FILL")
-        support_bounds = path_support.geometry.world_bounds
-        west_bounds = upper_platform_west.geometry.world_bounds
-        east_bounds = upper_platform_east.geometry.world_bounds
-        joins.extend(
-            (
-                _join(
-                    "steep-entrance-path-to-support",
-                    support_bounds.maximum.z_m
-                    - entrance_path.geometry.world_bounds.minimum.z_m,
-                ),
-                _join(
-                    "steep-upper-platform-west-to-path-support",
-                    west_bounds.maximum.x_m - support_bounds.minimum.x_m,
-                ),
-                _join(
-                    "steep-upper-platform-east-to-path-support",
-                    support_bounds.maximum.x_m - east_bounds.minimum.x_m,
-                ),
-                _join(
-                    "steep-upper-platform-west-to-foundation",
-                    max(west_bounds.maximum.y_m, east_bounds.maximum.y_m)
-                    - foundation.minimum.y_m,
-                ),
-                _join(
-                    "steep-upper-platform-east-to-foundation",
-                    east_bounds.maximum.y_m - foundation.minimum.y_m,
-                ),
+        else:
+            support_bounds = path_support.geometry.world_bounds
+            west_bounds = upper_platform_west.geometry.world_bounds
+            east_bounds = upper_platform_east.geometry.world_bounds
+            joins.extend(
+                (
+                    _join(
+                        "steep-entrance-path-to-support",
+                        support_bounds.maximum.z_m
+                        - entrance_path.geometry.world_bounds.minimum.z_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-west-to-path-support",
+                        west_bounds.maximum.x_m - support_bounds.minimum.x_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-east-to-path-support",
+                        support_bounds.maximum.x_m - east_bounds.minimum.x_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-west-to-foundation",
+                        max(west_bounds.maximum.y_m, east_bounds.maximum.y_m)
+                        - foundation.minimum.y_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-east-to-foundation",
+                        east_bounds.maximum.y_m - foundation.minimum.y_m,
+                    ),
+                )
             )
-        )
     joins_tuple = tuple(joins)
     public_surface_overlap_valid = not any(
         _has_positive_xy_overlap(

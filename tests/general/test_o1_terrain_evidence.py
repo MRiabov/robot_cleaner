@@ -406,6 +406,19 @@ def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() 
 
 
 @pytest.mark.genesis
+def test_o1_downhill_steep_path_uses_measured_native_terrain_support() -> None:
+    """Downhill steep access must not require an uphill retained-fill assembly."""
+    scene = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", -30.0
+    )
+    joins = {join.join_id: join for join in collect_o1_terrain_evidence(scene).joins}
+
+    assert "steep-downhill-entrance-path-to-terrain" in joins
+    assert joins["steep-downhill-entrance-path-to-terrain"].valid
+    assert "steep-entrance-path-to-support" not in joins
+
+
+@pytest.mark.genesis
 def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() -> None:
     cases = (
         (3.0, "continuous-slope", "drive_support:allowed"),
