@@ -154,6 +154,59 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         scene.destroy()
 
 
+def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
+    tmp_path: Path,
+) -> None:
+    """A compiled O1 field remains one native terrain even with profile metadata."""
+    specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", 30.0
+    )
+    sidecar = export_o1_street_base_stage(specification, tmp_path)
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    scene, _ = build_usd_fixture_scene(
+        tmp_path / "o1-street-base.usda",
+        sidecar,
+        build=False,
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
+        terrain_profile=specification.terrain_profile,
+        visual_only=True,
+        runtime_entities=runtime_entities,
+    )
+    try:
+        scene.build()
+        assert set(runtime_entities) >= {"m8.native.terrain"}
+        assert not any(
+            semantic_id.startswith("m8.native.terrain.patch.")
+            for semantic_id in runtime_entities
+        )
+    finally:
+        scene.destroy()
+
+
+def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
+    tmp_path: Path,
+) -> None:
+    specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace", 30.0
+    )
+    sidecar = export_o1_street_base_stage(specification, tmp_path)
+    with pytest.raises(
+        ValueError, match="GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD"
+    ):
+        build_usd_fixture_scene(
+            tmp_path / "o1-street-base.usda",
+            sidecar,
+            terrain_profile=specification.terrain_profile,
+        )
+
+
 def test_o1_rigid_collision_review_binds_actual_collision_entities(
     tmp_path: Path,
 ) -> None:
