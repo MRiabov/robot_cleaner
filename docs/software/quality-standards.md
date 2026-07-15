@@ -5,7 +5,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 1. Production Python must use explicit function annotations. Ruff enforces annotation presence and import hygiene in pre-commit and CI; tests remain responsible for executable contract verification.
 2. Deterministic software and AI/ML plumbing must have strong test coverage; model quality is validated through capability-specific evals rather than line coverage.
 3. Python files should remain under 800 lines; the required pre-commit hook warns at 800-1199 lines and fails at 1200 or more, with narrow exclusions for generated or vendored files.
-4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache and stop each pytest tier after five failures; a daily run must execute every test tier without that failure cap when `main` has advanced since its last completed daily attempt. Documentation-only changes may skip Python gates.
+4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache and stop each pytest tier after its first failure; a daily run must execute every test tier without that failure cap when `main` has advanced since its last completed daily attempt. Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected responsibility without an explicit stack decision.
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
@@ -39,7 +39,7 @@ latest default-branch baseline. A missing database runs the complete selected
 tier to build one. Dependency, workflow, task-runner, and simulator-asset
 changes also force the relevant complete tier because those inputs can alter
 execution outside Python coverage tracking. Pull-request and push runs apply
-`--maxfail=5` independently to the general and Genesis tiers, including when
+`--maxfail=1` independently to the general and Genesis tiers, including when
 one of those broad changes forces a complete tier. Local verification is not
 failure-capped.
 
