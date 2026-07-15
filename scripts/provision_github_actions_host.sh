@@ -83,7 +83,7 @@ done
     fail "--runner-label contains unsupported characters"
 [[ $(uname -m) == x86_64 ]] || fail "this runner host requires x86_64"
 
-IFS= read -r registration_token
+IFS= read -r registration_token || true
 [[ -n $registration_token ]] || fail "a registration token is required on stdin"
 
 export DEBIAN_FRONTEND=noninteractive
