@@ -51,6 +51,9 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
         "elevation_actuator_rod",
         "mast_boom",
         "mast_extension_stage",
+        "mast_extension_stage_2",
+        "mast_extension_stage_3",
+        "mast_extension_stage_4",
         "cleaning_head",
         "elevated_camera_sleeve",
         "elevated_camera_mast",
@@ -111,37 +114,52 @@ def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -
     assert brush.find("collision") is None
 
 
-def test_retracted_mast_stage_is_nested_and_matches_travel_length(
+def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
     robot: ElementTree.Element,
 ) -> None:
-    """The zero-extension pose is nested instead of stacking two full stages."""
+    """Four nested stages provide bounded travel without separating at full reach."""
     boom = _named(robot, "link", "mast_boom")
-    stage = _named(robot, "link", "mast_extension_stage")
     boom_length = float(_required(boom.find("visual/geometry/box"), "size").split()[2])
-    stage_length = float(
-        _required(stage.find("visual/geometry/box"), "size").split()[2]
-    )
-    stage_origin_z = _float_tuple(
-        _named(robot, "joint", "mast_extension").find("origin"), "xyz"
-    )[2]
-    retracted_stage_top = stage_origin_z + stage_length
-
-    extension_joint = _named(robot, "joint", "mast_extension")
-    extension_limit = extension_joint.find("limit")
-    maximum_extension = float(_required(extension_limit, "upper"))
-    head_origin_z = _float_tuple(
-        _named(robot, "joint", "cleaning_head_fixed").find("origin"), "xyz"
-    )[2]
-    head_height = _float_tuple(
-        _named(robot, "link", "cleaning_head").find("visual/geometry/box"), "size"
-    )[2]
-
     assert boom_length == pytest.approx(1.5)
-    assert stage_length < boom_length
-    assert retracted_stage_top <= boom_length + 0.1
-    assert stage_origin_z < boom_length - stage_length / 2
-    assert maximum_extension == pytest.approx(0.5)
-    assert stage_origin_z + maximum_extension + head_origin_z + head_height / 2 <= 2.0
+
+    stage_names = (
+        "mast_extension_stage",
+        "mast_extension_stage_2",
+        "mast_extension_stage_3",
+        "mast_extension_stage_4",
+    )
+    joint_names = (
+        "mast_extension",
+        "mast_extension_stage_2",
+        "mast_extension_stage_3",
+        "mast_extension_stage_4",
+    )
+    expected_parents = (
+        "mast_boom",
+        "mast_extension_stage",
+        "mast_extension_stage_2",
+        "mast_extension_stage_3",
+    )
+    for stage_name, joint_name, expected_parent in zip(
+        stage_names, joint_names, expected_parents, strict=True
+    ):
+        stage = _named(robot, "link", stage_name)
+        stage_length = float(
+            _required(stage.find("visual/geometry/box"), "size").split()[2]
+        )
+        joint = _named(robot, "joint", joint_name)
+        maximum_extension = float(_required(joint.find("limit"), "upper"))
+
+        assert stage_length == pytest.approx(1.45)
+        assert stage_length <= boom_length
+        assert maximum_extension == pytest.approx(1.25)
+        assert stage_length - maximum_extension == pytest.approx(0.20)
+        assert _required(joint.find("parent"), "link") == expected_parent
+        assert _required(joint.find("child"), "link") == stage_name
+
+    head_joint = _named(robot, "joint", "cleaning_head_fixed")
+    assert _required(head_joint.find("parent"), "link") == stage_names[-1]
+    assert _float_tuple(head_joint.find("origin"), "xyz")[2] == pytest.approx(1.45)
 
 
 def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
