@@ -383,24 +383,24 @@ failure behavior remain R3 work and must not be inferred from either R1 or R2.
 
 ### Acceptance
 
-- [ ] Left and right stabilizers move from retracted to deployed over at least
+- [x] Left and right stabilizers move from retracted to deployed over at least
   `0.5 s`, remain visibly attached, bring their feet into the declared support
   pose, and report their actual contact state.
-- [ ] Yaw, elevation, and extension each produce at least 20 monotonically
+- [x] Yaw, elevation, and extension each produce at least 20 monotonically
   progressing non-terminal samples before reaching target; no accepted axis
   reaches its requested endpoint in the first simulation step.
-- [ ] Each axis reaches within `0.01 rad` for revolute joints or `0.01 m` for
+- [x] Each axis reaches within `0.01 rad` for revolute joints or `0.01 m` for
   prismatic joints, remains inside its URDF limit, settles below the declared
   residual joint-speed bound, and retracts without teleporting.
-- [ ] The full robot remains within `5 deg` roll/pitch and `0.02 m` base drift
+- [x] The full robot remains within `5 deg` roll/pitch and `0.02 m` base drift
   during the nominal articulation sequence. These are P0 controller checks,
   not M4 physical stability claims.
-- [ ] The visible actuator depiction, mast stages, brush, camera, stabilizers,
+- [x] The visible actuator depiction, mast stages, brush, camera, stabilizers,
   and collision overlay remain attached and free of unintended self-
   intersection through minimum/mid/maximum poses.
-- [ ] Stop, timeout, and out-of-limit cases cease persistent actuation and
+- [x] Stop, timeout, and out-of-limit cases cease persistent actuation and
   retain a valid finite Genesis state.
-- [ ] Code inspection and an instrumented guard prove that post-reset direct
+- [x] Code inspection and an instrumented guard prove that post-reset direct
   joint-position assignment is not used by an accepted trajectory.
 
 ### R3 Implementation Evidence — 2026-07-15
@@ -459,9 +459,30 @@ The actuator body and rod remain an intentionally uncalibrated visual
 depiction. They have no collision shapes because contact between that open
 two-piece depiction and the independently controlled boom previously injected
 false mast forces. This does not claim a closed linkage, stroke-to-angle map,
-or actuator-load fidelity. The manifest remains
-`PENDING_VISUAL_INSPECTION`: a fresh agent context or human reviewer must accept
-the numeric and rendered batch after merge.
+or actuator-load fidelity.
+
+The follow-up acceptance pass opened all 47 hash-bound frames at their original
+`960 x 720` resolution and accepted the batch for R3. The wide sequence shows
+progressive yaw, elevation, four-stage extension to the full pose, and the
+reverse path. The low support pair shows both feet emerge from the chassis into
+the contact pose and disappear back into the retracted envelope. The
+minimum/midpoint/maximum collision-only views and overlays stay aligned with
+the represented rigid assemblies; the head, intentional cleaning-head camera,
+brush visualization, mast stages, yaw base, and support geometry remain
+attached without a visible gap or unintended intersection. The actuator
+depiction is absent from the collision-only view by design because it is
+visual-only.
+
+This review is bound to robot-description SHA-256
+`9f1dc9295b4a4bc139dc6347c67f1552d425817217642d7cf56a3d00ace85bca`,
+parameter revision `m3-r3-articulation-v1`, manifest SHA-256
+`3dddd76798a320acc8a3c620d9eac4c6226adcc50c865ff6b03ab2050ee0a3af`, and
+ordered frame-set SHA-256
+`36ea50d69bdf3c82b46752565056e3411058ed15386b99b5f93ccb5c95247c5a`.
+The generated manifest intentionally starts as `PENDING_VISUAL_INSPECTION`;
+this digest-bound review record is the acceptance decision. Any robot,
+parameter, manifest, or frame digest change invalidates it and requires a new
+review.
 
 ## R4 — Low-Resolution Compliant Brush
 
