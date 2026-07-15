@@ -429,7 +429,12 @@ records sampled state, contact, stability metrics, controller parameters, the
 robot-description digest, and hash-bound fixed-world wide/detail frames.
 The focused Genesis test additionally patches every direct rigid pose,
 velocity, and joint-position setter and fails if an accepted post-reset path
-uses one.
+uses one. A follow-up implementation audit also checks every underlying URDF
+joint limit independently rather than accepting only the summed extension or
+averaged stabilizer coordinate. Stop, timeout, and rejection results retain
+the measured per-joint hold targets that replaced the previous persistent
+command, and failure acceptance checks those targets and all sampled physical
+state for finite values before applying the axis-specific residual-speed bound.
 
 The fixed-seed local CPU result records:
 

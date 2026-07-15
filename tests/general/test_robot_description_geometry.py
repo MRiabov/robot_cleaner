@@ -6,6 +6,10 @@ from xml.etree import ElementTree
 
 import pytest
 
+from robot_cleaner.simulation.genesis.articulation_motion import (
+    ArticulationParameters,
+)
+
 ROBOT_DESCRIPTION = (
     Path(__file__).parents[2]
     / "src"
@@ -38,6 +42,20 @@ def test_drive_wheels_are_collidable_inertial_continuous_joints(
         joint = _named(robot, "joint", name)
         assert joint.get("type") == "continuous"
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((0, 1, 0))
+
+
+def test_r3_controller_limits_match_each_controlled_urdf_joint(
+    robot: ElementTree.Element,
+) -> None:
+    """Grouped public coordinates must not conceal a physical limit mismatch."""
+    for axis in ArticulationParameters().axes:
+        for joint_name, (expected_lower, expected_upper) in zip(
+            axis.joint_names, axis.physical_limits, strict=True
+        ):
+            limit = _named(robot, "joint", joint_name).find("limit")
+
+            assert float(_required(limit, "lower")) == pytest.approx(expected_lower)
+            assert float(_required(limit, "upper")) == pytest.approx(expected_upper)
 
 
 def test_complete_r1_inventory_has_visible_and_collision_assemblies(
