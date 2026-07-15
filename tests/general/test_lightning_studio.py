@@ -13,6 +13,7 @@ from scripts.lightning_studio import (
     SYNC_MANIFEST,
     LightningStudioSettings,
     build_source_archive,
+    entrypoint,
     lightning_start_command,
     push_path,
     remote_apply_archive_command,
@@ -58,6 +59,16 @@ def test_start_command_selects_named_cpu_studio_without_prompting() -> None:
         "--machine",
         "CPU",
     )
+
+
+def test_ssh_only_configuration_can_run_but_cannot_manage_lifecycle() -> None:
+    ssh_only = LightningStudioSettings(ssh="m_studio@ssh.lightning.ai")
+
+    assert "render-m8-p1-fixture" in remote_recipe_command(
+        ssh_only, "render-m8-p1-fixture", ()
+    )
+    with pytest.raises(ValueError, match="LIGHTNING_STUDIO_NAME"):
+        lightning_start_command(ssh_only)
 
 
 @pytest.mark.parametrize("value", ["", ".", "../secret", "/tmp/output"])
@@ -158,3 +169,19 @@ def test_safe_extract_rejects_path_traversal(tmp_path: Path) -> None:
 
     with pytest.raises(tarfile.OutsideDestinationError):
         safe_extract(archive_path, tmp_path / "destination")
+
+
+def test_entrypoint_reports_missing_configuration_without_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in (
+        "LIGHTNING_STUDIO_NAME",
+        "LIGHTNING_STUDIO_TEAMSPACE",
+        "LIGHTNING_STUDIO_SSH",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    assert entrypoint(("sync",)) == 2
+    error = capsys.readouterr().err
+    assert error.startswith("LIGHTNING_CONFIG_INVALID:")
+    assert "Traceback" not in error
