@@ -16,6 +16,11 @@ from robot_cleaner.simulation.genesis.p2_parity import (
 )
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
 
 def test_genesis_materializes_generated_openusd_fixture(tmp_path: Path) -> None:
     sidecar = export_fixture_stage(tmp_path)
