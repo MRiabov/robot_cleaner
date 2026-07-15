@@ -52,8 +52,8 @@ def render_robot_preview(
     *,
     seed: int = 0,
     resolution: tuple[int, int] = (1200, 900),
-    camera_position: tuple[float, float, float] = (3.8, -3.8, 2.6),
-    camera_lookat: tuple[float, float, float] = (0.0, 0.0, 1.4),
+    camera_position: tuple[float, float, float] = (4.8, -4.8, 3.2),
+    camera_lookat: tuple[float, float, float] = (0.0, 0.0, 1.9),
     show_model_cameras: bool = False,
     mounted_camera_output_dir: Path | None = None,
 ) -> Path:
@@ -170,7 +170,7 @@ def _pose_robot(robot: GenesisEntityProtocol) -> None:
     targets = {
         "mast_yaw": 0.0,
         "mast_elevation": 0.26,
-        "mast_extension": 0.8,
+        "mast_extension": 0.0,
         "stabilizer_left": 0.0,
         "stabilizer_right": 0.0,
         "elevated_camera_extension": 0.0,
