@@ -193,6 +193,20 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
 
 
+def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:
+    """The fixed villa is the ordinary six-window form, not an O4 showcase."""
+    identifiers = {
+        item.semantic_id
+        for item in ResidentialSceneGenerator()
+        .generate(203, "dublin-reference-12", frontage_grade_deg=0.0)
+        .objects
+    }
+    assert "house.dormer.pane" not in identifiers
+    assert not any(
+        identifier.startswith("house.window.complex.") for identifier in identifiers
+    )
+
+
 def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
     None
 ):
