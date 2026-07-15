@@ -1008,6 +1008,13 @@ mechanics and calibrated mass/load behavior remain required before physical
 stability claims. The elevated camera is an off-centre retractable assembly
 with a visible housing, inner mast, camera, and prismatic joint.
 
+Each provisional stabilizer uses a `0.10 m` moving carriage on a `0.30 m`
+prismatic travel axis. Carriage length and actuator travel are intentionally
+separate: equating them made the retracted rear end protrude through the
+turntable even though the hardware requirement keeps the support inside the
+chassis envelope. R3 still owns deployed contact placement, swept clearance,
+load behavior, and time-progressive controller evidence.
+
 URDF is a tree and cannot directly represent the closed kinematic loop formed
 by the yaw plate, mast trunnion, mast, and two-ended linear actuator. Genesis
 therefore uses `mast_elevation` as the independent revolute simulation

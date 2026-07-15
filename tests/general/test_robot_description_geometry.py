@@ -164,7 +164,7 @@ def test_neutral_elevation_actuator_pieces_share_one_axis(
         neutral_rod_anchor_z - body_origin[2],
     )
     rod = _named(robot, "link", "elevation_actuator_rod")
-    rod_length = float(_required(rod.find("visual/geometry/cylinder"), "length"))
+    rod_length = float(_required(rod.find("visual/geometry/box"), "size").split()[2])
     base_to_anchor = hypot(
         neutral_rod_anchor_x - body_origin[0],
         neutral_rod_anchor_z - body_origin[2],
@@ -252,12 +252,19 @@ def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
         foot_radius = float(_required(foot.find("visual/geometry/cylinder"), "radius"))
 
         deployment_limit = float(_required(joint.find("limit"), "upper"))
+        pitch = _float_tuple(joint.find("origin"), "rpy")[1]
+        center_z = joint_origin[2] - sin(pitch) * leg_center[0]
+        half_vertical_extent = (
+            abs(sin(pitch)) * leg_size[0] + cos(pitch) * leg_size[2]
+        ) / 2.0
         assert foot_origin == pytest.approx((0.0, 0.0, 0.0))
         assert leg_center == pytest.approx((-leg_size[0] / 2, 0.0, 0.0))
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((1, 0, 0))
-        assert deployment_limit == pytest.approx(leg_size[0])
+        assert leg_size[0] == pytest.approx(0.1)
+        assert deployment_limit == pytest.approx(0.3)
         assert joint_origin[0] + foot_origin[0] + foot_radius <= chassis_size[0] / 2
         assert abs(joint_origin[1]) + foot_radius <= chassis_size[1] / 2
+        assert center_z + half_vertical_extent <= chassis_size[2] / 2.0
 
 
 def test_elevated_camera_slider_retains_overlap_at_full_extension(
