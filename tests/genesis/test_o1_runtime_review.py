@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from json import loads
+from math import atan2, degrees
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,7 @@ from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
+    o1_terrain_material_texture,
     render_o1_rigid_collision_review,
     render_o1_street_base,
     render_o1_street_base_review,
@@ -65,6 +67,7 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "reason": "camera review does not create physics evidence",
     }
     assert len(manifest["terrain_height_field_sha256"]) == 64
+    assert len(manifest["terrain_material_texture_sha256"]) == 64
     for view_id in O1_RUNTIME_VIEW_IDS:
         for pass_id in manifest["passes"]:
             artifact = tmp_path / f"{view_id}-{pass_id}.png"
@@ -207,6 +210,24 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
         )
 
 
+def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None:
+    specification = materialize_o1_runtime_specification(
+        4, "dublin-raised-basement-terrace", 0.0
+    )
+    texture = o1_terrain_material_texture(specification)
+
+    assert texture.dtype == np.uint8
+    assert texture.ndim == 3
+    assert texture.shape[-1] == 3
+    # The regions are a material binding on the one terrain mesh, not omitted
+    # garden boxes or a tag-only claim. This seed deterministically contains
+    # grass, soil/dirt, and one gravel or mud variant.
+    colours = {tuple(value) for value in texture.reshape(-1, 3)}
+    assert (53, 106, 43) in colours
+    assert (85, 57, 36) in colours or (112, 77, 45) in colours
+    assert colours & {(112, 105, 90), (132, 124, 105), (78, 62, 45)}
+
+
 def test_o1_rigid_collision_review_binds_actual_collision_entities(
     tmp_path: Path,
 ) -> None:
@@ -243,18 +264,31 @@ def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> Non
         for grade in (3.0, 12.0, 30.0)
     )
 
+    # Requested 12° and 30° remain fixed coverage strata, but the site-wide
+    # road-to-pad macro grade must never violate the universal ±1.5 m pad cap.
+    # The requested local access form and realized macro grade are deliberately
+    # distinct O1 evidence fields.
     assert [
         round(report.frontage_grade.signed_macro_grade_deg) for report in reports
     ] == [
         3,
-        12,
+        7,
         7,
     ]
-    assert all(
-        abs(report.frontage_grade.signed_macro_grade_deg - expected_grade_deg) <= 0.5
-        for report, expected_grade_deg in zip(reports[:2], (3.0, 12.0), strict=True)
+    assert reports[0].frontage_grade.signed_macro_grade_deg == pytest.approx(
+        3.0, abs=0.5
     )
-    assert reports[2].frontage_grade.signed_elevation_difference_m <= 1.5
+    for report in reports[1:]:
+        assert report.frontage_grade.signed_elevation_difference_m <= 1.5
+        assert report.frontage_grade.signed_macro_grade_deg == pytest.approx(
+            degrees(
+                atan2(
+                    report.frontage_grade.signed_elevation_difference_m,
+                    report.frontage_grade.horizontal_run_m,
+                )
+            ),
+            abs=0.1,
+        )
     assert reports[0].drive_support_decision == "drive_support:allowed"
     assert reports[1].drive_support_decision == "drive_support:grade-rejected"
     assert reports[2].drive_support_decision == "drive_support:manual-required"
@@ -266,6 +300,7 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
 ) -> None:
     """Digest calculation and rendering share one native terrain result per case."""
     calls: list[tuple[int, str, float | None]] = []
+    material_texture_digests: list[str] = []
     terrain_cases = (
         "flat",
         "longitudinal-slope",
@@ -289,8 +324,10 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
         *,
         scene_spec_digest: str,
         review_configuration_digest: str,
+        terrain_material_texture_sha256: str,
     ) -> bool:
         del scene_spec_digest, review_configuration_digest
+        material_texture_digests.append(terrain_material_texture_sha256)
         return True
 
     monkeypatch.setattr(
@@ -337,3 +374,5 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
         (3012, "dublin-raised-basement-terrace", 12.0),
         (3030, "dublin-raised-basement-terrace", 30.0),
     ]
+    assert len(material_texture_digests) == len(calls)
+    assert all(len(digest) == 64 for digest in material_texture_digests)

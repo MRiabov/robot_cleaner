@@ -18,6 +18,7 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObject,
 )
+from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.environment import (
     release_genesis_review_runtime,
@@ -34,7 +35,7 @@ from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 
-O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v4"
+O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v5"
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -57,6 +58,19 @@ O1_RUNTIME_VIEW_IDS = (
 # two passes because pinned Genesis 1.2.2 does not safely reinitialize after a
 # headless renderer shutdown; it is released after the complete review.
 _CAMERAS_PER_RUNTIME_SCENE = len(O1_RUNTIME_VIEW_IDS)
+
+_O1_TERRAIN_MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
+    SurfaceMaterial.GRASS: (53, 106, 43),
+    SurfaceMaterial.SOIL: (85, 57, 36),
+    SurfaceMaterial.DIRT: (112, 77, 45),
+    SurfaceMaterial.GRAVEL_COMPACT: (112, 105, 90),
+    SurfaceMaterial.GRAVEL_LOOSE: (132, 124, 105),
+    SurfaceMaterial.MUD_RISK: (78, 62, 45),
+    SurfaceMaterial.CONCRETE: (109, 108, 103),
+    SurfaceMaterial.PAVING: (121, 113, 99),
+    SurfaceMaterial.DECKING: (103, 79, 57),
+    SurfaceMaterial.STONE: (103, 101, 94),
+}
 
 
 class _Camera(Protocol):
@@ -153,6 +167,7 @@ def _render_o1_street_base_review_from_specification(
     poses = o1_runtime_camera_poses(specification)
     reference_position = _review_reference_position(specification)
     scene_spec_digest = _scene_spec_digest(specification)
+    terrain_material_texture_sha256 = _terrain_material_texture_sha256(specification)
     review_configuration_digest = o1_review_configuration_digest(
         poses=poses,
         pass_ids=tuple(passes),
@@ -163,6 +178,7 @@ def _render_o1_street_base_review_from_specification(
         manifest_path,
         scene_spec_digest=scene_spec_digest,
         review_configuration_digest=review_configuration_digest,
+        terrain_material_texture_sha256=terrain_material_texture_sha256,
     )
     artifact_digests: dict[str, str] = {}
     runtime_mapping = {
@@ -230,6 +246,7 @@ def _render_o1_street_base_review_from_specification(
         "terrain_profile": specification.terrain_profile.model_dump(mode="json"),
         "terrain_adapter_revision": O1_TERRAIN_ADAPTER_REVISION,
         "terrain_height_field_sha256": evidence.terrain_height_field_sha256,
+        "terrain_material_texture_sha256": terrain_material_texture_sha256,
         "render_materialization": {
             "entity_kind": "KINEMATIC_VISUAL",
             "collision_enabled": False,
@@ -436,7 +453,8 @@ def _render_o1_pass_batch_worker(
             specification.terrain.origin_y_m,
             0.0,
         ),
-        terrain_colour=(0.20, 0.42, 0.16),
+        terrain_colour=None,
+        terrain_diffuse_texture=o1_terrain_material_texture(specification),
         visual_only=True,
         review_reference_position=reference_position,
     )
@@ -515,6 +533,69 @@ def _render_o1_pass_batch_worker(
         typed.destroy()
 
 
+def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarray:
+    """Build the diffuse material regions for O1's one native terrain mesh.
+
+    Regions remain samples of the authoritative collision height field.  This
+    raster is visual material binding only: it neither adds a ground plane nor
+    changes terrain heights, support, ownership, or collision.
+    """
+    terrain = specification.terrain
+    height_count, width_count = np.asarray(terrain.height_samples).shape
+    texture = np.full(
+        (width_count, height_count, 3),
+        _O1_TERRAIN_MATERIAL_COLOURS[SurfaceMaterial.GRASS],
+        dtype=np.uint8,
+    )
+    if specification.garden is None:
+        return texture
+    x_m = terrain.origin_x_m + np.arange(height_count) * terrain.horizontal_scale_m
+    y_m = terrain.origin_y_m + np.arange(width_count) * terrain.horizontal_scale_m
+    grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
+    # The compiled tree lists the root after its children, and broad lawn/drive
+    # regions deliberately overlap named beds and hardscape. Paint broad
+    # ownership first, then named material regions, so a soil bed cannot be
+    # overwritten by its enclosing lawn.
+    broad_region_ids = {
+        "garden.drive",
+        "garden.lawn",
+        "garden.water-exclusion",
+    }
+    regions = sorted(
+        specification.garden.regions.regions,
+        key=lambda region: (
+            0
+            if region.region_id == "site"
+            else 1
+            if region.region_id in broad_region_ids
+            else 2
+        ),
+    )
+    for region in regions:
+        colour = _O1_TERRAIN_MATERIAL_COLOURS.get(region.material)
+        if colour is None:
+            continue
+        vertices = region.polygon.vertices
+        inside = np.zeros((height_count, width_count), dtype=bool)
+        previous = vertices[-1]
+        for current in vertices:
+            crosses = (current.y_m > grid_y_m) != (previous.y_m > grid_y_m)
+            boundary_x_m = (previous.x_m - current.x_m) * (grid_y_m - current.y_m) / (
+                previous.y_m - current.y_m + 1e-12
+            ) + current.x_m
+            inside ^= crosses & (grid_x_m < boundary_x_m)
+            previous = current
+        texture[inside] = colour
+    # Genesis's texture axis is image-row-first while the height field is
+    # x-first.  Transpose without changing the world-space ownership mask.
+    return np.transpose(texture, (1, 0, 2))
+
+
+def _terrain_material_texture_sha256(specification: ResidentialSceneSpec) -> str:
+    """Bind review reuse to the exact diffuse map applied to native terrain."""
+    return sha256(o1_terrain_material_texture(specification).tobytes()).hexdigest()
+
+
 def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
     """Render every fixed O1 terrain case and index their digest-bound portfolios."""
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -541,6 +622,9 @@ def render_o1_terrain_case_portfolio(profile_id: str, output_dir: Path) -> Path:
             manifest_path,
             scene_spec_digest=expected_digest,
             review_configuration_digest=expected_review_configuration_digest,
+            terrain_material_texture_sha256=_terrain_material_texture_sha256(
+                specification
+            ),
         ):
             manifest_path = _render_o1_street_base_review_from_specification(
                 specification,
@@ -1004,6 +1088,7 @@ def _manifest_matches_current_review(
     *,
     scene_spec_digest: str,
     review_configuration_digest: str,
+    terrain_material_texture_sha256: str,
 ) -> bool:
     """Return whether an existing artifact set is valid for this exact review."""
     if not manifest_path.is_file():
@@ -1012,6 +1097,8 @@ def _manifest_matches_current_review(
     return (
         manifest.get("scene_spec_digest") == scene_spec_digest
         and manifest.get("review_configuration_digest") == review_configuration_digest
+        and manifest.get("terrain_material_texture_sha256")
+        == terrain_material_texture_sha256
     )
 
 

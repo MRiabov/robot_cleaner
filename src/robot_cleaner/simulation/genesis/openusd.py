@@ -35,6 +35,28 @@ class RuntimeEntityProtocol(Protocol):
     def get_vAABB(self) -> Any: ...
 
 
+def _terrain_surface(
+    gs: Any,
+    *,
+    terrain_colour: tuple[float, float, float] | None,
+    terrain_diffuse_texture: np.ndarray | None,
+) -> Any:
+    """Construct one valid Genesis terrain surface mode.
+
+    Genesis deliberately rejects a colour multiplier alongside a diffuse
+    texture.  Supplying either one is sufficient; textured terrain uses the
+    image's unmodified RGB values.
+    """
+    if terrain_diffuse_texture is not None:
+        return gs.surfaces.Default(
+            diffuse_texture=gs.textures.ImageTexture(
+                image_array=terrain_diffuse_texture
+            ),
+            double_sided=True,
+        )
+    return gs.surfaces.Default(color=terrain_colour, double_sided=True)
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -47,6 +69,7 @@ def build_usd_fixture_scene(
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
+    terrain_diffuse_texture: np.ndarray | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
@@ -94,8 +117,12 @@ def build_usd_fixture_scene(
                     # height field.  Double-sided terrain uses the same
                     # watertight mesh, including boundary faces; it does not
                     # add review-only geometry.
-                    gs.surfaces.Default(color=terrain_colour, double_sided=True)
-                    if terrain_colour is not None
+                    _terrain_surface(
+                        gs,
+                        terrain_colour=terrain_colour,
+                        terrain_diffuse_texture=terrain_diffuse_texture,
+                    )
+                    if terrain_colour is not None or terrain_diffuse_texture is not None
                     else None
                 ),
                 name=native_terrain_semantic_id,
