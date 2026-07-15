@@ -9,7 +9,7 @@ import numpy as np
 import trimesh
 from PIL import Image
 
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.environment import (
     GenesisEnvironment,
     GenesisStaticUrdfAsset,
@@ -49,6 +49,7 @@ from robot_cleaner.simulation.genesis.runtime_review_defects import (
     RuntimeReviewDefectId,
     render_runtime_review_defect,
 )
+from robot_cleaner.simulation.genesis.wheel_motion import GenesisWheelMotionEvaluator
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
@@ -138,6 +139,7 @@ def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlu
             catalog_root / "runtime-asset-review",
             resolution=(160, 120),
         ),
+        "wheel-motion": lambda: GenesisWheelMotionEvaluator(render_frames=True),
         **{
             f"runtime-defect-{defect_id.value}": (
                 lambda selected=defect_id: render_runtime_review_defect(
@@ -153,7 +155,12 @@ def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlu
         prepare = preparations[slot_id]
     except KeyError as error:
         raise RuntimeError(f"GENESIS_ATLAS_UNKNOWN_BLUEPRINT:{slot_id}") from error
-    return GenesisSceneBlueprint(slot_id=slot_id, prepare=prepare, seed=17)
+    return GenesisSceneBlueprint(
+        slot_id=slot_id,
+        prepare=prepare,
+        seed=17,
+        fixed_world_frame=slot_id == "wheel-motion",
+    )
 
 
 def _prepare_o1_openusd(root: Path) -> None:
