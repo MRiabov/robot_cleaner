@@ -30,6 +30,13 @@ export LIGHTNING_STUDIO_SSH=<studio-id>@ssh.lightning.ai
 export LIGHTNING_STUDIO_MACHINE=CPU
 ```
 
+The runner reads these coordinates and optional `LIGHTNING_USER_ID` /
+`LIGHTNING_API_KEY` from the process environment, an ignored `.env` in the
+current worktree, or the primary checkout's ignored `.env`. Credentials are
+passed to the lifecycle CLI through its child-process environment; they are not
+placed in command arguments or synchronized source. Shell environment values
+take precedence over `.env`.
+
 `LIGHTNING_STUDIO_REPO_DIR` optionally overrides the persistent remote project
 directory. Its default is
 `/teamspace/studios/this_studio/robot_cleaner`.

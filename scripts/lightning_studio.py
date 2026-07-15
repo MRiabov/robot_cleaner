@@ -14,7 +14,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v1"
@@ -81,6 +81,18 @@ class LightningStudioSettings(BaseSettings):
         return value
 
 
+class LightningAuthentication(BaseSettings):
+    """Optional local-only credentials consumed by Lightning's lifecycle CLI."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="LIGHTNING_",
+        extra="ignore",
+    )
+
+    user_id: str | None = None
+    api_key: SecretStr | None = None
+
+
 def repository_root(start: Path | None = None) -> Path:
     """Return the current Git worktree root."""
     command = ["git", "rev-parse", "--show-toplevel"]
@@ -92,6 +104,34 @@ def repository_root(start: Path | None = None) -> Path:
         text=True,
     )
     return Path(result.stdout.strip()).resolve()
+
+
+def local_env_file(root: Path) -> Path | None:
+    """Find an ignored .env in this worktree or its primary checkout."""
+    worktree_env = root / ".env"
+    if worktree_env.is_file():
+        return worktree_env
+    result = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    primary_env = Path(result.stdout.strip()).resolve().parent / ".env"
+    return primary_env if primary_env.is_file() else None
+
+
+def lifecycle_environment(
+    authentication: LightningAuthentication,
+) -> dict[str, str]:
+    """Copy optional local credentials into a child CLI process without argv leaks."""
+    environment = dict(os.environ)
+    if authentication.user_id is not None:
+        environment["LIGHTNING_USER_ID"] = authentication.user_id
+    if authentication.api_key is not None:
+        environment["LIGHTNING_API_KEY"] = authentication.api_key.get_secret_value()
+    return environment
 
 
 def lightning_start_command(settings: LightningStudioSettings) -> tuple[str, ...]:
@@ -262,7 +302,9 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             f"  touch {marker}",
             "fi",
             'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"',
-            "uv python install 3.12",
+            "if ! command -v python3.12 >/dev/null 2>&1; then",
+            "  uv python install 3.12",
+            "fi",
         )
     )
 
@@ -479,17 +521,27 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one Lightning Studio lifecycle, sync, recipe, or artifact action."""
     arguments = build_parser().parse_args(argv)
-    settings = LightningStudioSettings(_env_file=None)
     root = repository_root()
+    env_file = local_env_file(root)
+    settings = LightningStudioSettings(_env_file=env_file)
+    authentication = LightningAuthentication(_env_file=env_file)
 
     if arguments.action == "up":
-        subprocess.run(lightning_start_command(settings), check=True)
+        subprocess.run(
+            lightning_start_command(settings),
+            check=True,
+            env=lifecycle_environment(authentication),
+        )
         subprocess.run(
             ssh_command(settings, remote_bootstrap_command(settings)), check=True
         )
         return 0
     if arguments.action == "stop":
-        subprocess.run(lightning_stop_command(settings), check=True)
+        subprocess.run(
+            lightning_stop_command(settings),
+            check=True,
+            env=lifecycle_environment(authentication),
+        )
         return 0
     if arguments.action == "bootstrap":
         subprocess.run(

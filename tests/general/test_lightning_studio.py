@@ -11,9 +11,11 @@ from pydantic import ValidationError
 
 from scripts.lightning_studio import (
     SYNC_MANIFEST,
+    LightningAuthentication,
     LightningStudioSettings,
     build_source_archive,
     entrypoint,
+    lifecycle_environment,
     lightning_start_command,
     push_path,
     remote_apply_archive_command,
@@ -69,6 +71,19 @@ def test_ssh_only_configuration_can_run_but_cannot_manage_lifecycle() -> None:
     )
     with pytest.raises(ValueError, match="LIGHTNING_STUDIO_NAME"):
         lightning_start_command(ssh_only)
+
+
+def test_lifecycle_credentials_are_passed_through_environment_not_commands() -> None:
+    authentication = LightningAuthentication(
+        user_id="user-id",
+        api_key="private-api-key",
+    )
+
+    environment = lifecycle_environment(authentication)
+
+    assert environment["LIGHTNING_USER_ID"] == "user-id"
+    assert environment["LIGHTNING_API_KEY"] == "private-api-key"
+    assert "private-api-key" not in lightning_start_command(settings())
 
 
 @pytest.mark.parametrize("value", ["", ".", "../secret", "/tmp/output"])
