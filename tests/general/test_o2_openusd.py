@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
+from robot_cleaner.domain.residential_regions import ResidentialRegion
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.policy.residential_architecture import (
@@ -120,6 +121,32 @@ def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
     assert objects["house.roof.west"].geometry.world_bounds.maximum.z_m > (
         objects["house.party-wall.west"].geometry.world_bounds.maximum.z_m
     )
+
+
+def test_o2_ground_floor_form_uses_its_real_support_slab_for_frontage_grade() -> None:
+    """A ground-floor shell must not require a fabricated hidden plinth."""
+    specification = ResidentialSceneGenerator().generate(
+        201, "dublin-reference-01", frontage_grade_deg=12.0
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    support = objects["house.main"].geometry.world_bounds
+    road = objects["site.road"].geometry.world_bounds
+
+    assert "house.foundation.plinth" not in objects
+    assert support.minimum.z_m - road.maximum.z_m == pytest.approx(
+        specification.terrain_profile.frontage_target_rise_m
+    )
+    assert {
+        "site.grade.entrance-landing",
+        "site.grade.entrance-step.1",
+    } <= set(objects)
+    assert specification.garden is not None
+    for placement in specification.garden.placements:
+        item = objects[placement.semantic_id]
+        region = specification.garden.region(placement.region_id)
+        assert _point_in_region(
+            item.geometry.center_x_m, item.geometry.center_y_m, region
+        )
 
 
 def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
@@ -423,4 +450,14 @@ def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
         first_bounds.minimum.x_m, second_bounds.minimum.x_m
     ) and min(first_bounds.maximum.z_m, second_bounds.maximum.z_m) > max(
         first_bounds.minimum.z_m, second_bounds.minimum.z_m
+    )
+
+
+def _point_in_region(x_m: float, y_m: float, region: ResidentialRegion) -> bool:
+    """Keep the regression assertion focused on compiled garden ownership."""
+    vertices = region.polygon.vertices
+    return min(vertex.x_m for vertex in vertices) <= x_m <= max(
+        vertex.x_m for vertex in vertices
+    ) and min(vertex.y_m for vertex in vertices) <= y_m <= max(
+        vertex.y_m for vertex in vertices
     )
