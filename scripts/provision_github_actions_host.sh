@@ -153,7 +153,10 @@ for runner_number in $(seq 1 "$runner_count"); do
     tar -xzf "$temporary_archive" -C "$runner_directory"
     chown -R "$RUNNER_USER:$RUNNER_USER" "$runner_directory"
 
-    "$runner_directory/bin/installdependencies.sh"
+    (
+        cd "$runner_directory"
+        ./bin/installdependencies.sh
+    )
     sudo -u "$RUNNER_USER" \
         HOME="$RUNNER_HOME" \
         "$runner_directory/config.sh" \
