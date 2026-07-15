@@ -54,7 +54,7 @@ def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
     )
     assert first.final_observation.joint_limits[ActuatorId.MAST_EXTENSION] == (
         0.0,
-        1.5,
+        5.0,
     )
     assert set(first.final_observation.contacts) == {
         SensorId.STABILIZER_LEFT_CONTACT,
@@ -99,6 +99,27 @@ def test_runtime_kernel_executes_bounded_drive_against_genesis(
     assert genesis_environment.observe().simulation_time_s == pytest.approx(0.01)
 
 
+def test_aggregate_mast_extension_distributes_across_physical_stages(
+    genesis_environment: GenesisEnvironment,
+) -> None:
+    """The stable extension actuator reports total nested-stage travel."""
+    genesis_environment.reset(seed=27)
+    result = genesis_environment.execute_mast(
+        MastPositionCommand(
+            sequence_id=1,
+            issued_at_s=genesis_environment.clock.now_s,
+            yaw_rad=0.0,
+            elevation_rad=0.0,
+            extension_m=2.0,
+        )
+    )
+
+    assert result.status is CommandResultStatus.SUCCEEDED
+    assert genesis_environment.observe().joint_positions[
+        ActuatorId.MAST_EXTENSION
+    ] == pytest.approx(2.0, abs=1.0e-6)
+
+
 def test_joint_limit_failure_maps_to_typed_result_and_fault(
     genesis_environment: GenesisEnvironment,
 ) -> None:
@@ -137,7 +158,7 @@ def test_joint_limit_failure_maps_to_typed_result_and_fault(
                 issued_at_s=genesis_environment.clock.now_s,
                 yaw_rad=0.0,
                 elevation_rad=0.0,
-                extension_m=2.0,
+                extension_m=6.0,
             )
         )
 
@@ -153,7 +174,7 @@ def test_joint_limit_failure_maps_to_typed_result_and_fault(
         "fault_code": "JOINT_LIMIT",
         "semantic_id": "mast.extension",
         "simulation_time_s": 0.0,
-        "detail": "target 2.0 outside [0.0, 1.5]",
+        "detail": "target 6.0 outside [0.0, 5.0]",
         "log_level": "warning",
     }
 
