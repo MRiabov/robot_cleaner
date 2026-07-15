@@ -484,6 +484,7 @@ These priorities describe development sequence, not eventual product or safety c
 | ARM-010 | P0 | Robot shall automatically identify pane boundaries and generate arm trajectories inside the validated operating domain. |
 | ARM-011 | P2 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
 | ARM-012 | P0 | Accepted Genesis mast-execution evidence shall show yaw, elevation, and extension progressing through simulation time under bounded position/motion limits with stop and fault behavior. Direct joint-state assignment may initialize a fixture but shall not satisfy autonomous alignment or cleaning execution. |
+| ARM-013 | P0 | Before extended-mast stability, alignment, or cleaning-contact qualification, Genesis shall represent load-dependent elastic bending and damped recovery of the approximately `6.5 m` carbon-fiber telescopic pole under versioned gravity, head, contact, hose, and lateral reference loads. The representation and tube/laminate parameters require a separate mechanics decision and shall not be inferred from the rigid R1 visual model. |
 
 ### 11.3 Cleaning System
 
