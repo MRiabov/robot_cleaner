@@ -463,6 +463,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
     _validate_window_assembly_clearance(objects)
+    _validate_window_projection_clearance(objects)
     return tuple(objects)
 
 
@@ -503,6 +504,29 @@ def _window_assembly_id(item: SceneObject) -> str | None:
     if identifier.startswith("house.clerestory."):
         return "house.clerestory"
     return None
+
+
+def _validate_window_projection_clearance(objects: list[SceneObject]) -> None:
+    """Keep porch projections out of the facade span occupied by windows."""
+    windows = [item for item in objects if _window_assembly_id(item) is not None]
+    projections = [item for item in objects if "porch-canopy" in item.tags]
+    for projection in projections:
+        projection_bounds = projection.geometry.world_bounds
+        for window in windows:
+            window_bounds = window.geometry.world_bounds
+            overlaps_facade_span = (
+                projection_bounds.minimum.x_m < window_bounds.maximum.x_m
+                and window_bounds.minimum.x_m < projection_bounds.maximum.x_m
+                and projection_bounds.minimum.y_m < window_bounds.maximum.y_m
+                and window_bounds.minimum.y_m < projection_bounds.maximum.y_m
+                and projection_bounds.minimum.z_m < window_bounds.maximum.z_m
+                and window_bounds.minimum.z_m < projection_bounds.maximum.z_m
+            )
+            if overlaps_facade_span:
+                raise ValueError(
+                    "HOUSE_WINDOW_PROJECTION_OVERLAP:"
+                    f"{projection.semantic_id}:{window.semantic_id}"
+                )
 
 
 def _bounds_intersect(first: object, second: object) -> bool:
@@ -2079,7 +2103,7 @@ def _add_porch(
                 centre_x_m - 0.25,
                 profile.front_y_m - 0.55,
                 profile.floor_z_m + 2.35,
-                2.0,
+                1.25,
                 1.1,
                 0.14,
                 SurfaceMaterial.SLATE,
@@ -2089,7 +2113,7 @@ def _add_porch(
             _object(
                 "house.porch.column.west",
                 SceneObjectKind.PORCH,
-                centre_x_m - 1.08,
+                centre_x_m - 0.72,
                 profile.front_y_m - 0.92,
                 profile.floor_z_m + 1.1,
                 0.16,
@@ -2102,7 +2126,7 @@ def _add_porch(
             _object(
                 "house.porch.column.east",
                 SceneObjectKind.PORCH,
-                centre_x_m + 0.58,
+                centre_x_m + 0.22,
                 profile.front_y_m - 0.92,
                 profile.floor_z_m + 1.1,
                 0.16,
