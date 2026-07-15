@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
     prepare_runtime_asset,

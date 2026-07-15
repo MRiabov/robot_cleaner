@@ -17,7 +17,7 @@ from robot_cleaner.domain.spatial_queries import (
     SpatialEntry,
     SpatialIndex,
 )
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 
 
 def _box(

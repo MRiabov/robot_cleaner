@@ -9,7 +9,7 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ResidentialSceneSpec,
 )
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.environment.site.residential import (
     ResidentialSceneGenerator,
     sample_frontage_grade_deg,
 )
