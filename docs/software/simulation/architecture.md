@@ -965,21 +965,21 @@ tufted brush with the declared compliant contact medium for cleaning evidence.
 
 The P0 exterior geometry follows the hardware drafts where they are explicit:
 approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting
-side-mounted wheels, a stationary servo housing below an offset
-`200 mm`-radius yaw turntable, an offset mast trunnion, a visible
-linear-elevation actuator depiction, two front stabilizers
+side-mounted wheels, an enclosed yaw servo below an offset `200 mm`-radius
+turntable, an offset mast trunnion, a visible linear-elevation actuator
+depiction, two front stabilizers
 deploying forward-outward at approximately `30-45 deg`, and four named camera
 frames (front, rear, elevated, and cleaning head). The cleaning head spans
 laterally across the facade; its cleaning face and head-mounted camera are
 normal to facade-facing `+X`.
 
-The `mast_yaw_servo` link is fixed to the chassis. The `mast_yaw` revolute
-joint connects its output to `mast_yaw_base`, so the black turntable and every
-upper mast member rotate together while the servo housing remains stationary.
-The turntable carries a visible radial index because an unmarked cylinder does
-not provide inspectable yaw evidence. R1 assigned review poses prove geometry
-and hierarchy only; R3 must still prove time-progressive actuation in full
-physics.
+The `mast_yaw` revolute joint connects the chassis directly to
+`mast_yaw_base`, representing the output axis of the enclosed servo without an
+extra exterior housing or artificial plate marker. The black turntable and
+every upper mast member rotate together. Dedicated yaw review poses make the
+rotation inspectable through the asymmetric upper assembly. R1 assigned review
+poses prove geometry and hierarchy only; R3 must still prove time-progressive
+actuation in full physics.
 
 The cleaning head uses a rigid backing/carrier in the URDF and a visibly
 tufted low-polygon surface. R4 adds its separate coarse PBD elastic contact

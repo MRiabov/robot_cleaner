@@ -1,5 +1,6 @@
 """Structural contracts for the R1 Genesis robot assembly."""
 
+from math import atan2, cos, hypot, sin
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -45,7 +46,6 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
     """Every load-bearing or working rigid R1 assembly has collision and inertia."""
     required_collidable = {
         "chassis",
-        "mast_yaw_servo",
         "mast_yaw_base",
         "mast_trunnion",
         "elevation_actuator_body",
@@ -102,7 +102,6 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
     """R1 preserves the semantic boundary required by later runtime batches."""
     joints = {item.get("name") for item in robot.findall("joint")}
     assert {
-        "mast_yaw_servo_fixed",
         "mast_yaw",
         "mast_elevation",
         "mast_extension",
@@ -119,26 +118,61 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
     }.issubset(links)
 
 
-def test_stationary_servo_drives_visibly_indexed_yaw_plate(
+def test_hidden_servo_drives_the_exterior_yaw_plate(
     robot: ElementTree.Element,
 ) -> None:
-    servo_joint = _named(robot, "joint", "mast_yaw_servo_fixed")
-    assert servo_joint.find("parent").get("link") == "chassis"
-    assert servo_joint.find("child").get("link") == "mast_yaw_servo"
-
     yaw_joint = _named(robot, "joint", "mast_yaw")
     assert yaw_joint.get("type") == "revolute"
-    assert yaw_joint.find("parent").get("link") == "mast_yaw_servo"
+    assert yaw_joint.find("parent").get("link") == "chassis"
     assert yaw_joint.find("child").get("link") == "mast_yaw_base"
     assert yaw_joint.find("axis").get("xyz") == "0 0 1"
+    assert not any(
+        item.get("name") == "mast_yaw_servo" for item in robot.findall("link")
+    )
 
-    yaw_plate = _named(robot, "link", "mast_yaw_base")
-    marker_sizes = {
-        box.get("size")
-        for visual in yaw_plate.findall("visual")
-        if (box := visual.find("geometry/box")) is not None
-    }
-    assert "0.12 0.025 0.008" in marker_sizes
+
+def test_neutral_elevation_actuator_pieces_share_one_axis(
+    robot: ElementTree.Element,
+) -> None:
+    neutral_elevation_rad = 0.26
+    body_joint = _named(robot, "joint", "elevation_actuator_body_fixed")
+    rod_joint = _named(robot, "joint", "elevation_actuator_rod_fixed")
+    body_origin = _float_tuple(body_joint.find("origin"), "xyz")
+    rod_origin = _float_tuple(rod_joint.find("origin"), "xyz")
+    trunnion_origin = _float_tuple(
+        _named(robot, "joint", "mast_trunnion_fixed").find("origin"), "xyz"
+    )
+    boom_origin = _float_tuple(
+        _named(robot, "joint", "mast_elevation").find("origin"), "xyz"
+    )
+    body_angle = _float_tuple(body_joint.find("origin"), "rpy")[1]
+    rod_angle = _float_tuple(rod_joint.find("origin"), "rpy")[1]
+    neutral_rod_anchor_x = (
+        trunnion_origin[0]
+        + boom_origin[0]
+        + rod_origin[0] * cos(neutral_elevation_rad)
+        + rod_origin[2] * sin(neutral_elevation_rad)
+    )
+    neutral_rod_anchor_z = (
+        trunnion_origin[2]
+        + boom_origin[2]
+        - rod_origin[0] * sin(neutral_elevation_rad)
+        + rod_origin[2] * cos(neutral_elevation_rad)
+    )
+    endpoint_angle = atan2(
+        neutral_rod_anchor_x - body_origin[0],
+        neutral_rod_anchor_z - body_origin[2],
+    )
+    rod = _named(robot, "link", "elevation_actuator_rod")
+    rod_length = float(_required(rod.find("visual/geometry/cylinder"), "length"))
+    base_to_anchor = hypot(
+        neutral_rod_anchor_x - body_origin[0],
+        neutral_rod_anchor_z - body_origin[2],
+    )
+
+    assert body_angle == pytest.approx(neutral_elevation_rad + rod_angle)
+    assert body_angle == pytest.approx(endpoint_angle, abs=5.0e-4)
+    assert rod_length < base_to_anchor
 
 
 def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -> None:

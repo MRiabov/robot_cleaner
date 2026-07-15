@@ -218,11 +218,12 @@ This separation is important because it keeps the control problem understandable
 
 The yaw stage is the powered horizontal base where the water-fed pole assembly is mounted. It should rotate slowly and predictably rather than "spin" in the high-speed sense.
 
-The servo housing is fixed to the chassis underneath the black circular
-turntable. Its output rotates that turntable, the trunnion, elevation
-mechanism, mast, and cleaning head as one upper assembly about the vertical
-axis; the servo housing itself does not rotate. Simulation and later CAD
-reviews should keep those stationary and rotating members visually distinct.
+The servo is enclosed underneath the black circular turntable. Its output
+rotates that turntable, the trunnion, elevation mechanism, mast, and cleaning
+head as one upper assembly about the vertical axis. The software model should
+represent that output through the chassis-to-turntable yaw joint; it should not
+add exterior servo geometry where the physical housing is hidden inside the
+chassis.
 
 Implementation requirements:
 
