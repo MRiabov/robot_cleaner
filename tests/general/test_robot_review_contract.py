@@ -5,8 +5,10 @@ from xml.etree import ElementTree
 
 from robot_cleaner.simulation.genesis.rendering import (
     MAST_EXTENSION_JOINTS,
+    NEUTRAL_ROBOT_POSE,
     ROBOT_REVIEW_CAMERAS,
     ROBOT_REVIEW_POSES,
+    ROBOT_YAW_REVIEW_POSES,
     _write_collision_review_urdf,
 )
 
@@ -60,6 +62,15 @@ def test_combined_articulation_poses_remain_inside_urdf_limits() -> None:
                 lower = float(limit.get("lower", "-inf"))
                 upper = float(limit.get("upper", "inf"))
                 assert lower <= joint_target <= upper
+
+
+def test_yaw_review_changes_only_the_rotating_turntable_axis() -> None:
+    assert set(ROBOT_YAW_REVIEW_POSES) == {"left", "center", "right"}
+    assert dict(ROBOT_YAW_REVIEW_POSES["left"])["mast_yaw"] == -1.0
+    assert ROBOT_YAW_REVIEW_POSES["center"] == NEUTRAL_ROBOT_POSE
+    assert dict(ROBOT_YAW_REVIEW_POSES["right"])["mast_yaw"] == 1.0
+    for targets in ROBOT_YAW_REVIEW_POSES.values():
+        assert targets[1:] == NEUTRAL_ROBOT_POSE[1:]
 
 
 def test_collision_review_is_derived_only_from_canonical_collision_geometry(

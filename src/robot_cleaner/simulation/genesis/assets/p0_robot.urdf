@@ -99,18 +99,34 @@
     <limit effort="35" velocity="18"/>
   </joint>
 
+  <!-- The servo housing is fixed to the chassis beneath the rotating plate. -->
+  <link name="mast_yaw_servo">
+    <inertial>
+      <origin xyz="0 0 0.015"/>
+      <mass value="0.5"/>
+      <inertia ixx="0.0011" ixy="0" ixz="0" iyy="0.0011" iyz="0" izz="0.002"/>
+    </inertial>
+    <visual><origin xyz="0 0 0.015"/><geometry><cylinder radius="0.09" length="0.03"/></geometry><material name="support_gray"/></visual>
+    <collision><origin xyz="0 0 0.015"/><geometry><cylinder radius="0.09" length="0.03"/></geometry></collision>
+  </link>
+  <joint name="mast_yaw_servo_fixed" type="fixed">
+    <parent link="chassis"/><child link="mast_yaw_servo"/>
+    <origin xyz="-0.15 0 0.075"/>
+  </joint>
+
   <link name="mast_yaw_base">
     <inertial>
-      <origin xyz="0 0 0.035"/>
-      <mass value="1.5"/>
-      <inertia ixx="0.015" ixy="0" ixz="0" iyy="0.015" iyz="0" izz="0.03"/>
+      <origin xyz="0 0 0.02"/>
+      <mass value="1"/>
+      <inertia ixx="0.014" ixy="0" ixz="0" iyy="0.014" iyz="0" izz="0.028"/>
     </inertial>
-    <visual><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.19" length="0.07"/></geometry><material name="mast_black"/></visual>
-    <collision><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.19" length="0.07"/></geometry></collision>
+    <visual><origin xyz="0 0 0.02"/><geometry><cylinder radius="0.19" length="0.04"/></geometry><material name="mast_black"/></visual>
+    <visual><origin xyz="0.105 0 0.042"/><geometry><box size="0.12 0.025 0.008"/></geometry><material name="actuator_silver"/></visual>
+    <collision><origin xyz="0 0 0.02"/><geometry><cylinder radius="0.19" length="0.04"/></geometry></collision>
   </link>
   <joint name="mast_yaw" type="revolute">
-    <parent link="chassis"/><child link="mast_yaw_base"/>
-    <origin xyz="-0.15 0 0.075"/><axis xyz="0 0 1"/>
+    <parent link="mast_yaw_servo"/><child link="mast_yaw_base"/>
+    <origin xyz="0 0 0.03"/><axis xyz="0 0 1"/>
     <limit lower="-1.57" upper="1.57" effort="100" velocity="0.5"/>
   </joint>
 
@@ -127,7 +143,7 @@
   </link>
   <joint name="mast_trunnion_fixed" type="fixed">
     <parent link="mast_yaw_base"/><child link="mast_trunnion"/>
-    <origin xyz="-0.12 0 0.06"/>
+    <origin xyz="-0.12 0 0.03"/>
   </joint>
 
   <!--
@@ -143,7 +159,7 @@
   </link>
   <joint name="elevation_actuator_body_fixed" type="fixed">
     <parent link="mast_yaw_base"/><child link="elevation_actuator_body"/>
-    <origin xyz="0.08 0 0.08" rpy="0 -0.225 0"/>
+    <origin xyz="0.08 0 0.05" rpy="0 -0.225 0"/>
   </joint>
 
   <link name="elevation_actuator_rod">
