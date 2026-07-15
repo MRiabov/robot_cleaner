@@ -953,16 +953,15 @@ This allows verification of safety gating before running high-risk physical test
 
 The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly, four-wheel differential drive, and coarse PBD brush that must replace the checked-in placeholders.
 
-The original M3 adapter acceptance is invalidated for the robot model and
-motion. Its current drive path writes velocity to the six free-base degrees of
-freedom and steps once; the four wheels are fixed visual links without
-collision, inertia, joints, or actuation. Its mast path assigns joint positions
-directly before stepping. The supports are invisible collision spheres, and the
-actuator body/rod are fixed decoration. These paths remain useful for loader,
-mapping, reset, and rejection fixtures but cannot satisfy Section 1.1 or supply
-qualified navigation, terrain, alignment, cleaning, or policy episodes.
-The current cleaning head is also a smooth rigid blue box; it has neither
-visible tuft/bristle structure nor a compliant contact medium.
+The original M3 adapter acceptance remains invalidated for motion. R1 now
+provides the complete articulated URDF and R2 proves direct wheel-ground
+propulsion, but the runtime drive path still writes velocity to the six
+free-base degrees of freedom and the runtime mast path still assigns joint
+positions directly. Those legacy paths remain useful for loader, mapping,
+reset, and rejection fixtures until R5 binds the demonstrated controllers;
+they cannot satisfy Section 1.1 or supply qualified navigation, terrain,
+alignment, cleaning, or policy episodes. R4 must still replace the visual
+tufted brush with the declared compliant contact medium for cleaning evidence.
 
 The P0 exterior geometry follows the hardware drafts where they are explicit:
 approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting
@@ -980,6 +979,15 @@ particles to the `cleaning_head` link. This avoids thousands of individual
 bristle bodies while preserving visible brush depth and bounded compliance.
 Its PBD configuration and `soft_contact`/`visual_only` capability mode are
 versioned with the robot/controller inputs.
+
+The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
+left/right ground-contact centre spacing in the declared differential-drive
+conversion. Its provisional nearly square support layout has a `0.42 m`
+wheelbase. `m3-r2-wheel-v1` applies a `10 rad/s²` wheel-target ramp, `20`
+Genesis velocity gain, `35 N*m` torque bound, and `0.10` wheel/ground friction
+at a `0.01 s` step. These are versioned P0 simulation estimates, not calibrated
+tyre, motor, or terrain parameters. R5 must reuse this version rather than tune
+a second runtime drivetrain.
 
 Missing detailed drawings do not justify omitting the robot assembly. R1 uses
 labelled P0 estimates to provide visible, articulated stabilizer arms/feet,

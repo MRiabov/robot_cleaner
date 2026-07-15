@@ -83,6 +83,18 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
         assert link.find("collision") is None
 
 
+def test_chassis_has_no_unapproved_visual_equipment_deck(
+    robot: ElementTree.Element,
+) -> None:
+    chassis = _named(robot, "link", "chassis")
+    visual_box_sizes = {
+        box.get("size")
+        for visual in chassis.findall("visual")
+        if (box := visual.find("geometry/box")) is not None
+    }
+    assert "0.58 0.31 0.04" not in visual_box_sizes
+
+
 def test_articulation_and_camera_frames_keep_stable_semantic_names(
     robot: ElementTree.Element,
 ) -> None:
