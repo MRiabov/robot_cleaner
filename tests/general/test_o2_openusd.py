@@ -142,7 +142,7 @@ def test_o2_house_support_binds_frontage_grade_and_garden_ownership() -> None:
         specification.terrain_profile.frontage_target_rise_m
     )
     assert {
-        "site.grade.entrance-landing",
+        "terrain.entrance-path",
         "site.grade.entrance-step.1",
     } <= set(objects)
     assert specification.garden is not None
