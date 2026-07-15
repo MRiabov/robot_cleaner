@@ -8,12 +8,13 @@ import json
 import os
 import shlex
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v1"
@@ -29,8 +30,8 @@ class LightningStudioSettings(BaseSettings):
         extra="ignore",
     )
 
-    name: str
-    teamspace: str
+    name: str | None = None
+    teamspace: str | None = None
     ssh: str
     machine: str = "CPU"
     repo_dir: PurePosixPath = Field(
@@ -39,16 +40,20 @@ class LightningStudioSettings(BaseSettings):
 
     @field_validator("name", "teamspace", "ssh", "machine")
     @classmethod
-    def reject_blank_values(cls, value: str) -> str:
+    def reject_blank_values(cls, value: str | None) -> str | None:
         """Reject configuration that would make the provider prompt interactively."""
+        if value is None:
+            return None
         if not value.strip():
             raise ValueError("must not be blank")
         return value
 
     @field_validator("teamspace")
     @classmethod
-    def require_owner_and_teamspace(cls, value: str) -> str:
+    def require_owner_and_teamspace(cls, value: str | None) -> str | None:
         """Require Lightning's documented OWNER/TEAMSPACE form."""
+        if value is None:
+            return None
         owner, separator, teamspace = value.partition("/")
         if separator != "/" or not owner or not teamspace or "/" in teamspace:
             raise ValueError("must use OWNER/TEAMSPACE format")
@@ -91,14 +96,15 @@ def repository_root(start: Path | None = None) -> Path:
 
 def lightning_start_command(settings: LightningStudioSettings) -> tuple[str, ...]:
     """Build the non-interactive command that starts the configured CPU Studio."""
+    name, teamspace = require_lifecycle_coordinates(settings)
     return (
         "lightning",
         "studio",
         "start",
         "--name",
-        settings.name,
+        name,
         "--teamspace",
-        settings.teamspace,
+        teamspace,
         "--machine",
         settings.machine,
     )
@@ -106,15 +112,28 @@ def lightning_start_command(settings: LightningStudioSettings) -> tuple[str, ...
 
 def lightning_stop_command(settings: LightningStudioSettings) -> tuple[str, ...]:
     """Build the non-interactive command that stops the configured Studio."""
+    name, teamspace = require_lifecycle_coordinates(settings)
     return (
         "lightning",
         "studio",
         "stop",
         "--name",
-        settings.name,
+        name,
         "--teamspace",
-        settings.teamspace,
+        teamspace,
     )
+
+
+def require_lifecycle_coordinates(
+    settings: LightningStudioSettings,
+) -> tuple[str, str]:
+    """Require provider coordinates only for start/stop lifecycle operations."""
+    if settings.name is None or settings.teamspace is None:
+        raise ValueError(
+            "LIGHTNING_STUDIO_NAME and LIGHTNING_STUDIO_TEAMSPACE are required "
+            "for Studio lifecycle commands"
+        )
+    return settings.name, settings.teamspace
 
 
 def ssh_command(
@@ -503,5 +522,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     raise AssertionError(f"unsupported action: {arguments.action}")
 
 
+def entrypoint(argv: Sequence[str] | None = None) -> int:
+    """Translate configuration, path, and provider failures into stable CLI errors."""
+    try:
+        return main(argv)
+    except ValidationError as error:
+        print(f"LIGHTNING_CONFIG_INVALID: {error}", file=sys.stderr)
+        return 2
+    except (FileNotFoundError, ValueError) as error:
+        print(f"LIGHTNING_INPUT_INVALID: {error}", file=sys.stderr)
+        return 2
+    except subprocess.CalledProcessError as error:
+        command = error.cmd[0] if isinstance(error.cmd, (list, tuple)) else error.cmd
+        print(
+            "LIGHTNING_REMOTE_COMMAND_FAILED: "
+            f"command={command!s} exit_code={error.returncode}",
+            file=sys.stderr,
+        )
+        return error.returncode if error.returncode > 0 else 1
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(entrypoint())
