@@ -448,6 +448,22 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
         )
 
 
+def test_o2_offset_entry_pattern_keeps_porch_clear_of_window_assemblies() -> None:
+    """The most compact mirrored pattern still reserves a physical porch bay."""
+    objects = (
+        ResidentialSceneGenerator()
+        .generate(2, "tralee-wide-gated-semi", frontage_grade_deg=0.0)
+        .objects
+    )
+    canopy = next(item for item in objects if item.semantic_id == "house.porch.canopy")
+    front_windows = tuple(
+        item for item in objects if item.semantic_id.startswith("house.window.front.")
+    )
+
+    assert front_windows
+    assert not any(_positive_overlap_xz(canopy, window) for window in front_windows)
+
+
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
     first_bounds = first.geometry.world_bounds
     second_bounds = second.geometry.world_bounds
