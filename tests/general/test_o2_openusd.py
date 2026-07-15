@@ -288,6 +288,23 @@ def test_o2_gable_end_is_a_closed_vertical_triangle_mesh() -> None:
     assert max(vertex.z_m for vertex in mesh.vertices) == gable.size_z_m / 2.0
 
 
+def test_o2_complex_glazing_is_reserved_for_named_house_variants() -> None:
+    ordinary_ids = {
+        item.semantic_id
+        for item in ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    complex_ids = {
+        item.semantic_id
+        for item in ResidentialSceneGenerator()
+        .generate(101, "dublin-raised-basement-terrace", frontage_grade_deg=0.0)
+        .objects
+    }
+    assert "house.dormer.pane" not in ordinary_ids
+    assert "house.window.gable.front.pane.triangle" in complex_ids
+
+
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
     first_bounds = first.geometry.world_bounds
     second_bounds = second.geometry.world_bounds
