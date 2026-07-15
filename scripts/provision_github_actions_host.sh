@@ -128,9 +128,10 @@ KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
 sshd -t
-sshd -T | grep -Fxq 'passwordauthentication no'
-sshd -T | grep -Fxq 'kbdinteractiveauthentication no'
-sshd -T | grep -Fxq 'permitrootlogin no'
+effective_sshd_config=$(sshd -T)
+grep -Fxq 'passwordauthentication no' <<<"$effective_sshd_config"
+grep -Fxq 'kbdinteractiveauthentication no' <<<"$effective_sshd_config"
+grep -Fxq 'permitrootlogin no' <<<"$effective_sshd_config"
 systemctl reload ssh
 
 runner_archive="actions-runner-linux-x64-${runner_version}.tar.gz"
