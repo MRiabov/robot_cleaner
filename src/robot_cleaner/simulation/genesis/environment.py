@@ -2,7 +2,6 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from importlib import import_module
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -25,6 +24,14 @@ from robot_cleaner.simulation.contracts import (
     SimulationFault,
     SimulationFaultCode,
     SimulationObservation,
+)
+from robot_cleaner.simulation.genesis.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+    release_genesis_runtime,
+)
+from robot_cleaner.simulation.genesis.lifecycle import (
+    get_genesis_module as _get_genesis_module,
 )
 
 logger = structlog.get_logger(__name__)
@@ -86,6 +93,12 @@ class GenesisEntityProtocol(Protocol):
     ) -> None: ...
 
 
+class GenesisCameraProtocol(Protocol):
+    def render(
+        self, *, rgb: bool, force_render: bool
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
+
+
 class GenesisSceneProtocol(Protocol):
     def add_entity(
         self,
@@ -94,6 +107,17 @@ class GenesisSceneProtocol(Protocol):
         surface: object | None = None,
         name: str | None = None,
     ) -> GenesisEntityProtocol: ...
+
+    def add_camera(
+        self,
+        *,
+        res: tuple[int, int],
+        pos: tuple[float, float, float],
+        lookat: tuple[float, float, float],
+        up: tuple[float, float, float],
+        fov: float,
+        GUI: bool,
+    ) -> GenesisCameraProtocol: ...
 
     def build(self) -> None: ...
 
@@ -211,24 +235,9 @@ class _GenesisModule(Protocol):
     ) -> GenesisSceneProtocol: ...
 
 
-_genesis_module: _GenesisModule | None = None
-
-
 def get_genesis_module(seed: int) -> _GenesisModule:
-    global _genesis_module
-    if _genesis_module is None:
-        module = cast(_GenesisModule, import_module("genesis"))
-        module.init(
-            backend=module.cpu,
-            seed=seed,
-            logging_level="warning",
-            performance_mode=False,
-        )
-        _genesis_module = module
-        logger.info("simulation.genesis_initialized", backend="cpu", seed=seed)
-    else:
-        _genesis_module.set_random_seed(seed)
-    return _genesis_module
+    """Return the process-global Genesis module through lifecycle authority."""
+    return cast(_GenesisModule, _get_genesis_module(seed))
 
 
 def release_genesis_review_runtime() -> None:
@@ -238,11 +247,7 @@ def release_genesis_review_runtime() -> None:
     renderers that have completed a pass and must bound native terrain/SDF
     resources before starting the next independent diagnostic pass.
     """
-    global _genesis_module
-    if _genesis_module is None:
-        return
-    _genesis_module.destroy()
-    _genesis_module = None
+    release_genesis_runtime()
 
 
 @dataclass
@@ -303,9 +308,11 @@ class GenesisEnvironment:
     seed: int = 0
     time_step_s: float = 0.01
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
+    camera_resolution: tuple[int, int] | None = None
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _robot: GenesisEntityProtocol = field(init=False)
+    _camera: GenesisCameraProtocol | None = field(default=None, init=False)
     _bindings: dict[ActuatorId, _JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
@@ -317,23 +324,40 @@ class GenesisEnvironment:
             raise ValueError("Genesis seed must be non-negative")
         if self.time_step_s <= 0.0:
             raise ValueError("Genesis time step must be positive")
+        if self.camera_resolution is not None and any(
+            dimension <= 0 for dimension in self.camera_resolution
+        ):
+            raise ValueError("Genesis camera resolution must be positive")
         self.clock = GenesisSimulationClock(self.time_step_s)
         gs = get_genesis_module(self.seed)
-        self._scene = gs.Scene(
+        vis_options = (
+            gs.options.VisOptions(
+                background_color=(0.82, 0.88, 0.94),
+                ambient_light=(0.55, 0.55, 0.55),
+                shadow=True,
+                plane_reflection=False,
+            )
+            if self.camera_resolution is not None
+            else None
+        )
+        self._scene = create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(
                 dt=self.time_step_s, gravity=(0.0, 0.0, -9.81)
             ),
+            vis_options=vis_options,
             show_viewer=False,
         )
-        self._scene.add_entity(gs.morphs.Plane())
-        for asset in self.static_urdf_assets:
+        self._scene.add_entity(gs.morphs.Plane(), name="environment.ground")
+        for asset_index, asset in enumerate(self.static_urdf_assets):
             self._scene.add_entity(
                 gs.morphs.URDF(
                     file=str(asset.path),
                     pos=asset.position_m,
                     fixed=True,
                     merge_fixed_links=True,
-                )
+                ),
+                name=f"environment.static.{asset_index}",
             )
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
@@ -341,9 +365,19 @@ class GenesisEnvironment:
                 pos=(0.0, 0.0, 0.2),
                 fixed=False,
                 merge_fixed_links=False,
-            )
+            ),
+            name="environment.robot",
         )
-        self._scene.build()
+        if self.camera_resolution is not None:
+            self._camera = self._scene.add_camera(
+                res=self.camera_resolution,
+                pos=(3.2, -3.2, 2.4),
+                lookat=(0.0, 0.0, 1.0),
+                up=(0.0, 0.0, 1.0),
+                fov=42.0,
+                GUI=False,
+            )
+        build_genesis_scene(self._scene)
         self._bindings = self._resolve_bindings()
         self._link_indices = self._resolve_link_indices()
         logger.info(
@@ -382,6 +416,15 @@ class GenesisEnvironment:
             self.clock.advanced()
             self._sequence_id += 1
         return self.observe()
+
+    def render_rgb(self) -> object:
+        """Render the optional shared CI camera without constructing another scene."""
+        if self._camera is None:
+            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_NOT_CONFIGURED")
+        rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
+        if rgb is None:
+            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_RGB_MISSING")
+        return rgb
 
     def observe(self) -> SimulationObservation:
         """Map Genesis tensors into stable simulator-neutral semantic fields."""

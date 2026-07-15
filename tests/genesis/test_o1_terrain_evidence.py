@@ -16,6 +16,8 @@ from robot_cleaner.policy.environment.site.residential import (
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
+pytestmark = pytest.mark.genesis
+
 
 def _materialize_o1_runtime_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None

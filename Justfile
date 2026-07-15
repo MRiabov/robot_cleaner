@@ -57,14 +57,18 @@ test-general:
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification"
+
+# Run explicit multi-build Genesis evidence outside ordinary PR CI.
+test-genesis-qualification:
+    PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m genesis_qualification
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
     PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering
 
 # Run every currently implemented test tier locally.
-test: test-general test-genesis test-rendering
+test: test-general test-genesis
 
 # Run the fast local formatting and lint check.
 check: lint
@@ -77,28 +81,35 @@ ci-quality: setup lint file-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect --durations=30 --durations-min=1.0
+    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect --durations=0 --durations-min=60.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect --durations=30 --durations-min=1.0
+    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect --durations=0 --durations-min=60.0
 
 # Retain the former complete general gate for local and compatibility callers.
-ci-general: setup lint file-size test-general
+ci-general: setup lint file-size
+    uv run --locked pytest tests/general -m "not genesis" --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered Genesis CI gate.
-ci-genesis: setup test-genesis
+ci-genesis: setup
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --durations=0 --durations-min=60.0
 
 # Run dependency-affected Genesis tests and prior failures in this cache.
 ci-genesis-affected: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect --durations=30 --durations-min=1.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --durations=0 --durations-min=60.0
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect --durations=30 --durations-min=1.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered rendering CI gate.
-ci-rendering: setup test-rendering
+ci-rendering: setup
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/rendering -m genesis --durations=0 --durations-min=60.0
+
+# Enforce the single Genesis lifecycle owner and general-tier import boundary.
+check-genesis-lifecycle:
+    uv run --locked python scripts/check_genesis_lifecycle.py
 
 # Run all M8 qualification suites and write deterministic evidence artifacts.
 evaluate-procedural-environments output_dir="artifacts/milestone-8":

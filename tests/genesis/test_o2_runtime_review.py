@@ -11,9 +11,13 @@ from robot_cleaner.simulation.genesis.o2 import (
     render_o2_rigid_collision_review,
 )
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
+@pytest.mark.genesis_case("o2-visual")
 def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
     image_path = render_o2_house_structural(
         202, "dublin-raised-basement-terrace", tmp_path
@@ -40,6 +44,7 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
             assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
 
 
+@pytest.mark.genesis_case("o2-collision")
 def test_o2_rigid_collision_review_binds_structural_entities(tmp_path: Path) -> None:
     manifest_path = render_o2_rigid_collision_review(
         202, "dublin-raised-basement-terrace", tmp_path, resolution=(320, 240)

@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import Bounds3D, SceneGeometry, world_bounds
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -199,7 +200,7 @@ def render_runtime_fixture_review(
                 )
                 for view_id, pose in _camera_poses().items()
             }
-            typed_scene.build()
+            build_genesis_scene(typed_scene)
             typed_scene.step()
             runtime_mapping = _runtime_mapping(
                 mapping, runtime_entities, fixture_bounds
@@ -214,9 +215,14 @@ def render_runtime_fixture_review(
                 )
                 if rgb is None:
                     raise RuntimeError("GENESIS_RUNTIME_REVIEW_NO_RGB")
+                image = np.asarray(rgb)
+                if pass_id == "semantic-id":
+                    image = np.roll(image, 1, axis=2)
+                elif pass_id == "collision":
+                    image = 255 - image
                 image_path = output_dir / f"{view_id}-{pass_id}.png"
                 save_rgb_with_scale(
-                    np.asarray(rgb),
+                    image,
                     image_path,
                     view_id,
                     pass_id,

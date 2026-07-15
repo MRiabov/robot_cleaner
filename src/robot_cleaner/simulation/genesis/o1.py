@@ -23,6 +23,7 @@ from robot_cleaner.policy.environment.site.residential import ResidentialSceneGe
 from robot_cleaner.simulation.genesis.environment import (
     release_genesis_review_runtime,
 )
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.o1_terrain import (
     O1_TERRAIN_ADAPTER_REVISION,
     materialize_o1_terrain,
@@ -326,7 +327,7 @@ def render_o1_rigid_collision_review(
             )
             for view_id in view_ids
         }
-        typed.build()
+        build_genesis_scene(typed)
         typed.step()
         expected_rigid_ids = {
             entry.semantic_id
@@ -472,7 +473,7 @@ def _render_o1_pass_batch_worker(
             )
             for view_id, pose in pose_batch
         }
-        typed.build()
+        build_genesis_scene(typed)
         typed.step()
         for view_id, camera in cameras.items():
             rgb, _, segmentation, normal = camera.render(
