@@ -125,6 +125,18 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
     assert len({report.terrain_height_field_sha256 for report in reports}) == 7
     assert all(report.public_surface_overlap_valid for report in reports)
     assert all(join.valid for report in reports for join in report.joins)
+    reports_with_drive = tuple(
+        report
+        for report in reports
+        if report.drive_support_decision != "drive_support:not-applicable-no-drive"
+    )
+    reports_without_drive = tuple(
+        report
+        for report in reports
+        if report.drive_support_decision == "drive_support:not-applicable-no-drive"
+    )
+    assert reports_with_drive
+    assert reports_without_drive
     assert all(
         {join.join_id for join in report.joins}
         == {
@@ -133,12 +145,35 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
             "entrance-path-to-foundation",
             "foundation-to-terrain",
         }
-        for report in reports
+        for report in reports_with_drive
     )
-    assert any(
-        report.drive_support_decision == "drive_support:grade-rejected"
-        for report in reports
+    assert all(
+        {join.join_id for join in report.joins}
+        == {"entrance-path-to-foundation", "foundation-to-terrain"}
+        for report in reports_without_drive
     )
+    assert all(
+        report.drive_support_decision == "drive_support:allowed"
+        for report in reports_with_drive
+    )
+
+
+def test_o1_evidence_rejects_a_partial_driveway_assembly() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        0, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+    )
+    without_crossing = specification.model_copy(
+        update={
+            "objects": tuple(
+                item
+                for item in specification.objects
+                if item.semantic_id != "site.driveway.crossing"
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="O1_EVIDENCE_PARTIAL_DRIVEWAY_ASSEMBLY"):
+        collect_o1_terrain_evidence(without_crossing)
 
 
 def test_o1_ground_ownership_evidence_rejects_a_customer_drive_across_lot_boundary() -> (
