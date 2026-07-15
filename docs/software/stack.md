@@ -51,6 +51,13 @@ Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonst
 
 `Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
 
+The locked development group includes the Lightning SDK for the optional
+[Lightning Studio development runner](../development/lightning-studio.md).
+That runner starts/stops one developer-owned Studio and executes existing
+CPU/EGL recipes over a locally configured SSH profile. It does not add a
+production deployment boundary, move Genesis behind a service interface, or
+make provider-specific output canonical acceptance evidence.
+
 ## Formatting, Linting, And Annotations
 
 - [ ] `ruff format` for formatting.
@@ -148,4 +155,9 @@ Once configured, the `Justfile` should expose at least:
 
 ## Deferred Choices
 
-No Raspberry Pi deployment, MCU/firmware toolchain, web framework, database, task queue, platform runtime, frontend framework, or deployment platform is selected by this document. Add those choices only when Python validation has made the owning architecture and measured constraint relevant.
+No Raspberry Pi deployment, MCU/firmware toolchain, web framework, database,
+task queue, production platform runtime, frontend framework, or deployment
+platform is selected by this document. The optional Lightning Studio runner is
+developer compute offload rather than a production platform selection. Add a
+runtime/deployment choice only when Python validation has made the owning
+architecture and measured constraint relevant.
