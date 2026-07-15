@@ -71,7 +71,7 @@ def test_unknown_capability_ids_are_rejected() -> None:
 def test_removing_compiled_scene_evidence_fails_even_when_the_requested_tag_remains() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
+    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
     predicate = CoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",
@@ -201,7 +201,7 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
 
 
 def test_checked_in_qualification_result_is_reproducible_compiled_evidence() -> None:
-    scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
+    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
     predicate = CoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",

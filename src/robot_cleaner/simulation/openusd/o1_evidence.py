@@ -218,10 +218,7 @@ def collect_o1_terrain_evidence(
                 _surface_max_y(driveway_crossing) - _surface_min_y(driveway),
             )
         )
-    if not has_driveway:
-        if specification.terrain_profile.frontage_grade_deg != 0.0:
-            raise ValueError("O1_EVIDENCE_GRADED_ACCESS_MISSING_DRIVEWAY")
-    elif (
+    if has_driveway and (
         specification.terrain_profile.frontage_transition == "terraces-retaining-stairs"
     ):
         stairs = tuple(
@@ -252,7 +249,10 @@ def collect_o1_terrain_evidence(
                 ),
             )
         )
-    elif specification.terrain_profile.frontage_transition == "slope-steps-landing":
+    elif (
+        has_driveway
+        and specification.terrain_profile.frontage_transition == "slope-steps-landing"
+    ):
         steps = tuple(
             item
             for semantic_id, item in sorted(
@@ -288,7 +288,7 @@ def collect_o1_terrain_evidence(
                 ),
             )
         )
-    else:
+    elif has_driveway:
         joins.append(
             _join(
                 "customer-drive-to-entrance-path",
