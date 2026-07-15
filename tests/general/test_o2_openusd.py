@@ -8,7 +8,9 @@ from robot_cleaner.domain.procedural_environment import SceneObject, SceneObject
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
 from robot_cleaner.policy.residential_architecture import (
+    HouseShellProfile,
     _validate_window_assembly_clearance,
+    build_front_openings,
 )
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -378,6 +380,39 @@ def test_o2_ordinary_front_elevation_stacks_upper_windows_over_lower_bays() -> N
                 - objects[upper_id].geometry.center_x_m
             )
             < 1e-9
+        )
+
+
+def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_patterns() -> (
+    None
+):
+    """Frontage patterns are explicit bay compositions, not fitted leftovers."""
+
+    def centres(window_count: int, pattern: int, mirrored: bool) -> tuple[float, ...]:
+        profile = HouseShellProfile(
+            width_m=12.0 if window_count == 3 else 10.8,
+            depth_m=6.0,
+            floor_z_m=0.1,
+            eaves_z_m=5.5,
+            roof_pitch_deg=32.0,
+            front_y_m=7.8,
+            storeys=2,
+            front_window_count=window_count,
+            front_elevation_pattern=pattern,
+            front_elevation_mirrored=mirrored,
+        )
+        return tuple(
+            opening.centre_x_m
+            for opening in build_front_openings(profile, 6.0)
+            if opening.semantic_stem.startswith("house.window.front.")
+            and ".upper." not in opening.semantic_stem
+        )
+
+    for window_count in (2, 3):
+        patterns = {centres(window_count, pattern, False) for pattern in range(3)}
+        assert len(patterns) == 3
+        assert centres(window_count, 1, True) == tuple(
+            12.0 - centre for centre in reversed(centres(window_count, 1, False))
         )
 
 
