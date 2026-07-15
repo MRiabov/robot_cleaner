@@ -8,7 +8,7 @@ from robot_cleaner.policy.complex_glazing import (
     complex_pane_disposition,
     exact_complex_pane_boundary,
 )
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 
 
 def test_o4_polygon_and_gable_panes_keep_exact_boundaries_transforms_and_normals() -> (

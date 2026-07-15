@@ -20,45 +20,45 @@ from robot_cleaner.domain.residential_topology import (
 )
 from robot_cleaner.domain.scene_geometry import Vec3
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine
-from robot_cleaner.policy.procedural_environment.access import (
+from robot_cleaner.policy.environment.architecture.residential import (
+    build_house_shell,
+    build_neighbour_shell,
+    house_rear_structural_boundary_y_m,
+)
+from robot_cleaner.policy.environment.site.residential.access import (
     _frontage_access_outcomes,
     _frontage_drive_support_decision,
     _terrain_case,
 )
-from robot_cleaner.policy.procedural_environment.composition import (
+from robot_cleaner.policy.environment.site.residential.composition import (
     _compile_generated_objects,
     _composition_evidence,
 )
-from robot_cleaner.policy.procedural_environment.extensions import (
+from robot_cleaner.policy.environment.site.residential.extensions import (
     _append_extension_wall,
     _fallback_house_form,
     _house_finished_floor_z_m,
     _shared_extension_boundary_walls,
     _translate_customer_objects,
 )
-from robot_cleaner.policy.procedural_environment.garden import _garden_composition
-from robot_cleaner.policy.procedural_environment.objects import _object
-from robot_cleaner.policy.procedural_environment.profiles import (
+from robot_cleaner.policy.environment.site.residential.garden import _garden_composition
+from robot_cleaner.policy.environment.site.residential.objects import _object
+from robot_cleaner.policy.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ExtensionWallSpec,
     ExtensionWindowSpec,
     ResidentialProfile,
 )
-from robot_cleaner.policy.procedural_environment.terrain import (
+from robot_cleaner.policy.environment.site.residential.terrain import (
     _apply_frontage_grade,
     _bind_frontage_datums,
     _generate_terrain,
     _place_graded_frontage_on_terrain_grid,
     _terrain_profile,
 )
-from robot_cleaner.policy.procedural_environment.validation import (
+from robot_cleaner.policy.environment.site.residential.validation import (
     SceneValidator,
     select_cleanable_panes,
-)
-from robot_cleaner.policy.residential_architecture import (
-    build_house_shell,
-    build_neighbour_shell,
-    house_rear_structural_boundary_y_m,
 )
 from robot_cleaner.policy.residential_frontages import (
     build_frontage_context,

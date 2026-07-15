@@ -4,9 +4,13 @@ Implementation is split by shell, opening, roof, and projected-feature responsib
 so each source file remains within the repository's architectural size guardrail.
 """
 
-from robot_cleaner.policy.residential_architecture.common import HouseShellProfile
-from robot_cleaner.policy.residential_architecture.openings import build_front_openings
-from robot_cleaner.policy.residential_architecture.shell import (
+from robot_cleaner.policy.environment.architecture.residential.common import (
+    HouseShellProfile,
+)
+from robot_cleaner.policy.environment.architecture.residential.openings import (
+    build_front_openings,
+)
+from robot_cleaner.policy.environment.architecture.residential.shell import (
     _validate_window_assembly_clearance,
     build_house_shell,
     build_neighbour_shell,

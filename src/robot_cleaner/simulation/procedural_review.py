@@ -10,7 +10,7 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.policy.procedural_environment import FIXED_PROFILES
+from robot_cleaner.policy.environment.site.residential import FIXED_PROFILES
 
 _COLORS = {
     SceneObjectKind.HOUSE: "#d9a679",

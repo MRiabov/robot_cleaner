@@ -7,8 +7,8 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.procedural_environment.objects import _object
-from robot_cleaner.policy.procedural_environment.profiles import (
+from robot_cleaner.policy.environment.site.residential.objects import _object
+from robot_cleaner.policy.environment.site.residential.profiles import (
     ExtensionWallSpec,
 )
 

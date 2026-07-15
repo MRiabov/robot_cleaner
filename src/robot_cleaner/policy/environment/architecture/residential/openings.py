@@ -5,7 +5,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.residential_architecture.common import (
+from robot_cleaner.policy.environment.architecture.residential.common import (
     HouseShellProfile,
     _eaves_world_z_m,
     _object,

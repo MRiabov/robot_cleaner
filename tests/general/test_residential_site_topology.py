@@ -13,7 +13,7 @@ from robot_cleaner.domain.residential_topology import (
     SettlementFamily,
     sample_residential_topology,
 )
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )

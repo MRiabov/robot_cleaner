@@ -1,7 +1,7 @@
 """O3 rectangular window and entrance assembly invariants."""
 
 from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObjectKind
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
     select_cleanable_panes,

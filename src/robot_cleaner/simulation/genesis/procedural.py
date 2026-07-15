@@ -18,7 +18,7 @@ from robot_cleaner.domain.procedural_environment import (
     SurfaceMaterial,
 )
 from robot_cleaner.domain.scene_geometry import world_vertices
-from robot_cleaner.policy.procedural_environment import SceneValidator
+from robot_cleaner.policy.environment.site.residential import SceneValidator
 from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,

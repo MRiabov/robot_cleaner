@@ -16,7 +16,7 @@ from robot_cleaner.domain.scene_geometry import (
     Vec3,
     world_bounds,
 )
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 
 
 def test_translated_yaw_rotated_box_has_centrally_derived_world_bounds() -> None:
