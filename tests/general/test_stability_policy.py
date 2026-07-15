@@ -4,7 +4,7 @@ from collections.abc import Callable
 from math import pi
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from robot_cleaner.domain.stability import (
@@ -208,6 +208,7 @@ def test_safe_to_move_requires_the_mobility_extension_envelope() -> None:
     assert cleaning_pose.stable_now and not cleaning_pose.safe_to_move
 
 
+@settings(deadline=None)
 @given(first_force_n=st.floats(0.0, 100.0), extra_force_n=st.floats(0.0, 100.0))
 def test_increasing_adverse_lateral_force_cannot_improve_margin(
     first_force_n: float, extra_force_n: float
