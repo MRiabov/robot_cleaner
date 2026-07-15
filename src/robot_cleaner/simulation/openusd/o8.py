@@ -27,7 +27,6 @@ from robot_cleaner.simulation.openusd.stage import (
     validate_fixture_stage,
 )
 
-
 O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v1"
 O8_ASSET_MANIFESTS = {
     "sedan": "data/m8-runtime-assets/kenney/car-sedan/kenney.car-sedan.prepared.json",
