@@ -403,6 +403,66 @@ failure behavior remain R3 work and must not be inferred from either R1 or R2.
 - [ ] Code inspection and an instrumented guard prove that post-reset direct
   joint-position assignment is not used by an accepted trajectory.
 
+### R3 Implementation Evidence — 2026-07-15
+
+`m3-r3-articulation-v1` uses one reusable complete-robot Genesis scene, seed
+`41`, and a `0.01 s` step. It stops all four wheel controllers, deploys the two
+stabilizers together, and drives yaw, elevation, and the four-stage extension
+group only through persistent Genesis position-controller targets. Every axis
+declares a semantic limit, target velocity, proportional gain, damping gain,
+force ceiling, completion tolerance, residual-speed bound, hard-limit target
+margin, timeout, and measured hold behavior. The extension controller maps one
+`0-5 m` semantic coordinate equally onto four `0-1.25 m` joints.
+
+The executable review command is:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run python \
+  scripts/evaluate_genesis_articulation_motion.py \
+  --output-dir /tmp/m3-r3-articulation-motion
+```
+
+The command builds one reusable full-physics scene for the complete ordered
+deploy/yaw/elevate/extend/retract/home sequence and failure cases, then one
+fixed collision-only review scene for minimum/midpoint/maximum overlays. It
+records sampled state, contact, stability metrics, controller parameters, the
+robot-description digest, and hash-bound fixed-world wide/detail frames.
+The focused Genesis test additionally patches every direct rigid pose,
+velocity, and joint-position setter and fails if an accepted post-reset path
+uses one.
+
+The fixed-seed local CPU result records:
+
+- bilateral support contact after `0.75 s` and 74 progressive nonterminal
+  samples at the paired stabilizer coordinate;
+- yaw `0.5984 rad` after 224 progressive samples, elevation `0.3031 rad`
+  after 159, and extension `4.992 m` after 838, all inside the `0.01` terminal
+  tolerance and their declared residual-speed bounds;
+- controller-backed full retraction and return of elevation, yaw, and both
+  supports, with no endpoint assignment;
+- `0.00170 m` maximum base drift, `0.00062 rad` maximum absolute roll, and
+  `0.0142 rad` maximum absolute pitch through the complete sequence; and
+- finite held states for an explicit stop, a `0.05 s` timeout, and a rejected
+  `5.1 m` out-of-limit extension request. The rejected case issues no target
+  samples and settles at `0.00081 m` extension.
+
+Controller tuning remains inside the URDF force ceilings. Higher stiffness and
+damping remove gravity-loaded steady-state error; they do not increase the
+declared servo/linear-axis force limits. A `0.08 m` stabilizer target is the
+declared support pose: it takes more than `0.5 s` at the bounded target rate and
+places both feet in reported Genesis contact without driving toward the
+unneeded `0.30 m` hard limit. The first telescopic-stage root and inset
+collision proxy preserve `1.50 m` contracted and `6.50 m` fully extended reach
+while clearing the trunnion through its sweep.
+
+The actuator body and rod remain an intentionally uncalibrated visual
+depiction. They have no collision shapes because contact between that open
+two-piece depiction and the independently controlled boom previously injected
+false mast forces. This does not claim a closed linkage, stroke-to-angle map,
+or actuator-load fidelity. The manifest remains
+`PENDING_VISUAL_INSPECTION`: a fresh agent context or human reviewer must accept
+the numeric and rendered batch after merge.
+
 ## R4 — Low-Resolution Compliant Brush
 
 ### Deliver
@@ -551,8 +611,8 @@ PYOPENGL_PLATFORM=egl uv run python scripts/render_genesis_robot.py \
   --output /tmp/m3-r1/robot.png
 PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_drive.py \
   --seed 41 --output-dir /tmp/m3-r1/drive
-PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_articulation.py \
-  --seed 41 --output-dir /tmp/m3-r1/articulation
+PYOPENGL_PLATFORM=egl uv run python scripts/evaluate_genesis_articulation_motion.py \
+  --output-dir /tmp/m3-r3-articulation-motion
 PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_brush.py \
   --seed 41 --output-dir /tmp/m3-r1/brush
 ```
