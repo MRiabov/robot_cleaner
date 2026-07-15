@@ -1,5 +1,6 @@
 """Direct Genesis proof of wheel-ground propulsion for the complete R1 robot."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import asin, atan2, ceil, copysign, cos, isfinite, pi, sin, sqrt
 from typing import Protocol, cast
@@ -80,8 +81,25 @@ class _Robot(Protocol):
     ) -> None: ...
 
 
+class _Camera(Protocol):
+    def render(
+        self, *, rgb: bool, force_render: bool
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
+
+
 class _Scene(Protocol):
-    def add_entity(self, morph: object) -> object: ...
+    def add_entity(self, morph: object, *, surface: object | None = None) -> object: ...
+
+    def add_camera(
+        self,
+        *,
+        res: tuple[int, int],
+        pos: tuple[float, float, float],
+        lookat: tuple[float, float, float],
+        up: tuple[float, float, float],
+        fov: float,
+        GUI: bool,
+    ) -> _Camera: ...
 
     def build(self) -> None: ...
 
@@ -218,7 +236,12 @@ class WheelMotionResult:
 class GenesisWheelMotionEvaluator:
     """One reusable full-physics scene for the four direct R2 motion cases."""
 
-    def __init__(self, parameters: WheelDriveParameters | None = None) -> None:
+    def __init__(
+        self,
+        parameters: WheelDriveParameters | None = None,
+        *,
+        render_frames: bool = False,
+    ) -> None:
         self.parameters = parameters or WheelDriveParameters()
         gs = get_genesis_module(self.parameters.seed)
         self._scene = cast(
@@ -227,10 +250,26 @@ class GenesisWheelMotionEvaluator:
                 sim_options=gs.options.SimOptions(
                     dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
                 ),
+                vis_options=gs.options.VisOptions(
+                    background_color=(0.82, 0.88, 0.94),
+                    ambient_light=(0.60, 0.60, 0.60),
+                    shadow=False,
+                    plane_reflection=False,
+                ),
                 show_viewer=False,
             ),
         )
-        self._plane = cast(_Robot, self._scene.add_entity(gs.morphs.Plane()))
+        self._plane = cast(
+            _Robot,
+            self._scene.add_entity(
+                gs.morphs.Box(
+                    pos=(0.0, 0.0, -0.01),
+                    size=(20.0, 20.0, 0.02),
+                    fixed=True,
+                ),
+                surface=gs.surfaces.Rough(color=(0.34, 0.40, 0.47)),
+            ),
+        )
         self._robot = cast(
             _Robot,
             self._scene.add_entity(
@@ -241,6 +280,18 @@ class GenesisWheelMotionEvaluator:
                     merge_fixed_links=False,
                 )
             ),
+        )
+        self._camera = (
+            self._scene.add_camera(
+                res=(960, 720),
+                pos=(2.8, -3.0, 1.7),
+                lookat=(0.0, 0.0, 0.75),
+                up=(0.0, 0.0, 1.0),
+                fov=44.0,
+                GUI=False,
+            )
+            if render_frames
+            else None
         )
         self._scene.build()
         self._joints = {joint.name: joint for joint in self._robot.joints}
@@ -267,6 +318,7 @@ class GenesisWheelMotionEvaluator:
         *,
         linear_velocity_mps: float,
         angular_velocity_rad_s: float,
+        frame_handler: Callable[[str, object], None] | None = None,
     ) -> WheelMotionResult:
         """Settle, drive through wheel contact, command rest, and measure outcome."""
         self._scene.reset()
@@ -274,6 +326,7 @@ class GenesisWheelMotionEvaluator:
         self._command_wheels((0.0, 0.0, 0.0, 0.0))
         self._step_count(self.parameters.settle_time_s)
         start = self._sample(self.parameters.settle_time_s)
+        self._capture_frame("start", frame_handler)
 
         targets = self.wheel_targets(
             linear_velocity_mps=linear_velocity_mps,
@@ -300,7 +353,10 @@ class GenesisWheelMotionEvaluator:
                     + (step_index + 1) * self.parameters.timestep_s
                 )
             )
+            if step_index + 1 == command_steps // 2:
+                self._capture_frame("intermediate", frame_handler)
         command_release = samples[-1]
+        self._capture_frame("command_release", frame_handler)
         ramp_steps = ceil(
             max(abs(target) for target in targets)
             / self.parameters.maximum_wheel_acceleration_rad_s2
@@ -330,6 +386,7 @@ class GenesisWheelMotionEvaluator:
                     + (step_index + 1) * self.parameters.timestep_s
                 )
             )
+        self._capture_frame("settled", frame_handler)
 
         rolls_pitches = [
             _roll_pitch_yaw(sample.quaternion_wxyz)[:2] for sample in samples
@@ -472,6 +529,20 @@ class GenesisWheelMotionEvaluator:
         if joint is None or len(joint.dofs_idx_local) != 1:
             raise ValueError(f"robot is missing single-DOF joint {name}")
         return joint.dofs_idx_local[0]
+
+    def _capture_frame(
+        self,
+        phase: str,
+        frame_handler: Callable[[str, object], None] | None,
+    ) -> None:
+        if frame_handler is None:
+            return
+        if self._camera is None:
+            raise ValueError("frame capture requires render_frames=True")
+        rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
+        if rgb is None:
+            raise RuntimeError("Genesis camera did not return an RGB frame")
+        frame_handler(phase, rgb)
 
 
 def run_r2_wheel_cases(

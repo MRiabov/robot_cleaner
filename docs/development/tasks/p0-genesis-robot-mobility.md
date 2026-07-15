@@ -206,7 +206,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | Order | Observable result | Depends on | Status |
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
-| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Not accepted |
+| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
@@ -320,6 +320,43 @@ and justifies a smaller stable step. Measure after an initial settle period:
 If the numbers fail, tune or repair the robot mass/inertia, wheel geometry,
 joint axes, contact/friction, controller gains, force bounds, timestep, or
 initial pose. Do not relax the case into direct base motion.
+
+### R2 Implementation Evidence — 2026-07-15
+
+`m3-r2-wheel-v1` uses the complete free articulated robot, seed `41`, a
+`0.01 s` step, `0.10 m` wheel radius, `0.55 m` track, `0.42 m` wheelbase,
+`0.10` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, and a
+`10 rad/s²` target ramp. It holds the non-drive joints through Genesis
+position controllers and drives only the four wheel joints after reset. The
+instrumented Genesis test rejects any accepted path that calls free-base or
+direct joint-state setters after reset.
+
+The executable review command is:
+
+```bash
+uv run python scripts/evaluate_genesis_wheel_motion.py \
+  --output-dir /tmp/m3-r2-wheel-motion
+```
+
+The generated Pydantic manifest and sixteen hash-bound frames record:
+
+- forward `0.396 m` and reverse `-0.403 m` longitudinal travel, with less than
+  `0.001 m` lateral drift and less than `0.001 rad` heading error;
+- left/right curve heading changes of `+0.371 rad` and `-0.357 rad`, with
+  `0.302 m` and `0.294 m` planar travel;
+- settled planar speeds below `0.000023 m/s`, post-release travel below
+  `0.025 m`, four geometrically supported wheels during steady travel, force
+  contact observed at every wheel, no chassis contact, and less than
+  `0.0014 m` maximum wheel-contact penetration;
+- exact repeated final planar pose/yaw on the named local CPU runner, inside
+  the `1e-4` replay bounds.
+
+The implementer opened the actual start, intermediate, command-release, and
+settled renders at original resolution. They show chassis displacement,
+matching curve direction, wheel-marker rotation, the intentional
+cleaning-head camera, and no unapproved chassis equipment-deck slab. The
+manifest remains `PENDING_VISUAL_INSPECTION`: under this task's review rule, a
+fresh agent context or human reviewer must accept the batch after merge.
 
 ## R3 — Time-Progressive Stabilizer And Mast Motion
 
