@@ -559,6 +559,59 @@ evidence and request a representation decision. Do not silently increase
 particle density, model individual bristles, relabel a rigid spring as soft
 material, or remove compliance from cleaning evidence.
 
+### R4 Pinned-PBD Feasibility Result — 2026-07-15
+
+R3E remains deliberately skipped. The first direct R4 implementation uses the
+pinned default rigid-PBD coupler, one volumetric `PBD.Elastic` box attached to
+the rigid `cleaning_head`, and no per-bristle entities. With `0.025 m` particle
+spacing it produces 328 particles, attaches 105 backing-layer particles, and
+leaves 105 exposed-face particles free. The fixed-seed contact case measures
+approximately `0.0138 m` compression, `0.0006 m` recovery error after `1.0 s`,
+`0.097 m` minimum rigid-carrier clearance, less than `0.001 m` backing-layer
+attachment error, finite state, and R3-bounded chassis drift/attitude.
+
+The required fresh-process benchmark does not pass on runner
+`maksym-Latitude-5410 | x86_64 | Linux-6.17.0-35-generic`:
+
+- otherwise-identical `visual_only`: 1,000 post-warm-up steps at `0.000627 s`
+  median step time and `1300.90 MiB` scene peak-RSS increment;
+- 328-particle `soft_contact`: 1,000 steps at `0.026529 s` median and
+  `1305.28 MiB` increment, or approximately `42.3x` time and `4.38 MiB` added
+  peak RSS;
+- a 76-particle `0.05 m` spacing trial still takes `0.005194 s` median
+  (`8.3x`); and
+- an extreme 26-particle `0.10 m`, one-iteration trial still takes
+  `0.002285 s` median (`3.6x`) and was not substituted for the contact-valid
+  configuration.
+
+Memory passes the `128 MiB` bound, but pinned CPU PBD does not approach the
+`1.5x` step-time bound even after the permitted particle/iteration reductions.
+R4 therefore remains unaccepted at the documented representation decision
+gate. The implementing-agent visual pass opened all six `960 x 720` contact
+frames at original detail. Rest, contact hold, and recovery show the PBD volume
+at the carrier/pane interface, but the approach, retreat, and diagnostic overlay
+also contain large black renderer artifacts around the deforming/skinned PBD
+surface. Those artifacts independently prevent visual acceptance and are
+preserved rather than described as a pass. The focused reproducer is:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run python \
+  scripts/demonstrate_genesis_robot_brush.py \
+  --output-dir /tmp/m3-r4-brush
+
+PYOPENGL_PLATFORM=egl uv run python \
+  scripts/demonstrate_genesis_robot_brush.py \
+  --output-dir /tmp/m3-r4-brush --benchmark-mode visual_only
+
+PYOPENGL_PLATFORM=egl uv run python \
+  scripts/demonstrate_genesis_robot_brush.py \
+  --output-dir /tmp/m3-r4-brush --benchmark-mode soft_contact
+```
+
+Changing the `1.5x` bound, CPU-runner requirement, PBD representation, or
+default rigid-PBD coupling path requires owner direction. No such change is
+made in this batch.
+
 ## R5 — Runtime Binding To The Working Controllers
 
 ### Deliver
