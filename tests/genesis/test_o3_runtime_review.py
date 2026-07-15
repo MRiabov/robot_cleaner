@@ -8,9 +8,13 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
+@pytest.mark.genesis_case("o3-review", "o3-review", "o3-review")
 def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     tmp_path: Path,
 ) -> None:

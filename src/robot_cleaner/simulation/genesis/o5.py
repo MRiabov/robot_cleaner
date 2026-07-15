@@ -16,6 +16,7 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.environment import release_genesis_review_runtime
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
@@ -100,7 +101,7 @@ def render_o5_front_garden_access_review(
                 )
                 for view_id, pose in poses.items()
             }
-            typed.build()
+            build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(

@@ -26,6 +26,10 @@ from robot_cleaner.simulation.genesis.environment import (
     get_genesis_module,
     robot_description_path,
 )
+from robot_cleaner.simulation.genesis.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -304,7 +308,7 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
     )
     try:
         started = perf_counter_ns()
-        scene.build()
+        build_genesis_scene(scene)
         genesis_build_ns = perf_counter_ns() - started
         rss_samples.append(_current_rss_bytes())
         bindings = _runtime_bindings(usd_bounds_by_id, sidecar, fixture, entities)
@@ -463,7 +467,8 @@ def _compare_native_box(
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             show_viewer=False,
         ),
@@ -535,7 +540,7 @@ def _compare_native_box(
             name="fixture.nested-child.native-contact-reference",
         )
         started = perf_counter_ns()
-        scene.build()
+        build_genesis_scene(scene)
         native_build_ns = perf_counter_ns() - started
         native_bounds = _entity_bounds(entity)
         aabb_error = _bounds_error(stage_bounds, native_bounds)
@@ -623,7 +628,7 @@ def _verify_native_site_integration(
                 name="m8.p2.robot",
             ),
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         terrain_entity = entities.get(terrain.semantic_id)
         if terrain_entity is None or terrain_entity.name != terrain.semantic_id:

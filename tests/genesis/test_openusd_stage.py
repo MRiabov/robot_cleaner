@@ -31,6 +31,7 @@ def test_genesis_materializes_generated_openusd_fixture(tmp_path: Path) -> None:
         materialize_usd_fixture(tmp_path / "p1-fixture.usda", sidecar)
 
 
+@pytest.mark.genesis_case("openusd-role-aware")
 def test_role_aware_loader_materializes_usd_meshes_from_sidecar_prim_paths(
     tmp_path: Path,
 ) -> None:
@@ -43,6 +44,9 @@ def test_role_aware_loader_materializes_usd_meshes_from_sidecar_prim_paths(
     }
 
 
+@pytest.mark.genesis_qualification(
+    reason="cold/warm P2 explicitly benchmarks independent scene construction"
+)
 def test_p2_fixture_parity_observes_native_usd_and_genesis_contracts(
     tmp_path: Path,
 ) -> None:

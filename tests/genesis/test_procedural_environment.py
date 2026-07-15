@@ -20,6 +20,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("procedural-scene")
 def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
     specification = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
     scene = GenesisProceduralScene(specification)
@@ -34,6 +35,7 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
         scene.close()
 
 
+@pytest.mark.genesis_case("procedural-render")
 def test_cli_writes_a_real_genesis_residential_review_render(tmp_path: Path) -> None:
     result = CliRunner().invoke(
         app,

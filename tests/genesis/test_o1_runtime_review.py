@@ -12,6 +12,7 @@ from PIL import Image
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
@@ -35,6 +36,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("o1-review")
 def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     tmp_path: Path,
 ) -> None:
@@ -116,6 +118,7 @@ def test_o1_review_configuration_digest_changes_with_camera_or_resolution() -> N
     )
 
 
+@pytest.mark.genesis_case("o1-review")
 def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
     tmp_path: Path,
 ) -> None:
@@ -136,11 +139,12 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
             specification.terrain.origin_y_m,
             0.0,
         ),
+        review_reference_position=(0.0, 0.0, 0.0),
         visual_only=True,
         runtime_entities=runtime_entities,
     )
     try:
-        scene.build()
+        build_genesis_scene(scene)
         assert runtime_entities
         assert {type(entity).__name__ for entity in runtime_entities.values()} == {
             "KinematicEntity"
@@ -157,6 +161,7 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         scene.destroy()
 
 
+@pytest.mark.genesis_case("o1-profile-terrain")
 def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
     tmp_path: Path,
 ) -> None:
@@ -183,7 +188,7 @@ def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
         runtime_entities=runtime_entities,
     )
     try:
-        scene.build()
+        build_genesis_scene(scene)
         assert set(runtime_entities) >= {"m8.native.terrain"}
         assert not any(
             semantic_id.startswith("m8.native.terrain.patch.")
@@ -228,6 +233,7 @@ def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None
     assert colours & {(112, 105, 90), (132, 124, 105), (78, 62, 45)}
 
 
+@pytest.mark.genesis_case("o1-collision")
 def test_o1_rigid_collision_review_binds_actual_collision_entities(
     tmp_path: Path,
 ) -> None:

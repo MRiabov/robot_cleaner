@@ -15,6 +15,7 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.o2 import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,
@@ -127,7 +128,7 @@ def render_o3_doors_windows_review(
                 )
                 for view_id, pose in poses.items()
             }
-            typed.build()
+            build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(

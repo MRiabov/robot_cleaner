@@ -60,6 +60,8 @@ addopts = ["-n", "auto", "--dist", "loadgroup"]
 pythonpath = ["src", "."]
 markers = [
     "genesis: headless CPU Genesis integration tests",
+    "genesis_qualification: explicit Genesis construction or incompatible solver qualification outside ordinary PR CI",
+    "genesis_case(*slot_ids): pre-register one or more slots in the ordinary-CI scene atlas",
     "rendering: headless Genesis camera and visual-regression tests",
     "xdist_group(name): keep tests in a named sequential worker group",
 ]

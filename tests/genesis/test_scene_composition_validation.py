@@ -20,6 +20,8 @@ from robot_cleaner.policy.environment.site.residential import (
 )
 from robot_cleaner.simulation.genesis.procedural import GenesisProceduralScene
 
+pytestmark = pytest.mark.genesis
+
 
 def _scene() -> ResidentialSceneSpec:
     return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")

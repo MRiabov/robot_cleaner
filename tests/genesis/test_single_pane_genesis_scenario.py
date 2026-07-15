@@ -14,6 +14,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("single-pane")
 def test_genesis_single_pane_completes_with_m4_authorization_and_coverage() -> None:
     """The static pane asset, runtime authority, M4 gate, and path policy integrate."""
     run = run_single_pane_genesis_scenario(seed=17)

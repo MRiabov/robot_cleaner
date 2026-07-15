@@ -9,6 +9,8 @@ from robot_cleaner.simulation.genesis.runtime_review_contract import (
     neutral_fixture_checks,
 )
 
+pytestmark = pytest.mark.genesis
+
 
 def _evidence(kind: RuntimeReviewEvidenceKind) -> RuntimeReviewEvidence:
     return RuntimeReviewEvidence(
