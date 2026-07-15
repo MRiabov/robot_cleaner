@@ -206,7 +206,7 @@ jobs:
         id: tests
         run: |
           if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=5"
+            export PYTEST_ADDOPTS="--maxfail=1"
           fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-general-full
@@ -295,7 +295,7 @@ jobs:
         id: tests
         run: |
           if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=5"
+            export PYTEST_ADDOPTS="--maxfail=1"
           fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-genesis-full

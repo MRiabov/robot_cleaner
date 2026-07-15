@@ -12,7 +12,7 @@ parallel on one Ubuntu 24.04 x86_64 host without consuming GitHub-hosted runner
 minutes. The host setup is reproducible without committing registration tokens
 or granting workflow jobs root access. Warm-cache change-triggered runs target
 five minutes by executing affected tests and recorded failures with a
-five-failure cap per pytest tier. At 14:00 Dublin time, daily CI executes every
+first-failure cap per pytest tier. At 14:00 Dublin time, daily CI executes every
 test tier without that cap when `main` has advanced since its last completed
 daily attempt.
 
@@ -62,7 +62,7 @@ daily attempt.
 - Testmon's recorded failures are rerun automatically; native `--last-failed`
   is not combined with testmon because that disables affected-test selection.
 - Pull-request and push runs stop the general and Genesis tiers independently
-  after five failures. Scheduled and manually dispatched full runs are
+  after the first failure. Scheduled and manually dispatched full runs are
   exhaustive.
 - A daily completion marker is keyed by the exact default-branch commit. Test
   failures create the marker after every tier completes, while cancellation or
