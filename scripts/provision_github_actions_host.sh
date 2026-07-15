@@ -96,6 +96,7 @@ apt-get install --yes --no-install-recommends \
     jq \
     libegl1 \
     libgl1 \
+    libxrender1 \
     unattended-upgrades
 
 if ! id "$RUNNER_USER" >/dev/null 2>&1; then

@@ -13,8 +13,8 @@ runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
 label and are constrained to two vCPUs, 3.5 GB resident memory, and 2 GB swap.
 CI sets `PYTEST_XDIST_AUTO_NUM_WORKERS=2` so automatic worker discovery respects
 that allocation. The host must provide Ubuntu 24.04, `git`, `curl`, `jq`, and
-the headless `libegl1` and `libgl1` runtimes before accepting jobs; workflow
-jobs do not have passwordless `sudo`. Use
+the headless `libegl1`, `libgl1`, and `libxrender1` runtimes before accepting
+jobs; workflow jobs do not have passwordless `sudo`. Use
 `scripts/provision_github_actions_host.sh` to reproduce this host contract.
 Registration tokens are short-lived secrets supplied over standard input and
 are never stored in repository configuration.
