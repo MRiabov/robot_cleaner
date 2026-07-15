@@ -120,9 +120,7 @@ jobs:
             case "$path" in
               tests/rendering/* | \
               src/robot_cleaner/simulation/genesis/rendering.py | \
-              src/robot_cleaner/simulation/genesis/assets/* | \
-              scripts/render_genesis_robot.py | \
-              pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
+              scripts/render_genesis_robot.py)
                 rendering=true
               ;;
             esac
