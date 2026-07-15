@@ -25,7 +25,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 @pytest.fixture(scope="session")
-def genesis_scene_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Any]:
+def genesis_scene_session(
+    tmp_path_factory: pytest.TempPathFactory, pytestconfig: pytest.Config
+) -> Iterator[Any]:
     """Prepare selected slots, build the sole scene, and tear it down once."""
     from robot_cleaner.simulation.genesis.lifecycle import (
         GenesisSceneSession,
@@ -48,7 +50,7 @@ def genesis_scene_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[
         assert metrics.scene_creation_count == 1
         assert metrics.scene_build_count == 1
         assert metrics.scene_teardown_count == 1
-        print(
+        message = (
             "Genesis lifecycle metrics: "
             f"init={metrics.initialization_count} "
             f"scenes={metrics.scene_creation_count} "
@@ -61,6 +63,11 @@ def genesis_scene_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[
             f"render_s={metrics.render_ns / 1_000_000_000:.3f} "
             f"total_s={metrics.total_ns / 1_000_000_000:.3f}"
         )
+        terminal_reporter = pytestconfig.pluginmanager.get_plugin("terminalreporter")
+        if terminal_reporter is None:
+            print(message)
+        else:
+            terminal_reporter.write_line(message)
 
 
 @pytest.fixture(autouse=True)

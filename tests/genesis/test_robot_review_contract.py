@@ -3,8 +3,6 @@
 from pathlib import Path
 from xml.etree import ElementTree
 
-import pytest
-
 from robot_cleaner.simulation.genesis.rendering import (
     MAST_EXTENSION_JOINTS,
     NEUTRAL_ROBOT_POSE,
@@ -13,8 +11,6 @@ from robot_cleaner.simulation.genesis.rendering import (
     ROBOT_YAW_REVIEW_POSES,
     _write_collision_review_urdf,
 )
-
-pytestmark = pytest.mark.genesis
 
 ROBOT_DESCRIPTION = (
     Path(__file__).parents[2]

@@ -29,13 +29,10 @@ from robot_cleaner.simulation.genesis.openusd import (
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
-pytestmark = [
-    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
-    pytest.mark.genesis,
-    pytest.mark.xdist_group(name="genesis"),
-]
+pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script")
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_case("o1-review")
 def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     tmp_path: Path,
@@ -118,6 +115,7 @@ def test_o1_review_configuration_digest_changes_with_camera_or_resolution() -> N
     )
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_case("o1-review")
 def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
     tmp_path: Path,
@@ -161,6 +159,7 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         scene.destroy()
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_case("o1-profile-terrain")
 def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
     tmp_path: Path,
@@ -233,6 +232,7 @@ def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None
     assert colours & {(112, 105, 90), (132, 124, 105), (78, 62, 45)}
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_case("o1-collision")
 def test_o1_rigid_collision_review_binds_actual_collision_entities(
     tmp_path: Path,

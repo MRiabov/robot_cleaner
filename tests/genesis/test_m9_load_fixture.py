@@ -13,8 +13,6 @@ from robot_cleaner.simulation.factory import (
 from robot_cleaner.simulation.genesis import load
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
-pytestmark = pytest.mark.genesis
-
 
 def _reference(path: Path) -> ArtifactReference:
     return ArtifactReference(
