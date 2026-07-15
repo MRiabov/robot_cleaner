@@ -749,7 +749,7 @@ def _patterned_front_openings(
         pattern_offsets = (
             (-0.28, 0.28),  # central entry with flanking bays
             (-0.40, 0.14),  # outer bay and a close entry-side bay
-            (-0.05, 0.42),  # a wider entry-side stagger
+            (-0.20, 0.42),  # offset entry with a wider opposite-side bay
         )
     elif window_count == 3:
         pattern_offsets = (
@@ -771,7 +771,7 @@ def _patterned_front_openings(
     window_width_m = min(1.65, profile.width_m * 0.155)
     if window_width_m < 0.90:
         raise ValueError("HOUSE_PATTERN_WINDOW_CAPACITY_EXCEEDED")
-    door_centre_x_m = centre_x_m - 0.25
+    door_centre_x_m = centre_x_m - 0.25 * mirror_sign
     openings = [
         _Opening(
             f"house.window.front.{name}",
@@ -1767,7 +1767,7 @@ def _add_supported_glazing_forms(
     forms = (
         (
             "arch",
-            centre_x_m - profile.width_m * 0.42,
+            centre_x_m - profile.width_m * 0.43,
             base_z_m,
             _arch_outline(0.52, 0.62),
         ),
@@ -1779,7 +1779,7 @@ def _add_supported_glazing_forms(
         ),
         (
             "ellipse",
-            centre_x_m - profile.width_m * 0.42,
+            centre_x_m - profile.width_m * 0.43,
             min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
             _ellipse_outline(0.48, 0.30),
         ),

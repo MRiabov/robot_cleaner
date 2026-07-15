@@ -108,8 +108,6 @@ def collect_o1_terrain_evidence(
         "site.road",
         "site.kerb",
         "site.footpath",
-        "site.driveway.crossing",
-        "terrain.driveway",
         "terrain.entrance-path",
     }
     if missing := required - set(objects):
@@ -119,6 +117,11 @@ def collect_o1_terrain_evidence(
     topology = specification.topology
     if topology is None:
         raise ValueError("O1_EVIDENCE_MISSING_TOPOLOGY")
+    driveway_crossing = objects.get("site.driveway.crossing")
+    driveway = objects.get("terrain.driveway")
+    if (driveway_crossing is None) is not (driveway is None):
+        raise ValueError("O1_EVIDENCE_PARTIAL_DRIVEWAY_ASSEMBLY")
+    has_driveway = driveway is not None
     terrain_case = _decision(specification.generation_decisions, "terrain_case:")
     drive_decision = _decision(specification.generation_decisions, "drive_support:")
     terrain = specification.terrain
@@ -171,19 +174,53 @@ def collect_o1_terrain_evidence(
         + (house_pad_datum.y_m - road_datum.y_m) ** 2
     ) ** 0.5
     signed_elevation_difference_m = house_pad_datum.z_m - road_datum.z_m
+
+    def foundation_support_height_m(x_m: float, y_m: float) -> float:
+        """Resolve terrain or an explicit retained fill below the plinth.
+
+        Steep O1 access deliberately uses collidable upper-platform fills in
+        place of a fabricated terrain ramp.  At their shared boundary the
+        terrain is correctly lower than the plinth, while the fill's top face
+        is the actual support.  Only these named structural support members may
+        substitute for terrain in foundation-contact evidence.
+        """
+        support_height_m = terrain.height_at_m(x_m, y_m)
+        for semantic_id in (
+            "site.grade.entrance-path-support",
+            "site.grade.upper-platform-fill.west",
+            "site.grade.upper-platform-fill.east",
+        ):
+            support = objects.get(semantic_id)
+            if support is None:
+                continue
+            bounds = support.geometry.world_bounds
+            if (
+                bounds.minimum.x_m - _JOIN_TOLERANCE_M
+                <= x_m
+                <= bounds.maximum.x_m + _JOIN_TOLERANCE_M
+                and bounds.minimum.y_m - _JOIN_TOLERANCE_M
+                <= y_m
+                <= bounds.maximum.y_m + _JOIN_TOLERANCE_M
+            ):
+                support_height_m = max(support_height_m, bounds.maximum.z_m)
+        return support_height_m
+
     foundation_contact_error = max(
-        abs(terrain.height_at_m(x_m, y_m) - foundation.minimum.z_m)
+        abs(foundation_support_height_m(x_m, y_m) - foundation.minimum.z_m)
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
     )
-    joins = [
-        _join(
-            "public-crossing-to-customer-drive",
-            _surface_max_y(objects["site.driveway.crossing"])
-            - _surface_min_y(objects["terrain.driveway"]),
+    joins: list[O1JoinEvidence] = []
+    if driveway_crossing is not None and driveway is not None:
+        joins.append(
+            _join(
+                "public-crossing-to-customer-drive",
+                _surface_max_y(driveway_crossing) - _surface_min_y(driveway),
+            )
         )
-    ]
-    if specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+    if has_driveway and (
+        specification.terrain_profile.frontage_transition == "terraces-retaining-stairs"
+    ):
         stairs = tuple(
             item
             for semantic_id, item in sorted(
@@ -212,7 +249,10 @@ def collect_o1_terrain_evidence(
                 ),
             )
         )
-    elif specification.terrain_profile.frontage_transition == "slope-steps-landing":
+    elif (
+        has_driveway
+        and specification.terrain_profile.frontage_transition == "slope-steps-landing"
+    ):
         steps = tuple(
             item
             for semantic_id, item in sorted(
@@ -225,8 +265,8 @@ def collect_o1_terrain_evidence(
             )
             if semantic_id.startswith("site.grade.entrance-step.")
         )
-        landing = objects.get("site.grade.entrance-landing")
-        if len(steps) != 4 or landing is None:
+        landing = objects.get("terrain.entrance-path")
+        if not 1 <= len(steps) <= 4 or landing is None:
             raise ValueError("O1_EVIDENCE_MODERATE_TRANSITION_MISSING_STEPS")
         joins.extend(
             (
@@ -248,7 +288,7 @@ def collect_o1_terrain_evidence(
                 ),
             )
         )
-    else:
+    elif has_driveway:
         joins.append(
             _join(
                 "customer-drive-to-entrance-path",
@@ -271,49 +311,66 @@ def collect_o1_terrain_evidence(
         upper_platform_west = objects.get("site.grade.upper-platform-fill.west")
         upper_platform_east = objects.get("site.grade.upper-platform-fill.east")
         entrance_path = objects["terrain.entrance-path"]
-        if (
+        if signed_elevation_difference_m < 0.0:
+            # In the signed downhill case the house pad is the lower datum.
+            # The native upper-pad terrain reaches the final entrance-path
+            # lower face directly; an uphill retained fill here would be a
+            # duplicate, free-standing volume. Measure that real support
+            # instead of treating an uphill-only component as a requirement.
+            joins.append(
+                _join(
+                    "steep-downhill-entrance-path-to-terrain",
+                    terrain.height_at_m(
+                        entrance_path.geometry.center_x_m,
+                        entrance_path.geometry.center_y_m,
+                    )
+                    - entrance_path.geometry.world_bounds.minimum.z_m,
+                )
+            )
+        elif (
             path_support is None
             or upper_platform_west is None
             or upper_platform_east is None
         ):
             raise ValueError("O1_EVIDENCE_STEEP_TRANSITION_MISSING_RETAINED_FILL")
-        support_bounds = path_support.geometry.world_bounds
-        west_bounds = upper_platform_west.geometry.world_bounds
-        east_bounds = upper_platform_east.geometry.world_bounds
-        joins.extend(
-            (
-                _join(
-                    "steep-entrance-path-to-support",
-                    support_bounds.maximum.z_m
-                    - entrance_path.geometry.world_bounds.minimum.z_m,
-                ),
-                _join(
-                    "steep-upper-platform-west-to-path-support",
-                    west_bounds.maximum.x_m - support_bounds.minimum.x_m,
-                ),
-                _join(
-                    "steep-upper-platform-east-to-path-support",
-                    support_bounds.maximum.x_m - east_bounds.minimum.x_m,
-                ),
-                _join(
-                    "steep-upper-platform-west-to-foundation",
-                    max(west_bounds.maximum.y_m, east_bounds.maximum.y_m)
-                    - foundation.minimum.y_m,
-                ),
-                _join(
-                    "steep-upper-platform-east-to-foundation",
-                    east_bounds.maximum.y_m - foundation.minimum.y_m,
-                ),
+        else:
+            support_bounds = path_support.geometry.world_bounds
+            west_bounds = upper_platform_west.geometry.world_bounds
+            east_bounds = upper_platform_east.geometry.world_bounds
+            joins.extend(
+                (
+                    _join(
+                        "steep-entrance-path-to-support",
+                        support_bounds.maximum.z_m
+                        - entrance_path.geometry.world_bounds.minimum.z_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-west-to-path-support",
+                        west_bounds.maximum.x_m - support_bounds.minimum.x_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-east-to-path-support",
+                        support_bounds.maximum.x_m - east_bounds.minimum.x_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-west-to-foundation",
+                        max(west_bounds.maximum.y_m, east_bounds.maximum.y_m)
+                        - foundation.minimum.y_m,
+                    ),
+                    _join(
+                        "steep-upper-platform-east-to-foundation",
+                        east_bounds.maximum.y_m - foundation.minimum.y_m,
+                    ),
+                )
             )
-        )
     joins_tuple = tuple(joins)
-    public_surface_overlap_valid = not any(
+    public_surface_overlap_valid = driveway_crossing is None or not any(
         _has_positive_xy_overlap(
-            objects["site.driveway.crossing"].geometry.world_bounds,
+            driveway_crossing.geometry.world_bounds,
             objects[semantic_id].geometry.world_bounds,
         )
         for semantic_id in public_ground_ids
-        if semantic_id != "site.driveway.crossing"
+        if semantic_id != driveway_crossing.semantic_id
     )
     ownership_valid = (
         all(
