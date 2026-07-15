@@ -6,7 +6,8 @@ on:
     branches:
       - main
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "0 14 * * *"
+      timezone: "Europe/Dublin"
   workflow_dispatch:
 
 permissions:
@@ -35,6 +36,15 @@ jobs:
       genesis_full: ${{ steps.changes.outputs.genesis_full }}
 
     steps:
+      - name: Check whether this commit completed daily CI
+        id: daily-marker
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
+          key: daily-full-v1-${{ github.sha }}
+          lookup-only: true
+
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -46,6 +56,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REQUEST_FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          DAILY_ALREADY_COMPLETE: ${{ steps.daily-marker.outputs.cache-hit == 'true' }}
         run: |
           python=false
           genesis=false
@@ -53,6 +64,15 @@ jobs:
           full=false
           general_full=false
           genesis_full=false
+          if [[ "$DAILY_ALREADY_COMPLETE" == "true" ]]; then
+            echo "python=false" >> "$GITHUB_OUTPUT"
+            echo "genesis=false" >> "$GITHUB_OUTPUT"
+            echo "rendering=false" >> "$GITHUB_OUTPUT"
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            echo "general_full=false" >> "$GITHUB_OUTPUT"
+            echo "genesis_full=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [[ "$REQUEST_FULL" == "true" ]]; then
             python=true
             genesis=true
@@ -100,9 +120,7 @@ jobs:
             case "$path" in
               tests/rendering/* | \
               src/robot_cleaner/simulation/genesis/rendering.py | \
-              src/robot_cleaner/simulation/genesis/assets/* | \
-              scripts/render_genesis_robot.py | \
-              pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
+              scripts/render_genesis_robot.py)
                 rendering=true
               ;;
             esac
@@ -118,8 +136,15 @@ jobs:
     name: Python static quality
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
+    outputs:
+      completed: ${{ steps.completed.outputs.completed }}
 
     steps:
       - name: Check out repository
@@ -135,14 +160,29 @@ jobs:
         run: uv python install 3.12
 
       - name: Run formatting, lint, and file-size gates
+        id: checks
         run: uv tool run --from rust-just==1.56.0 just ci-quality
+
+      - name: Record completed quality gate
+        id: completed
+        if: >-
+          (success() || failure()) &&
+          (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')
+        run: echo "completed=true" >> "$GITHUB_OUTPUT"
 
   general:
     name: General affected tests
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
+    outputs:
+      completed: ${{ steps.completed.outputs.completed }}
     env:
       TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-general
       FULL_RUN: ${{ needs.changes.outputs.full_run }}
@@ -171,7 +211,11 @@ jobs:
             testmon-general-v1-${{ runner.os }}-main-
 
       - name: Run required general tests
+        id: tests
         run: |
+          if [[ "$FULL_RUN" != "true" ]]; then
+            export PYTEST_ADDOPTS="--maxfail=1"
+          fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-general-full
           else
@@ -185,6 +229,13 @@ jobs:
           path: ${{ github.workspace }}/.testmondata-general*
           key: testmon-general-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
 
+      - name: Record completed general test tier
+        id: completed
+        if: >-
+          (success() || failure()) &&
+          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        run: echo "completed=true" >> "$GITHUB_OUTPUT"
+
   genesis:
     name: Genesis CPU integration
     needs: changes
@@ -195,6 +246,8 @@ jobs:
     # Two cores need more than 15 minutes to compile all kernels from an empty
     # Genesis/Quadrants cache. Keep the gate bounded while allowing cold hosts.
     timeout-minutes: 30
+    outputs:
+      completed: ${{ steps.completed.outputs.completed }}
     env:
       # The suite's process-global tests share one xdist group, so a second
       # worker duplicates Genesis/Torch memory without parallelizing the gate.
@@ -247,7 +300,11 @@ jobs:
             testmon-genesis-v1-${{ runner.os }}-main-
 
       - name: Run Genesis integration gate
+        id: tests
         run: |
+          if [[ "$FULL_RUN" != "true" ]]; then
+            export PYTEST_ADDOPTS="--maxfail=1"
+          fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-genesis-full
           else
@@ -279,12 +336,21 @@ jobs:
             ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
           key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Record completed Genesis test tier
+        id: completed
+        if: >-
+          (success() || failure()) &&
+          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        run: echo "completed=true" >> "$GITHUB_OUTPUT"
+
   rendering:
     name: Genesis rendering
     needs: changes
     if: needs.changes.outputs.rendering_changed == 'true'
     runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
     timeout-minutes: 15
+    outputs:
+      completed: ${{ steps.completed.outputs.completed }}
     env:
       PYTEST_XDIST_AUTO_NUM_WORKERS: "1"
       PYOPENGL_PLATFORM: egl
@@ -311,4 +377,35 @@ jobs:
           key: genesis-rendering-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf') }}
 
       - name: Run rendering gate
+        id: tests
         run: uv tool run --from rust-just==1.56.0 just ci-rendering
+
+      - name: Record completed rendering tier
+        id: completed
+        if: >-
+          (success() || failure()) &&
+          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        run: echo "completed=true" >> "$GITHUB_OUTPUT"
+
+  daily-marker:
+    name: Record completed daily CI
+    needs: [changes, quality, general, genesis, rendering]
+    if: >-
+      always() &&
+      github.event_name == 'schedule' &&
+      needs.quality.outputs.completed == 'true' &&
+      needs.general.outputs.completed == 'true' &&
+      needs.genesis.outputs.completed == 'true' &&
+      needs.rendering.outputs.completed == 'true'
+    runs-on: [self-hosted, Linux, X64, robot-ci]
+    timeout-minutes: 5
+
+    steps:
+      - name: Create daily completion marker
+        run: touch "${{ runner.temp }}/robot-cleaner-daily-ci-complete"
+
+      - name: Save daily completion marker
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
+          key: daily-full-v1-${{ github.sha }}
