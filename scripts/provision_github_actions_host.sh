@@ -184,7 +184,6 @@ for runner_number in $(seq 1 "$runner_count"); do
         install -d -m 0755 "$override_directory"
         cat >"${override_directory}/resources.conf" <<'EOF'
 [Service]
-CPUQuota=200%
 TasksMax=512
 Environment=PYTEST_XDIST_AUTO_NUM_WORKERS=2
 EOF

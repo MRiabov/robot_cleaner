@@ -41,9 +41,9 @@ or granting workflow jobs root access.
 
 ## Contracts And Invariants
 
-- Each runner receives at most two vCPUs. Memory is shared at host level so the
-  single Genesis job may use otherwise-idle RAM instead of reclaiming against
-  an artificial per-service boundary.
+- CPU and memory are shared at host level. A single active job may use the full
+  machine; with two active runners, Linux shares the host rather than leaving
+  capacity idle behind per-service ceilings.
 - Pytest uses at most two xdist workers for ordinary jobs and one for Genesis
   integration or rendering jobs.
 - The runner account has no `sudo` authority.
