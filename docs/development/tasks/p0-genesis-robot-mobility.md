@@ -60,7 +60,7 @@ path; do not tune a replacement to make that old command-result object pass.
 
 ## Source Requirements
 
-- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach).
+- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010, ARM-012, and ARM-013](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
 - Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
@@ -91,10 +91,14 @@ The implementation is not blocked on another drivetrain study. For P0:
   tyre slip are not claimed;
 - the base moves only from wheel actuation and contact after reset;
 - mast yaw, elevation, extension, stabilizer deployment, and the elevated
-  camera use bounded Genesis joint controllers; and
+  camera use bounded Genesis joint controllers;
+- the mast-yaw servo is enclosed below the black circular turntable;
+  `mast_yaw` represents its chassis-to-turntable output axis and rotates the
+  complete upper mast assembly without adding hidden hardware as exterior
+  geometry;
 - the elevation joint remains the independent P0 coordinate. The visible
   linear actuator must follow the pose coherently, but P0 does not claim a
-  calibrated closed-loop linkage or actuator load model; and
+  calibrated closed-loop linkage or actuator load model;
 - the head backing remains a rigid URDF link while one coarse
   `gs.materials.PBD.Elastic` volume represents the compliant brush medium. Its
   backing-layer particles are attached to the rigid `cleaning_head` link; the
@@ -206,14 +210,20 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | Order | Observable result | Depends on | Status |
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
-| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Not accepted |
+| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
-| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3` | Not accepted |
+| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
+| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Not accepted |
 | `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
+
+`R3E` is owned by the
+[elastic-mast mechanics task](p0-genesis-elastic-mast.md). R1's rigid 3D mast
+stages remain appropriate for visual/articulation review but cannot establish
+full-reach deflection, stability, alignment, or cleaning-contact acceptance.
 
 ## R1 — Complete Articulated Robot Model
 
@@ -314,6 +324,48 @@ and justifies a smaller stable step. Measure after an initial settle period:
 If the numbers fail, tune or repair the robot mass/inertia, wheel geometry,
 joint axes, contact/friction, controller gains, force bounds, timestep, or
 initial pose. Do not relax the case into direct base motion.
+
+### R2 Implementation Evidence — 2026-07-15
+
+`m3-r2-wheel-v1` uses the complete free articulated robot, seed `41`, a
+`0.01 s` step, `0.10 m` wheel radius, `0.55 m` track, `0.42 m` wheelbase,
+`0.10` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, and a
+`10 rad/s²` target ramp. It holds the non-drive joints through Genesis
+position controllers and drives only the four wheel joints after reset. The
+instrumented Genesis test rejects any accepted path that calls free-base or
+direct joint-state setters after reset.
+
+The executable review command is:
+
+```bash
+uv run python scripts/evaluate_genesis_wheel_motion.py \
+  --output-dir /tmp/m3-r2-wheel-motion
+```
+
+The generated Pydantic manifest and sixteen hash-bound frames record:
+
+- forward `0.400 m` and reverse `-0.401 m` longitudinal travel, with less than
+  `0.001 m` lateral drift and less than `0.001 rad` heading error;
+- left/right curve heading changes of `+0.371 rad` and `-0.375 rad`, with
+  `0.304 m` and `0.307 m` planar travel;
+- settled planar speeds below `0.000023 m/s`, post-release travel below
+  `0.025 m`, four geometrically supported wheels during steady travel, force
+  contact observed at every wheel, no chassis contact, and less than
+  `0.0014 m` maximum wheel-contact penetration;
+- exact repeated final planar pose/yaw on the named local CPU runner, inside
+  the `1e-4` replay bounds.
+
+The implementer opened the actual start, intermediate, command-release, and
+settled renders at original resolution. They show chassis displacement,
+matching curve direction, wheel-marker rotation, the intentional
+cleaning-head camera, and no unapproved chassis equipment-deck slab. The
+manifest remains `PENDING_VISUAL_INSPECTION`: under this task's review rule, a
+fresh agent context or human reviewer must accept the batch after merge.
+
+R2 holds `mast_yaw` at zero throughout mobility. R1's minimum/mid/maximum
+review poses demonstrate only the yaw transform through assigned inspection
+poses. Time-progressive servo actuation, measured convergence, stopping, and
+failure behavior remain R3 work and must not be inferred from either R1 or R2.
 
 ## R3 — Time-Progressive Stabilizer And Mast Motion
 

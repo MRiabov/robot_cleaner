@@ -1,5 +1,6 @@
 """Structural contracts for the R1 Genesis robot assembly."""
 
+from math import atan2, cos, hypot, sin
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -83,6 +84,18 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
         assert link.find("collision") is None
 
 
+def test_chassis_has_no_unapproved_visual_equipment_deck(
+    robot: ElementTree.Element,
+) -> None:
+    chassis = _named(robot, "link", "chassis")
+    visual_box_sizes = {
+        box.get("size")
+        for visual in chassis.findall("visual")
+        if (box := visual.find("geometry/box")) is not None
+    }
+    assert "0.58 0.31 0.04" not in visual_box_sizes
+
+
 def test_articulation_and_camera_frames_keep_stable_semantic_names(
     robot: ElementTree.Element,
 ) -> None:
@@ -103,6 +116,63 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
         "elevated_camera",
         "cleaning_head_camera",
     }.issubset(links)
+
+
+def test_hidden_servo_drives_the_exterior_yaw_plate(
+    robot: ElementTree.Element,
+) -> None:
+    yaw_joint = _named(robot, "joint", "mast_yaw")
+    assert yaw_joint.get("type") == "revolute"
+    assert yaw_joint.find("parent").get("link") == "chassis"
+    assert yaw_joint.find("child").get("link") == "mast_yaw_base"
+    assert yaw_joint.find("axis").get("xyz") == "0 0 1"
+    assert not any(
+        item.get("name") == "mast_yaw_servo" for item in robot.findall("link")
+    )
+
+
+def test_neutral_elevation_actuator_pieces_share_one_axis(
+    robot: ElementTree.Element,
+) -> None:
+    neutral_elevation_rad = 0.26
+    body_joint = _named(robot, "joint", "elevation_actuator_body_fixed")
+    rod_joint = _named(robot, "joint", "elevation_actuator_rod_fixed")
+    body_origin = _float_tuple(body_joint.find("origin"), "xyz")
+    rod_origin = _float_tuple(rod_joint.find("origin"), "xyz")
+    trunnion_origin = _float_tuple(
+        _named(robot, "joint", "mast_trunnion_fixed").find("origin"), "xyz"
+    )
+    boom_origin = _float_tuple(
+        _named(robot, "joint", "mast_elevation").find("origin"), "xyz"
+    )
+    body_angle = _float_tuple(body_joint.find("origin"), "rpy")[1]
+    rod_angle = _float_tuple(rod_joint.find("origin"), "rpy")[1]
+    neutral_rod_anchor_x = (
+        trunnion_origin[0]
+        + boom_origin[0]
+        + rod_origin[0] * cos(neutral_elevation_rad)
+        + rod_origin[2] * sin(neutral_elevation_rad)
+    )
+    neutral_rod_anchor_z = (
+        trunnion_origin[2]
+        + boom_origin[2]
+        - rod_origin[0] * sin(neutral_elevation_rad)
+        + rod_origin[2] * cos(neutral_elevation_rad)
+    )
+    endpoint_angle = atan2(
+        neutral_rod_anchor_x - body_origin[0],
+        neutral_rod_anchor_z - body_origin[2],
+    )
+    rod = _named(robot, "link", "elevation_actuator_rod")
+    rod_length = float(_required(rod.find("visual/geometry/box"), "size").split()[2])
+    base_to_anchor = hypot(
+        neutral_rod_anchor_x - body_origin[0],
+        neutral_rod_anchor_z - body_origin[2],
+    )
+
+    assert body_angle == pytest.approx(neutral_elevation_rad + rod_angle)
+    assert body_angle == pytest.approx(endpoint_angle, abs=5.0e-4)
+    assert rod_length < base_to_anchor
 
 
 def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -> None:
@@ -182,12 +252,19 @@ def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
         foot_radius = float(_required(foot.find("visual/geometry/cylinder"), "radius"))
 
         deployment_limit = float(_required(joint.find("limit"), "upper"))
+        pitch = _float_tuple(joint.find("origin"), "rpy")[1]
+        center_z = joint_origin[2] - sin(pitch) * leg_center[0]
+        half_vertical_extent = (
+            abs(sin(pitch)) * leg_size[0] + cos(pitch) * leg_size[2]
+        ) / 2.0
         assert foot_origin == pytest.approx((0.0, 0.0, 0.0))
         assert leg_center == pytest.approx((-leg_size[0] / 2, 0.0, 0.0))
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((1, 0, 0))
-        assert deployment_limit == pytest.approx(leg_size[0])
+        assert leg_size[0] == pytest.approx(0.1)
+        assert deployment_limit == pytest.approx(0.3)
         assert joint_origin[0] + foot_origin[0] + foot_radius <= chassis_size[0] / 2
         assert abs(joint_origin[1]) + foot_radius <= chassis_size[1] / 2
+        assert center_z + half_vertical_extent <= chassis_size[2] / 2.0
 
 
 def test_elevated_camera_slider_retains_overlap_at_full_extension(
