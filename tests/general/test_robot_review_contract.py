@@ -1,0 +1,78 @@
+"""Deterministic contracts for the R1 Genesis visual-review portfolio."""
+
+from pathlib import Path
+from xml.etree import ElementTree
+
+from robot_cleaner.simulation.genesis.rendering import (
+    ROBOT_REVIEW_CAMERAS,
+    ROBOT_REVIEW_POSES,
+    _write_collision_review_urdf,
+)
+
+ROBOT_DESCRIPTION = (
+    Path(__file__).parents[2]
+    / "src"
+    / "robot_cleaner"
+    / "simulation"
+    / "genesis"
+    / "assets"
+    / "p0_robot.urdf"
+)
+
+
+def test_review_portfolio_covers_required_canonical_and_detail_views() -> None:
+    names = {camera.name for camera in ROBOT_REVIEW_CAMERAS}
+
+    assert {
+        "front",
+        "rear",
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "oblique_front_right",
+        "oblique_rear_left",
+        "chassis_detail",
+        "brush_front",
+        "brush_side",
+    } == names
+
+
+def test_combined_articulation_poses_remain_inside_urdf_limits() -> None:
+    robot = ElementTree.parse(ROBOT_DESCRIPTION).getroot()
+    joints = {joint.get("name"): joint for joint in robot.findall("joint")}
+
+    assert set(ROBOT_REVIEW_POSES) == {"minimum", "midpoint", "maximum"}
+    for targets in ROBOT_REVIEW_POSES.values():
+        for name, target in targets:
+            joint = joints[name]
+            limit = joint.find("limit")
+            assert limit is not None
+            lower = float(limit.get("lower", "-inf"))
+            upper = float(limit.get("upper", "inf"))
+            assert lower <= target <= upper
+
+
+def test_collision_review_is_derived_only_from_canonical_collision_geometry(
+    tmp_path: Path,
+) -> None:
+    output = tmp_path / "collision-review.urdf"
+    _write_collision_review_urdf(ROBOT_DESCRIPTION, output)
+
+    source = ElementTree.parse(ROBOT_DESCRIPTION).getroot()
+    review = ElementTree.parse(output).getroot()
+    source_links = {link.get("name"): link for link in source.findall("link")}
+    review_links = {link.get("name"): link for link in review.findall("link")}
+
+    assert source_links.keys() == review_links.keys()
+    for name, source_link in source_links.items():
+        source_geometry = tuple(
+            ElementTree.tostring(collision.find("geometry"))
+            for collision in source_link.findall("collision")
+        )
+        review_geometry = tuple(
+            ElementTree.tostring(visual.find("geometry"))
+            for visual in review_links[name].findall("visual")
+        )
+        assert review_links[name].find("collision") is None
+        assert review_geometry == source_geometry
