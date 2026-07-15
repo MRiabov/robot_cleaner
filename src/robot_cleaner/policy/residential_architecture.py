@@ -271,7 +271,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             has_bay=house_form != "villa",
             bay_count=2 if house_form != "villa" else 0,
             has_porch=house_form == "glazed-bay-detached",
-            has_complex_glazing=True,
+            has_complex_glazing=house_form != "villa",
         )
     if house_form in {
         "detached-extension",
