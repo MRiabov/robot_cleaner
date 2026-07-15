@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,
