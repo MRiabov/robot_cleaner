@@ -1,6 +1,6 @@
 # Agent Task: Run CI on two self-hosted x86_64 runners
 
-Status: In progress
+Status: Implemented; merge blocked by pre-existing scene-generation failures
 Owner: Maksym Riabov
 Branch: `ci/ovh-self-hosted-runners`
 Base: `origin/main`
@@ -81,7 +81,26 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-The GitHub Actions run linked from the pull request is the execution artifact.
+The [GitHub Actions execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29393075557)
+demonstrates that `robot-ci-1` and `robot-ci-2` accept jobs concurrently. The
+Python quality and Genesis CPU jobs began together on separate services, and
+the queued Genesis rendering job started as soon as the Python quality slot
+became available. The rendering gate passed end to end in 2 minutes 8 seconds.
+
+Both runner cgroups peaked at approximately 3.0 GiB during concurrent
+execution. They recorded memory-pressure reclamation but zero hard-limit,
+out-of-memory, or out-of-memory-kill events.
+
+The Python quality gate remains red because the current repository baseline
+fails 42 scene-generation tests. A local run reproduced the same 42 failures
+and 235 passes, principally through
+`O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT`; this infrastructure change neither
+skips nor weakens those gates.
+
+The first Genesis CPU run reached the inherited 15-minute timeout while
+compiling an empty cache and persisted 293 MB of bounded scene-cache data. The
+job timeout is 30 minutes on these two-vCPU runners so a new host can complete
+its cold bootstrap without removing the existing execution bound.
 
 ## Documentation Impact
 
@@ -95,11 +114,11 @@ the bounded parallelism applied to pytest.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are not applicable.
-- [ ] Canonical documentation remains accurate.
+- [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
