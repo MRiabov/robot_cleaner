@@ -124,6 +124,16 @@ class AxisParameters:
     upper_target_margin: float | None = None
 
     def __post_init__(self) -> None:
+        lower_margin = (
+            self.tolerance / 2.0
+            if self.lower_target_margin is None
+            else self.lower_target_margin
+        )
+        upper_margin = (
+            self.tolerance / 2.0
+            if self.upper_target_margin is None
+            else self.upper_target_margin
+        )
         positive = (
             self.maximum_velocity,
             self.position_gain,
@@ -156,6 +166,7 @@ class AxisParameters:
                 )
             )
             or any(not isfinite(value) or value <= 0.0 for value in positive)
+            or lower_margin + upper_margin >= self.upper - self.lower
         ):
             raise ValueError(f"invalid controller parameters for {self.name}")
         if self.distribution == "single" and len(self.joint_names) != 1:
@@ -167,6 +178,25 @@ class AxisParameters:
             per_joint = semantic_target / len(self.joint_names)
             return (per_joint,) * len(self.joint_names)
         return (semantic_target,) * len(self.joint_names)
+
+    @property
+    def physical_limits(self) -> tuple[tuple[float, float], ...]:
+        """Return the hard limit represented by each controlled URDF joint."""
+        if self.distribution == "equal":
+            count = len(self.joint_names)
+            return ((self.lower / count, self.upper / count),) * count
+        return ((self.lower, self.upper),) * len(self.joint_names)
+
+    def physical_positions_inside_limits(
+        self, physical_positions: tuple[float, ...]
+    ) -> bool:
+        """Check every represented joint, not only the grouped coordinate."""
+        return len(physical_positions) == len(self.joint_names) and all(
+            isfinite(position) and lower <= position <= upper
+            for position, (lower, upper) in zip(
+                physical_positions, self.physical_limits, strict=True
+            )
+        )
 
     def controller_target(self, requested_target: float) -> float:
         """Inset hard-limit requests by the declared solver-safety margins."""
@@ -311,6 +341,36 @@ class ArticulationSample:
     physical_positions: dict[str, tuple[float, ...]]
     stabilizer_foot_contacts: tuple[bool, bool]
 
+    def has_finite_state(self) -> bool:
+        """Return whether every sampled numeric Genesis value is finite."""
+        values = (
+            *self.base_position_m,
+            *self.base_quaternion_wxyz,
+            *self.base_velocity_mps_radps,
+            *self.semantic_positions.values(),
+            *self.semantic_speeds.values(),
+            *(
+                value
+                for positions in self.physical_positions.values()
+                for value in positions
+            ),
+        )
+        return isfinite(self.simulation_time_s) and all(
+            isfinite(value) for value in values
+        )
+
+    def remains_inside_limits(self, parameters: ArticulationParameters) -> bool:
+        """Check grouped coordinates and every underlying URDF joint limit."""
+        return all(
+            axis.name in self.semantic_positions
+            and axis.name in self.physical_positions
+            and axis.lower <= self.semantic_positions[axis.name] <= axis.upper
+            and axis.physical_positions_inside_limits(
+                self.physical_positions[axis.name]
+            )
+            for axis in parameters.axes
+        )
+
 
 @dataclass(frozen=True)
 class ArticulationMotionResult:
@@ -320,6 +380,7 @@ class ArticulationMotionResult:
     samples: tuple[ArticulationSample, ...]
     commanded_targets: tuple[float, ...]
     rejected_reason: str | None = None
+    terminal_hold_positions: dict[str, tuple[float, ...]] | None = None
 
     @property
     def final_position(self) -> float:
@@ -490,7 +551,7 @@ class GenesisArticulationEvaluator:
         axis = self._axis(axis_name)
         start = self.sample()
         if not isfinite(target) or target < axis.lower or target > axis.upper:
-            self._hold_measured_positions()
+            terminal_hold_positions = self._hold_measured_positions()
             self._step_count(self.parameters.stop_settle_time_s)
             return ArticulationMotionResult(
                 axis=axis.name,
@@ -501,6 +562,7 @@ class GenesisArticulationEvaluator:
                 rejected_reason=(
                     f"target {target!r} is outside [{axis.lower}, {axis.upper}]"
                 ),
+                terminal_hold_positions=terminal_hold_positions,
             )
 
         selected_timeout = axis.timeout_s if timeout_s is None else timeout_s
@@ -557,8 +619,9 @@ class GenesisArticulationEvaluator:
                 status = MotionStatus.COMPLETED
                 break
 
+        terminal_hold_positions = None
         if status is not MotionStatus.COMPLETED:
-            self._hold_measured_positions()
+            terminal_hold_positions = self._hold_measured_positions()
             self._step_count(self.parameters.stop_settle_time_s)
             samples.append(self.sample())
         self._capture_frame(status.value, frame_handler)
@@ -568,6 +631,7 @@ class GenesisArticulationEvaluator:
             status=status,
             samples=tuple(samples),
             commanded_targets=tuple(commanded_targets),
+            terminal_hold_positions=terminal_hold_positions,
         )
 
     def sample(self) -> ArticulationSample:
@@ -658,13 +722,17 @@ class GenesisArticulationEvaluator:
                 dofs_idx_local=self._indices[axis.name],
             )
 
-    def _hold_measured_positions(self) -> None:
+    def _hold_measured_positions(self) -> dict[str, tuple[float, ...]]:
+        """Replace every persistent target with the current measured pose."""
         positions = _float_list(self._robot.get_dofs_position())
+        held: dict[str, tuple[float, ...]] = {}
         for axis in self.parameters.axes:
             indices = self._indices[axis.name]
             measured = tuple(positions[index] for index in indices)
             self._targets[axis.name] = axis.semantic_position(measured)
             self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+            held[axis.name] = measured
+        return held
 
     def _axis(self, name: str) -> AxisParameters:
         for axis in self.parameters.axes:

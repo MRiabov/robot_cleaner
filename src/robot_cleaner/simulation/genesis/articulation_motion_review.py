@@ -16,6 +16,7 @@ from robot_cleaner.simulation.genesis.articulation_motion import (
     ArticulationMotionResult,
     ArticulationParameters,
     ArticulationSequenceResult,
+    AxisParameters,
     GenesisArticulationEvaluator,
     MotionStatus,
     planar_drift_m,
@@ -223,7 +224,11 @@ def render_articulation_motion_review(
         and stopped.status is MotionStatus.STOPPED
         and timed_out.status is MotionStatus.TIMED_OUT
         and rejected.status is MotionStatus.REJECTED
-        and all(item.finite_state for item in failures.values()),
+        and all(item.finite_state for item in failures.values())
+        and all(
+            failure_numeric_passes(result, selected)
+            for result in (stopped, timed_out, rejected)
+        ),
         commands=tuple(_command_evidence(item) for item in sequence.commands),
         failures=failures,
         frames=tuple(frame_names),
@@ -245,9 +250,7 @@ def sequence_numeric_passes(
     retraction = sequence.commands[4]
     max_drift, max_roll, max_pitch = _stability_metrics(sequence)
     samples_inside_limits = all(
-        axis.lower <= sample.semantic_positions[axis.name] <= axis.upper
-        for sample in sequence.samples
-        for axis in parameters.axes
+        sample.remains_inside_limits(parameters) for sample in sequence.samples
     )
     return (
         all(item.status is MotionStatus.COMPLETED for item in sequence.commands)
@@ -258,19 +261,45 @@ def sequence_numeric_passes(
         and all(
             item.nonterminal_progress_samples >= 20
             and item.monotonically_progresses
-            and abs(item.final_position - item.requested_target) <= 0.01
-            and item.final_speed
-            <= {"yaw": 0.02, "elevation": 0.02, "extension": 0.03}[item.axis]
+            and abs(item.final_position - item.requested_target)
+            <= _axis(parameters, item.axis).tolerance
+            and item.final_speed <= _axis(parameters, item.axis).residual_speed
             for item in outbound
         )
         and retraction.monotonically_progresses
-        and abs(retraction.final_position) <= 0.01
-        and retraction.final_speed <= 0.03
+        and abs(retraction.final_position - retraction.requested_target)
+        <= parameters.extension.tolerance
+        and retraction.final_speed <= parameters.extension.residual_speed
         and samples_inside_limits
         and max_drift < parameters.maximum_base_drift_m
         and max_roll < parameters.maximum_tilt_rad
         and max_pitch < parameters.maximum_tilt_rad
     )
+
+
+def failure_numeric_passes(
+    result: ArticulationMotionResult, parameters: ArticulationParameters
+) -> bool:
+    """Prove a non-nominal command replaced actuation with a finite held pose."""
+    axis = _axis(parameters, result.axis)
+    return (
+        result.status
+        in {MotionStatus.STOPPED, MotionStatus.TIMED_OUT, MotionStatus.REJECTED}
+        and result.terminal_hold_positions is not None
+        and set(result.terminal_hold_positions)
+        == {item.name for item in parameters.axes}
+        and all(
+            isfinite(value)
+            for positions in result.terminal_hold_positions.values()
+            for value in positions
+        )
+        and all(sample.has_finite_state() for sample in result.samples)
+        and result.final_speed <= axis.residual_speed
+    )
+
+
+def _axis(parameters: ArticulationParameters, name: str) -> AxisParameters:
+    return next(axis for axis in parameters.axes if axis.name == name)
 
 
 def _command_evidence(result: ArticulationMotionResult) -> ArticulationCommandEvidence:

@@ -23,6 +23,9 @@ def test_extension_coordinate_is_distributed_across_four_nested_stages() -> None
     assert axis.semantic_position((0.25, 0.50, 0.75, 1.0)) == 2.5
     assert axis.controller_target(0.0) == 0.01
     assert axis.controller_target(5.0) == 4.995
+    assert axis.physical_limits == ((0.0, 1.25),) * 4
+    assert axis.physical_positions_inside_limits((1.25, 1.25, 1.25, 1.25))
+    assert not axis.physical_positions_inside_limits((1.30, 1.20, 1.25, 1.25))
 
 
 def test_stabilizer_support_target_is_bounded_and_takes_at_least_half_second() -> None:
@@ -87,6 +90,8 @@ def test_invalid_axis_configuration_fails_closed() -> None:
         replace(valid, lower=1.0, upper=1.0)
     with pytest.raises(ValueError):
         replace(valid, force_limits=(100.0, 100.0))
+    with pytest.raises(ValueError):
+        replace(valid, lower_target_margin=2.0, upper_target_margin=2.0)
     with pytest.raises(ValueError):
         AxisParameters(
             name="invalid",

@@ -11,12 +11,16 @@ from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
 from robot_cleaner.simulation.genesis.articulation_motion import (
     ArticulationMotionResult,
+    ArticulationParameters,
     ArticulationSequenceResult,
     GenesisArticulationEvaluator,
     MotionStatus,
     planar_drift_m,
     roll_pitch_rad,
     run_nominal_sequence,
+)
+from robot_cleaner.simulation.genesis.articulation_motion_review import (
+    failure_numeric_passes,
 )
 
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
@@ -131,16 +135,11 @@ def test_nominal_sequence_remains_inside_limits_and_stability_envelope(
     r3_runs: _R3Runs,
 ) -> None:
     sequence = r3_runs.sequence
-    limits = {
-        "yaw": (-1.57, 1.57),
-        "elevation": (0.0, 0.61),
-        "extension": (0.0, 5.0),
-        "stabilizers": (0.0, 0.30),
-    }
+    parameters = ArticulationParameters()
 
     for sample in sequence.samples:
-        for axis, (lower, upper) in limits.items():
-            assert lower <= sample.semantic_positions[axis] <= upper
+        assert sample.has_finite_state()
+        assert sample.remains_inside_limits(parameters)
         roll, pitch = roll_pitch_rad(sample)
         assert abs(roll) < 0.08726646259971647
         assert abs(pitch) < 0.08726646259971647
@@ -162,7 +161,10 @@ def test_stop_timeout_and_limit_rejection_leave_finite_held_state(
     assert r3_runs.rejected.rejected_reason is not None
     assert 0.0 <= r3_runs.rejected.final_position <= 5.0
 
+    parameters = ArticulationParameters()
     for result in (r3_runs.stopped, r3_runs.timed_out, r3_runs.rejected):
+        assert result.terminal_hold_positions is not None
+        assert failure_numeric_passes(result, parameters)
         final = result.samples[-1]
         values = (
             *final.base_position_m,
@@ -172,7 +174,8 @@ def test_stop_timeout_and_limit_rejection_leave_finite_held_state(
             *final.semantic_speeds.values(),
         )
         assert all(isfinite(value) for value in values)
-        assert final.semantic_speeds[result.axis] <= 0.03
+        axis = next(axis for axis in parameters.axes if axis.name == result.axis)
+        assert final.semantic_speeds[result.axis] <= axis.residual_speed
 
 
 def test_accepted_trajectory_uses_no_post_reset_state_setter(
