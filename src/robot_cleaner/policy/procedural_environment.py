@@ -2703,6 +2703,7 @@ def _garden_composition(
             bounds.maximum.x_m + margin_m,
             bounds.maximum.y_m + margin_m,
         )
+
     regions = (
         ResidentialRegion(
             region_id="garden.bed",
