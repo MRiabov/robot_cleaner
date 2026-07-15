@@ -6,6 +6,10 @@ from xml.etree import ElementTree
 
 import pytest
 
+from robot_cleaner.simulation.genesis.articulation_motion import (
+    ArticulationParameters,
+)
+
 ROBOT_DESCRIPTION = (
     Path(__file__).parents[2]
     / "src"
@@ -40,6 +44,20 @@ def test_drive_wheels_are_collidable_inertial_continuous_joints(
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((0, 1, 0))
 
 
+def test_r3_controller_limits_match_each_controlled_urdf_joint(
+    robot: ElementTree.Element,
+) -> None:
+    """Grouped public coordinates must not conceal a physical limit mismatch."""
+    for axis in ArticulationParameters().axes:
+        for joint_name, (expected_lower, expected_upper) in zip(
+            axis.joint_names, axis.physical_limits, strict=True
+        ):
+            limit = _named(robot, "joint", joint_name).find("limit")
+
+            assert float(_required(limit, "lower")) == pytest.approx(expected_lower)
+            assert float(_required(limit, "upper")) == pytest.approx(expected_upper)
+
+
 def test_complete_r1_inventory_has_visible_and_collision_assemblies(
     robot: ElementTree.Element,
 ) -> None:
@@ -48,8 +66,6 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
         "chassis",
         "mast_yaw_base",
         "mast_trunnion",
-        "elevation_actuator_body",
-        "elevation_actuator_rod",
         "mast_boom",
         "mast_extension_stage",
         "mast_extension_stage_2",
@@ -73,6 +89,8 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
 
     visual_only_links = {
         "brush_tuft_face",
+        "elevation_actuator_body",
+        "elevation_actuator_rod",
         "front_chassis_camera",
         "rear_chassis_camera",
         "elevated_camera",
@@ -228,8 +246,16 @@ def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
         assert _required(joint.find("child"), "link") == stage_name
 
     head_joint = _named(robot, "joint", "cleaning_head_fixed")
+    first_stage_joint = _named(robot, "joint", joint_names[0])
+    contracted_reach = (
+        _float_tuple(first_stage_joint.find("origin"), "xyz")[2]
+        + _float_tuple(head_joint.find("origin"), "xyz")[2]
+    )
+    maximum_reach = contracted_reach + 4 * 1.25
     assert _required(head_joint.find("parent"), "link") == stage_names[-1]
     assert _float_tuple(head_joint.find("origin"), "xyz")[2] == pytest.approx(1.45)
+    assert contracted_reach == pytest.approx(1.5)
+    assert maximum_reach == pytest.approx(6.5)
 
 
 def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
