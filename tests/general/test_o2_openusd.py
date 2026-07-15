@@ -303,6 +303,9 @@ def test_o2_complex_glazing_is_reserved_for_named_house_variants() -> None:
     }
     assert "house.dormer.pane" not in ordinary_ids
     assert "house.window.gable.front.pane.triangle" in complex_ids
+    assert not any(
+        identifier.startswith("house.window.complex.") for identifier in complex_ids
+    )
 
 
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:

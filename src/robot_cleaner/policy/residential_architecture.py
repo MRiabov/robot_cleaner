@@ -42,6 +42,7 @@ class HouseShellProfile:
     rear_extension_rear_y_m: float | None = None
     settlement_attachment: str = "detached"
     has_complex_glazing: bool = False
+    has_projected_glazing: bool = False
 
 
 def _eaves_world_z_m(profile: HouseShellProfile) -> float:
@@ -198,6 +199,7 @@ def _shell_profile(
             has_raised_entry="raised-basement" in profile_id,
             has_complex_glazing=profile_id
             in {"dublin-raised-basement-terrace", "dublin-reference-13"},
+            has_projected_glazing=profile_id == "dublin-reference-13",
         )
     if profile_id.startswith("tralee-"):
         bungalow = "multi-glazed" in profile_id or "hedge-pedestrian" in profile_id
@@ -274,6 +276,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
             bay_count=2 if house_form != "villa" else 0,
             has_porch=house_form == "glazed-bay-detached",
             has_complex_glazing=house_form != "villa",
+            has_projected_glazing=house_form != "villa",
         )
     if house_form in {
         "detached-extension",
@@ -318,6 +321,8 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
         has_complex_glazing=house_form in {"urban-bay-terrace", "glazed-bay-detached"},
+        has_projected_glazing=house_form
+        in {"urban-bay-terrace", "glazed-bay-detached"},
         settlement_attachment=(
             "terrace"
             if house_form in {"terrace", "urban-bay-terrace", "end-terrace"}
@@ -438,7 +443,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     _add_roof(objects, profile, centre_x_m)
     if profile.has_complex_glazing and profile.roof_form == "gable":
         _add_gable_glazing(objects, profile, centre_x_m)
-    if profile.has_complex_glazing and not profile.has_rear_conservatory:
+    if profile.has_projected_glazing and not profile.has_rear_conservatory:
         _add_supported_glazing_forms(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
@@ -451,7 +456,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         else:
             _add_bow_bay(objects, profile, centre_x_m)
             _add_corner_oriel(objects, profile, centre_x_m)
-    if profile.has_complex_glazing and not profile.has_rear_conservatory:
+    if profile.has_projected_glazing and not profile.has_rear_conservatory:
         _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
