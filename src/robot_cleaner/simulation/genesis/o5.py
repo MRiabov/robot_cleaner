@@ -28,7 +28,6 @@ from robot_cleaner.simulation.genesis.o1 import (
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.o5 import export_o5_front_garden_access_stage
 
-
 O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v1"
 O5_RUNTIME_VIEW_IDS = (
     *O1_RUNTIME_VIEW_IDS,
