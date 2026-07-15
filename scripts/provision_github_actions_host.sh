@@ -95,6 +95,7 @@ apt-get install --yes --no-install-recommends \
     git \
     jq \
     libegl1 \
+    libgl1 \
     unattended-upgrades
 
 if ! id "$RUNNER_USER" >/dev/null 2>&1; then
