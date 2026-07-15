@@ -121,6 +121,7 @@ if ! grep -Eq '^/swapfile[[:space:]]' /etc/fstab; then
 fi
 
 install -d -m 0755 /etc/ssh/sshd_config.d
+install -d -m 0755 /run/sshd
 cat >/etc/ssh/sshd_config.d/00-robot-ci-hardening.conf <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
