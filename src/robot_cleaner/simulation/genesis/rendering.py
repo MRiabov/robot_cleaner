@@ -119,6 +119,11 @@ ROBOT_REVIEW_POSES: dict[str, tuple[tuple[str, float], ...]] = {
         ("elevated_camera_extension", 0.25),
     ),
 }
+ROBOT_YAW_REVIEW_POSES: dict[str, tuple[tuple[str, float], ...]] = {
+    "left": (("mast_yaw", -1.0), *NEUTRAL_ROBOT_POSE[1:]),
+    "center": NEUTRAL_ROBOT_POSE,
+    "right": (("mast_yaw", 1.0), *NEUTRAL_ROBOT_POSE[1:]),
+}
 ROBOT_REVIEW_CAMERAS: tuple[RobotReviewCamera, ...] = (
     RobotReviewCamera("front", (3.2, 0.0, 1.1), (0.0, 0.0, 1.05), fov=45.0),
     RobotReviewCamera("rear", (-3.2, 0.0, 1.1), (0.0, 0.0, 1.05), fov=45.0),
@@ -285,6 +290,14 @@ def render_robot_review(
             path = output_dir / f"articulation-{pose_name}.png"
             _write_camera_rgb(articulation_camera, path)
             outputs.append(path.name)
+
+        yaw_camera = cameras["chassis_detail"]
+        for pose_name, targets in ROBOT_YAW_REVIEW_POSES.items():
+            _pose_robot(robot, targets)
+            scene.step()
+            path = output_dir / f"yaw-{pose_name}.png"
+            _write_camera_rgb(yaw_camera, path)
+            outputs.append(path.name)
     finally:
         scene.destroy()
 
@@ -325,7 +338,14 @@ def render_robot_review(
         robot_initial_height_m=ROBOT_INITIAL_HEIGHT_M,
         resolution=resolution,
         cameras=ROBOT_REVIEW_CAMERAS,
-        poses={"neutral": NEUTRAL_ROBOT_POSE, **ROBOT_REVIEW_POSES},
+        poses={
+            "neutral": NEUTRAL_ROBOT_POSE,
+            **ROBOT_REVIEW_POSES,
+            **{
+                f"yaw_{pose_name}": targets
+                for pose_name, targets in ROBOT_YAW_REVIEW_POSES.items()
+            },
+        },
         outputs=tuple(outputs),
     )
     manifest_path = output_dir / "camera-manifest.json"

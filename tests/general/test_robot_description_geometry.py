@@ -45,6 +45,7 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
     """Every load-bearing or working rigid R1 assembly has collision and inertia."""
     required_collidable = {
         "chassis",
+        "mast_yaw_servo",
         "mast_yaw_base",
         "mast_trunnion",
         "elevation_actuator_body",
@@ -101,6 +102,7 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
     """R1 preserves the semantic boundary required by later runtime batches."""
     joints = {item.get("name") for item in robot.findall("joint")}
     assert {
+        "mast_yaw_servo_fixed",
         "mast_yaw",
         "mast_elevation",
         "mast_extension",
@@ -115,6 +117,28 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
         "elevated_camera",
         "cleaning_head_camera",
     }.issubset(links)
+
+
+def test_stationary_servo_drives_visibly_indexed_yaw_plate(
+    robot: ElementTree.Element,
+) -> None:
+    servo_joint = _named(robot, "joint", "mast_yaw_servo_fixed")
+    assert servo_joint.find("parent").get("link") == "chassis"
+    assert servo_joint.find("child").get("link") == "mast_yaw_servo"
+
+    yaw_joint = _named(robot, "joint", "mast_yaw")
+    assert yaw_joint.get("type") == "revolute"
+    assert yaw_joint.find("parent").get("link") == "mast_yaw_servo"
+    assert yaw_joint.find("child").get("link") == "mast_yaw_base"
+    assert yaw_joint.find("axis").get("xyz") == "0 0 1"
+
+    yaw_plate = _named(robot, "link", "mast_yaw_base")
+    marker_sizes = {
+        box.get("size")
+        for visual in yaw_plate.findall("visual")
+        if (box := visual.find("geometry/box")) is not None
+    }
+    assert "0.12 0.025 0.008" in marker_sizes
 
 
 def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -> None:
