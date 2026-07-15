@@ -1720,13 +1720,14 @@ def _apply_frontage_grade(
         )
 
     if profile.frontage_transition != "terraces-retaining-stairs":
-        # The grass exposed beside the hardscape begins at the *far edge* of
-        # the road, not at the road centre.  Starting the slabs at zero and
-        # measuring their rise from the centre datum made the driveway cut
-        # diagonally through the actual terrain: a conspicuous triangular
-        # buried edge in the 12-degree review.  Keep the hardscape walking
-        # planes parallel with the compiler's local road-edge-to-pad grade.
-        local_grade_start_y_m = road.geometry.world_bounds.maximum.y_m
+        # The public crossing owns the span from the road's far edge to the
+        # customer driveway.  Start the customer slope at its actual physical
+        # start, not at the road edge behind that separate slab; otherwise the
+        # compiler creates a hidden height discontinuity below their named
+        # join.  The small 15 mm finish separation is intentional.
+        local_grade_start_y_m = (
+            drive.geometry.center_y_m - drive.geometry.size_y_m / 2.0
+        )
         local_grade_run_m = house_pad_y_m - local_grade_start_y_m
         if local_grade_run_m <= 0.0:
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")
@@ -1779,6 +1780,30 @@ def _apply_frontage_grade(
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_DRIVE_RUN")
         drive = align_slab_to_local_grade(drive)
         entrance_path = align_slab_to_local_grade(entrance_path)
+        if profile.frontage_transition == "slope-steps-landing":
+            # A moderate frontage is a drive, a discrete stair run, then one
+            # final level entrance landing.  Keeping the original full-length
+            # inclined entrance path and placing steps inside it created two
+            # overlapping thin assemblies, which read as a floating void in
+            # the real Genesis join views.  The named entrance-path component
+            # is the final landing; the preceding grade is owned exclusively
+            # by the individual stair components below.
+            if not isinstance(entrance_path.geometry, BoxGeometry):
+                raise ValueError("O1_MODERATE_GRADE_PATH_NOT_BOX")
+            landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
+            foundation_bounds = graded_by_id[
+                "house.foundation.plinth"
+            ].geometry.world_bounds
+            entrance_path = replace_geometry(
+                entrance_path,
+                center_y_m=foundation_bounds.minimum.y_m - landing_depth_m / 2.0,
+                center_z_m=(
+                    foundation_bounds.minimum.z_m
+                    + entrance_path.geometry.size_z_m / 2.0
+                ),
+                size_y_m=landing_depth_m,
+                roll_deg=0.0,
+            )
         graded = [
             drive
             if item.semantic_id == drive.semantic_id
@@ -1788,14 +1813,10 @@ def _apply_frontage_grade(
             for item in graded
         ]
         if profile.frontage_transition == "slope-steps-landing":
-            graded_foundation = _frontage_foundation_support(graded_by_id)
-            if graded_foundation is None:
-                raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
             graded.extend(
                 _moderate_grade_access_geometry(
                     entrance_path,
                     drive=drive,
-                    foundation=graded_foundation,
                 )
             )
         return _mount_customer_components_to_frontage(
@@ -1956,28 +1977,9 @@ def _moderate_grade_access_geometry(
     entrance_path: SceneObject,
     *,
     drive: SceneObject,
-    foundation: SceneObject,
 ) -> list[SceneObject]:
-    """Add inspectable entrance steps and a level landing to the 12-degree case."""
-    landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
-    landing_y_m = foundation.geometry.world_bounds.minimum.y_m - landing_depth_m / 2.0
-    landing_z_m = foundation.geometry.world_bounds.minimum.z_m + 0.06
-    result = [
-        _object(
-            "site.grade.entrance-landing",
-            SceneObjectKind.PATH,
-            InteractionRole.STATIC_COLLIDABLE,
-            entrance_path.geometry.center_x_m,
-            landing_y_m,
-            landing_z_m,
-            entrance_path.geometry.size_x_m,
-            landing_depth_m,
-            0.12,
-            SurfaceMaterial.PAVING,
-            "customer",
-            tags=("frontage-grade", "landing", "12-degree"),
-        )
-    ]
+    """Add discrete steps before the final level entrance-path landing."""
+    result: list[SceneObject] = []
     # Match the top-surface endpoint used by O1 join evidence. A rolled drive's
     # AABB includes its thickness and therefore is not its physical route end.
     if not isinstance(drive.geometry, BoxGeometry):
@@ -1986,7 +1988,7 @@ def _moderate_grade_access_geometry(
     drive_end_y_m = drive_geometry.center_y_m + drive_geometry.size_y_m / 2.0 * cos(
         radians(drive_geometry.roll_deg)
     )
-    landing_start_y_m = result[0].geometry.world_bounds.minimum.y_m
+    landing_start_y_m = entrance_path.geometry.world_bounds.minimum.y_m
     available_step_run_m = landing_start_y_m - drive_end_y_m
     if available_step_run_m <= 0.0:
         raise ValueError("O1_MODERATE_GRADE_NON_POSITIVE_STEP_RUN")
@@ -2006,21 +2008,28 @@ def _moderate_grade_access_geometry(
     # from the actual end face of the compiled drive to the landing's walking
     # surface instead: each tread remains visible above its immediate approach
     # and the final riser lands exactly on the landing.
-    drive_end_top_z_m = drive.geometry.world_bounds.maximum.z_m
-    landing_top_z_m = result[0].geometry.world_bounds.maximum.z_m
+    drive_end_top_z_m = _box_walking_surface_z_m(drive_geometry, drive_end_y_m)
+    landing_top_z_m = entrance_path.geometry.world_bounds.maximum.z_m
     first_y_m = drive_end_y_m + step_run_m / 2.0
-    for index in range(step_count):
-        fraction = (index + 1) / (step_count + 1)
-        step_top_z_m = (
-            drive_end_top_z_m + (landing_top_z_m - drive_end_top_z_m) * fraction
-        )
+    step_top_z_ms = tuple(
+        drive_end_top_z_m
+        + (landing_top_z_m - drive_end_top_z_m) * (index + 1) / (step_count + 1)
+        for index in range(step_count)
+    )
+    support_floor_z_m = min(
+        entrance_path.geometry.world_bounds.minimum.z_m,
+        *(step_top_z_m - 0.12 for step_top_z_m in step_top_z_ms),
+    )
+    for index, step_top_z_m in enumerate(step_top_z_ms):
+        step_lower_z_m = step_top_z_m - 0.12
+        step_y_m = first_y_m + index * step_run_m
         result.append(
             _object(
                 f"site.grade.entrance-step.{index + 1}",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 entrance_path.geometry.center_x_m,
-                first_y_m + index * step_run_m,
+                step_y_m,
                 step_top_z_m - 0.06,
                 entrance_path.geometry.size_x_m,
                 step_run_m,
@@ -2030,7 +2039,47 @@ def _moderate_grade_access_geometry(
                 tags=("frontage-grade", "step", "12-degree"),
             )
         )
+        support_height_m = step_lower_z_m - support_floor_z_m
+        if support_height_m > 0.005:
+            result.append(
+                _object(
+                    f"site.grade.entrance-step-support.{index + 1}",
+                    SceneObjectKind.WALL,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    entrance_path.geometry.center_x_m,
+                    step_y_m,
+                    support_floor_z_m + support_height_m / 2.0,
+                    entrance_path.geometry.size_x_m,
+                    step_run_m,
+                    support_height_m,
+                    SurfaceMaterial.STONE,
+                    "customer",
+                    tags=("frontage-grade", "step-support", "12-degree"),
+                )
+            )
     return result
+
+
+def _box_walking_surface_z_m(geometry: BoxGeometry, y_m: float) -> float:
+    """Return a rolled hardscape slab's physical top surface at world Y.
+
+    An axis-aligned bound's maximum Z is only the approach endpoint for a
+    positive roll.  Downhill grades reverse that relationship, so using it for
+    access steps creates a visible flying first tread.
+    """
+    roll_rad = radians(geometry.roll_deg)
+    projected_half_run_m = geometry.size_y_m * cos(roll_rad) / 2.0
+    if not (
+        geometry.center_y_m - projected_half_run_m - 1e-9
+        <= y_m
+        <= geometry.center_y_m + projected_half_run_m + 1e-9
+    ):
+        raise ValueError("O1_HARDSCAPE_WALKING_SURFACE_OUTSIDE_SLAB")
+    return (
+        geometry.center_z_m
+        + (y_m - geometry.center_y_m) * tan(roll_rad)
+        + geometry.size_z_m / (2.0 * cos(roll_rad))
+    )
 
 
 def _steep_grade_access_geometry(
