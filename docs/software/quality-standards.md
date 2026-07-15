@@ -10,11 +10,19 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
 runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
-label and are constrained to two vCPUs, 3.5 GB resident memory, and 2 GB swap.
-CI sets `PYTEST_XDIST_AUTO_NUM_WORKERS=2` so automatic worker discovery respects
-that allocation. The host must provide Ubuntu 24.04, `git`, `curl`, `jq`, and
-the headless `libegl1`, `libgl1`, and `libxrender1` runtimes before accepting
-jobs; workflow jobs do not have passwordless `sudo`. Use
+label and may therefore execute two ordinary jobs concurrently. Exactly one
+runner also carries `robot-ci-genesis`; both Genesis integration and rendering
+jobs require that label, limiting the host to one Genesis-initializing job at a
+time. Ordinary jobs receive two xdist workers. Genesis jobs receive one because
+their process-global tests already share a sequential xdist group and another
+worker would duplicate Torch and Genesis memory without parallelizing the gate.
+
+Both services receive two vCPUs but do not receive independent memory cgroup
+limits. The dedicated host's 8 GB RAM and host-level swap form one shared pool:
+the serialized Genesis job may use the memory that the concurrently running
+ordinary job does not need. The host must provide Ubuntu 24.04, `git`, `curl`,
+`jq`, and the headless `libegl1`, `libgl1`, and `libxrender1` runtimes before
+accepting jobs; workflow jobs do not have passwordless `sudo`. Use
 `scripts/provision_github_actions_host.sh` to reproduce this host contract.
 Registration tokens are short-lived secrets supplied over standard input and
 are never stored in repository configuration.

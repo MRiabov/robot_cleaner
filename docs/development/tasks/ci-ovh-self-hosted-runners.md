@@ -28,7 +28,8 @@ or granting workflow jobs root access.
 
 - Reproducible host provisioning and SSH hardening.
 - Two resource-constrained, repository-scoped runner services.
-- CI routing through the `robot-ci` label.
+- Ordinary CI routing through the `robot-ci` label and memory-heavy simulator
+  routing through one `robot-ci-genesis` runner.
 - Removal of per-job root package installation from CI.
 - Verification that two jobs can execute concurrently.
 
@@ -40,11 +41,15 @@ or granting workflow jobs root access.
 
 ## Contracts And Invariants
 
-- Each runner receives at most two vCPUs, 3.5 GB resident memory, and 2 GB swap.
-- Pytest uses at most two xdist workers per job.
+- Each runner receives at most two vCPUs. Memory is shared at host level so the
+  single Genesis job may use otherwise-idle RAM instead of reclaiming against
+  an artificial per-service boundary.
+- Pytest uses at most two xdist workers for ordinary jobs and one for Genesis
+  integration or rendering jobs.
 - The runner account has no `sudo` authority.
 - Password and keyboard-interactive SSH authentication are disabled after key access is established.
-- Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host.
+- Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host;
+  jobs that initialize Genesis additionally require `robot-ci-genesis`.
 - Registration tokens enter the provisioning script through standard input and are not persisted.
 
 ## Acceptance Scenarios
@@ -54,6 +59,13 @@ or granting workflow jobs root access.
 - Given: Both runner services are online and idle.
 - When: A workflow exposes at least two runnable jobs.
 - Then: GitHub assigns one job to each runner and both complete within their resource limits.
+
+### Scenario: Genesis work is serialized per host
+
+- Given: Both runner services are online and ordinary work may select either.
+- When: Multiple Genesis integration or rendering jobs are ready.
+- Then: Only the runner carrying `robot-ci-genesis` accepts them, while the
+  ordinary runner remains available and at most one Genesis job runs on the host.
 
 ### Scenario: provisioning receives invalid or missing authority
 
@@ -87,7 +99,7 @@ Python quality and Genesis CPU jobs began together on separate services, and
 the queued Genesis rendering job started as soon as the Python quality slot
 became available. The rendering gate passed end to end in 2 minutes 8 seconds.
 
-Both runner cgroups peaked at approximately 3.0 GiB during concurrent
+Both runner cgroups initially peaked at approximately 3.0 GiB during concurrent
 execution. They recorded memory-pressure reclamation but zero hard-limit,
 out-of-memory, or out-of-memory-kill events.
 
@@ -98,9 +110,14 @@ and 235 passes, principally through
 skips nor weakens those gates.
 
 The first Genesis CPU run reached the inherited 15-minute timeout while
-compiling an empty cache and persisted 293 MB of bounded scene-cache data. The
-job timeout is 30 minutes on these two-vCPU runners so a new host can complete
-its cold bootstrap without removing the existing execution bound.
+compiling an empty cache and persisted 293 MB of bounded scene-cache data. A
+subsequent two-worker run reached the 30-minute timeout because both workers
+loaded Genesis and Torch while the suite's named xdist group kept the material
+tests sequential. The earlier per-service cgroup accumulated more than 700,000
+memory-high events and used approximately 2 GB swap without an OOM kill.
+Genesis jobs now use one worker, have the host's single Genesis-capable runner,
+share the host's memory pool, and skip scene-cache traversal when GitHub cancels
+the job.
 
 ## Documentation Impact
 
@@ -110,7 +127,8 @@ the bounded parallelism applied to pytest.
 ## Open Decisions And Escalation Points
 
 - Revisit ephemeral runners only if untrusted contributors gain workflow-write authority.
-- Increase host memory or serialize Genesis jobs if measured peak use exceeds the cgroup allocation.
+- Increase host memory only if a serialized, single-worker Genesis run still
+  creates sustained host-level memory pressure.
 
 ## Completion Checklist
 

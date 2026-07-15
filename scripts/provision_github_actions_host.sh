@@ -146,6 +146,12 @@ echo "${runner_sha256}  ${temporary_archive}" | sha256sum --check --status || \
 
 for runner_number in $(seq 1 "$runner_count"); do
     runner_name="${runner_label}-${runner_number}"
+    runner_labels="$runner_label"
+    if [[ $runner_number -eq $runner_count ]]; then
+        # Reserve exactly one runner on the host for Genesis-capable jobs while
+        # retaining its base label so it can accept ordinary work when idle.
+        runner_labels="${runner_label},${runner_label}-genesis"
+    fi
     runner_directory="${RUNNER_ROOT}/${runner_name}"
     if [[ -e ${runner_directory}/.runner ]]; then
         fail "runner is already configured: ${runner_directory}"
@@ -167,7 +173,7 @@ for runner_number in $(seq 1 "$runner_count"); do
         --url "$repository_url" \
         --token "$registration_token" \
         --name "$runner_name" \
-        --labels "$runner_label" \
+        --labels "$runner_labels" \
         --work _work
 
     (
@@ -179,9 +185,6 @@ for runner_number in $(seq 1 "$runner_count"); do
         cat >"${override_directory}/resources.conf" <<'EOF'
 [Service]
 CPUQuota=200%
-MemoryHigh=3G
-MemoryMax=3584M
-MemorySwapMax=2G
 TasksMax=512
 Environment=PYTEST_XDIST_AUTO_NUM_WORKERS=2
 EOF

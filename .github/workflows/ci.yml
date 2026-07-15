@@ -102,11 +102,16 @@ jobs:
     name: Genesis CPU integration
     needs: changes
     if: needs.changes.outputs.genesis_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    # Only one runner on each host carries this label. This prevents two
+    # memory-heavy Genesis processes from competing on the same eight-GB VPS.
+    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
     # Two cores need more than 15 minutes to compile all kernels from an empty
     # Genesis/Quadrants cache. Keep the gate bounded while allowing cold hosts.
     timeout-minutes: 30
     env:
+      # The suite's process-global tests share one xdist group, so a second
+      # worker duplicates Genesis/Torch memory without parallelizing the gate.
+      PYTEST_XDIST_AUTO_NUM_WORKERS: "1"
       PYOPENGL_PLATFORM: egl
       GS_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
       QD_OFFLINE_CACHE: "1"
@@ -146,14 +151,16 @@ jobs:
         run: uv tool run --from rust-just==1.56.0 just ci-genesis
 
       - name: Bound Genesis scene cache before save
-        if: always()
+        # A timed-out Genesis process can still be releasing several GB. Do not
+        # start cache traversal while GitHub is cancelling that process tree.
+        if: success() || failure()
         run: >-
           uv run --locked python scripts/manage_genesis_cache.py
           --cache-root "$GS_CACHE_FILE_PATH"
           --maximum-bytes "$GENESIS_SCENE_CACHE_MAX_BYTES"
 
       - name: Save Genesis CPU scene cache
-        if: always()
+        if: success() || failure()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -165,9 +172,10 @@ jobs:
     name: Genesis rendering
     needs: changes
     if: needs.changes.outputs.rendering_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
     timeout-minutes: 15
     env:
+      PYTEST_XDIST_AUTO_NUM_WORKERS: "1"
       PYOPENGL_PLATFORM: egl
 
     steps:
