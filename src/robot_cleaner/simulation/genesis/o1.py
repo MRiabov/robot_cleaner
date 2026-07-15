@@ -620,6 +620,7 @@ def _camera_poses(
             "terrain.entrance-path",
             "site.drain.frontage",
             "house.foundation.plinth",
+            "house.main",
         }
         or item.semantic_id.startswith("site.grade.")
     ]
@@ -633,7 +634,12 @@ def _camera_poses(
     distance = max(span * 0.6, 12.0)
     objects = {item.semantic_id: item for item in specification.objects}
     driveway = objects["terrain.driveway"].geometry.world_bounds
-    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    foundation_item = objects.get("house.foundation.plinth") or objects.get(
+        "house.main"
+    )
+    if foundation_item is None:
+        raise ValueError("O1_RUNTIME_CAMERA_MISSING_FOUNDATION_SUPPORT")
+    foundation = foundation_item.geometry.world_bounds
     drive_center = (
         (driveway.minimum.x_m + driveway.maximum.x_m) / 2.0,
         (driveway.minimum.y_m + driveway.maximum.y_m) / 2.0,

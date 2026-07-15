@@ -111,10 +111,11 @@ def collect_o1_terrain_evidence(
         "site.driveway.crossing",
         "terrain.driveway",
         "terrain.entrance-path",
-        "house.foundation.plinth",
     }
     if missing := required - set(objects):
         raise ValueError(f"O1_EVIDENCE_MISSING_OBJECTS:{','.join(sorted(missing))}")
+    if "house.foundation.plinth" not in objects and "house.main" not in objects:
+        raise ValueError("O1_EVIDENCE_MISSING_FOUNDATION_SUPPORT")
     topology = specification.topology
     if topology is None:
         raise ValueError("O1_EVIDENCE_MISSING_TOPOLOGY")
@@ -151,7 +152,7 @@ def collect_o1_terrain_evidence(
             if item.owner == "customer" and item.kind in _GROUND_KINDS
         )
     )
-    foundation = objects["house.foundation.plinth"].geometry.world_bounds
+    foundation = _foundation_support_bounds(objects)
     road = objects["site.road"].geometry.world_bounds
     road_datum = Vec3(
         # The datum follows the entrance approach/access centreline, which may
@@ -413,6 +414,14 @@ def _decision(decisions: tuple[str, ...], prefix: str) -> str:
         return next(decision for decision in decisions if decision.startswith(prefix))
     except StopIteration as error:
         raise ValueError(f"O1_EVIDENCE_MISSING_DECISION:{prefix}") from error
+
+
+def _foundation_support_bounds(objects: dict[str, SceneObject]) -> Bounds3D:
+    """Use the shell floor only when a ground-floor form has no raised plinth."""
+    support = objects.get("house.foundation.plinth") or objects.get("house.main")
+    if support is None:
+        raise ValueError("O1_EVIDENCE_MISSING_FOUNDATION_SUPPORT")
+    return support.geometry.world_bounds
 
 
 def _has_positive_xy_overlap(first: Bounds3D, second: Bounds3D) -> bool:

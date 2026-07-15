@@ -18,6 +18,14 @@ _O2_KINDS = frozenset(
     {
         SceneObjectKind.HOUSE,
         SceneObjectKind.FACADE,
+        # Apertures are physical house-shell members, not optional decorative
+        # assets.  O2 must carry them through USD so Genesis can show and
+        # inspect the real glazing and entrance assembly.
+        SceneObjectKind.PANE,
+        SceneObjectKind.DOOR,
+        SceneObjectKind.WINDOW_FRAME,
+        SceneObjectKind.WINDOW_SILL,
+        SceneObjectKind.STEP,
         SceneObjectKind.ROOF,
         SceneObjectKind.ROOF_RIDGE,
         SceneObjectKind.ROOF_FASCIA,
@@ -40,6 +48,7 @@ def export_o2_house_structural_stage(
         for item in specification.objects
         if item.kind in O1_STREET_BASE_KINDS
         or (item.owner == "customer" and item.kind in _O2_KINDS)
+        or "settlement-attachment" in item.tags
         or item.semantic_id == "house.foundation.plinth"
     }
     required = {"site.road", "terrain.driveway", "house.main", "house.roof.west"}

@@ -167,6 +167,7 @@ def _compile_frontage_height_map(
                 "terrain.driveway",
                 "terrain.entrance-path",
                 "house.foundation.plinth",
+                "house.main",
             }
             or item.semantic_id.startswith("site.grade.")
         ):

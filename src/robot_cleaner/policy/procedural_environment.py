@@ -439,7 +439,15 @@ class ResidentialSceneGenerator:
             rear_extension_front_y_m + rear_extension_depth_m / 2.0
         )
         rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
-        rear_extension_width_m = 5.0
+        # Reference recipes previously represented this condition with a large
+        # opaque box across the front facade.  Compile it as a genuine rear
+        # structural extension instead, so it changes the house footprint
+        # without occluding windows or inventing a second building shell.
+        rear_extension_width_m = (
+            8.4
+            if recipe is not None and "full-width-extension" in recipe.features
+            else 5.0
+        )
         rear_extension_centre_x_m = 6.0
         rear_extension_wall_thickness_m = 0.24
         objects.extend(
@@ -451,7 +459,11 @@ class ResidentialSceneGenerator:
             )
         )
         if recipe is not None:
-            objects.extend(build_frontage_context(recipe, seed))
+            objects.extend(
+                item
+                for item in build_frontage_context(recipe, seed)
+                if item.semantic_id != "reference.extension.full-width"
+            )
         driveway_material = (
             SurfaceMaterial.CONCRETE
             if random.random() < 0.5
@@ -767,13 +779,14 @@ class ResidentialSceneGenerator:
                 tags=("canopy", "mast-exclusion"),
             )
         )
+        extension_floor_z_m = _house_finished_floor_z_m(objects)
         shared_extension_walls = _shared_extension_boundary_walls(
             objects,
             rear_extension_centre_x_m,
             rear_extension_centre_y_m,
             rear_extension_width_m,
             rear_extension_depth_m,
-            3.0,
+            extension_floor_z_m + 3.0,
         )
         add(
             _object(
@@ -782,10 +795,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
-                0.1,
+                extension_floor_z_m / 2.0,
                 rear_extension_width_m,
                 rear_extension_depth_m,
-                0.2,
+                extension_floor_z_m,
                 SurfaceMaterial.CONCRETE,
                 "customer",
                 parent_id="house.main",
@@ -819,7 +832,7 @@ class ResidentialSceneGenerator:
                         InteractionRole.STATIC_COLLIDABLE,
                         (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
                         rear_extension_centre_y_m,
-                        1.5,
+                        extension_floor_z_m + 1.5,
                         join_width_m,
                         rear_extension_depth_m,
                         3.0,
@@ -847,6 +860,7 @@ class ResidentialSceneGenerator:
                 y_m=rear_extension_centre_y_m,
                 length_m=rear_extension_depth_m,
                 along_x=False,
+                base_z_m=extension_floor_z_m,
             )
             continue
             add(
@@ -883,6 +897,7 @@ class ResidentialSceneGenerator:
             y_m=rear_extension_rear_y_m - rear_extension_wall_thickness_m / 2.0,
             length_m=rear_extension_width_m,
             along_x=True,
+            base_z_m=extension_floor_z_m,
         )
         add(
             _object(
@@ -891,7 +906,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
-                3.1,
+                extension_floor_z_m + 3.1,
                 rear_extension_width_m + 0.35,
                 rear_extension_depth_m + 0.25,
                 0.2,
@@ -909,7 +924,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_rear_y_m + 0.12,
-                3.0,
+                extension_floor_z_m + 3.0,
                 rear_extension_width_m + 0.35,
                 0.12,
                 0.12,
@@ -927,7 +942,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
                 rear_extension_rear_y_m + 0.15,
-                1.5,
+                extension_floor_z_m + 1.5,
                 0.12,
                 0.12,
                 3.0,
@@ -1582,7 +1597,7 @@ def _bind_frontage_datums(
     """Bind one neutral grade request to compiled road and house-pad geometry."""
     by_id = {item.semantic_id: item for item in objects}
     road = by_id.get("site.road")
-    foundation = by_id.get("house.foundation.plinth")
+    foundation = _frontage_foundation_support(by_id)
     drive = by_id.get("terrain.driveway")
     entrance_path = by_id.get("terrain.entrance-path")
     if road is None or foundation is None or drive is None or entrance_path is None:
@@ -1632,6 +1647,19 @@ def _bind_frontage_datums(
     )
 
 
+def _frontage_foundation_support(
+    objects: dict[str, SceneObject],
+) -> SceneObject | None:
+    """Return the actual terrain-bearing house support for every shell form.
+
+    Raised forms have an explicit brick plinth.  Ground-floor forms deliberately
+    use the `house.main` structural floor itself as the support slab, rather
+    than adding a second hidden box below it.  Frontage grading must use the
+    same physical support geometry in both cases.
+    """
+    return objects.get("house.foundation.plinth") or objects.get("house.main")
+
+
 def _apply_frontage_grade(
     objects: list[SceneObject], profile: ResidentialTerrainProfile
 ) -> list[SceneObject]:
@@ -1649,7 +1677,7 @@ def _apply_frontage_grade(
         return objects
     by_id = {item.semantic_id: item for item in objects}
     road = by_id.get("site.road")
-    foundation = by_id.get("house.foundation.plinth")
+    foundation = _frontage_foundation_support(by_id)
     drive = by_id.get("terrain.driveway")
     entrance_path = by_id.get("terrain.entrance-path")
     if road is None or foundation is None or drive is None or entrance_path is None:
@@ -1666,10 +1694,11 @@ def _apply_frontage_grade(
     if target_rise_m is None:
         raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
     pad_rise_m = road.geometry.world_bounds.maximum.z_m + target_rise_m
+    support_translation_m = pad_rise_m - foundation.geometry.world_bounds.minimum.z_m
 
     def translate_up(item: SceneObject) -> SceneObject:
         geometry = item.geometry.model_copy(
-            update={"center_z_m": item.geometry.center_z_m + pad_rise_m}
+            update={"center_z_m": item.geometry.center_z_m + support_translation_m}
         )
         return item.model_copy(update={"geometry": geometry})
 
@@ -1759,11 +1788,14 @@ def _apply_frontage_grade(
             for item in graded
         ]
         if profile.frontage_transition == "slope-steps-landing":
+            graded_foundation = _frontage_foundation_support(graded_by_id)
+            if graded_foundation is None:
+                raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
             graded.extend(
                 _moderate_grade_access_geometry(
                     entrance_path,
                     drive=drive,
-                    foundation=graded_by_id["house.foundation.plinth"],
+                    foundation=graded_foundation,
                 )
             )
         return _mount_customer_components_to_frontage(
@@ -1805,11 +1837,14 @@ def _apply_frontage_grade(
         else item
         for item in graded
     ]
+    graded_foundation = _frontage_foundation_support(graded_by_id)
+    if graded_foundation is None:
+        raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
     graded.extend(
         _steep_grade_access_geometry(
             drive,
             entrance_path,
-            foundation=graded_by_id["house.foundation.plinth"],
+            foundation=graded_foundation,
             ground_base_z_m=road.geometry.world_bounds.maximum.z_m,
             pad_rise_m=pad_rise_m,
         )
@@ -1943,7 +1978,6 @@ def _moderate_grade_access_geometry(
             tags=("frontage-grade", "landing", "12-degree"),
         )
     ]
-    step_count = 4
     # Match the top-surface endpoint used by O1 join evidence. A rolled drive's
     # AABB includes its thickness and therefore is not its physical route end.
     if not isinstance(drive.geometry, BoxGeometry):
@@ -1953,7 +1987,17 @@ def _moderate_grade_access_geometry(
         radians(drive_geometry.roll_deg)
     )
     landing_start_y_m = result[0].geometry.world_bounds.minimum.y_m
-    step_run_m = (landing_start_y_m - drive_end_y_m) / step_count
+    available_step_run_m = landing_start_y_m - drive_end_y_m
+    if available_step_run_m <= 0.0:
+        raise ValueError("O1_MODERATE_GRADE_NON_POSITIVE_STEP_RUN")
+    # Ground-floor and raised-basement forms place the same visible entrance
+    # landing at different physical offsets.  Four treads are appropriate only
+    # when the available join is long enough; forcing four made a valid
+    # ground-floor form fail compilation after the grade path had already
+    # aligned its real support slab.  Keep the normal 0.08 m minimum tread run
+    # and use fewer actual treads for the shorter, shallow transition.
+    step_count = min(4, max(1, int(available_step_run_m / 0.08)))
+    step_run_m = available_step_run_m / step_count
     if step_run_m < 0.08:
         raise ValueError("O1_MODERATE_GRADE_INSUFFICIENT_STEP_RUN")
     # The preceding drive is already on the native grade.  The former
@@ -2364,6 +2408,17 @@ def _shared_extension_boundary_walls(
     return result
 
 
+def _house_finished_floor_z_m(objects: list[SceneObject]) -> float:
+    """Read the house-owned finished-floor datum for attached assemblies."""
+    foundation = next(
+        (item for item in objects if item.semantic_id == "house.foundation.plinth"),
+        None,
+    )
+    if foundation is None:
+        raise ValueError("O2_EXTENSION_MISSING_HOUSE_FOUNDATION")
+    return foundation.geometry.world_bounds.maximum.z_m
+
+
 def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
     """Expose stable window roots for a local extension-wall configuration."""
     return tuple(
@@ -2400,6 +2455,7 @@ def _append_extension_wall(
     y_m: float,
     length_m: float,
     along_x: bool,
+    base_z_m: float,
 ) -> None:
     """Compile an aperture-aware local extension wall and its split glazing."""
     _validate_extension_wall_spec(spec, length_m)
@@ -2423,7 +2479,7 @@ def _append_extension_wall(
                 InteractionRole.STATIC_COLLIDABLE,
                 lateral_m if along_x else x_m,
                 y_m if along_x else lateral_m,
-                z_m,
+                base_z_m + z_m,
                 width_m if along_x else thickness_m,
                 thickness_m if along_x else width_m,
                 height_m,
@@ -2607,6 +2663,17 @@ def _garden_composition(
     drive_material = by_id["terrain.driveway"].material
     if drive_material is None:
         raise ValueError("driveway must declare a supporting material")
+
+    def item_rectangle(semantic_id: str, *, margin_m: float = 0.0) -> Polygon2D:
+        """Return a region that follows one compiled, topology-shifted item."""
+        bounds = by_id[semantic_id].geometry.world_bounds
+        return rectangle(
+            bounds.minimum.x_m - margin_m,
+            bounds.minimum.y_m - margin_m,
+            bounds.maximum.x_m + margin_m,
+            bounds.maximum.y_m + margin_m,
+        )
+
     regions = (
         ResidentialRegion(
             region_id="garden.bed",
@@ -2651,7 +2718,11 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.path",
             parent_region_id="site",
-            polygon=rectangle(4.8, 6.4, 6.1, 8.2),
+            # The entry path follows the physical house frontage, whose
+            # topology placement can move by a terrain-grid adjustment.  Its
+            # ownership region must follow the compiled path rather than a
+            # nominal world-space rectangle.
+            polygon=item_rectangle("terrain.entrance-path", margin_m=0.1),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=SurfaceMaterial.PAVING,
             use=RegionUse.PATH,
@@ -2688,7 +2759,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.water-exclusion",
             parent_region_id="site",
-            polygon=rectangle(9.2, 14.4, 11.0, 16.2),
+            polygon=item_rectangle("garden.water-exclusion"),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.WATER_EXCLUSION,
