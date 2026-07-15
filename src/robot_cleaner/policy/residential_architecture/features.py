@@ -8,12 +8,12 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.residential_architecture_common import (
+from robot_cleaner.policy.residential_architecture.common import (
     HouseShellProfile,
     _eaves_world_z_m,
     _object,
 )
-from robot_cleaner.policy.residential_architecture_roofs import _add_picture_surround
+from robot_cleaner.policy.residential_architecture.roofs import _add_picture_surround
 
 
 def _add_entry_steps(

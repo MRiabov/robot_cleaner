@@ -1,0 +1,1020 @@
+"""Residential scene-generation orchestration."""
+
+from random import Random
+
+from robot_cleaner.domain.navigation import Point2D, WindowApproachPose
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialGenerationProfile,
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+    SurfaceMaterial,
+)
+from robot_cleaner.domain.residential_garden import (
+    select_garden_variants,
+)
+from robot_cleaner.domain.residential_topology import (
+    sample_residential_topology,
+    settlement_family_for_form,
+)
+from robot_cleaner.domain.scene_geometry import Vec3
+from robot_cleaner.domain.surface_queries import SurfaceQueryEngine
+from robot_cleaner.policy.procedural_environment.access import (
+    _frontage_access_outcomes,
+    _frontage_drive_support_decision,
+    _terrain_case,
+)
+from robot_cleaner.policy.procedural_environment.composition import (
+    _compile_generated_objects,
+    _composition_evidence,
+)
+from robot_cleaner.policy.procedural_environment.extensions import (
+    _append_extension_wall,
+    _fallback_house_form,
+    _house_finished_floor_z_m,
+    _shared_extension_boundary_walls,
+    _translate_customer_objects,
+)
+from robot_cleaner.policy.procedural_environment.garden import _garden_composition
+from robot_cleaner.policy.procedural_environment.objects import _object
+from robot_cleaner.policy.procedural_environment.profiles import (
+    FIXED_PROFILES,
+    ExtensionWallSpec,
+    ExtensionWindowSpec,
+    ResidentialProfile,
+)
+from robot_cleaner.policy.procedural_environment.terrain import (
+    _apply_frontage_grade,
+    _bind_frontage_datums,
+    _generate_terrain,
+    _place_graded_frontage_on_terrain_grid,
+    _terrain_profile,
+)
+from robot_cleaner.policy.procedural_environment.validation import (
+    SceneValidator,
+    select_cleanable_panes,
+)
+from robot_cleaner.policy.residential_architecture import (
+    build_house_shell,
+    build_neighbour_shell,
+    house_rear_structural_boundary_y_m,
+)
+from robot_cleaner.policy.residential_frontages import (
+    build_frontage_context,
+    sample_frontage,
+)
+
+GENERATOR_REVISION = "p0-residential-grammar-v1"
+ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
+
+
+class ResidentialSceneGenerator:
+    """Build deterministic semantic scenes with independently varied grammar elements."""
+
+    def generate(
+        self,
+        seed: int,
+        profile_id: str | ResidentialGenerationProfile,
+        *,
+        frontage_grade_deg: float | None = None,
+    ) -> ResidentialSceneSpec:
+        """Generate and validate a fixed anchor or caller-supplied grammar profile."""
+        profile = (
+            next(item for item in FIXED_PROFILES if item.profile_id == profile_id)
+            if isinstance(profile_id, str)
+            else ResidentialProfile(
+                profile_id=profile_id.profile_id,
+                coverage_tags=("custom-profile", *profile_id.building_forms),
+                difficulty=profile_id.difficulty,
+                source_reference=profile_id.source_reference,
+                generation_profile=profile_id,
+            )
+        )
+        recipe = (
+            sample_frontage(profile.generation_profile, seed)
+            if profile.generation_profile is not None
+            else None
+        )
+        random = Random(seed)
+        garden_materials = select_garden_variants(seed)
+        house_form = (
+            recipe.house_form
+            if recipe is not None
+            else _fallback_house_form(profile.profile_id)
+        )
+        shell_form = recipe.house_form if recipe is not None else None
+        topology = sample_residential_topology(
+            seed, settlement_family_for_form(house_form), house_form
+        )
+        terrain_case = _terrain_case(seed)
+        terrain_profile = _terrain_profile(
+            seed,
+            profile.profile_id,
+            profile.difficulty,
+            terrain_case,
+            frontage_grade_deg=frontage_grade_deg,
+        )
+        topology, terrain_profile = _place_graded_frontage_on_terrain_grid(
+            topology,
+            terrain_profile,
+            profile.profile_id,
+            seed,
+            shell_form,
+        )
+        objects: list[SceneObject] = []
+        add = objects.append
+        lot = topology.active_lot
+        stay = topology.stay_region
+        no_go = topology.no_go_regions
+        driveway_center_x_m, driveway_width_m = {
+            "SINGLE": (3.0, 4.2),
+            "SHARED": (3.4, 5.6),
+            "NONE": (5.45, 1.1),
+        }[topology.drive_variant]
+        has_driveway = topology.drive_variant != "NONE"
+        driveway_world_x_m = driveway_center_x_m + topology.house_translation.x_m
+        street_left_x_m = topology.lot_origin.x_m - 1.0
+        street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
+        crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
+        crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
+        add(
+            _object(
+                "site.road",
+                SceneObjectKind.ROAD,
+                InteractionRole.KINEMATIC_VISUAL,
+                topology.lot_origin.x_m + topology.lot_width_m / 2.0,
+                topology.lot_origin.y_m
+                - topology.kerb_width_m
+                - topology.verge_width_m
+                - topology.footpath_width_m
+                - topology.road_width_m / 2.0,
+                0.05,
+                topology.lot_width_m + 20.0,
+                topology.road_width_m,
+                0.1,
+                SurfaceMaterial.TARMAC,
+                "public",
+                tags=("public", "street"),
+            )
+        )
+        drain_center_x_m = topology.lot_origin.x_m + topology.lot_width_m * 0.72
+        drain_half_width_m = 0.48 / 2.0
+        if not has_driveway and seed % 2 != 0:
+            kerb_segments = [("", street_left_x_m, street_right_x_m)]
+        elif not has_driveway:
+            kerb_segments = [
+                ("", street_left_x_m, drain_center_x_m - drain_half_width_m),
+                (".east", drain_center_x_m + drain_half_width_m, street_right_x_m),
+            ]
+        else:
+            kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
+            if seed % 2 == 0:
+                kerb_segments.extend(
+                    (
+                        (
+                            ".east.west",
+                            crossing_right_x_m,
+                            drain_center_x_m - drain_half_width_m,
+                        ),
+                        (
+                            ".east.east",
+                            drain_center_x_m + drain_half_width_m,
+                            street_right_x_m,
+                        ),
+                    )
+                )
+            else:
+                kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+        frontage_surface_segments = (
+            (
+                ("", street_left_x_m, crossing_left_x_m),
+                (".east", crossing_right_x_m, street_right_x_m),
+            )
+            if has_driveway
+            else (("", street_left_x_m, street_right_x_m),)
+        )
+        for suffix, left_x_m, right_x_m in kerb_segments:
+            add(
+                _object(
+                    f"site.kerb{suffix}",
+                    SceneObjectKind.FOOTPATH,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    (left_x_m + right_x_m) / 2.0,
+                    topology.lot_origin.y_m
+                    - topology.footpath_width_m
+                    - topology.verge_width_m
+                    - topology.kerb_width_m / 2.0,
+                    0.08,
+                    right_x_m - left_x_m,
+                    topology.kerb_width_m,
+                    0.16,
+                    SurfaceMaterial.STONE,
+                    "public",
+                    tags=("public", "kerb"),
+                )
+            )
+        if topology.verge_width_m > 0.0:
+            for suffix, left_x_m, right_x_m in frontage_surface_segments:
+                add(
+                    _object(
+                        f"site.verge{suffix}",
+                        SceneObjectKind.LAWN,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        (left_x_m + right_x_m) / 2.0,
+                        topology.lot_origin.y_m
+                        - topology.footpath_width_m
+                        - topology.verge_width_m / 2.0,
+                        0.03,
+                        right_x_m - left_x_m,
+                        topology.verge_width_m,
+                        0.06,
+                        SurfaceMaterial.GRASS,
+                        "public",
+                        tags=("public", "verge"),
+                    )
+                )
+        for suffix, left_x_m, right_x_m in frontage_surface_segments:
+            add(
+                _object(
+                    f"site.footpath{suffix}",
+                    SceneObjectKind.FOOTPATH,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    (left_x_m + right_x_m) / 2.0,
+                    topology.lot_origin.y_m - topology.footpath_width_m / 2.0,
+                    0.1,
+                    right_x_m - left_x_m,
+                    topology.footpath_width_m,
+                    0.1,
+                    SurfaceMaterial.PAVING,
+                    "public",
+                    tags=("public", "boundary"),
+                )
+            )
+        if seed % 2 == 0:
+            add(
+                _object(
+                    "site.drain.frontage",
+                    SceneObjectKind.DRAIN,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    drain_center_x_m,
+                    topology.lot_origin.y_m
+                    - topology.footpath_width_m
+                    - topology.verge_width_m
+                    - topology.kerb_width_m / 2.0,
+                    0.085,
+                    0.48,
+                    topology.kerb_width_m * 1.15,
+                    0.03,
+                    SurfaceMaterial.METAL,
+                    "public",
+                    tags=("public", "drain", "street-drainage", "kerb-recess"),
+                )
+            )
+        rear_extension_depth_m = 2.0
+        rear_extension_front_y_m = (
+            house_rear_structural_boundary_y_m(
+                profile.profile_id, seed, house_form=shell_form
+            )
+            - 0.12
+        )
+        rear_extension_centre_y_m = (
+            rear_extension_front_y_m + rear_extension_depth_m / 2.0
+        )
+        rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
+        # Reference recipes previously represented this condition with a large
+        # opaque box across the front facade.  Compile it as a genuine rear
+        # structural extension instead, so it changes the house footprint
+        # without occluding windows or inventing a second building shell.
+        rear_extension_width_m = (
+            8.4
+            if recipe is not None and "full-width-extension" in recipe.features
+            else 5.0
+        )
+        rear_extension_centre_x_m = 6.0
+        rear_extension_wall_thickness_m = 0.24
+        objects.extend(
+            build_house_shell(
+                profile.profile_id,
+                seed,
+                house_form=shell_form,
+                rear_extension_rear_y_m=rear_extension_rear_y_m,
+            )
+        )
+        if recipe is not None:
+            objects.extend(
+                item
+                for item in build_frontage_context(recipe, seed)
+                if item.semantic_id != "reference.extension.full-width"
+            )
+        driveway_material = (
+            SurfaceMaterial.CONCRETE
+            if random.random() < 0.5
+            else SurfaceMaterial.PAVING
+        )
+        # The old one-piece driveway crossed the active-lot boundary while
+        # retaining customer ownership.  Keep the driveway physically joined,
+        # but compile the public crossing and customer drive as separate
+        # surfaces so ownership remains true for their complete bounds.
+        customer_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
+        customer_drive_start_y_m = topology.lot_origin.y_m
+        customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
+        if has_driveway:
+            add(
+                _object(
+                    "site.driveway.crossing",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_world_x_m,
+                    topology.lot_origin.y_m
+                    - (
+                        topology.kerb_width_m
+                        + topology.verge_width_m
+                        + topology.footpath_width_m
+                    )
+                    / 2.0,
+                    0.05,
+                    driveway_width_m,
+                    topology.kerb_width_m
+                    + topology.verge_width_m
+                    + topology.footpath_width_m,
+                    0.1,
+                    driveway_material,
+                    "public",
+                    tags=("public", "driveway-crossing"),
+                )
+            )
+            add(
+                _object(
+                    "terrain.driveway",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_center_x_m,
+                    (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
+                    - topology.house_translation.y_m,
+                    0.05,
+                    driveway_width_m,
+                    customer_drive_length_m,
+                    0.1,
+                    driveway_material,
+                    "customer",
+                    tags=("traversable", f"drive-form:{topology.drive_variant}"),
+                )
+            )
+        foundation = next(
+            (
+                item
+                for item in objects
+                if item.semantic_id in {"house.foundation.plinth", "house.main"}
+            ),
+            None,
+        )
+        if foundation is None:
+            raise ValueError("O1_MISSING_FOUNDATION_SUPPORT_BOUNDARY")
+        front_door = next(
+            (item for item in objects if item.semantic_id == "house.door.front"),
+            None,
+        )
+        foundation_front_y_m = foundation.geometry.world_bounds.minimum.y_m
+        drive_end_y_m = customer_drive_end_y_m - topology.house_translation.y_m
+        entrance_path_length_m = foundation_front_y_m - drive_end_y_m
+        if entrance_path_length_m <= 0.0:
+            raise ValueError("O1_ENTRANCE_PATH_NO_CLEAR_FOUNDATION_JOIN")
+        add(
+            _object(
+                "terrain.entrance-path",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                (
+                    front_door.geometry.center_x_m
+                    if front_door is not None
+                    else foundation.geometry.center_x_m
+                ),
+                drive_end_y_m + entrance_path_length_m / 2.0,
+                0.05,
+                1.1,
+                entrance_path_length_m,
+                0.1,
+                SurfaceMaterial.PAVING,
+                "customer",
+                tags=("traversable", "door-connection"),
+            )
+        )
+        grass_material, bed_material, deck_material, rear_material = garden_materials
+        add(
+            _object(
+                "garden.bed",
+                SceneObjectKind.SOIL_BED,
+                InteractionRole.STATIC_COLLIDABLE,
+                9.8,
+                5.4,
+                0.03,
+                2.0,
+                2.0,
+                0.06,
+                bed_material,
+                "customer",
+                tags=("garden-region", "bed"),
+            )
+        )
+        add(
+            _object(
+                "garden.deck",
+                SceneObjectKind.PATIO,
+                InteractionRole.STATIC_COLLIDABLE,
+                8.75,
+                15.0,
+                0.04,
+                3.5,
+                2.0,
+                0.08,
+                deck_material,
+                "customer",
+                tags=("garden-region", "deck-or-patio"),
+            )
+        )
+        add(
+            _object(
+                "garden.rear-ground",
+                SceneObjectKind.GRAVEL,
+                InteractionRole.STATIC_COLLIDABLE,
+                5.8,
+                16.0,
+                0.03,
+                10.4,
+                4.0,
+                0.06,
+                rear_material,
+                "customer",
+                tags=("garden-region", "rear-ground"),
+            )
+        )
+        add(
+            _object(
+                "garden.retaining-edge",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_extension_centre_x_m,
+                13.45,
+                0.25,
+                10.4,
+                0.18,
+                0.5,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("garden-region", "retaining"),
+            )
+        )
+        add(
+            _object(
+                "garden.water-exclusion",
+                SceneObjectKind.WATER_EXCLUSION,
+                InteractionRole.STATIC_COLLIDABLE,
+                10.1,
+                15.3,
+                0.02,
+                1.8,
+                1.8,
+                0.04,
+                grass_material,
+                "customer",
+                protected=True,
+                tags=("garden-region", "water-exclusion"),
+            )
+        )
+        boundary_kind, boundary_material, boundary_height_m = {
+            "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, 1.1),
+            "HEDGE": (SceneObjectKind.HEDGE, None, 1.45),
+            "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, 1.3),
+        }[topology.boundary_variant]
+        add(
+            _object(
+                "boundary.front-wall",
+                boundary_kind,
+                InteractionRole.STATIC_COLLIDABLE,
+                9.6,
+                0.9,
+                boundary_height_m / 2.0,
+                4.0,
+                0.25,
+                boundary_height_m,
+                boundary_material,
+                "customer",
+                tags=("boundary", f"boundary-form:{topology.boundary_variant}"),
+            )
+        )
+        add(
+            _object(
+                "boundary.west.front-wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                0.45,
+                4.81,
+                0.8,
+                0.18,
+                7.62,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "west", "side-wall"),
+            )
+        )
+        add(
+            _object(
+                "boundary.west.rear-wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                0.45,
+                13.64,
+                0.8,
+                0.18,
+                7.72,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "west", "side-wall"),
+            )
+        )
+        add(
+            _object(
+                "boundary.east.wall",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                11.55,
+                9.0,
+                0.8,
+                0.18,
+                18.0,
+                1.6,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("boundary", "east", "side-wall"),
+            )
+        )
+        gate_x_m, gate_y_m, gate_width_m = {
+            "SIDE": (0.45, 9.2, 1.1),
+            "FRONT": (5.45, 0.55, 1.4),
+            "WIDE": (0.45, 9.2, 1.8),
+        }[topology.gate_variant]
+        add(
+            _object(
+                "access.side-gate",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                gate_x_m,
+                gate_y_m,
+                1.0,
+                0.25,
+                gate_width_m,
+                2.0,
+                None,
+                "customer",
+                tags=("customer-access", f"gate-form:{topology.gate_variant}"),
+            )
+        )
+        add(
+            _object(
+                "vehicle.customer",
+                SceneObjectKind.VEHICLE,
+                InteractionRole.STATIC_COLLIDABLE,
+                3.2,
+                3.6,
+                0.8,
+                1.9,
+                4.2,
+                1.6,
+                None,
+                "customer",
+                protected=True,
+                tags=("vehicle",),
+            )
+        )
+        add(
+            _object(
+                "tree.front.trunk",
+                SceneObjectKind.TREE_TRUNK,
+                InteractionRole.STATIC_COLLIDABLE,
+                10.4,
+                5.4,
+                2.0,
+                0.5,
+                0.5,
+                4.0,
+                None,
+                "customer",
+                protected=True,
+                tags=("tree", "root-exclusion"),
+            )
+        )
+        add(
+            _object(
+                "tree.front.canopy",
+                SceneObjectKind.TREE_CANOPY,
+                InteractionRole.STATIC_COLLIDABLE,
+                10.4,
+                5.4,
+                5.0,
+                4.0,
+                4.0,
+                2.0,
+                None,
+                "customer",
+                protected=True,
+                tags=("canopy", "mast-exclusion"),
+            )
+        )
+        extension_floor_z_m = _house_finished_floor_z_m(objects)
+        shared_extension_walls = _shared_extension_boundary_walls(
+            objects,
+            rear_extension_centre_x_m,
+            rear_extension_centre_y_m,
+            rear_extension_width_m,
+            rear_extension_depth_m,
+            extension_floor_z_m + 3.0,
+        )
+        add(
+            _object(
+                "rear.extension",
+                SceneObjectKind.EXTENSION,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m,
+                extension_floor_z_m / 2.0,
+                rear_extension_width_m,
+                rear_extension_depth_m,
+                extension_floor_z_m,
+                SurfaceMaterial.CONCRETE,
+                "customer",
+                parent_id="house.main",
+                tags=(
+                    "rear-extension",
+                    "aggregate-root",
+                    "foundation",
+                    "house-facing-attachment",
+                ),
+            )
+        )
+        # Names are house-local: while facing the entrance, left/right do not
+        # change if a generated property is rotated in a future site layout.
+        for side, direction in (("front-left", -1.0), ("front-right", 1.0)):
+            if side in shared_extension_walls:
+                boundary = next(
+                    item
+                    for item in objects
+                    if item.semantic_id == shared_extension_walls[side]
+                )
+                extension_side_x_m = rear_extension_centre_x_m + direction * (
+                    rear_extension_width_m / 2.0
+                )
+                join_width_m = (
+                    abs(boundary.geometry.center_x_m - extension_side_x_m) + 0.24
+                )
+                add(
+                    _object(
+                        f"rear.extension.wall.{side}.boundary-join",
+                        SceneObjectKind.FACADE,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
+                        rear_extension_centre_y_m,
+                        extension_floor_z_m + 1.5,
+                        join_width_m,
+                        rear_extension_depth_m,
+                        3.0,
+                        SurfaceMaterial.BRICK,
+                        "customer",
+                        parent_id="rear.extension",
+                        tags=(
+                            "rear-extension",
+                            "shared-boundary-wall",
+                            f"boundary-owner:{boundary.semantic_id}",
+                        ),
+                    )
+                )
+                continue
+            _append_extension_wall(
+                objects,
+                ExtensionWallSpec(
+                    side,
+                    (ExtensionWindowSpec(1.0, 0.95, 0.85, 1.25, columns=1, rows=2),)
+                    if side == "front-right"
+                    else (),
+                ),
+                x_m=rear_extension_centre_x_m
+                + direction * (rear_extension_width_m / 2.0),
+                y_m=rear_extension_centre_y_m,
+                length_m=rear_extension_depth_m,
+                along_x=False,
+                base_z_m=extension_floor_z_m,
+            )
+            continue
+            add(
+                _object(
+                    f"rear.extension.wall.{side}",
+                    SceneObjectKind.FACADE,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    rear_extension_centre_x_m
+                    + direction
+                    * (
+                        rear_extension_width_m / 2.0
+                        - rear_extension_wall_thickness_m / 2.0
+                    ),
+                    rear_extension_centre_y_m,
+                    1.5,
+                    rear_extension_wall_thickness_m,
+                    rear_extension_depth_m,
+                    3.0,
+                    SurfaceMaterial.BRICK,
+                    "customer",
+                    parent_id="rear.extension",
+                    tags=(
+                        "rear-extension",
+                        "structural-wall",
+                        "entrance-side-wall",
+                        side,
+                    ),
+                )
+            )
+        _append_extension_wall(
+            objects,
+            ExtensionWallSpec("garden-facing"),
+            x_m=rear_extension_centre_x_m,
+            y_m=rear_extension_rear_y_m - rear_extension_wall_thickness_m / 2.0,
+            length_m=rear_extension_width_m,
+            along_x=True,
+            base_z_m=extension_floor_z_m,
+        )
+        add(
+            _object(
+                "rear.extension.roof",
+                SceneObjectKind.ROOF,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m,
+                extension_floor_z_m + 3.1,
+                rear_extension_width_m + 0.35,
+                rear_extension_depth_m + 0.25,
+                0.2,
+                SurfaceMaterial.SLATE,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "bounded-flat-roof"),
+            )
+        )
+        add(
+            _object(
+                "rear.extension.gutter.rear",
+                SceneObjectKind.GUTTER,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_extension_centre_x_m,
+                rear_extension_rear_y_m + 0.12,
+                extension_floor_z_m + 3.0,
+                rear_extension_width_m + 0.35,
+                0.12,
+                0.12,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "drainage", "roof-edge"),
+            )
+        )
+        add(
+            _object(
+                "rear.extension.downpipe.rear.east",
+                SceneObjectKind.DOWNPIPE,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
+                rear_extension_rear_y_m + 0.15,
+                extension_floor_z_m + 1.5,
+                0.12,
+                0.12,
+                3.0,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id="rear.extension",
+                protected=True,
+                tags=("rear-extension", "drainage", "roof-edge"),
+            )
+        )
+        add(
+            _object(
+                "rear.shed",
+                SceneObjectKind.SHED,
+                InteractionRole.STATIC_COLLIDABLE,
+                2.0,
+                16.2,
+                1.2,
+                2.0,
+                2.0,
+                2.4,
+                None,
+                "customer",
+                tags=("outbuilding",),
+            )
+        )
+        add(
+            _object(
+                "rear.greenhouse",
+                SceneObjectKind.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                10.0,
+                16.0,
+                1.2,
+                2.2,
+                2.0,
+                2.4,
+                None,
+                "customer",
+                protected=True,
+                tags=("glass", "non-target"),
+            )
+        )
+        add(
+            _object(
+                "rear.utility",
+                SceneObjectKind.UTILITY,
+                InteractionRole.STATIC_COLLIDABLE,
+                1.5,
+                14.6,
+                0.7,
+                0.8,
+                0.5,
+                1.4,
+                None,
+                "customer",
+                protected=True,
+                tags=("utility",),
+            )
+        )
+        for index in range(1 + profile.difficulty.clutter):
+            add(
+                _object(
+                    f"clutter.{index + 1}",
+                    SceneObjectKind.CLUTTER,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    5.0 + index * 0.8,
+                    15.0 + (index % 2) * 1.2,
+                    0.35,
+                    0.5,
+                    0.5,
+                    0.7,
+                    None,
+                    "customer",
+                    protected=index == 0,
+                    tags=("hose" if index == 0 else "garden-item",),
+                )
+            )
+        objects.extend(
+            build_neighbour_shell(
+                "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
+            )
+        )
+        objects.extend(
+            build_neighbour_shell(
+                "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
+            )
+        )
+        add(
+            _object(
+                "street.utility-pole",
+                SceneObjectKind.UTILITY,
+                InteractionRole.KINEMATIC_VISUAL,
+                -2.0,
+                topology.lot_origin.y_m
+                - topology.kerb_width_m
+                - topology.verge_width_m
+                - topology.footpath_width_m
+                - topology.road_width_m / 2.0,
+                3.0,
+                0.3,
+                0.3,
+                6.0,
+                None,
+                "public",
+                tags=("street", "overhead"),
+            )
+        )
+        objects = _translate_customer_objects(objects, topology.house_translation)
+        if terrain_profile.frontage_grade_deg != 0.0:
+            terrain_profile = _bind_frontage_datums(terrain_profile, objects)
+        decisions = (
+            (
+                f"profile:{profile.profile_id}",
+                f"seed:{seed}",
+                f"clutter_count:{1 + profile.difficulty.clutter}",
+                f"settlement_family:{topology.settlement_family}",
+                f"lot_width_m:{topology.lot_width_m}",
+                f"lot_depth_m:{topology.lot_depth_m}",
+                f"front_setback_m:{topology.front_setback_m}",
+                f"corner:{topology.corner_condition}",
+                f"boundary_form:{topology.boundary_variant}",
+                f"drive_form:{topology.drive_variant}",
+                f"gate_form:{topology.gate_variant}",
+                f"terrain_case:{terrain_case}",
+                f"frontage_grade_case:{terrain_profile.frontage_grade_case}",
+                f"frontage_grade_deg:{terrain_profile.frontage_grade_deg:.3f}",
+                f"frontage_transition:{terrain_profile.frontage_transition}",
+                "visual_context:outside_task_envelope",
+            )
+            + (
+                (f"source_reference:{recipe.source_reference}",)
+                if recipe is not None and recipe.source_reference is not None
+                else ()
+            )
+            + (
+                (
+                    f"building_form:{recipe.house_form}",
+                    f"frontage_features:{'|'.join(recipe.features)}",
+                )
+                if recipe is not None
+                else ()
+            )
+        )
+        terrain = _generate_terrain(
+            seed, profile.difficulty, topology.house_translation, terrain_case
+        )
+        objects = _apply_frontage_grade(objects, terrain_profile)
+        compiled_objects = _compile_generated_objects(objects)
+        driveway = next(
+            (
+                item
+                for item in compiled_objects
+                if item.semantic_id == "terrain.driveway"
+            ),
+            None,
+        )
+        drive_support = (
+            SurfaceQueryEngine((), terrain).query(
+                Vec3(
+                    x_m=driveway.geometry.center_x_m,
+                    y_m=driveway.geometry.center_y_m,
+                    z_m=1.0,
+                )
+            )
+            if driveway is not None
+            else None
+        )
+        decisions = (
+            *decisions,
+            (
+                _frontage_drive_support_decision(
+                    terrain_profile, drive_support.grade_rad
+                )
+                if drive_support is not None
+                else "drive_support:not-applicable-no-drive"
+            ),
+            *_frontage_access_outcomes(terrain_profile),
+        )
+        garden = _garden_composition(topology, compiled_objects, garden_materials)
+        target_panes = select_cleanable_panes(compiled_objects)
+        spec = ResidentialSceneSpec(
+            seed=seed,
+            generator_revision=GENERATOR_REVISION,
+            asset_catalog_revision=ASSET_CATALOG_REVISION,
+            profile_id=profile.profile_id,
+            difficulty=profile.difficulty,
+            terrain_profile=terrain_profile,
+            terrain=terrain,
+            active_lot=lot,
+            topology=topology,
+            garden=garden,
+            stay_region=stay,
+            no_go_regions=no_go,
+            safe_completion_pose=Point2D(
+                x_m=2.0 + topology.house_translation.x_m,
+                y_m=2.0 + topology.house_translation.y_m,
+            ),
+            approach_poses=tuple(
+                WindowApproachPose(
+                    window_id=pane.semantic_id,
+                    position=Point2D(
+                        x_m=pane.geometry.center_x_m,
+                        y_m=pane.geometry.world_bounds.minimum.y_m - 1.5,
+                    ),
+                )
+                for pane in target_panes[:2]
+            ),
+            objects=compiled_objects,
+            composition=_composition_evidence(
+                compiled_objects,
+                topology.house_translation,
+                Point2D(x_m=gate_x_m, y_m=gate_y_m),
+            ),
+            generation_decisions=decisions,
+            coverage_tags=profile.coverage_tags
+            + (
+                "house",
+                "front-garden",
+                "mixed-ground",
+                "neighbourhood",
+                "reachable-pane",
+                "unreachable-pane",
+            ),
+        )
+        report = SceneValidator().validate(spec)
+        if not report.valid:
+            raise ValueError(
+                f"generated scene invalid: {report.reasons}; evidence={report.evidence}"
+            )
+        return spec

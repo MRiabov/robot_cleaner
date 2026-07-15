@@ -10,12 +10,12 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.policy.residential_architecture_common import (
+from robot_cleaner.policy.residential_architecture.common import (
     HouseShellProfile,
     _eaves_world_z_m,
     _object,
 )
-from robot_cleaner.policy.residential_architecture_features import (
+from robot_cleaner.policy.residential_architecture.features import (
     _add_bow_bay,
     _add_box_bay,
     _add_corner_oriel,
@@ -24,7 +24,7 @@ from robot_cleaner.policy.residential_architecture_features import (
     _add_porch,
     _add_rear_conservatory,
 )
-from robot_cleaner.policy.residential_architecture_openings import (
+from robot_cleaner.policy.residential_architecture.openings import (
     _add_opening_geometry,
     _add_x_aperture_wall,
     _add_y_aperture_wall,
@@ -32,7 +32,7 @@ from robot_cleaner.policy.residential_architecture_openings import (
     _rear_openings,
     build_front_openings,
 )
-from robot_cleaner.policy.residential_architecture_roofs import (
+from robot_cleaner.policy.residential_architecture.roofs import (
     _add_eaves_and_chimney,
     _add_gable_glazing,
     _add_roof,
