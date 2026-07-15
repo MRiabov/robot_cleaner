@@ -385,6 +385,7 @@ def runtime_asset_review_camera_poses(
     largest_extent = float(np.max(extent))
     if largest_extent <= 0.0:
         raise ValueError("ASSET_REVIEW_NONPOSITIVE_BOUNDS")
+    # The runtime review places the asset half a metre above the review plane.
     centre = (minimum + maximum) / 2.0 + np.asarray((0.0, 0.0, 0.5))
     distance = largest_extent * 1.9
     elevation = largest_extent * 0.12
