@@ -11,7 +11,6 @@ from robot_cleaner.simulation.openusd.stage import (
     export_geometry_stage,
 )
 
-
 _O5_PREFIXES = ("access.", "boundary.", "garden.bed", "garden.retaining-edge")
 _O5_REQUIRED_IDS = frozenset(
     {
