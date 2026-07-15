@@ -54,6 +54,24 @@ def _eaves_world_z_m(profile: HouseShellProfile) -> float:
     return profile.floor_z_m + profile.eaves_z_m
 
 
+def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
+    """Return a conservative roof-contact elevation at the chimney centre.
+
+    The chimney sits west of the roof centreline.  A gable's local slope can
+    therefore be calculated exactly; a hip's eaves line is deliberately used
+    as a conservative penetration datum.  In both cases the brick stack
+    starts inside the watertight roof instead of relying on a generic pitched
+    roof rise, which left flat-roof stacks visibly suspended in the air.
+    """
+    eaves_z_m = _eaves_world_z_m(profile)
+    if profile.roof_form == "flat":
+        return eaves_z_m + 0.2
+    if profile.roof_form == "gable":
+        horizontal_run_m = profile.width_m * (0.5 - 0.17)
+        return eaves_z_m + horizontal_run_m * tan(radians(profile.roof_pitch_deg))
+    return eaves_z_m
+
+
 def build_house_shell(
     profile_id: str,
     seed: int,
@@ -1843,14 +1861,14 @@ def _add_eaves_and_chimney(
             ),
         )
     )
-    roof_rise_m = profile.width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
+    chimney_base_z_m = _chimney_roof_surface_z_m(profile) - 0.18
     objects.append(
         _object(
             "house.chimney.main",
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
-            _eaves_world_z_m(profile) + roof_rise_m * 0.7,
+            chimney_base_z_m + 1.55 / 2.0,
             0.72,
             0.72,
             1.55,
@@ -1866,7 +1884,7 @@ def _add_eaves_and_chimney(
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
             profile.front_y_m + profile.depth_m * 0.58,
-            _eaves_world_z_m(profile) + roof_rise_m * 0.7 + 1.02,
+            chimney_base_z_m + 1.55 + 0.5 / 2.0,
             0.46,
             0.46,
             0.5,

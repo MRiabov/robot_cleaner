@@ -140,6 +140,26 @@ def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
         } <= semantic_ids
 
 
+def test_o2_chimney_penetrates_its_roof_for_each_fixed_structural_form() -> None:
+    """A roof penetration cannot float above a flat, hip, or gable roof."""
+    for seed, profile_id in (
+        (201, "dublin-reference-01"),
+        (202, "dublin-reference-04"),
+        (203, "dublin-reference-12"),
+        (204, "tralee-reference-01"),
+        (205, "tralee-reference-10"),
+    ):
+        objects = {
+            item.semantic_id: item
+            for item in ResidentialSceneGenerator()
+            .generate(seed, profile_id, frontage_grade_deg=0.0)
+            .objects
+        }
+        chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
+        roof_bounds = objects["house.roof.west"].geometry.world_bounds
+        assert chimney_bounds.minimum.z_m <= roof_bounds.maximum.z_m
+
+
 def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
     None
 ):
