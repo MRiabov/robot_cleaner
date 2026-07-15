@@ -199,7 +199,9 @@ def _shell_profile(
             has_raised_entry="raised-basement" in profile_id,
             has_complex_glazing=profile_id
             in {"dublin-raised-basement-terrace", "dublin-reference-13"},
-            has_projected_glazing=profile_id == "dublin-reference-13",
+            # Projected panes need reserved structural apertures.  Do not emit
+            # the old overlay-only form into a real house facade.
+            has_projected_glazing=False,
         )
     if profile_id.startswith("tralee-"):
         bungalow = "multi-glazed" in profile_id or "hedge-pedestrian" in profile_id
@@ -460,7 +462,61 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
+    _validate_window_assembly_clearance(objects)
     return tuple(objects)
+
+
+def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
+    """Reject any generated exterior-window assemblies that occupy one volume.
+
+    A window is its complete exterior envelope, not merely its glass.  This
+    catches panes layered over a neighbour's frame, sill, lintel, or reveal
+    before the scene reaches OpenUSD or Genesis.
+    """
+    assemblies: dict[str, list[SceneObject]] = {}
+    for item in objects:
+        assembly_id = _window_assembly_id(item)
+        if assembly_id is not None:
+            assemblies.setdefault(assembly_id, []).append(item)
+    ordered = sorted(assemblies.items())
+    for index, (first_id, first_members) in enumerate(ordered):
+        for second_id, second_members in ordered[index + 1 :]:
+            if any(
+                _bounds_intersect(
+                    first.geometry.world_bounds, second.geometry.world_bounds
+                )
+                for first in first_members
+                for second in second_members
+            ):
+                raise ValueError(
+                    f"HOUSE_WINDOW_ASSEMBLY_OVERLAP:{first_id}:{second_id}"
+                )
+
+
+def _window_assembly_id(item: SceneObject) -> str | None:
+    """Return the owning exterior-window assembly for overlap validation."""
+    identifier = item.semantic_id
+    if identifier.startswith("house.window."):
+        return ".".join(identifier.split(".")[:4])
+    if identifier.startswith("house.dormer."):
+        return "house.dormer"
+    if identifier.startswith("house.clerestory."):
+        return "house.clerestory"
+    return None
+
+
+def _bounds_intersect(first: object, second: object) -> bool:
+    """Use strict 3D intersection so neighbouring members may share an edge."""
+    first_bounds = first  # typed as Bounds3D at every call site.
+    second_bounds = second
+    return (
+        first_bounds.minimum.x_m < second_bounds.maximum.x_m
+        and second_bounds.minimum.x_m < first_bounds.maximum.x_m
+        and first_bounds.minimum.y_m < second_bounds.maximum.y_m
+        and second_bounds.minimum.y_m < first_bounds.maximum.y_m
+        and first_bounds.minimum.z_m < second_bounds.maximum.z_m
+        and second_bounds.minimum.z_m < first_bounds.maximum.z_m
+    )
 
 
 def _add_adjoining_settlement_shell(
