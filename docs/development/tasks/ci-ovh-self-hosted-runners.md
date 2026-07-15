@@ -56,6 +56,9 @@ daily attempt.
 - Password and keyboard-interactive SSH authentication are disabled after key access is established.
 - Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host;
   jobs that initialize Genesis additionally require `robot-ci-genesis`.
+- When Genesis work is selected, static quality and general tests additionally
+  require `robot-ci-ordinary`, reserving the Genesis-capable runner. When no
+  Genesis work is selected, both runners remain eligible for ordinary jobs.
 - Registration tokens enter the provisioning script through standard input and are not persisted.
 - A missing affected-test database or a dependency, workflow, task-runner, or
   simulator-asset change runs the complete relevant tier.
