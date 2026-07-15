@@ -1,0 +1,507 @@
+"""Run repository development recipes on a persistent Lightning Studio."""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import shlex
+import subprocess
+import tarfile
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path, PurePosixPath
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v1"
+REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
+SYNC_MANIFEST = ".lightning-source-manifest.json"
+
+
+class LightningStudioSettings(BaseSettings):
+    """Local, non-versioned configuration for one developer Studio."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="LIGHTNING_STUDIO_",
+        extra="ignore",
+    )
+
+    name: str
+    teamspace: str
+    ssh: str
+    machine: str = "CPU"
+    repo_dir: PurePosixPath = Field(
+        default=PurePosixPath("/teamspace/studios/this_studio/robot_cleaner")
+    )
+
+    @field_validator("name", "teamspace", "ssh", "machine")
+    @classmethod
+    def reject_blank_values(cls, value: str) -> str:
+        """Reject configuration that would make the provider prompt interactively."""
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
+
+    @field_validator("teamspace")
+    @classmethod
+    def require_owner_and_teamspace(cls, value: str) -> str:
+        """Require Lightning's documented OWNER/TEAMSPACE form."""
+        owner, separator, teamspace = value.partition("/")
+        if separator != "/" or not owner or not teamspace or "/" in teamspace:
+            raise ValueError("must use OWNER/TEAMSPACE format")
+        return value
+
+    @field_validator("ssh")
+    @classmethod
+    def require_ssh_target(cls, value: str) -> str:
+        """Accept a plain OpenSSH user@host target without shell fragments."""
+        if value.startswith("-") or value.count("@") != 1:
+            raise ValueError("must use USER@HOST format")
+        allowed = frozenset(
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-@"
+        )
+        if any(character not in allowed for character in value):
+            raise ValueError("contains unsupported SSH target characters")
+        return value
+
+    @field_validator("repo_dir")
+    @classmethod
+    def require_absolute_remote_repo(cls, value: PurePosixPath) -> PurePosixPath:
+        """Keep all remote mutations inside one explicit absolute workspace."""
+        if not value.is_absolute() or ".." in value.parts:
+            raise ValueError("must be an absolute normalized POSIX path")
+        return value
+
+
+def repository_root(start: Path | None = None) -> Path:
+    """Return the current Git worktree root."""
+    command = ["git", "rev-parse", "--show-toplevel"]
+    result = subprocess.run(
+        command,
+        cwd=start,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return Path(result.stdout.strip()).resolve()
+
+
+def lightning_start_command(settings: LightningStudioSettings) -> tuple[str, ...]:
+    """Build the non-interactive command that starts the configured CPU Studio."""
+    return (
+        "lightning",
+        "studio",
+        "start",
+        "--name",
+        settings.name,
+        "--teamspace",
+        settings.teamspace,
+        "--machine",
+        settings.machine,
+    )
+
+
+def lightning_stop_command(settings: LightningStudioSettings) -> tuple[str, ...]:
+    """Build the non-interactive command that stops the configured Studio."""
+    return (
+        "lightning",
+        "studio",
+        "stop",
+        "--name",
+        settings.name,
+        "--teamspace",
+        settings.teamspace,
+    )
+
+
+def ssh_command(
+    settings: LightningStudioSettings, remote_command: str
+) -> tuple[str, ...]:
+    """Build an OpenSSH command using the locally configured Lightning profile."""
+    return (
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=30",
+        settings.ssh,
+        remote_command,
+    )
+
+
+def validate_relative_path(value: str) -> PurePosixPath:
+    """Validate a repository-relative path before local or remote file access."""
+    path = PurePosixPath(value)
+    if (
+        not value
+        or path.is_absolute()
+        or ".." in path.parts
+        or path == PurePosixPath(".")
+    ):
+        raise ValueError(
+            f"path must be a non-empty repository-relative path: {value!r}"
+        )
+    return path
+
+
+def validate_recipe(value: str) -> str:
+    """Reject recipe values that could be interpreted as options."""
+    if (
+        not value
+        or value.startswith("-")
+        or any(character.isspace() for character in value)
+    ):
+        raise ValueError(f"invalid just recipe: {value!r}")
+    return value
+
+
+def git_visible_paths(root: Path) -> tuple[Path, ...]:
+    """Return tracked and non-ignored untracked files for a source sync."""
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+    relative_paths = []
+    for raw_path in result.stdout.split(b"\0"):
+        if not raw_path:
+            continue
+        relative_path = Path(os.fsdecode(raw_path))
+        candidate = root / relative_path
+        if candidate.is_file() or candidate.is_symlink():
+            relative_paths.append(relative_path)
+    return tuple(sorted(relative_paths, key=lambda path: path.as_posix()))
+
+
+def is_likely_credential_path(path: Path) -> bool:
+    """Return whether a path uses a repository-forbidden credential shape."""
+    return (
+        path.name == ".env"
+        or path.name.startswith(".env.")
+        or path.name in {".git", ".venv"}
+        or path.suffix.lower() in {".key", ".pem"}
+    )
+
+
+def add_bytes(archive: tarfile.TarFile, name: str, payload: bytes) -> None:
+    """Add an in-memory regular file to a tar archive."""
+    info = tarfile.TarInfo(name)
+    info.size = len(payload)
+    info.mode = 0o600
+    archive.addfile(info, io.BytesIO(payload))
+
+
+def build_source_archive(root: Path, destination: Path) -> tuple[Path, ...]:
+    """Archive Git-visible source without ignored secrets, caches, or artifacts."""
+    paths = git_visible_paths(root)
+    credential_path = next(
+        (
+            path
+            for path in paths
+            if any(is_likely_credential_path(part) for part in path.parents)
+            or is_likely_credential_path(path)
+        ),
+        None,
+    )
+    if credential_path is not None:
+        raise ValueError(
+            f"refusing to synchronize likely credential path: {credential_path}"
+        )
+    manifest = json.dumps(
+        [path.as_posix() for path in paths], separators=(",", ":")
+    ).encode("utf-8")
+    with tarfile.open(destination, mode="w:gz") as archive:
+        for relative_path in paths:
+            archive.add(
+                root / relative_path,
+                arcname=relative_path.as_posix(),
+                recursive=False,
+            )
+        add_bytes(archive, SYNC_MANIFEST, manifest)
+    return paths
+
+
+def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
+    """Return the idempotent remote dependency and cache bootstrap command."""
+    repo = shlex.quote(str(settings.repo_dir))
+    transfer_dir = settings.repo_dir / REMOTE_TRANSFER_DIR
+    marker = shlex.quote(str(transfer_dir / BOOTSTRAP_REVISION))
+    return "\n".join(
+        (
+            "set -euo pipefail",
+            f"mkdir -p {shlex.quote(str(transfer_dir))} {repo}",
+            f"if [ ! -f {marker} ]; then",
+            "  sudo apt-get update",
+            "  sudo apt-get install --yes --no-install-recommends libegl1 curl git",
+            "  if ! command -v uv >/dev/null 2>&1; then",
+            "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
+            "  fi",
+            f"  touch {marker}",
+            "fi",
+            'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"',
+            "uv python install 3.12",
+        )
+    )
+
+
+def remote_apply_archive_command(
+    settings: LightningStudioSettings, remote_archive: PurePosixPath
+) -> str:
+    """Replace the previous source manifest while preserving remote caches/artifacts."""
+    repo = shlex.quote(str(settings.repo_dir))
+    archive = shlex.quote(str(remote_archive))
+    cleanup_script = """
+import json
+from pathlib import Path
+
+root = Path({repo_literal})
+manifest = root / {manifest_literal}
+if manifest.is_file():
+    for relative in json.loads(manifest.read_text(encoding="utf-8")):
+        candidate = root / relative
+        if candidate.is_file() or candidate.is_symlink():
+            candidate.unlink()
+""".format(
+        repo_literal=repr(str(settings.repo_dir)),
+        manifest_literal=repr(SYNC_MANIFEST),
+    )
+    return "\n".join(
+        (
+            "set -euo pipefail",
+            f"mkdir -p {repo}",
+            "python3 - <<'PY'",
+            cleanup_script.strip(),
+            "PY",
+            f"tar -xzf {archive} -C {repo}",
+            f"python3 -c {shlex.quote(f'from pathlib import Path; Path({str(remote_archive)!r}).unlink()')}",
+        )
+    )
+
+
+def remote_recipe_command(
+    settings: LightningStudioSettings,
+    recipe: str,
+    recipe_arguments: Sequence[str],
+) -> str:
+    """Build the remote environment setup and existing Just recipe invocation."""
+    checked_recipe = validate_recipe(recipe)
+    repo = str(settings.repo_dir)
+    command = shlex.join(
+        (
+            "uv",
+            "tool",
+            "run",
+            "--from",
+            "rust-just==1.56.0",
+            "just",
+            checked_recipe,
+            *recipe_arguments,
+        )
+    )
+    exports = {
+        "PYOPENGL_PLATFORM": "egl",
+        "GS_CACHE_FILE_PATH": f"{repo}/.robot-cleaner-genesis-cpu-cache",
+        "QD_OFFLINE_CACHE": "1",
+        "QD_OFFLINE_CACHE_CLEANING_POLICY": "never",
+        "QD_OFFLINE_CACHE_FILE_PATH": (f"{repo}/.robot-cleaner-quadrants-cpu-cache"),
+        "GENESIS_SCENE_CACHE_MAX_BYTES": "2147483648",
+    }
+    export_lines = tuple(
+        f"export {name}={shlex.quote(value)}" for name, value in exports.items()
+    )
+    return "\n".join(
+        (
+            "set -euo pipefail",
+            'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"',
+            *export_lines,
+            f"cd {shlex.quote(repo)}",
+            "uv sync --locked --all-groups",
+            command,
+        )
+    )
+
+
+def upload_archive(
+    settings: LightningStudioSettings,
+    local_archive: Path,
+    remote_archive: PurePosixPath,
+) -> None:
+    """Stream a source archive to the Studio over the configured SSH profile."""
+    remote_parent = shlex.quote(str(remote_archive.parent))
+    remote_path = shlex.quote(str(remote_archive))
+    command = f"set -euo pipefail; mkdir -p {remote_parent}; cat > {remote_path}"
+    with local_archive.open("rb") as source:
+        subprocess.run(
+            ssh_command(settings, command),
+            check=True,
+            stdin=source,
+        )
+
+
+def sync_source(settings: LightningStudioSettings, root: Path) -> int:
+    """Synchronize the current Git-visible worktree to the persistent Studio."""
+    with tempfile.TemporaryDirectory(prefix="robot-cleaner-lightning-") as directory:
+        archive = Path(directory) / "source.tar.gz"
+        paths = build_source_archive(root, archive)
+        remote_archive = PurePosixPath(
+            settings.repo_dir / REMOTE_TRANSFER_DIR / f"source-{os.getpid()}.tar.gz"
+        )
+        upload_archive(settings, archive, remote_archive)
+        subprocess.run(
+            ssh_command(
+                settings,
+                remote_apply_archive_command(settings, remote_archive),
+            ),
+            check=True,
+        )
+    print(f"Synchronized {len(paths)} Git-visible files to {settings.repo_dir}")
+    return len(paths)
+
+
+def push_path(
+    settings: LightningStudioSettings, root: Path, relative_value: str
+) -> None:
+    """Explicitly upload one ignored asset/data path without making it implicit."""
+    relative_path = validate_relative_path(relative_value)
+    source = root / Path(relative_path.as_posix())
+    if not source.exists():
+        raise FileNotFoundError(source)
+    if relative_path.parts[0] in {".git", ".venv", "logs", "artifacts"}:
+        raise ValueError(f"refusing to push local-only path: {relative_path}")
+    candidates = (source, *tuple(source.rglob("*"))) if source.is_dir() else (source,)
+    unsafe_paths = (path for path in candidates if is_likely_credential_path(path))
+    if next(unsafe_paths, None) is not None:
+        raise ValueError(f"refusing to push likely credential path: {relative_path}")
+
+    with tempfile.TemporaryDirectory(prefix="robot-cleaner-lightning-") as directory:
+        archive = Path(directory) / "explicit.tar.gz"
+        with tarfile.open(archive, mode="w:gz") as tar:
+            tar.add(source, arcname=relative_path.as_posix())
+        remote_archive = PurePosixPath(
+            settings.repo_dir / REMOTE_TRANSFER_DIR / f"explicit-{os.getpid()}.tar.gz"
+        )
+        upload_archive(settings, archive, remote_archive)
+        repo = shlex.quote(str(settings.repo_dir))
+        remote = shlex.quote(str(remote_archive))
+        command = "\n".join(
+            (
+                "set -euo pipefail",
+                f"mkdir -p {repo}",
+                f"tar -xzf {remote} -C {repo}",
+                f"python3 -c {shlex.quote(f'from pathlib import Path; Path({str(remote_archive)!r}).unlink()')}",
+            )
+        )
+        subprocess.run(ssh_command(settings, command), check=True)
+    print(f"Uploaded {relative_path} to {settings.repo_dir}")
+
+
+def safe_extract(archive_path: Path, destination: Path) -> None:
+    """Extract a Studio-produced archive without permitting path traversal."""
+    with tarfile.open(archive_path, mode="r:gz") as archive:
+        archive.extractall(destination, filter="data")
+
+
+def pull_path(
+    settings: LightningStudioSettings, root: Path, relative_value: str
+) -> None:
+    """Download one repository-relative artifact tree from the Studio."""
+    relative_path = validate_relative_path(relative_value)
+    remote_repo = shlex.quote(str(settings.repo_dir))
+    remote_relative = shlex.quote(relative_path.as_posix())
+    command = "\n".join(
+        (
+            "set -euo pipefail",
+            f"cd {remote_repo}",
+            f"test -e {remote_relative}",
+            f"tar -czf - -- {remote_relative}",
+        )
+    )
+    with tempfile.TemporaryDirectory(prefix="robot-cleaner-lightning-") as directory:
+        archive_path = Path(directory) / "artifacts.tar.gz"
+        with archive_path.open("wb") as destination:
+            subprocess.run(
+                ssh_command(settings, command),
+                check=True,
+                stdout=destination,
+            )
+        safe_extract(archive_path, root)
+    print(f"Downloaded {relative_path} into {root}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the scriptable, non-interactive developer CLI."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="action", required=True)
+    subparsers.add_parser("up", help="start and bootstrap the configured Studio")
+    subparsers.add_parser("stop", help="stop the configured Studio")
+    subparsers.add_parser("bootstrap", help="install remote system prerequisites")
+    subparsers.add_parser("sync", help="sync Git-visible worktree files")
+
+    push = subparsers.add_parser("push", help="explicitly upload an ignored data path")
+    push.add_argument("path")
+
+    run = subparsers.add_parser("run", help="sync and run an existing Just recipe")
+    run.add_argument("recipe")
+    run.add_argument(
+        "--arguments",
+        default="",
+        help="Shell-style argument string passed to the selected Just recipe.",
+    )
+
+    pull = subparsers.add_parser("pull", help="download one artifact path")
+    pull.add_argument("path")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run one Lightning Studio lifecycle, sync, recipe, or artifact action."""
+    arguments = build_parser().parse_args(argv)
+    settings = LightningStudioSettings(_env_file=None)
+    root = repository_root()
+
+    if arguments.action == "up":
+        subprocess.run(lightning_start_command(settings), check=True)
+        subprocess.run(
+            ssh_command(settings, remote_bootstrap_command(settings)), check=True
+        )
+        return 0
+    if arguments.action == "stop":
+        subprocess.run(lightning_stop_command(settings), check=True)
+        return 0
+    if arguments.action == "bootstrap":
+        subprocess.run(
+            ssh_command(settings, remote_bootstrap_command(settings)), check=True
+        )
+        return 0
+    if arguments.action == "sync":
+        sync_source(settings, root)
+        return 0
+    if arguments.action == "push":
+        push_path(settings, root, arguments.path)
+        return 0
+    if arguments.action == "run":
+        sync_source(settings, root)
+        subprocess.run(
+            ssh_command(
+                settings,
+                remote_recipe_command(
+                    settings,
+                    arguments.recipe,
+                    shlex.split(arguments.arguments),
+                ),
+            ),
+            check=True,
+        )
+        return 0
+    if arguments.action == "pull":
+        pull_path(settings, root, arguments.path)
+        return 0
+    raise AssertionError(f"unsupported action: {arguments.action}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
