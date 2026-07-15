@@ -1018,10 +1018,29 @@ load behavior, and time-progressive controller evidence.
 URDF is a tree and cannot directly represent the closed kinematic loop formed
 by the yaw plate, mast trunnion, mast, and two-ended linear actuator. Genesis
 therefore uses `mast_elevation` as the independent revolute simulation
-coordinate. The actuator body/rod depiction must remain visibly connected and
-coherent across the R3 review poses, but does not supply a calibrated
+coordinate. The actuator body/rod depiction must remain visually coherent
+across the R3 review poses, but does not supply a calibrated
 stroke-to-angle or force mapping. A later mechanism model must provide those
 relationships before physical-readiness claims.
+
+R3 consequently keeps the two actuator pieces visual-only: giving the open
+depiction independent collision boxes creates a false body/boom contact rather
+than the unavailable closed linkage. The mast yaw plate, trunnion, boom,
+telescopic stages, head, camera pole, stabilizer legs, and feet retain active
+collision shapes. Their conservative proxies include explicit pivot and
+nested-stage clearance. The first stage begins `0.05 m` above the elevation
+pivot and its inset collision proxy stops short of the trunnion; combined with
+the `1.45 m` head offset and four `1.25 m` travels, this represents `1.50 m`
+contracted and `6.50 m` fully extended reach without a false trunnion contact.
+
+The direct R3 controller owns one semantic coordinate per yaw, elevation,
+extension, and paired stabilizer group. It uses persistent Genesis PD position
+targets with versioned velocity ramps, stiffness, damping, URDF force ceilings,
+completion tolerances, residual-speed bounds, hard-limit target margins,
+timeouts, and measured holds. The four extension joint targets share the
+semantic extension equally. Runtime and policy code do not import this direct
+evaluator; R5 will bind the accepted controller behavior through the existing
+simulator-neutral contracts.
 
 Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD brush use the conservative `500 g` brush-only assumption until component data exist. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF plus attached brush entity is sufficient for software integration and contact smoke tests, but not for a real stability, brush-force, or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
 
