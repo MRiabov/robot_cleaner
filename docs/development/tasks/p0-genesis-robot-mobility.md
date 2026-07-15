@@ -92,9 +92,10 @@ The implementation is not blocked on another drivetrain study. For P0:
 - the base moves only from wheel actuation and contact after reset;
 - mast yaw, elevation, extension, stabilizer deployment, and the elevated
   camera use bounded Genesis joint controllers;
-- the mast-yaw servo housing is fixed to the chassis below the black circular
-  turntable; `mast_yaw` rotates the turntable and the complete upper mast
-  assembly, and a non-axisymmetric plate index makes that rotation visible;
+- the mast-yaw servo is enclosed below the black circular turntable;
+  `mast_yaw` represents its chassis-to-turntable output axis and rotates the
+  complete upper mast assembly without adding hidden hardware as exterior
+  geometry;
 - the elevation joint remains the independent P0 coordinate. The visible
   linear actuator must follow the pose coherently, but P0 does not claim a
   calibrated closed-loop linkage or actuator load model;
@@ -343,10 +344,10 @@ uv run python scripts/evaluate_genesis_wheel_motion.py \
 
 The generated Pydantic manifest and sixteen hash-bound frames record:
 
-- forward `0.396 m` and reverse `-0.403 m` longitudinal travel, with less than
+- forward `0.400 m` and reverse `-0.401 m` longitudinal travel, with less than
   `0.001 m` lateral drift and less than `0.001 rad` heading error;
-- left/right curve heading changes of `+0.366 rad` and `-0.356 rad`, with
-  `0.302 m` and `0.294 m` planar travel;
+- left/right curve heading changes of `+0.371 rad` and `-0.375 rad`, with
+  `0.304 m` and `0.307 m` planar travel;
 - settled planar speeds below `0.000023 m/s`, post-release travel below
   `0.025 m`, four geometrically supported wheels during steady travel, force
   contact observed at every wheel, no chassis contact, and less than
