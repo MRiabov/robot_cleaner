@@ -14,7 +14,7 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.o2 import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,

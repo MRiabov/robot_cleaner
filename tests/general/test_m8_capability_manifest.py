@@ -19,7 +19,7 @@ from robot_cleaner.domain.procedural_qualification import (
     qualification_input_digest,
     qualify_scene,
 )
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 
 
 def _manifest() -> CapabilityManifest:

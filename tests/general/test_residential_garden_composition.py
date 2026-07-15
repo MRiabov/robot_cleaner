@@ -6,7 +6,7 @@ import pytest
 
 from robot_cleaner.domain.residential_garden import GardenConnectionType
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )

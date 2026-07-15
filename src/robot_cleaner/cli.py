@@ -18,11 +18,11 @@ from robot_cleaner.domain.stability import (
     WindProfile,
     WindProfileKind,
 )
-from robot_cleaner.policy.job import JobWorkflow
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.policy.procedural_qualification_runner import (
     M8SuiteName,
     evaluate_procedural_environments,

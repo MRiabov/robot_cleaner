@@ -20,7 +20,7 @@ from robot_cleaner.domain.procedural_qualification import (
     qualify_scene,
 )
 from robot_cleaner.domain.visual_review import ReviewRegistry, VisualReviewRecord
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.model_review import (
     FIXTURE_MODEL_IDS,
     render_m8_model_review,

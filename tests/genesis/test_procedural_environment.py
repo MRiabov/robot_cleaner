@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
 from robot_cleaner.simulation.genesis.procedural import (
     GenesisProceduralScene,
     composite_review_panorama,
