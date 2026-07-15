@@ -186,6 +186,12 @@ List all available tasks:
 just --list
 ```
 
+Developers who want to offload existing M8/M9 CPU/EGL recipes to a persistent
+Lightning CPU Studio can use the optional, credential-safe
+[Lightning Studio runner](./docs/development/lightning-studio.md). It executes
+the repository's existing `just` recipes; it is not a production deployment or
+a separate simulation acceptance profile.
+
 ## Worktree Workflow
 
 Keep the primary checkout on `main`. Create production-bound work in a dedicated feature worktree:

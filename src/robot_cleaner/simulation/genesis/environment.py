@@ -29,6 +29,13 @@ from robot_cleaner.simulation.contracts import (
 
 logger = structlog.get_logger(__name__)
 
+MAST_EXTENSION_JOINTS: tuple[str, ...] = (
+    "mast_extension",
+    "mast_extension_stage_2",
+    "mast_extension_stage_3",
+    "mast_extension_stage_4",
+)
+
 
 class _ArrayLike(Protocol):
     def tolist(self) -> object: ...
@@ -110,6 +117,7 @@ class _OptionsNamespace(Protocol):
         shadow: bool,
         plane_reflection: bool,
         show_cameras: bool = False,
+        segmentation_level: str = "entity",
     ) -> object: ...
 
 
@@ -265,8 +273,27 @@ class GenesisStaticUrdfAsset:
 
 @dataclass(frozen=True)
 class _JointBinding:
-    dof_index: int
-    limits: tuple[float, float]
+    dof_indices: tuple[int, ...]
+    component_limits: tuple[tuple[float, float], ...]
+
+    @property
+    def limits(self) -> tuple[float, float]:
+        """Return the aggregate simulator-neutral actuator limits."""
+        return (
+            sum(lower for lower, _ in self.component_limits),
+            sum(upper for _, upper in self.component_limits),
+        )
+
+    def component_targets(self, target: float) -> tuple[float, ...]:
+        """Distribute one semantic target proportionally across physical joints."""
+        lower, upper = self.limits
+        if upper <= lower:
+            raise ValueError("Genesis model contract has a degenerate joint range")
+        fraction = (target - lower) / (upper - lower)
+        return tuple(
+            component_lower + fraction * (component_upper - component_lower)
+            for component_lower, component_upper in self.component_limits
+        )
 
 
 @dataclass
@@ -376,7 +403,9 @@ class GenesisEnvironment:
                 dof_velocity[5],
             ),
             joint_positions={
-                semantic_id: dof_position[binding.dof_index]
+                semantic_id: sum(
+                    dof_position[dof_index] for dof_index in binding.dof_indices
+                )
                 for semantic_id, binding in self._bindings.items()
             },
             joint_limits={
@@ -440,9 +469,15 @@ class GenesisEnvironment:
                 status=CommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
+        physical_targets: list[float] = []
+        physical_dof_indices: list[int] = []
+        for semantic_id, target in targets.items():
+            binding = self._bindings[semantic_id]
+            physical_targets.extend(binding.component_targets(target))
+            physical_dof_indices.extend(binding.dof_indices)
         self._robot.set_dofs_position(
-            [targets[semantic_id] for semantic_id in targets],
-            dofs_idx_local=[self._bindings[item].dof_index for item in targets],
+            physical_targets,
+            dofs_idx_local=physical_dof_indices,
             zero_velocity=True,
         )
         self.step()
@@ -482,25 +517,35 @@ class GenesisEnvironment:
 
     def _resolve_bindings(self) -> dict[ActuatorId, _JointBinding]:
         joint_names = {
-            ActuatorId.MAST_YAW: "mast_yaw",
-            ActuatorId.MAST_ELEVATION: "mast_elevation",
-            ActuatorId.MAST_EXTENSION: "mast_extension",
-            ActuatorId.STABILIZER_LEFT: "stabilizer_left",
-            ActuatorId.STABILIZER_RIGHT: "stabilizer_right",
-            ActuatorId.CAMERA_ELEVATED_EXTENSION: "elevated_camera_extension",
+            ActuatorId.MAST_YAW: ("mast_yaw",),
+            ActuatorId.MAST_ELEVATION: ("mast_elevation",),
+            ActuatorId.MAST_EXTENSION: MAST_EXTENSION_JOINTS,
+            ActuatorId.STABILIZER_LEFT: ("stabilizer_left",),
+            ActuatorId.STABILIZER_RIGHT: ("stabilizer_right",),
+            ActuatorId.CAMERA_ELEVATED_EXTENSION: ("elevated_camera_extension",),
         }
         joints = {joint.name: joint for joint in self._robot.joints}
         bindings: dict[ActuatorId, _JointBinding] = {}
-        for semantic_id, joint_name in joint_names.items():
-            joint = joints.get(joint_name)
-            if joint is None or len(joint.dofs_idx_local) != 1:
+        for semantic_id, physical_joint_names in joint_names.items():
+            physical_joints = tuple(joints.get(name) for name in physical_joint_names)
+            if any(
+                joint is None or len(joint.dofs_idx_local) != 1
+                for joint in physical_joints
+            ):
                 raise ValueError(
-                    f"Genesis model contract missing single-DOF joint {joint_name}"
+                    "Genesis model contract missing single-DOF joint(s) "
+                    + ",".join(physical_joint_names)
                 )
-            limits = _float_matrix(joint.dofs_limit)
+            resolved_joints = cast(tuple[_GenesisJoint, ...], physical_joints)
             bindings[semantic_id] = _JointBinding(
-                dof_index=joint.dofs_idx_local[0],
-                limits=(limits[0][0], limits[0][1]),
+                dof_indices=tuple(joint.dofs_idx_local[0] for joint in resolved_joints),
+                component_limits=tuple(
+                    (
+                        _float_matrix(joint.dofs_limit)[0][0],
+                        _float_matrix(joint.dofs_limit)[0][1],
+                    )
+                    for joint in resolved_joints
+                ),
             )
         return bindings
 

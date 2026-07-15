@@ -300,6 +300,7 @@ class ResidentialSceneGenerator:
             "SHARED": (3.4, 5.6),
             "NONE": (5.45, 1.1),
         }[topology.drive_variant]
+        has_driveway = topology.drive_variant != "NONE"
         driveway_world_x_m = driveway_center_x_m + topology.house_translation.x_m
         street_left_x_m = topology.lot_origin.x_m - 1.0
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
@@ -327,24 +328,40 @@ class ResidentialSceneGenerator:
         )
         drain_center_x_m = topology.lot_origin.x_m + topology.lot_width_m * 0.72
         drain_half_width_m = 0.48 / 2.0
-        kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
-        if seed % 2 == 0:
-            kerb_segments.extend(
-                (
-                    (
-                        ".east.west",
-                        crossing_right_x_m,
-                        drain_center_x_m - drain_half_width_m,
-                    ),
-                    (
-                        ".east.east",
-                        drain_center_x_m + drain_half_width_m,
-                        street_right_x_m,
-                    ),
-                )
-            )
+        if not has_driveway and seed % 2 != 0:
+            kerb_segments = [("", street_left_x_m, street_right_x_m)]
+        elif not has_driveway:
+            kerb_segments = [
+                ("", street_left_x_m, drain_center_x_m - drain_half_width_m),
+                (".east", drain_center_x_m + drain_half_width_m, street_right_x_m),
+            ]
         else:
-            kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+            kerb_segments = [("", street_left_x_m, crossing_left_x_m)]
+            if seed % 2 == 0:
+                kerb_segments.extend(
+                    (
+                        (
+                            ".east.west",
+                            crossing_right_x_m,
+                            drain_center_x_m - drain_half_width_m,
+                        ),
+                        (
+                            ".east.east",
+                            drain_center_x_m + drain_half_width_m,
+                            street_right_x_m,
+                        ),
+                    )
+                )
+            else:
+                kerb_segments.append((".east", crossing_right_x_m, street_right_x_m))
+        frontage_surface_segments = (
+            (
+                ("", street_left_x_m, crossing_left_x_m),
+                (".east", crossing_right_x_m, street_right_x_m),
+            )
+            if has_driveway
+            else (("", street_left_x_m, street_right_x_m),)
+        )
         for suffix, left_x_m, right_x_m in kerb_segments:
             add(
                 _object(
@@ -366,10 +383,7 @@ class ResidentialSceneGenerator:
                 )
             )
         if topology.verge_width_m > 0.0:
-            for suffix, left_x_m, right_x_m in (
-                ("", street_left_x_m, crossing_left_x_m),
-                (".east", crossing_right_x_m, street_right_x_m),
-            ):
+            for suffix, left_x_m, right_x_m in frontage_surface_segments:
                 add(
                     _object(
                         f"site.verge{suffix}",
@@ -388,10 +402,7 @@ class ResidentialSceneGenerator:
                         tags=("public", "verge"),
                     )
                 )
-        for suffix, left_x_m, right_x_m in (
-            ("", street_left_x_m, crossing_left_x_m),
-            (".east", crossing_right_x_m, street_right_x_m),
-        ):
+        for suffix, left_x_m, right_x_m in frontage_surface_segments:
             add(
                 _object(
                     f"site.footpath{suffix}",
@@ -476,47 +487,48 @@ class ResidentialSceneGenerator:
         customer_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
         customer_drive_start_y_m = topology.lot_origin.y_m
         customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
-        add(
-            _object(
-                "site.driveway.crossing",
-                SceneObjectKind.DRIVEWAY,
-                InteractionRole.STATIC_COLLIDABLE,
-                driveway_world_x_m,
-                topology.lot_origin.y_m
-                - (
+        if has_driveway:
+            add(
+                _object(
+                    "site.driveway.crossing",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_world_x_m,
+                    topology.lot_origin.y_m
+                    - (
+                        topology.kerb_width_m
+                        + topology.verge_width_m
+                        + topology.footpath_width_m
+                    )
+                    / 2.0,
+                    0.05,
+                    driveway_width_m,
                     topology.kerb_width_m
                     + topology.verge_width_m
-                    + topology.footpath_width_m
+                    + topology.footpath_width_m,
+                    0.1,
+                    driveway_material,
+                    "public",
+                    tags=("public", "driveway-crossing"),
                 )
-                / 2.0,
-                0.05,
-                driveway_width_m,
-                topology.kerb_width_m
-                + topology.verge_width_m
-                + topology.footpath_width_m,
-                0.1,
-                driveway_material,
-                "public",
-                tags=("public", "driveway-crossing"),
             )
-        )
-        add(
-            _object(
-                "terrain.driveway",
-                SceneObjectKind.DRIVEWAY,
-                InteractionRole.STATIC_COLLIDABLE,
-                driveway_center_x_m,
-                (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
-                - topology.house_translation.y_m,
-                0.05,
-                driveway_width_m,
-                customer_drive_length_m,
-                0.1,
-                driveway_material,
-                "customer",
-                tags=("traversable", f"drive-form:{topology.drive_variant}"),
+            add(
+                _object(
+                    "terrain.driveway",
+                    SceneObjectKind.DRIVEWAY,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    driveway_center_x_m,
+                    (customer_drive_start_y_m + customer_drive_end_y_m) / 2.0
+                    - topology.house_translation.y_m,
+                    0.05,
+                    driveway_width_m,
+                    customer_drive_length_m,
+                    0.1,
+                    driveway_material,
+                    "customer",
+                    tags=("traversable", f"drive-form:{topology.drive_variant}"),
+                )
             )
-        )
         foundation = next(
             (
                 item
@@ -1093,18 +1105,33 @@ class ResidentialSceneGenerator:
         objects = _apply_frontage_grade(objects, terrain_profile)
         compiled_objects = _compile_generated_objects(objects)
         driveway = next(
-            item for item in compiled_objects if item.semantic_id == "terrain.driveway"
+            (
+                item
+                for item in compiled_objects
+                if item.semantic_id == "terrain.driveway"
+            ),
+            None,
         )
-        drive_support = SurfaceQueryEngine((), terrain).query(
-            Vec3(
-                x_m=driveway.geometry.center_x_m,
-                y_m=driveway.geometry.center_y_m,
-                z_m=1.0,
+        drive_support = (
+            SurfaceQueryEngine((), terrain).query(
+                Vec3(
+                    x_m=driveway.geometry.center_x_m,
+                    y_m=driveway.geometry.center_y_m,
+                    z_m=1.0,
+                )
             )
+            if driveway is not None
+            else None
         )
         decisions = (
             *decisions,
-            _frontage_drive_support_decision(terrain_profile, drive_support.grade_rad),
+            (
+                _frontage_drive_support_decision(
+                    terrain_profile, drive_support.grade_rad
+                )
+                if drive_support is not None
+                else "drive_support:not-applicable-no-drive"
+            ),
             *_frontage_access_outcomes(terrain_profile),
         )
         garden = _garden_composition(topology, compiled_objects, garden_materials)
@@ -1598,9 +1625,8 @@ def _bind_frontage_datums(
     by_id = {item.semantic_id: item for item in objects}
     road = by_id.get("site.road")
     foundation = _frontage_foundation_support(by_id)
-    drive = by_id.get("terrain.driveway")
     entrance_path = by_id.get("terrain.entrance-path")
-    if road is None or foundation is None or drive is None or entrance_path is None:
+    if road is None or foundation is None or entrance_path is None:
         raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
     road_surface_height_m = road.geometry.world_bounds.maximum.z_m
     house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
@@ -1680,7 +1706,7 @@ def _apply_frontage_grade(
     foundation = _frontage_foundation_support(by_id)
     drive = by_id.get("terrain.driveway")
     entrance_path = by_id.get("terrain.entrance-path")
-    if road is None or foundation is None or drive is None or entrance_path is None:
+    if road is None or foundation is None or entrance_path is None:
         raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
     road_y_m = road.geometry.center_y_m
     house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
@@ -1708,8 +1734,22 @@ def _apply_frontage_grade(
         for item in objects
     ]
     graded_by_id = {item.semantic_id: item for item in graded}
-    drive = graded_by_id["terrain.driveway"]
+    drive = graded_by_id.get("terrain.driveway")
     entrance_path = graded_by_id["terrain.entrance-path"]
+
+    if drive is None:
+        graded_foundation = _frontage_foundation_support(graded_by_id)
+        if graded_foundation is None:
+            raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
+        return _apply_no_drive_frontage_grade(
+            graded,
+            profile,
+            road=road,
+            foundation=graded_foundation,
+            entrance_path=entrance_path,
+            pad_rise_m=pad_rise_m,
+        )
+
     drive_bounds = drive.geometry.world_bounds
     drive_start_y_m = drive_bounds.minimum.y_m
     drive_end_y_m = drive_bounds.maximum.y_m
@@ -1720,13 +1760,14 @@ def _apply_frontage_grade(
         )
 
     if profile.frontage_transition != "terraces-retaining-stairs":
-        # The grass exposed beside the hardscape begins at the *far edge* of
-        # the road, not at the road centre.  Starting the slabs at zero and
-        # measuring their rise from the centre datum made the driveway cut
-        # diagonally through the actual terrain: a conspicuous triangular
-        # buried edge in the 12-degree review.  Keep the hardscape walking
-        # planes parallel with the compiler's local road-edge-to-pad grade.
-        local_grade_start_y_m = road.geometry.world_bounds.maximum.y_m
+        # The public crossing owns the span from the road's far edge to the
+        # customer driveway.  Start the customer slope at its actual physical
+        # start, not at the road edge behind that separate slab; otherwise the
+        # compiler creates a hidden height discontinuity below their named
+        # join.  The small 15 mm finish separation is intentional.
+        local_grade_start_y_m = (
+            drive.geometry.center_y_m - drive.geometry.size_y_m / 2.0
+        )
         local_grade_run_m = house_pad_y_m - local_grade_start_y_m
         if local_grade_run_m <= 0.0:
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")
@@ -1779,6 +1820,30 @@ def _apply_frontage_grade(
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_DRIVE_RUN")
         drive = align_slab_to_local_grade(drive)
         entrance_path = align_slab_to_local_grade(entrance_path)
+        if profile.frontage_transition == "slope-steps-landing":
+            # A moderate frontage is a drive, a discrete stair run, then one
+            # final level entrance landing.  Keeping the original full-length
+            # inclined entrance path and placing steps inside it created two
+            # overlapping thin assemblies, which read as a floating void in
+            # the real Genesis join views.  The named entrance-path component
+            # is the final landing; the preceding grade is owned exclusively
+            # by the individual stair components below.
+            if not isinstance(entrance_path.geometry, BoxGeometry):
+                raise ValueError("O1_MODERATE_GRADE_PATH_NOT_BOX")
+            landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
+            foundation_bounds = graded_by_id[
+                "house.foundation.plinth"
+            ].geometry.world_bounds
+            entrance_path = replace_geometry(
+                entrance_path,
+                center_y_m=foundation_bounds.minimum.y_m - landing_depth_m / 2.0,
+                center_z_m=(
+                    foundation_bounds.minimum.z_m
+                    + entrance_path.geometry.size_z_m / 2.0
+                ),
+                size_y_m=landing_depth_m,
+                roll_deg=0.0,
+            )
         graded = [
             drive
             if item.semantic_id == drive.semantic_id
@@ -1788,14 +1853,10 @@ def _apply_frontage_grade(
             for item in graded
         ]
         if profile.frontage_transition == "slope-steps-landing":
-            graded_foundation = _frontage_foundation_support(graded_by_id)
-            if graded_foundation is None:
-                raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
             graded.extend(
                 _moderate_grade_access_geometry(
                     entrance_path,
                     drive=drive,
-                    foundation=graded_foundation,
                 )
             )
         return _mount_customer_components_to_frontage(
@@ -1856,6 +1917,172 @@ def _apply_frontage_grade(
         road_surface_height_m=road.geometry.world_bounds.maximum.z_m,
         house_pad_y_m=house_pad_y_m,
         pad_rise_m=pad_rise_m,
+    )
+
+
+def _apply_no_drive_frontage_grade(
+    graded: list[SceneObject],
+    profile: ResidentialTerrainProfile,
+    *,
+    road: SceneObject,
+    foundation: SceneObject,
+    entrance_path: SceneObject,
+    pad_rise_m: float,
+) -> list[SceneObject]:
+    """Grade pedestrian access without inventing driveway hardstanding."""
+    footpaths = tuple(
+        item for item in graded if item.semantic_id.startswith("site.footpath")
+    )
+    if not footpaths:
+        raise ValueError("O1_NO_DRIVE_ACCESS_MISSING_PUBLIC_FOOTPATH")
+    access_start_y_m = max(item.geometry.world_bounds.maximum.y_m for item in footpaths)
+    house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
+    if access_start_y_m >= house_pad_y_m:
+        raise ValueError("O1_NO_DRIVE_ACCESS_NON_POSITIVE_RUN")
+    road_surface_height_m = road.geometry.world_bounds.maximum.z_m
+
+    def replace_entrance_path(replacement: SceneObject) -> None:
+        graded[:] = [
+            replacement if item.semantic_id == entrance_path.semantic_id else item
+            for item in graded
+        ]
+
+    if profile.frontage_transition == "continuous-slope":
+        replacement = _span_frontage_path(
+            entrance_path,
+            semantic_id=entrance_path.semantic_id,
+            start_y_m=access_start_y_m,
+            end_y_m=house_pad_y_m,
+            start_top_z_m=road_surface_height_m + 0.015,
+            end_top_z_m=pad_rise_m + 0.015,
+        )
+        replace_entrance_path(replacement)
+    elif profile.frontage_transition == "slope-steps-landing":
+        landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
+        landing_start_y_m = house_pad_y_m - landing_depth_m
+        available_run_m = landing_start_y_m - access_start_y_m
+        stair_run_m = min(1.2, available_run_m * 0.25)
+        if stair_run_m < 0.32:
+            raise ValueError("O1_NO_DRIVE_MODERATE_ACCESS_INSUFFICIENT_RUN")
+        approach_end_y_m = landing_start_y_m - stair_run_m
+        approach_end_top_z_m = road_surface_height_m + (
+            (pad_rise_m - road_surface_height_m)
+            * (approach_end_y_m - access_start_y_m)
+            / (house_pad_y_m - access_start_y_m)
+        )
+        approach = _span_frontage_path(
+            entrance_path,
+            semantic_id="site.grade.pedestrian-approach",
+            start_y_m=access_start_y_m,
+            end_y_m=approach_end_y_m,
+            start_top_z_m=road_surface_height_m + 0.015,
+            end_top_z_m=approach_end_top_z_m + 0.015,
+        )
+        landing = entrance_path.model_copy(
+            update={
+                "geometry": entrance_path.geometry.model_copy(
+                    update={
+                        "center_y_m": landing_start_y_m + landing_depth_m / 2.0,
+                        "center_z_m": (
+                            pad_rise_m + entrance_path.geometry.size_z_m / 2.0
+                        ),
+                        "size_y_m": landing_depth_m,
+                        "roll_deg": 0.0,
+                    }
+                )
+            }
+        )
+        replace_entrance_path(landing)
+        graded.append(approach)
+        graded.extend(_moderate_grade_access_geometry(landing, drive=approach))
+    else:
+        if profile.frontage_access_start_y_m is None:
+            raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_ACCESS_START")
+        stair_start_y_m = max(access_start_y_m, profile.frontage_access_start_y_m)
+        landing = entrance_path.model_copy(
+            update={
+                "geometry": entrance_path.geometry.model_copy(
+                    update={
+                        "center_z_m": (
+                            pad_rise_m + entrance_path.geometry.size_z_m / 2.0
+                        ),
+                        "roll_deg": 0.0,
+                    }
+                )
+            }
+        )
+        approach = _span_frontage_path(
+            entrance_path,
+            semantic_id="site.grade.pedestrian-approach",
+            start_y_m=access_start_y_m,
+            end_y_m=stair_start_y_m,
+            start_top_z_m=road_surface_height_m,
+            end_top_z_m=road_surface_height_m,
+        )
+        replace_entrance_path(landing)
+        graded.append(approach)
+        graded.extend(
+            _steep_grade_access_geometry(
+                approach,
+                landing,
+                foundation=foundation,
+                ground_base_z_m=road_surface_height_m,
+                pad_rise_m=pad_rise_m,
+            )
+        )
+
+    return _mount_customer_components_to_frontage(
+        graded,
+        profile,
+        road_upper_edge_y_m=road.geometry.world_bounds.maximum.y_m,
+        road_surface_height_m=road_surface_height_m,
+        house_pad_y_m=house_pad_y_m,
+        pad_rise_m=pad_rise_m,
+    )
+
+
+def _span_frontage_path(
+    template: SceneObject,
+    *,
+    semantic_id: str,
+    start_y_m: float,
+    end_y_m: float,
+    start_top_z_m: float,
+    end_top_z_m: float,
+) -> SceneObject:
+    """Place one pedestrian slab between two measured support-surface datums."""
+    if not isinstance(template.geometry, BoxGeometry):
+        raise ValueError("O1_NO_DRIVE_ACCESS_PATH_NOT_BOX")
+    plan_run_m = end_y_m - start_y_m
+    if plan_run_m <= 0.0:
+        raise ValueError("O1_NO_DRIVE_ACCESS_NON_POSITIVE_PATH_RUN")
+    grade_deg = degrees(frontage_grade_angle(end_top_z_m - start_top_z_m, plan_run_m))
+    thickness_m = template.geometry.size_z_m
+    center_z_m = (start_top_z_m + end_top_z_m) / 2.0 - thickness_m / (
+        2.0 * cos(radians(grade_deg))
+    )
+    return template.model_copy(
+        update={
+            "semantic_id": semantic_id,
+            "geometry": template.geometry.model_copy(
+                update={
+                    "center_y_m": (start_y_m + end_y_m) / 2.0,
+                    "center_z_m": center_z_m,
+                    "size_y_m": plan_run_m / cos(radians(grade_deg)),
+                    "roll_deg": grade_deg,
+                }
+            ),
+            "tags": tuple(
+                dict.fromkeys(
+                    (
+                        *template.tags,
+                        "frontage-grade",
+                        "pedestrian-approach",
+                        "no-drive",
+                    )
+                )
+            ),
+        }
     )
 
 
@@ -1956,28 +2183,9 @@ def _moderate_grade_access_geometry(
     entrance_path: SceneObject,
     *,
     drive: SceneObject,
-    foundation: SceneObject,
 ) -> list[SceneObject]:
-    """Add inspectable entrance steps and a level landing to the 12-degree case."""
-    landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
-    landing_y_m = foundation.geometry.world_bounds.minimum.y_m - landing_depth_m / 2.0
-    landing_z_m = foundation.geometry.world_bounds.minimum.z_m + 0.06
-    result = [
-        _object(
-            "site.grade.entrance-landing",
-            SceneObjectKind.PATH,
-            InteractionRole.STATIC_COLLIDABLE,
-            entrance_path.geometry.center_x_m,
-            landing_y_m,
-            landing_z_m,
-            entrance_path.geometry.size_x_m,
-            landing_depth_m,
-            0.12,
-            SurfaceMaterial.PAVING,
-            "customer",
-            tags=("frontage-grade", "landing", "12-degree"),
-        )
-    ]
+    """Add discrete steps before the final level entrance-path landing."""
+    result: list[SceneObject] = []
     # Match the top-surface endpoint used by O1 join evidence. A rolled drive's
     # AABB includes its thickness and therefore is not its physical route end.
     if not isinstance(drive.geometry, BoxGeometry):
@@ -1986,7 +2194,7 @@ def _moderate_grade_access_geometry(
     drive_end_y_m = drive_geometry.center_y_m + drive_geometry.size_y_m / 2.0 * cos(
         radians(drive_geometry.roll_deg)
     )
-    landing_start_y_m = result[0].geometry.world_bounds.minimum.y_m
+    landing_start_y_m = entrance_path.geometry.world_bounds.minimum.y_m
     available_step_run_m = landing_start_y_m - drive_end_y_m
     if available_step_run_m <= 0.0:
         raise ValueError("O1_MODERATE_GRADE_NON_POSITIVE_STEP_RUN")
@@ -2006,21 +2214,28 @@ def _moderate_grade_access_geometry(
     # from the actual end face of the compiled drive to the landing's walking
     # surface instead: each tread remains visible above its immediate approach
     # and the final riser lands exactly on the landing.
-    drive_end_top_z_m = drive.geometry.world_bounds.maximum.z_m
-    landing_top_z_m = result[0].geometry.world_bounds.maximum.z_m
+    drive_end_top_z_m = _box_walking_surface_z_m(drive_geometry, drive_end_y_m)
+    landing_top_z_m = entrance_path.geometry.world_bounds.maximum.z_m
     first_y_m = drive_end_y_m + step_run_m / 2.0
-    for index in range(step_count):
-        fraction = (index + 1) / (step_count + 1)
-        step_top_z_m = (
-            drive_end_top_z_m + (landing_top_z_m - drive_end_top_z_m) * fraction
-        )
+    step_top_z_ms = tuple(
+        drive_end_top_z_m
+        + (landing_top_z_m - drive_end_top_z_m) * (index + 1) / (step_count + 1)
+        for index in range(step_count)
+    )
+    support_floor_z_m = min(
+        entrance_path.geometry.world_bounds.minimum.z_m,
+        *(step_top_z_m - 0.12 for step_top_z_m in step_top_z_ms),
+    )
+    for index, step_top_z_m in enumerate(step_top_z_ms):
+        step_lower_z_m = step_top_z_m - 0.12
+        step_y_m = first_y_m + index * step_run_m
         result.append(
             _object(
                 f"site.grade.entrance-step.{index + 1}",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 entrance_path.geometry.center_x_m,
-                first_y_m + index * step_run_m,
+                step_y_m,
                 step_top_z_m - 0.06,
                 entrance_path.geometry.size_x_m,
                 step_run_m,
@@ -2030,7 +2245,47 @@ def _moderate_grade_access_geometry(
                 tags=("frontage-grade", "step", "12-degree"),
             )
         )
+        support_height_m = step_lower_z_m - support_floor_z_m
+        if support_height_m > 0.005:
+            result.append(
+                _object(
+                    f"site.grade.entrance-step-support.{index + 1}",
+                    SceneObjectKind.WALL,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    entrance_path.geometry.center_x_m,
+                    step_y_m,
+                    support_floor_z_m + support_height_m / 2.0,
+                    entrance_path.geometry.size_x_m,
+                    step_run_m,
+                    support_height_m,
+                    SurfaceMaterial.STONE,
+                    "customer",
+                    tags=("frontage-grade", "step-support", "12-degree"),
+                )
+            )
     return result
+
+
+def _box_walking_surface_z_m(geometry: BoxGeometry, y_m: float) -> float:
+    """Return a rolled hardscape slab's physical top surface at world Y.
+
+    An axis-aligned bound's maximum Z is only the approach endpoint for a
+    positive roll.  Downhill grades reverse that relationship, so using it for
+    access steps creates a visible flying first tread.
+    """
+    roll_rad = radians(geometry.roll_deg)
+    projected_half_run_m = geometry.size_y_m * cos(roll_rad) / 2.0
+    if not (
+        geometry.center_y_m - projected_half_run_m - 1e-9
+        <= y_m
+        <= geometry.center_y_m + projected_half_run_m + 1e-9
+    ):
+        raise ValueError("O1_HARDSCAPE_WALKING_SURFACE_OUTSIDE_SLAB")
+    return (
+        geometry.center_z_m
+        + (y_m - geometry.center_y_m) * tan(roll_rad)
+        + geometry.size_z_m / (2.0 * cos(roll_rad))
+    )
 
 
 def _steep_grade_access_geometry(
@@ -2660,18 +2915,34 @@ def _garden_composition(
         )
 
     by_id = {item.semantic_id: item for item in objects}
-    drive_material = by_id["terrain.driveway"].material
-    if drive_material is None:
-        raise ValueError("driveway must declare a supporting material")
+    driveway = by_id.get("terrain.driveway")
+    drive_material = grass
+    if driveway is not None:
+        if driveway.material is None:
+            raise ValueError("driveway must declare a supporting material")
+        drive_material = driveway.material
 
     def item_rectangle(semantic_id: str, *, margin_m: float = 0.0) -> Polygon2D:
         """Return a region that follows one compiled, topology-shifted item."""
-        bounds = by_id[semantic_id].geometry.world_bounds
+        item = by_id[semantic_id]
+        bounds = item.geometry.world_bounds
+        minimum_y_m = (
+            item.geometry.center_y_m
+            - item.geometry.size_y_m * cos(radians(item.geometry.roll_deg)) / 2.0
+            if isinstance(item.geometry, BoxGeometry)
+            else bounds.minimum.y_m
+        )
+        maximum_y_m = (
+            item.geometry.center_y_m
+            + item.geometry.size_y_m * cos(radians(item.geometry.roll_deg)) / 2.0
+            if isinstance(item.geometry, BoxGeometry)
+            else bounds.maximum.y_m
+        )
         return rectangle(
             bounds.minimum.x_m - margin_m,
-            bounds.minimum.y_m - margin_m,
+            minimum_y_m - margin_m,
             bounds.maximum.x_m + margin_m,
-            bounds.maximum.y_m + margin_m,
+            maximum_y_m + margin_m,
         )
 
     regions = (
@@ -2722,7 +2993,9 @@ def _garden_composition(
             # topology placement can move by a terrain-grid adjustment.  Its
             # ownership region must follow the compiled path rather than a
             # nominal world-space rectangle.
-            polygon=item_rectangle("terrain.entrance-path", margin_m=0.1),
+            polygon=item_rectangle(
+                "terrain.entrance-path", margin_m=0.1 if driveway is not None else 0.0
+            ),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=SurfaceMaterial.PAVING,
             use=RegionUse.PATH,
@@ -2786,7 +3059,9 @@ def _garden_composition(
                     source_anchor_id="drive.entry",
                     target_anchor_id="path.door",
                 ),
-            ),
+            )
+            if driveway is not None
+            else (),
         )
     )
 
@@ -2815,8 +3090,16 @@ def _garden_composition(
     composition = ResidentialGardenComposition(
         regions=tree,
         placements=(
-            placement(
-                "terrain.driveway", "garden.drive", GardenContentCategory.STRUCTURE
+            *(
+                (
+                    placement(
+                        "terrain.driveway",
+                        "garden.drive",
+                        GardenContentCategory.STRUCTURE,
+                    ),
+                )
+                if driveway is not None
+                else ()
             ),
             placement(
                 "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
@@ -3096,22 +3379,30 @@ def _composition_evidence(
             target_owner_id="house.main",
         ),
     )
+    has_driveway = any(item.semantic_id == "terrain.driveway" for item in objects)
+    support_expectations = (
+        *(
+            (
+                SupportExpectation(
+                    object_id="terrain.driveway",
+                    support_geometry_id="terrain.site.heightfield",
+                    contact_point=point(3.0, 3.75, 0.0),
+                ),
+            )
+            if has_driveway
+            else ()
+        ),
+        SupportExpectation(
+            object_id="terrain.entrance-path",
+            support_geometry_id="terrain.site.heightfield",
+            contact_point=point(5.45, 7.3, 0.0),
+        ),
+    )
     return SceneCompositionEvidence(
         compiled_object_ids=tuple(item.semantic_id for item in objects),
         anchors=anchors,
         connections=connections,
-        support_expectations=(
-            SupportExpectation(
-                object_id="terrain.driveway",
-                support_geometry_id="terrain.site.heightfield",
-                contact_point=point(3.0, 3.75, 0.0),
-            ),
-            SupportExpectation(
-                object_id="terrain.entrance-path",
-                support_geometry_id="terrain.site.heightfield",
-                contact_point=point(5.45, 7.3, 0.0),
-            ),
-        ),
+        support_expectations=support_expectations,
         exclusive_object_ids=("vehicle.customer", "rear.shed"),
         clearance_expectations=(
             ClearanceExpectation(

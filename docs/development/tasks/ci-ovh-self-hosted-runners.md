@@ -67,6 +67,11 @@ daily attempt.
 - Pull-request and push runs stop the general and Genesis tiers independently
   after the first failure. Scheduled and manually dispatched full runs are
   exhaustive.
+- General affected-test jobs retain a 15-minute timeout. Changes that force the
+  complete general tier receive a 150-minute bound so a valid exhaustive run is
+  not terminated at the selective-feedback limit.
+- Genesis affected-test jobs retain a 30-minute timeout. Changes that force the
+  complete Genesis tier receive a 75-minute bound for the complete scene suite.
 - A daily completion marker is keyed by the exact default-branch commit. Test
   failures create the marker after every tier completes, while cancellation or
   timeout does not.
@@ -177,6 +182,19 @@ Genesis-materializing O1 tests were incorrectly owned by the general path and
 that the full general tier takes approximately nine minutes. The affected-test
 policy keeps those expensive complete tiers in the daily backstop and selects
 only dependencies and recorded failures on ordinary changes.
+
+The broad assembly execution on PR `#115` subsequently exceeded both the
+original 15-minute general-job bound and interim 30- and 60-minute bounds while
+still running without a reported test failure. At 30 minutes the two-worker run
+had completed 45% of 316 tests. A matching exhaustive local two-worker run
+completed in 107 minutes 9 seconds; its only failure was a variable wall-clock
+Hypothesis deadline, not a failed stability invariant. Forced-full general runs
+therefore use a 150-minute timeout; ordinary affected-test runs keep the
+15-minute bound and five-minute warm-cache target. The same assembly broadened
+the forced-full Genesis suite to 47 tests and reached its twenty-first test
+after 24 minutes. A matching single-worker local run passed all 47 tests in 52
+minutes 18 seconds, so forced-full Genesis runs use a 75-minute bound while
+affected runs retain 30 minutes.
 
 ## Documentation Impact
 

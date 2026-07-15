@@ -21,3 +21,7 @@ logs/
 artifacts/milestone-8/
 # Locally prepared M8 source, runtime mesh, texture, and asset-layer data.
 data/
+
+# Persistent derived caches used by local and optional remote Genesis runners.
+.robot-cleaner-genesis-cpu-cache/
+.robot-cleaner-quadrants-cpu-cache/

@@ -6,7 +6,7 @@ from __future__ import annotations
 from hashlib import sha256
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any, Protocol, cast
+from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
 from pxr import Usd, UsdGeom
@@ -19,8 +19,8 @@ from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
-from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morphs
 from robot_cleaner.simulation.openusd.stage import (
+    UsdSidecarEntry,
     UsdStageSidecar,
     validate_fixture_stage,
 )
@@ -36,6 +36,28 @@ class RuntimeEntityProtocol(Protocol):
     def get_vAABB(self) -> Any: ...
 
 
+def _terrain_surface(
+    gs: Any,
+    *,
+    terrain_colour: tuple[float, float, float] | None,
+    terrain_diffuse_texture: np.ndarray | None,
+) -> Any:
+    """Construct one valid Genesis terrain surface mode.
+
+    Genesis deliberately rejects a colour multiplier alongside a diffuse
+    texture.  Supplying either one is sufficient; textured terrain uses the
+    image's unmodified RGB values.
+    """
+    if terrain_diffuse_texture is not None:
+        return gs.surfaces.Default(
+            diffuse_texture=gs.textures.ImageTexture(
+                image_array=terrain_diffuse_texture
+            ),
+            double_sided=True,
+        )
+    return gs.surfaces.Default(color=terrain_colour, double_sided=True)
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -48,8 +70,10 @@ def build_usd_fixture_scene(
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
+    terrain_diffuse_texture: np.ndarray | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
+    runtime_meshes: Mapping[str, Path] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
@@ -78,48 +102,47 @@ def build_usd_fixture_scene(
         ),
     )
     try:
-        terrain_morphs = (
-            o1_terrain_morphs(gs, terrain_profile)
-            if terrain_profile is not None
-            else (
-                gs.morphs.Terrain(
-                    height_field=(
-                        np.zeros((4, 4), dtype=np.int16)
-                        if terrain_height_field is None
-                        else terrain_height_field
-                    ),
-                    horizontal_scale=terrain_horizontal_scale_m,
-                    vertical_scale=terrain_vertical_scale_m,
-                    pos=terrain_position,
-                ),
-            )
+        # O1's ground contract is one complete compiled height field and one
+        # native Genesis Terrain.  The old profile branch assembled several
+        # terrain patches for graded frontage; it can make a visually plausible
+        # scene while violating the ownership, collision, and review identity
+        # contract.  A profile is descriptive metadata only at this boundary:
+        # callers must provide its already compiled height field.
+        if terrain_profile is not None and terrain_height_field is None:
+            raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
+        terrain_morph = gs.morphs.Terrain(
+            height_field=(
+                np.zeros((4, 4), dtype=np.int16)
+                if terrain_height_field is None
+                else terrain_height_field
+            ),
+            horizontal_scale=terrain_horizontal_scale_m,
+            vertical_scale=terrain_vertical_scale_m,
+            pos=terrain_position,
         )
-        for terrain_index, terrain_morph in enumerate(terrain_morphs):
-            terrain_id = native_terrain_semantic_id
-            if len(terrain_morphs) > 1:
-                terrain_id = f"{native_terrain_semantic_id}.patch.{terrain_index}"
-            terrain_entity = cast(
-                RuntimeEntityProtocol,
-                scene.add_entity(
-                    terrain_morph,
-                    material=gs.materials.Kinematic() if visual_only else None,
-                    surface=(
-                        # Genesis otherwise selects its top-only visual mesh
-                        # for a height field.  Elevated grade patches then
-                        # expose no real side faces in an oblique review and
-                        # read as floating ground.  Double-sided terrain uses
-                        # the same watertight height-field mesh as the native
-                        # collision representation, including its boundary
-                        # faces; it does not add review-only geometry.
-                        gs.surfaces.Default(color=terrain_colour, double_sided=True)
-                        if terrain_colour is not None
-                        else None
-                    ),
-                    name=terrain_id,
+        terrain_entity = cast(
+            RuntimeEntityProtocol,
+            scene.add_entity(
+                terrain_morph,
+                material=gs.materials.Kinematic() if visual_only else None,
+                surface=(
+                    # Genesis otherwise selects its top-only visual mesh for a
+                    # height field.  Double-sided terrain uses the same
+                    # watertight mesh, including boundary faces; it does not
+                    # add review-only geometry.
+                    _terrain_surface(
+                        gs,
+                        terrain_colour=terrain_colour,
+                        terrain_diffuse_texture=terrain_diffuse_texture,
+                    )
+                    if terrain_colour is not None or terrain_diffuse_texture is not None
+                    else None
                 ),
-            )
-            if runtime_entities is not None:
-                runtime_entities[terrain_id] = terrain_entity
+                name=native_terrain_semantic_id,
+            ),
+        )
+        if runtime_entities is not None:
+            runtime_entities[native_terrain_semantic_id] = terrain_entity
         if review_reference_position is not None:
             scene.add_entity(
                 gs.morphs.Box(
@@ -183,9 +206,9 @@ def build_usd_fixture_scene(
                 )
                 entity = scene.add_entity(
                     gs.morphs.Box(
-                        pos=tuple(values["translate"]),
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
                         size=tuple(value * 2.0 for value in scale),
-                        euler=tuple(values["rotateXYZ"]),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         fixed=fixed,
                         collision=collision,
                     ),
@@ -198,11 +221,17 @@ def build_usd_fixture_scene(
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
                 }
+                mesh_path = _runtime_mesh_path(
+                    root,
+                    entry,
+                    runtime_meshes,
+                    fallback_mesh=UsdGeom.Mesh(prim),
+                )
                 entity = scene.add_entity(
                     gs.morphs.Mesh(
-                        file=str(_resolved_usd_mesh_path(UsdGeom.Mesh(prim))),
-                        pos=tuple(values["translate"]),
-                        euler=tuple(values["rotateXYZ"]),
+                        file=str(mesh_path),
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         fixed=fixed,
                         collision=collision,
                     ),
@@ -286,4 +315,31 @@ def _resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:
         + "\n",
         encoding="utf-8",
     )
+    return path
+
+
+def _runtime_mesh_path(
+    root: Usd.Prim,
+    entry: UsdSidecarEntry,
+    runtime_meshes: Mapping[str, Path] | None,
+    *,
+    fallback_mesh: UsdGeom.Mesh,
+) -> Path:
+    """Use the exact reviewed GLB when a stage supplies its hash-bound asset.
+
+    Generic generated meshes still materialise deterministically from USD.  A
+    referenced authored asset must instead be supplied by the caller's local
+    asset catalog: silently converting it to OBJ would lose its material and
+    texture payload and make a visual review misleading.
+    """
+    runtime_digest = root.GetCustomDataByKey("m8:runtime_glb_sha256")
+    if runtime_digest is None:
+        return _resolved_usd_mesh_path(fallback_mesh)
+    if not isinstance(runtime_digest, str) or runtime_digest != entry.geometry_digest:
+        raise ValueError(f"RUNTIME_ASSET_STAGE_HASH_MISMATCH:{entry.semantic_id}")
+    if runtime_meshes is None or runtime_digest not in runtime_meshes:
+        raise ValueError(f"RUNTIME_ASSET_MESH_MISSING:{entry.semantic_id}")
+    path = runtime_meshes[runtime_digest]
+    if not path.is_file() or sha256(path.read_bytes()).hexdigest() != runtime_digest:
+        raise ValueError(f"RUNTIME_ASSET_MESH_HASH_MISMATCH:{entry.semantic_id}")
     return path
