@@ -21,11 +21,9 @@ def test_o4_runtime_review_has_only_the_selected_grammar_branch_closeups(
     assert Image.open(tmp_path / "o4-complex-glazing.png").size == (160, 120)
     manifest = loads(manifest_path.read_text())
     assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
-    assert {
-        "gable-closeup",
-        "conservatory-closeup",
-    } <= set(manifest["views"])
+    assert "conservatory-closeup" in manifest["views"]
     assert not {
+        "gable-closeup",
         "bay-closeup",
         "cleaning-head-closeup",
         "arch-closeup",
