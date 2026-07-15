@@ -110,6 +110,7 @@ class _OptionsNamespace(Protocol):
         shadow: bool,
         plane_reflection: bool,
         show_cameras: bool = False,
+        segmentation_level: str = "entity",
     ) -> object: ...
 
 

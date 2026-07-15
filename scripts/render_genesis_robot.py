@@ -4,7 +4,10 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.rendering import render_robot_preview
+from robot_cleaner.simulation.genesis.rendering import (
+    render_robot_preview,
+    render_robot_review,
+)
 
 
 def main(
@@ -22,6 +25,11 @@ def main(
     camera_views_dir: Path | None = typer.Option(
         None, "--camera-views-dir", help="Write one PNG from each mounted camera."
     ),
+    review_dir: Path | None = typer.Option(
+        None,
+        "--review-dir",
+        help="Write the complete R1 canonical, articulation, and diagnostic portfolio.",
+    ),
 ) -> None:
     """Create a deterministic three-quarter robot preview."""
     path = render_robot_preview(
@@ -32,6 +40,13 @@ def main(
         mounted_camera_output_dir=camera_views_dir,
     )
     typer.echo(path)
+    if review_dir is not None:
+        manifest_path = render_robot_review(
+            review_dir,
+            seed=seed,
+            resolution=(width, height),
+        )
+        typer.echo(manifest_path)
 
 
 if __name__ == "__main__":
