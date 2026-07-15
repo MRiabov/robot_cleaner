@@ -160,6 +160,19 @@ def test_o2_chimney_penetrates_its_roof_for_each_fixed_structural_form() -> None
         assert chimney_bounds.minimum.z_m <= roof_bounds.maximum.z_m
 
 
+def test_o2_hip_roof_chimney_remains_visible_above_its_local_roof_plane() -> None:
+    """The villa's hip chimney must not be hidden inside its roof envelope."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(203, "dublin-reference-12", frontage_grade_deg=0.0)
+        .objects
+    }
+    chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
+    roof_bounds = objects["house.roof.west"].geometry.world_bounds
+    assert chimney_bounds.maximum.z_m > roof_bounds.maximum.z_m
+
+
 def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
     None
 ):

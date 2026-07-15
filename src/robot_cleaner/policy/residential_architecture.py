@@ -57,11 +57,11 @@ def _eaves_world_z_m(profile: HouseShellProfile) -> float:
 def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
     """Return a conservative roof-contact elevation at the chimney centre.
 
-    The chimney sits west of the roof centreline.  A gable's local slope can
-    therefore be calculated exactly; a hip's eaves line is deliberately used
-    as a conservative penetration datum.  In both cases the brick stack
-    starts inside the watertight roof instead of relying on a generic pitched
-    roof rise, which left flat-roof stacks visibly suspended in the air.
+    The chimney sits west of the roof centreline.  Its gable and hip support
+    elevations are calculated from the same roof dimensions used by their
+    emitted meshes.  The brick stack therefore starts inside the watertight
+    roof instead of relying on a generic pitched-roof rise, which previously
+    left flat-roof stacks suspended and could bury a hip-roof stack.
     """
     eaves_z_m = _eaves_world_z_m(profile)
     if profile.roof_form == "flat":
@@ -69,7 +69,22 @@ def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
     if profile.roof_form == "gable":
         horizontal_run_m = profile.width_m * (0.5 - 0.17)
         return eaves_z_m + horizontal_run_m * tan(radians(profile.roof_pitch_deg))
-    return eaves_z_m
+    roof_rise_m = (
+        min(profile.width_m, profile.depth_m)
+        * tan(radians(profile.roof_pitch_deg))
+        / 2.0
+    )
+    roof_half_width_m = (profile.width_m + 0.4) / 2.0
+    roof_half_depth_m = (profile.depth_m + 0.4) / 2.0
+    ridge_half_length_m = max(0.0, roof_half_width_m - roof_half_depth_m)
+    chimney_x_offset_m = profile.width_m * 0.17
+    chimney_y_offset_m = profile.depth_m * 0.08
+    if chimney_x_offset_m <= ridge_half_length_m:
+        return eaves_z_m + roof_rise_m * (1.0 - chimney_y_offset_m / roof_half_depth_m)
+    end_run_m = roof_half_width_m - ridge_half_length_m
+    return eaves_z_m + roof_rise_m * (
+        1.0 - (chimney_x_offset_m - ridge_half_length_m) / end_run_m
+    )
 
 
 def build_house_shell(
