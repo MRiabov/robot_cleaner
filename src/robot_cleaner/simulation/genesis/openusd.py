@@ -19,7 +19,6 @@ from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
-from robot_cleaner.simulation.genesis.o1_terrain import o1_terrain_morphs
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
@@ -36,6 +35,28 @@ class RuntimeEntityProtocol(Protocol):
     def get_vAABB(self) -> Any: ...
 
 
+def _terrain_surface(
+    gs: Any,
+    *,
+    terrain_colour: tuple[float, float, float] | None,
+    terrain_diffuse_texture: np.ndarray | None,
+) -> Any:
+    """Construct one valid Genesis terrain surface mode.
+
+    Genesis deliberately rejects a colour multiplier alongside a diffuse
+    texture.  Supplying either one is sufficient; textured terrain uses the
+    image's unmodified RGB values.
+    """
+    if terrain_diffuse_texture is not None:
+        return gs.surfaces.Default(
+            diffuse_texture=gs.textures.ImageTexture(
+                image_array=terrain_diffuse_texture
+            ),
+            double_sided=True,
+        )
+    return gs.surfaces.Default(color=terrain_colour, double_sided=True)
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -48,6 +69,7 @@ def build_usd_fixture_scene(
     terrain_vertical_scale_m: float = 0.1,
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
+    terrain_diffuse_texture: np.ndarray | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
@@ -78,48 +100,47 @@ def build_usd_fixture_scene(
         ),
     )
     try:
-        terrain_morphs = (
-            o1_terrain_morphs(gs, terrain_profile)
-            if terrain_profile is not None
-            else (
-                gs.morphs.Terrain(
-                    height_field=(
-                        np.zeros((4, 4), dtype=np.int16)
-                        if terrain_height_field is None
-                        else terrain_height_field
-                    ),
-                    horizontal_scale=terrain_horizontal_scale_m,
-                    vertical_scale=terrain_vertical_scale_m,
-                    pos=terrain_position,
-                ),
-            )
+        # O1's ground contract is one complete compiled height field and one
+        # native Genesis Terrain.  The old profile branch assembled several
+        # terrain patches for graded frontage; it can make a visually plausible
+        # scene while violating the ownership, collision, and review identity
+        # contract.  A profile is descriptive metadata only at this boundary:
+        # callers must provide its already compiled height field.
+        if terrain_profile is not None and terrain_height_field is None:
+            raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
+        terrain_morph = gs.morphs.Terrain(
+            height_field=(
+                np.zeros((4, 4), dtype=np.int16)
+                if terrain_height_field is None
+                else terrain_height_field
+            ),
+            horizontal_scale=terrain_horizontal_scale_m,
+            vertical_scale=terrain_vertical_scale_m,
+            pos=terrain_position,
         )
-        for terrain_index, terrain_morph in enumerate(terrain_morphs):
-            terrain_id = native_terrain_semantic_id
-            if len(terrain_morphs) > 1:
-                terrain_id = f"{native_terrain_semantic_id}.patch.{terrain_index}"
-            terrain_entity = cast(
-                RuntimeEntityProtocol,
-                scene.add_entity(
-                    terrain_morph,
-                    material=gs.materials.Kinematic() if visual_only else None,
-                    surface=(
-                        # Genesis otherwise selects its top-only visual mesh
-                        # for a height field.  Elevated grade patches then
-                        # expose no real side faces in an oblique review and
-                        # read as floating ground.  Double-sided terrain uses
-                        # the same watertight height-field mesh as the native
-                        # collision representation, including its boundary
-                        # faces; it does not add review-only geometry.
-                        gs.surfaces.Default(color=terrain_colour, double_sided=True)
-                        if terrain_colour is not None
-                        else None
-                    ),
-                    name=terrain_id,
+        terrain_entity = cast(
+            RuntimeEntityProtocol,
+            scene.add_entity(
+                terrain_morph,
+                material=gs.materials.Kinematic() if visual_only else None,
+                surface=(
+                    # Genesis otherwise selects its top-only visual mesh for a
+                    # height field.  Double-sided terrain uses the same
+                    # watertight mesh, including boundary faces; it does not
+                    # add review-only geometry.
+                    _terrain_surface(
+                        gs,
+                        terrain_colour=terrain_colour,
+                        terrain_diffuse_texture=terrain_diffuse_texture,
+                    )
+                    if terrain_colour is not None or terrain_diffuse_texture is not None
+                    else None
                 ),
-            )
-            if runtime_entities is not None:
-                runtime_entities[terrain_id] = terrain_entity
+                name=native_terrain_semantic_id,
+            ),
+        )
+        if runtime_entities is not None:
+            runtime_entities[native_terrain_semantic_id] = terrain_entity
         if review_reference_position is not None:
             scene.add_entity(
                 gs.morphs.Box(
