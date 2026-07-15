@@ -129,6 +129,24 @@ The visible actuator must follow it coherently, but the URDF is not required to
 model a calibrated closed mechanical loop, actuator stroke-to-angle mapping, or
 load transfer.
 
+### Deferred Major Decision: Elastic Telescopic Mast
+
+The carbon-fiber pole is elastic, especially near full extension. Gravity,
+cleaning-head mass, brush contact, hose drag, and lateral/wind load can change
+head position and stability materially. The rigid R1 links represent 3D
+geometry, collision roles, mass placeholders, and articulation only; they do
+not qualify extended-mast mechanics.
+
+This decision does not choose a one-dimensional beam/FEM model, compliant
+rigid segments, a Genesis-native deformable body, tube wall thickness, laminate
+properties, damping, or load bounds. Those choices affect solver stability,
+collision/contact following, runtime observations, deterministic safety, and
+policy inputs, so they belong to the separate
+[elastic-mast mechanics task](../development/tasks/p0-genesis-elastic-mast.md)
+and a follow-up decision record. Until that task passes, R1 renders must not be
+used as elastic-deflection, full-reach stability, alignment, brush-contact, or
+sim-to-real evidence.
+
 The compliant brush is a separate Genesis entity because URDF describes the
 rigid articulated assembly. In `soft_contact` mode it uses the pinned default
 rigid-PBD coupling and rigid-link attachment API; in `visual_only` mode drive

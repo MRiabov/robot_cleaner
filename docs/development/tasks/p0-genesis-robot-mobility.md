@@ -60,7 +60,7 @@ path; do not tune a replacement to make that old command-result object pass.
 
 ## Source Requirements
 
-- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010 and ARM-012](../../product/prd.md#112-arm-and-reach).
+- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010, ARM-012, and ARM-013](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
 - Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
@@ -208,12 +208,18 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Not accepted |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
-| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3` | Not accepted |
+| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
+| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Not accepted |
 | `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
+
+`R3E` is owned by the
+[elastic-mast mechanics task](p0-genesis-elastic-mast.md). R1's rigid 3D mast
+stages remain appropriate for visual/articulation review but cannot establish
+full-reach deflection, stability, alignment, or cleaning-contact acceptance.
 
 ## R1 — Complete Articulated Robot Model
 
