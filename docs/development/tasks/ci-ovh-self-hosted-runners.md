@@ -11,8 +11,10 @@ Two repository-scoped GitHub Actions runners execute at most two CI jobs in
 parallel on one Ubuntu 24.04 x86_64 host without consuming GitHub-hosted runner
 minutes. The host setup is reproducible without committing registration tokens
 or granting workflow jobs root access. Warm-cache change-triggered runs target
-five minutes by executing affected tests and recorded failures, while one daily
-run executes every test tier.
+five minutes by executing affected tests and recorded failures with a
+first-failure cap per pytest tier. At 14:00 Dublin time, daily CI executes every
+test tier without that cap when `main` has advanced since its last completed
+daily attempt.
 
 ## Source Requirements
 
@@ -54,11 +56,23 @@ run executes every test tier.
 - Password and keyboard-interactive SSH authentication are disabled after key access is established.
 - Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host;
   jobs that initialize Genesis additionally require `robot-ci-genesis`.
+- When Genesis work is selected, static quality and general tests additionally
+  require `robot-ci-ordinary`, reserving the Genesis-capable runner. When no
+  Genesis work is selected, both runners remain eligible for ordinary jobs.
 - Registration tokens enter the provisioning script through standard input and are not persisted.
 - A missing affected-test database or a dependency, workflow, task-runner, or
   simulator-asset change runs the complete relevant tier.
 - Testmon's recorded failures are rerun automatically; native `--last-failed`
   is not combined with testmon because that disables affected-test selection.
+- Pull-request and push runs stop the general and Genesis tiers independently
+  after the first failure. Scheduled and manually dispatched full runs are
+  exhaustive.
+- A daily completion marker is keyed by the exact default-branch commit. Test
+  failures create the marker after every tier completes, while cancellation or
+  timeout does not.
+- Change-triggered rendering is limited to rendering-owned tests,
+  implementation, and command code. Geometry, assets, robot definitions,
+  dependencies, and unrelated CI changes wait for the daily visual backstop.
 
 ## Acceptance Scenarios
 
@@ -92,9 +106,23 @@ run executes every test tier.
 ### Scenario: daily CI preserves complete coverage
 
 - Given: A selective run may miss a dependency outside executed Python code.
-- When: The 03:17 UTC schedule or a full manual dispatch runs.
-- Then: Every general, Genesis, and rendering test executes and the general and
-  Genesis affected-test databases are refreshed.
+- When: The 14:00 `Europe/Dublin` schedule observes a default-branch SHA that
+  has not completed a prior daily attempt, or a full manual dispatch runs.
+- Then: Every general, Genesis, and rendering test executes without a failure
+  cap and the general and Genesis affected-test databases are refreshed.
+
+### Scenario: unchanged daily CI avoids repeated work
+
+- Given: The current default-branch SHA has a completed daily-attempt marker.
+- When: The next 14:00 `Europe/Dublin` schedule starts without a new commit.
+- Then: The preflight job completes and all quality and test jobs are skipped.
+
+### Scenario: interrupted daily CI retries
+
+- Given: A scheduled full run is cancelled or one of its tiers times out.
+- When: No new commit lands before the next daily schedule.
+- Then: No completion marker exists and the complete daily suite is attempted
+  again.
 
 ## Model And Data Work
 
