@@ -4,6 +4,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from robot_cleaner.simulation.genesis.rendering import (
+    MAST_EXTENSION_JOINTS,
     ROBOT_REVIEW_CAMERAS,
     ROBOT_REVIEW_POSES,
     _write_collision_review_urdf,
@@ -45,12 +46,20 @@ def test_combined_articulation_poses_remain_inside_urdf_limits() -> None:
     assert set(ROBOT_REVIEW_POSES) == {"minimum", "midpoint", "maximum"}
     for targets in ROBOT_REVIEW_POSES.values():
         for name, target in targets:
-            joint = joints[name]
-            limit = joint.find("limit")
-            assert limit is not None
-            lower = float(limit.get("lower", "-inf"))
-            upper = float(limit.get("upper", "inf"))
-            assert lower <= target <= upper
+            expanded_targets = (
+                tuple(
+                    (stage_name, target / len(MAST_EXTENSION_JOINTS))
+                    for stage_name in MAST_EXTENSION_JOINTS
+                )
+                if name == "mast_extension"
+                else ((name, target),)
+            )
+            for joint_name, joint_target in expanded_targets:
+                limit = joints[joint_name].find("limit")
+                assert limit is not None
+                lower = float(limit.get("lower", "-inf"))
+                upper = float(limit.get("upper", "inf"))
+                assert lower <= joint_target <= upper
 
 
 def test_collision_review_is_derived_only_from_canonical_collision_geometry(
