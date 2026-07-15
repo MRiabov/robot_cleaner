@@ -136,7 +136,12 @@ jobs:
     name: Python static quality
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
     outputs:
       completed: ${{ steps.completed.outputs.completed }}
@@ -169,7 +174,12 @@ jobs:
     name: General affected tests
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
     outputs:
       completed: ${{ steps.completed.outputs.completed }}

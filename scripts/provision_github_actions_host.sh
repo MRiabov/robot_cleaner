@@ -146,8 +146,11 @@ echo "${runner_sha256}  ${temporary_archive}" | sha256sum --check --status || \
 
 for runner_number in $(seq 1 "$runner_count"); do
     runner_name="${runner_label}-${runner_number}"
-    runner_labels="$runner_label"
-    if [[ $runner_number -eq $runner_count ]]; then
+    runner_labels="${runner_label},${runner_label}-ordinary"
+    if [[ $runner_count -eq 1 ]]; then
+        # A single-runner host must satisfy both scheduling roles.
+        runner_labels="${runner_label},${runner_label}-ordinary,${runner_label}-genesis"
+    elif [[ $runner_number -eq $runner_count ]]; then
         # Reserve exactly one runner on the host for Genesis-capable jobs while
         # retaining its base label so it can accept ordinary work when idle.
         runner_labels="${runner_label},${runner_label}-genesis"
