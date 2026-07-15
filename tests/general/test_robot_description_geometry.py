@@ -161,9 +161,7 @@ def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
         leg_center = _float_tuple(leg.find("visual/origin"), "xyz")
         foot_origin = _float_tuple(foot_joint.find("origin"), "xyz")
         foot = _named(robot, "link", f"stabilizer_{side}_foot")
-        foot_radius = float(
-            _required(foot.find("visual/geometry/cylinder"), "radius")
-        )
+        foot_radius = float(_required(foot.find("visual/geometry/cylinder"), "radius"))
 
         deployment_limit = float(_required(joint.find("limit"), "upper"))
         assert foot_origin == pytest.approx((0.0, 0.0, 0.0))
