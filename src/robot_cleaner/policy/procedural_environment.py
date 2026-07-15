@@ -439,7 +439,15 @@ class ResidentialSceneGenerator:
             rear_extension_front_y_m + rear_extension_depth_m / 2.0
         )
         rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
-        rear_extension_width_m = 5.0
+        # Reference recipes previously represented this condition with a large
+        # opaque box across the front facade.  Compile it as a genuine rear
+        # structural extension instead, so it changes the house footprint
+        # without occluding windows or inventing a second building shell.
+        rear_extension_width_m = (
+            8.4
+            if recipe is not None and "full-width-extension" in recipe.features
+            else 5.0
+        )
         rear_extension_centre_x_m = 6.0
         rear_extension_wall_thickness_m = 0.24
         objects.extend(
@@ -451,7 +459,11 @@ class ResidentialSceneGenerator:
             )
         )
         if recipe is not None:
-            objects.extend(build_frontage_context(recipe, seed))
+            objects.extend(
+                item
+                for item in build_frontage_context(recipe, seed)
+                if item.semantic_id != "reference.extension.full-width"
+            )
         driveway_material = (
             SurfaceMaterial.CONCRETE
             if random.random() < 0.5

@@ -180,6 +180,19 @@ def test_o2_hip_roof_chimney_remains_visible_above_its_local_roof_plane() -> Non
     assert chimney_bounds.maximum.z_m > roof_bounds.maximum.z_m
 
 
+def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None:
+    """A reference condition must not leave an opaque front-facade proxy."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(204, "tralee-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    assert "reference.extension.full-width" not in objects
+    extension_bounds = objects["rear.extension"].geometry.world_bounds
+    assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
+
+
 def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
     None
 ):
