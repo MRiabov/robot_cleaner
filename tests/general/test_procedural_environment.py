@@ -329,7 +329,9 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
 
 
 def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(
+        101, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+    )
     by_id = {item.semantic_id: item for item in scene.objects}
     driveway = by_id["terrain.driveway"]
     entrance_path = by_id["terrain.entrance-path"]
