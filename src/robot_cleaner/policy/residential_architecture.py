@@ -702,16 +702,13 @@ def build_front_openings(
         ),
     ]
     if profile.storeys == 2:
-        upper_bottom_z_m = profile.floor_z_m + 3.05
-        upper_height_m = 1.35
         openings.extend(
-            _upper_elevation_windows(
-                profile,
-                centre_x_m,
+            _aligned_upper_elevation_windows(
+                tuple(opening for opening in openings if not opening.is_door),
                 facade="front",
                 names=_upper_window_names(window_count),
-                bottom_z_m=upper_bottom_z_m,
-                height_m=upper_height_m,
+                bottom_z_m=profile.floor_z_m + 3.05,
+                height_m=1.35,
             )
         )
     return tuple(openings)
@@ -845,6 +842,39 @@ def _upper_elevation_windows(
     )
 
 
+def _aligned_upper_elevation_windows(
+    lower_openings: tuple[_Opening, ...],
+    *,
+    facade: str,
+    names: tuple[str, ...],
+    bottom_z_m: float,
+    height_m: float,
+) -> tuple[_Opening, ...]:
+    """Stack ordinary upper windows directly above their lower facade bays."""
+    if len(names) > len(lower_openings):
+        raise ValueError("HOUSE_UPPER_ALIGNMENT_SOURCE_MISSING")
+    if len(names) == len(lower_openings):
+        source_openings = lower_openings
+    else:
+        source_indices = tuple(
+            round(index * (len(lower_openings) - 1) / (len(names) - 1))
+            for index in range(len(names))
+        )
+        source_openings = tuple(lower_openings[index] for index in source_indices)
+    return tuple(
+        _Opening(
+            f"house.window.{facade}.upper.{name}",
+            source.centre_x_m,
+            source.width_m,
+            bottom_z_m,
+            height_m,
+            reachable=False,
+            facade=facade,
+        )
+        for name, source in zip(names, source_openings, strict=True)
+    )
+
+
 def _rear_openings(
     profile: HouseShellProfile, centre_x_m: float
 ) -> tuple[_Opening, ...]:
@@ -892,9 +922,8 @@ def _rear_openings(
     ]
     if profile.storeys == 2:
         openings.extend(
-            _upper_elevation_windows(
-                profile,
-                centre_x_m,
+            _aligned_upper_elevation_windows(
+                tuple(opening for opening in openings if not opening.is_door),
                 facade="rear",
                 names=("west", "centre", "east")[:ground_window_count],
                 bottom_z_m=profile.floor_z_m + 3.05,

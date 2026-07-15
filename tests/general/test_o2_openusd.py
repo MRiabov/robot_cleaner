@@ -360,6 +360,27 @@ def test_o2_allows_distinct_non_overlapping_window_assembly_envelopes() -> None:
     _validate_window_assembly_clearance([left, right])
 
 
+def test_o2_ordinary_front_elevation_stacks_upper_windows_over_lower_bays() -> None:
+    """Ordinary two-storey houses use shared vertical window bay lines."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(204, "tralee-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    for lower_id, upper_id in (
+        ("house.window.front.left.pane", "house.window.front.upper.left.pane"),
+        ("house.window.front.right.pane", "house.window.front.upper.right.pane"),
+    ):
+        assert (
+            abs(
+                objects[lower_id].geometry.center_x_m
+                - objects[upper_id].geometry.center_x_m
+            )
+            < 1e-9
+        )
+
+
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
     first_bounds = first.geometry.world_bounds
     second_bounds = second.geometry.world_bounds
