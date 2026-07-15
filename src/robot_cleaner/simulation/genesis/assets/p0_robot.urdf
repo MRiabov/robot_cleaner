@@ -173,21 +173,57 @@
     <limit lower="0" upper="0.61" effort="100" velocity="0.4"/>
   </joint>
 
-  <!-- At zero extension this stage is nested inside the 1.5 m outer boom. -->
+  <!--
+    Four 1.45 m stages nest inside the 1.5 m outer boom at home. Each stage
+    retains 0.20 m overlap at its 1.25 m limit. R5 will bind the one semantic
+    extension coordinate to this Genesis joint group.
+  -->
   <link name="mast_extension_stage">
     <inertial>
-      <origin xyz="0 0 0.6"/>
-      <mass value="2.0"/>
-      <inertia ixx="0.24" ixy="0" ixz="0" iyy="0.24" iyz="0" izz="0.002"/>
+      <origin xyz="0 0 0.725"/>
+      <mass value="0.8"/>
+      <inertia ixx="0.140" ixy="0" ixz="0" iyy="0.140" iyz="0" izz="0.001"/>
     </inertial>
-    <visual><origin xyz="0 0 0.6"/><geometry><box size="0.075 0.075 1.2"/></geometry><material name="support_gray"/></visual>
-    <visual><origin xyz="0 0 1.14"/><geometry><box size="0.095 0.095 0.08"/></geometry><material name="hub_gray"/></visual>
-    <collision><origin xyz="0 0 0.6"/><geometry><box size="0.075 0.075 1.2"/></geometry></collision>
+    <visual><origin xyz="0 0 0.725"/><geometry><box size="0.085 0.085 1.45"/></geometry><material name="support_gray"/></visual>
+    <visual><origin xyz="0 0 1.35"/><geometry><box size="0.10 0.10 0.06"/></geometry><material name="hub_gray"/></visual>
+    <collision><origin xyz="0 0 0.725"/><geometry><box size="0.085 0.085 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension" type="prismatic">
     <parent link="mast_boom"/><child link="mast_extension_stage"/>
-    <origin xyz="0 0 0.20"/><axis xyz="0 0 1"/>
-    <limit lower="0" upper="0.5" effort="200" velocity="0.3"/>
+    <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="200" velocity="0.3"/>
+  </joint>
+
+  <link name="mast_extension_stage_2">
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.7"/><inertia ixx="0.123" ixy="0" ixz="0" iyy="0.123" iyz="0" izz="0.001"/></inertial>
+    <visual><origin xyz="0 0 0.725"/><geometry><box size="0.07 0.07 1.45"/></geometry><material name="mast_black"/></visual>
+    <visual><origin xyz="0 0 1.30"/><geometry><box size="0.082 0.082 0.06"/></geometry><material name="hub_gray"/></visual>
+    <collision><origin xyz="0 0 0.725"/><geometry><box size="0.07 0.07 1.45"/></geometry></collision>
+  </link>
+  <joint name="mast_extension_stage_2" type="prismatic">
+    <parent link="mast_extension_stage"/><child link="mast_extension_stage_2"/>
+    <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="160" velocity="0.3"/>
+  </joint>
+
+  <link name="mast_extension_stage_3">
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.6"/><inertia ixx="0.105" ixy="0" ixz="0" iyy="0.105" iyz="0" izz="0.0008"/></inertial>
+    <visual><origin xyz="0 0 0.725"/><geometry><box size="0.055 0.055 1.45"/></geometry><material name="support_gray"/></visual>
+    <visual><origin xyz="0 0 1.25"/><geometry><box size="0.066 0.066 0.06"/></geometry><material name="hub_gray"/></visual>
+    <collision><origin xyz="0 0 0.725"/><geometry><box size="0.055 0.055 1.45"/></geometry></collision>
+  </link>
+  <joint name="mast_extension_stage_3" type="prismatic">
+    <parent link="mast_extension_stage_2"/><child link="mast_extension_stage_3"/>
+    <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="120" velocity="0.3"/>
+  </joint>
+
+  <link name="mast_extension_stage_4">
+    <inertial><origin xyz="0 0 0.725"/><mass value="0.4"/><inertia ixx="0.070" ixy="0" ixz="0" iyy="0.070" iyz="0" izz="0.0005"/></inertial>
+    <visual><origin xyz="0 0 0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry><material name="mast_black"/></visual>
+    <visual><origin xyz="0 0 1.20"/><geometry><box size="0.05 0.05 0.06"/></geometry><material name="hub_gray"/></visual>
+    <collision><origin xyz="0 0 0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
+  </link>
+  <joint name="mast_extension_stage_4" type="prismatic">
+    <parent link="mast_extension_stage_3"/><child link="mast_extension_stage_4"/>
+    <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="80" velocity="0.3"/>
   </joint>
 
   <link name="cleaning_head">
@@ -197,8 +233,8 @@
     <collision><geometry><box size="0.11 0.42 0.14"/></geometry></collision>
   </link>
   <joint name="cleaning_head_fixed" type="fixed">
-    <parent link="mast_extension_stage"/><child link="cleaning_head"/>
-    <origin xyz="0 0 1.22"/>
+    <parent link="mast_extension_stage_4"/><child link="cleaning_head"/>
+    <origin xyz="0 0 1.45"/>
   </joint>
 
   <!--

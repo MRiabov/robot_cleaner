@@ -84,6 +84,12 @@ class RobotReviewManifest(BaseModel):
 
 
 ROBOT_INITIAL_HEIGHT_M = 0.155
+MAST_EXTENSION_JOINTS: tuple[str, ...] = (
+    "mast_extension",
+    "mast_extension_stage_2",
+    "mast_extension_stage_3",
+    "mast_extension_stage_4",
+)
 NEUTRAL_ROBOT_POSE: tuple[tuple[str, float], ...] = (
     ("mast_yaw", 0.0),
     ("mast_elevation", 0.26),
@@ -104,7 +110,7 @@ ROBOT_REVIEW_POSES: dict[str, tuple[tuple[str, float], ...]] = {
     "midpoint": (
         ("mast_yaw", 0.0),
         ("mast_elevation", 0.305),
-        ("mast_extension", 0.25),
+        ("mast_extension", 2.5),
         ("stabilizer_left", 0.15),
         ("stabilizer_right", 0.15),
         ("elevated_camera_extension", 0.125),
@@ -112,7 +118,7 @@ ROBOT_REVIEW_POSES: dict[str, tuple[tuple[str, float], ...]] = {
     "maximum": (
         ("mast_yaw", 1.57),
         ("mast_elevation", 0.61),
-        ("mast_extension", 0.5),
+        ("mast_extension", 5.0),
         ("stabilizer_left", 0.3),
         ("stabilizer_right", 0.3),
         ("elevated_camera_extension", 0.25),
@@ -124,9 +130,7 @@ ROBOT_REVIEW_CAMERAS: tuple[RobotReviewCamera, ...] = (
     RobotReviewCamera("left", (0.0, 3.2, 1.1), (0.0, 0.0, 1.05), fov=45.0),
     RobotReviewCamera("right", (0.0, -3.2, 1.1), (0.0, 0.0, 1.05), fov=45.0),
     RobotReviewCamera("top", (0.0, 0.0, 4.0), (0.0, 0.0, 0.8), (1.0, 0.0, 0.0)),
-    RobotReviewCamera(
-        "bottom", (0.0, 0.0, -4.0), (0.0, 0.0, 0.8), (1.0, 0.0, 0.0)
-    ),
+    RobotReviewCamera("bottom", (0.0, 0.0, -4.0), (0.0, 0.0, 0.8), (1.0, 0.0, 0.0)),
     RobotReviewCamera("oblique_front_right", (3.2, -3.2, 2.4), (0.0, 0.0, 1.0)),
     RobotReviewCamera("oblique_rear_left", (-3.2, 3.2, 2.4), (0.0, 0.0, 1.0)),
     RobotReviewCamera("chassis_detail", (1.4, -1.4, 0.8), (0.0, 0.0, 0.35), fov=32.0),
@@ -330,7 +334,9 @@ def render_robot_review(
         outputs=tuple(outputs),
     )
     manifest_path = output_dir / "camera-manifest.json"
-    manifest_path.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
     return manifest_path
 
 
@@ -357,9 +363,7 @@ def _write_collision_review_urdf(source: Path, destination: Path) -> None:
     tree = ElementTree.parse(source)
     root = tree.getroot()
     collision_material = ElementTree.Element("material", {"name": "collision_orange"})
-    ElementTree.SubElement(
-        collision_material, "color", {"rgba": "1.0 0.20 0.05 1.0"}
-    )
+    ElementTree.SubElement(collision_material, "color", {"rgba": "1.0 0.20 0.05 1.0"})
     root.insert(0, collision_material)
 
     for link in root.findall("link"):
@@ -426,9 +430,10 @@ def _render_collision_review(
 def _blend_collision_overlay(
     neutral_path: Path, collision_path: Path, output_path: Path
 ) -> None:
-    with Image.open(neutral_path) as neutral_image, Image.open(
-        collision_path
-    ) as collision_image:
+    with (
+        Image.open(neutral_path) as neutral_image,
+        Image.open(collision_path) as collision_image,
+    ):
         Image.blend(
             neutral_image.convert("RGB"), collision_image.convert("RGB"), 0.42
         ).save(output_path)
@@ -514,9 +519,18 @@ def _pose_robot(
     indices: list[int] = []
     positions: list[float] = []
     for name, target in targets:
-        joint = joints.get(name)
-        if joint is None or len(joint.dofs_idx_local) != 1:
-            raise ValueError(f"render model missing single-DOF joint {name}")
-        indices.extend(joint.dofs_idx_local)
-        positions.append(target)
+        expanded_targets = (
+            tuple(
+                (stage_name, target / len(MAST_EXTENSION_JOINTS))
+                for stage_name in MAST_EXTENSION_JOINTS
+            )
+            if name == "mast_extension"
+            else ((name, target),)
+        )
+        for joint_name, joint_target in expanded_targets:
+            joint = joints.get(joint_name)
+            if joint is None or len(joint.dofs_idx_local) != 1:
+                raise ValueError(f"render model missing single-DOF joint {joint_name}")
+            indices.extend(joint.dofs_idx_local)
+            positions.append(joint_target)
     robot.set_dofs_position(positions, indices, zero_velocity=True)
