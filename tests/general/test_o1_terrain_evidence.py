@@ -5,17 +5,27 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.domain.procedural_environment import BoxGeometry
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+)
 from robot_cleaner.policy.procedural_environment import (
     ResidentialSceneGenerator,
     sample_frontage_grade_deg,
 )
-from robot_cleaner.simulation.genesis.o1 import (
-    materialize_o1_runtime_specification,
-    o1_runtime_camera_poses,
-)
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
+
+
+def _materialize_o1_runtime_specification(
+    seed: int, profile_id: str, frontage_grade_deg: float | None = None
+) -> ResidentialSceneSpec:
+    """Load the Genesis adapter only for tests owned by the Genesis tier."""
+    from robot_cleaner.simulation.genesis.o1 import (
+        materialize_o1_runtime_specification,
+    )
+
+    return materialize_o1_runtime_specification(seed, profile_id, frontage_grade_deg)
 
 
 def test_o1_seeded_frontage_grade_uses_a_zero_biased_normal_distribution() -> None:
@@ -58,11 +68,12 @@ def test_o1_signed_grade_binds_road_and_house_pad_in_both_directions() -> None:
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_materialized_downhill_grade_keeps_the_signed_pad_on_the_single_map() -> (
     None
 ):
     """A downhill case is a real Genesis height field, not a sign-only manifest."""
-    specification = materialize_o1_runtime_specification(
+    specification = _materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace", -12.0
     )
     report = collect_o1_terrain_evidence(specification)
@@ -245,9 +256,11 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     assert east_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
 
 
+@pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> None:
     """The 12-degree drive/path surface must not cut diagonally through grass."""
-    scene = materialize_o1_runtime_specification(
+    scene = _materialize_o1_runtime_specification(
         3012, "dublin-raised-basement-terrace", 12.0
     )
     objects = {item.semantic_id: item for item in scene.objects}
@@ -335,7 +348,7 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     # moderate tread must have a named support down to one grounded stair base,
     # while the final level landing meets the field at its lower face. A thin
     # overlapping inclined path is not support evidence.
-    runtime_scene = materialize_o1_runtime_specification(
+    runtime_scene = _materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace", -12.0
     )
     runtime_objects = {item.semantic_id: item for item in runtime_scene.objects}
@@ -372,6 +385,8 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
 
 def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
     """The declared road-to-pad review cannot aim through the road itself."""
+    from robot_cleaner.simulation.genesis.o1 import o1_runtime_camera_poses
+
     scene = ResidentialSceneGenerator().generate(
         202, "dublin-raised-basement-terrace", frontage_grade_deg=-12.0
     )
@@ -387,9 +402,11 @@ def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
     )
 
 
+@pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
     """A retained stair landing must not regress to path-only support."""
-    scene = materialize_o1_runtime_specification(
+    scene = _materialize_o1_runtime_specification(
         3030, "dublin-raised-basement-terrace", 30.0
     )
     report = collect_o1_terrain_evidence(scene)
@@ -406,9 +423,10 @@ def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() 
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_downhill_steep_path_uses_measured_native_terrain_support() -> None:
     """Downhill steep access must not require an uphill retained-fill assembly."""
-    scene = materialize_o1_runtime_specification(
+    scene = _materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace", -30.0
     )
     joins = {join.join_id: join for join in collect_o1_terrain_evidence(scene).joins}
@@ -419,6 +437,7 @@ def test_o1_downhill_steep_path_uses_measured_native_terrain_support() -> None:
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() -> None:
     cases = (
         (3.0, "continuous-slope", "drive_support:allowed"),
@@ -428,7 +447,7 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
 
     reports = tuple(
         collect_o1_terrain_evidence(
-            materialize_o1_runtime_specification(
+            _materialize_o1_runtime_specification(
                 202,
                 "dublin-raised-basement-terrace",
                 frontage_grade_deg,
@@ -450,7 +469,7 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
                 requested_grade_deg, abs=0.1
             )
 
-    steep_specification = materialize_o1_runtime_specification(
+    steep_specification = _materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace", 30.0
     )
     steep_profile = steep_specification.terrain_profile
@@ -481,11 +500,12 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materialization() -> (
     None
 ):
     """A non-grid-aligned sampled frontage must not reach Genesis unchanged."""
-    specification = materialize_o1_runtime_specification(
+    specification = _materialize_o1_runtime_specification(
         3012,
         "dublin-raised-basement-terrace",
         12.0,
@@ -518,9 +538,10 @@ def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materializati
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> None:
     """A grade must not leave garden/context components at the flat-site datum."""
-    specification = materialize_o1_runtime_specification(
+    specification = _materialize_o1_runtime_specification(
         3012,
         "dublin-raised-basement-terrace",
         12.0,
@@ -542,11 +563,12 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support() -> (
     None
 ):
     """Rough lawn regions must remain distinct from road and plinth support."""
-    specification = materialize_o1_runtime_specification(
+    specification = _materialize_o1_runtime_specification(
         3030,
         "dublin-raised-basement-terrace",
         30.0,
@@ -622,14 +644,15 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
     """The rugged lawn cannot be a fixed-seed decorative terrain patch."""
-    first = materialize_o1_runtime_specification(
+    first = _materialize_o1_runtime_specification(
         202,
         "dublin-raised-basement-terrace",
         30.0,
     )
-    second = materialize_o1_runtime_specification(
+    second = _materialize_o1_runtime_specification(
         3030,
         "dublin-raised-basement-terrace",
         30.0,
@@ -639,9 +662,10 @@ def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
 
 
 @pytest.mark.genesis
+@pytest.mark.xdist_group(name="genesis")
 def test_o1_continuous_grade_native_pad_supports_every_foundation_corner() -> None:
     """The rotated native slope may not choose an unrelated raw-array pad height."""
-    specification = materialize_o1_runtime_specification(
+    specification = _materialize_o1_runtime_specification(
         3003,
         "dublin-raised-basement-terrace",
         3.0,

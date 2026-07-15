@@ -6,7 +6,11 @@ from importlib.metadata import version
 import pytest
 import torch
 
-pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script")
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+    pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
+]
 
 
 def test_pinned_torch_build_is_cpu_only() -> None:

@@ -108,8 +108,6 @@ def collect_o1_terrain_evidence(
         "site.road",
         "site.kerb",
         "site.footpath",
-        "site.driveway.crossing",
-        "terrain.driveway",
         "terrain.entrance-path",
     }
     if missing := required - set(objects):
@@ -119,6 +117,11 @@ def collect_o1_terrain_evidence(
     topology = specification.topology
     if topology is None:
         raise ValueError("O1_EVIDENCE_MISSING_TOPOLOGY")
+    driveway_crossing = objects.get("site.driveway.crossing")
+    driveway = objects.get("terrain.driveway")
+    if (driveway_crossing is None) is not (driveway is None):
+        raise ValueError("O1_EVIDENCE_PARTIAL_DRIVEWAY_ASSEMBLY")
+    has_driveway = driveway is not None
     terrain_case = _decision(specification.generation_decisions, "terrain_case:")
     drive_decision = _decision(specification.generation_decisions, "drive_support:")
     terrain = specification.terrain
@@ -207,14 +210,18 @@ def collect_o1_terrain_evidence(
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
     )
-    joins = [
-        _join(
-            "public-crossing-to-customer-drive",
-            _surface_max_y(objects["site.driveway.crossing"])
-            - _surface_min_y(objects["terrain.driveway"]),
+    joins: list[O1JoinEvidence] = []
+    if driveway_crossing is not None and driveway is not None:
+        joins.append(
+            _join(
+                "public-crossing-to-customer-drive",
+                _surface_max_y(driveway_crossing) - _surface_min_y(driveway),
+            )
         )
-    ]
-    if specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+    if not has_driveway:
+        if specification.terrain_profile.frontage_grade_deg != 0.0:
+            raise ValueError("O1_EVIDENCE_GRADED_ACCESS_MISSING_DRIVEWAY")
+    elif specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
         stairs = tuple(
             item
             for semantic_id, item in sorted(
@@ -257,7 +264,7 @@ def collect_o1_terrain_evidence(
             if semantic_id.startswith("site.grade.entrance-step.")
         )
         landing = objects.get("terrain.entrance-path")
-        if len(steps) != 4 or landing is None:
+        if not 1 <= len(steps) <= 4 or landing is None:
             raise ValueError("O1_EVIDENCE_MODERATE_TRANSITION_MISSING_STEPS")
         joins.extend(
             (
@@ -355,13 +362,13 @@ def collect_o1_terrain_evidence(
                 )
             )
     joins_tuple = tuple(joins)
-    public_surface_overlap_valid = not any(
+    public_surface_overlap_valid = driveway_crossing is None or not any(
         _has_positive_xy_overlap(
-            objects["site.driveway.crossing"].geometry.world_bounds,
+            driveway_crossing.geometry.world_bounds,
             objects[semantic_id].geometry.world_bounds,
         )
         for semantic_id in public_ground_ids
-        if semantic_id != "site.driveway.crossing"
+        if semantic_id != driveway_crossing.semantic_id
     )
     ownership_valid = (
         all(
