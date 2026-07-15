@@ -103,7 +103,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.genesis_changed == 'true'
     runs-on: [self-hosted, Linux, X64, robot-ci]
-    timeout-minutes: 15
+    # Two cores need more than 15 minutes to compile all kernels from an empty
+    # Genesis/Quadrants cache. Keep the gate bounded while allowing cold hosts.
+    timeout-minutes: 30
     env:
       PYOPENGL_PLATFORM: egl
       GS_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
