@@ -49,7 +49,7 @@ lint:
 
 # Enforce Python source-file size limits.
 file-size:
-    uv run --locked python scripts/check_python_file_size.py
+    uv run --locked python scripts/check_python_file_size.py --all-tracked
 
 # Run deterministic tests that do not initialize Genesis.
 test-general:
