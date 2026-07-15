@@ -196,6 +196,8 @@ def _shell_profile(
             bay_count=1 if ("bay" in profile_id or "mixed-lawn" in profile_id) else 0,
             has_porch="zero-setback" in profile_id,
             has_raised_entry="raised-basement" in profile_id,
+            has_complex_glazing=profile_id
+            in {"dublin-raised-basement-terrace", "dublin-reference-13"},
         )
     if profile_id.startswith("tralee-"):
         bungalow = "multi-glazed" in profile_id or "hedge-pedestrian" in profile_id
