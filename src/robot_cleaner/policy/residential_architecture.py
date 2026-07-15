@@ -43,6 +43,8 @@ class HouseShellProfile:
     settlement_attachment: str = "detached"
     has_complex_glazing: bool = False
     has_projected_glazing: bool = False
+    front_elevation_pattern: int = 0
+    front_elevation_mirrored: bool = False
 
 
 def _eaves_world_z_m(profile: HouseShellProfile) -> float:
@@ -202,6 +204,8 @@ def _shell_profile(
             # Projected panes need reserved structural apertures.  Do not emit
             # the old overlay-only form into a real house facade.
             has_projected_glazing=False,
+            front_elevation_pattern=random.randrange(3),
+            front_elevation_mirrored=random.choice((False, True)),
         )
     if profile_id.startswith("tralee-"):
         bungalow = "multi-glazed" in profile_id or "hedge-pedestrian" in profile_id
@@ -220,6 +224,8 @@ def _shell_profile(
             bay_count=1 if "car-occluded" in profile_id else 0,
             has_porch="wide-gated" in profile_id,
             has_rear_conservatory="multi-glazed" in profile_id,
+            front_elevation_pattern=random.randrange(3),
+            front_elevation_mirrored=random.choice((False, True)),
         )
     return HouseShellProfile(
         width_m=10.0 + width_offset,
@@ -233,6 +239,8 @@ def _shell_profile(
         bay_count=1 if "split-level" in profile_id else 0,
         has_porch="reverse-only" in profile_id,
         has_rear_conservatory="conservatory" in profile_id,
+        front_elevation_pattern=random.randrange(3),
+        front_elevation_mirrored=random.choice((False, True)),
     )
 
 
@@ -451,7 +459,8 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_raised_entry:
         _add_entry_steps(objects, profile, centre_x_m)
     if profile.has_porch:
-        _add_porch(objects, profile, centre_x_m)
+        door = next(item for item in objects if item.semantic_id == "house.door.front")
+        _add_porch(objects, profile, door.geometry.center_x_m)
     if profile.has_bay:
         if profile.bay_count < 2:
             _add_box_bay(objects, profile, centre_x_m, "east")
@@ -669,6 +678,14 @@ def build_front_openings(
     door_centre_x_m = centre_x_m - 0.25
     door_width_m = 1.05
     window_count = _front_window_count(profile)
+    if window_count in {2, 3}:
+        return _patterned_front_openings(
+            profile,
+            centre_x_m,
+            window_count=window_count,
+            sill_z_m=sill_z_m,
+            pane_height_m=pane_height_m,
+        )
     left_count = (window_count + 1) // 2
     names = _front_window_names(window_count)
     openings = [
@@ -701,6 +718,81 @@ def build_front_openings(
             pane_height_m=pane_height_m,
         ),
     ]
+    if profile.storeys == 2:
+        openings.extend(
+            _aligned_upper_elevation_windows(
+                tuple(opening for opening in openings if not opening.is_door),
+                facade="front",
+                names=_upper_window_names(window_count),
+                bottom_z_m=profile.floor_z_m + 3.05,
+                height_m=1.35,
+            )
+        )
+    return tuple(openings)
+
+
+def _patterned_front_openings(
+    profile: HouseShellProfile,
+    centre_x_m: float,
+    *,
+    window_count: int,
+    sill_z_m: float,
+    pane_height_m: float,
+) -> tuple[_Opening, ...]:
+    """Build one deliberate two-storey elevation from named vertical bays.
+
+    Two-window elevations use a central, left, or right entry.  Three-window
+    elevations use one of three four-slot compositions, with the entry taking
+    a defined slot and every remaining window continuing through both storeys.
+    """
+    if window_count == 2:
+        pattern_offsets = (
+            (-0.28, 0.28),  # central entry with flanking bays
+            (-0.40, 0.14),  # outer bay and a close entry-side bay
+            (-0.05, 0.42),  # a wider entry-side stagger
+        )
+    elif window_count == 3:
+        pattern_offsets = (
+            (-0.40, -0.18, 0.28),
+            (-0.42, -0.16, 0.34),
+            (-0.30, 0.10, 0.43),
+        )
+    else:
+        raise ValueError("HOUSE_PATTERN_UNSUPPORTED_WINDOW_COUNT")
+    mirrored = profile.front_elevation_mirrored ^ (profile.front_elevation_pattern == 2)
+    mirror_sign = -1.0 if mirrored else 1.0
+    window_offsets = tuple(
+        sorted(
+            mirror_sign * offset
+            for offset in pattern_offsets[profile.front_elevation_pattern]
+        )
+    )
+    names = _front_window_names(window_count)
+    window_width_m = min(1.65, profile.width_m * 0.155)
+    if window_width_m < 0.90:
+        raise ValueError("HOUSE_PATTERN_WINDOW_CAPACITY_EXCEEDED")
+    door_centre_x_m = centre_x_m - 0.25
+    openings = [
+        _Opening(
+            f"house.window.front.{name}",
+            centre_x_m + offset * profile.width_m,
+            window_width_m,
+            sill_z_m,
+            pane_height_m,
+            reachable=index == 0,
+        )
+        for index, (name, offset) in enumerate(zip(names, window_offsets, strict=True))
+    ]
+    openings.append(
+        _Opening(
+            "house.door.front",
+            door_centre_x_m,
+            1.05,
+            profile.floor_z_m,
+            2.1,
+            is_door=True,
+        )
+    )
     if profile.storeys == 2:
         openings.extend(
             _aligned_upper_elevation_windows(
@@ -2121,7 +2213,7 @@ def _add_entry_steps(
 
 
 def _add_porch(
-    objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
+    objects: list[SceneObject], profile: HouseShellProfile, door_centre_x_m: float
 ) -> None:
     """Add a shallow porch canopy and columns that can occlude an approach."""
     objects.extend(
@@ -2129,7 +2221,7 @@ def _add_porch(
             _object(
                 "house.porch.canopy",
                 SceneObjectKind.PORCH,
-                centre_x_m - 0.25,
+                door_centre_x_m,
                 profile.front_y_m - 0.55,
                 profile.floor_z_m + 2.35,
                 1.25,
@@ -2142,7 +2234,7 @@ def _add_porch(
             _object(
                 "house.porch.column.west",
                 SceneObjectKind.PORCH,
-                centre_x_m - 0.72,
+                door_centre_x_m - 0.47,
                 profile.front_y_m - 0.92,
                 profile.floor_z_m + 1.1,
                 0.16,
@@ -2155,7 +2247,7 @@ def _add_porch(
             _object(
                 "house.porch.column.east",
                 SceneObjectKind.PORCH,
-                centre_x_m + 0.22,
+                door_centre_x_m + 0.47,
                 profile.front_y_m - 0.92,
                 profile.floor_z_m + 1.1,
                 0.16,
