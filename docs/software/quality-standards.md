@@ -5,7 +5,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 1. Production Python must use explicit function annotations. Ruff enforces annotation presence and import hygiene in pre-commit and CI; tests remain responsible for executable contract verification.
 2. Deterministic software and AI/ML plumbing must have strong test coverage; model quality is validated through capability-specific evals rather than line coverage.
 3. Python files should remain under 800 lines; the required pre-commit hook warns at 800-1199 lines and fails at 1200 or more, with narrow exclusions for generated or vendored files.
-4. CI must repeat formatting, linting, annotation, file-size, and test gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Documentation-only changes may skip these Python gates; workflow, dependency, configuration, source, test, and asset changes must run them.
+4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache; a daily run must execute every test tier. Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected responsibility without an explicit stack decision.
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
@@ -30,3 +30,20 @@ passwordless `sudo`. Use
 `scripts/provision_github_actions_host.sh` to reproduce this host contract.
 Registration tokens are short-lived secrets supplied over standard input and
 are never stored in repository configuration.
+
+Change-triggered CI targets five minutes with a warm affected-test cache.
+`pytest-testmon` records executed-code dependencies separately for the general
+and Genesis tiers and always reruns tests that failed in the restored database.
+Its state is cached first by pull request or branch and then restored from the
+latest default-branch baseline. A missing database runs the complete selected
+tier to build one. Dependency, workflow, task-runner, and simulator-asset
+changes also force the relevant complete tier because those inputs can alter
+execution outside Python coverage tracking.
+
+The scheduled 03:17 UTC run and manually dispatched full run execute every
+general, Genesis, and rendering test while refreshing affected-test data. Those
+full runs are the authoritative backstop for dynamic imports, external assets,
+and other dependencies that execution coverage may not observe. The five-minute
+target does not apply to a cold cache, a forced-full change, the daily run, or a
+large inherited failure set. Selective CI must never be presented as P0 policy
+qualification or used to alter a qualification denominator.

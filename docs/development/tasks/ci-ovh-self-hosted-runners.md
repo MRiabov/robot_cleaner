@@ -10,7 +10,9 @@ Base: `origin/main`
 Two repository-scoped GitHub Actions runners execute at most two CI jobs in
 parallel on one Ubuntu 24.04 x86_64 host without consuming GitHub-hosted runner
 minutes. The host setup is reproducible without committing registration tokens
-or granting workflow jobs root access.
+or granting workflow jobs root access. Warm-cache change-triggered runs target
+five minutes by executing affected tests and recorded failures, while one daily
+run executes every test tier.
 
 ## Source Requirements
 
@@ -32,6 +34,8 @@ or granting workflow jobs root access.
   routing through one `robot-ci-genesis` runner.
 - Removal of per-job root package installation from CI.
 - Verification that two jobs can execute concurrently.
+- Cached execution-dependency selection for general and Genesis tests.
+- A scheduled and manually dispatchable authoritative full run.
 
 ## Out Of Scope
 
@@ -51,6 +55,10 @@ or granting workflow jobs root access.
 - Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host;
   jobs that initialize Genesis additionally require `robot-ci-genesis`.
 - Registration tokens enter the provisioning script through standard input and are not persisted.
+- A missing affected-test database or a dependency, workflow, task-runner, or
+  simulator-asset change runs the complete relevant tier.
+- Testmon's recorded failures are rerun automatically; native `--last-failed`
+  is not combined with testmon because that disables affected-test selection.
 
 ## Acceptance Scenarios
 
@@ -72,6 +80,21 @@ or granting workflow jobs root access.
 - Given: The provisioning script receives no registration token or an invalid checksum.
 - When: Provisioning starts.
 - Then: The script fails closed before configuring a runner service.
+
+### Scenario: a narrow Python change receives fast feedback
+
+- Given: The pull request or branch has a warm affected-test database.
+- When: Python implementation or test code changes without changing broad CI,
+  dependency, task-runner, or simulator-asset inputs.
+- Then: Static checks run, testmon selects affected tests and recorded failures,
+  and unaffected tests wait for the daily full run.
+
+### Scenario: daily CI preserves complete coverage
+
+- Given: A selective run may miss a dependency outside executed Python code.
+- When: The 03:17 UTC schedule or a full manual dispatch runs.
+- Then: Every general, Genesis, and rendering test executes and the general and
+  Genesis affected-test databases are refreshed.
 
 ## Model And Data Work
 
@@ -119,6 +142,14 @@ Genesis jobs now use one worker, have the host's single Genesis-capable runner,
 share the host's memory pool, and skip scene-cache traversal when GitHub cancels
 the job.
 
+The follow-up [shared-memory execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29396013768)
+completed Genesis CPU integration in 19 minutes 21 seconds without sustained
+memory pressure or material swap use. It also demonstrated that nine
+Genesis-materializing O1 tests were incorrectly owned by the general path and
+that the full general tier takes approximately nine minutes. The affected-test
+policy keeps those expensive complete tiers in the daily backstop and selects
+only dependencies and recorded failures on ordinary changes.
+
 ## Documentation Impact
 
 The software quality standards record the persistent runner host contract and
@@ -129,6 +160,9 @@ the bounded parallelism applied to pytest.
 - Revisit ephemeral runners only if untrusted contributors gain workflow-write authority.
 - Increase host memory only if a serialized, single-worker Genesis run still
   creates sustained host-level memory pressure.
+- The five-minute target is steady-state, not a promise for cold caches,
+  forced-full changes, daily runs, or the current 42-failure baseline. Fixing
+  that baseline is required before failure reruns can consistently meet it.
 
 ## Completion Checklist
 

@@ -84,20 +84,27 @@ Standard-library `logging` may remain behind the configured `structlog` pipeline
 
 - [ ] `pytest` as the test runner.
 - [ ] `pytest-xdist` for parallel test execution with explicit sequential groups for simulator integrations that own process-global state.
+- [ ] `pytest-testmon==2.2.0` for execution-coverage-based affected-test selection between authoritative full runs.
 - [ ] `hypothesis` for property-based and stateful testing where state machines, geometry, stability calculations, or generated scenarios benefit from it.
 - [ ] `pytest-cov` for measuring deterministic software coverage without treating line coverage as an AI/ML quality metric.
 - [ ] Capability-specific evaluation runners for model and policy quality.
 - [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
 
 The standard suite uses `pytest-xdist` with automatic worker count and
-`loadgroup` distribution. It also enables `--last-failed` globally so local
-reruns select the failures recorded in `.pytest_cache`; when no failures are
-recorded, pytest runs the full selected suite. Tests that share process-global
-simulator state must use a named `xdist_group`; the headless Genesis integration
-and rendering suites use separate sequential groups while independent tests in
-`tests/general/` run in parallel. CI checkouts do not restore pytest's
-last-failure cache across commits, so authoritative CI runs retain the full
-selected suite. The production Genesis implementation is isolated under
+`loadgroup` distribution. Tests that share process-global simulator state use a
+named `xdist_group`; the headless Genesis integration and rendering suites use
+separate sequential groups while independent simulator-neutral tests run in
+parallel. Genesis-marked tests are excluded from `test-general` even when their
+source module remains under `tests/general/`.
+
+Change-triggered CI uses `pytest-testmon` with separate general and Genesis data
+files. Testmon selects tests whose executed Python dependencies changed and
+always reruns tests that failed in that data file. Native pytest
+`--last-failed` is not a default because `-lf` forces testmon into no-selection
+mode and would defeat affected-test CI. The daily full run uses
+`--testmon-noselect` to execute every tier and refresh dependency data; local
+full recipes continue to run every test in their named tier. The production
+Genesis implementation is isolated under
 `src/robot_cleaner/simulation/genesis/`; dynamics and rendering have separate
 path-filtered jobs within that boundary. See the
 [simulation CI strategy](simulation/architecture.md#71-milestone-3-ci-strategy).
@@ -130,8 +137,13 @@ Once configured, the `Justfile` should expose at least:
 - `just test-rendering`: run the sequential headless camera/rendering group.
 - `just check`: run the sub-second formatting and lint checks.
 - `just ci`: reproduce all currently implemented CI tiers locally.
-- `just ci-general`: run the always-on CI tier.
+- `just ci-quality`: run formatting, lint, annotation, and file-size checks.
+- `just ci-general-affected`: run dependency-affected and previously failing general tests.
+- `just ci-general-full`: run every general test and refresh testmon data.
+- `just ci-general`: run the complete legacy general quality and test tier.
 - `just ci-genesis`: run the conditionally triggered Genesis tier.
+- `just ci-genesis-affected`: run dependency-affected and previously failing Genesis tests.
+- `just ci-genesis-full`: run every Genesis test and refresh testmon data.
 - `just ci-rendering`: run the conditionally triggered rendering tier.
 
 ## Deferred Choices
