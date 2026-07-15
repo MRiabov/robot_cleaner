@@ -221,7 +221,9 @@ def collect_o1_terrain_evidence(
     if not has_driveway:
         if specification.terrain_profile.frontage_grade_deg != 0.0:
             raise ValueError("O1_EVIDENCE_GRADED_ACCESS_MISSING_DRIVEWAY")
-    elif specification.terrain_profile.frontage_transition == "terraces-retaining-stairs":
+    elif (
+        specification.terrain_profile.frontage_transition == "terraces-retaining-stairs"
+    ):
         stairs = tuple(
             item
             for semantic_id, item in sorted(
