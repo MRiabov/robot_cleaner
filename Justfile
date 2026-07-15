@@ -77,11 +77,11 @@ ci-quality: setup lint file-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect
+    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect --durations=30 --durations-min=1.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect
+    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect --durations=30 --durations-min=1.0
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size test-general
@@ -91,11 +91,11 @@ ci-genesis: setup test-genesis
 
 # Run dependency-affected Genesis tests and prior failures in this cache.
 ci-genesis-affected: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect --durations=30 --durations-min=1.0
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect --durations=30 --durations-min=1.0
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup test-rendering
