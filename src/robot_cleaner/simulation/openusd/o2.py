@@ -18,6 +18,14 @@ _O2_KINDS = frozenset(
     {
         SceneObjectKind.HOUSE,
         SceneObjectKind.FACADE,
+        # Apertures are physical house-shell members, not optional decorative
+        # assets.  O2 must carry them through USD so Genesis can show and
+        # inspect the real glazing and entrance assembly.
+        SceneObjectKind.PANE,
+        SceneObjectKind.DOOR,
+        SceneObjectKind.WINDOW_FRAME,
+        SceneObjectKind.WINDOW_SILL,
+        SceneObjectKind.STEP,
         SceneObjectKind.ROOF,
         SceneObjectKind.ROOF_RIDGE,
         SceneObjectKind.ROOF_FASCIA,

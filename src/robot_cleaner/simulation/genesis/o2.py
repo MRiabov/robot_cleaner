@@ -16,10 +16,13 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v1"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v2"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -41,7 +44,13 @@ O2_STRUCTURAL_FORM_CASES = (
 
 class _Camera(Protocol):
     def render(
-        self, *, rgb: bool, normal: bool, force_render: bool
+        self,
+        *,
+        rgb: bool,
+        segmentation: bool,
+        colorize_seg: bool,
+        normal: bool,
+        force_render: bool,
     ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
@@ -82,9 +91,6 @@ def render_o2_house_structural_review(
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    semantic_colours = _semantic_colours(
-        tuple(entry.semantic_id for entry in sidecar.entries)
-    )
     passes = {
         "shaded": {
             entry.semantic_id: _surface_colour(
@@ -95,12 +101,7 @@ def render_o2_house_structural_review(
                 )
             )
             for entry in sidecar.entries
-        },
-        "semantic-id": semantic_colours,
-        "collision": {
-            entry.semantic_id: _collision_colour(entry.interaction_role)
-            for entry in sidecar.entries
-        },
+        }
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
@@ -122,6 +123,11 @@ def render_o2_house_structural_review(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
+            # Camera acceptance is deliberately Kinematic-only.  The rigid
+            # collision review is a separate, bounded evidence tier; making
+            # every beauty/normal/semantic view compile SDFs only turns visual
+            # iteration into a slow physics build and does not prove collision.
+            visual_only=True,
             review_reference_position=_review_reference_position(specification),
             review_lighting=True,
         )
@@ -143,8 +149,12 @@ def render_o2_house_structural_review(
             typed.build()
             typed.step()
             for view_id, camera in cameras.items():
-                rgb, _, _, normal = camera.render(
-                    rgb=True, normal=pass_id == "shaded", force_render=True
+                rgb, _, segmentation, normal = camera.render(
+                    rgb=True,
+                    segmentation=pass_id == "shaded",
+                    colorize_seg=pass_id == "shaded",
+                    normal=pass_id == "shaded",
+                    force_render=True,
                 )
                 if rgb is None:
                     raise RuntimeError("O2_RUNTIME_REVIEW_NO_RGB")
@@ -161,6 +171,18 @@ def render_o2_house_structural_review(
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("O2_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                    if segmentation is None:
+                        raise RuntimeError("O2_RUNTIME_REVIEW_NO_SEMANTIC_PASS")
+                    semantic_path = output_dir / f"{view_id}-semantic-id.png"
+                    _save_runtime_pass(
+                        np.asarray(segmentation),
+                        semantic_path,
+                        view_id,
+                        "semantic-id",
+                        specification,
+                        mapping,
+                    )
+                    artifact_digests[semantic_path.name] = _digest_file(semantic_path)
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         _normal_rgb(np.asarray(normal)),
@@ -197,14 +219,139 @@ def render_o2_house_structural_review(
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": O2_RUNTIME_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
+        "passes": ("shaded", "semantic-id", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
-        "semantic_colours": semantic_colours,
+        "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
+        "render_materialization": {
+            "entity_kind": "KINEMATIC_VISUAL",
+            "collision_enabled": False,
+            "reason": "camera review does not create physics evidence",
+        },
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o2-runtime-review-manifest.json"
     manifest_path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest_path
+
+
+def render_o2_rigid_collision_review(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (960, 720),
+) -> Path:
+    """Render the one deliberately-rigid O2 collision-evidence tier.
+
+    This is kept separate from camera review so the costly SDF/rigid build has
+    one clear purpose: prove that the exported structural members bind to real
+    Genesis collision entities.
+    """
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError("O2_RIGID_COLLISION_REVIEW_RESOLUTION_TOO_SMALL")
+    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    stage_dir = output_dir / "stage"
+    sidecar = export_o2_house_structural_stage(specification, stage_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    scene, mapping = build_usd_fixture_scene(
+        stage_dir / "o2-house-structural.usda",
+        sidecar,
+        build=False,
+        surface_colours={
+            entry.semantic_id: _collision_colour(entry.interaction_role)
+            for entry in sidecar.entries
+        },
+        terrain_height_field=np.asarray(specification.terrain.height_samples),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
+        terrain_colour=(0.95, 0.82, 0.10),
+        runtime_entities=runtime_entities,
+        review_reference_position=_review_reference_position(specification),
+    )
+    typed = cast(_Scene, scene)
+    try:
+        poses = _camera_poses(specification)
+        cameras = {
+            view_id: typed.add_camera(
+                res=resolution,
+                pos=pose[0],
+                lookat=pose[1],
+                up=pose[2],
+                fov=42.0,
+                GUI=False,
+                far=120.0,
+            )
+            for view_id, pose in poses.items()
+        }
+        typed.build()
+        typed.step()
+        expected_rigid_ids = {
+            entry.semantic_id
+            for entry in sidecar.entries
+            if entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+        }
+        observed_rigid_ids = {
+            semantic_id
+            for semantic_id, entity in runtime_entities.items()
+            if semantic_id in expected_rigid_ids
+            and type(entity).__name__ == "RigidEntity"
+        }
+        if observed_rigid_ids != expected_rigid_ids:
+            raise RuntimeError("O2_RIGID_COLLISION_ENTITY_BINDING_INCOMPLETE")
+        artifact_digests: dict[str, str] = {}
+        for view_id, camera in cameras.items():
+            rgb, _, _, _ = camera.render(
+                rgb=True,
+                segmentation=False,
+                colorize_seg=False,
+                normal=False,
+                force_render=True,
+            )
+            if rgb is None:
+                raise RuntimeError("O2_RIGID_COLLISION_REVIEW_NO_RGB")
+            image_path = output_dir / f"{view_id}-rigid-collision.png"
+            _save_runtime_pass(
+                np.asarray(rgb),
+                image_path,
+                view_id,
+                "rigid-collision",
+                specification,
+                mapping,
+            )
+            artifact_digests[image_path.name] = _digest_file(image_path)
+    finally:
+        typed.destroy()
+    manifest_path = output_dir / "o2-rigid-collision-review-manifest.json"
+    manifest_path.write_text(
+        dumps(
+            {
+                "scene_spec_digest": _scene_spec_digest(specification),
+                "stage_inventory_digest": sidecar.stage_inventory_digest,
+                "sidecar_inventory_digest": sidecar.inventory_digest,
+                "views": O2_RUNTIME_VIEW_IDS,
+                "collision_representation": "GENESIS_RIGID_ENTITY",
+                "collision_enabled": True,
+                "runtime_entity_types": {
+                    semantic_id: type(entity).__name__
+                    for semantic_id, entity in sorted(runtime_entities.items())
+                },
+                "rigid_collision_ids": sorted(observed_rigid_ids),
+                "artifact_digests": artifact_digests,
+                "review_status": "PENDING_VISUAL_INSPECTION",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return manifest_path
 
 
@@ -224,14 +371,14 @@ def write_o2_structural_form_portfolio(output_dir: Path) -> Path:
             or manifest.get("review_status") != "PENDING_VISUAL_INSPECTION"
             or tuple(manifest.get("views", ())) != O2_RUNTIME_VIEW_IDS
             or set(manifest.get("passes", ()))
-            != {"shaded", "semantic-id", "collision", "normal", "edge"}
+            != {"shaded", "semantic-id", "normal", "edge"}
         ):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_INVALID_MANIFEST")
         artifact_digests = manifest.get("artifact_digests")
         if not isinstance(artifact_digests, dict):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
         digests = cast(dict[str, str], artifact_digests)
-        if len(digests) != 41 or any(
+        if len(digests) != 33 or any(
             not (case_dir / name).is_file() or _digest_file(case_dir / name) != digest
             for name, digest in digests.items()
         ):
@@ -379,6 +526,19 @@ def _save_runtime_pass(
 
 
 def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+    """Keep structural-glass and frame geometry legible in the Genesis review."""
+    if material is SurfaceMaterial.GLASS:
+        # Deliberately opaque blue in P2 review: it identifies real pane mesh
+        # without falsely claiming a P4 transmissive material/UV asset.
+        return (0.16, 0.42, 0.58)
+    if material is SurfaceMaterial.UPVC:
+        return (0.82, 0.84, 0.83)
+    if material is SurfaceMaterial.TIMBER:
+        return (0.32, 0.16, 0.08)
+    if material is SurfaceMaterial.STONE:
+        return (0.58, 0.55, 0.49)
+    if material is SurfaceMaterial.RENDER:
+        return (0.72, 0.60, 0.50)
     if material is SurfaceMaterial.SLATE:
         return (0.14, 0.17, 0.20)
     if material is SurfaceMaterial.BRICK:

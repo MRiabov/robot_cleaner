@@ -6,7 +6,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.o2 import render_o2_house_structural
+from robot_cleaner.simulation.genesis.o2 import (
+    render_o2_house_structural,
+    render_o2_rigid_collision_review,
+)
 
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
 
@@ -23,11 +26,32 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
     assert set(manifest["passes"]) == {
         "shaded",
         "semantic-id",
-        "collision",
         "normal",
         "edge",
     }
-    assert len(manifest["artifact_digests"]) == 41
+    assert manifest["render_materialization"] == {
+        "entity_kind": "KINEMATIC_VISUAL",
+        "collision_enabled": False,
+        "reason": "camera review does not create physics evidence",
+    }
+    assert len(manifest["artifact_digests"]) == 33
     for view_id in manifest["views"]:
         for pass_id in manifest["passes"]:
             assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
+
+
+def test_o2_rigid_collision_review_binds_structural_entities(tmp_path: Path) -> None:
+    manifest_path = render_o2_rigid_collision_review(
+        202, "dublin-raised-basement-terrace", tmp_path, resolution=(320, 240)
+    )
+    manifest = loads(manifest_path.read_text())
+
+    assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
+    assert manifest["collision_enabled"] is True
+    assert "house.main" in manifest["rigid_collision_ids"]
+    assert "house.window.front.left.pane" in manifest["rigid_collision_ids"]
+    assert all(
+        entity_type == "RigidEntity"
+        for semantic_id, entity_type in manifest["runtime_entity_types"].items()
+        if semantic_id in manifest["rigid_collision_ids"]
+    )
