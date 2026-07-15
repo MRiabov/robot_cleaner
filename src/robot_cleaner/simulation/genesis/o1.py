@@ -717,16 +717,23 @@ def o1_runtime_camera_poses(
     span = max(maximum_x - minimum_x, maximum_y - minimum_y)
     distance = max(span * 0.6, 12.0)
     objects = {item.semantic_id: item for item in specification.objects}
-    driveway = objects["terrain.driveway"].geometry.world_bounds
+    access_surface_item = (
+        objects.get("terrain.driveway")
+        or objects.get("site.driveway.crossing")
+        or objects.get("terrain.entrance-path")
+    )
+    if access_surface_item is None:
+        raise ValueError("O1_RUNTIME_CAMERA_MISSING_ACCESS_SURFACE")
+    access_surface = access_surface_item.geometry.world_bounds
     foundation_item = objects.get("house.foundation.plinth") or objects.get(
         "house.main"
     )
     if foundation_item is None:
         raise ValueError("O1_RUNTIME_CAMERA_MISSING_FOUNDATION_SUPPORT")
     foundation = foundation_item.geometry.world_bounds
-    drive_center = (
-        (driveway.minimum.x_m + driveway.maximum.x_m) / 2.0,
-        (driveway.minimum.y_m + driveway.maximum.y_m) / 2.0,
+    access_surface_center = (
+        (access_surface.minimum.x_m + access_surface.maximum.x_m) / 2.0,
+        (access_surface.minimum.y_m + access_surface.maximum.y_m) / 2.0,
     )
     entrance_path = objects["terrain.entrance-path"].geometry.world_bounds
     entrance_path_center_x = (
@@ -819,14 +826,14 @@ def o1_runtime_camera_poses(
         ),
         "robot-height-drive": (
             (
-                drive_center[0],
-                driveway.minimum.y_m - 1.8,
+                access_surface_center[0],
+                access_surface.minimum.y_m - 1.8,
                 max(2.2, foundation.minimum.z_m + 2.0),
             ),
             (
-                drive_center[0],
-                driveway.maximum.y_m - 0.45,
-                driveway.maximum.z_m,
+                access_surface_center[0],
+                access_surface.maximum.y_m - 0.45,
+                access_surface.maximum.z_m,
             ),
             (0.0, 0.0, 1.0),
         ),

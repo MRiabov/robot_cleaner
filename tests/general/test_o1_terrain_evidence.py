@@ -437,6 +437,30 @@ def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
     )
 
 
+def test_o1_robot_height_camera_uses_entrance_path_without_driveway() -> None:
+    """A valid no-drive variant still receives an inspectable access view."""
+    from robot_cleaner.simulation.genesis.o1 import o1_runtime_camera_poses
+
+    scene = ResidentialSceneGenerator().generate(1, "dublin-raised-basement-terrace")
+    objects = {item.semantic_id: item for item in scene.objects}
+    assert "terrain.driveway" not in objects
+    assert "site.driveway.crossing" not in objects
+
+    entrance_path = objects["terrain.entrance-path"].geometry.world_bounds
+    camera_position, target, _ = o1_runtime_camera_poses(scene)["robot-height-drive"]
+    expected_center_x = (entrance_path.minimum.x_m + entrance_path.maximum.x_m) / 2.0
+
+    assert camera_position[0] == pytest.approx(expected_center_x)
+    assert camera_position[1] == pytest.approx(entrance_path.minimum.y_m - 1.8)
+    assert target == pytest.approx(
+        (
+            expected_center_x,
+            entrance_path.maximum.y_m - 0.45,
+            entrance_path.maximum.z_m,
+        )
+    )
+
+
 @pytest.mark.genesis
 @pytest.mark.xdist_group(name="genesis")
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
