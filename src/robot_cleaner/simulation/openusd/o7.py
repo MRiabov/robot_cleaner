@@ -23,7 +23,6 @@ from robot_cleaner.simulation.openusd.stage import (
     validate_fixture_stage,
 )
 
-
 O7_ASSET_CATALOG_REVISION = "m8-o7-vegetation-assets-v1"
 O7_ASSET_MANIFESTS = {
     "mature-tree": "data/m8-runtime-assets/kenney/tree-oak/kenney.tree-oak.prepared.json",
