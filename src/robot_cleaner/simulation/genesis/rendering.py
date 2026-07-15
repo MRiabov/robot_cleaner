@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.simulation.genesis.environment import (
+    MAST_EXTENSION_JOINTS,
     GenesisEntityProtocol,
     GenesisSceneProtocol,
     get_genesis_module,
@@ -84,12 +85,6 @@ class RobotReviewManifest(BaseModel):
 
 
 ROBOT_INITIAL_HEIGHT_M = 0.155
-MAST_EXTENSION_JOINTS: tuple[str, ...] = (
-    "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
-)
 NEUTRAL_ROBOT_POSE: tuple[tuple[str, float], ...] = (
     ("mast_yaw", 0.0),
     ("mast_elevation", 0.26),
