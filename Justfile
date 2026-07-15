@@ -25,11 +25,11 @@ file-size:
 
 # Run deterministic tests that do not initialize Genesis.
 test-general:
-    uv run --locked pytest tests/general
+    uv run --locked pytest tests/general -m "not genesis"
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
@@ -44,11 +44,30 @@ check: lint
 # Synchronize dependencies and run the complete required gate used by CI.
 ci: setup lint file-size test
 
-# Run the always-on CI gate without initializing Genesis.
+# Run fast, always-on repository quality checks without tests.
+ci-quality: setup lint file-size
+
+# Run dependency-affected general tests and tests that failed in this cache.
+ci-general-affected: setup
+    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect
+
+# Run every general test while refreshing testmon dependency data.
+ci-general-full: setup
+    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect
+
+# Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size test-general
 
 # Run the conditionally triggered Genesis CI gate.
 ci-genesis: setup test-genesis
+
+# Run dependency-affected Genesis tests and prior failures in this cache.
+ci-genesis-affected: setup
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect
+
+# Run every Genesis test while refreshing testmon dependency data.
+ci-genesis-full: setup
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup test-rendering
