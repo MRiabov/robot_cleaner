@@ -6,6 +6,34 @@ default: help
 help:
     @just --list
 
+# Start the configured CPU Lightning Studio and install its persistent prerequisites.
+lightning-studio-up:
+    uv run --locked python scripts/lightning_studio.py up
+
+# Stop the configured Lightning Studio explicitly.
+lightning-studio-stop:
+    uv run --locked python scripts/lightning_studio.py stop
+
+# Re-run the idempotent Studio system/bootstrap prerequisite check.
+lightning-studio-bootstrap:
+    uv run --locked python scripts/lightning_studio.py bootstrap
+
+# Synchronize tracked and non-ignored source without secrets, caches, or artifacts.
+lightning-studio-sync:
+    uv run --locked python scripts/lightning_studio.py sync
+
+# Explicitly upload one ignored asset/data path needed by a remote recipe.
+lightning-studio-push path:
+    uv run --locked python scripts/lightning_studio.py push {{quote(path)}}
+
+# Sync the current worktree and execute any existing Just recipe on the Studio.
+lightning-studio-run recipe arguments="":
+    uv run --locked python scripts/lightning_studio.py run {{quote(recipe)}} --arguments {{quote(arguments)}}
+
+# Retrieve one repository-relative artifact tree from the Studio.
+lightning-studio-pull path:
+    uv run --locked python scripts/lightning_studio.py pull {{quote(path)}}
+
 # Synchronize all locked dependency groups.
 setup:
     uv sync --locked --all-groups
