@@ -11,7 +11,6 @@ from robot_cleaner.simulation.openusd.stage import (
     export_geometry_stage,
 )
 
-
 _O6_IDS = frozenset(
     {
         "garden.deck",
