@@ -5,9 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
+
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 def test_p1_fixture_materializes_nested_pitched_polygon_and_imported_geometry(
