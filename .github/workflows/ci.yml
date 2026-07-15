@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Two jobs share one four-vCPU host. Bound each pytest invocation to its
+  # runner's two-vCPU allocation instead of using the host-wide CPU count.
+  PYTEST_XDIST_AUTO_NUM_WORKERS: "2"
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   changes:
     name: Detect affected CI gates
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, robot-ci]
     timeout-minutes: 15
     outputs:
       python_changed: ${{ steps.changes.outputs.python }}
@@ -74,7 +79,7 @@ jobs:
     name: Python quality gate
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, robot-ci]
     timeout-minutes: 15
 
     steps:
@@ -97,7 +102,7 @@ jobs:
     name: Genesis CPU integration
     needs: changes
     if: needs.changes.outputs.genesis_changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, robot-ci]
     timeout-minutes: 15
     env:
       PYOPENGL_PLATFORM: egl
@@ -119,11 +124,6 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
-
-      - name: Install headless EGL runtime
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libegl1
 
       - name: Restore Genesis CPU scene cache
         id: genesis-cpu-cache
@@ -163,7 +163,7 @@ jobs:
     name: Genesis rendering
     needs: changes
     if: needs.changes.outputs.rendering_changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, robot-ci]
     timeout-minutes: 15
     env:
       PYOPENGL_PLATFORM: egl
@@ -180,11 +180,6 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
-
-      - name: Install headless EGL runtime
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libegl1
 
       - name: Cache Genesis rendering kernels
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
