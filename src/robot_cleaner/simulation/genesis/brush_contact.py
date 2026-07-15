@@ -35,10 +35,10 @@ class BrushParameters:
     revision: str = "m3-r4-pbd-brush-v1"
     seed: int = 41
     timestep_s: float = 0.01
-    particle_size_m: float = 0.025
+    particle_size_m: float = 0.050
     brush_size_m: tuple[float, float, float] = (0.060, 0.380, 0.120)
     brush_center_in_head_m: tuple[float, float, float] = (0.135, 0.0, 0.0)
-    backing_layer_thickness_m: float = 0.015
+    backing_layer_thickness_m: float = 0.026
     density_kg_m3: float = 115.0
     static_friction: float = 0.45
     kinetic_friction: float = 0.35
@@ -243,14 +243,6 @@ class _Scene(Protocol):
 
     def destroy(self) -> None: ...
 
-    def draw_debug_points(
-        self,
-        poss: list[list[float]],
-        colors: tuple[float, float, float, float],
-    ) -> object: ...
-
-    def clear_debug_objects(self) -> None: ...
-
 
 class GenesisBrushContactEvaluator:
     """One complete-robot full-physics R4 brush-contact scene."""
@@ -287,6 +279,7 @@ class GenesisBrushContactEvaluator:
                     ambient_light=(0.60, 0.60, 0.60),
                     shadow=False,
                     plane_reflection=False,
+                    particle_size_scale=0.35,
                 ),
                 show_viewer=False,
             ),
@@ -350,7 +343,7 @@ class GenesisBrushContactEvaluator:
                         volume_relaxation=self.parameters.volume_relaxation,
                     ),
                     surface=gs.surfaces.Rough(
-                        color=(0.05, 0.82, 0.67), vis_mode="visual"
+                        color=(0.05, 0.82, 0.67), vis_mode="particle"
                     ),
                     name="coarse_elastic_brush",
                 ),
@@ -400,26 +393,6 @@ class GenesisBrushContactEvaluator:
         for _ in range(steps):
             self._step_once()
 
-    def capture_particle_overlay(
-        self, phase: str, frame_handler: Callable[[str, object], None]
-    ) -> None:
-        """Render measured backing/exposed layers over the actual PBD particles."""
-        if self._brush is None:
-            raise ValueError("particle overlay requires soft_contact capability")
-        positions = _float_matrix(self._brush.get_particles_pos())
-        self._scene.draw_debug_points(
-            [positions[index] for index in self._attached_indices],
-            colors=(0.95, 0.10, 0.10, 1.0),
-        )
-        self._scene.draw_debug_points(
-            [positions[index] for index in self._exposed_indices],
-            colors=(1.0, 0.90, 0.05, 1.0),
-        )
-        try:
-            self._capture(phase, frame_handler)
-        finally:
-            self._scene.clear_debug_objects()
-
     def run_contact_case(
         self,
         frame_handler: Callable[[str, object], None] | None = None,
@@ -427,16 +400,18 @@ class GenesisBrushContactEvaluator:
         if self._brush is None:
             raise ValueError("brush contact requires soft_contact capability")
         rest = self.sample()
-        self._capture("rest", frame_handler)
+        self._capture("rest-particles", frame_handler)
         approach = self._move_elevation(
-            self.parameters.contact_elevation_rad, frame_handler, "approach"
+            self.parameters.contact_elevation_rad, None, "approach"
         )
-        hold = self._hold(self.parameters.hold_time_s, frame_handler, "hold")
+        hold = self._hold(
+            self.parameters.hold_time_s, frame_handler, "compressed-particles"
+        )
         retreat = self._move_elevation(
-            self.parameters.rest_elevation_rad, frame_handler, "retreat"
+            self.parameters.rest_elevation_rad, None, "retreat"
         )
         recovery = self._hold(
-            self.parameters.recovery_time_s, frame_handler, "recovery"
+            self.parameters.recovery_time_s, frame_handler, "recovered-particles"
         )
         return BrushContactResult(
             particle_count=self.particle_count,
@@ -625,6 +600,9 @@ class GenesisBrushContactEvaluator:
             return
         if self._camera is None:
             raise ValueError("frame capture requires render_frames=True")
+        # Genesis 1.2.2 may return one partially refreshed raster immediately
+        # after a PBD step. Discard that first buffer and save the next raw frame.
+        self._camera.render(rgb=True, force_render=True)
         rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis brush camera did not return RGB")

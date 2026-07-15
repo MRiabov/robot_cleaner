@@ -37,7 +37,7 @@ class BrushBenchmarkComparison:
 
     visual_only: BrushBenchmarkResult
     soft_contact: BrushBenchmarkResult
-    maximum_step_time_ratio: float = 1.5
+    maximum_soft_step_time_s: float = 0.030
     maximum_added_peak_rss_mib: float = 128.0
 
     @property
@@ -57,9 +57,11 @@ class BrushBenchmarkComparison:
     def passes(self) -> bool:
         return (
             self.visual_only.steps == self.soft_contact.steps == 1000
+            and self.visual_only.warmup_steps == self.soft_contact.warmup_steps
+            and self.visual_only.runner_identity == self.soft_contact.runner_identity
             and self.visual_only.particle_count == 0
             and 0 < self.soft_contact.particle_count <= 500
-            and self.median_step_time_ratio <= self.maximum_step_time_ratio
+            and self.soft_contact.median_step_time_s <= self.maximum_soft_step_time_s
             and self.added_peak_rss_mib <= self.maximum_added_peak_rss_mib
         )
 

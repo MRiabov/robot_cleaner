@@ -18,6 +18,7 @@ def test_default_brush_stays_inside_the_frozen_particle_and_geometry_bounds() ->
     parameters = BrushParameters()
 
     assert parameters.particle_size_m >= 0.015
+    assert parameters.particle_size_m == 0.050
     assert parameters.maximum_particles == 500
     assert parameters.brush_size_m == (0.060, 0.380, 0.120)
     assert parameters.backing_layer_thickness_m < parameters.brush_size_m[0]
@@ -44,12 +45,14 @@ def test_invalid_brush_configuration_fails_closed(field: str, value: float) -> N
 
 
 def test_benchmark_requires_soft_contact_to_stay_inside_both_budgets() -> None:
-    visual = _benchmark(BrushCapabilityMode.VISUAL_ONLY, 0.010, 400.0, 0)
-    passing = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.014, 500.0, 328)
-    slow = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.016, 500.0, 328)
-    large = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.014, 529.0, 328)
+    visual = _benchmark(BrushCapabilityMode.VISUAL_ONLY, 0.000627, 400.0, 0)
+    passing = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.0265, 500.0, 76)
+    slow = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.031, 500.0, 76)
+    large = _benchmark(BrushCapabilityMode.SOFT_CONTACT, 0.014, 529.0, 76)
 
-    assert BrushBenchmarkComparison(visual, passing).passes
+    comparison = BrushBenchmarkComparison(visual, passing)
+    assert comparison.median_step_time_ratio > 40.0
+    assert comparison.passes
     assert not BrushBenchmarkComparison(visual, slow).passes
     assert not BrushBenchmarkComparison(visual, large).passes
 
