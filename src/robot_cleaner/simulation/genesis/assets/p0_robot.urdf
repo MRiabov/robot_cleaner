@@ -48,7 +48,7 @@
   </link>
   <joint name="wheel_front_left" type="continuous">
     <parent link="chassis"/><child link="wheel_front_left"/>
-    <origin xyz="0.27 0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="0.27 0.24 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -64,7 +64,7 @@
   </link>
   <joint name="wheel_front_right" type="continuous">
     <parent link="chassis"/><child link="wheel_front_right"/>
-    <origin xyz="0.27 -0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="0.27 -0.24 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -80,7 +80,7 @@
   </link>
   <joint name="wheel_rear_left" type="continuous">
     <parent link="chassis"/><child link="wheel_rear_left"/>
-    <origin xyz="-0.27 0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="-0.27 0.24 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -96,7 +96,7 @@
   </link>
   <joint name="wheel_rear_right" type="continuous">
     <parent link="chassis"/><child link="wheel_rear_right"/>
-    <origin xyz="-0.27 -0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="-0.27 -0.24 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -106,8 +106,8 @@
       <mass value="1.5"/>
       <inertia ixx="0.015" ixy="0" ixz="0" iyy="0.015" iyz="0" izz="0.03"/>
     </inertial>
-    <visual><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.19" length="0.07"/></geometry><material name="mast_black"/></visual>
-    <collision><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.19" length="0.07"/></geometry></collision>
+    <visual><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.20" length="0.07"/></geometry><material name="mast_black"/></visual>
+    <collision><origin xyz="0 0 0.035"/><geometry><cylinder radius="0.20" length="0.07"/></geometry></collision>
   </link>
   <joint name="mast_yaw" type="revolute">
     <parent link="chassis"/><child link="mast_yaw_base"/>
