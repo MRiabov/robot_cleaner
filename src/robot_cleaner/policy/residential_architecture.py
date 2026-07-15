@@ -1431,23 +1431,90 @@ def _add_roof(
         _add_gable_roof(objects, profile, centre_x_m)
         return
     if profile.roof_form == "flat":
+        roof_overhang_m = 0.225
+        roof_thickness_m = 0.2
+        roof_z_m = _eaves_world_z_m(profile) + roof_thickness_m / 2.0
         objects.append(
             _object(
                 "house.roof.west",
                 SceneObjectKind.ROOF,
                 centre_x_m,
                 profile.front_y_m + profile.depth_m / 2.0,
-                _eaves_world_z_m(profile) + 0.1,
-                profile.width_m + 0.45,
-                profile.depth_m + 0.45,
-                0.2,
+                roof_z_m,
+                profile.width_m + 2.0 * roof_overhang_m,
+                profile.depth_m + 2.0 * roof_overhang_m,
+                roof_thickness_m,
                 SurfaceMaterial.SLATE,
                 parent_id="house.main",
                 tags=("flat-roof", "bounded-roof"),
             )
         )
+        _add_flat_roof_fascia(objects, profile, centre_x_m, roof_z_m, roof_overhang_m)
         return
     _add_hip_roof(objects, profile, centre_x_m)
+
+
+def _add_flat_roof_fascia(
+    objects: list[SceneObject],
+    profile: HouseShellProfile,
+    centre_x_m: float,
+    roof_z_m: float,
+    roof_overhang_m: float,
+) -> None:
+    """Close a bounded flat roof with physical, weather-facing perimeter edges."""
+    fascia_depth_m = 0.1
+    fascia_height_m = 0.26
+    half_width_m = profile.width_m / 2.0 + roof_overhang_m
+    half_depth_m = profile.depth_m / 2.0 + roof_overhang_m
+    for side, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "front",
+            centre_x_m,
+            profile.front_y_m - roof_overhang_m + fascia_depth_m / 2.0,
+            profile.width_m + 2.0 * roof_overhang_m,
+            fascia_depth_m,
+        ),
+        (
+            "rear",
+            centre_x_m,
+            profile.front_y_m
+            + profile.depth_m
+            + roof_overhang_m
+            - fascia_depth_m / 2.0,
+            profile.width_m + 2.0 * roof_overhang_m,
+            fascia_depth_m,
+        ),
+        (
+            "west",
+            centre_x_m - half_width_m + fascia_depth_m / 2.0,
+            profile.front_y_m + profile.depth_m / 2.0,
+            fascia_depth_m,
+            2.0 * half_depth_m,
+        ),
+        (
+            "east",
+            centre_x_m + half_width_m - fascia_depth_m / 2.0,
+            profile.front_y_m + profile.depth_m / 2.0,
+            fascia_depth_m,
+            2.0 * half_depth_m,
+        ),
+    ):
+        objects.append(
+            _object(
+                f"house.roof.fascia.{side}",
+                SceneObjectKind.ROOF_FASCIA,
+                x_m,
+                y_m,
+                roof_z_m,
+                size_x_m,
+                size_y_m,
+                fascia_height_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("roof-fascia", "flat-roof-edge", side),
+            )
+        )
 
 
 def _add_gable_glazing(

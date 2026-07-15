@@ -132,6 +132,13 @@ def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
         )
         semantic_ids = {entry.semantic_id for entry in stage.entries}
         assert expected_ids <= semantic_ids
+        if profile_id == "tralee-reference-01":
+            assert {
+                "house.roof.fascia.front",
+                "house.roof.fascia.rear",
+                "house.roof.fascia.west",
+                "house.roof.fascia.east",
+            } <= semantic_ids
         assert {
             "rear.extension",
             "rear.extension.roof",
