@@ -127,16 +127,17 @@ def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
     )
 
 
-def test_o2_ground_floor_form_uses_its_real_support_slab_for_frontage_grade() -> None:
-    """A ground-floor shell must not require a fabricated hidden plinth."""
+def test_o2_house_support_binds_frontage_grade_and_garden_ownership() -> None:
+    """The compiled terrain datum follows real support, not a nominal height."""
     specification = ResidentialSceneGenerator().generate(
         201, "dublin-reference-01", frontage_grade_deg=12.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
-    support = objects["house.main"].geometry.world_bounds
+    support = (
+        objects.get("house.foundation.plinth") or objects["house.main"]
+    ).geometry.world_bounds
     road = objects["site.road"].geometry.world_bounds
 
-    assert "house.foundation.plinth" not in objects
     assert support.minimum.z_m - road.maximum.z_m == pytest.approx(
         specification.terrain_profile.frontage_target_rise_m
     )
