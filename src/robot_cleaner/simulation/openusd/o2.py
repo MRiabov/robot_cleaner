@@ -51,7 +51,12 @@ def export_o2_house_structural_stage(
         or "settlement-attachment" in item.tags
         or item.semantic_id == "house.foundation.plinth"
     }
-    required = {"site.road", "terrain.driveway", "house.main", "house.roof.west"}
+    required = {
+        "site.road",
+        "terrain.entrance-path",
+        "house.main",
+        "house.roof.west",
+    }
     if missing := required - set(selected):
         raise ValueError(
             f"O2_STRUCTURAL_STAGE_MISSING_GEOMETRY:{','.join(sorted(missing))}"

@@ -1767,7 +1767,7 @@ def _add_supported_glazing_forms(
     forms = (
         (
             "arch",
-            centre_x_m - profile.width_m * 0.42,
+            centre_x_m - profile.width_m * 0.43,
             base_z_m,
             _arch_outline(0.52, 0.62),
         ),
@@ -1779,7 +1779,7 @@ def _add_supported_glazing_forms(
         ),
         (
             "ellipse",
-            centre_x_m - profile.width_m * 0.42,
+            centre_x_m - profile.width_m * 0.43,
             min(base_z_m + 2.05, _eaves_world_z_m(profile) - 0.5),
             _ellipse_outline(0.48, 0.30),
         ),

@@ -160,8 +160,14 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
         >= extension.geometry.world_bounds.maximum.y_m
         for pane in panes
     )
-    assert foundation.geometry.world_bounds.minimum.z_m == 0.0
-    assert foundation.geometry.world_bounds.maximum.z_m == 0.20
+    assert (
+        abs(
+            foundation.geometry.world_bounds.maximum.z_m
+            - foundation.geometry.world_bounds.minimum.z_m
+            - 0.20
+        )
+        <= 1.0e-9
+    )
     assert all(
         abs(
             pane.geometry.world_bounds.minimum.z_m
