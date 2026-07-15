@@ -2,9 +2,14 @@
 
 from pathlib import Path
 
+import pytest
+
 from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.policy.residential_architecture import (
+    _validate_window_assembly_clearance,
+)
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
@@ -306,6 +311,53 @@ def test_o2_complex_glazing_is_reserved_for_named_house_variants() -> None:
     assert not any(
         identifier.startswith("house.window.complex.") for identifier in complex_ids
     )
+
+
+def test_o2_rejects_overlapping_distinct_window_assembly_envelopes() -> None:
+    """An added window may not occupy an existing frame's exterior volume."""
+    objects = (
+        ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    )
+    source = next(
+        item
+        for item in objects
+        if item.semantic_id == "house.window.front.left.frame.west"
+    )
+    overlapping = source.model_copy(
+        update={"semantic_id": "house.window.front.synthetic.frame.west"}
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=(
+            "HOUSE_WINDOW_ASSEMBLY_OVERLAP:house.window.front.left:"
+            "house.window.front.synthetic"
+        ),
+    ):
+        _validate_window_assembly_clearance([source, overlapping])
+
+
+def test_o2_allows_distinct_non_overlapping_window_assembly_envelopes() -> None:
+    """The validator preserves legitimate separated facade windows."""
+    objects = (
+        ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    )
+    left = next(
+        item
+        for item in objects
+        if item.semantic_id == "house.window.front.left.frame.west"
+    )
+    right = next(
+        item
+        for item in objects
+        if item.semantic_id == "house.window.front.right.frame.east"
+    )
+
+    _validate_window_assembly_clearance([left, right])
 
 
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
