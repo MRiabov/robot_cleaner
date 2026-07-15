@@ -17,8 +17,6 @@ from robot_cleaner.simulation.openusd.stage import (
     verify_fixture_export_parity,
 )
 
-pytestmark = pytest.mark.genesis
-
 
 def test_fixture_export_is_deterministic_and_maps_geometry_to_one_root_prim(
     tmp_path: Path,

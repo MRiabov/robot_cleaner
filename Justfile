@@ -1,5 +1,7 @@
 set shell := ["bash", "-uc"]
 
+general_test_paths := "tests/general tests/genesis/test_m9_load_fixture.py tests/genesis/test_o1_runtime_review.py tests/genesis/test_o1_terrain_evidence.py tests/genesis/test_o8_openusd.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
+
 default: help
 
 # List available repository tasks.
@@ -53,7 +55,7 @@ file-size:
 
 # Run deterministic tests that do not initialize Genesis.
 test-general:
-    uv run --locked pytest tests/general -m "not genesis"
+    uv run --locked pytest {{general_test_paths}} -m "not genesis"
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
@@ -81,15 +83,15 @@ ci-quality: setup lint file-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --durations=0 --durations-min=60.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --durations=0 --durations-min=60.0
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
-    uv run --locked pytest tests/general -m "not genesis" --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered Genesis CI gate.
 ci-genesis: setup

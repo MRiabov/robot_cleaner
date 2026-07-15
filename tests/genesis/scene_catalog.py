@@ -58,6 +58,30 @@ from robot_cleaner.simulation.openusd.assets import (
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
+# Append new slots: reordering changes fixed-frame physics coordinates.
+_STABLE_SLOT_ORDER = (
+    "wheel-motion",
+    "robot-environment",
+    "single-pane",
+    "p1-fixture",
+    "p1-review",
+    "openusd-role-aware",
+    "o1-openusd",
+    "o1-review",
+    "o1-collision",
+    "o1-profile-terrain",
+    "o2-visual",
+    "o2-collision",
+    "o3-review",
+    "o4-review",
+    "procedural-scene",
+    "procedural-render",
+    "runtime-asset-direct",
+    "runtime-asset-composed",
+    "runtime-asset-review",
+    *(f"runtime-defect-{defect_id.value}" for defect_id in RuntimeReviewDefectId),
+)
+
 
 def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlueprint:
     """Resolve one stable, role-preserving slot preparation."""
@@ -160,6 +184,7 @@ def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlu
         prepare=prepare,
         seed=17,
         fixed_world_frame=slot_id == "wheel-motion",
+        world_origin=(float((_STABLE_SLOT_ORDER.index(slot_id) + 1) * 4096), 0.0, 0.0),
     )
 
 

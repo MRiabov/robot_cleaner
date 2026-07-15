@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -91,6 +93,15 @@ print("fake lifecycle passed")
         check=False,
         capture_output=True,
         text=True,
+        env={
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(
+                (
+                    str(Path(__file__).parents[2] / "src"),
+                    os.environ.get("PYTHONPATH", ""),
+                )
+            ),
+        },
     )
 
     assert result.returncode == 0, result.stderr

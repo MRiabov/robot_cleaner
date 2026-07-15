@@ -22,8 +22,6 @@ from robot_cleaner.simulation.openusd.o8 import (
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
-pytestmark = pytest.mark.genesis
-
 
 def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
     tmp_path: Path,
@@ -62,6 +60,7 @@ def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
         assert entry.geometry_digest in load_o8_runtime_meshes(asset_root)
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_qualification(
     reason="the assertion deliberately exercises raw referenced-USD scene construction"
 )

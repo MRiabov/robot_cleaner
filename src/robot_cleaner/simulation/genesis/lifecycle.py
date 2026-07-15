@@ -42,12 +42,15 @@ class GenesisSceneBlueprint:
     prepare: GenesisBlueprintPreparation
     seed: int
     fixed_world_frame: bool = False
+    world_origin: tuple[float, float, float] = (4096.0, 0.0, 0.0)
 
     def __post_init__(self) -> None:
         if not self.slot_id or any(character.isspace() for character in self.slot_id):
             raise ValueError("GENESIS_ATLAS_SLOT_ID_INVALID")
         if self.seed < 0:
             raise ValueError("GENESIS_ATLAS_SEED_INVALID")
+        if self.world_origin == (0.0, 0.0, 0.0):
+            raise ValueError("GENESIS_ATLAS_WORLD_ORIGIN_UNGUARDED")
 
 
 @dataclass(frozen=True)
@@ -169,14 +172,16 @@ class _AtlasEntityProxy:
         )
 
     def get_AABB(self, *args: Any, **kwargs: Any) -> Any:
-        return _translated_result(
-            self._record.raw.get_AABB(*args, **kwargs), self._execution_origin
-        )
+        get_bounds = getattr(self._record.raw, "get_AABB", None)
+        if get_bounds is None:
+            get_bounds = self._record.raw.get_vAABB
+        return _translated_result(get_bounds(*args, **kwargs), self._execution_origin)
 
     def get_vAABB(self, *args: Any, **kwargs: Any) -> Any:
-        return _translated_result(
-            self._record.raw.get_vAABB(*args, **kwargs), self._execution_origin
-        )
+        get_bounds = getattr(self._record.raw, "get_vAABB", None)
+        if get_bounds is None:
+            get_bounds = self._record.raw.get_AABB
+        return _translated_result(get_bounds(*args, **kwargs), self._execution_origin)
 
     def set_pos(self, position: Sequence[float], *args: Any, **kwargs: Any) -> Any:
         return self._record.raw.set_pos(
@@ -356,13 +361,13 @@ class GenesisSceneSession:
             show_viewer=False,
         )
         assembly_started = perf_counter_ns()
-        for index, blueprint in enumerate(self._blueprints.values()):
+        for blueprint in self._blueprints.values():
             slot = _AtlasSlot(
                 slot_id=blueprint.slot_id,
                 # Inactive entities stay beyond every ordinary camera far
                 # plane. Most selected slots move to the precise local frame;
                 # state-write-sensitive physics slots remain at this origin.
-                origin=(float((index + 1) * 4096), 0.0, 0.0),
+                origin=blueprint.world_origin,
                 seed=blueprint.seed,
                 fixed_world_frame=blueprint.fixed_world_frame,
             )
