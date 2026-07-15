@@ -103,7 +103,21 @@ def validate_fixture_stage(stage_path: Path, sidecar: UsdStageSidecar) -> None:
         str(prim.GetPath()) for prim in stage.Traverse() if str(prim.GetPath()) != "/M8"
     }
     expected_paths = set((*roots, *geometry_paths))
-    unexpected_paths = actual_paths - expected_paths
+    referenced_asset_roots = {
+        entry.prim_path
+        for entry in sidecar.entries
+        if stage.GetPrimAtPath(entry.prim_path).GetCustomDataByKey(
+            "m8:usd_layer_sha256"
+        )
+    }
+    unexpected_paths = {
+        path
+        for path in actual_paths - expected_paths
+        if not any(
+            path == f"{root}/Materials" or path.startswith(f"{root}/Materials/")
+            for root in referenced_asset_roots
+        )
+    }
     if any(
         part in {"robot", "terrain"}
         for path in unexpected_paths
@@ -405,6 +419,11 @@ def _stage_inventory_digest(stage: Usd.Stage) -> str:
             record["indices"] = list(mesh.GetFaceVertexIndicesAttr().Get())
         inventory.append(record)
     return _digest(inventory)
+
+
+def stage_inventory_digest(stage: Usd.Stage) -> str:
+    """Return the canonical resolved-stage inventory digest for composed exporters."""
+    return _stage_inventory_digest(stage)
 
 
 def _digest(value: object) -> str:
