@@ -48,7 +48,7 @@
   </link>
   <joint name="wheel_front_left" type="continuous">
     <parent link="chassis"/><child link="wheel_front_left"/>
-    <origin xyz="0.27 0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="0.21 0.275 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -64,7 +64,7 @@
   </link>
   <joint name="wheel_front_right" type="continuous">
     <parent link="chassis"/><child link="wheel_front_right"/>
-    <origin xyz="0.27 -0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="0.21 -0.275 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -80,7 +80,7 @@
   </link>
   <joint name="wheel_rear_left" type="continuous">
     <parent link="chassis"/><child link="wheel_rear_left"/>
-    <origin xyz="-0.27 0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="-0.21 0.275 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
@@ -96,7 +96,7 @@
   </link>
   <joint name="wheel_rear_right" type="continuous">
     <parent link="chassis"/><child link="wheel_rear_right"/>
-    <origin xyz="-0.27 -0.235 -0.055"/><axis xyz="0 1 0"/>
+    <origin xyz="-0.21 -0.275 -0.055"/><axis xyz="0 1 0"/>
     <limit effort="35" velocity="18"/>
   </joint>
 
