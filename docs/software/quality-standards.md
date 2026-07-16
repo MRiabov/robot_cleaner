@@ -7,6 +7,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 3. Python files should remain under 800 lines; the required pre-commit hook warns at 800-1199 lines and fails at 1200 or more, with narrow exclusions for generated or vendored files.
 4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache and stop each pytest tier after its first failure; a daily run must execute every test tier without that failure cap when `main` has advanced since its last completed daily attempt. Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected responsibility without an explicit stack decision.
+6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
 runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
@@ -20,6 +21,15 @@ Genesis work, both runners remain eligible for ordinary jobs. Ordinary jobs
 receive two xdist workers. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
+
+The general tier means simulator-neutral unit and integration tests. It must
+not initialize Genesis or invoke Genesis terrain generation/meshing, scene
+construction, build, stepping, rendering, or global teardown indirectly from
+an unmarked test. Tests that exercise those operations belong to the Genesis
+tier even when their assertion concerns a neutral output. Tests that require
+independent scene construction or incompatible scene-level solver options
+belong to explicit Genesis qualification. Directory placement alone does not
+define the tier; markers and the static lifecycle/boundary gate do.
 
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating
@@ -46,6 +56,16 @@ execution outside Python coverage tracking. Pull-request and push runs apply
 `--maxfail=1` independently to the general and Genesis tiers, including when
 one of those broad changes forces a complete tier. Local verification is not
 failure-capped.
+
+Every pytest phase has a 300-second timeout so a single pathological test
+cannot consume the workflow. This timeout is a failure containment mechanism,
+not an acceptable per-test runtime: ordinary unit tests should normally finish
+in milliseconds, integration tests in seconds, affected feedback targets five
+minutes, and a warm complete general workflow must finish within fifteen
+minutes on the four-vCPU/eight-GB runner. CI reports every setup, call, or
+teardown phase lasting at least sixty seconds. A test that needs the full
+300-second allowance must move to a named measured qualification tier or be
+redesigned; increasing the timeout is not the default remedy.
 
 Change-triggered rendering runs only for rendering-owned tests, the Genesis
 rendering implementation, or the render command. Geometry, simulator assets,

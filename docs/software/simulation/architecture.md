@@ -305,6 +305,27 @@ API. `src/robot_cleaner/simulation/genesis/` owns USD/native-primitive import an
 runtime mapping. Static boundary tests reject `pxr` or Genesis imports outside
 those respective paths.
 
+#### Numeric Scene Compute Boundary
+
+The immutable typed specification is the control and serialization contract;
+it is not the representation for scene-scale computation. Geometry validation,
+broad-phase collision, bounds, terrain, visibility, and batch evidence cross
+once into contiguous NumPy buffers such as `[object, xyz]`, `[object, min/max,
+xyz]`, index vectors, and boolean masks. Kernels operate on those buffers with
+broadcasting, indexed reductions, or an existing native numerical primitive.
+They construct typed evidence only for the sparse accepted output or named
+failure set.
+
+The compute boundary therefore uses a structure-of-arrays layout and caches
+derived immutable values for the duration of the compilation/query pass. It
+does not perform repeated `SceneObject`/Pydantic equality, transformed-bound
+construction inside pair loops, or Python `for first ... for second ...`
+scans across the scene. Dense pair matrices are acceptable for the current
+bounded scene scale when their memory is measured; larger populations use a
+vectorized broad phase, tiling, or a spatial index before exact kernels. Typed
+Python remains required at public boundaries, while vectorized numeric code is
+the expected, maintainable implementation inside hot paths.
+
 The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
 asset only to replace its flat background in exported review images. It is a
 visual post-composite: it supplies neither environment lighting nor geometry,
