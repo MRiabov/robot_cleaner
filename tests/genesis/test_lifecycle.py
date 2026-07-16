@@ -14,7 +14,7 @@ pytestmark = pytest.mark.genesis
 
 def test_lifecycle_session_builds_and_tears_down_exactly_once_with_fakes() -> None:
     source = r"""
-from robot_cleaner.simulation.genesis import lifecycle
+from robot_cleaner.simulation.genesis.runtime import lifecycle
 
 class Options:
     def SimOptions(self, **kwargs): return kwargs
