@@ -22,7 +22,10 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    genesis_ci_terrain_grid_size,
+)
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
@@ -233,6 +236,7 @@ def render_o2_house_structural_review(
             "collision_enabled": False,
             "reason": "camera review does not create physics evidence",
         },
+        "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o2-runtime-review-manifest.json"
@@ -277,7 +281,7 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
-        terrain_sdf_resolution=32,
+        terrain_sdf_resolution=16,
         rigid_sdf_resolution=32,
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
@@ -345,6 +349,7 @@ def render_o2_rigid_collision_review(
                 "views": O2_RUNTIME_VIEW_IDS,
                 "collision_representation": "GENESIS_RIGID_ENTITY",
                 "collision_enabled": True,
+                "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
                 "runtime_entity_types": {
                     semantic_id: type(entity).__name__
                     for semantic_id, entity in sorted(runtime_entities.items())

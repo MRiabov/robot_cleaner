@@ -54,16 +54,17 @@ support/contact, or rigid simulator state. A CI-specific behavior flag is not
 an acceptable substitute for this explicit test capability because local and
 CI execution must exercise the same scene assembly.
 
-Collision evidence must also bound derived preprocessing independently from
-the authoritative geometry. A source heightfield, mesh, or collision proxy may
-retain its accepted resolution while its auxiliary Genesis SDF lattice is
-explicitly capped and recorded. The O1 193-by-193 heightfield, for example,
-expands to a 148,992-face watertight SDF source mesh; its collision review keeps
-those exact samples but uses a 32-cubed SDF lattice instead of the default
-128-cubed lattice. New ordinary-CI colliders above 50,000 SDF faces or using a
-128-cubed lattice require measured build-time and peak-memory evidence plus a
-focused regression assertion. Increasing the per-test timeout is not an
-accepted preprocessing strategy. Ordinary-CI robot links and small
+Collision evidence must bound source and derived preprocessing according to
+the tier's claim. Exact terrain qualification and production/evidence commands
+retain the accepted heightfield. Ordinary CI instead uses an explicit
+endpoint-preserving 16-by-16 terrain proxy with a 16-cubed SDF because its
+terrain cases assert lifecycle, binding, and coarse collision participation,
+not exact-resolution contact or visual fidelity. CI artifacts must identify
+that proxy and must not be presented as authoritative terrain evidence. New
+ordinary-CI non-terrain colliders above 50,000 SDF faces or using a 128-cubed
+lattice require measured build-time and peak-memory evidence plus a focused
+regression assertion. Increasing the per-test timeout is not an accepted
+preprocessing strategy. Ordinary-CI robot links and small
 collision-evidence meshes likewise set an explicit measured SDF bound rather
 than inheriting the simulator default. Deterministic immutable scene inputs are
 materialized once per pytest process and reused by every selected blueprint
@@ -97,15 +98,18 @@ execution outside Python coverage tracking. Pull-request and push runs apply
 one of those broad changes forces a complete tier. Local verification is not
 failure-capped.
 
-Every pytest phase has a 300-second timeout so a single pathological test
-cannot consume the workflow. This timeout is a failure containment mechanism,
-not an acceptable per-test runtime: ordinary unit tests should normally finish
-in milliseconds, integration tests in seconds, affected feedback targets five
-minutes, and a warm complete general workflow must finish within fifteen
-minutes on the four-vCPU/eight-GB runner. CI reports every setup, call, or
-teardown phase lasting at least sixty seconds. A test that needs the full
-300-second allowance must move to a named measured qualification tier or be
-redesigned; increasing the timeout is not the default remedy.
+General pytest setup, call, and teardown phases have a 30-second timeout.
+Ordinary Genesis uses the same 30-second limit for test functions with
+`timeout_func_only=true`; its one process-scoped atlas initialization, assembly,
+and build is not charged to the first collected test and instead has an
+independent 180-second signal deadline with the stable
+`GENESIS_CI_ATLAS_TIMEOUT` reason. Qualification and performance recipes own
+separate measured limits. These are failure-containment ceilings, not accepted
+runtimes: ordinary unit tests should normally finish in milliseconds,
+integration tests in seconds, affected feedback targets five minutes, and a
+warm complete general workflow must finish within fifteen minutes on the
+four-vCPU/eight-GB runner. CI reports every setup, call, or teardown phase
+lasting at least sixty seconds. Increasing a timeout is not the default remedy.
 
 Change-triggered rendering runs only for rendering-owned tests, the Genesis
 rendering implementation, or the render command. Geometry, simulator assets,

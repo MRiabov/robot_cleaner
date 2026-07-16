@@ -55,11 +55,11 @@ file-size:
 
 # Run deterministic tests that do not initialize Genesis.
 test-general:
-    uv run --locked pytest {{general_test_paths}} -m "not genesis"
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification"
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true
 
 # Run explicit multi-build Genesis evidence outside ordinary PR CI.
 test-genesis-qualification:
@@ -67,7 +67,7 @@ test-genesis-qualification:
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering
+    GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering --timeout=30 -o timeout_func_only=true
 
 # Run every currently implemented test tier locally.
 test: test-general test-genesis
@@ -83,31 +83,31 @@ ci-quality: setup lint file-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --durations=0 --durations-min=60.0
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered Genesis CI gate.
 ci-genesis: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --durations=0 --durations-min=60.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run dependency-affected Genesis tests and prior failures in this cache.
 ci-genesis-affected: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --durations=0 --durations-min=60.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --durations=0 --durations-min=60.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/rendering -m genesis --durations=0 --durations-min=60.0
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/rendering -m genesis --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Enforce the single Genesis lifecycle owner and general-tier import boundary.
 check-genesis-lifecycle:

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import signal as signals
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import wraps
 from importlib import import_module
 from os import environ
 from time import perf_counter_ns
@@ -129,11 +131,86 @@ class _TranslatedMorphs:
             return constructor
 
         def translated(*args: Any, **kwargs: Any) -> _TranslatedMorph:
+            if name == "Terrain":
+                kwargs = _bounded_ci_terrain_kwargs(kwargs)
             local = _position(kwargs.get("pos", (0.0, 0.0, 0.0)))
             kwargs["pos"] = _add_position(local, self._origin)
             return _TranslatedMorph(constructor(*args, **kwargs), local)
 
         return translated
+
+
+def genesis_ci_terrain_grid_size() -> int | None:
+    """Return the explicit ordinary-CI terrain proxy size, when enabled."""
+    raw_limit = environ.get("GENESIS_CI_TERRAIN_GRID_SIZE")
+    if raw_limit is None:
+        return None
+    try:
+        limit = int(raw_limit)
+    except ValueError as error:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_SIZE_INVALID") from error
+    if limit < 4:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_SIZE_TOO_SMALL")
+    return limit
+
+
+def _bounded_ci_terrain_kwargs(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Use a small endpoint-preserving heightfield only inside the CI atlas."""
+    limit = genesis_ci_terrain_grid_size()
+    if limit is None or "height_field" not in kwargs:
+        return kwargs
+
+    import numpy as np
+
+    height_field = np.asarray(kwargs["height_field"])
+    if height_field.ndim != 2 or height_field.shape[0] != height_field.shape[1]:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_NOT_SQUARE")
+    if height_field.shape[0] <= limit:
+        return kwargs
+    indices = np.linspace(0, height_field.shape[0] - 1, limit).astype(np.intp)
+    bounded = dict(kwargs)
+    bounded["height_field"] = np.ascontiguousarray(
+        height_field[np.ix_(indices, indices)]
+    )
+    bounded["horizontal_scale"] = float(kwargs["horizontal_scale"]) * (
+        (height_field.shape[0] - 1) / (limit - 1)
+    )
+    return bounded
+
+
+def _enforce_ci_atlas_deadline(
+    method: Callable[..., None],
+) -> Callable[..., None]:
+    """Interrupt ordinary-CI atlas construction independently from test bodies."""
+
+    @wraps(method)
+    def bounded(*args: Any, **kwargs: Any) -> None:
+        raw_timeout = environ.get("GENESIS_CI_ATLAS_TIMEOUT_SECONDS")
+        if raw_timeout is None:
+            method(*args, **kwargs)
+            return
+        try:
+            timeout_seconds = float(raw_timeout)
+        except ValueError as error:
+            raise RuntimeError("GENESIS_CI_ATLAS_TIMEOUT_INVALID") from error
+        if timeout_seconds <= 0:
+            raise RuntimeError("GENESIS_CI_ATLAS_TIMEOUT_INVALID")
+
+        previous_handler = signals.getsignal(signals.SIGALRM)
+        previous_timer = signals.getitimer(signals.ITIMER_REAL)
+
+        def deadline_exceeded(_signum: int, _frame: object) -> None:
+            raise RuntimeError(f"GENESIS_CI_ATLAS_TIMEOUT:{timeout_seconds:g}s")
+
+        signals.signal(signals.SIGALRM, deadline_exceeded)
+        signals.setitimer(signals.ITIMER_REAL, timeout_seconds)
+        try:
+            method(*args, **kwargs)
+        finally:
+            signals.setitimer(signals.ITIMER_REAL, *previous_timer)
+            signals.signal(signals.SIGALRM, previous_handler)
+
+    return bounded
 
 
 class _SlotGenesisModule:
@@ -334,6 +411,7 @@ class GenesisSceneSession:
     def freeze_registration(self) -> None:
         self._registration_frozen = True
 
+    @_enforce_ci_atlas_deadline
     def build_once(self) -> None:
         global _assembly_ns
         if self._built:
