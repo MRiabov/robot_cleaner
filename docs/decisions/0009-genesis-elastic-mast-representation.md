@@ -74,6 +74,11 @@ settles the full-reach `5 N` case to `0.1256 m` measured displacement, within
 12% of the analytical reference, and returns within `0.00014 m` of gravity
 equilibrium after five seconds.
 
+The focused timestep study measured `0.125594`, `0.125598`, and `0.125604 m`
+loaded displacement at `0.001`, `0.002`, and `0.004 s` respectively. Recovery
+error stayed between `0.000125` and `0.000136 m`, so the accepted midpoint is
+not hiding timestep-sensitive motion.
+
 ### Option 3: Genesis-Native FEM Body
 
 Genesis 1.2.2 supports FEM elastic tetrahedra and vertex constraints to a rigid

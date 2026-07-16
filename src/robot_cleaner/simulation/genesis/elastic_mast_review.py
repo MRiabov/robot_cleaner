@@ -9,7 +9,10 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
-from robot_cleaner.simulation.elastic_mast import ElasticMastParameters
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastLoadCase,
+    ElasticMastParameters,
+)
 from robot_cleaner.simulation.genesis.elastic_mast import (
     ElasticMastEvaluation,
     GenesisElasticMastEvaluator,
@@ -48,6 +51,8 @@ def _evaluation_record(result: ElasticMastEvaluation) -> dict[str, object]:
         "accepted": result.accepted,
         "extension_m": result.extension_m,
         "lateral_load_n": result.lateral_load_n,
+        "load_case_name": result.load_case_name,
+        "distributed_hose_load_n_m": result.distributed_hose_load_n_m,
         "analytical_lateral_deflection_m": result.analytical_lateral_deflection_m,
         "undeformed_head_position_m": result.undeformed_head_position_m,
         "gravity_deflection_m": result.gravity_deflection_m,
@@ -76,12 +81,15 @@ def render_elastic_mast_review(
         frame_hashes[path.name] = sha256(path.read_bytes()).hexdigest()
 
     evaluations: dict[str, dict[str, object]] = {}
+    load_case = ElasticMastLoadCase(name="brush-hose-lateral-reference-v1")
     for name, extension in (("contracted", 0.0), ("intermediate", 2.5)):
-        result = GenesisElasticMastEvaluator(selected).evaluate(extension_m=extension)
+        result = GenesisElasticMastEvaluator(selected).evaluate(
+            extension_m=extension, load_case=load_case
+        )
         evaluations[name] = _evaluation_record(result)
     full = GenesisElasticMastEvaluator(
         selected, frame_handler=save_frame
-    ).evaluate(extension_m=selected.maximum_extension_m)
+    ).evaluate(extension_m=selected.maximum_extension_m, load_case=load_case)
     evaluations["full"] = _evaluation_record(full)
     rejected = validate_load(
         selected, (0.0, selected.maximum_validated_load_n + 0.01)
