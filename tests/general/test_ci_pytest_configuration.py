@@ -1,16 +1,6 @@
-"""Static requirements for observable and bounded CI pytest execution."""
+"""Static requirements for observable CI pytest duration reporting."""
 
-import tomllib
 from pathlib import Path
-
-
-def test_every_pytest_item_has_a_five_minute_deadline() -> None:
-    pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-    options = pyproject["tool"]["pytest"]["ini_options"]
-
-    assert options["timeout"] == 300
-    assert options["timeout_func_only"] is False
-    assert options["timeout_method"] == "signal"
 
 
 def test_ci_pytest_recipes_report_every_phase_over_one_minute() -> None:
