@@ -7,12 +7,14 @@ import pytest
 from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
 from robot_cleaner.domain.residential_regions import ResidentialRegion
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
-from robot_cleaner.policy.environment.architecture.residential import (
+from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     _validate_window_assembly_clearance,
     build_front_openings,
 )
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 

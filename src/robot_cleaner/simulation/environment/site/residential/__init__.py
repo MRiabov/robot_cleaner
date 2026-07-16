@@ -4,21 +4,21 @@ Implementation is partitioned by generation, terrain, access, extension, garden,
 composition, and validation responsibility to enforce the source-size guardrail.
 """
 
-from robot_cleaner.policy.environment.site.residential.generation import (
+from robot_cleaner.simulation.environment.site.residential.generation import (
     ASSET_CATALOG_REVISION,
     GENERATOR_REVISION,
     ResidentialSceneGenerator,
 )
-from robot_cleaner.policy.environment.site.residential.profiles import (
+from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ExtensionWallSpec,
     ExtensionWindowSpec,
     ResidentialProfile,
 )
-from robot_cleaner.policy.environment.site.residential.terrain import (
+from robot_cleaner.simulation.environment.site.residential.terrain import (
     sample_frontage_grade_deg,
 )
-from robot_cleaner.policy.environment.site.residential.validation import (
+from robot_cleaner.simulation.environment.site.residential.validation import (
     SceneValidator,
     select_cleanable_panes,
 )

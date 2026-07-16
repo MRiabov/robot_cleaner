@@ -18,10 +18,6 @@ from robot_cleaner.domain.stability import (
     WindProfile,
     WindProfileKind,
 )
-from robot_cleaner.policy.environment.site.residential import (
-    ResidentialSceneGenerator,
-    SceneValidator,
-)
 from robot_cleaner.policy.job import JobWorkflow
 from robot_cleaner.policy.procedural_qualification_runner import (
     M8SuiteName,
@@ -33,6 +29,10 @@ from robot_cleaner.runtime.stability import (
     load_stability_parameters,
 )
 from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.o1 import (

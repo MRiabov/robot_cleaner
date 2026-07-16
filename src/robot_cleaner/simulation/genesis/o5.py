@@ -14,7 +14,9 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.environment import release_genesis_review_runtime
 from robot_cleaner.simulation.genesis.o1 import (
     O1_RUNTIME_VIEW_IDS,

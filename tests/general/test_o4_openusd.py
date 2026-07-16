@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.openusd.o4 import export_o4_complex_glazing_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
