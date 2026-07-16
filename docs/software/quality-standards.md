@@ -16,9 +16,11 @@ runner also carries `robot-ci-genesis`; both Genesis integration and rendering
 jobs require that label, limiting the host to one Genesis-initializing job at a
 time. The other runner carries `robot-ci-ordinary`. When Genesis work is
 selected, static quality and general tests require the ordinary label so they
-cannot occupy the Genesis runner and delay the memory-heavy gate. Without
-Genesis work, both runners remain eligible for ordinary jobs. Ordinary jobs
-receive two xdist workers. Genesis jobs receive one because
+cannot occupy the Genesis runner. The Genesis job also depends on completion of
+the general job: the two runner services share the host's CPU and memory, so
+their compute-heavy test phases must not overlap. Without Genesis work, both
+runners remain eligible for ordinary jobs. Ordinary jobs receive two xdist
+workers. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
 
