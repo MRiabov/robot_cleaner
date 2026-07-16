@@ -269,6 +269,8 @@ def render_o4_complex_glazing_review(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
+            # Collision is a semantic colour pass here, not contact evidence.
+            visual_only=True,
             review_reference_position=house_review_reference_position(specification),
         )
         runtime_mapping = mapping
@@ -291,6 +293,7 @@ def render_o4_complex_glazing_review(
                     0.0,
                 ),
                 terrain_colour=(0.20, 0.42, 0.16),
+                visual_only=True,
                 review_reference_position=house_review_reference_position(
                     specification
                 ),
