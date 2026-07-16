@@ -1,6 +1,7 @@
 """Direct Genesis proof of the selected passive R3E elastic-mast mechanics."""
 # pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import hypot, isfinite, sqrt
 from pathlib import Path
@@ -65,10 +66,11 @@ def _segment_mechanics(
 ) -> tuple[tuple[float, float, float], ...]:
     """Return (diameter, mass, EI) at each reduced-beam segment."""
     length = parameters.contracted_length_m + extension_m
-    segment_length = length / parameters.segment_count
+    segment_count = _segment_count(parameters, extension_m)
+    segment_length = length / segment_count
     raw: list[tuple[float, float, float]] = []
     raw_mass = 0.0
-    for index in range(parameters.segment_count):
+    for index in range(segment_count):
         x = (index + 0.5) * segment_length
         active = parameters.active_stages_at(x, extension_m)
         diameter = max(parameters.stages[item].outside_diameter_m for item in active)
@@ -83,15 +85,20 @@ def _segment_mechanics(
     return tuple((diameter, mass * mass_scale, rigidity) for diameter, mass, rigidity in raw)
 
 
+def _segment_count(parameters: ElasticMastParameters, extension_m: float) -> int:
+    """Keep reduced elements near the validated 0.25 m full-reach length."""
+    length = parameters.contracted_length_m + extension_m
+    return max(4, round(parameters.segment_count * length / parameters.full_length_m))
+
+
 def elastic_mast_urdf(
     parameters: ElasticMastParameters, *, extension_m: float
 ) -> str:
     """Generate the collision-bearing two-axis passive reduced beam."""
     parameters.validate_extension(extension_m)
     mechanics = _segment_mechanics(parameters, extension_m)
-    segment_length = (
-        parameters.contracted_length_m + extension_m
-    ) / parameters.segment_count
+    segment_count = _segment_count(parameters, extension_m)
+    segment_length = (parameters.contracted_length_m + extension_m) / segment_count
     parts = [
         "<?xml version='1.0'?>",
         "<robot name='r3e_elastic_mast'>",
@@ -138,8 +145,14 @@ def _distance(left: tuple[float, ...], right: tuple[float, ...]) -> float:
 class GenesisElasticMastEvaluator:
     """Run a fixed-seed load/release proof without assigning elastic state."""
 
-    def __init__(self, parameters: ElasticMastParameters | None = None) -> None:
+    def __init__(
+        self,
+        parameters: ElasticMastParameters | None = None,
+        *,
+        frame_handler: Callable[[str, object], None] | None = None,
+    ) -> None:
         self.parameters = parameters or ElasticMastParameters()
+        self._frame_handler = frame_handler
 
     def evaluate(
         self,
@@ -174,9 +187,19 @@ class GenesisElasticMastEvaluator:
                     merge_fixed_links=False,
                 )
             )
+            camera = None
+            if self._frame_handler is not None:
+                camera = scene.add_camera(
+                    res=(960, 720),
+                    pos=(9.5, -11.0, 4.5),
+                    lookat=(2.0, 0.0, 3.2),
+                    up=(0.0, 0.0, 1.0),
+                    fov=48.0,
+                    GUI=False,
+                )
             scene.build()
             try:
-                return self._run(scene, entity, extension_m, load)
+                return self._run(scene, entity, extension_m, load, camera)
             finally:
                 scene.destroy()
 
@@ -186,9 +209,10 @@ class GenesisElasticMastEvaluator:
         entity: Any,
         extension_m: float,
         load: tuple[float, float],
+        camera: Any | None,
     ) -> ElasticMastEvaluation:
         parameters = self.parameters
-        count = parameters.segment_count
+        count = _segment_count(parameters, extension_m)
         length = parameters.contracted_length_m + extension_m
         segment_length = length / count
         mechanics = _segment_mechanics(parameters, extension_m)
@@ -222,6 +246,7 @@ class GenesisElasticMastEvaluator:
         )
         head = links["elastic_cleaning_head"]
         undeformed_position = _float_vector(head.get_pos())
+        self._capture("00-undeformed", camera)
         zero_forces = [0.0] * len(indices)
         gravity_position, gravity_speed = self._advance(
             scene,
@@ -235,6 +260,7 @@ class GenesisElasticMastEvaluator:
             "gravity", parameters.settle_time_s, extension_m, gravity_position,
             gravity_position, gravity_speed, entity, segment_length
         )
+        self._capture("01-gravity", camera)
         force_x, force_y = load
         generalized_forces: list[float] = []
         for index in range(count):
@@ -258,6 +284,7 @@ class GenesisElasticMastEvaluator:
             entity,
             segment_length,
         )
+        self._capture("02-loaded", camera)
         recovered_position, recovered_speed = self._advance(
             scene,
             entity,
@@ -276,6 +303,7 @@ class GenesisElasticMastEvaluator:
             entity,
             segment_length,
         )
+        self._capture("03-recovered", camera)
         faults = self._faults(loaded, recovered)
         magnitude = hypot(*load)
         return ElasticMastEvaluation(
@@ -383,3 +411,12 @@ class GenesisElasticMastEvaluator:
                 )
             )
         return tuple(faults)
+
+    def _capture(self, phase: str, camera: Any | None) -> None:
+        if camera is None or self._frame_handler is None:
+            return
+        rgb, _depth, _segmentation, _normal = camera.render(
+            rgb=True, force_render=True
+        )
+        if rgb is not None:
+            self._frame_handler(phase, rgb)
