@@ -1,0 +1,57 @@
+"""Actual Genesis render coverage for O2 structural mesh assembly."""
+
+from json import loads
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from robot_cleaner.simulation.genesis.building_structure_review import (
+    render_o2_house_structural,
+    render_o2_rigid_collision_review,
+)
+
+pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+
+
+def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
+    image_path = render_o2_house_structural(
+        202, "dublin-raised-basement-terrace", tmp_path
+    )
+    assert Image.open(image_path).size == (960, 720)
+    mapping = loads((tmp_path / "o2-house-structural-mapping.json").read_text())
+    assert "house.roof.west" in mapping
+    manifest = loads((tmp_path / "o2-runtime-review-manifest.json").read_text())
+    assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
+    assert set(manifest["passes"]) == {
+        "shaded",
+        "semantic-id",
+        "normal",
+        "edge",
+    }
+    assert manifest["render_materialization"] == {
+        "entity_kind": "KINEMATIC_VISUAL",
+        "collision_enabled": False,
+        "reason": "camera review does not create physics evidence",
+    }
+    assert len(manifest["artifact_digests"]) == 33
+    for view_id in manifest["views"]:
+        for pass_id in manifest["passes"]:
+            assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
+
+
+def test_o2_rigid_collision_review_binds_structural_entities(tmp_path: Path) -> None:
+    manifest_path = render_o2_rigid_collision_review(
+        202, "dublin-raised-basement-terrace", tmp_path, resolution=(320, 240)
+    )
+    manifest = loads(manifest_path.read_text())
+
+    assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
+    assert manifest["collision_enabled"] is True
+    assert "house.main" in manifest["rigid_collision_ids"]
+    assert "house.window.front.left.pane" in manifest["rigid_collision_ids"]
+    assert all(
+        entity_type == "RigidEntity"
+        for semantic_id, entity_type in manifest["runtime_entity_types"].items()
+        if semantic_id in manifest["rigid_collision_ids"]
+    )

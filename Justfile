@@ -57,7 +57,7 @@ test-general:
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_terrain_evidence.py -m genesis
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
@@ -91,11 +91,11 @@ ci-genesis: setup test-genesis
 
 # Run dependency-affected Genesis tests and prior failures in this cache.
 ci-genesis-affected: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect --durations=30 --durations-min=1.0
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_terrain_evidence.py -m genesis --testmon-forceselect --durations=30 --durations-min=1.0
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect --durations=30 --durations-min=1.0
+    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_terrain_evidence.py -m genesis --testmon-noselect --durations=30 --durations-min=1.0
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup test-rendering
