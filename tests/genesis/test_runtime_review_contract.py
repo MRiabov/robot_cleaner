@@ -3,7 +3,7 @@
 import pytest
 
 from robot_cleaner.domain.visual_review import ReviewCriterion, ReviewVerdict
-from robot_cleaner.simulation.genesis.runtime_review_contract import (
+from robot_cleaner.simulation.genesis.environment.review.contracts import (
     RuntimeReviewEvidence,
     RuntimeReviewEvidenceKind,
     neutral_fixture_checks,

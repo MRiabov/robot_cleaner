@@ -7,7 +7,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-LIFECYCLE_OWNER = Path("src/robot_cleaner/simulation/genesis/lifecycle.py")
+LIFECYCLE_OWNER = Path("src/robot_cleaner/simulation/genesis/runtime/lifecycle.py")
 GENESIS_SOURCE = Path("src/robot_cleaner/simulation/genesis")
 GENERAL_TESTS = Path("tests/general")
 GENESIS_TEST_ROOTS = (Path("tests/genesis"), Path("tests/rendering"))
