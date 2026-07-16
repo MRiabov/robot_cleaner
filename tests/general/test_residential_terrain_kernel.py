@@ -11,8 +11,8 @@ from robot_cleaner.simulation.environment.site.residential.access import (
     _soft_ground_fade,
     _terrain_case_height,
 )
-from robot_cleaner.simulation.environment.site.residential.terrain import (
-    _terrain_height_samples,
+from robot_cleaner.simulation.environment.site.residential.terrain_kernel import (
+    terrain_height_samples,
 )
 
 _TERRAIN_CASES = (
@@ -45,7 +45,7 @@ def test_vectorized_terrain_matches_the_scalar_contract_for_every_cell(
         vehicle_proximity=1,
     )
 
-    actual = _terrain_height_samples(
+    actual = terrain_height_samples(
         seed, environment_difficulty, translation, terrain_case
     )
 
