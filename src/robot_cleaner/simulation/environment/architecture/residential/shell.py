@@ -4,12 +4,15 @@ from dataclasses import replace
 from math import radians, tan
 from random import Random
 
+import numpy as np
+
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     SceneObject,
     SceneObjectKind,
     SurfaceMaterial,
 )
+from robot_cleaner.domain.scene_geometry import world_bounds_array
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
     _eaves_world_z_m,
@@ -438,26 +441,29 @@ def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
         assembly_id = _window_assembly_id(item)
         if assembly_id is not None:
             assemblies.setdefault(assembly_id, []).append(item)
-    ordered = []
-    for assembly_id, members in sorted(assemblies.items()):
-        bounds = tuple(member.geometry.world_bounds for member in members)
-        ordered.append((assembly_id, bounds, _bounds_envelope(bounds)))
-    active: list[tuple[str, tuple[object, ...], tuple[float, ...]]] = []
-    overlaps: list[tuple[str, str]] = []
-    for assembly_id, bounds, envelope in sorted(ordered, key=lambda item: item[2][0]):
-        active = [item for item in active if item[2][3] > envelope[0]]
-        for other_id, other_bounds, other_envelope in active:
-            if not _numeric_bounds_intersect(other_envelope, envelope):
-                continue
-            if any(
-                _bounds_intersect(first, second)
-                for first in other_bounds
-                for second in bounds
-            ):
-                overlaps.append(tuple(sorted((other_id, assembly_id))))
-        active.append((assembly_id, bounds, envelope))
-    if overlaps:
-        first_id, second_id = min(overlaps)
+    assembly_ids = tuple(sorted(assemblies))
+    members = tuple(member for key in assembly_ids for member in assemblies[key])
+    if len(members) < 2:
+        return
+    owners = np.fromiter(
+        (
+            owner_index
+            for owner_index, key in enumerate(assembly_ids)
+            for _ in assemblies[key]
+        ),
+        dtype=np.intp,
+        count=len(members),
+    )
+    overlaps = _aabb_overlap_matrix(_object_aabbs(members))
+    overlaps &= owners[:, None] != owners[None, :]
+    overlaps &= np.triu(np.ones(overlaps.shape, dtype=bool), k=1)
+    violations = np.argwhere(overlaps)
+    if violations.size:
+        violating_assemblies = {
+            tuple(sorted((assembly_ids[owners[first]], assembly_ids[owners[second]])))
+            for first, second in violations
+        }
+        first_id, second_id = min(violating_assemblies)
         raise ValueError(f"HOUSE_WINDOW_ASSEMBLY_OVERLAP:{first_id}:{second_id}")
 
 
@@ -477,61 +483,42 @@ def _validate_window_projection_clearance(objects: list[SceneObject]) -> None:
     """Keep porch projections out of the facade span occupied by windows."""
     windows = [item for item in objects if _window_assembly_id(item) is not None]
     projections = [item for item in objects if "porch-canopy" in item.tags]
-    for projection in projections:
-        projection_bounds = projection.geometry.world_bounds
-        for window in windows:
-            window_bounds = window.geometry.world_bounds
-            overlaps_facade_span = (
-                projection_bounds.minimum.x_m < window_bounds.maximum.x_m
-                and window_bounds.minimum.x_m < projection_bounds.maximum.x_m
-                and projection_bounds.minimum.y_m < window_bounds.maximum.y_m
-                and window_bounds.minimum.y_m < projection_bounds.maximum.y_m
-                and projection_bounds.minimum.z_m < window_bounds.maximum.z_m
-                and window_bounds.minimum.z_m < projection_bounds.maximum.z_m
-            )
-            if overlaps_facade_span:
-                raise ValueError(
-                    "HOUSE_WINDOW_PROJECTION_OVERLAP:"
-                    f"{projection.semantic_id}:{window.semantic_id}"
-                )
-
-
-def _bounds_intersect(first: object, second: object) -> bool:
-    """Use strict 3D intersection so neighbouring members may share an edge."""
-    first_bounds = first  # typed as Bounds3D at every call site.
-    second_bounds = second
-    return (
-        first_bounds.minimum.x_m < second_bounds.maximum.x_m
-        and second_bounds.minimum.x_m < first_bounds.maximum.x_m
-        and first_bounds.minimum.y_m < second_bounds.maximum.y_m
-        and second_bounds.minimum.y_m < first_bounds.maximum.y_m
-        and first_bounds.minimum.z_m < second_bounds.maximum.z_m
-        and second_bounds.minimum.z_m < first_bounds.maximum.z_m
+    if not windows or not projections:
+        return
+    projection_bounds = _object_aabbs(projections)
+    window_bounds = _object_aabbs(windows)
+    overlaps = np.all(
+        projection_bounds[:, None, 0, :] < window_bounds[None, :, 1, :],
+        axis=2,
+    ) & np.all(
+        window_bounds[None, :, 0, :] < projection_bounds[:, None, 1, :],
+        axis=2,
     )
+    violations = np.argwhere(overlaps)
+    if violations.size:
+        projection_index, window_index = violations[0]
+        raise ValueError(
+            "HOUSE_WINDOW_PROJECTION_OVERLAP:"
+            f"{projections[projection_index].semantic_id}:"
+            f"{windows[window_index].semantic_id}"
+        )
 
 
-def _bounds_envelope(bounds: tuple[object, ...]) -> tuple[float, ...]:
-    """Collapse immutable member bounds into one numeric broad-phase envelope."""
-    return (
-        min(item.minimum.x_m for item in bounds),
-        min(item.minimum.y_m for item in bounds),
-        min(item.minimum.z_m for item in bounds),
-        max(item.maximum.x_m for item in bounds),
-        max(item.maximum.y_m for item in bounds),
-        max(item.maximum.z_m for item in bounds),
-    )
+def _object_aabbs(objects: tuple[SceneObject, ...] | list[SceneObject]) -> np.ndarray:
+    """Cross the model boundary once into a contiguous ``[N, 2, 3]`` matrix."""
+    bounds = np.empty((len(objects), 2, 3), dtype=float)
+    for index, item in enumerate(objects):
+        value = world_bounds_array(item.geometry.shared_geometry)
+        if value is None:
+            raise RuntimeError("window geometry must define finite bounds")
+        bounds[index] = value
+    return bounds
 
 
-def _numeric_bounds_intersect(
-    first: tuple[float, ...], second: tuple[float, ...]
-) -> bool:
-    return (
-        first[0] < second[3]
-        and second[0] < first[3]
-        and first[1] < second[4]
-        and second[1] < first[4]
-        and first[2] < second[5]
-        and second[2] < first[5]
+def _aabb_overlap_matrix(bounds: np.ndarray) -> np.ndarray:
+    """Compare every strict 3D AABB pair in native NumPy loops."""
+    return np.all(bounds[:, None, 0, :] < bounds[None, :, 1, :], axis=2) & np.all(
+        bounds[None, :, 0, :] < bounds[:, None, 1, :], axis=2
     )
 
 
