@@ -439,7 +439,8 @@ class GenesisSceneSession:
         }
         if "GENESIS_CI_ATLAS_TIMEOUT_SECONDS" in environ:
             scene_options["rigid_options"] = self._module.options.RigidOptions(
-                constraint_solver=self._module.constraint_solver.CG
+                constraint_solver=self._module.constraint_solver.CG,
+                use_gjk_collision=True,
             )
         self._master_scene = create_genesis_scene(
             self._module,

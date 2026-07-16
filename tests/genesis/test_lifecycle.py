@@ -92,6 +92,7 @@ assert module.init_count == 1
 assert module.scene.build_count == 1
 assert module.scene.destroy_count == 1
 assert module.scene_options["rigid_options"]["constraint_solver"] == "cg"
+assert module.scene_options["rigid_options"]["use_gjk_collision"] is True
 assert metrics.initialization_count == 1
 assert metrics.scene_creation_count == 1
 assert metrics.scene_build_count == 1
