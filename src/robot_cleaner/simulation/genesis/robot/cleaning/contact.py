@@ -31,6 +31,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
     robot_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 
 @dataclass(frozen=True)
@@ -176,7 +180,8 @@ class GenesisBrushContactEvaluator:
         gs = get_genesis_module(self.parameters.seed)
         self._scene = cast(
             _Scene,
-            gs.Scene(
+            create_genesis_scene(
+                gs,
                 sim_options=gs.options.SimOptions(
                     dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
                 ),
@@ -276,7 +281,7 @@ class GenesisBrushContactEvaluator:
             if render_frames
             else None
         )
-        self._scene.build()
+        build_genesis_scene(self._scene)
         self._joints = {joint.name: joint for joint in self._robot.joints}
         self._links = {link.name: link for link in self._robot.links}
         self._head = self._links["cleaning_head"]

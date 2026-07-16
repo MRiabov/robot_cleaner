@@ -10,9 +10,13 @@ from robot_cleaner.simulation.genesis.environment.review.complex_glazing import 
     render_o4_complex_glazing_review,
 )
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
+@pytest.mark.genesis_case("o4-review", "o4-review", "o4-review")
 def test_o4_runtime_review_has_only_the_selected_grammar_branch_closeups(
     tmp_path: Path,
 ) -> None:

@@ -23,6 +23,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 _SKY_DOME_TEXTURE = (
     Path(__file__).resolve().parents[5]
@@ -71,7 +75,8 @@ class GenesisProceduralScene:
         if not report.valid:
             raise ValueError(f"invalid procedural scene: {report.reasons}")
         gs = get_genesis_module(self.specification.seed)
-        self._scene = gs.Scene(
+        self._scene = create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             show_viewer=False,
         )
@@ -102,7 +107,7 @@ class GenesisProceduralScene:
             self.semantic_entities[item.semantic_id] = self._scene.add_entity(
                 morph, material=material, name=item.semantic_id
             )
-        self._scene.build()
+        build_genesis_scene(self._scene)
 
     def step(self) -> None:
         """Advance one owned Genesis step for a materialization smoke test."""
@@ -123,7 +128,8 @@ def render_procedural_scene(
     gs = get_genesis_module(specification.seed)
     scene = cast(
         _RenderScene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
@@ -177,7 +183,7 @@ def render_procedural_scene(
                 ),
                 name=item.semantic_id,
             )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         rgb, _, _, _ = camera.render(rgb=True, force_render=True)
         if rgb is None:

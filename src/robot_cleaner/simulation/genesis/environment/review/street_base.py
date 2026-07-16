@@ -33,6 +33,7 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.terrain_evidence import (
@@ -330,7 +331,7 @@ def render_o1_rigid_collision_review(
             )
             for view_id in view_ids
         }
-        typed.build()
+        build_genesis_scene(typed)
         typed.step()
         expected_rigid_ids = {
             entry.semantic_id
@@ -476,7 +477,7 @@ def _render_o1_pass_batch_worker(
             )
             for view_id, pose in pose_batch
         }
-        typed.build()
+        build_genesis_scene(typed)
         typed.step()
         for view_id, camera in cameras.items():
             rgb, _, segmentation, normal = camera.render(

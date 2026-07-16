@@ -22,7 +22,11 @@ from robot_cleaner.simulation.brush import BrushCapabilityMode
 from robot_cleaner.simulation.contracts import ActuatorId
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_case("robot-environment"),
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 @pytest.fixture(scope="module")
@@ -231,6 +235,9 @@ def test_runtime_safe_actions_zero_wheels_and_reach_measured_stop(
         assert runtime.workflow_state is WorkflowState.PAUSED
 
 
+@pytest.mark.genesis_qualification(
+    reason="PBD solver bounds are incompatible with the spatial rigid-scene atlas"
+)
 def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
     contact_environment: GenesisEnvironment,
 ) -> None:

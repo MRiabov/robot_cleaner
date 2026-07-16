@@ -32,6 +32,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
     robot_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 COLLISION_REVIEW_POSES = {
     "minimum": (
@@ -358,7 +362,8 @@ def _render_collision_pose_frames(
         collision_urdf = Path(temporary_dir) / "p0_robot_collision_review.urdf"
         _write_collision_review_urdf(robot_description_path(), collision_urdf)
         gs = get_genesis_module(parameters.seed)
-        scene = gs.Scene(
+        scene = create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(
                 dt=parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
             ),
@@ -392,7 +397,7 @@ def _render_collision_pose_frames(
         )
         paths: list[Path] = []
         try:
-            scene.build()
+            build_genesis_scene(scene)
             for pose, targets in COLLISION_REVIEW_POSES.items():
                 _pose_robot(robot, targets)
                 scene.step()

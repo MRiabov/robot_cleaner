@@ -12,6 +12,8 @@ from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     _roll_pitch_yaw,
 )
 
+pytestmark = pytest.mark.genesis
+
 
 def test_differential_targets_follow_declared_radius_track_and_signs() -> None:
     evaluator = object.__new__(GenesisWheelMotionEvaluator)
