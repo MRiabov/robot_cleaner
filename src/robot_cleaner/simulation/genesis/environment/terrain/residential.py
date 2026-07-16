@@ -24,10 +24,11 @@ _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
 # 0.25 m is the current verified O1 support-query resolution. It aligns every
-# sampled road half-width (the topology uses 0.5 m increments) and keeps the
-# 48 m square terrain at 193² vertices, below Genesis's >50k-vertex SDF
-# pre-processing limit. A denser terrain is not accepted until wheel/foot
-# hazard requirements name and validate the corresponding sampling budget.
+# sampled road half-width (the topology uses 0.5 m increments). Genesis expands
+# this 193² top surface into a 148,992-face watertight SDF source mesh, so the
+# collision review explicitly bounds the auxiliary SDF lattice rather than
+# downsampling the authoritative heightfield. A denser terrain is not accepted
+# until wheel/foot hazard requirements name and validate the sampling budget.
 _HORIZONTAL_SCALE_M = 0.25
 _VERTICAL_SCALE_M = 0.005
 _CENTRAL_FLAT_PATCHES = frozenset({(2, 2), (2, 3), (3, 2), (3, 3)})

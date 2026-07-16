@@ -75,6 +75,7 @@ def build_usd_fixture_scene(
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
     terrain_diffuse_texture: np.ndarray | None = None,
+    terrain_sdf_resolution: int | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     runtime_meshes: Mapping[str, Path] | None = None,
@@ -86,6 +87,8 @@ def build_usd_fixture_scene(
     review_lighting: bool = False,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
+    if terrain_sdf_resolution is not None and terrain_sdf_resolution < 16:
+        raise ValueError("GENESIS_TERRAIN_SDF_RESOLUTION_TOO_SMALL")
     validate_fixture_stage(stage_path, sidecar)
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
@@ -130,7 +133,18 @@ def build_usd_fixture_scene(
             RuntimeEntityProtocol,
             scene.add_entity(
                 terrain_morph,
-                material=gs.materials.Kinematic() if visual_only else None,
+                material=(
+                    gs.materials.Kinematic()
+                    if visual_only
+                    else (
+                        gs.materials.Rigid(
+                            sdf_min_res=terrain_sdf_resolution,
+                            sdf_max_res=terrain_sdf_resolution,
+                        )
+                        if terrain_sdf_resolution is not None
+                        else None
+                    )
+                ),
                 surface=(
                     # Genesis otherwise selects its top-only visual mesh for a
                     # height field.  Double-sided terrain uses the same

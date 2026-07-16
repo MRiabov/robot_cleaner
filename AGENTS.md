@@ -132,6 +132,57 @@ P0 still models the contracts and failure semantics needed to represent later ph
   inject oracle truth, hard-code examples, or silently narrow scope to keep the
   current milestone moving.
 
+## CI And Genesis Performance Requirements
+
+- `tests/general` is simulator-neutral unit and integration coverage. It must
+  not import or initialize Genesis, generate or mesh Genesis terrain, construct
+  or build a scene, step simulation, render, or perform global Genesis teardown.
+  Put such tests in the Genesis tier and preserve the static boundary gate.
+- Ordinary Genesis and rendering tests run in one sequential pytest process and
+  one process-scoped atlas. The complete compatible selection must perform
+  exactly one `genesis.init()`, one `genesis.Scene(...)`, one `Scene.build()`,
+  and one final teardown. Do not create another scene, split rendering into a
+  second process, or move compatible coverage to qualification to evade this
+  lifecycle budget.
+- Every selected test contributes only the scene entities and capabilities its
+  assertion requires. Collision, SDF, inertia, convex decomposition, rigid
+  contact, and solver participation are opt-in costs, never incidental defaults.
+  Rendering, segmentation, semantic IDs, materials, normals, edges, bounds,
+  visibility, and camera framing use collision-disabled entities.
+- `KinematicEntity` means visualization-only lifecycle participation; it does
+  not by itself authorize collision preprocessing. Set `collision=False`
+  explicitly for visual entities and verify that their morph cannot enter the
+  rigid solver.
+- Robot tests use the single canonical `robot` atlas slot and declare
+  `genesis_robot_mode("visual")` or `genesis_robot_mode("rigid")`. A render-only
+  selection builds one non-colliding kinematic URDF. Any wheel, mast, support,
+  contact, or rigid-state assertion upgrades that same slot to one articulated
+  rigid URDF, which rendering must reuse. Never build both representations or
+  one robot per adapter/scenario.
+- Rigid mode is justified only by a named physical assertion. Retain the
+  minimal colliders required for that assertion and prefer primitive or
+  conservative proxy collision geometry. Visual housings, panes, terrain
+  decoration, and diagnostic colour overlays remain non-colliding.
+- Preserve authoritative geometry when bounding preprocessing. For large
+  heightfields or meshes, constrain an auxiliary SDF lattice, validated proxy,
+  or native-kernel parameter instead of silently reducing source resolution.
+  Any collider exceeding 50,000 SDF faces or using the Genesis default 128³
+  lattice needs an explicit build-time/memory budget and a focused regression
+  test before entering ordinary CI.
+- Numeric scene-scale hot paths follow the vectorization rule in
+  [software quality standards](docs/software/quality-standards.md): cross once
+  into contiguous arrays and avoid Python object-pair loops or per-entity model
+  allocation.
+- The shared four-vCPU/eight-GB CI host runs general before Genesis; do not
+  remove that dependency or overlap their compute-heavy phases. Keep xdist
+  disabled for Genesis. Every pytest phase has a 300-second containment timeout
+  and CI reports every phase above 60 seconds; do not raise the timeout to hide
+  expensive setup.
+- Before pushing a Genesis/CI change, run `just check`, the lifecycle AST gate,
+  focused affected tests, and `just ci-genesis` when the local machine can run
+  Genesis. Report scene setup/build time, total duration, and peak RSS when the
+  change alters entity materialization or solver participation.
+
 ## Verification
 
 Before committing a completed batch, run:

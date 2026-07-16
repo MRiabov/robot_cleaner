@@ -1143,6 +1143,17 @@ attachment until a selected test makes a physical pane-contact claim. This is
 a scene capability contract rather than a hidden CI mode, so local affected
 runs and CI use the same construction path.
 
+The atlas treats accepted source geometry and derived solver acceleration data
+as separate contracts. O1 collision evidence retains the complete 193-by-193,
+0.25-metre compiled heightfield used by terrain ownership and support queries.
+Genesis converts that field to a 148,992-face watertight SDF source mesh; the
+ordinary collision review therefore fixes only the auxiliary SDF lattice at
+32 cubed rather than accepting the default 128-cubed lattice and its more than
+two million signed-distance queries. This does not downsample or replace the
+heightfield collision surface. The selected SDF bound is written to the review
+manifest and must change deliberately with corresponding collision regression
+evidence.
+
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
 The existing PNG-size and blue-pixel assertion is only a render-path smoke test. It cannot accept the robot model. R1 adds canonical actual-Genesis views, known scale, semantic and active-collision overlays, articulation poses, concrete visual observations, and an independent review. R2-R4 add rendered motion/contact sequences. None claims photorealism, detailed CAD parity, or cleaning-scene fidelity.

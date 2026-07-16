@@ -362,6 +362,7 @@ class GenesisSceneSession:
         )
         assembly_started = perf_counter_ns()
         for blueprint in self._blueprints.values():
+            slot_started = perf_counter_ns()
             slot = _AtlasSlot(
                 slot_id=blueprint.slot_id,
                 # Inactive entities stay beyond every ordinary camera far
@@ -384,6 +385,13 @@ class GenesisSceneSession:
                 raise RuntimeError(
                     f"GENESIS_ATLAS_BLUEPRINT_DID_NOT_BUILD:{slot.slot_id}"
                 )
+            logger.info(
+                "simulation.genesis_atlas_slot_prepared",
+                slot_id=slot.slot_id,
+                entity_count=len(slot.entities),
+                camera_count=len(slot.cameras),
+                elapsed_s=(perf_counter_ns() - slot_started) / 1_000_000_000,
+            )
         robot_entity_count = sum(
             record.local_name == "p0_robot"
             for slot in self._slots.values()

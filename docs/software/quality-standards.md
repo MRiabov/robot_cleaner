@@ -54,6 +54,17 @@ support/contact, or rigid simulator state. A CI-specific behavior flag is not
 an acceptable substitute for this explicit test capability because local and
 CI execution must exercise the same scene assembly.
 
+Collision evidence must also bound derived preprocessing independently from
+the authoritative geometry. A source heightfield, mesh, or collision proxy may
+retain its accepted resolution while its auxiliary Genesis SDF lattice is
+explicitly capped and recorded. The O1 193-by-193 heightfield, for example,
+expands to a 148,992-face watertight SDF source mesh; its collision review keeps
+those exact samples but uses a 32-cubed SDF lattice instead of the default
+128-cubed lattice. New ordinary-CI colliders above 50,000 SDF faces or using a
+128-cubed lattice require measured build-time and peak-memory evidence plus a
+focused regression assertion. Increasing the per-test timeout is not an
+accepted preprocessing strategy.
+
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating
 system; when both services are active, Linux schedules them against the shared
