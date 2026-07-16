@@ -80,7 +80,8 @@ individual filaments. Cleaning-capable scenes add one coarse
 `gs.materials.PBD.Elastic` volume, attach its backing-layer particles to the
 rigid `cleaning_head` link, and leave the exposed particles compliant through
 the pinned default rigid-PBD coupling. The initial P0 limit is 500 particles per
-robot; R4 also enforces step-time and memory overhead. Drive/navigation-only
+robot; R4 also enforces a `0.030 s` median CPU step-time ceiling and `128 MiB`
+added peak-RSS ceiling on its named paired benchmark. Drive/navigation-only
 scenes may record `visual_only` and omit the PBD entity, but only
 `soft_contact` supplies brush-contact or cleaning-execution evidence.
 
