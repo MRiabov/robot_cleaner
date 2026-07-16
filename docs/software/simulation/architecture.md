@@ -1072,7 +1072,8 @@ mechanical chain. The simulator-neutral boundary exposes head displacement,
 maximum reduced curvature, residual speed, finite state, and named excessive-
 deflection, invalid-mechanics, and non-recovery faults; it does not expose
 Genesis joint indexes. R3E direct evidence is not yet the R5 runtime robot:
-R6 owns combining the elastic chain, telescope articulation, and R4 brush.
+R5E owns combining the elastic reduction, telescope articulation, and R4
+brush before R6 consumes the resulting mechanism.
 
 Milestone 4 keeps that parameterized mass model outside the URDF in a versioned feasibility configuration. Its deterministic support-edge moment evaluator accepts explicit scenario support geometry, tank fill, slope, wind profiles, freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection and scenario comparison, but must not be used as a physical validation claim until the crane-leg linkage, contact geometry, component masses, and load data are drawing-backed and calibrated.
 

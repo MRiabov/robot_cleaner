@@ -219,7 +219,8 @@ Execute the remediation in this order:
 | `R3` | Visible stabilizers and mast yaw/elevation/extension move through bounded multi-step trajectories without joint teleport | Mast runtime binding |
 | `R4` | One coarse PBD elastic brush attached to the rigid head visibly compresses and recovers within particle, CPU-step, and memory budgets | Runtime binding |
 | `R5` | Existing simulator-neutral runtime commands and brush capability mode use the accepted R2-R4 mechanisms and retain M2 safety authority | Downstream scenarios |
-| `R6` | M5 and M7 pass using measured Genesis body/joint/brush-contact motion | Motion-dependent M8/M9 and policy execution |
+| `R5E` | The R5 runtime robot combines R3 articulation, passive R3E deformation, and R4 brush contact with neutral observations and fail-closed faults | Downstream scenarios |
+| `R6` | M5 and M7 pass using measured Genesis body/joint/brush-contact motion from R5E | Motion-dependent M8/M9 and policy execution |
 
 `R1`-`R4` begin with minimal direct Genesis demonstrations on the complete
 robot. Runtime abstractions, generalized trace packaging, CLI polish, and broad
