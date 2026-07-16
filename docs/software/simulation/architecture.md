@@ -1147,8 +1147,10 @@ The atlas treats accepted source geometry, its CI proxy, and derived solver
 acceleration data as separate contracts. Exact O1 qualification and evidence
 retain the complete 193-by-193, 0.25-metre compiled heightfield used by terrain
 ownership and support queries. Ordinary CI preserves that field's endpoints
-and world extent but samples it to a 16-by-16 grid before the Genesis entity is
-created, then fixes the auxiliary SDF lattice at 16 cubed. The ordinary tests
+and world extent but samples it to a 16-by-16 watertight rigid mesh before the
+Genesis entity is created, then fixes the auxiliary SDF lattice at 16 cubed.
+Using a generic mesh avoids compiling Genesis's specialized native-terrain
+contact kernels for a proxy while preserving every selected height. The ordinary tests
 therefore prove scene lifecycle, semantic binding, coarse collision
 participation, and render plumbing; they do not prove exact-resolution terrain
 contact or visual fidelity. Qualification and evidence commands do not set the

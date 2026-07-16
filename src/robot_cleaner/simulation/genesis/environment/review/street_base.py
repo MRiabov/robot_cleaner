@@ -31,6 +31,9 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
@@ -394,6 +397,15 @@ def render_o1_rigid_collision_review(
                 "rigid_collision_ids": sorted(observed_rigid_ids),
                 "artifact_digests": artifact_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
+                **(
+                    {
+                        "ci_terrain_collision_proxy": (
+                            CI_TERRAIN_COLLISION_REPRESENTATION
+                        )
+                    }
+                    if genesis_ci_terrain_grid_size() is not None
+                    else {}
+                ),
             },
             indent=2,
             sort_keys=True,
