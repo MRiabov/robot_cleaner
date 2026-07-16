@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from itertools import combinations
 from math import inf, sqrt
 from typing import Iterable
 
@@ -107,16 +106,39 @@ class SpatialIndex:
 
     def __init__(self, entries: Iterable[SpatialEntry]) -> None:
         self._entries = tuple(sorted(entries, key=lambda entry: entry.geometry_id))
+        self._entries_by_id = {entry.geometry_id: entry for entry in self._entries}
+        self._bounds_by_id: dict[str, Bounds3D | None] = {}
 
     def broad_phase_pairs(self) -> tuple[tuple[SpatialEntry, SpatialEntry], ...]:
-        """Return finite-bounds candidates; unbounded references require named queries."""
+        """Return candidates using an x-axis sweep over cached finite bounds."""
+        bounded = sorted(
+            (
+                (index, entry, bounds)
+                for index, entry in enumerate(self._entries)
+                if (bounds := self._bounds_for(entry.geometry_id)) is not None
+            ),
+            key=lambda item: (item[2].minimum.x_m, item[0]),
+        )
+        active: list[tuple[int, SpatialEntry, Bounds3D]] = []
+        candidates: list[tuple[int, int, SpatialEntry, SpatialEntry]] = []
+        for index, entry, bounds in bounded:
+            active = [
+                candidate
+                for candidate in active
+                if candidate[2].maximum.x_m >= bounds.minimum.x_m
+            ]
+            for other_index, other, other_bounds in active:
+                if not _aabb_intersects(other_bounds, bounds):
+                    continue
+                if other_index < index:
+                    candidates.append((other_index, index, other, entry))
+                else:
+                    candidates.append((index, other_index, entry, other))
+            active.append((index, entry, bounds))
         return tuple(
             (first, second)
-            for first, second in combinations(self._entries, 2)
-            if (
-                (first_bounds := world_bounds(first.geometry)) is not None
-                and (second_bounds := world_bounds(second.geometry)) is not None
-                and _aabb_intersects(first_bounds, second_bounds)
+            for _, _, first, second in sorted(
+                candidates, key=lambda item: (item[0], item[1])
             )
         )
 
@@ -124,10 +146,10 @@ class SpatialIndex:
         self, first_geometry_id: str, second_geometry_id: str
     ) -> SpatialQueryResult:
         """Return exact intersection evidence or explicitly conservative clearance."""
-        by_id = {entry.geometry_id: entry for entry in self._entries}
-        first, second = by_id[first_geometry_id], by_id[second_geometry_id]
-        first_bounds = world_bounds(first.geometry)
-        second_bounds = world_bounds(second.geometry)
+        first = self._entries_by_id[first_geometry_id]
+        second = self._entries_by_id[second_geometry_id]
+        first_bounds = self._bounds_for(first_geometry_id)
+        second_bounds = self._bounds_for(second_geometry_id)
         if first_bounds is None or second_bounds is None:
             return SpatialQueryResult(
                 first_geometry_id=first_geometry_id,
@@ -204,7 +226,7 @@ class SpatialIndex:
                 ),
                 reason="EXTRUDED_POLYGON_LOCAL_CONTAINMENT",
             )
-        bounds = world_bounds(entry.geometry)
+        bounds = self._bounds_for(geometry_id)
         if bounds is None:
             return PointQueryResult(
                 geometry_id=geometry_id,
@@ -257,7 +279,7 @@ class SpatialIndex:
                 distance,
                 "EXTRUDED_POLYGON_RAY",
             )
-        bounds = world_bounds(entry.geometry)
+        bounds = self._bounds_for(geometry_id)
         if bounds is None:
             return RayQueryResult(
                 geometry_id=geometry_id,
@@ -359,9 +381,14 @@ class SpatialIndex:
         )
 
     def _entry_by_id(self, geometry_id: str) -> SpatialEntry:
-        return next(
-            entry for entry in self._entries if entry.geometry_id == geometry_id
-        )
+        return self._entries_by_id[geometry_id]
+
+    def _bounds_for(self, geometry_id: str) -> Bounds3D | None:
+        if geometry_id not in self._bounds_by_id:
+            self._bounds_by_id[geometry_id] = world_bounds(
+                self._entries_by_id[geometry_id].geometry
+            )
+        return self._bounds_by_id[geometry_id]
 
 
 def _aabb_intersects(first: Bounds3D, second: Bounds3D) -> bool:

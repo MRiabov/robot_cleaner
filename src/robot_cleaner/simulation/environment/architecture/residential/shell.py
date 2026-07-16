@@ -438,23 +438,27 @@ def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
         assembly_id = _window_assembly_id(item)
         if assembly_id is not None:
             assemblies.setdefault(assembly_id, []).append(item)
-    ordered = [
-        (
-            assembly_id,
-            tuple(member.geometry.world_bounds for member in members),
-        )
-        for assembly_id, members in sorted(assemblies.items())
-    ]
-    for index, (first_id, first_bounds) in enumerate(ordered):
-        for second_id, second_bounds in ordered[index + 1 :]:
+    ordered = []
+    for assembly_id, members in sorted(assemblies.items()):
+        bounds = tuple(member.geometry.world_bounds for member in members)
+        ordered.append((assembly_id, bounds, _bounds_envelope(bounds)))
+    active: list[tuple[str, tuple[object, ...], tuple[float, ...]]] = []
+    overlaps: list[tuple[str, str]] = []
+    for assembly_id, bounds, envelope in sorted(ordered, key=lambda item: item[2][0]):
+        active = [item for item in active if item[2][3] > envelope[0]]
+        for other_id, other_bounds, other_envelope in active:
+            if not _numeric_bounds_intersect(other_envelope, envelope):
+                continue
             if any(
                 _bounds_intersect(first, second)
-                for first in first_bounds
-                for second in second_bounds
+                for first in other_bounds
+                for second in bounds
             ):
-                raise ValueError(
-                    f"HOUSE_WINDOW_ASSEMBLY_OVERLAP:{first_id}:{second_id}"
-                )
+                overlaps.append(tuple(sorted((other_id, assembly_id))))
+        active.append((assembly_id, bounds, envelope))
+    if overlaps:
+        first_id, second_id = min(overlaps)
+        raise ValueError(f"HOUSE_WINDOW_ASSEMBLY_OVERLAP:{first_id}:{second_id}")
 
 
 def _window_assembly_id(item: SceneObject) -> str | None:
@@ -503,6 +507,31 @@ def _bounds_intersect(first: object, second: object) -> bool:
         and second_bounds.minimum.y_m < first_bounds.maximum.y_m
         and first_bounds.minimum.z_m < second_bounds.maximum.z_m
         and second_bounds.minimum.z_m < first_bounds.maximum.z_m
+    )
+
+
+def _bounds_envelope(bounds: tuple[object, ...]) -> tuple[float, ...]:
+    """Collapse immutable member bounds into one numeric broad-phase envelope."""
+    return (
+        min(item.minimum.x_m for item in bounds),
+        min(item.minimum.y_m for item in bounds),
+        min(item.minimum.z_m for item in bounds),
+        max(item.maximum.x_m for item in bounds),
+        max(item.maximum.y_m for item in bounds),
+        max(item.maximum.z_m for item in bounds),
+    )
+
+
+def _numeric_bounds_intersect(
+    first: tuple[float, ...], second: tuple[float, ...]
+) -> bool:
+    return (
+        first[0] < second[3]
+        and second[0] < first[3]
+        and first[1] < second[4]
+        and second[1] < first[4]
+        and first[2] < second[5]
+        and second[2] < first[5]
     )
 
 
