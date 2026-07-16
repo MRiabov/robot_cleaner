@@ -163,12 +163,15 @@ P0 still models the contracts and failure semantics needed to represent later ph
   minimal colliders required for that assertion and prefer primitive or
   conservative proxy collision geometry. Visual housings, panes, terrain
   decoration, and diagnostic colour overlays remain non-colliding.
-- Preserve authoritative geometry when bounding preprocessing. For large
-  heightfields or meshes, constrain an auxiliary SDF lattice, validated proxy,
-  or native-kernel parameter instead of silently reducing source resolution.
-  Any collider exceeding 50,000 SDF faces or using the Genesis default 128³
-  lattice needs an explicit build-time/memory budget and a focused regression
-  test before entering ordinary CI.
+- Ordinary CI uses an endpoint-preserving 16-by-16 terrain grid and a 16-cubed
+  auxiliary SDF. This is a deliberate low-cost CI proxy, not authoritative
+  terrain evidence. Exact accepted heightfields remain mandatory for explicit
+  terrain qualification and production/evidence commands. Never let an
+  ordinary test artifact claim that the CI proxy proves exact-resolution
+  terrain contact or visual fidelity.
+- Any non-terrain collider exceeding 50,000 SDF faces or using the Genesis
+  default 128³ lattice needs an explicit build-time/memory budget and a focused
+  regression test before entering ordinary CI.
 - Ordinary-CI rigid robot links and collision-evidence meshes must set an
   explicit measured SDF resolution; never inherit Genesis's 128³ default by
   omission. Reusing a rigid entity does not make its first-build preprocessing
@@ -184,9 +187,12 @@ P0 still models the contracts and failure semantics needed to represent later ph
   allocation.
 - The shared four-vCPU/eight-GB CI host runs general before Genesis; do not
   remove that dependency or overlap their compute-heavy phases. Keep xdist
-  disabled for Genesis. Every pytest phase has a 300-second containment timeout
-  and CI reports every phase above 60 seconds; do not raise the timeout to hide
-  expensive setup.
+  disabled for Genesis. General pytest phases have a 30-second timeout.
+  Ordinary Genesis test functions have a 30-second function-only timeout; the
+  sole process-scoped atlas initialization, assembly, and build has its own
+  180-second hard deadline and stable `GENESIS_CI_ATLAS_TIMEOUT` reason. Do not
+  charge atlas construction to the first test or raise either budget to hide
+  expensive setup. CI reports every phase above 60 seconds.
 - Before pushing a Genesis/CI change, run `just check`, the lifecycle AST gate,
   focused affected tests, and `just ci-genesis` when the local machine can run
   Genesis. Report scene setup/build time, total duration, and peak RSS when the

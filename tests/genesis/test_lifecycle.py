@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from time import sleep
 
 import pytest
 
@@ -106,3 +107,50 @@ print("fake lifecycle passed")
 
     assert result.returncode == 0, result.stderr
     assert "fake lifecycle passed" in result.stdout
+
+
+def test_ci_atlas_bounds_terrain_grid_without_changing_its_extent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from robot_cleaner.simulation.genesis.runtime import lifecycle
+
+    captured: dict[str, object] = {}
+
+    def terrain(**kwargs: object) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setenv("GENESIS_CI_TERRAIN_GRID_SIZE", "16")
+    morphs = lifecycle._TranslatedMorphs(
+        SimpleNamespace(Terrain=terrain), (4096.0, 0.0, 0.0)
+    )
+    morphs.Terrain(
+        height_field=np.arange(193 * 193, dtype=np.int16).reshape(193, 193),
+        horizontal_scale=0.25,
+        vertical_scale=0.01,
+        pos=(-24.0, -24.0, 0.0),
+        collision=False,
+    )
+
+    assert np.asarray(captured["height_field"]).shape == (16, 16)
+    assert captured["horizontal_scale"] == pytest.approx(3.2)
+    assert 15 * float(captured["horizontal_scale"]) == pytest.approx(48.0)
+
+
+def test_ci_atlas_deadline_has_a_stable_failure_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from robot_cleaner.simulation.genesis.runtime import lifecycle
+
+    monkeypatch.setenv("GENESIS_CI_ATLAS_TIMEOUT_SECONDS", "0.01")
+
+    @lifecycle._enforce_ci_atlas_deadline  # noqa: SLF001
+    def delayed_build() -> None:
+        sleep(0.05)
+
+    with pytest.raises(RuntimeError, match=r"^GENESIS_CI_ATLAS_TIMEOUT:0.01s$"):
+        delayed_build()

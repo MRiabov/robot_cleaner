@@ -258,8 +258,9 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
     assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
     assert manifest["collision_enabled"] is True
     assert (
-        manifest["terrain_sdf_resolution"] == O1_COLLISION_TERRAIN_SDF_RESOLUTION == 32
+        manifest["terrain_sdf_resolution"] == O1_COLLISION_TERRAIN_SDF_RESOLUTION == 16
     )
+    assert manifest["ci_terrain_grid_size"] == 16
     assert manifest["rigid_collision_ids"]
     assert {
         manifest["runtime_entity_types"][semantic_id]
