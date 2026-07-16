@@ -6,11 +6,13 @@ from robot_cleaner.domain.procedural_environment import (
     PolygonPaneGeometry,
     SceneObjectKind,
 )
-from robot_cleaner.policy.environment.architecture.residential import (
+from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     build_front_openings,
 )
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 
 
 def test_o4_wide_bungalow_expands_to_four_separate_front_apertures() -> None:

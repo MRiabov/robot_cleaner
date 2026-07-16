@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.openusd import materialize_usd_boxes
 from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 

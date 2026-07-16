@@ -19,7 +19,9 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.environment import (
     release_genesis_review_runtime,
 )

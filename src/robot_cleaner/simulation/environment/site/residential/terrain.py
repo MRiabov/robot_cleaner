@@ -15,10 +15,10 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_topology import (
     ResidentialSiteTopology,
 )
-from robot_cleaner.policy.environment.architecture.residential import (
+from robot_cleaner.simulation.environment.architecture.residential import (
     house_front_structural_boundary_y_m,
 )
-from robot_cleaner.policy.environment.site.residential.access import (
+from robot_cleaner.simulation.environment.site.residential.access import (
     _is_flat_supported_region,
     _moderate_grade_access_geometry,
     _soft_ground_fade,
