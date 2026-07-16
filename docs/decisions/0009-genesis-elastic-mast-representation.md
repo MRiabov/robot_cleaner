@@ -136,6 +136,10 @@ working loads.
 - Attach representative hose, contact, and distributed lateral load producers.
 - Complete the fixed-topology articulated/elastic/R4 combination in R5E, then
   rerun M5/M7 motion-backed acceptance in R6.
+- For R5E's quoted `5 kg` powered cable-mast case, retain this decision's
+  overlap equations but use the separately versioned `2.0 mm` wall section and
+  distributed cable/drive mass recorded in the hardware architecture. Do not
+  relabel the `1.5 kg` unpowered reference as the powered assembly.
 - Replace estimates with tube coupons, stage masses, collars, payload, hose,
   and damping measurements before physical-readiness claims.
 

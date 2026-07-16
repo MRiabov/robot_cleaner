@@ -42,7 +42,7 @@ def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
     first = run_fixed_seed_smoke(genesis_environment, seed=17, steps=8)
     second = run_fixed_seed_smoke(genesis_environment, seed=17, steps=8)
 
-    assert first.final_observation.simulation_time_s == pytest.approx(0.08)
+    assert first.final_observation.simulation_time_s == pytest.approx(0.016)
     assert second.final_observation.chassis_position_m == pytest.approx(
         first.final_observation.chassis_position_m, abs=1.0e-7
     )
@@ -95,8 +95,8 @@ def test_runtime_kernel_executes_bounded_drive_against_genesis(
     )
 
     assert isinstance(result, CommandResult)
-    assert result.completed_at_s == pytest.approx(0.01)
-    assert genesis_environment.observe().simulation_time_s == pytest.approx(0.01)
+    assert result.completed_at_s == pytest.approx(0.002)
+    assert genesis_environment.observe().simulation_time_s == pytest.approx(0.002)
 
 
 def test_aggregate_mast_extension_distributes_across_physical_stages(

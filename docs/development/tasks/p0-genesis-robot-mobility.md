@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: Reopened; prior M3 acceptance invalidated; no remediation batch accepted
+Status: Reopened; R3 and direct R4 accepted; R2 review and R5E integration open
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -186,8 +186,10 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
    trust that outcome.
 3. `R1` through `R4` use a minimal direct Genesis demonstration. Do not route
    them through the runtime kernel, policy, M5, M7, or a new artifact framework.
-4. Do not begin `R5` runtime plumbing until direct wheel motion, articulation,
-   and compliant brush contact have passed independently on the complete robot.
+4. Do not close `R5E` runtime integration until direct wheel motion,
+   articulation, elastic mast mechanics, and compliant brush contact have
+   passed independently on the complete robot. Historical rigid R5 work is
+   retained but cannot satisfy this corrected dependency by itself.
 5. A batch cannot pass from URDF/XML inspection, mocked entities, semantic-name
    lookup, command acceptance, a final pose, or a still render alone. Movement
    requires an actual time sequence rendered and measured from Genesis.
@@ -211,11 +213,11 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
-| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted 2026-07-15 |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Direct mechanics proven; articulated/runtime acceptance pending `R5E` |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Direct brush proven; elastic-head contact acceptance pending `R5E` |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Rigid runtime binding proven; reopened by missing R3E integration |
-| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Proposed |
+| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | In progress |
 | `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Blocked by `R5E` |
 
 Evidence is produced with the batch that owns the mechanism. There is no
@@ -700,6 +702,12 @@ without Genesis-local indexes.
 - Derive extension-dependent stiffness from Decision 0009's overlap-aware beam
   reference. Record the reduced mapping and its error against contracted,
   intermediate, and full-reach direct R3E cases.
+- Represent the quoted `5 kg` mechanical internal-cable mast, not the `1.5 kg`
+  unpowered reference, in the integrated robot. Use `2.0 mm` estimated carbon
+  tube walls (`2.630 kg` material) and retain the remaining `2.370 kg` as
+  distributed cable, drum, guide, collar, and fitting allowance inside the
+  existing five tube-link inertials. The powered prismatic joints abstract the
+  extension drive and cable transmission; do not add visible ballast shapes.
 - Keep R3 yaw, elevation, extension, support, stop, timeout, and limit behavior
   within their accepted controller bounds after adding passive DOFs.
 - Attach the existing R4 PBD backing particles to the elastic descendant
@@ -722,8 +730,9 @@ without Genesis-local indexes.
   while its passive elastic coordinates are guarded against direct position or
   velocity assignment.
 - [ ] At `0`, `2.5`, and `5.0 m` semantic extension, gravity/head response is
-  finite and the reduced static response remains within `20%` of the Decision
-  0009 reference for the represented mass/load case.
+  finite and the reduced static response remains within `20%` of the
+  overlap-aware `2.0 mm` powered-mast beam reference for the represented
+  `5 kg` mass/load case.
 - [ ] The full-reach named lateral/hose load case bends in both transverse axes,
   stays below the versioned deflection/curvature bounds, and recovers within
   `0.010 m` and `0.010 m/s` of its gravity equilibrium in the bounded time.

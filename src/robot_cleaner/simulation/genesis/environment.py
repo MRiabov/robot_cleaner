@@ -27,6 +27,11 @@ from robot_cleaner.simulation.contracts import (
     SimulationFaultCode,
     SimulationObservation,
 )
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastFaultCode,
+    ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
+)
 from robot_cleaner.simulation.genesis.environment_types import (
     GenesisSimulationClock,
     GenesisStaticUrdfAsset,
@@ -292,7 +297,7 @@ class GenesisEnvironment:
     """Headless CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
-    time_step_s: float = 0.01
+    time_step_s: float = 0.002
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_parameters: BrushParameters = field(default_factory=BrushParameters)
@@ -306,6 +311,9 @@ class GenesisEnvironment:
     _bindings: dict[ActuatorId, JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
+    _elastic_faults_seen: set[ElasticMastFaultCode] = field(
+        default_factory=set, init=False
+    )
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
 
@@ -328,6 +336,10 @@ class GenesisEnvironment:
         self._scene = gs.Scene(
             sim_options=gs.options.SimOptions(
                 dt=self.time_step_s, gravity=(0.0, 0.0, -9.81)
+            ),
+            rigid_options=gs.options.RigidOptions(
+                enable_collision=True,
+                enable_self_collision=False,
             ),
             pbd_options=(
                 gs.options.PBDOptions(
@@ -440,8 +452,22 @@ class GenesisEnvironment:
         return self._mechanisms.articulation_revision
 
     @property
+    def elastic_mast_revision(self) -> str:
+        return self._mechanisms.elastic_mast_revision
+
+    @property
+    def elastic_mast_dof_count(self) -> int:
+        return self._mechanisms.elastic_mast_dof_count
+
+    @property
     def desired_wheel_targets_rad_s(self) -> tuple[float, float, float, float]:
         return self._mechanisms.desired_wheel_targets
+
+    def set_elastic_mast_diagnostic_load(
+        self, load_case: ElasticMastLoadCase | None
+    ) -> None:
+        """Apply a bounded R5E evidence load without assigning elastic state."""
+        self._mechanisms.set_elastic_reference_load(load_case)
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
@@ -451,6 +477,11 @@ class GenesisEnvironment:
             self.seed = seed
             get_genesis_module(seed).set_random_seed(seed)
         self._scene.reset()
+        self.clock.reset()
+        self._sequence_id = 0
+        self._water_enabled = False
+        self._faults.clear()
+        self._elastic_faults_seen.clear()
         self._mechanisms.reset(
             cleaning_pose=(
                 self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
@@ -458,10 +489,6 @@ class GenesisEnvironment:
         )
         self._settle_reset_fixture()
         self._record_brush_rest_depth()
-        self.clock.reset()
-        self._sequence_id = 0
-        self._water_enabled = False
-        self._faults.clear()
         logger.info("simulation.environment_reset", seed=self.seed)
         return self.observe()
 
@@ -479,6 +506,9 @@ class GenesisEnvironment:
         dof_position = _float_list(self._robot.get_dofs_position())
         dof_velocity = _float_list(self._robot.get_dofs_velocity())
         contact_forces = _float_matrix(self._robot.get_links_net_contact_force())
+        elastic_mast = self._mechanisms.observe_elastic_mast(
+            simulation_time_s=self.clock.now_s
+        )
         return SimulationObservation(
             sequence_id=self._sequence_id,
             simulation_time_s=self.clock.now_s,
@@ -510,6 +540,19 @@ class GenesisEnvironment:
             brush_capability_mode=self.brush_capability_mode,
             brush_revision=self.brush_parameters.revision,
             brush_compression_m=self._brush_compression_m(dof_position),
+            elastic_mast_revision=elastic_mast.revision,
+            elastic_mast_deflection_m=(
+                elastic_mast.deflection_from_rigid_axis_m
+            ),
+            elastic_mast_deflection_magnitude_m=(
+                elastic_mast.deflection_magnitude_m
+            ),
+            elastic_mast_maximum_curvature_rad_m=(
+                elastic_mast.maximum_reduced_curvature_rad_m
+            ),
+            elastic_mast_head_speed_m_s=elastic_mast.estimated_head_speed_m_s,
+            elastic_mast_state_valid=elastic_mast.state_valid,
+            elastic_mast_faults=elastic_mast.faults,
         )
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
@@ -601,6 +644,24 @@ class GenesisEnvironment:
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics."""
+        elastic_mast = self._mechanisms.observe_elastic_mast(
+            simulation_time_s=self.clock.now_s
+        )
+        if command.enabled and not elastic_mast.state_valid:
+            self._reconcile_elastic_mast(elastic_mast)
+            self._mechanisms.halt()
+            self._water_enabled = False
+            return ActuatorCommandResult(
+                command_sequence_id=command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                command_type="water_set",
+                status=CommandResultStatus.REJECTED,
+                failure_reason=(
+                    elastic_mast.faults[0].value
+                    if elastic_mast.faults
+                    else ElasticMastFaultCode.INVALID_MECHANICS.value
+                ),
+            )
         self._water_enabled = command.enabled
         self._sequence_id += 1
         return ActuatorCommandResult(
@@ -629,6 +690,11 @@ class GenesisEnvironment:
         self._scene.step()
         self.clock.advanced()
         self._sequence_id += 1
+        self._reconcile_elastic_mast(
+            self._mechanisms.observe_elastic_mast(
+                simulation_time_s=self.clock.now_s
+            )
+        )
 
     def _settle_reset_fixture(self) -> None:
         """Settle the allowed reset fixture before episode time starts."""
@@ -638,6 +704,47 @@ class GenesisEnvironment:
         for _ in range(settle_steps):
             self._mechanisms.prepare_step()
             self._scene.step()
+            self._reconcile_elastic_mast(
+                self._mechanisms.observe_elastic_mast(
+                    simulation_time_s=self.clock.now_s
+                )
+            )
+
+    def _reconcile_elastic_mast(
+        self, observation: RuntimeElasticMastObservation
+    ) -> None:
+        mapping = {
+            ElasticMastFaultCode.EXCESSIVE_DEFLECTION: (
+                SimulationFaultCode.ELASTIC_MAST_EXCESSIVE_DEFLECTION
+            ),
+            ElasticMastFaultCode.INVALID_MECHANICS: (
+                SimulationFaultCode.ELASTIC_MAST_INVALID_MECHANICS
+            ),
+            ElasticMastFaultCode.NON_RECOVERY: (
+                SimulationFaultCode.ELASTIC_MAST_NON_RECOVERY
+            ),
+        }
+        new_faults = [
+            fault for fault in observation.faults if fault not in self._elastic_faults_seen
+        ]
+        if not new_faults:
+            return
+        for fault in new_faults:
+            self._faults.append(
+                SimulationFault(
+                    code=mapping[fault],
+                    simulation_time_s=self.clock.now_s,
+                    semantic_id=ActuatorId.MAST_EXTENSION,
+                    detail=(
+                        f"R5E {fault.value}: deflection="
+                        f"{observation.deflection_magnitude_m:.6f} m, curvature="
+                        f"{observation.maximum_reduced_curvature_rad_m:.6f} rad/m"
+                    ),
+                )
+            )
+            self._elastic_faults_seen.add(fault)
+        self._mechanisms.halt()
+        self._water_enabled = False
 
     def _record_brush_rest_depth(self) -> None:
         if self._brush is None:

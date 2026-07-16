@@ -13,6 +13,9 @@ from robot_cleaner.simulation.genesis.environment import (
     get_genesis_module,
     robot_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
+    GenesisRuntimeElasticMast,
+)
 
 WHEEL_JOINT_NAMES = (
     "wheel_front_left",
@@ -80,6 +83,18 @@ class _Robot(Protocol):
         self, velocity: list[float], dofs_idx_local: list[int]
     ) -> None: ...
 
+    def set_dofs_stiffness(
+        self, stiffness: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_damping(
+        self, damping: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_force(
+        self, force: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
 
 class _Camera(Protocol):
     def render(
@@ -116,7 +131,7 @@ class WheelDriveParameters:
 
     revision: str = "m3-r2-wheel-v1"
     seed: int = 41
-    timestep_s: float = 0.01
+    timestep_s: float = 0.002
     wheel_radius_m: float = 0.10
     track_width_m: float = 0.55
     wheel_friction: float = 0.10
@@ -250,6 +265,10 @@ class GenesisWheelMotionEvaluator:
                 sim_options=gs.options.SimOptions(
                     dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
                 ),
+                rigid_options=gs.options.RigidOptions(
+                    enable_collision=True,
+                    enable_self_collision=False,
+                ),
                 vis_options=gs.options.VisOptions(
                     background_color=(0.82, 0.88, 0.94),
                     ambient_light=(0.60, 0.60, 0.60),
@@ -308,6 +327,7 @@ class GenesisWheelMotionEvaluator:
         ]
         self._chassis_link_index = self._links["chassis"].idx_local
         self._configure_mechanics()
+        self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
 
     def close(self) -> None:
         self._scene.destroy()
@@ -346,7 +366,7 @@ class GenesisWheelMotionEvaluator:
                 for current, target in zip(current_targets, targets, strict=True)
             )
             self._command_wheels(current_targets)
-            self._scene.step()
+            self._step_once()
             samples.append(
                 self._sample(
                     self.parameters.settle_time_s
@@ -378,7 +398,7 @@ class GenesisWheelMotionEvaluator:
                 for current in current_targets
             )
             self._command_wheels(current_targets)
-            self._scene.step()
+            self._step_once()
             samples.append(
                 self._sample(
                     self.parameters.settle_time_s
@@ -469,7 +489,11 @@ class GenesisWheelMotionEvaluator:
 
     def _step_count(self, duration_s: float) -> None:
         for _ in range(self._steps(duration_s)):
-            self._scene.step()
+            self._step_once()
+
+    def _step_once(self) -> None:
+        self._elastic_mast.prepare_step(0.0)
+        self._scene.step()
 
     def _steps(self, duration_s: float) -> int:
         steps = round(duration_s / self.parameters.timestep_s)

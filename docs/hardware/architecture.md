@@ -340,6 +340,16 @@ supplier, safe-working-load, buckling, fatigue, or production pole decision.
 Measured tube sections, collars, moving hardware, payload, hose, and damping
 supersede these estimates when they become available.
 
+R5E keeps that `1.0 mm`, approximately `1.5 kg` case as the independent
+unpowered reference but integrates the quoted `5 kg` mechanical internal-cable
+case. Its provisional stiffness calculation uses the same five diameters with
+`2.0 mm` walls: carbon material contributes `2.630 kg`, while the remaining
+`2.370 kg` is distributed through the tube-link inertials as cable, drum,
+guide, collar, fitting, and drive allowance. The powered Genesis prismatic
+joints abstract the cable transmission that pushes/pulls the nested sections.
+No visible ballast is added. This is a software mechanics case, not a cable
+layout, motor sizing, locking, buckling, or physical design decision.
+
 Key requirements:
 
 - Extension length feedback.

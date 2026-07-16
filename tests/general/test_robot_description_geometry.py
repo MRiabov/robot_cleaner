@@ -222,14 +222,15 @@ def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
         "mast_extension_stage_3",
         "mast_extension_stage_4",
     )
-    expected_parents = (
+    expected_powered_parents = (
         "mast_boom",
         "mast_extension_stage",
         "mast_extension_stage_2",
         "mast_extension_stage_3",
     )
-    for stage_name, joint_name, expected_parent in zip(
-        stage_names, joint_names, expected_parents, strict=True
+    for station, (stage_name, joint_name, expected_parent) in enumerate(
+        zip(stage_names, joint_names, expected_powered_parents, strict=True),
+        start=1,
     ):
         stage = _named(robot, "link", stage_name)
         stage_length = float(
@@ -243,7 +244,13 @@ def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
         assert maximum_extension == pytest.approx(1.25)
         assert stage_length - maximum_extension == pytest.approx(0.20)
         assert _required(joint.find("parent"), "link") == expected_parent
-        assert _required(joint.find("child"), "link") == stage_name
+        assert _required(joint.find("child"), "link") == f"mast_elastic_y_{station}"
+        y_joint = _named(robot, "joint", f"mast_elastic_y_{station}")
+        x_joint = _named(robot, "joint", f"mast_elastic_x_{station}")
+        assert _required(y_joint.find("child"), "link") == (
+            f"mast_elastic_x_{station}"
+        )
+        assert _required(x_joint.find("child"), "link") == stage_name
 
     head_joint = _named(robot, "joint", "cleaning_head_fixed")
     first_stage_joint = _named(robot, "joint", joint_names[0])
@@ -256,6 +263,25 @@ def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
     assert _float_tuple(head_joint.find("origin"), "xyz")[2] == pytest.approx(1.45)
     assert contracted_reach == pytest.approx(1.5)
     assert maximum_reach == pytest.approx(6.5)
+
+
+def test_r5e_passive_bending_stations_are_fixed_topology_and_two_axis(
+    robot: ElementTree.Element,
+) -> None:
+    """Every represented tube enters through passive x/y bending joints."""
+    elevation = _named(robot, "joint", "mast_elevation")
+    assert _required(elevation.find("child"), "link") == "mast_elastic_y_0"
+
+    for station in range(5):
+        y_joint = _named(robot, "joint", f"mast_elastic_y_{station}")
+        x_joint = _named(robot, "joint", f"mast_elastic_x_{station}")
+        assert y_joint.get("type") == x_joint.get("type") == "revolute"
+        assert _required(y_joint.find("axis"), "xyz") == "0 1 0"
+        assert _required(x_joint.find("axis"), "xyz") == "1 0 0"
+        for joint in (y_joint, x_joint):
+            limit = joint.find("limit")
+            assert float(_required(limit, "lower")) == pytest.approx(-0.20)
+            assert float(_required(limit, "upper")) == pytest.approx(0.20)
 
 
 def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(

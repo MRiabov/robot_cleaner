@@ -1,6 +1,6 @@
 """Simulator-neutral R3E elastic telescopic-mast mechanics contracts."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from math import isfinite, pi
 
@@ -232,6 +232,118 @@ class ElasticMastFault(BaseModel):
 
     code: ElasticMastFaultCode
     detail: str
+
+
+def _default_runtime_beam() -> ElasticMastParameters:
+    reference = ElasticMastParameters()
+    return replace(
+        reference,
+        revision="m3-r5e-powered-mast-beam-v1",
+        pole_assembly_mass_kg=5.0,
+        stages=tuple(
+            replace(stage, wall_thickness_m=0.002) for stage in reference.stages
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class RuntimeElasticMastParameters:
+    """R5E static condensation and integrated-runtime parameters."""
+
+    revision: str = "m3-r5e-stage-condensation-v1"
+    beam: ElasticMastParameters = field(default_factory=_default_runtime_beam)
+    timestep_s: float = 0.002
+    bend_station_count: int = 5
+    stage_masses_kg: tuple[float, ...] = (2.5, 0.8, 0.7, 0.6, 0.4)
+    stiffness_table_intervals: int = 100
+    stiffness_update_tolerance_m: float = 0.005
+
+    def __post_init__(self) -> None:
+        if (
+            not self.revision
+            or not isfinite(self.timestep_s)
+            or self.timestep_s <= 0.0
+            or self.bend_station_count != len(self.beam.stages)
+            or len(self.stage_masses_kg) != self.bend_station_count
+            or any(
+                not isfinite(value) or value <= 0.0 for value in self.stage_masses_kg
+            )
+            or self.stiffness_table_intervals < 10
+            or not isfinite(self.stiffness_update_tolerance_m)
+            or self.stiffness_update_tolerance_m <= 0.0
+        ):
+            raise ValueError("invalid R5E runtime elastic-mast parameters")
+
+
+class RuntimeElasticMastObservation(BaseModel):
+    """Aggregate R5E state with no simulator-local indexes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    revision: str
+    simulation_time_s: float = Field(ge=0.0)
+    extension_m: float = Field(ge=0.0)
+    deflection_from_rigid_axis_m: tuple[float, float, float]
+    deflection_magnitude_m: float = Field(ge=0.0)
+    maximum_reduced_curvature_rad_m: float = Field(ge=0.0)
+    estimated_head_speed_m_s: float = Field(ge=0.0)
+    state_valid: bool
+    faults: tuple[ElasticMastFaultCode, ...] = ()
+
+
+def runtime_condensed_stiffnesses_nm_rad(
+    parameters: RuntimeElasticMastParameters,
+    *,
+    extension_m: float,
+    integration_slices: int = 1024,
+) -> tuple[float, ...]:
+    """Condense beam tip compliance equally across fixed runtime stations.
+
+    Equal tip-compliance allocation keeps every fixed-topology station finite at
+    contracted reach while exactly preserving the overlap-aware static tip
+    compliance for a transverse tip load.
+    """
+    parameters.beam.validate_extension(extension_m)
+    if integration_slices <= 0:
+        raise ValueError("invalid R5E compliance integration")
+    unit_deflection = analytical_tip_deflection_m(
+        parameters.beam,
+        extension_m=extension_m,
+        tip_load_n=1.0,
+        integration_slices=integration_slices,
+    )
+    length = parameters.beam.contracted_length_m + extension_m
+    travel = extension_m / (parameters.bend_station_count - 1)
+    compliance_per_station = unit_deflection / parameters.bend_station_count
+    return tuple(
+        (length - index * travel) ** 2 / compliance_per_station
+        for index in range(parameters.bend_station_count)
+    )
+
+
+def runtime_condensed_damping_nms_rad(
+    parameters: RuntimeElasticMastParameters,
+    *,
+    extension_m: float,
+    stiffnesses_nm_rad: tuple[float, ...],
+) -> tuple[float, ...]:
+    """Return modal damping estimates from represented downstream inertia."""
+    parameters.beam.validate_extension(extension_m)
+    if len(stiffnesses_nm_rad) != parameters.bend_station_count:
+        raise ValueError("R5E stiffness count does not match bend stations")
+    length = parameters.beam.contracted_length_m + extension_m
+    travel = extension_m / (parameters.bend_station_count - 1)
+    damping: list[float] = []
+    for index, stiffness in enumerate(stiffnesses_nm_rad):
+        root = index * travel
+        inertia = parameters.beam.head_payload_mass_kg * (length - root) ** 2
+        for downstream in range(index, parameters.bend_station_count):
+            center = downstream * travel + parameters.beam.contracted_length_m / 2.0
+            inertia += parameters.stage_masses_kg[downstream] * (center - root) ** 2
+        damping.append(
+            2.0 * parameters.beam.damping_ratio * (stiffness * inertia) ** 0.5
+        )
+    return tuple(damping)
 
 
 def analytical_tip_deflection_m(

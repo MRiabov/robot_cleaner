@@ -5,10 +5,17 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Protocol, cast
 
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
+)
 from robot_cleaner.simulation.genesis.articulation_motion import (
     ArticulationParameters,
     AxisParameters,
     move_towards,
+)
+from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
+    GenesisRuntimeElasticMast,
 )
 from robot_cleaner.simulation.genesis.wheel_motion import (
     MOBILITY_HOLD_TARGETS,
@@ -124,6 +131,7 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._configure_controllers(ground)
+        self._elastic_mast = GenesisRuntimeElasticMast(robot)
 
     @property
     def drive_revision(self) -> str:
@@ -132,6 +140,14 @@ class GenesisRuntimeMechanisms:
     @property
     def articulation_revision(self) -> str:
         return self.articulation_parameters.revision
+
+    @property
+    def elastic_mast_revision(self) -> str:
+        return self._elastic_mast.revision
+
+    @property
+    def elastic_mast_dof_count(self) -> int:
+        return self._elastic_mast.dof_count
 
     @property
     def desired_wheel_targets(self) -> tuple[float, float, float, float]:
@@ -182,6 +198,10 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._command_wheels(self._current_wheel_targets)
+        self._elastic_mast.set_reference_load(None)
+        self._elastic_mast.prepare_step(
+            self._semantic_position(self.articulation_parameters.extension)
+        )
 
     def set_drive_target(
         self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
@@ -212,6 +232,26 @@ class GenesisRuntimeMechanisms:
         )
         self._command_wheels(self._current_wheel_targets)
         self._command_all_axes()
+        self._elastic_mast.prepare_step(
+            self._semantic_position(self.articulation_parameters.extension)
+        )
+
+    def observe_elastic_mast(
+        self, *, simulation_time_s: float
+    ) -> RuntimeElasticMastObservation:
+        """Expose aggregate passive mechanics without Genesis-local indexes."""
+        return self._elastic_mast.observe(
+            simulation_time_s=simulation_time_s,
+            extension_m=self._semantic_position(
+                self.articulation_parameters.extension
+            ),
+        )
+
+    def set_elastic_reference_load(
+        self, load_case: ElasticMastLoadCase | None
+    ) -> None:
+        """Install the bounded R5E diagnostic load used by acceptance evidence."""
+        self._elastic_mast.set_reference_load(load_case)
 
     def execute_mast(
         self,
