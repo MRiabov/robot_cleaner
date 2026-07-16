@@ -11,7 +11,7 @@ import trimesh
 from PIL import Image
 from pxr import Usd
 
-from robot_cleaner.simulation.genesis.runtime_assets import (
+from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
     render_prepared_runtime_asset_review,
