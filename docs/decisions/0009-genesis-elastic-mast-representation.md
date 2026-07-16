@@ -123,18 +123,19 @@ working loads.
 - Distributed hose, cable, wind, brush-contact, and collar loads require later
   load producers; R3E currently proves gravity, rigid head, and bounded lateral
   reference load mechanics directly.
-- R5 still binds the rigid articulated telescope. Replacing it with this
-  reduced body and combining it with brush contact belongs to R6 integration.
+- R5 still binds the rigid articulated telescope. R5E must map the accepted
+  reduction into a fixed-topology articulated robot and combine it with brush
+  contact before R6 scenario acceptance.
 - Estimated dimensions and damping must not be used for physical design or
   stability certification.
 
 ### Follow-Up Work
 
-- Bind the neutral observation and fault contract at the R6 stability/runtime
+- Bind the neutral observation and fault contract at the R5E stability/runtime
   boundary without exposing local joint indexes.
 - Attach representative hose, contact, and distributed lateral load producers.
-- Combine this mechanics entity with the articulated extension and R4 brush,
-  then rerun M5/M7 motion-backed acceptance.
+- Complete the fixed-topology articulated/elastic/R4 combination in R5E, then
+  rerun M5/M7 motion-backed acceptance in R6.
 - Replace estimates with tube coupons, stage masses, collars, payload, hose,
   and damping measurements before physical-readiness claims.
 

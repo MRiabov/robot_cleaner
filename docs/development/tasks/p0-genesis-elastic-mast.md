@@ -1,6 +1,6 @@
 # Agent Task: Model The Elastic Telescopic Mast In Genesis
 
-Status: Implemented; independent visual acceptance and R6 integration pending
+Status: Direct mechanics implemented; articulated/runtime acceptance pending R5E
 Owner: Maksym Riabov
 Branch: `feature/m3-r3e-elastic-mast`
 Base: `origin/main` after the merged R5 batch
@@ -192,9 +192,9 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_genesis_elastic_mast.py \
 ```
 
 It writes a hash-bound manifest plus undeformed, gravity, loaded, and recovered
-renders from the actual physics chain. The direct R3E mechanism is complete;
-R6 still owns replacing the rigid R5 telescope with this mechanics entity,
-combining it with R4 brush contact, and routing observations/faults through
-runtime stability policy. The repository-wide `just check` is intentionally
+renders from the actual physics chain. The direct R3E representation proof is
+complete. R5E owns integrating its passive mechanics into the articulated R5
+robot, coupling R4 contact, and routing observations/faults through runtime
+stability policy. The repository-wide `just check` is intentionally
 not recorded for this batch because validation was limited to targeted R3E
 tests at the user's request.

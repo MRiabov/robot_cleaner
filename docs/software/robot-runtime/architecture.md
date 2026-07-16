@@ -535,7 +535,7 @@ Stability computation should use:
 - Estimated brush contact force.
 - Elastic-mast head displacement from its gravity reference, maximum reduced
   curvature, residual head speed, finite-state validity, and observation
-  freshness. Until R6 binds the accepted R3E mechanism, missing elastic state
+  freshness. Until R5E binds the accepted R3E mechanism, missing elastic state
   prevents extended-mast stability, alignment, or contact authorization.
 - Mean/gust wind vector, uncertainty, and freshness where available.
 - Measured mast/support-load disturbance used to validate or override the wind estimate.
