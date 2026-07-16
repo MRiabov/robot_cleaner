@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.opening_assembly_review import (
+from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
     render_o3_doors_windows,
 )
 

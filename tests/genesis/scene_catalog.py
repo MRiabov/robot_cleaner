@@ -12,52 +12,52 @@ from PIL import Image
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.genesis.articulation_motion import (
-    GenesisArticulationEvaluator,
-)
-from robot_cleaner.simulation.genesis.building_structure_review import (
-    render_o2_house_structural,
-    render_o2_rigid_collision_review,
-)
-from robot_cleaner.simulation.genesis.complex_glazing_review import (
-    render_o4_complex_glazing_review,
-)
-from robot_cleaner.simulation.genesis.environment import (
-    GenesisEnvironment,
-    GenesisStaticUrdfAsset,
-    single_pane_description_path,
-)
-from robot_cleaner.simulation.genesis.geometry_contract_fixture import render_p1_fixture
-from robot_cleaner.simulation.genesis.lifecycle import GenesisSceneBlueprint
-from robot_cleaner.simulation.genesis.opening_assembly_review import (
-    render_o3_doors_windows,
-)
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-    materialize_usd_boxes,
-)
-from robot_cleaner.simulation.genesis.procedural import (
-    GenesisProceduralScene,
-    render_procedural_scene,
-)
-from robot_cleaner.simulation.genesis.runtime_assets import (
+from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
     render_prepared_runtime_asset_review,
 )
-from robot_cleaner.simulation.genesis.runtime_review import (
-    render_runtime_fixture_review,
+from robot_cleaner.simulation.genesis.environment.procedural import (
+    GenesisProceduralScene,
+    render_procedural_scene,
 )
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    render_o2_house_structural,
+    render_o2_rigid_collision_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
+    render_o4_complex_glazing_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.defects import (
     RuntimeReviewDefectId,
     render_runtime_review_defect,
 )
-from robot_cleaner.simulation.genesis.street_base_review import (
+from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
+    render_o3_doors_windows,
+)
+from robot_cleaner.simulation.genesis.environment.review.runtime import (
+    render_runtime_fixture_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
     render_o1_rigid_collision_review,
     render_o1_street_base,
 )
+from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+    materialize_usd_boxes,
+)
+from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
+    GenesisArticulationEvaluator,
+)
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    GenesisEnvironment,
+    GenesisStaticUrdfAsset,
+    single_pane_description_path,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneBlueprint
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,

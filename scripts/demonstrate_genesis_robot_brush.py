@@ -14,17 +14,17 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
-from robot_cleaner.simulation.genesis.brush_benchmark import (
+from robot_cleaner.simulation.genesis.robot.cleaning.benchmark import (
     BrushBenchmarkComparison,
     BrushBenchmarkResult,
     benchmark_brush_mode,
 )
-from robot_cleaner.simulation.genesis.brush_contact import (
+from robot_cleaner.simulation.genesis.robot.cleaning.contact import (
     BrushContactResult,
     GenesisBrushContactEvaluator,
     brush_contact_passes,
 )
-from robot_cleaner.simulation.genesis.environment import robot_description_path
+from robot_cleaner.simulation.genesis.runtime.adapter import robot_description_path
 
 
 class BrushContactManifest(BaseModel):
