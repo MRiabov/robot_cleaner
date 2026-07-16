@@ -20,6 +20,10 @@ from robot_cleaner.simulation.genesis.runtime import lifecycle
 class Options:
     def SimOptions(self, **kwargs): return kwargs
     def VisOptions(self, **kwargs): return kwargs
+    def RigidOptions(self, **kwargs): return kwargs
+
+class ConstraintSolver:
+    CG = "cg"
 
 class Scene:
     def __init__(self):
@@ -34,14 +38,18 @@ class Scene:
 class Module:
     cpu = object()
     options = Options()
+    constraint_solver = ConstraintSolver()
     morphs = object()
     def __init__(self):
         self.scene = Scene()
+        self.scene_options = None
         self.init_count = 0
         self.seed_count = 0
     def init(self, **kwargs): self.init_count += 1
     def set_random_seed(self, seed): self.seed_count += 1
-    def Scene(self, **kwargs): return self.scene
+    def Scene(self, **kwargs):
+        self.scene_options = kwargs
+        return self.scene
     def destroy(self): pass
 
 module = Module()
@@ -83,6 +91,7 @@ metrics = lifecycle.genesis_lifecycle_metrics()
 assert module.init_count == 1
 assert module.scene.build_count == 1
 assert module.scene.destroy_count == 1
+assert module.scene_options["rigid_options"]["constraint_solver"] == "cg"
 assert metrics.initialization_count == 1
 assert metrics.scene_creation_count == 1
 assert metrics.scene_build_count == 1
