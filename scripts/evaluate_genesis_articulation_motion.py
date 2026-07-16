@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.articulation_motion_review import (
+from robot_cleaner.simulation.genesis.robot.manipulation.review import (
     render_articulation_motion_review,
 )
 

@@ -3,7 +3,7 @@
 from pathlib import Path
 from xml.etree import ElementTree
 
-from robot_cleaner.simulation.genesis.rendering import (
+from robot_cleaner.simulation.genesis.robot.model.rendering import (
     MAST_EXTENSION_JOINTS,
     NEUTRAL_ROBOT_POSE,
     ROBOT_REVIEW_CAMERAS,

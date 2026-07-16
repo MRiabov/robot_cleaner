@@ -18,7 +18,9 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
-from robot_cleaner.simulation.genesis.procedural import GenesisProceduralScene
+from robot_cleaner.simulation.genesis.environment.procedural import (
+    GenesisProceduralScene,
+)
 
 
 def _scene() -> ResidentialSceneSpec:
@@ -206,7 +208,7 @@ def test_spatial_and_genesis_materialization_do_not_branch_on_semantic_kind() ->
     root = Path(__file__).parents[2]
     spatial_source = (root / "src/robot_cleaner/domain/spatial_queries.py").read_text()
     materialization_source = (
-        root / "src/robot_cleaner/simulation/genesis/procedural.py"
+        root / "src/robot_cleaner/simulation/genesis/environment/procedural.py"
     ).read_text()
 
     assert "SceneObjectKind" not in spatial_source

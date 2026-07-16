@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.rendering import (
+from robot_cleaner.simulation.genesis.robot.model.rendering import (
     render_robot_preview,
     render_robot_review,
 )

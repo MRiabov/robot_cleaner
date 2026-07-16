@@ -16,3 +16,17 @@ def test_simulation_modules_use_domain_language_not_milestone_codes() -> None:
     )
 
     assert coded_modules == []
+
+
+def test_genesis_modules_are_grouped_by_domain_package() -> None:
+    genesis_root = (
+        Path(__file__).resolve().parents[2]
+        / "src"
+        / "robot_cleaner"
+        / "simulation"
+        / "genesis"
+    )
+
+    root_modules = sorted(path.name for path in genesis_root.glob("*.py"))
+
+    assert root_modules == ["__init__.py"]

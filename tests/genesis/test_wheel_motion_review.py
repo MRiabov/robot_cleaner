@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.simulation.genesis.wheel_motion_review import (
+from robot_cleaner.simulation.genesis.robot.locomotion.review import (
     R2_FRAME_PHASES,
     WheelMotionReviewManifest,
     render_wheel_motion_review,

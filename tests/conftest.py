@@ -31,7 +31,7 @@ def genesis_scene_session(
     tmp_path_factory: pytest.TempPathFactory, pytestconfig: pytest.Config
 ) -> Iterator[Any]:
     """Prepare selected slots, build the sole scene, and tear it down once."""
-    from robot_cleaner.simulation.genesis.lifecycle import (
+    from robot_cleaner.simulation.genesis.runtime.lifecycle import (
         GenesisSceneSession,
         genesis_lifecycle_metrics,
     )
@@ -84,7 +84,7 @@ def genesis_case_lease(
     ):
         yield
         return
-    from robot_cleaner.simulation.genesis.lifecycle import GenesisSceneSession
+    from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneSession
 
     genesis_scene_session = cast(
         GenesisSceneSession, request.getfixturevalue("genesis_scene_session")
@@ -100,7 +100,7 @@ def genesis_case_lease(
 @pytest.fixture
 def genesis_environment(genesis_case_lease: None) -> Iterator[Any]:
     """Replay the prebuilt robot slot through the normal environment adapter."""
-    from robot_cleaner.simulation.genesis.environment import GenesisEnvironment
+    from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 
     environment = GenesisEnvironment(seed=17, camera_resolution=(360, 480))
     yield environment

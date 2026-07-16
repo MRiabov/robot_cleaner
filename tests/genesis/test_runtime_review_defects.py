@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.visual_review import ReviewCriterion
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
+from robot_cleaner.simulation.genesis.environment.review.defects import (
     RuntimeReviewDefectId,
     render_runtime_review_defect_portfolio,
 )
