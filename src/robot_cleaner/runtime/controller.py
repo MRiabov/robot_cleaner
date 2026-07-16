@@ -315,7 +315,7 @@ class RuntimeController:
             command.linear_velocity_mps != 0.0 or command.angular_velocity_radps != 0.0
         )
         self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None
-        self._result(result.command_sequence_id, result.completed_at_s, "drive")
+        self._reconcile_adapter_result(result, "drive")
         return result
 
     def execute_mast(
@@ -329,9 +329,7 @@ class RuntimeController:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "mast")
         result = self.environment.execute_mast(command)
-        self._result(
-            result.command_sequence_id, result.completed_at_s, result.command_type
-        )
+        self._reconcile_adapter_result(result, result.command_type)
         return result
 
     def execute_water(
@@ -345,10 +343,10 @@ class RuntimeController:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "water")
         result = self.environment.execute_water(command)
-        self.water_active = command.enabled
-        self._result(
-            result.command_sequence_id, result.completed_at_s, result.command_type
+        self.water_active = (
+            result.status is CommandResultStatus.SUCCEEDED and command.enabled
         )
+        self._reconcile_adapter_result(result, result.command_type)
         return result
 
     def _require_authority(self, authority: CommandAuthority) -> None:
@@ -367,16 +365,49 @@ class RuntimeController:
         )
 
     def _result(
-        self, sequence_id: int, completed_at_s: float, command_type: str
+        self,
+        sequence_id: int,
+        completed_at_s: float,
+        command_type: str,
+        status: CommandResultStatus,
+        failure_reason: str | None,
     ) -> None:
+        fields: dict[str, str | int | float | bool] = {
+            "command_sequence_id": sequence_id,
+            "completed_at_s": completed_at_s,
+            "command_type": command_type,
+            "status": status,
+        }
+        if failure_reason is not None:
+            fields["failure_reason"] = failure_reason
         self._emit(
             EventName.COMMAND_RESULT,
-            {
-                "command_sequence_id": sequence_id,
-                "completed_at_s": completed_at_s,
-                "command_type": command_type,
-            },
+            fields,
         )
+
+    def _reconcile_adapter_result(
+        self,
+        result: CommandResult | ActuatorCommandResult,
+        command_type: str,
+    ) -> None:
+        """Audit every adapter outcome and fail safe after execution rejection."""
+        self._result(
+            result.command_sequence_id,
+            result.completed_at_s,
+            command_type,
+            result.status,
+            result.failure_reason,
+        )
+        if result.status is CommandResultStatus.SUCCEEDED:
+            return
+        self._halt_motion()
+        if self.workflow_state in {
+            WorkflowState.MANUAL,
+            WorkflowState.ASSISTED,
+            WorkflowState.READY_TO_CLEAN,
+            WorkflowState.CLEANING,
+        }:
+            self.transition_workflow(WorkflowState.PAUSED)
 
     def _reject(
         self, sequence_id: int, reason: CommandRejectionReason
