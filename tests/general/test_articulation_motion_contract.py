@@ -5,7 +5,7 @@ from math import nan
 
 import pytest
 
-from robot_cleaner.simulation.genesis.articulation_motion import (
+from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     EXTENSION_JOINT_NAMES,
     ArticulationParameters,
     AxisParameters,

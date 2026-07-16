@@ -6,7 +6,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from robot_cleaner.simulation.genesis.articulation_motion import (
+from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
 )
 

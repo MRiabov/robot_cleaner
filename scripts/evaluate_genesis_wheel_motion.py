@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.wheel_motion_review import (
+from robot_cleaner.simulation.genesis.robot.locomotion.review import (
     render_wheel_motion_review,
 )
 

@@ -13,12 +13,8 @@ from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.genesis import street_base_review
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-)
-from robot_cleaner.simulation.genesis.street_base_review import (
+from robot_cleaner.simulation.genesis.environment.review import street_base
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
@@ -26,6 +22,10 @@ from robot_cleaner.simulation.genesis.street_base_review import (
     render_o1_rigid_collision_review,
     render_o1_street_base,
     render_o1_street_base_review,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.terrain_evidence import (
@@ -335,10 +335,10 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
         return True
 
     monkeypatch.setattr(
-        street_base_review, "materialize_o1_runtime_specification", fake_materialize
+        street_base, "materialize_o1_runtime_specification", fake_materialize
     )
     monkeypatch.setattr(
-        street_base_review,
+        street_base,
         "_manifest_matches_current_review",
         matching_manifest,
     )
@@ -368,7 +368,7 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
             encoding="utf-8",
         )
 
-    street_base_review.render_o1_terrain_case_portfolio(
+    street_base.render_o1_terrain_case_portfolio(
         "dublin-raised-basement-terrace", tmp_path
     )
 

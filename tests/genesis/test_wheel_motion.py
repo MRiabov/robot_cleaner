@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
-from robot_cleaner.simulation.genesis.wheel_motion import (
+from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     GenesisWheelMotionEvaluator,
     WheelMotionResult,
 )

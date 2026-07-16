@@ -119,7 +119,7 @@ jobs:
             esac
             case "$path" in
               tests/rendering/* | \
-              src/robot_cleaner/simulation/genesis/rendering.py | \
+              src/robot_cleaner/simulation/genesis/robot/model/rendering.py | \
               scripts/render_genesis_robot.py)
                 rendering=true
               ;;

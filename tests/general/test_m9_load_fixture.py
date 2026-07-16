@@ -10,7 +10,7 @@ from robot_cleaner.simulation.factory import (
     ArtifactReference,
     EnvironmentArtifactBundle,
 )
-from robot_cleaner.simulation.genesis import load
+from robot_cleaner.simulation.genesis.geometry import loading
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
 
@@ -62,9 +62,9 @@ def test_load_binds_each_accepted_sidecar_member_without_reexport(
             entry.semantic_id: entry.geometry_prim_path for entry in entries
         }
 
-    monkeypatch.setattr(load, "build_usd_fixture_scene", build)
-    result = load.load_registered_fixture_bundle(artifacts)
-    sidecar = load.UsdStageSidecar.model_validate_json(
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", build)
+    result = loading.load_registered_fixture_bundle(artifacts)
+    sidecar = loading.UsdStageSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
     assert [item.semantic_id for item in result.bindings] == [
@@ -93,9 +93,9 @@ def test_load_rejects_inventory_or_exporter_before_genesis(
         pytest.fail("Genesis builder called")
 
     monkeypatch.setattr(
-        load,
+        loading,
         "build_usd_fixture_scene",
         builder_must_not_run,
     )
     with pytest.raises(ValueError, match=reason):
-        load.load_registered_fixture_bundle(artifacts)
+        loading.load_registered_fixture_bundle(artifacts)

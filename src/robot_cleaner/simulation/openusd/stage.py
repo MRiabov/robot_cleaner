@@ -20,7 +20,7 @@ from robot_cleaner.domain.scene_geometry import (
     TriangleMeshGeometry,
     TriangleMeshReference,
 )
-from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
+from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
 )
 
