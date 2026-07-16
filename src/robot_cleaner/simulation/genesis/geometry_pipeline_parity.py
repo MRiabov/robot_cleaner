@@ -312,14 +312,15 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
         genesis_build_ns = perf_counter_ns() - started
         rss_samples.append(_current_rss_bytes())
         bindings = _runtime_bindings(usd_bounds_by_id, sidecar, fixture, entities)
-        reference_bounds = _entity_bounds(entities["fixture.nested-parent"])
+        reference_values = _entity_aabb(entities["fixture.nested-parent"])
+        reference_bounds = _serializable_bounds(reference_values)
 
         started = perf_counter_ns()
         scene.reset()
         genesis_reset_ns = perf_counter_ns() - started
         rss_samples.append(_current_rss_bytes())
         stage_reset_aabb_max_error_m = _bounds_error(
-            reference_bounds, _entity_bounds(entities["fixture.nested-parent"])
+            reference_values, _entity_aabb(entities["fixture.nested-parent"])
         )
         started = perf_counter_ns()
         scene.step()
@@ -391,15 +392,16 @@ def _runtime_bindings(
         raw_usd_bounds = usd_bounds_by_id.get(entry.semantic_id)
         if raw_usd_bounds is None:
             raise RuntimeError("P2_USD_GEOMETRY_BOUNDS_MISSING")
-        usd_bounds = P2Bounds(minimum_m=raw_usd_bounds[0], maximum_m=raw_usd_bounds[1])
+        neutral_values = _bounds_values(neutral_bounds)
+        usd_values = np.asarray(raw_usd_bounds, dtype=float)
         entity = entities.get(entry.semantic_id)
         if entity is None:
             raise RuntimeError("P2_GENESIS_ENTITY_MISSING")
         if entity.name != entry.genesis_entity_name:
             raise RuntimeError("P2_GENESIS_ENTITY_NAME_MISMATCH")
-        genesis_bounds = _entity_bounds(entity)
-        usd_error = _bounds_error(_bounds_model(neutral_bounds), usd_bounds)
-        genesis_error = _bounds_error(_bounds_model(neutral_bounds), genesis_bounds)
+        genesis_values = _entity_aabb(entity)
+        usd_error = _bounds_error(neutral_values, usd_values)
+        genesis_error = _bounds_error(neutral_values, genesis_values)
         if usd_error > P2_AABB_TOLERANCE_M:
             raise RuntimeError("P2_NEUTRAL_USD_BOUNDS_MISMATCH")
         if genesis_error > P2_AABB_TOLERANCE_M:
@@ -415,9 +417,9 @@ def _runtime_bindings(
                 genesis_locator=entry.genesis_locator,
                 visible=entry.visible,
                 collision_enabled=entry.collision_enabled,
-                neutral_bounds=_bounds_model(neutral_bounds),
-                usd_bounds=usd_bounds,
-                genesis_bounds=genesis_bounds,
+                neutral_bounds=_serializable_bounds(neutral_values),
+                usd_bounds=_serializable_bounds(usd_values),
+                genesis_bounds=_serializable_bounds(genesis_values),
                 usd_aabb_max_error_m=usd_error,
                 genesis_aabb_max_error_m=genesis_error,
                 contact_count_after_step=0,
@@ -542,13 +544,13 @@ def _compare_native_box(
         started = perf_counter_ns()
         build_genesis_scene(scene)
         native_build_ns = perf_counter_ns() - started
-        native_bounds = _entity_bounds(entity)
-        aabb_error = _bounds_error(stage_bounds, native_bounds)
+        native_values = _entity_aabb(entity)
+        aabb_error = _bounds_error(_bounds_values(stage_bounds), native_values)
         if aabb_error > P2_AABB_TOLERANCE_M:
             raise RuntimeError("P2_NATIVE_BOX_AABB_MISMATCH")
-        pre_reset_bounds = native_bounds
+        pre_reset_values = native_values
         scene.reset()
-        reset_error = _bounds_error(pre_reset_bounds, _entity_bounds(entity))
+        reset_error = _bounds_error(pre_reset_values, _entity_aabb(entity))
         started = perf_counter_ns()
         scene.step()
         native_step_ns = perf_counter_ns() - started
@@ -565,7 +567,7 @@ def _compare_native_box(
         return P2NativeBoxComparison(
             semantic_id="fixture.nested-parent",
             stage_box_bounds=stage_bounds,
-            native_box_bounds=native_bounds,
+            native_box_bounds=_serializable_bounds(native_values),
             aabb_max_error_m=aabb_error,
             stage_contact_count_after_step=stage_contact_count,
             native_contact_count_after_step=native_contact_count,
@@ -637,13 +639,11 @@ def _verify_native_site_integration(
             raise RuntimeError("P2_NATIVE_ROBOT_ENTITY_NAME_MISMATCH")
         if len(mapping) != len(sidecar.entries):
             raise RuntimeError("P2_STAGE_ENTITY_MAPPING_INCOMPLETE")
-        terrain_bounds = _entity_bounds(terrain_entity)
-        robot_bounds = _entity_bounds(robot)
-        within = (
-            terrain_bounds.minimum_m[0] <= robot_bounds.minimum_m[0]
-            and robot_bounds.maximum_m[0] <= terrain_bounds.maximum_m[0]
-            and terrain_bounds.minimum_m[1] <= robot_bounds.minimum_m[1]
-            and robot_bounds.maximum_m[1] <= terrain_bounds.maximum_m[1]
+        terrain_values = _entity_aabb(terrain_entity)
+        robot_values = _entity_aabb(robot)
+        within = bool(
+            np.all(robot_values[0, :2] >= terrain_values[0, :2])
+            and np.all(robot_values[1, :2] <= terrain_values[1, :2])
         )
         if not within:
             raise RuntimeError("P2_NATIVE_ROBOT_OUTSIDE_TERRAIN_FRAME")
@@ -656,8 +656,8 @@ def _verify_native_site_integration(
         return P2NativeSiteIntegration(
             terrain_entity_name=terrain_entity.name,
             robot_entity_name=robot.name,
-            terrain_bounds=terrain_bounds,
-            robot_bounds=robot_bounds,
+            terrain_bounds=_serializable_bounds(terrain_values),
+            robot_bounds=_serializable_bounds(robot_values),
             robot_within_terrain_xy=within,
             stage_geometry_entity_count=len(mapping),
             site_render_sha256=_digest_file(image_path),
@@ -666,7 +666,7 @@ def _verify_native_site_integration(
         scene.destroy()
 
 
-def _entity_bounds(entity: RuntimeEntityProtocol) -> P2Bounds:
+def _entity_aabb(entity: RuntimeEntityProtocol) -> np.ndarray:
     try:
         raw = entity.get_AABB()
     except AttributeError:
@@ -674,6 +674,12 @@ def _entity_bounds(entity: RuntimeEntityProtocol) -> P2Bounds:
     values = np.asarray(raw.cpu().numpy(), dtype=float)
     if values.shape != (2, 3):
         raise RuntimeError("P2_GENESIS_AABB_SHAPE_INVALID")
+    return values
+
+
+def _serializable_bounds(values: np.ndarray) -> P2Bounds:
+    if values.shape != (2, 3):
+        raise RuntimeError("P2_AABB_SHAPE_INVALID")
     return P2Bounds(
         minimum_m=(
             float(values[0, 0]),
@@ -688,22 +694,23 @@ def _entity_bounds(entity: RuntimeEntityProtocol) -> P2Bounds:
     )
 
 
-def _bounds_model(bounds: Bounds3D) -> P2Bounds:
-    return P2Bounds(
-        minimum_m=(bounds.minimum.x_m, bounds.minimum.y_m, bounds.minimum.z_m),
-        maximum_m=(bounds.maximum.x_m, bounds.maximum.y_m, bounds.maximum.z_m),
-    )
-
-
-def _bounds_error(first: P2Bounds, second: P2Bounds) -> float:
-    return float(
-        np.max(
-            np.abs(
-                np.asarray((first.minimum_m, first.maximum_m))
-                - np.asarray((second.minimum_m, second.maximum_m))
-            )
+def _bounds_values(bounds: Bounds3D | P2Bounds) -> np.ndarray:
+    if isinstance(bounds, Bounds3D):
+        return np.asarray(
+            (
+                (bounds.minimum.x_m, bounds.minimum.y_m, bounds.minimum.z_m),
+                (bounds.maximum.x_m, bounds.maximum.y_m, bounds.maximum.z_m),
+            ),
+            dtype=float,
         )
+    return np.asarray(
+        (bounds.minimum_m, bounds.maximum_m),
+        dtype=float,
     )
+
+
+def _bounds_error(first: np.ndarray, second: np.ndarray) -> float:
+    return float(np.max(np.abs(first - second)))
 
 
 def _contact_count(
