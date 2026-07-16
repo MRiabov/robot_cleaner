@@ -1,7 +1,7 @@
 """Fast deterministic checks for the simulator-neutral R3E contract."""
 
 from dataclasses import replace
-from math import nan
+from math import isfinite, nan
 
 import pytest
 
@@ -10,8 +10,11 @@ from robot_cleaner.simulation.elastic_mast import (
     ElasticMastLoadCase,
     ElasticMastParameters,
     ElasticMastStageParameters,
+    RuntimeElasticMastParameters,
     analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
+    runtime_condensed_damping_nms_rad,
+    runtime_condensed_stiffnesses_nm_rad,
 )
 from robot_cleaner.simulation.genesis.elastic_mast import (
     ElasticMastMechanicsError,
@@ -99,3 +102,53 @@ def test_evaluator_rejects_excessive_load_before_initializing_genesis() -> None:
         )
 
     assert caught.value.fault.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION
+
+
+@pytest.mark.parametrize("extension_m", (0.0, 2.5, 5.0))
+def test_r5e_condensation_preserves_overlap_aware_static_compliance(
+    extension_m: float,
+) -> None:
+    parameters = RuntimeElasticMastParameters()
+    stiffnesses = runtime_condensed_stiffnesses_nm_rad(
+        parameters, extension_m=extension_m
+    )
+    length = parameters.beam.contracted_length_m + extension_m
+    travel = extension_m / (parameters.bend_station_count - 1)
+    reduced_deflection = sum(
+        (length - index * travel) ** 2 / stiffness
+        for index, stiffness in enumerate(stiffnesses)
+    )
+    beam_deflection = analytical_tip_deflection_m(
+        parameters.beam, extension_m=extension_m, tip_load_n=1.0
+    )
+
+    assert reduced_deflection == pytest.approx(beam_deflection, rel=2.0e-3)
+    assert all(isfinite(value) and value > 0.0 for value in stiffnesses)
+
+
+def test_r5e_condensation_has_finite_damping_at_contracted_reach() -> None:
+    parameters = RuntimeElasticMastParameters()
+    stiffnesses = runtime_condensed_stiffnesses_nm_rad(
+        parameters, extension_m=0.0
+    )
+    damping = runtime_condensed_damping_nms_rad(
+        parameters,
+        extension_m=0.0,
+        stiffnesses_nm_rad=stiffnesses,
+    )
+
+    assert len(damping) == parameters.bend_station_count
+    assert all(isfinite(value) and value > 0.0 for value in damping)
+
+
+def test_r5e_powered_case_keeps_distributed_cable_mechanism_mass() -> None:
+    parameters = RuntimeElasticMastParameters()
+
+    assert parameters.beam.pole_assembly_mass_kg == 5.0
+    assert parameters.stage_masses_kg == (2.5, 0.8, 0.7, 0.6, 0.4)
+    assert {stage.wall_thickness_m for stage in parameters.beam.stages} == {0.002}
+    assert parameters.beam.physical_tube_mass_kg == pytest.approx(2.62951305)
+    assert (
+        sum(parameters.stage_masses_kg)
+        - parameters.beam.physical_tube_mass_kg
+    ) == pytest.approx(2.37048695)
