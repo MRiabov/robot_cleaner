@@ -41,6 +41,7 @@ from robot_cleaner.simulation.openusd.terrain_evidence import (
 )
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v5"
+O1_COLLISION_TERRAIN_SDF_RESOLUTION = 32
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -314,6 +315,11 @@ def render_o1_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        # Preserve the exact 193x193 collision heightfield while bounding only
+        # Genesis's auxiliary signed-distance lattice. The default 128^3 SDF
+        # performs over two million queries against the 148,992-face
+        # watertight terrain mesh and exceeds the ordinary-CI setup budget.
+        terrain_sdf_resolution=O1_COLLISION_TERRAIN_SDF_RESOLUTION,
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
     )
@@ -374,6 +380,7 @@ def render_o1_rigid_collision_review(
                 "views": view_ids,
                 "collision_representation": "GENESIS_RIGID_ENTITY",
                 "collision_enabled": True,
+                "terrain_sdf_resolution": O1_COLLISION_TERRAIN_SDF_RESOLUTION,
                 "runtime_entity_types": {
                     semantic_id: type(entity).__name__
                     for semantic_id, entity in sorted(runtime_entities.items())

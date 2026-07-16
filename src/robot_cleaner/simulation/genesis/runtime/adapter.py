@@ -230,6 +230,13 @@ class _MaterialsNamespace(Protocol):
 
     def Kinematic(self) -> object: ...
 
+    def Rigid(
+        self,
+        *,
+        sdf_min_res: int = 32,
+        sdf_max_res: int = 128,
+    ) -> object: ...
+
 
 class _SurfacesNamespace(Protocol):
     def Default(

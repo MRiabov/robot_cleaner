@@ -15,6 +15,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.genesis.environment.review import street_base
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    O1_COLLISION_TERRAIN_SDF_RESOLUTION,
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
@@ -256,6 +257,9 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
 
     assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
     assert manifest["collision_enabled"] is True
+    assert (
+        manifest["terrain_sdf_resolution"] == O1_COLLISION_TERRAIN_SDF_RESOLUTION == 32
+    )
     assert manifest["rigid_collision_ids"]
     assert {
         manifest["runtime_entity_types"][semantic_id]
