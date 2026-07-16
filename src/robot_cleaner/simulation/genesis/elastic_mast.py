@@ -1,0 +1,385 @@
+"""Direct Genesis proof of the selected passive R3E elastic-mast mechanics."""
+# pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
+
+from dataclasses import dataclass
+from math import hypot, isfinite, sqrt
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
+
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastFault,
+    ElasticMastFaultCode,
+    ElasticMastObservation,
+    ElasticMastParameters,
+    analytical_tip_deflection_m,
+)
+from robot_cleaner.simulation.genesis.environment import get_genesis_module
+
+
+@dataclass(frozen=True)
+class ElasticMastEvaluation:
+    """Measured result of one gravity, load, and release sequence."""
+
+    parameters_revision: str
+    extension_m: float
+    lateral_load_n: tuple[float, float]
+    analytical_lateral_deflection_m: float
+    undeformed_head_position_m: tuple[float, float, float]
+    gravity_deflection_m: float
+    gravity: ElasticMastObservation
+    loaded: ElasticMastObservation
+    recovered: ElasticMastObservation
+    faults: tuple[ElasticMastFault, ...]
+    elastic_dof_count: int
+    collision_geometry_count: int
+
+    @property
+    def accepted(self) -> bool:
+        return not self.faults
+
+
+def validate_load(
+    parameters: ElasticMastParameters, lateral_load_n: tuple[float, float]
+) -> ElasticMastFault | None:
+    """Fail closed before Genesis receives an invalid or out-of-envelope load."""
+    if any(not isfinite(component) for component in lateral_load_n):
+        return ElasticMastFault(
+            code=ElasticMastFaultCode.INVALID_MECHANICS,
+            detail="lateral load contains a non-finite component",
+        )
+    magnitude = hypot(*lateral_load_n)
+    if magnitude > parameters.maximum_validated_load_n:
+        return ElasticMastFault(
+            code=ElasticMastFaultCode.EXCESSIVE_DEFLECTION,
+            detail=(
+                f"lateral load {magnitude:.3f} N exceeds the validated "
+                f"{parameters.maximum_validated_load_n:.3f} N envelope"
+            ),
+        )
+    return None
+
+
+def _segment_mechanics(
+    parameters: ElasticMastParameters, extension_m: float
+) -> tuple[tuple[float, float, float], ...]:
+    """Return (diameter, mass, EI) at each reduced-beam segment."""
+    length = parameters.contracted_length_m + extension_m
+    segment_length = length / parameters.segment_count
+    raw: list[tuple[float, float, float]] = []
+    raw_mass = 0.0
+    for index in range(parameters.segment_count):
+        x = (index + 0.5) * segment_length
+        active = parameters.active_stages_at(x, extension_m)
+        diameter = max(parameters.stages[item].outside_diameter_m for item in active)
+        line_mass = sum(
+            parameters.stages[item].area_m2 * parameters.stages[item].density_kg_m3
+            for item in active
+        )
+        mass = line_mass * segment_length
+        raw_mass += mass
+        raw.append((diameter, mass, parameters.bending_rigidity_at(x, extension_m)))
+    mass_scale = parameters.pole_assembly_mass_kg / raw_mass
+    return tuple((diameter, mass * mass_scale, rigidity) for diameter, mass, rigidity in raw)
+
+
+def elastic_mast_urdf(
+    parameters: ElasticMastParameters, *, extension_m: float
+) -> str:
+    """Generate the collision-bearing two-axis passive reduced beam."""
+    parameters.validate_extension(extension_m)
+    mechanics = _segment_mechanics(parameters, extension_m)
+    segment_length = (
+        parameters.contracted_length_m + extension_m
+    ) / parameters.segment_count
+    parts = [
+        "<?xml version='1.0'?>",
+        "<robot name='r3e_elastic_mast'>",
+        "<material name='carbon'><color rgba='0.025 0.035 0.045 1'/></material>",
+        "<material name='head'><color rgba='0.08 0.52 0.88 1'/></material>",
+        "<link name='elastic_root'/>",
+    ]
+    parent = "elastic_root"
+    for index, (diameter, mass, _rigidity) in enumerate(mechanics):
+        radius = diameter / 2.0
+        transverse = mass * (3.0 * radius**2 + segment_length**2) / 12.0
+        axial = mass * radius**2 / 2.0
+        origin = "0 0 0" if index == 0 else f"0 0 {segment_length:.12g}"
+        gimbal = f"elastic_gimbal_{index}"
+        beam = f"elastic_beam_{index}"
+        parts.extend(
+            (
+                f"<link name='{gimbal}'><inertial><origin xyz='0 0 0'/><mass value='0.0001'/><inertia ixx='1e-9' ixy='0' ixz='0' iyy='1e-9' iyz='0' izz='1e-9'/></inertial></link>",
+                f"<joint name='elastic_bend_y_{index}' type='revolute'><parent link='{parent}'/><child link='{gimbal}'/><origin xyz='{origin}'/><axis xyz='0 1 0'/><limit lower='-0.35' upper='0.35' effort='1000' velocity='5'/></joint>",
+                f"<link name='{beam}'><inertial><origin xyz='0 0 {segment_length / 2.0:.12g}'/><mass value='{mass:.12g}'/><inertia ixx='{transverse:.12g}' ixy='0' ixz='0' iyy='{transverse:.12g}' iyz='0' izz='{axial:.12g}'/></inertial><visual><origin xyz='0 0 {segment_length / 2.0:.12g}'/><geometry><cylinder radius='{radius:.12g}' length='{segment_length:.12g}'/></geometry><material name='carbon'/></visual><collision><origin xyz='0 0 {segment_length / 2.0:.12g}'/><geometry><cylinder radius='{radius:.12g}' length='{segment_length:.12g}'/></geometry></collision></link>",
+                f"<joint name='elastic_bend_x_{index}' type='revolute'><parent link='{gimbal}'/><child link='{beam}'/><axis xyz='1 0 0'/><limit lower='-0.35' upper='0.35' effort='1000' velocity='5'/></joint>",
+            )
+        )
+        parent = beam
+    head_mass = parameters.head_payload_mass_kg
+    parts.extend(
+        (
+            f"<link name='elastic_cleaning_head'><inertial><origin xyz='0 0 0'/><mass value='{head_mass}'/><inertia ixx='0.008' ixy='0' ixz='0' iyy='0.008' iyz='0' izz='0.008'/></inertial><visual><geometry><box size='0.12 0.42 0.14'/></geometry><material name='head'/></visual><collision><geometry><box size='0.12 0.42 0.14'/></geometry></collision></link>",
+            f"<joint name='elastic_head_fixed' type='fixed'><parent link='{parent}'/><child link='elastic_cleaning_head'/><origin xyz='0 0 {segment_length:.12g}'/></joint>",
+            "</robot>",
+        )
+    )
+    return "\n".join(parts)
+
+
+def _float_vector(value: Any) -> tuple[float, ...]:
+    return tuple(float(item) for item in value.detach().cpu().tolist())
+
+
+def _distance(left: tuple[float, ...], right: tuple[float, ...]) -> float:
+    return sqrt(sum((a - b) ** 2 for a, b in zip(left, right, strict=True)))
+
+
+class GenesisElasticMastEvaluator:
+    """Run a fixed-seed load/release proof without assigning elastic state."""
+
+    def __init__(self, parameters: ElasticMastParameters | None = None) -> None:
+        self.parameters = parameters or ElasticMastParameters()
+
+    def evaluate(
+        self,
+        *,
+        extension_m: float,
+        lateral_load_n: tuple[float, float] | None = None,
+    ) -> ElasticMastEvaluation:
+        parameters = self.parameters
+        parameters.validate_extension(extension_m)
+        load = lateral_load_n or (0.0, parameters.reference_lateral_load_n)
+        load_fault = validate_load(parameters, load)
+        if load_fault is not None:
+            raise ValueError(load_fault.detail)
+        gs = get_genesis_module(parameters.seed)
+        scene = gs.Scene(
+            sim_options=gs.options.SimOptions(
+                dt=parameters.timestep_s,
+                substeps=1,
+                gravity=(0.0, 0.0, -9.81),
+            ),
+            rigid_options=gs.options.RigidOptions(enable_collision=True),
+            show_viewer=False,
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "elastic_mast.urdf"
+            path.write_text(elastic_mast_urdf(parameters, extension_m=extension_m))
+            entity = scene.add_entity(
+                gs.morphs.URDF(
+                    file=str(path),
+                    euler=(0.0, parameters.root_elevation_deg, 0.0),
+                    fixed=True,
+                    merge_fixed_links=False,
+                )
+            )
+            scene.build()
+            try:
+                return self._run(scene, entity, extension_m, load)
+            finally:
+                scene.destroy()
+
+    def _run(
+        self,
+        scene: Any,
+        entity: Any,
+        extension_m: float,
+        load: tuple[float, float],
+    ) -> ElasticMastEvaluation:
+        parameters = self.parameters
+        count = parameters.segment_count
+        length = parameters.contracted_length_m + extension_m
+        segment_length = length / count
+        mechanics = _segment_mechanics(parameters, extension_m)
+        joints = {joint.name: joint for joint in entity.joints}
+        links = {link.name: link for link in entity.links}
+        y_indices = [joints[f"elastic_bend_y_{i}"].dofs_idx_local[0] for i in range(count)]
+        x_indices = [joints[f"elastic_bend_x_{i}"].dofs_idx_local[0] for i in range(count)]
+        indices = [item for pair in zip(y_indices, x_indices, strict=True) for item in pair]
+        stiffness: list[float] = []
+        damping: list[float] = []
+        masses = [item[1] for item in mechanics]
+        for index, (_diameter, _mass, rigidity) in enumerate(mechanics):
+            spring = rigidity / segment_length
+            downstream_inertia = parameters.head_payload_mass_kg * (
+                length - index * segment_length
+            ) ** 2
+            for downstream in range(index, count):
+                arm = (downstream - index + 0.5) * segment_length
+                downstream_inertia += masses[downstream] * arm**2
+            damper = 2.0 * parameters.damping_ratio * sqrt(
+                spring * downstream_inertia
+            )
+            stiffness.extend((spring, spring))
+            damping.extend((damper, damper))
+        entity.set_dofs_stiffness(stiffness, dofs_idx_local=indices)
+        entity.set_dofs_damping(damping, dofs_idx_local=indices)
+        entity.set_dofs_force_range(
+            [-1000.0] * len(indices),
+            [1000.0] * len(indices),
+            dofs_idx_local=indices,
+        )
+        head = links["elastic_cleaning_head"]
+        undeformed_position = _float_vector(head.get_pos())
+        zero_forces = [0.0] * len(indices)
+        gravity_position, gravity_speed = self._advance(
+            scene,
+            entity,
+            head,
+            zero_forces,
+            parameters.settle_time_s,
+            indices,
+        )
+        gravity = self._observation(
+            "gravity", parameters.settle_time_s, extension_m, gravity_position,
+            gravity_position, gravity_speed, entity, segment_length
+        )
+        force_x, force_y = load
+        generalized_forces: list[float] = []
+        for index in range(count):
+            arm = length - index * segment_length
+            generalized_forces.extend((force_x * arm, -force_y * arm))
+        loaded_position, loaded_speed = self._advance(
+            scene,
+            entity,
+            head,
+            generalized_forces,
+            parameters.load_time_s,
+            indices,
+        )
+        loaded = self._observation(
+            "loaded",
+            parameters.settle_time_s + parameters.load_time_s,
+            extension_m,
+            loaded_position,
+            gravity_position,
+            loaded_speed,
+            entity,
+            segment_length,
+        )
+        recovered_position, recovered_speed = self._advance(
+            scene,
+            entity,
+            head,
+            zero_forces,
+            parameters.recovery_time_s,
+            indices,
+        )
+        recovered = self._observation(
+            "recovered",
+            parameters.settle_time_s + parameters.load_time_s + parameters.recovery_time_s,
+            extension_m,
+            recovered_position,
+            gravity_position,
+            recovered_speed,
+            entity,
+            segment_length,
+        )
+        faults = self._faults(loaded, recovered)
+        magnitude = hypot(*load)
+        return ElasticMastEvaluation(
+            parameters_revision=parameters.revision,
+            extension_m=extension_m,
+            lateral_load_n=load,
+            analytical_lateral_deflection_m=analytical_tip_deflection_m(
+                parameters, extension_m=extension_m, tip_load_n=magnitude
+            ),
+            undeformed_head_position_m=undeformed_position,
+            gravity_deflection_m=_distance(gravity_position, undeformed_position),
+            gravity=gravity,
+            loaded=loaded,
+            recovered=recovered,
+            faults=faults,
+            elastic_dof_count=len(indices),
+            collision_geometry_count=count + 1,
+        )
+
+    def _advance(
+        self,
+        scene: Any,
+        entity: Any,
+        head: Any,
+        forces: list[float],
+        duration_s: float,
+        indices: list[int],
+    ) -> tuple[tuple[float, ...], float]:
+        steps = round(duration_s / self.parameters.timestep_s)
+        speed_window = max(1, round(0.1 / self.parameters.timestep_s))
+        earlier: tuple[float, ...] | None = None
+        for step in range(steps):
+            entity.control_dofs_force(forces, dofs_idx_local=indices)
+            scene.step()
+            if step == steps - speed_window - 1:
+                earlier = _float_vector(head.get_pos())
+        final = _float_vector(head.get_pos())
+        speed = 0.0 if earlier is None else _distance(final, earlier) / (
+            speed_window * self.parameters.timestep_s
+        )
+        return final, speed
+
+    def _observation(
+        self,
+        phase: str,
+        time_s: float,
+        extension_m: float,
+        position: tuple[float, ...],
+        gravity_position: tuple[float, ...],
+        speed: float,
+        entity: Any,
+        segment_length: float,
+    ) -> ElasticMastObservation:
+        delta = tuple(
+            value - reference
+            for value, reference in zip(position, gravity_position, strict=True)
+        )
+        q = _float_vector(entity.get_dofs_position())
+        curvature = max((abs(value) / segment_length for value in q), default=0.0)
+        finite = all(isfinite(value) for value in (*position, *delta, speed, curvature))
+        return ElasticMastObservation(
+            phase=phase,
+            simulation_time_s=time_s,
+            extension_m=extension_m,
+            head_position_m=position,
+            deflection_from_gravity_m=delta,
+            deflection_magnitude_m=_distance(position, gravity_position),
+            maximum_curvature_rad_m=curvature,
+            head_speed_m_s=speed,
+            finite=finite,
+        )
+
+    def _faults(
+        self,
+        loaded: ElasticMastObservation,
+        recovered: ElasticMastObservation,
+    ) -> tuple[ElasticMastFault, ...]:
+        parameters = self.parameters
+        faults: list[ElasticMastFault] = []
+        if not loaded.finite or not recovered.finite:
+            faults.append(
+                ElasticMastFault(
+                    code=ElasticMastFaultCode.INVALID_MECHANICS,
+                    detail="Genesis produced non-finite elastic-mast state",
+                )
+            )
+        if (
+            loaded.deflection_magnitude_m > parameters.maximum_head_deflection_m
+            or loaded.maximum_curvature_rad_m > parameters.maximum_curvature_rad_m
+        ):
+            faults.append(
+                ElasticMastFault(
+                    code=ElasticMastFaultCode.EXCESSIVE_DEFLECTION,
+                    detail="loaded mast exceeded its P0 deflection or curvature bound",
+                )
+            )
+        if (
+            recovered.deflection_magnitude_m > parameters.recovery_tolerance_m
+            or recovered.head_speed_m_s > parameters.residual_speed_m_s
+        ):
+            faults.append(
+                ElasticMastFault(
+                    code=ElasticMastFaultCode.NON_RECOVERY,
+                    detail="mast did not return to its gravity equilibrium in time",
+                )
+            )
+        return tuple(faults)
