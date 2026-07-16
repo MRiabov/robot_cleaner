@@ -28,6 +28,7 @@ from robot_cleaner.simulation.genesis.building_structure_review import (
     house_semantic_colours,
     house_surface_colour,
 )
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
@@ -131,7 +132,7 @@ def render_o3_doors_windows_review(
                 )
                 for view_id, pose in poses.items()
             }
-            typed.build()
+            build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(

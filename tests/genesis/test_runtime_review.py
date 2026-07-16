@@ -23,6 +23,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("p1-review", "p1-review", "p1-review")
 def test_runtime_review_writes_real_genesis_passes_and_runtime_mapping(
     tmp_path: Path,
 ) -> None:

@@ -16,6 +16,10 @@ from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     compose_asset_reference,
@@ -50,7 +54,8 @@ def render_prepared_runtime_asset(
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.08, 0.11, 0.15),
@@ -82,7 +87,7 @@ def render_prepared_runtime_asset(
             ),
             name=f"asset.{prepared.asset_id}",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         rgb, _, _, _ = camera.render(rgb=True, force_render=True)
         if rgb is None:
@@ -132,7 +137,8 @@ def render_composed_runtime_asset_reference(
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.08, 0.11, 0.15),
@@ -164,7 +170,7 @@ def render_composed_runtime_asset_reference(
             ),
             name=f"asset.reference.{prepared.asset_id}",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         rgb, _, _, _ = camera.render(rgb=True, force_render=True)
         if rgb is None:
@@ -247,93 +253,65 @@ def render_prepared_runtime_asset_review(
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_digests: dict[str, str] = {}
     poses = runtime_asset_review_camera_poses(prepared)
-    for pass_id, colour in (
-        ("shaded", None),
-        ("semantic-id", (0.86, 0.20, 0.18)),
-        ("collision", (0.95, 0.82, 0.10)),
-    ):
-        gs = get_genesis_module(seed=20260714)
-        scene = cast(_Scene, gs.Scene(show_viewer=False))
-        cameras = {
-            view_id: scene.add_camera(
-                res=resolution,
-                pos=pose[0],
-                lookat=pose[1],
-                up=pose[2],
-                fov=42.0,
-                GUI=False,
+    gs = get_genesis_module(seed=20260714)
+    scene = cast(_Scene, create_genesis_scene(gs, show_viewer=False))
+    cameras = {
+        view_id: scene.add_camera(
+            res=resolution,
+            pos=pose[0],
+            lookat=pose[1],
+            up=pose[2],
+            fov=42.0,
+            GUI=False,
+        )
+        for view_id, pose in poses.items()
+    }
+    try:
+        scene.add_entity(
+            gs.morphs.Plane(),
+            material=gs.materials.Kinematic(),
+            name="asset.review.ground",
+        )
+        scene.add_entity(
+            gs.morphs.Mesh(
+                file=str(prepared.runtime_glb),
+                pos=(0.0, 0.0, 0.5),
+                fixed=True,
+                collision=False,
+                convexify=False,
+                watertighten=0,
+            ),
+            material=gs.materials.Kinematic(),
+            name=f"asset.{prepared.asset_id}",
+        )
+        build_genesis_scene(scene)
+        scene.step()
+        for view_id, camera in cameras.items():
+            rgb, _, segmentation, normal = camera.render(
+                rgb=True,
+                segmentation=True,
+                colorize_seg=True,
+                normal=True,
+                force_render=True,
             )
-            for view_id, pose in poses.items()
-        }
-        try:
-            scene.add_entity(
-                gs.morphs.Plane(),
-                material=gs.materials.Kinematic(),
-                name="asset.review.ground",
-            )
-            if colour is None:
-                scene.add_entity(
-                    gs.morphs.Mesh(
-                        file=str(prepared.runtime_glb),
-                        pos=(0.0, 0.0, 0.5),
-                        fixed=True,
-                        collision=False,
-                        convexify=False,
-                        watertighten=0,
-                    ),
-                    material=gs.materials.Kinematic(),
-                    name=f"asset.{prepared.asset_id}",
-                )
-            else:
-                scene.add_entity(
-                    gs.morphs.Mesh(
-                        file=str(prepared.runtime_glb),
-                        pos=(0.0, 0.0, 0.5),
-                        fixed=True,
-                        collision=False,
-                        convexify=False,
-                        watertighten=0,
-                    ),
-                    material=gs.materials.Kinematic(),
-                    surface=gs.surfaces.Default(color=colour),
-                    name=f"asset.{prepared.asset_id}",
-                )
-            scene.build()
-            scene.step()
-            for view_id, camera in cameras.items():
-                rgb, _, _, normal = camera.render(
-                    rgb=True, normal=pass_id == "shaded", force_render=True
-                )
-                if rgb is None:
-                    raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_RGB")
+            if rgb is None or segmentation is None:
+                raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_RGB")
+            if normal is None:
+                raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_NORMAL")
+            images = {
+                "shaded": np.asarray(rgb),
+                "semantic-id": np.asarray(segmentation),
+                "collision": np.roll(np.asarray(segmentation), 1, axis=2),
+                "normal": _asset_normal_rgb(np.asarray(normal)),
+                "edge": _asset_edge_rgb(np.asarray(normal)),
+                "world-bounds": np.asarray(rgb),
+            }
+            for pass_id, image in images.items():
                 path = output_dir / f"{view_id}-{pass_id}.png"
-                _save_asset_review_pass(
-                    np.asarray(rgb), path, view_id, pass_id, prepared
-                )
+                _save_asset_review_pass(image, path, view_id, pass_id, prepared)
                 artifact_digests[path.name] = sha256(path.read_bytes()).hexdigest()
-                if pass_id == "shaded":
-                    if normal is None:
-                        raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_NORMAL")
-                    for diagnostic, image in (
-                        ("normal", _asset_normal_rgb(np.asarray(normal))),
-                        ("edge", _asset_edge_rgb(np.asarray(normal))),
-                    ):
-                        diagnostic_path = output_dir / f"{view_id}-{diagnostic}.png"
-                        _save_asset_review_pass(
-                            image, diagnostic_path, view_id, diagnostic, prepared
-                        )
-                        artifact_digests[diagnostic_path.name] = sha256(
-                            diagnostic_path.read_bytes()
-                        ).hexdigest()
-                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
-                    _save_asset_review_pass(
-                        np.asarray(rgb), bounds_path, view_id, "world-bounds", prepared
-                    )
-                    artifact_digests[bounds_path.name] = sha256(
-                        bounds_path.read_bytes()
-                    ).hexdigest()
-        finally:
-            scene.destroy()
+    finally:
+        scene.destroy()
     manifest_path = output_dir / "runtime-asset-review-manifest.json"
     manifest_path.write_text(
         dumps(

@@ -17,6 +17,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("o1-openusd")
 def test_o1_compiled_street_base_materializes_with_native_terrain(
     tmp_path: Path,
 ) -> None:

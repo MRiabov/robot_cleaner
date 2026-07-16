@@ -27,6 +27,7 @@ from robot_cleaner.simulation.genesis.building_structure_review import (
     house_semantic_colours,
     house_surface_colour,
 )
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
@@ -211,7 +212,7 @@ def render_o4_complex_glazing_review(
                 )
                 for view_id in view_ids
             }
-            typed.build()
+            build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(

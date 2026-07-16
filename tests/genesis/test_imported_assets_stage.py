@@ -3,11 +3,13 @@
 
 from pathlib import Path
 
+import pytest
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
@@ -60,6 +62,10 @@ def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
         assert entry.geometry_digest in load_o8_runtime_meshes(asset_root)
 
 
+@pytest.mark.genesis
+@pytest.mark.genesis_qualification(
+    reason="the assertion deliberately exercises raw referenced-USD scene construction"
+)
 def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
     tmp_path: Path,
 ) -> None:
@@ -79,7 +85,7 @@ def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
         runtime_meshes=load_o8_runtime_meshes(asset_root),
     )
     try:
-        scene.build()
+        build_genesis_scene(scene)
         assert any(semantic_id.startswith("asset.vehicle.") for semantic_id in mapping)
     finally:
         scene.destroy()
