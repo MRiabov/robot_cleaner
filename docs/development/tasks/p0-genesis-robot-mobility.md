@@ -214,7 +214,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
-| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Not accepted |
+| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Implemented; independent acceptance pending |
 | `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
 
 Evidence is produced with the batch that owns the mechanism. There is no
@@ -622,16 +622,59 @@ PYOPENGL_PLATFORM=egl uv run python \
 
 ### Acceptance
 
-- [ ] The exact R2-R4 cases pass through existing runtime commands and the
+- [x] The exact R2-R4 cases pass through existing runtime commands and the
   recorded brush capability mode; their body/joint/contact trajectories agree
   with the direct demonstrations within the declared controller tolerances.
-- [ ] Driving is rejected outside `MOBILITY`; mast/stabilizer motion is rejected
+- [x] Driving is rejected outside `MOBILITY`; mast/stabilizer motion is rejected
   outside its authorized mode; chassis and mast persistent actuation never
   overlap.
-- [ ] Stop, pause, watchdog expiry, fault, and E-stop send zero/hold controller
+- [x] Stop, pause, watchdog expiry, fault, and E-stop send zero/hold controller
   targets and the measured robot reaches the documented safe outcome.
-- [ ] Mock/unit tests remain useful for authority failures, but only real
+- [x] Mock/unit tests remain useful for authority failures, but only real
   Genesis state closes successful movement cases.
+
+### R5 Implemented Runtime-Binding Result — 2026-07-16
+
+The Genesis adapter now installs persistent wheel-velocity targets derived from
+the simulator-neutral drive command. Each Genesis step applies the accepted
+`m3-r2-wheel-v1` acceleration ramp; no accepted post-reset path writes the free
+base, rigid pose, velocity state, or joint position. Fresh mobility execution
+uses the accepted R2 parked-assembly controller. Before accepting a wheel
+target, the adapter also verifies the measured yaw, elevation, contracted mast,
+retracted supports, and elevated-camera pose against the recorded mobility
+hold. This measured check supplements, rather than replaces, M2 authorization.
+
+Mast commands switch to `m3-r3-articulation-v1`, zero wheel targets, deploy the
+supports, and execute yaw, elevation, and the four extension stages as bounded
+multi-step Genesis position servos. Success is returned only after measured
+position and residual-speed tolerances are met. A request for the declared
+mobility hold reverses the safe order: it contracts the telescopic travel,
+restores the `0.26 rad` travel elevation and zero yaw, then retracts both
+supports. The fixed-seed runtime test reaches `0.60 rad` yaw, `0.30 rad`
+elevation, and `5.00 m` total telescopic travel (the documented `6.50 m` full
+reach from the `1.50 m` contracted assembly), then returns every working axis
+to its measured mobility pose without endpoint assignment.
+
+`visual_only` now omits the PBD brush entity and solver configuration.
+`soft_contact` materializes the accepted 76-particle
+`m3-r4-pbd-brush-v1` entity and keeps particle identities inside the Genesis
+boundary. Simulator-neutral observations expose only capability mode, revision,
+and aggregate compression. The runtime contact case remains within the
+`0.002-0.020 m` compression bound and returns within `0.002 m` of rest.
+
+At seed 41 and a `0.01 s` step, the focused real-Genesis R5 module passes 11
+cases. Forward, reverse, left-curve, and right-curve commands use the original
+R2 command/stop durations and settled displacement/yaw bounds. The full mast
+out-and-return path, brush compression/recovery, R2 speed-limit rejection, and
+pause/watchdog/fault/E-stop paths all pass while direct post-reset state setters
+are patched to fail. Safe actions leave desired wheel targets at zero and
+settled planar speed below `0.02 m/s`; pause holds all measured mast/support
+coordinates within `0.005` of their pre-pause values. The simulator-neutral
+authority, lifecycle, and import-boundary regression selection passes 54 tests.
+
+This completes R5 implementation only. R6 still owns the motion-backed M5 and
+M7 scenario reruns. No result here is model-backed policy qualification,
+physical calibration, elastic-boom evidence, or real cleaning-quality evidence.
 
 ## R6 — Downstream Motion Reacceptance
 
