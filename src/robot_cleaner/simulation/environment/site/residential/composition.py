@@ -43,7 +43,7 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         item for item in objects if item.semantic_id.startswith("house.window.")
     ]
     site_records = [
-        item for item in objects if item not in house_records + window_records
+        item for item in objects if not item.semantic_id.startswith("house.")
     ]
     if not house_records or not site_records:
         raise ValueError("generated scene must provide house and site aggregate roots")
