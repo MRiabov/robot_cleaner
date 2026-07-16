@@ -6,6 +6,7 @@ from enum import StrEnum
 from math import asin, atan2, cos, isfinite, radians, sin, sqrt
 from typing import Annotated, Literal, TypeAlias
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 GEOMETRY_KERNEL_REVISION = "m8-geometry-kernel-v1"
@@ -372,39 +373,83 @@ def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
 
 def world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
     """Derive axis-aligned site bounds exclusively from supported geometry and transforms."""
-    if isinstance(geometry, OrientedBox) and (
-        geometry.transform.roll_deg,
-        geometry.transform.pitch_deg,
-        geometry.transform.yaw_deg,
-    ) == (0.0, 0.0, 0.0):
-        half_x_m = geometry.size_x_m / 2.0
-        half_y_m = geometry.size_y_m / 2.0
-        half_z_m = geometry.size_z_m / 2.0
-        centre = geometry.transform.translation
-        return Bounds3D(
-            minimum=Vec3(
-                x_m=centre.x_m - half_x_m,
-                y_m=centre.y_m - half_y_m,
-                z_m=centre.z_m - half_z_m,
-            ),
-            maximum=Vec3(
-                x_m=centre.x_m + half_x_m,
-                y_m=centre.y_m + half_y_m,
-                z_m=centre.z_m + half_z_m,
-            ),
-        )
-    vertices = world_vertices(geometry)
-    if vertices is None:
+    bounds = world_bounds_array(geometry)
+    if bounds is None:
         return None
     return Bounds3D(
         minimum=Vec3(
-            x_m=min(item.x_m for item in vertices),
-            y_m=min(item.y_m for item in vertices),
-            z_m=min(item.z_m for item in vertices),
+            x_m=float(bounds[0, 0]),
+            y_m=float(bounds[0, 1]),
+            z_m=float(bounds[0, 2]),
         ),
         maximum=Vec3(
-            x_m=max(item.x_m for item in vertices),
-            y_m=max(item.y_m for item in vertices),
-            z_m=max(item.z_m for item in vertices),
+            x_m=float(bounds[1, 0]),
+            y_m=float(bounds[1, 1]),
+            z_m=float(bounds[1, 2]),
         ),
     )
+
+
+def world_bounds_array(geometry: SceneGeometry) -> np.ndarray | None:
+    """Return one numeric ``[minimum, maximum]`` AABB without model allocation."""
+    if isinstance(geometry, HeightFieldReference):
+        return None
+    transform = geometry.transform
+    translation = np.asarray(
+        (
+            transform.translation.x_m,
+            transform.translation.y_m,
+            transform.translation.z_m,
+        ),
+        dtype=float,
+    )
+    angles = (transform.roll_deg, transform.pitch_deg, transform.yaw_deg)
+    if isinstance(geometry, OrientedBox):
+        half = (
+            np.asarray(
+                (geometry.size_x_m, geometry.size_y_m, geometry.size_z_m), dtype=float
+            )
+            / 2.0
+        )
+        if angles == (0.0, 0.0, 0.0):
+            return np.stack((translation - half, translation + half))
+        extent = np.abs(np.asarray(transform.rotation_matrix)) @ half
+        return np.stack((translation - extent, translation + extent))
+    if isinstance(geometry, TriangleMeshReference):
+        local_minimum = np.asarray(
+            (
+                geometry.local_bounds.minimum.x_m,
+                geometry.local_bounds.minimum.y_m,
+                geometry.local_bounds.minimum.z_m,
+            )
+        )
+        local_maximum = np.asarray(
+            (
+                geometry.local_bounds.maximum.x_m,
+                geometry.local_bounds.maximum.y_m,
+                geometry.local_bounds.maximum.z_m,
+            )
+        )
+        local_center = (local_minimum + local_maximum) / 2.0
+        local_half = (local_maximum - local_minimum) / 2.0
+        rotation = np.asarray(transform.rotation_matrix)
+        center = rotation @ local_center + translation
+        extent = np.abs(rotation) @ local_half
+        return np.stack((center - extent, center + extent))
+    if isinstance(geometry, ExtrudedPolygon):
+        half = geometry.height_m / 2.0
+        planar = np.asarray(geometry.vertices_xy_m, dtype=float)
+        vertices = np.empty((len(planar) * 2, 3), dtype=float)
+        vertices[0::2, :2] = planar
+        vertices[1::2, :2] = planar
+        vertices[0::2, 2] = -half
+        vertices[1::2, 2] = half
+    else:
+        vertices = np.asarray(
+            [(vertex.x_m, vertex.y_m, vertex.z_m) for vertex in geometry.vertices],
+            dtype=float,
+        )
+    if angles != (0.0, 0.0, 0.0):
+        vertices = vertices @ np.asarray(transform.rotation_matrix).T
+    vertices += translation
+    return np.stack((vertices.min(axis=0), vertices.max(axis=0)))

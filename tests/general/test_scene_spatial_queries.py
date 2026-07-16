@@ -2,6 +2,7 @@
 
 from random import Random
 
+import numpy as np
 import pytest
 
 from robot_cleaner.domain import spatial_queries
@@ -101,14 +102,14 @@ def test_index_computes_each_immutable_world_bound_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     entries = tuple(_box(str(index), index * 0.5, 0.0, 0.0) for index in range(4))
-    original = spatial_queries.world_bounds
+    original = spatial_queries.world_bounds_array
     calls: dict[int, int] = {}
 
-    def counted_world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
+    def counted_world_bounds(geometry: SceneGeometry) -> np.ndarray | None:
         calls[id(geometry)] = calls.get(id(geometry), 0) + 1
         return original(geometry)
 
-    monkeypatch.setattr(spatial_queries, "world_bounds", counted_world_bounds)
+    monkeypatch.setattr(spatial_queries, "world_bounds_array", counted_world_bounds)
     index = SpatialIndex(entries)
 
     index.broad_phase_pairs()

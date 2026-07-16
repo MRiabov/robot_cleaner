@@ -2,6 +2,7 @@
 
 from math import sqrt
 
+import numpy as np
 import pytest
 
 from robot_cleaner.domain.scene_geometry import (
@@ -15,6 +16,7 @@ from robot_cleaner.domain.scene_geometry import (
     TriangleMeshReference,
     Vec3,
     world_bounds,
+    world_bounds_array,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -34,6 +36,10 @@ def test_translated_axis_aligned_box_has_exact_world_bounds() -> None:
     assert world_bounds(geometry) == Bounds3D(
         minimum=Vec3(x_m=9.0, y_m=-4.0, z_m=0.0),
         maximum=Vec3(x_m=11.0, y_m=0.0, z_m=6.0),
+    )
+    np.testing.assert_array_equal(
+        world_bounds_array(geometry),
+        np.asarray(((9.0, -4.0, 0.0), (11.0, 0.0, 6.0))),
     )
 
 
