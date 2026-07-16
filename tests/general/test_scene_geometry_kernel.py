@@ -5,6 +5,12 @@ from math import sqrt
 import numpy as np
 import pytest
 
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    GablePrismGeometry,
+    HipRoofGeometry,
+    PolygonPaneGeometry,
+)
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
     ElevationBand,
@@ -81,6 +87,61 @@ def test_sloped_roof_member_bound_is_derived_from_rotated_box_vertices() -> None
     assert bounds.maximum.x_m == pytest.approx(horizontal, abs=1.0e-6)
     assert bounds.minimum.z_m == pytest.approx(-vertical, abs=1.0e-6)
     assert bounds.maximum.z_m == pytest.approx(vertical, abs=1.0e-6)
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    (
+        BoxGeometry(
+            center_x_m=2.0,
+            center_y_m=-1.0,
+            center_z_m=3.0,
+            size_x_m=4.0,
+            size_y_m=2.0,
+            size_z_m=1.0,
+            roll_deg=17.0,
+            pitch_deg=-23.0,
+            yaw_deg=41.0,
+        ),
+        GablePrismGeometry(
+            center_x_m=2.0,
+            center_y_m=-1.0,
+            center_z_m=3.0,
+            size_x_m=4.0,
+            size_y_m=2.0,
+            size_z_m=1.0,
+        ),
+        HipRoofGeometry(
+            center_x_m=2.0,
+            center_y_m=-1.0,
+            center_z_m=3.0,
+            size_x_m=4.0,
+            size_y_m=2.0,
+            size_z_m=1.0,
+        ),
+        PolygonPaneGeometry(
+            center_x_m=2.0,
+            center_y_m=-1.0,
+            center_z_m=3.0,
+            vertices_xz_m=((-2.0, -0.5), (2.0, -0.5), (0.0, 0.5)),
+            thickness_m=0.1,
+            yaw_deg=31.0,
+        ),
+    ),
+)
+def test_legacy_geometry_bounds_match_their_authoritative_shared_geometry(
+    geometry: BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry,
+) -> None:
+    expected = world_bounds(geometry.shared_geometry)
+
+    assert expected is not None
+    assert geometry.world_bounds == expected
+
+    moved = geometry.model_copy(update={"center_x_m": geometry.center_x_m + 7.0})
+    moved_expected = world_bounds(moved.shared_geometry)
+    assert moved_expected is not None
+    assert moved.world_bounds == moved_expected
+    assert moved.world_bounds != geometry.world_bounds
 
 
 def test_extruded_non_rectangular_polygon_and_imported_mesh_bounds_are_exact() -> None:
