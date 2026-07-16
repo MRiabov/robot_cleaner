@@ -83,6 +83,7 @@ def build_usd_fixture_scene(
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
+    selected_semantic_ids: frozenset[str] | None = None,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
@@ -96,6 +97,12 @@ def build_usd_fixture_scene(
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
+    if selected_semantic_ids is not None:
+        available_ids = {entry.semantic_id for entry in sidecar.entries}
+        if unknown_ids := selected_semantic_ids.difference(available_ids):
+            raise ValueError(
+                "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
+            )
     gs = get_genesis_module(seed=20260712)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
@@ -196,6 +203,11 @@ def build_usd_fixture_scene(
             )
         mapping: dict[str, str] = {}
         for entry in sidecar.entries:
+            if (
+                selected_semantic_ids is not None
+                and entry.semantic_id not in selected_semantic_ids
+            ):
+                continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
             fixed = (
