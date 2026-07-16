@@ -169,6 +169,15 @@ P0 still models the contracts and failure semantics needed to represent later ph
   Any collider exceeding 50,000 SDF faces or using the Genesis default 128³
   lattice needs an explicit build-time/memory budget and a focused regression
   test before entering ordinary CI.
+- Ordinary-CI rigid robot links and collision-evidence meshes must set an
+  explicit measured SDF resolution; never inherit Genesis's 128³ default by
+  omission. Reusing a rigid entity does not make its first-build preprocessing
+  free.
+- Atlas blueprints that consume the same deterministic immutable scene
+  specification must share one process-local materialization. Do not regenerate
+  terrain, topology, exported stages, or prepared assets independently for
+  shaded, collision, semantic, or diagnostic slots when their source digest is
+  identical.
 - Numeric scene-scale hot paths follow the vectorization rule in
   [software quality standards](docs/software/quality-standards.md): cross once
   into contiguous arrays and avoid Python object-pair loops or per-entity model

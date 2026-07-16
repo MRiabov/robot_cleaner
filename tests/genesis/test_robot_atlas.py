@@ -42,7 +42,10 @@ def atlas_fakes(monkeypatch: pytest.MonkeyPatch) -> _FakeScene:
             VisOptions=lambda **kwargs: kwargs,
         ),
         morphs=_FakeMorphs(),
-        materials=SimpleNamespace(Kinematic=lambda: "kinematic"),
+        materials=SimpleNamespace(
+            Kinematic=lambda: "kinematic",
+            Rigid=lambda **kwargs: ("rigid", kwargs),
+        ),
         surfaces=SimpleNamespace(Rough=lambda **kwargs: kwargs),
     )
     monkeypatch.setattr(robot_atlas, "get_genesis_module", lambda seed: module)
@@ -84,5 +87,12 @@ def test_rigid_selection_builds_one_robot_and_visual_only_pane(
         True,
     ]
     assert atlas_fakes.entities[1][1]["material"] == "kinematic"
-    assert atlas_fakes.entities[2][1]["material"] is None
+    assert atlas_fakes.entities[0][1]["material"] == (
+        "rigid",
+        {"sdf_min_res": 32, "sdf_max_res": 32},
+    )
+    assert atlas_fakes.entities[2][1]["material"] == (
+        "rigid",
+        {"sdf_min_res": 32, "sdf_max_res": 32},
+    )
     assert len(atlas_fakes.cameras) == 3

@@ -76,6 +76,7 @@ def build_usd_fixture_scene(
     terrain_colour: tuple[float, float, float] | None = None,
     terrain_diffuse_texture: np.ndarray | None = None,
     terrain_sdf_resolution: int | None = None,
+    rigid_sdf_resolution: int | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     runtime_meshes: Mapping[str, Path] | None = None,
@@ -89,6 +90,8 @@ def build_usd_fixture_scene(
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     if terrain_sdf_resolution is not None and terrain_sdf_resolution < 16:
         raise ValueError("GENESIS_TERRAIN_SDF_RESOLUTION_TOO_SMALL")
+    if rigid_sdf_resolution is not None and rigid_sdf_resolution < 16:
+        raise ValueError("GENESIS_RIGID_SDF_RESOLUTION_TOO_SMALL")
     validate_fixture_stage(stage_path, sidecar)
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
@@ -204,7 +207,14 @@ def build_usd_fixture_scene(
                 gs.materials.Kinematic()
                 if visual_only
                 or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                else None
+                else (
+                    gs.materials.Rigid(
+                        sdf_min_res=rigid_sdf_resolution,
+                        sdf_max_res=rigid_sdf_resolution,
+                    )
+                    if rigid_sdf_resolution is not None
+                    else None
+                )
             )
             collision = not visual_only and (
                 entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL

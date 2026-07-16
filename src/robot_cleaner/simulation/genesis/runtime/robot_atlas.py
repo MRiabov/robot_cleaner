@@ -18,6 +18,7 @@ _ROBOT_POSITION_M = (0.0, 0.0, 0.155)
 _GROUND_POSITION_M = (0.0, 0.0, -0.01)
 _GROUND_SIZE_M = (20.0, 20.0, 0.02)
 _PANE_POSITION_M = (1.8, 0.0, 1.2)
+_CI_RIGID_SDF_RESOLUTION = 32
 _CAMERAS = (
     ((3.2, -3.2, 2.4), (0.0, 0.0, 1.0), 42.0),
     ((-1.8, -2.2, 1.2), (-0.10, 0.0, 0.38), 35.0),
@@ -40,7 +41,14 @@ def prepare_robot_atlas(mode: GenesisRobotEntityMode) -> None:
         show_viewer=False,
     )
     visual_only = mode is GenesisRobotEntityMode.KINEMATIC_VISUAL
-    material = gs.materials.Kinematic() if visual_only else None
+    material = (
+        gs.materials.Kinematic()
+        if visual_only
+        else gs.materials.Rigid(
+            sdf_min_res=_CI_RIGID_SDF_RESOLUTION,
+            sdf_max_res=_CI_RIGID_SDF_RESOLUTION,
+        )
+    )
     scene.add_entity(
         gs.morphs.Box(
             pos=_GROUND_POSITION_M,

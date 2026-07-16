@@ -1154,6 +1154,18 @@ heightfield collision surface. The selected SDF bound is written to the review
 manifest and must change deliberately with corresponding collision regression
 evidence.
 
+The same bound applies to the canonical rigid robot and dedicated asset or
+structure collision evidence: their authoritative URDF links, meshes, and
+heightfields remain unchanged, while ordinary CI explicitly selects a measured
+32-cubed auxiliary SDF ceiling instead of inheriting Genesis's 128-cubed
+default. This is an acceleration-structure setting, not a claim that a visual
+entity is physical or that coarse source geometry is acceptable. Blueprint
+preparation also content-reuses deterministic immutable scene specifications
+within the pytest process. Review and collision slots with the same seed,
+profile, grade, and generator revision therefore share one materialized terrain
+and object specification before contributing their distinct entity roles to
+the sole scene.
+
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
 The existing PNG-size and blue-pixel assertion is only a render-path smoke test. It cannot accept the robot model. R1 adds canonical actual-Genesis views, known scale, semantic and active-collision overlays, articulation poses, concrete visual observations, and an independent review. R2-R4 add rendered motion/contact sequences. None claims photorealism, detailed CAD parity, or cleaning-scene fidelity.

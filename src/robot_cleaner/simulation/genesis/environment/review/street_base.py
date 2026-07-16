@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import cache
 from hashlib import sha256
 from itertools import batched
 from json import dumps, loads
@@ -877,10 +878,11 @@ def o1_runtime_camera_poses(
     }
 
 
+@cache
 def materialize_o1_runtime_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None
 ) -> ResidentialSceneSpec:
-    """Bind neutral selection to the exact Genesis-materialized terrain samples."""
+    """Bind and process-cache immutable, deterministic Genesis terrain samples."""
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )
