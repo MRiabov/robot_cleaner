@@ -423,12 +423,11 @@ class GenesisSceneSession:
         self._module = get_genesis_module(
             min(item.seed for item in self._blueprints.values())
         )
-        self._master_scene = create_genesis_scene(
-            self._module,
-            sim_options=self._module.options.SimOptions(
+        scene_options: dict[str, Any] = {
+            "sim_options": self._module.options.SimOptions(
                 dt=0.01, gravity=(0.0, 0.0, -9.81)
             ),
-            vis_options=self._module.options.VisOptions(
+            "vis_options": self._module.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
                 ambient_light=(0.62, 0.62, 0.62),
                 shadow=True,
@@ -436,7 +435,15 @@ class GenesisSceneSession:
                 show_cameras=False,
                 segmentation_level="entity",
             ),
-            show_viewer=False,
+            "show_viewer": False,
+        }
+        if "GENESIS_CI_ATLAS_TIMEOUT_SECONDS" in environ:
+            scene_options["rigid_options"] = self._module.options.RigidOptions(
+                constraint_solver=self._module.constraint_solver.CG
+            )
+        self._master_scene = create_genesis_scene(
+            self._module,
+            **scene_options,
         )
         assembly_started = perf_counter_ns()
         for blueprint in self._blueprints.values():
