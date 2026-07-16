@@ -372,6 +372,27 @@ def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
 
 def world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
     """Derive axis-aligned site bounds exclusively from supported geometry and transforms."""
+    if isinstance(geometry, OrientedBox) and (
+        geometry.transform.roll_deg,
+        geometry.transform.pitch_deg,
+        geometry.transform.yaw_deg,
+    ) == (0.0, 0.0, 0.0):
+        half_x_m = geometry.size_x_m / 2.0
+        half_y_m = geometry.size_y_m / 2.0
+        half_z_m = geometry.size_z_m / 2.0
+        centre = geometry.transform.translation
+        return Bounds3D(
+            minimum=Vec3(
+                x_m=centre.x_m - half_x_m,
+                y_m=centre.y_m - half_y_m,
+                z_m=centre.z_m - half_z_m,
+            ),
+            maximum=Vec3(
+                x_m=centre.x_m + half_x_m,
+                y_m=centre.y_m + half_y_m,
+                z_m=centre.z_m + half_z_m,
+            ),
+        )
     vertices = world_vertices(geometry)
     if vertices is None:
         return None
