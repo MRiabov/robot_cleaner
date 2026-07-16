@@ -2,11 +2,15 @@
 
 from random import Random
 
+import pytest
+
+from robot_cleaner.domain import spatial_queries
 from robot_cleaner.domain.scene_geometry import (
     Bounds3D,
     ExtrudedPolygon,
     HeightFieldReference,
     OrientedBox,
+    SceneGeometry,
     Transform3D,
     TriangleMeshGeometry,
     TriangleMeshReference,
@@ -91,6 +95,27 @@ def test_broad_phase_contains_every_exact_intersection_over_one_thousand_sets() 
                 result = index.query(first.geometry_id, second.geometry_id)
                 if result.intersects:
                     assert (first.geometry_id, second.geometry_id) in candidate_ids
+
+
+def test_index_computes_each_immutable_world_bound_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entries = tuple(_box(str(index), index * 0.5, 0.0, 0.0) for index in range(4))
+    original = spatial_queries.world_bounds
+    calls: dict[int, int] = {}
+
+    def counted_world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
+        calls[id(geometry)] = calls.get(id(geometry), 0) + 1
+        return original(geometry)
+
+    monkeypatch.setattr(spatial_queries, "world_bounds", counted_world_bounds)
+    index = SpatialIndex(entries)
+
+    index.broad_phase_pairs()
+    index.broad_phase_pairs()
+    index.query("0", "1")
+
+    assert calls == {id(entry.geometry): 1 for entry in entries}
 
 
 def test_generic_query_results_do_not_depend_on_semantic_labels() -> None:

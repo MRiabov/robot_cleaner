@@ -107,6 +107,13 @@ class SceneValidator:
     ) -> None:
         """Reject doors or panes moved back into their structural facade."""
         by_id = {item.semantic_id: item for item in scene.objects}
+        facades_by_tag: dict[str, list[SceneObject]] = {}
+        for item in scene.objects:
+            if item.kind is not SceneObjectKind.FACADE:
+                continue
+            for tag in item.tags:
+                if tag.endswith("-facade"):
+                    facades_by_tag.setdefault(tag, []).append(item)
         bounds_by_object: dict[int, Bounds3D] = {}
 
         def bounds(item: SceneObject) -> Bounds3D:
@@ -142,12 +149,8 @@ class SceneValidator:
                 )
             if facade is None:
                 continue
-            for wall in scene.objects:
-                if (
-                    wall.kind is SceneObjectKind.FACADE
-                    and f"{facade}-facade" in wall.tags
-                    and _opening_overlaps_facade(bounds(item), bounds(wall), facade)
-                ):
+            for wall in facades_by_tag.get(f"{facade}-facade", ()):
+                if _opening_overlaps_facade(bounds(item), bounds(wall), facade):
                     reject(
                         SceneValidationReason.INCOHERENT_JOIN,
                         (item.semantic_id, wall.semantic_id),
