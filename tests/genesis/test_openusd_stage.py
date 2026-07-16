@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.simulation.genesis import p2_parity
-from robot_cleaner.simulation.genesis.openusd import (
-    materialize_usd_boxes,
-    materialize_usd_fixture,
-)
-from robot_cleaner.simulation.genesis.p2_parity import (
+from robot_cleaner.simulation.genesis import geometry_pipeline_parity
+from robot_cleaner.simulation.genesis.geometry_pipeline_parity import (
     P2_AABB_TOLERANCE_M,
     P2_FIXTURE_BUDGET,
     verify_p2_fixture_parity,
+)
+from robot_cleaner.simulation.genesis.openusd import (
+    materialize_usd_boxes,
+    materialize_usd_fixture,
 )
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 
@@ -88,12 +88,14 @@ def test_p2_fixture_parity_observes_native_usd_and_genesis_contracts(
         update={"max_stage_bytes": report.cold.stage_bytes - 1}
     )
     with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr(p2_parity, "P2_FIXTURE_BUDGET", constrained_budget)
+        monkeypatch.setattr(
+            geometry_pipeline_parity, "P2_FIXTURE_BUDGET", constrained_budget
+        )
         with pytest.raises(
             RuntimeError,
             match="P2_FIXTURE_PERFORMANCE_BUDGET_EXCEEDED:stage_bytes",
         ):
-            p2_parity.validate_p2_fixture_budget(report.cold)
+            geometry_pipeline_parity.validate_p2_fixture_budget(report.cold)
     assert report.native_site_integration.terrain_entity_name == "fixture.terrain"
     assert report.native_site_integration.robot_entity_name == "m8.p2.robot"
     assert report.native_site_integration.robot_within_terrain_xy

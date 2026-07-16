@@ -13,7 +13,7 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneValidationReason,
 )
-from robot_cleaner.policy.environment.site.residential import (
+from robot_cleaner.simulation.environment.site.residential import (
     FIXED_PROFILES,
     ResidentialSceneGenerator,
     SceneValidator,
