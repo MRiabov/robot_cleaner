@@ -75,7 +75,10 @@ def render_prepared_runtime_asset(
         GUI=False,
     )
     try:
-        scene.add_entity(gs.morphs.Plane(), name="asset.review.ground")
+        scene.add_entity(
+            gs.morphs.Plane(collision=False),
+            name="asset.review.ground",
+        )
         scene.add_entity(
             gs.morphs.Mesh(
                 file=str(prepared.runtime_glb),
@@ -158,7 +161,10 @@ def render_composed_runtime_asset_reference(
         GUI=False,
     )
     try:
-        scene.add_entity(gs.morphs.Plane(), name="asset.reference.review.ground")
+        scene.add_entity(
+            gs.morphs.Plane(collision=False),
+            name="asset.reference.review.ground",
+        )
         scene.add_entity(
             gs.morphs.Mesh(
                 file=str(prepared.runtime_glb),
@@ -268,7 +274,7 @@ def render_prepared_runtime_asset_review(
     }
     try:
         scene.add_entity(
-            gs.morphs.Plane(),
+            gs.morphs.Plane(collision=False),
             material=gs.materials.Kinematic(),
             name="asset.review.ground",
         )

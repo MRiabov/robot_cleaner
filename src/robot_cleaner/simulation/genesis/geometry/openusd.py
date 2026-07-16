@@ -124,6 +124,7 @@ def build_usd_fixture_scene(
             horizontal_scale=terrain_horizontal_scale_m,
             vertical_scale=terrain_vertical_scale_m,
             pos=terrain_position,
+            collision=not visual_only,
         )
         terrain_entity = cast(
             RuntimeEntityProtocol,
@@ -259,7 +260,11 @@ def build_usd_fixture_scene(
 
 def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
     """Materialize a USD stage through shared primitive and per-prim USD loaders."""
-    scene, mapping = build_usd_fixture_scene(stage_path, sidecar)
+    scene, mapping = build_usd_fixture_scene(
+        stage_path,
+        sidecar,
+        visual_only=True,
+    )
     try:
         scene.step()
         return mapping

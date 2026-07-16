@@ -10,6 +10,7 @@ from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ClearanceExpectation,
+    InteractionRole,
     ResidentialSceneSpec,
     SceneValidationReason,
 )
@@ -20,7 +21,18 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _morph_for_geometry,
 )
+
+
+class _FakeMorphs:
+    @staticmethod
+    def Box(**kwargs: object) -> dict[str, object]:
+        return kwargs
+
+
+class _FakeGenesis:
+    morphs = _FakeMorphs()
 
 
 def _scene() -> ResidentialSceneSpec:
@@ -39,6 +51,40 @@ def _replace_object(
         for item in scene.objects
     )
     return scene.model_copy(update={"objects": objects})
+
+
+def test_procedural_collision_is_explicit_and_role_bounded() -> None:
+    geometry = BoxGeometry(
+        center_x_m=0.0,
+        center_y_m=0.0,
+        center_z_m=0.5,
+        size_x_m=1.0,
+        size_y_m=1.0,
+        size_z_m=1.0,
+    )
+
+    visual = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.STATIC_COLLIDABLE,
+        collision_enabled=False,
+    )
+    physical = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.STATIC_COLLIDABLE,
+        collision_enabled=True,
+    )
+    kinematic = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.KINEMATIC_VISUAL,
+        collision_enabled=True,
+    )
+
+    assert visual["collision"] is False
+    assert physical["collision"] is True
+    assert kinematic["collision"] is False
 
 
 def test_every_fixed_scene_compiles_to_complete_composition_evidence() -> None:

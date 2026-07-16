@@ -66,6 +66,7 @@ class GenesisProceduralScene:
     """Own generated Genesis entities while retaining stable semantic identifiers."""
 
     specification: ResidentialSceneSpec
+    collision_enabled: bool = False
     _scene: GenesisSceneProtocol = field(init=False)
     terrain_entity: object = field(init=False)
     semantic_entities: dict[str, object] = field(init=False, default_factory=dict)
@@ -92,13 +93,19 @@ class GenesisProceduralScene:
                     self.specification.terrain.origin_y_m,
                     0.0,
                 ),
+                collision=self.collision_enabled,
             ),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=self.specification.terrain.semantic_id,
         )
         for item in self.specification.objects:
             geometry = item.geometry
-            morph = _morph_for_geometry(gs, geometry, item.interaction_role)
+            morph = _morph_for_geometry(
+                gs,
+                geometry,
+                item.interaction_role,
+                collision_enabled=self.collision_enabled,
+            )
             material = (
                 gs.materials.Kinematic()
                 if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -162,6 +169,7 @@ def render_procedural_scene(
                     specification.terrain.origin_y_m,
                     0.0,
                 ),
+                collision=False,
             ),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
@@ -169,7 +177,12 @@ def render_procedural_scene(
         for item in specification.objects:
             geometry = item.geometry
             scene.add_entity(
-                _morph_for_geometry(gs, geometry, item.interaction_role),
+                _morph_for_geometry(
+                    gs,
+                    geometry,
+                    item.interaction_role,
+                    collision_enabled=False,
+                ),
                 material=(
                     gs.materials.Kinematic()
                     if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -224,9 +237,13 @@ def _morph_for_geometry(
     gs: Any,
     geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
     interaction_role: InteractionRole,
+    *,
+    collision_enabled: bool,
 ) -> object:
     """Materialize a neutral box or watertight gable mesh at the Genesis edge."""
-    collision = interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    collision = (
+        collision_enabled and interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    )
     if isinstance(geometry, GablePrismGeometry):
         return gs.morphs.Mesh(
             file=str(_gable_mesh_path(geometry)), fixed=True, collision=collision
