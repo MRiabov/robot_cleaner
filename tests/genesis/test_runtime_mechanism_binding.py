@@ -1,0 +1,344 @@
+"""Real-Genesis acceptance for R5 runtime binding to R2-R4 mechanisms."""
+
+from collections.abc import Iterator
+from contextlib import ExitStack
+from math import atan2, hypot
+from unittest.mock import patch
+
+import pytest
+from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
+
+from robot_cleaner.domain.commands import DriveVelocityCommand, MastPositionCommand
+from robot_cleaner.domain.faults import RuntimeFault, RuntimeFaultCode
+from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.results import (
+    ActuatorCommandResult,
+    CommandResult,
+    CommandResultStatus,
+)
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.simulation.brush import BrushCapabilityMode
+from robot_cleaner.simulation.contracts import ActuatorId
+from robot_cleaner.simulation.genesis import GenesisEnvironment
+
+pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+
+
+@pytest.fixture(scope="module")
+def visual_environment() -> Iterator[GenesisEnvironment]:
+    environment = GenesisEnvironment(seed=41)
+    yield environment
+    environment.close()
+
+
+@pytest.fixture(scope="module")
+def contact_environment() -> Iterator[GenesisEnvironment]:
+    environment = GenesisEnvironment(
+        seed=41,
+        brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
+        include_r4_contact_fixture=True,
+    )
+    yield environment
+    environment.close()
+
+
+def test_runtime_drive_persists_wheel_targets_and_physically_stops(
+    visual_environment: GenesisEnvironment,
+) -> None:
+    runtime = _mobility_runtime(visual_environment)
+    start = visual_environment.observe()
+
+    with _forbid_post_reset_state_writes():
+        result = runtime.execute_drive(_drive(1, runtime.clock.now_s, 0.20, 0.0))
+        visual_environment.step(199)
+        release = visual_environment.observe()
+        runtime.update_safety_inputs(SafetyInputs(observed_at_s=runtime.clock.now_s))
+        stop = runtime.execute_drive(_drive(2, runtime.clock.now_s, 0.0, 0.0))
+        visual_environment.step(100)
+    settled = visual_environment.observe()
+
+    assert isinstance(result, CommandResult)
+    assert isinstance(stop, CommandResult)
+    assert 0.25 <= release.chassis_position_m[0] - start.chassis_position_m[0] <= 0.55
+    assert abs(release.chassis_position_m[1] - start.chassis_position_m[1]) < 0.05
+    assert hypot(*settled.chassis_velocity[:2]) < 0.02
+    assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize(
+    ("linear", "angular", "longitudinal_bounds", "yaw_bounds"),
+    (
+        (-0.20, 0.0, (-0.55, -0.25), (-0.10, 0.10)),
+        (0.15, 0.30, (0.15, 0.50), (0.35, 0.85)),
+        (0.15, -0.30, (0.15, 0.50), (-0.85, -0.35)),
+    ),
+)
+def test_runtime_reproduces_reverse_and_curved_r2_cases(
+    visual_environment: GenesisEnvironment,
+    linear: float,
+    angular: float,
+    longitudinal_bounds: tuple[float, float],
+    yaw_bounds: tuple[float, float],
+) -> None:
+    runtime = _mobility_runtime(visual_environment)
+    start = visual_environment.observe()
+
+    with _forbid_post_reset_state_writes():
+        runtime.execute_drive(_drive(1, runtime.clock.now_s, linear, angular))
+        visual_environment.step(199)
+        runtime.update_safety_inputs(SafetyInputs(observed_at_s=runtime.clock.now_s))
+        runtime.execute_drive(_drive(2, runtime.clock.now_s, 0.0, 0.0))
+        visual_environment.step(100)
+    settled = visual_environment.observe()
+
+    displacement = settled.chassis_position_m[0] - start.chassis_position_m[0]
+    yaw_change = _yaw(settled.chassis_quaternion_wxyz) - _yaw(
+        start.chassis_quaternion_wxyz
+    )
+    assert longitudinal_bounds[0] <= displacement <= longitudinal_bounds[1]
+    assert yaw_bounds[0] <= yaw_change <= yaw_bounds[1]
+    assert hypot(*settled.chassis_velocity[:2]) < 0.02
+
+
+def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
+    visual_environment: GenesisEnvironment,
+) -> None:
+    runtime = _mast_runtime(visual_environment)
+    start_sequence = visual_environment.observe().sequence_id
+
+    with _forbid_post_reset_state_writes():
+        result = runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=1,
+                issued_at_s=runtime.clock.now_s,
+                yaw_rad=0.60,
+                elevation_rad=0.30,
+                extension_m=5.00,
+            )
+        )
+        observation = visual_environment.observe()
+        runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
+        returned = runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=2,
+                issued_at_s=runtime.clock.now_s,
+                yaw_rad=0.0,
+                elevation_rad=0.26,
+                extension_m=0.0,
+            )
+        )
+        mobility_hold = visual_environment.observe()
+        runtime.pause()
+        visual_environment.step(50)
+    held = visual_environment.observe()
+
+    assert isinstance(result, ActuatorCommandResult)
+    assert result.status.value == "SUCCEEDED"
+    assert observation.sequence_id - start_sequence >= 100
+    assert observation.joint_positions[ActuatorId.MAST_YAW] == pytest.approx(
+        0.60, abs=0.01
+    )
+    assert observation.joint_positions[ActuatorId.MAST_ELEVATION] == pytest.approx(
+        0.30, abs=0.01
+    )
+    assert observation.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
+        5.00, abs=0.01
+    )
+    assert observation.joint_positions[ActuatorId.STABILIZER_LEFT] == pytest.approx(
+        0.08, abs=0.005
+    )
+    assert observation.joint_positions[ActuatorId.STABILIZER_RIGHT] == pytest.approx(
+        0.08, abs=0.005
+    )
+    assert isinstance(returned, ActuatorCommandResult)
+    assert returned.status is CommandResultStatus.SUCCEEDED
+    assert mobility_hold.joint_positions[ActuatorId.MAST_YAW] == pytest.approx(
+        0.0, abs=0.01
+    )
+    assert mobility_hold.joint_positions[ActuatorId.MAST_ELEVATION] == pytest.approx(
+        0.26, abs=0.01
+    )
+    assert mobility_hold.joint_positions[ActuatorId.MAST_EXTENSION] == pytest.approx(
+        0.0, abs=0.01
+    )
+    assert mobility_hold.joint_positions[ActuatorId.STABILIZER_LEFT] == pytest.approx(
+        0.0, abs=0.005
+    )
+    assert mobility_hold.joint_positions[ActuatorId.STABILIZER_RIGHT] == pytest.approx(
+        0.0, abs=0.005
+    )
+    for actuator in (
+        ActuatorId.MAST_YAW,
+        ActuatorId.MAST_ELEVATION,
+        ActuatorId.MAST_EXTENSION,
+        ActuatorId.STABILIZER_LEFT,
+        ActuatorId.STABILIZER_RIGHT,
+    ):
+        assert held.joint_positions[actuator] == pytest.approx(
+            mobility_hold.joint_positions[actuator], abs=0.005
+        )
+    assert observation.brush_capability_mode is BrushCapabilityMode.VISUAL_ONLY
+    assert observation.brush_revision == "m3-r4-pbd-brush-v1"
+    assert visual_environment.drive_controller_revision == "m3-r2-wheel-v1"
+    assert (
+        visual_environment.articulation_controller_revision == "m3-r3-articulation-v1"
+    )
+
+
+def test_runtime_drive_above_r2_actuator_limit_fails_stopped(
+    visual_environment: GenesisEnvironment,
+) -> None:
+    runtime = _mobility_runtime(visual_environment)
+
+    result = runtime.execute_drive(_drive(1, runtime.clock.now_s, 0.50, 0.0))
+
+    assert isinstance(result, CommandResult)
+    assert result.status is CommandResultStatus.REJECTED
+    assert result.failure_reason == "ACTUATOR_LIMIT"
+    assert runtime.motion_active is False
+    assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("safe_action", ("pause", "watchdog", "fault", "e_stop"))
+def test_runtime_safe_actions_zero_wheels_and_reach_measured_stop(
+    visual_environment: GenesisEnvironment,
+    safe_action: str,
+) -> None:
+    runtime = _mobility_runtime(visual_environment)
+    runtime.execute_drive(_drive(1, runtime.clock.now_s, 0.20, 0.0))
+    visual_environment.step(60 if safe_action == "watchdog" else 20)
+
+    if safe_action == "pause":
+        runtime.pause()
+    elif safe_action == "watchdog":
+        assert runtime.check_watchdog()
+    elif safe_action == "fault":
+        runtime.raise_fault(
+            RuntimeFault(
+                code=RuntimeFaultCode.SIMULATED_FAULT,
+                occurred_at_s=runtime.clock.now_s,
+            )
+        )
+    else:
+        runtime.activate_e_stop()
+
+    assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
+    visual_environment.step(100)
+    observation = visual_environment.observe()
+    assert hypot(*observation.chassis_velocity[:2]) < 0.02
+    if safe_action in {"pause", "watchdog"}:
+        assert runtime.workflow_state is WorkflowState.PAUSED
+
+
+def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
+    contact_environment: GenesisEnvironment,
+) -> None:
+    runtime = _mast_runtime(contact_environment)
+    rest = contact_environment.observe()
+
+    with _forbid_post_reset_state_writes():
+        contact = runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=1,
+                issued_at_s=runtime.clock.now_s,
+                yaw_rad=0.0,
+                elevation_rad=0.09,
+                extension_m=0.0,
+            )
+        )
+        contact_environment.step(50)
+        compressed = contact_environment.observe()
+        runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
+        retreat = runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=2,
+                issued_at_s=runtime.clock.now_s,
+                yaw_rad=0.0,
+                elevation_rad=0.08,
+                extension_m=0.0,
+            )
+        )
+        contact_environment.step(100)
+    recovered = contact_environment.observe()
+
+    assert isinstance(contact, ActuatorCommandResult)
+    assert isinstance(retreat, ActuatorCommandResult)
+    assert rest.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+    assert rest.brush_revision == "m3-r4-pbd-brush-v1"
+    assert contact_environment.brush_particle_count == 76
+    assert rest.brush_compression_m == pytest.approx(0.0, abs=1.0e-6)
+    assert compressed.brush_compression_m is not None
+    assert 0.002 <= compressed.brush_compression_m <= 0.020
+    assert recovered.brush_compression_m == pytest.approx(0.0, abs=0.002)
+
+
+def _mobility_runtime(environment: GenesisEnvironment) -> RuntimeController:
+    environment.reset(seed=41)
+    runtime = RuntimeController(
+        environment=environment,
+        clock=environment.clock,
+        safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
+    )
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    return runtime
+
+
+def _mast_runtime(environment: GenesisEnvironment) -> RuntimeController:
+    runtime = _mobility_runtime(environment)
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
+    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+    return runtime
+
+
+def _loaded_supports(observed_at_s: float) -> SafetyInputs:
+    return SafetyInputs(
+        observed_at_s=observed_at_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=60.0,
+        right_support_load_n=60.0,
+    )
+
+
+def _drive(
+    sequence_id: int, issued_at_s: float, linear: float, angular: float
+) -> DriveVelocityCommand:
+    return DriveVelocityCommand(
+        sequence_id=sequence_id,
+        issued_at_s=issued_at_s,
+        linear_velocity_mps=linear,
+        angular_velocity_radps=angular,
+    )
+
+
+def _yaw(orientation_wxyz: tuple[float, float, float, float]) -> float:
+    w, x, y, z = orientation_wxyz
+    return atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+
+def _forbid_post_reset_state_writes() -> ExitStack:
+    guards = ExitStack()
+    for method_name in (
+        "set_pos",
+        "set_quat",
+        "set_qpos",
+        "set_dofs_position",
+        "set_dofs_velocity",
+    ):
+        guards.enter_context(
+            patch.object(
+                RigidEntity,
+                method_name,
+                side_effect=AssertionError(
+                    f"forbidden post-reset state write: {method_name}"
+                ),
+            )
+        )
+    return guards

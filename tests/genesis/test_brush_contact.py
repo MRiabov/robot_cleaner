@@ -8,9 +8,9 @@ from unittest.mock import patch
 import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
+from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.brush_contact import (
     BrushContactResult,
-    BrushParameters,
     GenesisBrushContactEvaluator,
     brush_contact_passes,
 )

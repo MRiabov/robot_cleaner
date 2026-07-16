@@ -4,13 +4,10 @@ from dataclasses import replace
 
 import pytest
 
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.genesis.brush_benchmark import (
     BrushBenchmarkComparison,
     BrushBenchmarkResult,
-)
-from robot_cleaner.simulation.genesis.brush_contact import (
-    BrushCapabilityMode,
-    BrushParameters,
 )
 
 

@@ -13,15 +13,14 @@ from typing import cast
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.genesis.brush_benchmark import (
     BrushBenchmarkComparison,
     BrushBenchmarkResult,
     benchmark_brush_mode,
 )
 from robot_cleaner.simulation.genesis.brush_contact import (
-    BrushCapabilityMode,
     BrushContactResult,
-    BrushParameters,
     GenesisBrushContactEvaluator,
     brush_contact_passes,
 )
