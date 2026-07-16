@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
 
       - name: Enforce Genesis lifecycle and test-tier boundaries
-        run: python scripts/check_genesis_lifecycle.py
+        run: python3 scripts/check_genesis_lifecycle.py
 
       - name: Detect Genesis-owned changes
         id: changes
