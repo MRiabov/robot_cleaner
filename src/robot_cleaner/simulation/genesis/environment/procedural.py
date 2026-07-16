@@ -99,7 +99,37 @@ class GenesisProceduralScene:
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=self.specification.terrain.semantic_id,
         )
-        for item in self.specification.objects:
+        semantic_entities: dict[str, object] = {}
+        remaining_items = self.specification.objects
+        if not self.collision_enabled:
+            box_items = tuple(
+                item
+                for item in self.specification.objects
+                if isinstance(item.geometry, BoxGeometry)
+            )
+            remaining_items = tuple(
+                item
+                for item in self.specification.objects
+                if not isinstance(item.geometry, BoxGeometry)
+            )
+            if box_items:
+                box_entity = self._scene.add_entity(
+                    gs.morphs.Mesh(
+                        file=str(
+                            _box_batch_mesh_path(
+                                tuple(item.geometry for item in box_items)
+                            )
+                        ),
+                        fixed=True,
+                        collision=False,
+                    ),
+                    material=gs.materials.Kinematic(),
+                    name="residential.semantic.box-batch",
+                )
+                semantic_entities.update(
+                    (item.semantic_id, box_entity) for item in box_items
+                )
+        for item in remaining_items:
             geometry = item.geometry
             morph = _morph_for_geometry(
                 gs,
@@ -112,9 +142,13 @@ class GenesisProceduralScene:
                 item.interaction_role,
                 collision_enabled=self.collision_enabled,
             )
-            self.semantic_entities[item.semantic_id] = self._scene.add_entity(
+            semantic_entities[item.semantic_id] = self._scene.add_entity(
                 morph, material=material, name=item.semantic_id
             )
+        self.semantic_entities = {
+            item.semantic_id: semantic_entities[item.semantic_id]
+            for item in self.specification.objects
+        }
         build_genesis_scene(self._scene)
 
     def step(self) -> None:
