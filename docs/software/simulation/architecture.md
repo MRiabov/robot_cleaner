@@ -1143,6 +1143,13 @@ attachment until a selected test makes a physical pane-contact claim. This is
 a scene capability contract rather than a hidden CI mode, so local affected
 runs and CI use the same construction path.
 
+The ordinary atlas lets Genesis merge fixed robot links except for the cleaning
+head, four sensor frames, and two stabilizer feet that runtime addresses by
+stable semantic name. Merging retains source URDF geometry, collision shapes,
+inertia, movable joints, and rendering while removing solver-only fixed-joint
+topology. Qualification and standalone robot evidence keep every authored link
+independent so link-level inspection remains against the complete source model.
+
 The atlas treats accepted source geometry, its CI proxy, and derived solver
 acceleration data as separate contracts. Exact O1 qualification and evidence
 retain the complete 193-by-193, 0.25-metre compiled heightfield used by terrain
