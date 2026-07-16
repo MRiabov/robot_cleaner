@@ -21,6 +21,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _material_for_role,
     _morph_for_geometry,
 )
 
@@ -31,8 +32,15 @@ class _FakeMorphs:
         return kwargs
 
 
+class _FakeMaterials:
+    @staticmethod
+    def Kinematic() -> str:
+        return "kinematic"
+
+
 class _FakeGenesis:
     morphs = _FakeMorphs()
+    materials = _FakeMaterials()
 
 
 def _scene() -> ResidentialSceneSpec:
@@ -85,6 +93,35 @@ def test_procedural_collision_is_explicit_and_role_bounded() -> None:
     assert visual["collision"] is False
     assert physical["collision"] is True
     assert kinematic["collision"] is False
+
+
+def test_collision_disabled_procedural_entities_use_kinematic_solver() -> None:
+    genesis = _FakeGenesis()
+
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.STATIC_COLLIDABLE,
+            collision_enabled=False,
+        )
+        == "kinematic"
+    )
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.KINEMATIC_VISUAL,
+            collision_enabled=True,
+        )
+        == "kinematic"
+    )
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.STATIC_COLLIDABLE,
+            collision_enabled=True,
+        )
+        is None
+    )
 
 
 def test_every_fixed_scene_compiles_to_complete_composition_evidence() -> None:

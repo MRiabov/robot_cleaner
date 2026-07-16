@@ -33,6 +33,11 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
         assert tuple(scene.semantic_entities) == tuple(
             item.semantic_id for item in specification.objects
         )
+        solver_kinds = {
+            type(getattr(entity, "solver")).__name__
+            for entity in (scene.terrain_entity, *scene.semantic_entities.values())
+        }
+        assert solver_kinds == {"KinematicSolver"}
         assert "source_reference:tralee-09" in specification.generation_decisions
     finally:
         scene.close()
