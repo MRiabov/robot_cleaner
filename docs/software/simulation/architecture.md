@@ -326,6 +326,28 @@ vectorized broad phase, tiling, or a spatial index before exact kernels. Typed
 Python remains required at public boundaries, while vectorized numeric code is
 the expected, maintainable implementation inside hot paths.
 
+#### Physics Participation Boundary
+
+Entity existence, renderability, and physics participation are independent
+decisions. Genesis entities used for shaded, segmentation, semantic-ID,
+material, normal, edge, bounds, visibility, or camera evidence are
+collision-disabled by default. This includes environment geometry and native
+terrain in camera-only review scenes. Selecting `KinematicEntity` prevents
+dynamic integration but does not, by itself, prevent Genesis from constructing
+collision meshes, SDFs, inertial fallbacks, convex hulls, or contact data; the
+adapter must disable collision explicitly.
+
+Collision is enabled only for an observable requirement that depends on it:
+contact, support load, rigid motion, terrain traversal, navigation clearance,
+collision-proxy fit, or simulator/runtime collision parity. The owning test or
+evaluation names that requirement. It materializes only the necessary
+colliders, using native primitives or conservative low-complexity proxies where
+the claim permits them. A render portfolio does not inherit collision merely
+because the corresponding production object is physically collidable, and a
+diagnostic collision-role colour pass may be derived from declared roles
+without constructing the physical representation. Actual collision evidence
+remains a separate measured run with the relevant colliders enabled.
+
 The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
 asset only to replace its flat background in exported review images. It is a
 visual post-composite: it supplies neither environment lighting nor geometry,
@@ -1099,6 +1121,14 @@ Tests are divided by expensive runtime boundary:
 - `tests/rendering/` owns camera and visual-regression assertions, but participates in that same Genesis pytest process and scene atlas. It is not a second scene-building job.
 
 Selected tests declare one or more stable `genesis_case` slot IDs. Collection registers only those slots, freezes the catalog before fixture setup, translates each slot into a unique internal-name and local-to-world frame with guard-band separation, and then performs exactly one `genesis.init()`, one `genesis.Scene(...)`, one `Scene.build()`, and one final scene teardown. The catalog owns an append-only slot order so a slot keeps the same guarded world frame in affected and full selections. Each test lease resets the master scene, deterministically reseeds Genesis, clears adapter-owned runtime state, and exposes its slot-relative entities and cameras. Ordinary render/materialization slots move from their guarded build frame into the precise local execution frame only while selected; state-write-sensitive dynamics slots stay fixed in their guarded frame and translate observations back to local coordinates. R2 wheel and R3 articulation cases share one fixed canonical-robot slot and reconfigure their own controller gains after reset. Repeated legacy render passes replay the same prebuilt handles; shaded, segmentation, normal, edge, bounds, and collision diagnostics do not require another build. CI budgets fail immediately on a second initialization, scene construction, or build, and session completion asserts all four lifecycle counters.
+
+Atlas registration also enforces the physics-participation boundary by design:
+render/materialization slots explicitly disable collision, including on native
+terrain, unless a selected ordinary test names a contact, support, dynamics,
+traversal, or collision-parity assertion. Kinematic material alone is not an
+accepted performance control. Collision-enabled entities in the shared atlas
+must be the minimal set required by those selected physical assertions; visual
+collision-role overlays do not justify SDF or contact preprocessing.
 
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
