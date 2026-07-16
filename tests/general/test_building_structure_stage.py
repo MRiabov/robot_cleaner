@@ -15,7 +15,9 @@ from robot_cleaner.simulation.environment.architecture.residential import (
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
+from robot_cleaner.simulation.openusd.building_structure import (
+    export_o2_house_structural_stage,
+)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 

@@ -26,14 +26,14 @@ from robot_cleaner.simulation.genesis.environment import (
     get_genesis_module,
     robot_description_path,
 )
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-)
-from robot_cleaner.simulation.genesis.p1_fixture import (
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
     p1_fixture_geometry,
     p1_fixture_geometry_digest,
     p1_native_terrain_spec,
+)
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,

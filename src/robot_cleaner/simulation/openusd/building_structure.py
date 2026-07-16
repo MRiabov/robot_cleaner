@@ -8,11 +8,11 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.openusd.o1 import O1_STREET_BASE_KINDS
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
 )
+from robot_cleaner.simulation.openusd.street_base import O1_STREET_BASE_KINDS
 
 _O2_KINDS = frozenset(
     {

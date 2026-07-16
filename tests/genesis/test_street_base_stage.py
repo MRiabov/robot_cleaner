@@ -8,7 +8,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.genesis.openusd import materialize_usd_boxes
-from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),

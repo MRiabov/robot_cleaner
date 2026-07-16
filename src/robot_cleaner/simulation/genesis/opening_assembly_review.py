@@ -17,7 +17,7 @@ from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.genesis.o2 import (
+from robot_cleaner.simulation.genesis.building_structure_review import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,
     house_camera_poses,
@@ -29,7 +29,9 @@ from robot_cleaner.simulation.genesis.o2 import (
     house_surface_colour,
 )
 from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
-from robot_cleaner.simulation.openusd.o3 import export_o3_doors_windows_stage
+from robot_cleaner.simulation.openusd.opening_assemblies import (
+    export_o3_doors_windows_stage,
+)
 
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v1"
 O3_RUNTIME_VIEW_IDS = (

@@ -18,7 +18,8 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.genesis.environment import release_genesis_review_runtime
-from robot_cleaner.simulation.genesis.o1 import (
+from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.street_base_review import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
     o1_camera_poses,
@@ -27,8 +28,9 @@ from robot_cleaner.simulation.genesis.o1 import (
     o1_normal_rgb,
     o1_review_reference_position,
 )
-from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
-from robot_cleaner.simulation.openusd.o5 import export_o5_front_garden_access_stage
+from robot_cleaner.simulation.openusd.front_garden_access import (
+    export_o5_front_garden_access_stage,
+)
 
 O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v1"
 O5_RUNTIME_VIEW_IDS = (

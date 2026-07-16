@@ -5,7 +5,9 @@ from pathlib import Path
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.openusd.o6 import export_o6_backyard_access_stage
+from robot_cleaner.simulation.openusd.backyard_access import (
+    export_o6_backyard_access_stage,
+)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 

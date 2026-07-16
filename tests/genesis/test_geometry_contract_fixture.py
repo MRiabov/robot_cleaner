@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import render_p1_fixture
 
 pytestmark = [
     pytest.mark.genesis,

@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.o4 import render_o4_complex_glazing_review
+from robot_cleaner.simulation.genesis.complex_glazing_review import (
+    render_o4_complex_glazing_review,
+)
 
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
 

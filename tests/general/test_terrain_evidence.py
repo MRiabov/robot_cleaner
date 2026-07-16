@@ -13,15 +13,17 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     sample_frontage_grade_deg,
 )
-from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
-from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
+from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.terrain_evidence import (
+    collect_o1_terrain_evidence,
+)
 
 
 def _materialize_o1_runtime_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None
 ) -> ResidentialSceneSpec:
     """Load the Genesis adapter only for tests owned by the Genesis tier."""
-    from robot_cleaner.simulation.genesis.o1 import (
+    from robot_cleaner.simulation.genesis.street_base_review import (
         materialize_o1_runtime_specification,
     )
 
@@ -420,7 +422,9 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
 
 def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
     """The declared road-to-pad review cannot aim through the road itself."""
-    from robot_cleaner.simulation.genesis.o1 import o1_runtime_camera_poses
+    from robot_cleaner.simulation.genesis.street_base_review import (
+        o1_runtime_camera_poses,
+    )
 
     scene = ResidentialSceneGenerator().generate(
         202, "dublin-raised-basement-terrace", frontage_grade_deg=-12.0
@@ -439,7 +443,9 @@ def test_o1_road_facing_grade_camera_clears_the_road_slab() -> None:
 
 def test_o1_robot_height_camera_uses_entrance_path_without_driveway() -> None:
     """A valid no-drive variant still receives an inspectable access view."""
-    from robot_cleaner.simulation.genesis.o1 import o1_runtime_camera_poses
+    from robot_cleaner.simulation.genesis.street_base_review import (
+        o1_runtime_camera_poses,
+    )
 
     scene = ResidentialSceneGenerator().generate(1, "dublin-raised-basement-terrace")
     objects = {item.semantic_id: item for item in scene.objects}
