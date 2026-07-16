@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
-from robot_cleaner.simulation.genesis.articulation_motion import (
+from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationMotionResult,
     ArticulationParameters,
     ArticulationSequenceResult,
@@ -19,7 +19,7 @@ from robot_cleaner.simulation.genesis.articulation_motion import (
     roll_pitch_rad,
     run_nominal_sequence,
 )
-from robot_cleaner.simulation.genesis.articulation_motion_review import (
+from robot_cleaner.simulation.genesis.robot.manipulation.review import (
     failure_numeric_passes,
 )
 

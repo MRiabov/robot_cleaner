@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.building_structure_review import (
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     render_o2_house_structural,
     render_o2_rigid_collision_review,
 )

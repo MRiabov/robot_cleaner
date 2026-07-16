@@ -71,7 +71,7 @@ not to a drawing or review-image script:
 
 ## Rendering and review changes
 
-`simulation/genesis/complex_glazing_review.py` renders the same compiled OpenUSD/Genesis geometry;
+`simulation/genesis/environment/review/complex_glazing.py` renders the same compiled OpenUSD/Genesis geometry;
 it does not author house geometry. Review cameras are now conditional on the
 forms actually emitted by a grammar branch. This permits a conventional house,
 a conservatory case, and a projected-glazing case to have different valid

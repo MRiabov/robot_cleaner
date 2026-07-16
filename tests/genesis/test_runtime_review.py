@@ -8,12 +8,12 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.visual_review import ReviewCriterion
-from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
+from robot_cleaner.simulation.genesis.environment.review.runtime import (
+    render_runtime_fixture_review,
+)
+from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry_digest,
     p1_native_terrain_digest,
-)
-from robot_cleaner.simulation.genesis.runtime_review import (
-    render_runtime_fixture_review,
 )
 
 pytestmark = [

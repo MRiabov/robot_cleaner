@@ -35,34 +35,36 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
-from robot_cleaner.simulation.genesis.building_structure_review import (
-    render_o2_house_structural,
-    write_o2_structural_form_portfolio,
-)
-from robot_cleaner.simulation.genesis.complex_glazing_review import (
-    render_o4_complex_glazing,
-)
-from robot_cleaner.simulation.genesis.geometry_contract_fixture import render_p1_fixture
-from robot_cleaner.simulation.genesis.geometry_pipeline_parity import (
-    verify_p2_fixture_parity,
-)
-from robot_cleaner.simulation.genesis.opening_assembly_review import (
-    render_o3_doors_windows,
-)
-from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
-from robot_cleaner.simulation.genesis.runtime_assets import (
+from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_prepared_runtime_asset_review,
     render_runtime_asset_evidence,
 )
-from robot_cleaner.simulation.genesis.runtime_review import (
-    render_runtime_fixture_review,
+from robot_cleaner.simulation.genesis.environment.procedural import (
+    render_procedural_scene,
 )
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    render_o2_house_structural,
+    write_o2_structural_form_portfolio,
+)
+from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
+    render_o4_complex_glazing,
+)
+from robot_cleaner.simulation.genesis.environment.review.defects import (
     render_runtime_review_defect_portfolio,
 )
-from robot_cleaner.simulation.genesis.street_base_review import (
+from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
+    render_o3_doors_windows,
+)
+from robot_cleaner.simulation.genesis.environment.review.runtime import (
+    render_runtime_fixture_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
+)
+from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
+from robot_cleaner.simulation.genesis.geometry.parity import (
+    verify_p2_fixture_parity,
 )
 from robot_cleaner.simulation.model_review import (
     render_m8_model_review,

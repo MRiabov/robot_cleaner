@@ -8,7 +8,7 @@ from pxr import Usd, UsdGeom
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.genesis.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
     prepare_runtime_asset,

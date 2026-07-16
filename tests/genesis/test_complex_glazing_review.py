@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.genesis.complex_glazing_review import (
+from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
     render_o4_complex_glazing_review,
 )
 
