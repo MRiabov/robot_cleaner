@@ -42,6 +42,7 @@ dev = [
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "pytest-testmon==2.2.0",
+    "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
     "ruff>=0.15.21",
 ]
@@ -58,6 +59,9 @@ select = ["E4", "E7", "E9", "F", "I", "ANN"]
 [tool.pytest.ini_options]
 addopts = ["-n", "auto", "--dist", "loadgroup"]
 pythonpath = ["src", "."]
+timeout = 300
+timeout_func_only = false
+timeout_method = "signal"
 markers = [
     "genesis: headless CPU Genesis integration tests",
     "genesis_qualification: explicit Genesis construction or incompatible solver qualification outside ordinary PR CI",
