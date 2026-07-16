@@ -212,7 +212,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
-| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
+| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Implemented; independent visual acceptance and R6 integration pending |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Implemented; independent acceptance pending |
 | `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
@@ -565,7 +565,8 @@ material, or remove compliance from cleaning evidence.
 
 ### R4 Accepted Pinned-PBD Result — 2026-07-15
 
-R3E remains deliberately skipped. R4 uses the pinned default rigid-PBD coupler,
+R3E was deliberately skipped during R4 and was implemented later as its own
+direct mechanics batch. R4 uses the pinned default rigid-PBD coupler,
 one volumetric `PBD.Elastic` box attached to the rigid `cleaning_head`, and no
 per-bristle entities. The accepted `0.050 m` particle spacing produces 76
 particles, attaches 33 backing-layer particles, and leaves 40 exposed-face

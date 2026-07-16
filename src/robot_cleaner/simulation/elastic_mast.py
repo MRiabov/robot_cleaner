@@ -178,6 +178,37 @@ class ElasticMastParameters:
         )
 
 
+@dataclass(frozen=True)
+class ElasticMastLoadCase:
+    """Named tip/contact and distributed hose loads in two transverse axes."""
+
+    name: str
+    brush_contact_force_n: tuple[float, float] = (2.0, 0.0)
+    lateral_tip_force_n: tuple[float, float] = (0.0, 3.0)
+    hose_drag_force_n_m: tuple[float, float] = (0.0, 0.15)
+
+    def __post_init__(self) -> None:
+        if not self.name or any(
+            not isfinite(value)
+            for vector in (
+                self.brush_contact_force_n,
+                self.lateral_tip_force_n,
+                self.hose_drag_force_n_m,
+            )
+            for value in vector
+        ):
+            raise ValueError("invalid elastic-mast load case")
+
+    @property
+    def tip_force_n(self) -> tuple[float, float]:
+        return tuple(
+            contact + lateral
+            for contact, lateral in zip(
+                self.brush_contact_force_n, self.lateral_tip_force_n, strict=True
+            )
+        )
+
+
 class ElasticMastObservation(BaseModel):
     """Simulator-neutral measured mast state at one evidence boundary."""
 
@@ -223,3 +254,30 @@ def analytical_tip_deflection_m(
             x, extension_m
         )
     return tip_load_n * compliance * dx
+
+
+def analytical_load_case_deflection_m(
+    parameters: ElasticMastParameters,
+    *,
+    extension_m: float,
+    load_case: ElasticMastLoadCase,
+    integration_slices: int = 4096,
+) -> float:
+    """Stepped-beam reference for combined tip and uniform distributed loads."""
+    parameters.validate_extension(extension_m)
+    if integration_slices <= 0:
+        raise ValueError("invalid analytical elastic-mast integration")
+    length = parameters.contracted_length_m + extension_m
+    dx = length / integration_slices
+    component_deflections = [0.0, 0.0]
+    for index in range(integration_slices):
+        x = (index + 0.5) * dx
+        arm = length - x
+        rigidity = parameters.bending_rigidity_at(x, extension_m)
+        for axis in range(2):
+            moment = (
+                load_case.tip_force_n[axis] * arm
+                + load_case.hose_drag_force_n_m[axis] * arm**2 / 2.0
+            )
+            component_deflections[axis] += moment * arm / rigidity * dx
+    return (component_deflections[0] ** 2 + component_deflections[1] ** 2) ** 0.5

@@ -11,8 +11,10 @@ from typing import Any
 from robot_cleaner.simulation.elastic_mast import (
     ElasticMastFault,
     ElasticMastFaultCode,
+    ElasticMastLoadCase,
     ElasticMastObservation,
     ElasticMastParameters,
+    analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
 )
 from robot_cleaner.simulation.genesis.environment import get_genesis_module
@@ -25,6 +27,8 @@ class ElasticMastEvaluation:
     parameters_revision: str
     extension_m: float
     lateral_load_n: tuple[float, float]
+    load_case_name: str
+    distributed_hose_load_n_m: tuple[float, float]
     analytical_lateral_deflection_m: float
     undeformed_head_position_m: tuple[float, float, float]
     gravity_deflection_m: float
@@ -38,6 +42,14 @@ class ElasticMastEvaluation:
     @property
     def accepted(self) -> bool:
         return not self.faults
+
+
+class ElasticMastMechanicsError(RuntimeError):
+    """Raised when a sequence cannot return observations, retaining its fault."""
+
+    def __init__(self, fault: ElasticMastFault) -> None:
+        self.fault = fault
+        super().__init__(fault.detail)
 
 
 def validate_load(
@@ -159,13 +171,27 @@ class GenesisElasticMastEvaluator:
         *,
         extension_m: float,
         lateral_load_n: tuple[float, float] | None = None,
+        load_case: ElasticMastLoadCase | None = None,
     ) -> ElasticMastEvaluation:
         parameters = self.parameters
         parameters.validate_extension(extension_m)
-        load = lateral_load_n or (0.0, parameters.reference_lateral_load_n)
-        load_fault = validate_load(parameters, load)
+        if load_case is not None and lateral_load_n is not None:
+            raise ValueError("select either a named load case or a lateral tip load")
+        load = (
+            load_case.tip_force_n
+            if load_case is not None
+            else lateral_load_n or (0.0, parameters.reference_lateral_load_n)
+        )
+        distributed = (
+            load_case.hose_drag_force_n_m if load_case is not None else (0.0, 0.0)
+        )
+        equivalent_load = tuple(
+            tip + uniform * (parameters.contracted_length_m + extension_m)
+            for tip, uniform in zip(load, distributed, strict=True)
+        )
+        load_fault = validate_load(parameters, equivalent_load)
         if load_fault is not None:
-            raise ValueError(load_fault.detail)
+            raise ElasticMastMechanicsError(load_fault)
         gs = get_genesis_module(parameters.seed)
         scene = gs.Scene(
             sim_options=gs.options.SimOptions(
@@ -199,7 +225,28 @@ class GenesisElasticMastEvaluator:
                 )
             scene.build()
             try:
-                return self._run(scene, entity, extension_m, load, camera)
+                try:
+                    return self._run(
+                        scene,
+                        entity,
+                        extension_m,
+                        load,
+                        distributed,
+                        load_case,
+                        camera,
+                    )
+                except ElasticMastMechanicsError:
+                    raise
+                except Exception as error:
+                    raise ElasticMastMechanicsError(
+                        ElasticMastFault(
+                            code=ElasticMastFaultCode.INVALID_MECHANICS,
+                            detail=(
+                                "Genesis could not produce a complete finite "
+                                f"elastic-mast sequence: {type(error).__name__}"
+                            ),
+                        )
+                    ) from error
             finally:
                 scene.destroy()
 
@@ -209,6 +256,8 @@ class GenesisElasticMastEvaluator:
         entity: Any,
         extension_m: float,
         load: tuple[float, float],
+        distributed: tuple[float, float],
+        load_case: ElasticMastLoadCase | None,
         camera: Any | None,
     ) -> ElasticMastEvaluation:
         parameters = self.parameters
@@ -265,7 +314,9 @@ class GenesisElasticMastEvaluator:
         generalized_forces: list[float] = []
         for index in range(count):
             arm = length - index * segment_length
-            generalized_forces.extend((force_x * arm, -force_y * arm))
+            torque_y = force_x * arm + distributed[0] * arm**2 / 2.0
+            torque_x = -(force_y * arm + distributed[1] * arm**2 / 2.0)
+            generalized_forces.extend((torque_y, torque_x))
         loaded_position, loaded_speed = self._advance(
             scene,
             entity,
@@ -310,8 +361,16 @@ class GenesisElasticMastEvaluator:
             parameters_revision=parameters.revision,
             extension_m=extension_m,
             lateral_load_n=load,
-            analytical_lateral_deflection_m=analytical_tip_deflection_m(
-                parameters, extension_m=extension_m, tip_load_n=magnitude
+            load_case_name=load_case.name if load_case is not None else "lateral_tip",
+            distributed_hose_load_n_m=distributed,
+            analytical_lateral_deflection_m=(
+                analytical_load_case_deflection_m(
+                    parameters, extension_m=extension_m, load_case=load_case
+                )
+                if load_case is not None
+                else analytical_tip_deflection_m(
+                    parameters, extension_m=extension_m, tip_load_n=magnitude
+                )
             ),
             undeformed_head_position_m=undeformed_position,
             gravity_deflection_m=_distance(gravity_position, undeformed_position),

@@ -7,11 +7,17 @@ import pytest
 
 from robot_cleaner.simulation.elastic_mast import (
     ElasticMastFaultCode,
+    ElasticMastLoadCase,
     ElasticMastParameters,
     ElasticMastStageParameters,
+    analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
 )
-from robot_cleaner.simulation.genesis.elastic_mast import validate_load
+from robot_cleaner.simulation.genesis.elastic_mast import (
+    ElasticMastMechanicsError,
+    GenesisElasticMastEvaluator,
+    validate_load,
+)
 
 
 def test_five_nested_tubes_preserve_contracted_and_full_reach_geometry() -> None:
@@ -64,6 +70,17 @@ def test_invalid_or_excessive_loads_fail_closed_with_structured_codes() -> None:
     assert validate_load(parameters, (6.0, 8.0)) is None
 
 
+def test_named_reference_combines_contact_hose_and_lateral_loads() -> None:
+    parameters = ElasticMastParameters()
+    load = ElasticMastLoadCase(name="brush-hose-lateral-reference-v1")
+
+    assert load.tip_force_n == (2.0, 3.0)
+    assert load.hose_drag_force_n_m == (0.0, 0.15)
+    assert analytical_load_case_deflection_m(
+        parameters, extension_m=5.0, load_case=load
+    ) == pytest.approx(0.08732, rel=0.002)
+
+
 def test_invalid_mechanical_parameters_are_rejected() -> None:
     with pytest.raises(ValueError):
         replace(ElasticMastParameters(), maximum_extension_m=nan)
@@ -73,3 +90,12 @@ def test_invalid_mechanical_parameters_are_rejected() -> None:
         ElasticMastStageParameters(
             name="invalid", outside_diameter_m=0.002, wall_thickness_m=0.001
         )
+
+
+def test_evaluator_rejects_excessive_load_before_initializing_genesis() -> None:
+    with pytest.raises(ElasticMastMechanicsError) as caught:
+        GenesisElasticMastEvaluator().evaluate(
+            extension_m=5.0, lateral_load_n=(0.0, 10.01)
+        )
+
+    assert caught.value.fault.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION

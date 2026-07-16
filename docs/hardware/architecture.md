@@ -331,6 +331,15 @@ Recommended prototype path:
 5. Add powered extension once the required stroke, stiffness, hose/camera routing, moving mass, and safe locking behavior are understood.
 6. Avoid complex nested powered extension until cleaning-head force and stability are proven.
 
+For P0 software mechanics only, [Decision 0009](../decisions/0009-genesis-elastic-mast-representation.md)
+uses five `1.5 m` estimated pultruded tubes at `50, 44, 38, 32, 26 mm` outside
+diameter, `1.0 mm` wall, `125 GPa` effective bending modulus, and `1550 kg/m3`
+density. Successive stages retain `0.25 m` overlap at the `6.5 m` reach. This
+parameter set bounds a reproducible Genesis abstraction; it is not a laminate,
+supplier, safe-working-load, buckling, fatigue, or production pole decision.
+Measured tube sections, collars, moving hardware, payload, hose, and damping
+supersede these estimates when they become available.
+
 Key requirements:
 
 - Extension length feedback.
