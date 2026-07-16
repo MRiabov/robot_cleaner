@@ -24,7 +24,8 @@ from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 pytestmark = [
     pytest.mark.genesis,
-    pytest.mark.genesis_case("robot-environment"),
+    pytest.mark.genesis_case("robot"),
+    pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.xdist_group(name="genesis"),
 ]
 

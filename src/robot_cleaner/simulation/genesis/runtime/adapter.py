@@ -217,6 +217,7 @@ class _MorphsNamespace(Protocol):
         pos: tuple[float, float, float],
         fixed: bool,
         merge_fixed_links: bool,
+        collision: bool = True,
     ) -> object: ...
 
 
@@ -386,7 +387,10 @@ class GenesisEnvironment:
                     pos=asset.position_m,
                     fixed=True,
                     merge_fixed_links=True,
-                )
+                    collision=asset.collision,
+                ),
+                material=None if asset.collision else gs.materials.Kinematic(),
+                name=asset.name,
             )
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(

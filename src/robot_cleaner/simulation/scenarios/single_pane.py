@@ -142,6 +142,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             GenesisStaticUrdfAsset(
                 path=single_pane_description_path(),
                 position_m=(1.8, 0.0, 1.2),
+                name="single_pane",
             ),
         ),
     )
