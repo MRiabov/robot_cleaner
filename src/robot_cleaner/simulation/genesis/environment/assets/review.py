@@ -26,6 +26,8 @@ from robot_cleaner.simulation.openusd.assets import (
     validate_composed_runtime_asset_reference,
 )
 
+_CI_COLLISION_SDF_RESOLUTION = 32
+
 
 class _Camera(Protocol):
     def render(
@@ -87,6 +89,10 @@ def render_prepared_runtime_asset(
                 collision=True,
                 convexify=False,
                 watertighten=0,
+            ),
+            material=gs.materials.Rigid(
+                sdf_min_res=_CI_COLLISION_SDF_RESOLUTION,
+                sdf_max_res=_CI_COLLISION_SDF_RESOLUTION,
             ),
             name=f"asset.{prepared.asset_id}",
         )
@@ -173,6 +179,10 @@ def render_composed_runtime_asset_reference(
                 collision=True,
                 convexify=False,
                 watertighten=0,
+            ),
+            material=gs.materials.Rigid(
+                sdf_min_res=_CI_COLLISION_SDF_RESOLUTION,
+                sdf_max_res=_CI_COLLISION_SDF_RESOLUTION,
             ),
             name=f"asset.reference.{prepared.asset_id}",
         )

@@ -63,7 +63,13 @@ those exact samples but uses a 32-cubed SDF lattice instead of the default
 128-cubed lattice. New ordinary-CI colliders above 50,000 SDF faces or using a
 128-cubed lattice require measured build-time and peak-memory evidence plus a
 focused regression assertion. Increasing the per-test timeout is not an
-accepted preprocessing strategy.
+accepted preprocessing strategy. Ordinary-CI robot links and small
+collision-evidence meshes likewise set an explicit measured SDF bound rather
+than inheriting the simulator default. Deterministic immutable scene inputs are
+materialized once per pytest process and reused by every selected blueprint
+with the same content identity; a shared live scene does not justify repeated
+Python terrain generation, stage export, or asset preparation before its sole
+build.
 
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating

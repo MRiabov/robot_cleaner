@@ -277,6 +277,8 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        terrain_sdf_resolution=32,
+        rigid_sdf_resolution=32,
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
     )
