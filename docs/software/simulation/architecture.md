@@ -1122,6 +1122,12 @@ Tests are divided by expensive runtime boundary:
 
 Selected tests declare one or more stable `genesis_case` slot IDs. Collection registers only those slots, freezes the catalog before fixture setup, translates each slot into a unique internal-name and local-to-world frame with guard-band separation, and then performs exactly one `genesis.init()`, one `genesis.Scene(...)`, one `Scene.build()`, and one final scene teardown. The catalog owns an append-only slot order so a slot keeps the same guarded world frame in affected and full selections. Each test lease resets the master scene, deterministically reseeds Genesis, clears adapter-owned runtime state, and exposes its slot-relative entities and cameras. Ordinary render/materialization slots move from their guarded build frame into the precise local execution frame only while selected; state-write-sensitive dynamics slots stay fixed in their guarded frame and translate observations back to local coordinates. R2 wheel and R3 articulation cases share one fixed canonical-robot slot and reconfigure their own controller gains after reset. Repeated legacy render passes replay the same prebuilt handles; shaded, segmentation, normal, edge, bounds, and collision diagnostics do not require another build. CI budgets fail immediately on a second initialization, scene construction, or build, and session completion asserts all four lifecycle counters.
 
+After the independently bounded atlas build completes, fixture setup performs
+one discarded shaded/semantic/normal camera render to compile the process-shared
+CPU rasterizer before function-only test deadlines begin. Test bodies still
+render and validate every required camera output; the warm-up changes neither
+their pixels nor the 30-second function budget.
+
 Atlas registration also enforces the physics-participation boundary by design:
 render/materialization slots explicitly disable collision, including on native
 terrain, unless a selected ordinary test names a contact, support, dynamics,

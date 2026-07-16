@@ -66,6 +66,7 @@ def genesis_scene_session(
         )
     session.freeze_registration()
     session.build_once()
+    session.warm_renderer()
     yield session
     session.close()
 

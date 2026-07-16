@@ -527,6 +527,27 @@ class GenesisSceneSession:
             _scene_teardown_count += 1
         self._closed = True
 
+    def warm_renderer(self) -> None:
+        """Compile the shared rasterizer before function-only test deadlines."""
+        if not self._built:
+            raise RuntimeError("GENESIS_ATLAS_NOT_BUILT")
+        selected = next(
+            (slot for slot in self._slots.values() if slot.cameras),
+            None,
+        )
+        if selected is None:
+            return
+        self._activate(selected)
+        started = perf_counter_ns()
+        selected.cameras[0].raw.render(
+            rgb=True,
+            segmentation=True,
+            colorize_seg=True,
+            normal=True,
+            force_render=True,
+        )
+        _record_render_time(perf_counter_ns() - started)
+
     def _activate(self, selected: _AtlasSlot) -> None:
         if self._active_slot_id == selected.slot_id:
             return

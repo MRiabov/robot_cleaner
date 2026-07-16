@@ -25,15 +25,25 @@ class Options:
 class ConstraintSolver:
     CG = "cg"
 
+class Camera:
+    def __init__(self):
+        self.render_calls = []
+    def set_pose(self, **kwargs): pass
+    def render(self, **kwargs):
+        self.render_calls.append(kwargs)
+        return (None, None, None, None)
+
 class Scene:
     def __init__(self):
         self.build_count = 0
         self.destroy_count = 0
         self.reset_count = 0
+        self.camera = Camera()
     def build(self): self.build_count += 1
     def destroy(self): self.destroy_count += 1
     def reset(self): self.reset_count += 1
     def step(self): pass
+    def add_camera(self, **kwargs): return self.camera
 
 class Module:
     cpu = object()
@@ -57,6 +67,10 @@ lifecycle.import_module = lambda name: module
 
 def prepare():
     scene = lifecycle.create_genesis_scene(lifecycle.get_genesis_module(7))
+    scene.add_camera(
+        res=(16, 16), pos=(1.0, 0.0, 0.0), lookat=(0.0, 0.0, 0.0),
+        up=(0.0, 0.0, 1.0), fov=45.0, GUI=False, far=10.0,
+    )
     lifecycle.build_genesis_scene(scene)
 
 session = lifecycle.GenesisSceneSession()
@@ -70,6 +84,7 @@ except RuntimeError as error:
 else:
     raise AssertionError("registration did not freeze")
 session.build_once()
+session.warm_renderer()
 try:
     session.build_once()
 except RuntimeError as error:
@@ -91,6 +106,13 @@ metrics = lifecycle.genesis_lifecycle_metrics()
 assert module.init_count == 1
 assert module.scene.build_count == 1
 assert module.scene.destroy_count == 1
+assert module.scene.camera.render_calls == [{
+    "rgb": True,
+    "segmentation": True,
+    "colorize_seg": True,
+    "normal": True,
+    "force_render": True,
+}]
 assert module.scene_options["rigid_options"]["constraint_solver"] == "cg"
 assert module.scene_options["rigid_options"]["use_gjk_collision"] is True
 assert metrics.initialization_count == 1
