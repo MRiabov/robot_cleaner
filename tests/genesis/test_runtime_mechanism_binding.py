@@ -29,11 +29,11 @@ pytestmark = [
 ]
 
 
-@pytest.fixture(scope="module")
-def visual_environment() -> Iterator[GenesisEnvironment]:
-    environment = GenesisEnvironment(seed=41)
-    yield environment
-    environment.close()
+@pytest.fixture
+def visual_environment(
+    genesis_environment: GenesisEnvironment,
+) -> Iterator[GenesisEnvironment]:
+    yield genesis_environment
 
 
 @pytest.fixture(scope="module")
