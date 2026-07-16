@@ -150,6 +150,10 @@ class GenesisRuntimeMechanisms:
         return self._elastic_mast.dof_count
 
     @property
+    def elastic_fault_confirmation_s(self) -> float:
+        return self._elastic_mast.parameters.excessive_deflection_confirmation_s
+
+    @property
     def desired_wheel_targets(self) -> tuple[float, float, float, float]:
         return self._desired_wheel_targets
 
@@ -242,14 +246,10 @@ class GenesisRuntimeMechanisms:
         """Expose aggregate passive mechanics without Genesis-local indexes."""
         return self._elastic_mast.observe(
             simulation_time_s=simulation_time_s,
-            extension_m=self._semantic_position(
-                self.articulation_parameters.extension
-            ),
+            extension_m=self._semantic_position(self.articulation_parameters.extension),
         )
 
-    def set_elastic_reference_load(
-        self, load_case: ElasticMastLoadCase | None
-    ) -> None:
+    def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:
         """Install the bounded R5E diagnostic load used by acceptance evidence."""
         self._elastic_mast.set_reference_load(load_case)
 

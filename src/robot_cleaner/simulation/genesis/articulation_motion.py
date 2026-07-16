@@ -313,11 +313,11 @@ class ArticulationParameters:
         force_limits=(300.0, 300.0),
         tolerance=0.005,
         residual_speed=0.01,
-        timeout_s=3.0,
+        timeout_s=5.0,
         distribution="mirrored",
         lower_target_margin=0.0,
     )
-    stabilizer_support_target_m: float = 0.08
+    stabilizer_support_target_m: float = 0.285
 
     def __post_init__(self) -> None:
         positive = (
@@ -538,7 +538,10 @@ class GenesisArticulationEvaluator:
         self._foot_link_indices = [
             self._links[name].idx_local for name in STABILIZER_FOOT_LINK_NAMES
         ]
-        self._targets = {axis.name: axis.home for axis in self.parameters.axes}
+        self._targets = {
+            axis.name: axis.controller_target(axis.home)
+            for axis in self.parameters.axes
+        }
         self._simulation_time_s = 0.0
         self._configure_controllers()
         self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
@@ -550,7 +553,10 @@ class GenesisArticulationEvaluator:
         """Reset, apply neutral controller targets, and physically settle."""
         self._scene.reset()
         self._simulation_time_s = 0.0
-        self._targets = {axis.name: axis.home for axis in self.parameters.axes}
+        self._targets = {
+            axis.name: axis.controller_target(axis.home)
+            for axis in self.parameters.axes
+        }
         self._command_all_targets()
         self._robot.control_dofs_velocity(
             [0.0] * len(self._wheel_indices), dofs_idx_local=self._wheel_indices
@@ -768,10 +774,16 @@ class GenesisArticulationEvaluator:
 
     def _step_once(self) -> None:
         self._elastic_mast.prepare_step(
-            self._semantic_position(self.parameters.extension)
+            self._measured_semantic_position(self.parameters.extension)
         )
         self._scene.step()
         self._simulation_time_s += self.parameters.timestep_s
+
+    def _measured_semantic_position(self, axis: AxisParameters) -> float:
+        positions = _float_list(self._robot.get_dofs_position())
+        return axis.semantic_position(
+            tuple(positions[index] for index in self._indices[axis.name])
+        )
 
     def _step_count(self, duration_s: float) -> None:
         for _ in range(self._steps(duration_s)):

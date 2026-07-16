@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import ExitStack
-from math import atan2, hypot
+from math import atan2, dist, hypot
 from unittest.mock import patch
 
 import pytest
@@ -146,10 +146,10 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
         5.00, abs=0.01
     )
     assert observation.joint_positions[ActuatorId.STABILIZER_LEFT] == pytest.approx(
-        0.08, abs=0.005
+        0.285, abs=0.005
     )
     assert observation.joint_positions[ActuatorId.STABILIZER_RIGHT] == pytest.approx(
-        0.08, abs=0.005
+        0.285, abs=0.005
     )
     assert isinstance(returned, ActuatorCommandResult)
     assert returned.status is CommandResultStatus.SUCCEEDED
@@ -243,11 +243,12 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
                 sequence_id=1,
                 issued_at_s=runtime.clock.now_s,
                 yaw_rad=0.0,
-                elevation_rad=0.09,
+                elevation_rad=contact_environment.brush_parameters.contact_elevation_rad,
                 extension_m=0.0,
             )
         )
-        contact_environment.step(50)
+        approach = contact_environment.observe()
+        contact_environment.step(250)
         compressed = contact_environment.observe()
         runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
         retreat = runtime.execute_mast(
@@ -259,7 +260,7 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
                 extension_m=0.0,
             )
         )
-        contact_environment.step(100)
+        contact_environment.step(500)
     recovered = contact_environment.observe()
 
     assert isinstance(contact, ActuatorCommandResult)
@@ -271,6 +272,27 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
     assert compressed.brush_compression_m is not None
     assert 0.002 <= compressed.brush_compression_m <= 0.020
     assert recovered.brush_compression_m == pytest.approx(0.0, abs=0.002)
+    assert approach.elastic_mast_deflection_m is not None
+    assert compressed.elastic_mast_deflection_m is not None
+    assert recovered.elastic_mast_deflection_m is not None
+    assert rest.elastic_mast_deflection_m is not None
+    assert (
+        dist(
+            compressed.elastic_mast_deflection_m,
+            approach.elastic_mast_deflection_m,
+        )
+        > 1.0e-6
+    )
+    assert (
+        dist(
+            recovered.elastic_mast_deflection_m,
+            rest.elastic_mast_deflection_m,
+        )
+        <= 0.010
+    )
+    assert compressed.elastic_mast_state_valid
+    assert recovered.elastic_mast_state_valid
+    assert contact_environment.faults == ()
 
 
 def _mobility_runtime(environment: GenesisEnvironment) -> RuntimeController:

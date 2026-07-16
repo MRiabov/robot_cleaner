@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from importlib import import_module
+from math import ceil
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
 
@@ -115,6 +116,17 @@ class GenesisSceneProtocol(Protocol):
         name: str | None = None,
     ) -> GenesisEntityProtocol: ...
 
+    def add_camera(
+        self,
+        *,
+        res: tuple[int, int],
+        pos: tuple[float, float, float],
+        lookat: tuple[float, float, float],
+        up: tuple[float, float, float],
+        fov: float,
+        GUI: bool,
+    ) -> "_CameraProtocol": ...
+
     def build(self) -> None: ...
 
     def step(self) -> None: ...
@@ -122,6 +134,12 @@ class GenesisSceneProtocol(Protocol):
     def reset(self) -> None: ...
 
     def destroy(self) -> None: ...
+
+
+class _CameraProtocol(Protocol):
+    def render(
+        self, *, rgb: bool, force_render: bool
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
 class _OptionsNamespace(Protocol):
@@ -302,6 +320,7 @@ class GenesisEnvironment:
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_parameters: BrushParameters = field(default_factory=BrushParameters)
     include_r4_contact_fixture: bool = False
+    render_review_frames: bool = False
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _ground: GenesisEntityProtocol = field(init=False)
@@ -314,8 +333,14 @@ class GenesisEnvironment:
     _elastic_faults_seen: set[ElasticMastFaultCode] = field(
         default_factory=set, init=False
     )
+    _elastic_fault_counts: dict[ElasticMastFaultCode, int] = field(
+        default_factory=dict, init=False
+    )
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
+    _review_cameras: dict[str, _CameraProtocol] = field(
+        default_factory=dict, init=False
+    )
 
     def __post_init__(self) -> None:
         from robot_cleaner.simulation.genesis.runtime_mechanisms import (
@@ -407,6 +432,24 @@ class GenesisEnvironment:
             if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
             else None
         )
+        if self.render_review_frames:
+            camera_specs = {
+                "overview": ((3.0, -4.0, 2.4), (0.3, 0.0, 0.9), 38.0),
+                "mast_base": ((2.0, -2.2, 1.2), (0.2, 0.0, 0.45), 36.0),
+                "full_reach": ((8.0, -10.0, 6.5), (1.0, 0.0, 3.2), 50.0),
+                "contact": ((-0.2, -1.25, 2.08), (-0.03, 0.0, 1.96), 34.0),
+            }
+            self._review_cameras = {
+                name: self._scene.add_camera(
+                    res=(960, 720),
+                    pos=position,
+                    lookat=lookat,
+                    up=(0.0, 0.0, 1.0),
+                    fov=fov,
+                    GUI=False,
+                )
+                for name, (position, lookat, fov) in camera_specs.items()
+            }
         self._scene.build()
         self._mechanisms = GenesisRuntimeMechanisms(
             cast(object, self._robot),
@@ -469,6 +512,16 @@ class GenesisEnvironment:
         """Apply a bounded R5E evidence load without assigning elastic state."""
         self._mechanisms.set_elastic_reference_load(load_case)
 
+    def capture_review_frame(self, view: str) -> object:
+        """Render one configured R5E evidence camera at the current physics state."""
+        camera = self._review_cameras.get(view)
+        if camera is None:
+            raise ValueError(f"R5E review camera is unavailable: {view}")
+        rgb, _, _, _ = camera.render(rgb=True, force_render=True)
+        if rgb is None:
+            raise RuntimeError(f"R5E review camera returned no RGB frame: {view}")
+        return rgb
+
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
         if seed is not None:
@@ -482,6 +535,7 @@ class GenesisEnvironment:
         self._water_enabled = False
         self._faults.clear()
         self._elastic_faults_seen.clear()
+        self._elastic_fault_counts.clear()
         self._mechanisms.reset(
             cleaning_pose=(
                 self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
@@ -541,12 +595,8 @@ class GenesisEnvironment:
             brush_revision=self.brush_parameters.revision,
             brush_compression_m=self._brush_compression_m(dof_position),
             elastic_mast_revision=elastic_mast.revision,
-            elastic_mast_deflection_m=(
-                elastic_mast.deflection_from_rigid_axis_m
-            ),
-            elastic_mast_deflection_magnitude_m=(
-                elastic_mast.deflection_magnitude_m
-            ),
+            elastic_mast_deflection_m=(elastic_mast.deflection_from_rigid_axis_m),
+            elastic_mast_deflection_magnitude_m=(elastic_mast.deflection_magnitude_m),
             elastic_mast_maximum_curvature_rad_m=(
                 elastic_mast.maximum_reduced_curvature_rad_m
             ),
@@ -691,9 +741,7 @@ class GenesisEnvironment:
         self.clock.advanced()
         self._sequence_id += 1
         self._reconcile_elastic_mast(
-            self._mechanisms.observe_elastic_mast(
-                simulation_time_s=self.clock.now_s
-            )
+            self._mechanisms.observe_elastic_mast(simulation_time_s=self.clock.now_s)
         )
 
     def _settle_reset_fixture(self) -> None:
@@ -724,8 +772,22 @@ class GenesisEnvironment:
                 SimulationFaultCode.ELASTIC_MAST_NON_RECOVERY
             ),
         }
+        active = set(observation.faults)
+        for fault in ElasticMastFaultCode:
+            self._elastic_fault_counts[fault] = (
+                self._elastic_fault_counts.get(fault, 0) + 1 if fault in active else 0
+            )
+        confirmation_steps = ceil(
+            self._mechanisms.elastic_fault_confirmation_s / self.time_step_s
+        )
+        confirmed = {
+            fault
+            for fault in active
+            if fault is not ElasticMastFaultCode.EXCESSIVE_DEFLECTION
+            or self._elastic_fault_counts[fault] >= confirmation_steps
+        }
         new_faults = [
-            fault for fault in observation.faults if fault not in self._elastic_faults_seen
+            fault for fault in confirmed if fault not in self._elastic_faults_seen
         ]
         if not new_faults:
             return

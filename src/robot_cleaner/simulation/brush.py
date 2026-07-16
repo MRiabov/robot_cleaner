@@ -36,7 +36,7 @@ class BrushParameters:
     bending_iterations: int = 1
     volume_iterations: int = 2
     rest_elevation_rad: float = 0.08
-    contact_elevation_rad: float = 0.09
+    contact_elevation_rad: float = 0.099
     approach_velocity_rad_s: float = 0.01
     pane_gap_at_rest_m: float = 0.006
     pane_thickness_m: float = 0.020
