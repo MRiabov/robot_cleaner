@@ -954,15 +954,16 @@ This allows verification of safety gating before running high-risk physical test
 
 The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly, four-wheel differential drive, and coarse PBD brush that must replace the checked-in placeholders.
 
-The original M3 adapter acceptance remains invalidated for motion. R1 now
-provides the complete articulated URDF and R2 proves direct wheel-ground
-propulsion, but the runtime drive path still writes velocity to the six
-free-base degrees of freedom and the runtime mast path still assigns joint
-positions directly. Those legacy paths remain useful for loader, mapping,
-reset, and rejection fixtures until R5 binds the demonstrated controllers;
-they cannot satisfy Section 1.1 or supply qualified navigation, terrain,
-alignment, cleaning, or policy episodes. R4 must still replace the visual
-tufted brush with the declared compliant contact medium for cleaning evidence.
+The original M3 adapter acceptance remains invalidated for its historical
+motion evidence. R1-R4 provide the articulated robot, direct wheel-ground and
+mast-controller proofs, and the bounded compliant brush. R5 now binds those
+same versioned mechanisms to the simulator-neutral runtime: drive commands
+persist wheel targets rather than writing the free base, mast commands block on
+measured bounded servo completion rather than assigning endpoints, and the
+selected brush capability mode is observable without leaking particle indexes.
+Only reset and focused soft-contact rest fixtures use direct state placement.
+R6 must still rerun M5 and M7 before their Genesis navigation or cleaning
+results are reaccepted; R5 alone is not a qualified policy episode.
 
 The P0 exterior geometry follows the hardware drafts where they are explicit:
 approximately `750 mm x 400 mm` chassis plan dimensions, non-intersecting
@@ -1040,8 +1041,25 @@ targets with versioned velocity ramps, stiffness, damping, URDF force ceilings,
 completion tolerances, residual-speed bounds, hard-limit target margins,
 timeouts, and measured holds. The four extension joint targets share the
 semantic extension equally. Runtime and policy code do not import this direct
-evaluator; R5 will bind the accepted controller behavior through the existing
-simulator-neutral contracts.
+evaluator. R5 reuses its accepted parameters inside the Genesis adapter and
+exposes only simulator-neutral commands, measured results, faults, and
+observations.
+
+The R5 adapter selects controller configuration by physical activity. Mobility
+uses `m3-r2-wheel-v1` wheel targets and parked-assembly hold gains; mast work
+uses `m3-r3-articulation-v1` position gains, force ceilings, target rates,
+tolerances, and timeouts. A measured mobility-hold check prevents wheel targets
+while the mast, supports, or elevated camera remain outside the accepted parked
+pose. A mobility-return mast request contracts first, restores elevation/yaw,
+then retracts both supports. Stop, pause, watchdog, fault, and E-stop all reach
+the same adapter halt primitive: wheel targets become zero and articulated
+targets become the current measured pose.
+
+`visual_only` does not instantiate PBD solver options or particles.
+`soft_contact` creates the one accepted coarse elastic brush and internally
+attaches its backing particles. The public observation carries capability mode,
+brush revision, and aggregate compression only; PBD particle identities and
+Genesis-local indexes do not cross the adapter boundary.
 
 Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD brush use the conservative `500 g` brush-only assumption until component data exist. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF plus attached brush entity is sufficient for software integration and contact smoke tests, but not for a real stability, brush-force, or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
 
