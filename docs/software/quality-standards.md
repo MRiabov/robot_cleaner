@@ -8,6 +8,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache and stop each pytest tier after its first failure; a daily run must execute every test tier without that failure cap when `main` has advanced since its last completed daily attempt. Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected responsibility without an explicit stack decision.
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
+7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
 runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
@@ -32,6 +33,16 @@ tier even when their assertion concerns a neutral output. Tests that require
 independent scene construction or incompatible scene-level solver options
 belong to explicit Genesis qualification. Directory placement alone does not
 define the tier; markers and the static lifecycle/boundary gate do.
+
+The ordinary Genesis atlas applies the same opt-in rule at slot registration.
+A selected render/materialization slot must not contribute colliders merely
+because the production asset can collide or because the simulator enables
+collision by default. Its blueprint disables collision explicitly unless a
+selected test performs a named physical assertion against that entity. Visual
+and semantic passes may colour or label declared collision roles without
+building their physical collision representation. Tests that genuinely prove
+contact, support, rigid dynamics, terrain traversal, or collision-proxy parity
+retain the necessary colliders and document that requirement.
 
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating
