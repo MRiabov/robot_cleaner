@@ -95,6 +95,7 @@ class GenesisProceduralScene:
                 ),
                 collision=self.collision_enabled,
             ),
+            material=(None if self.collision_enabled else gs.materials.Kinematic()),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=self.specification.terrain.semantic_id,
         )
@@ -106,10 +107,10 @@ class GenesisProceduralScene:
                 item.interaction_role,
                 collision_enabled=self.collision_enabled,
             )
-            material = (
-                gs.materials.Kinematic()
-                if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                else None
+            material = _material_for_role(
+                gs,
+                item.interaction_role,
+                collision_enabled=self.collision_enabled,
             )
             self.semantic_entities[item.semantic_id] = self._scene.add_entity(
                 morph, material=material, name=item.semantic_id
@@ -171,6 +172,7 @@ def render_procedural_scene(
                 ),
                 collision=False,
             ),
+            material=gs.materials.Kinematic(),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
         )
@@ -183,11 +185,7 @@ def render_procedural_scene(
                     item.interaction_role,
                     collision_enabled=False,
                 ),
-                material=(
-                    gs.materials.Kinematic()
-                    if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                    else None
-                ),
+                material=gs.materials.Kinematic(),
                 surface=gs.surfaces.Default(
                     color=_color(item.material),
                     opacity=0.55
@@ -260,6 +258,18 @@ def _morph_for_geometry(
         fixed=True,
         collision=collision,
     )
+
+
+def _material_for_role(
+    gs: Any,
+    interaction_role: InteractionRole,
+    *,
+    collision_enabled: bool,
+) -> object | None:
+    """Keep collision-disabled fixed geometry out of the rigid solver."""
+    if collision_enabled and interaction_role is not InteractionRole.KINEMATIC_VISUAL:
+        return None
+    return gs.materials.Kinematic()
 
 
 def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
