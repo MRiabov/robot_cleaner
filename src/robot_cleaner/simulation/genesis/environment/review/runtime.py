@@ -567,7 +567,7 @@ def _runtime_mapping(
 def _entity_bounds(
     entity: RuntimeEntityProtocol, semantic_id: str
 ) -> dict[str, dict[str, float]]:
-    get_bounds = getattr(entity, "get_AABB", None) or getattr(entity, "get_vAABB", None)
+    get_bounds = getattr(entity, "get_vAABB", None)
     if not callable(get_bounds):
         raise RuntimeError(f"GENESIS_RUNTIME_REVIEW_NO_AABB:{semantic_id}")
     raw_bounds = cast(Any, get_bounds)()
