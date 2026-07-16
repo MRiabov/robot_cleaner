@@ -21,6 +21,22 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 
 
+def test_translated_axis_aligned_box_has_exact_world_bounds() -> None:
+    geometry = OrientedBox(
+        size_x_m=2.0,
+        size_y_m=4.0,
+        size_z_m=6.0,
+        transform=Transform3D(
+            translation=Vec3(x_m=10.0, y_m=-2.0, z_m=3.0),
+        ),
+    )
+
+    assert world_bounds(geometry) == Bounds3D(
+        minimum=Vec3(x_m=9.0, y_m=-4.0, z_m=0.0),
+        maximum=Vec3(x_m=11.0, y_m=0.0, z_m=6.0),
+    )
+
+
 def test_translated_yaw_rotated_box_has_centrally_derived_world_bounds() -> None:
     geometry = OrientedBox(
         size_x_m=2.0,
