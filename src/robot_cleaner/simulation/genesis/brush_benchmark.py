@@ -6,11 +6,8 @@ from resource import RUSAGE_SELF, getrusage
 from statistics import median
 from time import perf_counter_ns
 
-from robot_cleaner.simulation.genesis.brush_contact import (
-    BrushCapabilityMode,
-    BrushParameters,
-    GenesisBrushContactEvaluator,
-)
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.genesis.brush_contact import GenesisBrushContactEvaluator
 
 MIB_IN_KIB = 1024.0
 
