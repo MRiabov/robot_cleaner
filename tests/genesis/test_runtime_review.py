@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.visual_review import ReviewCriterion
-from robot_cleaner.simulation.genesis.p1_fixture import (
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
     p1_fixture_geometry_digest,
     p1_native_terrain_digest,
 )

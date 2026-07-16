@@ -8,7 +8,9 @@ from pxr import Usd, UsdGeom
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import world_bounds
-from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
+    p1_fixture_geometry,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_fixture_stage,

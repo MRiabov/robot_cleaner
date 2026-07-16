@@ -1,6 +1,6 @@
 set shell := ["bash", "-uc"]
 
-general_test_paths := "tests/general tests/genesis/test_articulation_motion_contract.py tests/genesis/test_m9_load_fixture.py tests/genesis/test_o1_runtime_review.py tests/genesis/test_o1_terrain_evidence.py tests/genesis/test_o8_openusd.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_description_geometry.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
+general_test_paths := "tests/general tests/genesis/test_articulation_motion_contract.py tests/genesis/test_brush_contact_contract.py tests/genesis/test_m9_load_fixture.py tests/genesis/test_street_base_review.py tests/genesis/test_terrain_evidence.py tests/genesis/test_imported_assets_stage.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_description_geometry.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
 
 default: help
 

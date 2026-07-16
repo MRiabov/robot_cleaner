@@ -13,17 +13,17 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import Bounds3D, SceneGeometry, world_bounds
-from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-)
-from robot_cleaner.simulation.genesis.p1_fixture import (
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import (
     P1_NATIVE_TERRAIN_SEMANTIC_ID,
     p1_fixture_geometry,
     p1_fixture_geometry_digest,
     p1_native_terrain_digest,
     p1_native_terrain_spec,
+)
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.runtime_review_contract import (
     RuntimeReviewEvidence,

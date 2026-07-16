@@ -17,6 +17,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Record only scene slots requested by cases left in this pytest run."""
     selected: list[str] = []
     for item in items:
+        if item.get_closest_marker("genesis_qualification") is not None:
+            continue
         marker = item.get_closest_marker("genesis_case")
         if marker is None:
             continue
@@ -76,7 +78,10 @@ def genesis_case_lease(
 ) -> Iterator[None]:
     """Reset, reseed, and expose only a selected test's registered slots."""
     marker = request.node.get_closest_marker("genesis_case")
-    if marker is None:
+    if (
+        marker is None
+        or request.node.get_closest_marker("genesis_qualification") is not None
+    ):
         yield
         return
     from robot_cleaner.simulation.genesis.lifecycle import GenesisSceneSession
