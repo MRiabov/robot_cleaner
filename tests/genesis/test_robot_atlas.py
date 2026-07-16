@@ -95,4 +95,15 @@ def test_rigid_selection_builds_one_robot_and_visual_only_pane(
         "rigid",
         {"sdf_min_res": 32, "sdf_max_res": 32},
     )
+    robot_morph = atlas_fakes.entities[2][0][1]
+    assert robot_morph["merge_fixed_links"] is True
+    assert set(robot_morph["links_to_keep"]) == {
+        "cleaning_head",
+        "front_chassis_camera",
+        "rear_chassis_camera",
+        "elevated_camera",
+        "cleaning_head_camera",
+        "stabilizer_left_foot",
+        "stabilizer_right_foot",
+    }
     assert len(atlas_fakes.cameras) == 3

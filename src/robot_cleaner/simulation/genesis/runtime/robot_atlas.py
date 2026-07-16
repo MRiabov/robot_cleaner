@@ -19,6 +19,15 @@ _GROUND_POSITION_M = (0.0, 0.0, -0.01)
 _GROUND_SIZE_M = (20.0, 20.0, 0.02)
 _PANE_POSITION_M = (1.8, 0.0, 1.2)
 _CI_RIGID_SDF_RESOLUTION = 32
+_CI_ROBOT_LINKS_TO_KEEP = (
+    "cleaning_head",
+    "front_chassis_camera",
+    "rear_chassis_camera",
+    "elevated_camera",
+    "cleaning_head_camera",
+    "stabilizer_left_foot",
+    "stabilizer_right_foot",
+)
 _CAMERAS = (
     ((3.2, -3.2, 2.4), (0.0, 0.0, 1.0), 42.0),
     ((-1.8, -2.2, 1.2), (-0.10, 0.0, 0.38), 35.0),
@@ -77,7 +86,8 @@ def prepare_robot_atlas(mode: GenesisRobotEntityMode) -> None:
             file=str(robot_description_path()),
             pos=_ROBOT_POSITION_M,
             fixed=visual_only,
-            merge_fixed_links=False,
+            merge_fixed_links=True,
+            links_to_keep=_CI_ROBOT_LINKS_TO_KEEP,
             collision=not visual_only,
         ),
         material=material,
