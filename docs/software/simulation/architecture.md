@@ -1176,12 +1176,13 @@ and object specification before contributing their distinct entity roles to
 the sole scene.
 
 The time-bounded ordinary CPU atlas selects Genesis's conjugate-gradient rigid
-constraint solver. Its accepted cases assert the same observable contacts,
-joint limits, articulation motion, support deployment, and runtime state as the
-default solver, while avoiding the Newton solver's cold sparse-Cholesky kernel
-family. This is an ordinary-CI execution proxy only: qualification, evidence,
-and standalone production simulation retain Genesis's default Newton solver and
-must satisfy their own measured physics gates.
+constraint solver and stable GJK collision path. Its accepted cases assert the
+same observable contacts, joint limits, articulation motion, support deployment,
+and runtime state as the defaults, while avoiding the Newton solver's cold
+sparse-Cholesky and mesh-SDF kernel families. This is an ordinary-CI execution
+proxy only: qualification, evidence, and standalone production simulation retain
+Genesis's default Newton and collision configuration and must satisfy their own
+measured physics gates.
 
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
