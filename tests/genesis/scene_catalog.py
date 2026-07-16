@@ -9,33 +9,34 @@ import numpy as np
 import trimesh
 from PIL import Image
 
-from robot_cleaner.policy.environment.site.residential import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.articulation_motion import (
     GenesisArticulationEvaluator,
+)
+from robot_cleaner.simulation.genesis.building_structure_review import (
+    render_o2_house_structural,
+    render_o2_rigid_collision_review,
+)
+from robot_cleaner.simulation.genesis.complex_glazing_review import (
+    render_o4_complex_glazing_review,
 )
 from robot_cleaner.simulation.genesis.environment import (
     GenesisEnvironment,
     GenesisStaticUrdfAsset,
     single_pane_description_path,
 )
+from robot_cleaner.simulation.genesis.geometry_contract_fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.lifecycle import GenesisSceneBlueprint
-from robot_cleaner.simulation.genesis.o1 import (
-    materialize_o1_runtime_specification,
-    render_o1_rigid_collision_review,
-    render_o1_street_base,
+from robot_cleaner.simulation.genesis.opening_assembly_review import (
+    render_o3_doors_windows,
 )
-from robot_cleaner.simulation.genesis.o2 import (
-    render_o2_house_structural,
-    render_o2_rigid_collision_review,
-)
-from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
-from robot_cleaner.simulation.genesis.o4 import render_o4_complex_glazing_review
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
     materialize_usd_boxes,
 )
-from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.procedural import (
     GenesisProceduralScene,
     render_procedural_scene,
@@ -52,13 +53,18 @@ from robot_cleaner.simulation.genesis.runtime_review_defects import (
     RuntimeReviewDefectId,
     render_runtime_review_defect,
 )
+from robot_cleaner.simulation.genesis.street_base_review import (
+    materialize_o1_runtime_specification,
+    render_o1_rigid_collision_review,
+    render_o1_street_base,
+)
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
     prepare_runtime_asset,
 )
-from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
+from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 
 # Append new slots: reordering changes fixed-frame physics coordinates.
 _STABLE_SLOT_ORDER = (
