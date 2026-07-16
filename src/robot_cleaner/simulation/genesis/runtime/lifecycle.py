@@ -384,6 +384,17 @@ class GenesisSceneSession:
                 raise RuntimeError(
                     f"GENESIS_ATLAS_BLUEPRINT_DID_NOT_BUILD:{slot.slot_id}"
                 )
+        robot_entity_count = sum(
+            record.local_name == "p0_robot"
+            for slot in self._slots.values()
+            for record in slot.entities
+        )
+        expected_robot_count = int("robot" in self._slots)
+        if robot_entity_count != expected_robot_count:
+            raise RuntimeError(
+                "GENESIS_ATLAS_ROBOT_ENTITY_BUDGET:"
+                f"expected={expected_robot_count}:actual={robot_entity_count}"
+            )
         _assembly_ns += perf_counter_ns() - assembly_started
         build_genesis_scene(self._master_scene)
         self._built = True

@@ -1130,6 +1130,19 @@ accepted performance control. Collision-enabled entities in the shared atlas
 must be the minimal set required by those selected physical assertions; visual
 collision-role overlays do not justify SDF or contact preprocessing.
 
+Robot cases contribute an explicit `visual` or `rigid` capability to one
+canonical robot slot before registration freezes. The selected capability is
+the union of the collected cases: a render-only affected run materializes the
+URDF once as a collision-disabled kinematic entity, while any wheel, mast,
+support, contact, or rigid-state assertion upgrades that same slot to the one
+articulated rigid entity for the process. Rendering then reuses the rigid
+superset; the atlas never builds both robot representations. R2/R3 evaluators,
+the runtime adapter, and the single-pane scenario bind by stable entity names
+to that same robot and ground. The pane remains a non-colliding kinematic
+attachment until a selected test makes a physical pane-contact claim. This is
+a scene capability contract rather than a hidden CI mode, so local affected
+runs and CI use the same construction path.
+
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
 The existing PNG-size and blue-pixel assertion is only a render-path smoke test. It cannot accept the robot model. R1 adds canonical actual-Genesis views, known scale, semantic and active-collision overlays, articulation poses, concrete visual observations, and an independent review. R2-R4 add rendered motion/contact sequences. None claims photorealism, detailed CAD parity, or cleaning-scene fidelity.

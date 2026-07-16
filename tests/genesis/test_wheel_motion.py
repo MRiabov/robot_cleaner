@@ -16,7 +16,8 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneSessi
 
 pytestmark = [
     pytest.mark.genesis,
-    pytest.mark.genesis_case("wheel-motion"),
+    pytest.mark.genesis_case("robot"),
+    pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.xdist_group(name="genesis"),
 ]
 
@@ -30,7 +31,7 @@ class _R2Runs:
 
 @pytest.fixture(scope="module")
 def r2_runs(genesis_scene_session: GenesisSceneSession) -> _R2Runs:
-    with genesis_scene_session.lease(("wheel-motion",), seed=41):
+    with genesis_scene_session.lease(("robot",), seed=41):
         evaluator = GenesisWheelMotionEvaluator()
         commands = (
             ("forward", 0.20, 0.0),

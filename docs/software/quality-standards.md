@@ -44,6 +44,16 @@ building their physical collision representation. Tests that genuinely prove
 contact, support, rigid dynamics, terrain traversal, or collision-proxy parity
 retain the necessary colliders and document that requirement.
 
+Robot tests use one canonical atlas slot and must declare either `visual` or
+`rigid` capability. Visual-only selection uses one collision-disabled
+kinematic robot. Selection containing a physical assertion uses one
+articulated rigid robot, and visual tests reuse it; the suite must not build a
+second robot for another adapter, scenario, or camera portfolio. `rigid` is
+reserved for assertions over wheel-ground propulsion, articulated motion,
+support/contact, or rigid simulator state. A CI-specific behavior flag is not
+an acceptable substitute for this explicit test capability because local and
+CI execution must exercise the same scene assembly.
+
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating
 system; when both services are active, Linux schedules them against the shared

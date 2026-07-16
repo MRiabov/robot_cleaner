@@ -9,21 +9,38 @@ from typing import Any, cast
 
 import pytest
 
+from robot_cleaner.simulation.genesis.runtime.types import GenesisRobotEntityMode
+
 _SELECTED_GENESIS_SLOT_IDS: list[str] = []
+_SELECTED_GENESIS_ROBOT_MODE: GenesisRobotEntityMode | None = None
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Record only scene slots requested by cases left in this pytest run."""
+    global _SELECTED_GENESIS_ROBOT_MODE
     selected: list[str] = []
+    robot_modes: set[GenesisRobotEntityMode] = set()
     for item in items:
         if item.get_closest_marker("genesis_qualification") is not None:
             continue
         marker = item.get_closest_marker("genesis_case")
         if marker is None:
             continue
-        selected.extend(str(argument) for argument in marker.args)
+        slot_ids = tuple(str(argument) for argument in marker.args)
+        selected.extend(slot_ids)
+        if "robot" not in slot_ids:
+            continue
+        mode_marker = item.get_closest_marker("genesis_robot_mode")
+        if mode_marker is None or len(mode_marker.args) != 1:
+            raise RuntimeError(f"GENESIS_ROBOT_ENTITY_MODE_REQUIRED:{item.nodeid}")
+        robot_modes.add(GenesisRobotEntityMode(str(mode_marker.args[0])))
     _SELECTED_GENESIS_SLOT_IDS[:] = list(dict.fromkeys(selected))
+    _SELECTED_GENESIS_ROBOT_MODE = (
+        GenesisRobotEntityMode.RIGID_ARTICULATED
+        if GenesisRobotEntityMode.RIGID_ARTICULATED in robot_modes
+        else next(iter(robot_modes), None)
+    )
 
 
 @pytest.fixture(scope="session")
@@ -40,7 +57,13 @@ def genesis_scene_session(
     session = GenesisSceneSession()
     catalog_root = tmp_path_factory.mktemp("genesis-scene-catalog")
     for slot_id in _SELECTED_GENESIS_SLOT_IDS:
-        session.register(genesis_scene_blueprint(slot_id, catalog_root))
+        session.register(
+            genesis_scene_blueprint(
+                slot_id,
+                catalog_root,
+                robot_mode=_SELECTED_GENESIS_ROBOT_MODE,
+            )
+        )
     session.freeze_registration()
     session.build_once()
     yield session
@@ -100,6 +123,15 @@ def genesis_case_lease(
 @pytest.fixture
 def genesis_environment(genesis_case_lease: None) -> Iterator[Any]:
     """Replay the prebuilt robot slot through the normal environment adapter."""
+    if _SELECTED_GENESIS_ROBOT_MODE is GenesisRobotEntityMode.KINEMATIC_VISUAL:
+        from robot_cleaner.simulation.genesis.runtime.robot_atlas import (
+            GenesisRobotPreview,
+        )
+
+        preview = GenesisRobotPreview(seed=17, camera_resolution=(360, 480))
+        yield preview
+        preview.close()
+        return
     from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 
     environment = GenesisEnvironment(seed=17, camera_resolution=(360, 480))

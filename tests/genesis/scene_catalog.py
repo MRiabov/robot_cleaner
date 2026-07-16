@@ -49,15 +49,11 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
     materialize_usd_boxes,
 )
-from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
-    GenesisArticulationEvaluator,
-)
-from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisEnvironment,
-    GenesisStaticUrdfAsset,
-    single_pane_description_path,
-)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneBlueprint
+from robot_cleaner.simulation.genesis.runtime.robot_atlas import (
+    prepare_robot_atlas,
+)
+from robot_cleaner.simulation.genesis.runtime.types import GenesisRobotEntityMode
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
@@ -68,9 +64,7 @@ from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_s
 
 # Append new slots: reordering changes fixed-frame physics coordinates.
 _STABLE_SLOT_ORDER = (
-    "wheel-motion",
-    "robot-environment",
-    "single-pane",
+    "robot",
     "p1-fixture",
     "p1-review",
     "openusd-role-aware",
@@ -91,21 +85,15 @@ _STABLE_SLOT_ORDER = (
 )
 
 
-def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlueprint:
+def genesis_scene_blueprint(
+    slot_id: str,
+    catalog_root: Path,
+    *,
+    robot_mode: GenesisRobotEntityMode | None = None,
+) -> GenesisSceneBlueprint:
     """Resolve one stable, role-preserving slot preparation."""
     preparations = {
-        "robot-environment": lambda: GenesisEnvironment(
-            seed=17, camera_resolution=(360, 480)
-        ),
-        "single-pane": lambda: GenesisEnvironment(
-            seed=17,
-            static_urdf_assets=(
-                GenesisStaticUrdfAsset(
-                    path=single_pane_description_path(),
-                    position_m=(1.8, 0.0, 1.2),
-                ),
-            ),
-        ),
+        "robot": lambda: prepare_robot_atlas(_required_robot_mode(robot_mode)),
         "p1-fixture": lambda: render_p1_fixture(catalog_root / "p1-fixture"),
         "p1-review": lambda: render_runtime_fixture_review(
             catalog_root / "p1-review", resolution=(320, 240)
@@ -171,9 +159,6 @@ def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlu
             catalog_root / "runtime-asset-review",
             resolution=(160, 120),
         ),
-        # R2 and R3 have the same ground and canonical robot entities. Prepare
-        # the camera superset once; each evaluator reconfigures controllers.
-        "wheel-motion": lambda: GenesisArticulationEvaluator(render_frames=True),
         **{
             f"runtime-defect-{defect_id.value}": (
                 lambda selected=defect_id: render_runtime_review_defect(
@@ -193,9 +178,17 @@ def genesis_scene_blueprint(slot_id: str, catalog_root: Path) -> GenesisSceneBlu
         slot_id=slot_id,
         prepare=prepare,
         seed=17,
-        fixed_world_frame=slot_id == "wheel-motion",
+        fixed_world_frame=slot_id == "robot",
         world_origin=(float((_STABLE_SLOT_ORDER.index(slot_id) + 1) * 4096), 0.0, 0.0),
     )
+
+
+def _required_robot_mode(
+    mode: GenesisRobotEntityMode | None,
+) -> GenesisRobotEntityMode:
+    if mode is None:
+        raise RuntimeError("GENESIS_ROBOT_ENTITY_MODE_REQUIRED")
+    return mode
 
 
 def _prepare_o1_openusd(root: Path) -> None:

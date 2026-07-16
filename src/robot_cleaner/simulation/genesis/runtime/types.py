@@ -1,6 +1,7 @@
 """Small state and binding types shared by the Genesis environment adapter."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 
@@ -28,6 +29,15 @@ class GenesisStaticUrdfAsset:
 
     path: Path
     position_m: tuple[float, float, float]
+    name: str
+    collision: bool = False
+
+
+class GenesisRobotEntityMode(StrEnum):
+    """Physics capability required from the process-scoped robot entity."""
+
+    KINEMATIC_VISUAL = "visual"
+    RIGID_ARTICULATED = "rigid"
 
 
 @dataclass(frozen=True)

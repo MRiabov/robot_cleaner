@@ -25,7 +25,12 @@ pytestmark = [
     pytest.mark.xdist_group(name="genesis"),
 ]
 
-pytestmark.append(pytest.mark.genesis_case("robot-environment"))
+pytestmark.extend(
+    (
+        pytest.mark.genesis_case("robot"),
+        pytest.mark.genesis_robot_mode("rigid"),
+    )
+)
 
 
 def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
