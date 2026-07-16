@@ -176,7 +176,15 @@ def render_procedural_scene(
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
         )
-        for item in specification.objects:
+        box_batches, remaining_items = _render_box_batches(specification)
+        for index, (mesh_path, colour, opacity) in enumerate(box_batches):
+            scene.add_entity(
+                gs.morphs.Mesh(file=str(mesh_path), fixed=True, collision=False),
+                material=gs.materials.Kinematic(),
+                surface=gs.surfaces.Default(color=colour, opacity=opacity),
+                name=f"residential.render.box-batch.{index}",
+            )
+        for item in remaining_items:
             geometry = item.geometry
             scene.add_entity(
                 _morph_for_geometry(
@@ -206,6 +214,75 @@ def render_procedural_scene(
     finally:
         scene.destroy()
     return output_path
+
+
+def _render_box_batches(
+    specification: ResidentialSceneSpec,
+) -> tuple[
+    tuple[tuple[Path, tuple[float, float, float], float | None], ...],
+    tuple[object, ...],
+]:
+    """Group overview-only boxes by appearance without changing their geometry."""
+    groups: dict[tuple[tuple[float, float, float], bool], list[BoxGeometry]] = {}
+    remaining: list[object] = []
+    for item in specification.objects:
+        if not isinstance(item.geometry, BoxGeometry):
+            remaining.append(item)
+            continue
+        translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        groups.setdefault((_color(item.material), translucent), []).append(
+            item.geometry
+        )
+    batches = tuple(
+        (
+            _box_batch_mesh_path(tuple(boxes)),
+            colour,
+            0.55 if translucent else None,
+        )
+        for (colour, translucent), boxes in groups.items()
+    )
+    return batches, tuple(remaining)
+
+
+def _box_batch_mesh_path(boxes: tuple[BoxGeometry, ...]) -> Path:
+    """Cache exact disconnected box surfaces as one overview-only OBJ."""
+    digest = sha256(
+        "\n".join(box.model_dump_json() for box in boxes).encode()
+    ).hexdigest()[:20]
+    path = Path(gettempdir()) / "robot-cleaner" / "box-batches" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int, int]] = []
+    local_faces = (
+        (0, 2, 3, 1),
+        (4, 5, 7, 6),
+        (0, 1, 5, 4),
+        (2, 6, 7, 3),
+        (0, 4, 6, 2),
+        (1, 3, 7, 5),
+    )
+    for box in boxes:
+        box_vertices = world_vertices(box.shared_geometry)
+        if box_vertices is None:
+            raise RuntimeError("box has no materializable vertices")
+        offset = len(vertices) + 1
+        vertices.extend((vertex.x_m, vertex.y_m, vertex.z_m) for vertex in box_vertices)
+        faces.extend(
+            tuple(offset + local_index for local_index in face) for face in local_faces
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in vertices),
+                *("f " + " ".join(map(str, face)) for face in faces),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:

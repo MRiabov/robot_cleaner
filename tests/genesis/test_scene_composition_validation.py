@@ -19,10 +19,12 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
     _material_for_role,
     _morph_for_geometry,
+    _render_box_batches,
 )
 
 
@@ -36,6 +38,25 @@ class _FakeMaterials:
     @staticmethod
     def Kinematic() -> str:
         return "kinematic"
+
+
+def test_overview_box_batches_preserve_every_box_surface(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
+
+    batches, remaining = _render_box_batches(specification)
+
+    assert len(batches) == 15
+    assert len(remaining) == 2
+    lines = [
+        line
+        for path, _, _ in batches
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert sum(line.startswith("v ") for line in lines) == 265 * 8
+    assert sum(line.startswith("f ") for line in lines) == 265 * 6
 
 
 class _FakeGenesis:
