@@ -8,8 +8,8 @@ from pxr import Usd
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 
 
 def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(

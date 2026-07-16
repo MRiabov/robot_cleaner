@@ -16,15 +16,15 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
 )
 from robot_cleaner.simulation.openusd.assets import PreparedRuntimeAsset
-from robot_cleaner.simulation.openusd.o7 import (
-    export_o7_vegetation_stage,
-    load_o7_vegetation_assets,
-)
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,
     stage_inventory_digest,
     validate_fixture_stage,
+)
+from robot_cleaner.simulation.openusd.vegetation import (
+    export_o7_vegetation_stage,
+    load_o7_vegetation_assets,
 )
 
 O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v1"

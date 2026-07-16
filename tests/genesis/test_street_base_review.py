@@ -14,7 +14,11 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
-from robot_cleaner.simulation.genesis.o1 import (
+from robot_cleaner.simulation.genesis.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.street_base_review import (
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
@@ -23,12 +27,10 @@ from robot_cleaner.simulation.genesis.o1 import (
     render_o1_street_base,
     render_o1_street_base_review,
 )
-from robot_cleaner.simulation.genesis.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
+from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.terrain_evidence import (
+    collect_o1_terrain_evidence,
 )
-from robot_cleaner.simulation.openusd.o1 import export_o1_street_base_stage
-from robot_cleaner.simulation.openusd.o1_evidence import collect_o1_terrain_evidence
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),

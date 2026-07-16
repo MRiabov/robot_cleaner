@@ -13,11 +13,11 @@ from robot_cleaner.simulation.openusd.assets import (
     prepare_runtime_asset,
     write_tiny_project_owned_runtime_fixture,
 )
-from robot_cleaner.simulation.openusd.o7 import (
+from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from robot_cleaner.simulation.openusd.vegetation import (
     O7_ASSET_MANIFESTS,
     export_o7_vegetation_stage,
 )
-from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 
 def test_o7_stage_replaces_tree_box_visuals_with_hash_bound_mesh_references(

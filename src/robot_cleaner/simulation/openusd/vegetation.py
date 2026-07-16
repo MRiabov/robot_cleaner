@@ -15,7 +15,9 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
 )
 from robot_cleaner.simulation.openusd.assets import PreparedRuntimeAsset
-from robot_cleaner.simulation.openusd.o6 import export_o6_backyard_access_stage
+from robot_cleaner.simulation.openusd.backyard_access import (
+    export_o6_backyard_access_stage,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,

@@ -22,7 +22,9 @@ from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
-from robot_cleaner.simulation.openusd.o2 import export_o2_house_structural_stage
+from robot_cleaner.simulation.openusd.building_structure import (
+    export_o2_house_structural_stage,
+)
 
 O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v2"
 O2_RUNTIME_VIEW_IDS = (

@@ -5,14 +5,14 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.simulation.genesis import p2_parity
-from robot_cleaner.simulation.genesis.openusd import (
-    materialize_usd_boxes,
-    materialize_usd_fixture,
-)
-from robot_cleaner.simulation.genesis.p2_parity import (
+from robot_cleaner.simulation.genesis.geometry_pipeline_parity import (
     P2_AABB_TOLERANCE_M,
     P2_FIXTURE_BUDGET,
     verify_p2_fixture_parity,
+)
+from robot_cleaner.simulation.genesis.openusd import (
+    materialize_usd_boxes,
+    materialize_usd_fixture,
 )
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 

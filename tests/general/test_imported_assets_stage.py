@@ -14,13 +14,13 @@ from robot_cleaner.simulation.openusd.assets import (
     prepare_runtime_asset,
     write_tiny_project_owned_runtime_fixture,
 )
-from robot_cleaner.simulation.openusd.o7 import O7_ASSET_MANIFESTS
-from robot_cleaner.simulation.openusd.o8 import (
+from robot_cleaner.simulation.openusd.imported_assets import (
     O8_ASSET_MANIFESTS,
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from robot_cleaner.simulation.openusd.vegetation import O7_ASSET_MANIFESTS
 
 
 def test_o8_stage_composes_hash_bound_sedan_mesh_instead_of_vehicle_box(
