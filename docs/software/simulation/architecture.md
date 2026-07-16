@@ -1161,7 +1161,12 @@ retain their authoritative URDF links and meshes while ordinary CI explicitly
 selects a measured 32-cubed auxiliary SDF ceiling instead of inheriting
 Genesis's 128-cubed default. This is an acceleration-structure setting, not a
 claim that a visual entity is physical or that coarse source geometry is
-acceptable. Blueprint
+acceptable. O2 ordinary CI additionally binds a manifest-labelled representative
+semantic subset spanning the main volume, foundation, rotated roof boxes, gable
+mesh, rectangular pane, and triangular pane. This proves primitive and mesh
+collision-role plumbing without contributing every fixed structural collider to
+the shared solver; non-CI qualification and evidence retain the complete accepted
+O2 source geometry. Blueprint
 preparation also content-reuses deterministic immutable scene specifications
 within the pytest process. Review and collision slots with the same seed,
 profile, grade, and generator revision therefore share one materialized terrain
