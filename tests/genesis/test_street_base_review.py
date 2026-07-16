@@ -13,7 +13,7 @@ from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.genesis import o1 as o1_runtime_review
+from robot_cleaner.simulation.genesis import street_base_review
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -335,10 +335,10 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
         return True
 
     monkeypatch.setattr(
-        o1_runtime_review, "materialize_o1_runtime_specification", fake_materialize
+        street_base_review, "materialize_o1_runtime_specification", fake_materialize
     )
     monkeypatch.setattr(
-        o1_runtime_review,
+        street_base_review,
         "_manifest_matches_current_review",
         matching_manifest,
     )
@@ -368,7 +368,7 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
             encoding="utf-8",
         )
 
-    o1_runtime_review.render_o1_terrain_case_portfolio(
+    street_base_review.render_o1_terrain_case_portfolio(
         "dublin-raised-basement-terrace", tmp_path
     )
 
