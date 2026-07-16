@@ -1,0 +1,431 @@
+"""R5 binding of runtime commands to the accepted R2/R3 Genesis controllers."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from math import ceil
+from typing import Protocol, cast
+
+from robot_cleaner.simulation.genesis.articulation_motion import (
+    ArticulationParameters,
+    AxisParameters,
+    move_towards,
+)
+from robot_cleaner.simulation.genesis.wheel_motion import (
+    MOBILITY_HOLD_TARGETS,
+    WHEEL_JOINT_NAMES,
+    WheelDriveParameters,
+)
+
+MOBILITY_HOLD_TOLERANCES = {
+    "mast_yaw": 0.01,
+    "mast_elevation": 0.05,
+    "mast_extension": 0.01,
+    "mast_extension_stage_2": 0.01,
+    "mast_extension_stage_3": 0.01,
+    "mast_extension_stage_4": 0.01,
+    "stabilizer_left": 0.015,
+    "stabilizer_right": 0.015,
+    "elevated_camera_extension": 0.01,
+}
+
+
+class _Joint(Protocol):
+    name: str
+    dofs_idx_local: tuple[int, ...] | list[int]
+
+
+class _TensorLike(Protocol):
+    def detach(self) -> "_TensorLike": ...
+
+    def cpu(self) -> "_TensorLike": ...
+
+    def tolist(self) -> object: ...
+
+
+class _Geom(Protocol):
+    def set_friction(self, friction: float) -> None: ...
+
+
+class _Link(Protocol):
+    name: str
+    geoms: tuple[_Geom, ...] | list[_Geom]
+
+
+class _Robot(Protocol):
+    joints: tuple[_Joint, ...] | list[_Joint]
+    links: tuple[_Link, ...] | list[_Link]
+
+    def get_dofs_position(self) -> _TensorLike: ...
+
+    def get_dofs_velocity(self) -> _TensorLike: ...
+
+    def set_dofs_kp(self, kp: list[float], dofs_idx_local: list[int]) -> None: ...
+
+    def set_dofs_kv(self, kv: list[float], dofs_idx_local: list[int]) -> None: ...
+
+    def set_dofs_force_range(
+        self, lower: list[float], upper: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_position(
+        self,
+        position: list[float],
+        dofs_idx_local: list[int],
+        *,
+        zero_velocity: bool,
+    ) -> None: ...
+
+    def control_dofs_position(
+        self, position: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_velocity(
+        self, velocity: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+
+@dataclass(frozen=True)
+class MastExecutionOutcome:
+    """Measured terminal state of one synchronous bounded mast request."""
+
+    completed: bool
+    failure_reason: str | None = None
+
+
+class GenesisRuntimeMechanisms:
+    """Own persistent wheel targets and bounded articulation servo trajectories."""
+
+    def __init__(
+        self,
+        robot: _Robot,
+        ground: _Robot,
+        *,
+        time_step_s: float,
+    ) -> None:
+        self.wheel_parameters = WheelDriveParameters(timestep_s=time_step_s)
+        self.articulation_parameters = ArticulationParameters(timestep_s=time_step_s)
+        self._robot = robot
+        self._joints = {joint.name: joint for joint in robot.joints}
+        self._links = {link.name: link for link in robot.links}
+        self._wheel_indices = [
+            self._single_dof_index(name) for name in WHEEL_JOINT_NAMES
+        ]
+        self._mobility_hold_indices = [
+            self._single_dof_index(name) for name, _ in MOBILITY_HOLD_TARGETS
+        ]
+        self._mobility_hold_targets = [target for _, target in MOBILITY_HOLD_TARGETS]
+        self._axis_indices = {
+            axis.name: [self._single_dof_index(name) for name in axis.joint_names]
+            for axis in self.articulation_parameters.axes
+        }
+        self._axis_targets = {
+            axis.name: axis.home for axis in self.articulation_parameters.axes
+        }
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._configure_controllers(ground)
+
+    @property
+    def drive_revision(self) -> str:
+        return self.wheel_parameters.revision
+
+    @property
+    def articulation_revision(self) -> str:
+        return self.articulation_parameters.revision
+
+    @property
+    def desired_wheel_targets(self) -> tuple[float, float, float, float]:
+        return self._desired_wheel_targets
+
+    def reset(self, *, cleaning_pose: bool) -> None:
+        """Apply the only allowed direct reset fixture and arm persistent targets."""
+        elevation = (
+            0.08 if cleaning_pose else dict(MOBILITY_HOLD_TARGETS)["mast_elevation"]
+        )
+        self._axis_targets = {
+            axis.name: axis.home for axis in self.articulation_parameters.axes
+        }
+        if cleaning_pose:
+            self._axis_targets["elevation"] = elevation
+            self._axis_targets["stabilizers"] = (
+                self.articulation_parameters.stabilizer_support_target_m
+            )
+        else:
+            mobility_targets = dict(MOBILITY_HOLD_TARGETS)
+            self._axis_targets.update(
+                yaw=mobility_targets["mast_yaw"],
+                elevation=mobility_targets["mast_elevation"],
+                extension=sum(
+                    mobility_targets[name]
+                    for name in self.articulation_parameters.extension.joint_names
+                ),
+                stabilizers=mobility_targets["stabilizer_left"],
+            )
+        if cleaning_pose:
+            self._configure_articulation_controllers()
+        else:
+            self._configure_mobility_hold_controller()
+        for axis in self.articulation_parameters.axes:
+            indices = self._axis_indices[axis.name]
+            targets = list(axis.physical_targets(self._axis_targets[axis.name]))
+            if cleaning_pose:
+                self._robot.set_dofs_position(
+                    targets, dofs_idx_local=indices, zero_velocity=True
+                )
+            self._robot.control_dofs_position(targets, dofs_idx_local=indices)
+        camera_index = self._single_dof_index("elevated_camera_extension")
+        if cleaning_pose:
+            self._robot.set_dofs_position(
+                [0.0], dofs_idx_local=[camera_index], zero_velocity=True
+            )
+        self._robot.control_dofs_position([0.0], dofs_idx_local=[camera_index])
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._command_wheels(self._current_wheel_targets)
+
+    def set_drive_target(
+        self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
+    ) -> None:
+        """Install a wheel-derived target that remains active across later steps."""
+        self._require_mobility_hold()
+        self._configure_mobility_hold_controller()
+        self._robot.control_dofs_position(
+            self._mobility_hold_targets, dofs_idx_local=self._mobility_hold_indices
+        )
+        self._desired_wheel_targets = self._wheel_targets(
+            linear_velocity_mps, angular_velocity_rad_s
+        )
+
+    def prepare_step(self) -> None:
+        """Ramp wheel targets by the accepted R2 acceleration bound before stepping."""
+        delta = (
+            self.wheel_parameters.maximum_wheel_acceleration_rad_s2
+            * self.wheel_parameters.timestep_s
+        )
+        self._current_wheel_targets = tuple(
+            move_towards(current, desired, delta)
+            for current, desired in zip(
+                self._current_wheel_targets,
+                self._desired_wheel_targets,
+                strict=True,
+            )
+        )
+        self._command_wheels(self._current_wheel_targets)
+        self._command_all_axes()
+
+    def execute_mast(
+        self,
+        *,
+        yaw_rad: float,
+        elevation_rad: float,
+        extension_m: float,
+        step_once: Callable[[], None],
+    ) -> MastExecutionOutcome:
+        """Deploy supports and run accepted bounded servos to a measured terminal pose."""
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._command_wheels(self._current_wheel_targets)
+        self._configure_articulation_controllers()
+        if self._is_mobility_hold(yaw_rad, elevation_rad, extension_m):
+            requests = (
+                (self.articulation_parameters.extension, extension_m),
+                (self.articulation_parameters.elevation, elevation_rad),
+                (self.articulation_parameters.yaw, yaw_rad),
+                (
+                    self.articulation_parameters.stabilizers,
+                    self.articulation_parameters.stabilizers.home,
+                ),
+            )
+        else:
+            requests = (
+                (
+                    self.articulation_parameters.stabilizers,
+                    self.articulation_parameters.stabilizer_support_target_m,
+                ),
+                (self.articulation_parameters.yaw, yaw_rad),
+                (self.articulation_parameters.elevation, elevation_rad),
+                (self.articulation_parameters.extension, extension_m),
+            )
+        for axis, target in requests:
+            outcome = self._execute_axis(axis, target, step_once)
+            if not outcome.completed:
+                self.halt()
+                return outcome
+        return MastExecutionOutcome(completed=True)
+
+    def _is_mobility_hold(
+        self, yaw_rad: float, elevation_rad: float, extension_m: float
+    ) -> bool:
+        targets = dict(MOBILITY_HOLD_TARGETS)
+        semantic_targets = (
+            (self.articulation_parameters.yaw, yaw_rad, targets["mast_yaw"]),
+            (
+                self.articulation_parameters.elevation,
+                elevation_rad,
+                targets["mast_elevation"],
+            ),
+            (
+                self.articulation_parameters.extension,
+                extension_m,
+                sum(
+                    targets[name]
+                    for name in self.articulation_parameters.extension.joint_names
+                ),
+            ),
+        )
+        return all(
+            abs(requested - mobility_target) <= axis.tolerance
+            for axis, requested, mobility_target in semantic_targets
+        )
+
+    def halt(self) -> None:
+        """Zero wheel targets and hold every articulation axis at its measured pose."""
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._command_wheels(self._current_wheel_targets)
+        positions = _float_list(self._robot.get_dofs_position())
+        for axis in self.articulation_parameters.axes:
+            indices = self._axis_indices[axis.name]
+            measured = tuple(positions[index] for index in indices)
+            self._axis_targets[axis.name] = axis.semantic_position(measured)
+            self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+
+    def _execute_axis(
+        self,
+        axis: AxisParameters,
+        requested_target: float,
+        step_once: Callable[[], None],
+    ) -> MastExecutionOutcome:
+        if requested_target < axis.lower or requested_target > axis.upper:
+            return MastExecutionOutcome(
+                completed=False,
+                failure_reason=(
+                    f"{axis.name} target {requested_target} outside "
+                    f"[{axis.lower}, {axis.upper}]"
+                ),
+            )
+        setpoint = self._semantic_position(axis)
+        target = axis.controller_target(requested_target)
+        maximum_steps = ceil(axis.timeout_s / self.articulation_parameters.timestep_s)
+        for _ in range(maximum_steps):
+            setpoint = move_towards(
+                setpoint,
+                target,
+                axis.maximum_velocity * self.articulation_parameters.timestep_s,
+            )
+            self._axis_targets[axis.name] = setpoint
+            self._command_all_axes()
+            step_once()
+            if (
+                setpoint == target
+                and abs(self._semantic_position(axis) - requested_target)
+                <= axis.tolerance
+                and self._semantic_speed(axis) <= axis.residual_speed
+            ):
+                return MastExecutionOutcome(completed=True)
+        return MastExecutionOutcome(
+            completed=False, failure_reason=f"{axis.name} motion timed out"
+        )
+
+    def _configure_controllers(self, ground: _Robot) -> None:
+        count = len(self._wheel_indices)
+        self._robot.set_dofs_kv(
+            [self.wheel_parameters.wheel_velocity_gain] * count,
+            dofs_idx_local=self._wheel_indices,
+        )
+        self._robot.set_dofs_force_range(
+            [-self.wheel_parameters.wheel_torque_limit_nm] * count,
+            [self.wheel_parameters.wheel_torque_limit_nm] * count,
+            dofs_idx_local=self._wheel_indices,
+        )
+        for wheel_name in WHEEL_JOINT_NAMES:
+            for geom in self._links[wheel_name].geoms:
+                geom.set_friction(self.wheel_parameters.wheel_friction)
+        for link in ground.links:
+            for geom in link.geoms:
+                geom.set_friction(self.wheel_parameters.ground_friction)
+
+    def _configure_articulation_controllers(self) -> None:
+        for axis in self.articulation_parameters.axes:
+            indices = self._axis_indices[axis.name]
+            self._robot.set_dofs_kp(
+                [axis.position_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_kv(
+                [axis.velocity_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_force_range(
+                [-limit for limit in axis.force_limits],
+                list(axis.force_limits),
+                dofs_idx_local=indices,
+            )
+
+    def _configure_mobility_hold_controller(self) -> None:
+        count = len(self._mobility_hold_indices)
+        self._robot.set_dofs_kp(
+            [self.wheel_parameters.hold_position_gain] * count,
+            dofs_idx_local=self._mobility_hold_indices,
+        )
+        self._robot.set_dofs_kv(
+            [self.wheel_parameters.hold_velocity_gain] * count,
+            dofs_idx_local=self._mobility_hold_indices,
+        )
+
+    def _require_mobility_hold(self) -> None:
+        positions = _float_list(self._robot.get_dofs_position())
+        for (name, target), index in zip(
+            MOBILITY_HOLD_TARGETS, self._mobility_hold_indices, strict=True
+        ):
+            if abs(positions[index] - target) > MOBILITY_HOLD_TOLERANCES[name]:
+                raise ValueError(f"drive requires measured mobility hold at {name}")
+
+    def _command_all_axes(self) -> None:
+        for axis in self.articulation_parameters.axes:
+            self._robot.control_dofs_position(
+                list(axis.physical_targets(self._axis_targets[axis.name])),
+                dofs_idx_local=self._axis_indices[axis.name],
+            )
+
+    def _command_wheels(self, targets: tuple[float, float, float, float]) -> None:
+        self._robot.control_dofs_velocity(
+            list(targets), dofs_idx_local=self._wheel_indices
+        )
+
+    def _wheel_targets(
+        self, linear_velocity_mps: float, angular_velocity_rad_s: float
+    ) -> tuple[float, float, float, float]:
+        half_track = self.wheel_parameters.track_width_m / 2.0
+        left = (
+            linear_velocity_mps - angular_velocity_rad_s * half_track
+        ) / self.wheel_parameters.wheel_radius_m
+        right = (
+            linear_velocity_mps + angular_velocity_rad_s * half_track
+        ) / self.wheel_parameters.wheel_radius_m
+        if max(abs(left), abs(right)) > self.wheel_parameters.maximum_wheel_speed_rad_s:
+            raise ValueError("wheel target exceeds the accepted R2 speed limit")
+        return (left, left, right, right)
+
+    def _semantic_position(self, axis: AxisParameters) -> float:
+        positions = _float_list(self._robot.get_dofs_position())
+        return axis.semantic_position(
+            tuple(positions[index] for index in self._axis_indices[axis.name])
+        )
+
+    def _semantic_speed(self, axis: AxisParameters) -> float:
+        velocities = _float_list(self._robot.get_dofs_velocity())
+        return axis.semantic_speed(
+            tuple(velocities[index] for index in self._axis_indices[axis.name])
+        )
+
+    def _single_dof_index(self, name: str) -> int:
+        joint = self._joints.get(name)
+        if joint is None or len(joint.dofs_idx_local) != 1:
+            raise ValueError(f"robot is missing single-DOF joint {name}")
+        return joint.dofs_idx_local[0]
+
+
+def _float_list(value: _TensorLike) -> list[float]:
+    raw = value.detach().cpu().tolist()
+    if not isinstance(raw, list):
+        raise TypeError("Genesis tensor did not produce a list")
+    return [float(item) for item in cast(list[float], raw)]

@@ -117,7 +117,7 @@ def test_aggregate_mast_extension_distributes_across_physical_stages(
     assert result.status is CommandResultStatus.SUCCEEDED
     assert genesis_environment.observe().joint_positions[
         ActuatorId.MAST_EXTENSION
-    ] == pytest.approx(2.0, abs=1.0e-6)
+    ] == pytest.approx(2.0, abs=0.01)
 
 
 def test_joint_limit_failure_maps_to_typed_result_and_fault(

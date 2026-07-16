@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from importlib import import_module
 from pathlib import Path
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import structlog
 
@@ -18,6 +18,7 @@ from robot_cleaner.domain.results import (
     CommandResult,
     CommandResultStatus,
 )
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
     ReplayResult,
@@ -26,6 +27,20 @@ from robot_cleaner.simulation.contracts import (
     SimulationFaultCode,
     SimulationObservation,
 )
+from robot_cleaner.simulation.genesis.environment_types import (
+    GenesisSimulationClock,
+    GenesisStaticUrdfAsset,
+    JointBinding,
+)
+from robot_cleaner.simulation.genesis.runtime_brush import (
+    GenesisRuntimeBrush,
+    add_runtime_brush,
+)
+
+if TYPE_CHECKING:
+    from robot_cleaner.simulation.genesis.runtime_mechanisms import (
+        GenesisRuntimeMechanisms,
+    )
 
 logger = structlog.get_logger(__name__)
 
@@ -120,6 +135,19 @@ class _OptionsNamespace(Protocol):
         segmentation_level: str = "entity",
     ) -> object: ...
 
+    def PBDOptions(
+        self,
+        *,
+        dt: float,
+        gravity: tuple[float, float, float],
+        particle_size: float,
+        max_stretch_solver_iterations: int,
+        max_bending_solver_iterations: int,
+        max_volume_solver_iterations: int,
+        lower_bound: tuple[float, float, float],
+        upper_bound: tuple[float, float, float],
+    ) -> object: ...
+
 
 class _MorphsNamespace(Protocol):
     def Plane(self) -> object: ...
@@ -130,8 +158,8 @@ class _MorphsNamespace(Protocol):
         pos: tuple[float, float, float],
         size: tuple[float, float, float],
         euler: tuple[float, float, float] | None = None,
-        fixed: bool,
-        collision: bool,
+        fixed: bool = False,
+        collision: bool = True,
     ) -> object: ...
 
     def Terrain(
@@ -168,7 +196,13 @@ class _MorphsNamespace(Protocol):
     ) -> object: ...
 
 
+class _PBDMaterialsNamespace(Protocol):
+    def Elastic(self, **kwargs: float) -> object: ...
+
+
 class _MaterialsNamespace(Protocol):
+    PBD: _PBDMaterialsNamespace
+
     def Kinematic(self) -> object: ...
 
 
@@ -179,6 +213,13 @@ class _SurfacesNamespace(Protocol):
         color: tuple[float, float, float],
         opacity: float | None = None,
         double_sided: bool | None = None,
+    ) -> object: ...
+
+    def Rough(
+        self,
+        *,
+        color: tuple[float, float, float],
+        vis_mode: str | None = None,
     ) -> object: ...
 
 
@@ -206,6 +247,7 @@ class _GenesisModule(Protocol):
         self,
         *,
         sim_options: object,
+        pbd_options: object | None = None,
         vis_options: object | None = None,
         show_viewer: bool,
     ) -> GenesisSceneProtocol: ...
@@ -246,86 +288,85 @@ def release_genesis_review_runtime() -> None:
 
 
 @dataclass
-class GenesisSimulationClock:
-    """Simulation time advanced exclusively by Genesis scene steps."""
-
-    time_step_s: float
-    step_count: int = 0
-
-    @property
-    def now_s(self) -> float:
-        return self.step_count * self.time_step_s
-
-    def advanced(self) -> None:
-        self.step_count += 1
-
-    def reset(self) -> None:
-        self.step_count = 0
-
-
-@dataclass(frozen=True)
-class GenesisStaticUrdfAsset:
-    """A fixed static URDF asset owned exclusively by the Genesis boundary."""
-
-    path: Path
-    position_m: tuple[float, float, float]
-
-
-@dataclass(frozen=True)
-class _JointBinding:
-    dof_indices: tuple[int, ...]
-    component_limits: tuple[tuple[float, float], ...]
-
-    @property
-    def limits(self) -> tuple[float, float]:
-        """Return the aggregate simulator-neutral actuator limits."""
-        return (
-            sum(lower for lower, _ in self.component_limits),
-            sum(upper for _, upper in self.component_limits),
-        )
-
-    def component_targets(self, target: float) -> tuple[float, ...]:
-        """Distribute one semantic target proportionally across physical joints."""
-        lower, upper = self.limits
-        if upper <= lower:
-            raise ValueError("Genesis model contract has a degenerate joint range")
-        fraction = (target - lower) / (upper - lower)
-        return tuple(
-            component_lower + fraction * (component_upper - component_lower)
-            for component_lower, component_upper in self.component_limits
-        )
-
-
-@dataclass
 class GenesisEnvironment:
     """Headless CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
     time_step_s: float = 0.01
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
+    brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
+    brush_parameters: BrushParameters = field(default_factory=BrushParameters)
+    include_r4_contact_fixture: bool = False
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
+    _ground: GenesisEntityProtocol = field(init=False)
     _robot: GenesisEntityProtocol = field(init=False)
-    _bindings: dict[ActuatorId, _JointBinding] = field(init=False)
+    _brush: GenesisRuntimeBrush | None = field(default=None, init=False)
+    _mechanisms: "GenesisRuntimeMechanisms" = field(init=False)
+    _bindings: dict[ActuatorId, JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
+        from robot_cleaner.simulation.genesis.runtime_mechanisms import (
+            GenesisRuntimeMechanisms,
+        )
+
         if self.seed < 0:
             raise ValueError("Genesis seed must be non-negative")
         if self.time_step_s <= 0.0:
             raise ValueError("Genesis time step must be positive")
+        if (
+            self.include_r4_contact_fixture
+            and self.brush_capability_mode is not BrushCapabilityMode.SOFT_CONTACT
+        ):
+            raise ValueError("R4 contact fixture requires soft_contact capability")
         self.clock = GenesisSimulationClock(self.time_step_s)
         gs = get_genesis_module(self.seed)
         self._scene = gs.Scene(
             sim_options=gs.options.SimOptions(
                 dt=self.time_step_s, gravity=(0.0, 0.0, -9.81)
             ),
+            pbd_options=(
+                gs.options.PBDOptions(
+                    dt=self.time_step_s,
+                    gravity=(0.0, 0.0, -9.81),
+                    particle_size=self.brush_parameters.particle_size_m,
+                    max_stretch_solver_iterations=(
+                        self.brush_parameters.stretch_iterations
+                    ),
+                    max_bending_solver_iterations=(
+                        self.brush_parameters.bending_iterations
+                    ),
+                    max_volume_solver_iterations=(
+                        self.brush_parameters.volume_iterations
+                    ),
+                    lower_bound=(-20.0, -20.0, 0.0),
+                    upper_bound=(20.0, 20.0, 12.0),
+                )
+                if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+                else None
+            ),
+            vis_options=gs.options.VisOptions(
+                background_color=(0.82, 0.88, 0.94),
+                ambient_light=(0.60, 0.60, 0.60),
+                shadow=False,
+                plane_reflection=False,
+            ),
             show_viewer=False,
         )
-        self._scene.add_entity(gs.morphs.Plane())
+        self._ground = self._scene.add_entity(
+            gs.morphs.Box(
+                pos=(0.0, 0.0, -0.01),
+                size=(20.0, 20.0, 0.02),
+                fixed=True,
+                collision=True,
+            ),
+            surface=gs.surfaces.Rough(color=(0.34, 0.40, 0.47)),
+            name="ground",
+        )
         for asset in self.static_urdf_assets:
             self._scene.add_entity(
                 gs.morphs.URDF(
@@ -338,14 +379,41 @@ class GenesisEnvironment:
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
                 file=str(robot_description_path()),
-                pos=(0.0, 0.0, 0.2),
+                pos=(0.0, 0.0, 0.155),
                 fixed=False,
                 merge_fixed_links=False,
+            ),
+            name="p0_robot",
+        )
+        brush_entity = (
+            add_runtime_brush(
+                gs,
+                self._scene,
+                self.brush_parameters,
+                include_contact_fixture=self.include_r4_contact_fixture,
             )
+            if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+            else None
         )
         self._scene.build()
+        self._mechanisms = GenesisRuntimeMechanisms(
+            cast(object, self._robot),
+            cast(object, self._ground),
+            time_step_s=self.time_step_s,
+        )
+        self._mechanisms.reset(
+            cleaning_pose=(
+                self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+            )
+        )
+        if brush_entity is not None:
+            self._brush = GenesisRuntimeBrush(
+                brush_entity, self._robot, self.brush_parameters
+            )
         self._bindings = self._resolve_bindings()
         self._link_indices = self._resolve_link_indices()
+        self._settle_reset_fixture()
+        self._record_brush_rest_depth()
         logger.info(
             "simulation.environment_ready",
             backend="cpu",
@@ -358,6 +426,23 @@ class GenesisEnvironment:
     def faults(self) -> tuple[SimulationFault, ...]:
         return tuple(self._faults)
 
+    @property
+    def brush_particle_count(self) -> int:
+        """Expose bounded adapter evidence without leaking particle identities."""
+        return 0 if self._brush is None else self._brush.particle_count
+
+    @property
+    def drive_controller_revision(self) -> str:
+        return self._mechanisms.drive_revision
+
+    @property
+    def articulation_controller_revision(self) -> str:
+        return self._mechanisms.articulation_revision
+
+    @property
+    def desired_wheel_targets_rad_s(self) -> tuple[float, float, float, float]:
+        return self._mechanisms.desired_wheel_targets
+
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
         if seed is not None:
@@ -366,6 +451,13 @@ class GenesisEnvironment:
             self.seed = seed
             get_genesis_module(seed).set_random_seed(seed)
         self._scene.reset()
+        self._mechanisms.reset(
+            cleaning_pose=(
+                self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+            )
+        )
+        self._settle_reset_fixture()
+        self._record_brush_rest_depth()
         self.clock.reset()
         self._sequence_id = 0
         self._water_enabled = False
@@ -378,9 +470,7 @@ class GenesisEnvironment:
         if steps <= 0:
             raise ValueError("steps must be positive")
         for _ in range(steps):
-            self._scene.step()
-            self.clock.advanced()
-            self._sequence_id += 1
+            self._step_once()
         return self.observe()
 
     def observe(self) -> SimulationObservation:
@@ -417,21 +507,35 @@ class GenesisEnvironment:
                 for sensor_id, link_index in self._link_indices.items()
             },
             water_enabled=self._water_enabled,
+            brush_capability_mode=self.brush_capability_mode,
+            brush_revision=self.brush_parameters.revision,
+            brush_compression_m=self._brush_compression_m(dof_position),
         )
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        """Map semantic planar velocity to the free chassis DOFs and step once."""
-        self._robot.set_dofs_velocity(
-            [
-                command.linear_velocity_mps,
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                command.angular_velocity_radps,
-            ],
-            dofs_idx_local=[0, 1, 2, 3, 4, 5],
-        )
+        """Persist wheel-derived controller targets and advance one Genesis step."""
+        try:
+            self._mechanisms.set_drive_target(
+                linear_velocity_mps=command.linear_velocity_mps,
+                angular_velocity_rad_s=command.angular_velocity_radps,
+            )
+        except ValueError as error:
+            self._mechanisms.halt()
+            failure = SimulationFault(
+                code=SimulationFaultCode.ACTUATOR_LIMIT,
+                simulation_time_s=self.clock.now_s,
+                semantic_id=ActuatorId.CHASSIS_LINEAR,
+                detail=str(error),
+            )
+            self._faults.append(failure)
+            return CommandResult(
+                command_sequence_id=command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                applied_linear_velocity_mps=0.0,
+                applied_angular_velocity_radps=0.0,
+                status=CommandResultStatus.REJECTED,
+                failure_reason=failure.code,
+            )
         self.step()
         return CommandResult(
             command_sequence_id=command.sequence_id,
@@ -469,18 +573,26 @@ class GenesisEnvironment:
                 status=CommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        physical_targets: list[float] = []
-        physical_dof_indices: list[int] = []
-        for semantic_id, target in targets.items():
-            binding = self._bindings[semantic_id]
-            physical_targets.extend(binding.component_targets(target))
-            physical_dof_indices.extend(binding.dof_indices)
-        self._robot.set_dofs_position(
-            physical_targets,
-            dofs_idx_local=physical_dof_indices,
-            zero_velocity=True,
+        outcome = self._mechanisms.execute_mast(
+            yaw_rad=command.yaw_rad,
+            elevation_rad=command.elevation_rad,
+            extension_m=command.extension_m,
+            step_once=self._step_once,
         )
-        self.step()
+        if not outcome.completed:
+            failure = SimulationFault(
+                code=SimulationFaultCode.MODEL_CONTRACT,
+                simulation_time_s=self.clock.now_s,
+                detail=outcome.failure_reason or "mast controller failed",
+            )
+            self._faults.append(failure)
+            return ActuatorCommandResult(
+                command_sequence_id=command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                command_type="mast_position",
+                status=CommandResultStatus.REJECTED,
+                failure_reason=failure.detail,
+            )
         return ActuatorCommandResult(
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,
@@ -498,11 +610,8 @@ class GenesisEnvironment:
         )
 
     def halt_motion(self) -> None:
-        """Stop free-base velocity and water without advancing simulation time."""
-        self._robot.set_dofs_velocity(
-            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            dofs_idx_local=[0, 1, 2, 3, 4, 5],
-        )
+        """Zero wheel targets and hold measured mast positions without stepping."""
+        self._mechanisms.halt()
         self._water_enabled = False
         self._sequence_id += 1
 
@@ -515,7 +624,41 @@ class GenesisEnvironment:
             simulation_time_s=self.clock.now_s,
         )
 
-    def _resolve_bindings(self) -> dict[ActuatorId, _JointBinding]:
+    def _step_once(self) -> None:
+        self._mechanisms.prepare_step()
+        self._scene.step()
+        self.clock.advanced()
+        self._sequence_id += 1
+
+    def _settle_reset_fixture(self) -> None:
+        """Settle the allowed reset fixture before episode time starts."""
+        settle_steps = round(
+            self._mechanisms.articulation_parameters.settle_time_s / self.time_step_s
+        )
+        for _ in range(settle_steps):
+            self._mechanisms.prepare_step()
+            self._scene.step()
+
+    def _record_brush_rest_depth(self) -> None:
+        if self._brush is None:
+            return
+        positions = _float_list(self._robot.get_dofs_position())
+        elevation = sum(
+            positions[index]
+            for index in self._bindings[ActuatorId.MAST_ELEVATION].dof_indices
+        )
+        self._brush.record_rest_depth(elevation)
+
+    def _brush_compression_m(self, dof_positions: list[float]) -> float | None:
+        if self._brush is None:
+            return None
+        elevation = sum(
+            dof_positions[index]
+            for index in self._bindings[ActuatorId.MAST_ELEVATION].dof_indices
+        )
+        return self._brush.compression_m(elevation)
+
+    def _resolve_bindings(self) -> dict[ActuatorId, JointBinding]:
         joint_names = {
             ActuatorId.MAST_YAW: ("mast_yaw",),
             ActuatorId.MAST_ELEVATION: ("mast_elevation",),
@@ -525,7 +668,7 @@ class GenesisEnvironment:
             ActuatorId.CAMERA_ELEVATED_EXTENSION: ("elevated_camera_extension",),
         }
         joints = {joint.name: joint for joint in self._robot.joints}
-        bindings: dict[ActuatorId, _JointBinding] = {}
+        bindings: dict[ActuatorId, JointBinding] = {}
         for semantic_id, physical_joint_names in joint_names.items():
             physical_joints = tuple(joints.get(name) for name in physical_joint_names)
             if any(
@@ -537,7 +680,7 @@ class GenesisEnvironment:
                     + ",".join(physical_joint_names)
                 )
             resolved_joints = cast(tuple[_GenesisJoint, ...], physical_joints)
-            bindings[semantic_id] = _JointBinding(
+            bindings[semantic_id] = JointBinding(
                 dof_indices=tuple(joint.dofs_idx_local[0] for joint in resolved_joints),
                 component_limits=tuple(
                     (

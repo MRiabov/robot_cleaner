@@ -303,6 +303,22 @@ stateDiagram-v2
 
 For v1, there is no transition that permits simultaneous chassis driving and mast operation. The robot agent may request a mode transition, but firmware validates the physical preconditions and owns the authoritative mode.
 
+In the P0 Genesis reference runtime, accepted drive commands install persistent
+wheel-controller targets only in `MOBILITY`; an adapter-side measured parked-
+assembly check supplements the runtime safety gate. Accepted mast commands in
+`MAST_OPERATION` are synchronous bounded requests: the adapter deploys supports,
+executes the accepted multi-step servos, and reports success only from measured
+terminal position and residual speed. Returning to the mobility hold contracts
+the mast before restoring elevation/yaw and retracting the supports. Adapter
+rejection is represented by a typed command-result status and failure reason.
+
+All workflow stop paths call one simulator-neutral halt boundary. In Genesis it
+sets desired and current wheel targets to zero and changes each articulation
+target to its measured position; it does not write free-base or joint state.
+Because mast execution is synchronous, no successful mast command returns while
+an axis trajectory remains active. This software-only behavior validates the P0
+contract, not physical firmware or motor-controller implementation.
+
 ### 7.2 Narrow-Passage Mobility Profile
 
 `NARROW_PASSAGE` is a constrained profile within physical mode `MOBILITY`; it is not a mode that permits different mast actions. It keeps the mast contracted at its validated elevated travel pose, the cleaning head secured, mast actuation inhibited, and all stabilizers retracted while applying stricter firmware limits for:
