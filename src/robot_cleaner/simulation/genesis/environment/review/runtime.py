@@ -182,6 +182,9 @@ def render_runtime_fixture_review(
                 terrain.position_m.z_m,
             ),
             native_terrain_semantic_id=terrain.semantic_id,
+            # Every P1 pass is camera evidence. The collision pass colours
+            # declared roles; it does not exercise contacts or rigid state.
+            visual_only=True,
             runtime_entities=runtime_entities,
             gravity=(0.0, 0.0, 0.0),
             freeze_runtime_entities=True,
