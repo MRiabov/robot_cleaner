@@ -5,7 +5,7 @@ Date: 2026-07-16
 Owner: Maksym Riabov
 Related requirements: `ARM-013`, `M3-R1/R3E`
 Related architecture: [Simulation architecture](../software/simulation/architecture.md), [hardware architecture](../hardware/architecture.md)
-Related pull requests: pending
+Related pull requests: [#123](https://github.com/MRiabov/robot_cleaner/pull/123)
 
 ## Context
 
