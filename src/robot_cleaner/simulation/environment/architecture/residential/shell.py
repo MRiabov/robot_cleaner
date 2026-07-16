@@ -438,15 +438,19 @@ def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
         assembly_id = _window_assembly_id(item)
         if assembly_id is not None:
             assemblies.setdefault(assembly_id, []).append(item)
-    ordered = sorted(assemblies.items())
-    for index, (first_id, first_members) in enumerate(ordered):
-        for second_id, second_members in ordered[index + 1 :]:
+    ordered = [
+        (
+            assembly_id,
+            tuple(member.geometry.world_bounds for member in members),
+        )
+        for assembly_id, members in sorted(assemblies.items())
+    ]
+    for index, (first_id, first_bounds) in enumerate(ordered):
+        for second_id, second_bounds in ordered[index + 1 :]:
             if any(
-                _bounds_intersect(
-                    first.geometry.world_bounds, second.geometry.world_bounds
-                )
-                for first in first_members
-                for second in second_members
+                _bounds_intersect(first, second)
+                for first in first_bounds
+                for second in second_bounds
             ):
                 raise ValueError(
                     f"HOUSE_WINDOW_ASSEMBLY_OVERLAP:{first_id}:{second_id}"
