@@ -26,6 +26,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 
 class _Camera(Protocol):
@@ -52,6 +56,8 @@ class _FixtureEntity(Protocol):
     name: str
 
     def get_AABB(self) -> Any: ...
+
+    def get_vAABB(self) -> Any: ...
 
 
 P1_NATIVE_TERRAIN_SEMANTIC_ID = "fixture.terrain"
@@ -169,7 +175,8 @@ def render_p1_fixture(output_dir: Path) -> Path:
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             show_viewer=False,
             vis_options=gs.options.VisOptions(
@@ -220,7 +227,7 @@ def render_p1_fixture(output_dir: Path) -> Path:
                     name=semantic_id,
                 ),
             )
-        scene.build()
+        build_genesis_scene(scene)
         runtime_bounds, runtime_aabb_max_error_m = _validate_runtime_entities(
             terrain_entity, entities, geometry
         )
@@ -277,7 +284,7 @@ def _validate_runtime_entities(
         if entity.name != semantic_id:
             raise RuntimeError(f"Genesis P1 fixture semantic ID changed: {semantic_id}")
         expected = _fixture_bounds(item)
-        actual = np.asarray(entity.get_AABB().cpu().numpy(), dtype=float)
+        actual = _entity_aabb(entity)
         expected_array = np.asarray(
             [
                 [expected.minimum.x_m, expected.minimum.y_m, expected.minimum.z_m],
@@ -301,13 +308,20 @@ def _validate_runtime_entities(
 def _runtime_bounds(
     entity: _FixtureEntity, semantic_id: str
 ) -> dict[str, dict[str, float]]:
-    actual = np.asarray(entity.get_AABB().cpu().numpy(), dtype=float)
+    actual = _entity_aabb(entity)
     if actual.shape != (2, 3):
         raise RuntimeError(f"Genesis P1 fixture AABB has invalid shape: {semantic_id}")
     return {
         "minimum": dict(zip(("x_m", "y_m", "z_m"), actual[0], strict=True)),
         "maximum": dict(zip(("x_m", "y_m", "z_m"), actual[1], strict=True)),
     }
+
+
+def _entity_aabb(entity: _FixtureEntity) -> np.ndarray[Any, Any]:
+    getter = getattr(entity, "get_AABB", None) or getattr(entity, "get_vAABB", None)
+    if getter is None:
+        raise RuntimeError("Genesis P1 fixture entity has no runtime AABB")
+    return np.asarray(getter().cpu().numpy(), dtype=float)
 
 
 def _render_complete_fixture_frame(

@@ -69,8 +69,6 @@ def test_o1_signed_grade_binds_road_and_house_pad_in_both_directions() -> None:
     assert uphill.frontage_transition == downhill.frontage_transition
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_materialized_downhill_grade_keeps_the_signed_pad_on_the_single_map() -> (
     None
 ):
@@ -293,8 +291,6 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
     assert east_flank.maximum.z_m == pytest.approx(foundation.minimum.z_m)
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> None:
     """The 12-degree drive/path surface must not cut diagonally through grass."""
     scene = _materialize_o1_runtime_specification(
@@ -467,8 +463,6 @@ def test_o1_robot_height_camera_uses_entrance_path_without_driveway() -> None:
     )
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() -> None:
     """A retained stair landing must not regress to path-only support."""
     scene = _materialize_o1_runtime_specification(
@@ -487,8 +481,6 @@ def test_o1_steep_retained_fill_is_required_by_machine_readable_join_evidence() 
     assert all(join.valid for join in joins.values())
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_downhill_steep_path_uses_measured_native_terrain_support() -> None:
     """Downhill steep access must not require an uphill retained-fill assembly."""
     scene = _materialize_o1_runtime_specification(
@@ -501,8 +493,6 @@ def test_o1_downhill_steep_path_uses_measured_native_terrain_support() -> None:
     assert "steep-entrance-path-to-support" not in joins
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() -> None:
     cases = (
         (3.0, "continuous-slope", "drive_support:allowed"),
@@ -564,8 +554,6 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
     assert "frontage_manual:required" in reports[2].frontage_grade.outcomes
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materialization() -> (
     None
 ):
@@ -602,8 +590,6 @@ def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materializati
     )
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> None:
     """A grade must not leave garden/context components at the flat-site datum."""
     specification = _materialize_o1_runtime_specification(
@@ -627,8 +613,6 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
         assert item.geometry.world_bounds.minimum.z_m >= support_height_m - 0.01
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support() -> (
     None
 ):
@@ -708,8 +692,6 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
             )
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
     """The rugged lawn cannot be a fixed-seed decorative terrain patch."""
     first = _materialize_o1_runtime_specification(
@@ -726,8 +708,6 @@ def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
     assert first.terrain.height_samples != second.terrain.height_samples
 
 
-@pytest.mark.genesis
-@pytest.mark.xdist_group(name="genesis")
 def test_o1_continuous_grade_native_pad_supports_every_foundation_corner() -> None:
     """The rotated native slope may not choose an unrelated raw-array pad height."""
     specification = _materialize_o1_runtime_specification(

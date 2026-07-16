@@ -15,7 +15,13 @@ from robot_cleaner.simulation.genesis.robot.cleaning.contact import (
     brush_contact_passes,
 )
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="PBD solver bounds are incompatible with the spatial rigid-scene atlas"
+    ),
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 @dataclass(frozen=True)

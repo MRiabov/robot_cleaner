@@ -16,6 +16,7 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("p1-fixture")
 def test_p1_fixture_materializes_nested_pitched_polygon_and_imported_geometry(
     tmp_path: Path,
 ) -> None:

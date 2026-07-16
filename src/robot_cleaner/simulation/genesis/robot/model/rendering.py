@@ -18,6 +18,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
     robot_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 
 class _ImageArray(Protocol):
@@ -158,7 +162,8 @@ def render_robot_preview(
     gs = get_genesis_module(seed)
     scene = cast(
         _RenderScene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.82, 0.88, 0.94),
@@ -194,7 +199,7 @@ def render_robot_preview(
     )
 
     try:
-        scene.build()
+        build_genesis_scene(scene)
         _pose_robot(robot, NEUTRAL_ROBOT_POSE)
         scene.step()
         _attach_mounted_cameras(robot, mounted_cameras)
@@ -226,7 +231,8 @@ def render_robot_review(
     gs = get_genesis_module(seed)
     scene = cast(
         _RenderScene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.82, 0.88, 0.94),
@@ -261,7 +267,7 @@ def render_robot_review(
     outputs: list[str] = []
 
     try:
-        scene.build()
+        build_genesis_scene(scene)
         _pose_robot(robot, NEUTRAL_ROBOT_POSE)
         scene.step()
         for spec in ROBOT_REVIEW_CAMERAS:
@@ -405,7 +411,8 @@ def _render_collision_review(
     gs = get_genesis_module(seed)
     scene = cast(
         _RenderScene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
             vis_options=gs.options.VisOptions(
                 background_color=(0.82, 0.88, 0.94),
@@ -434,7 +441,7 @@ def _render_collision_review(
         GUI=False,
     )
     try:
-        scene.build()
+        build_genesis_scene(scene)
         _pose_robot(robot, NEUTRAL_ROBOT_POSE)
         scene.step()
         _write_camera_rgb(render_camera, output_path)

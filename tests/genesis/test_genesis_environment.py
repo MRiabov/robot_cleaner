@@ -1,6 +1,5 @@
 """Headless CPU integration acceptance for the Genesis environment adapter."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -26,13 +25,7 @@ pytestmark = [
     pytest.mark.xdist_group(name="genesis"),
 ]
 
-
-@pytest.fixture(scope="module")
-def genesis_environment() -> Iterator[GenesisEnvironment]:
-    """Build one cached headless scene for deterministic integration checks."""
-    environment = GenesisEnvironment(seed=17)
-    yield environment
-    environment.close()
+pytestmark.append(pytest.mark.genesis_case("robot-environment"))
 
 
 def test_fixed_seed_replay_maps_time_state_contacts_and_limits(

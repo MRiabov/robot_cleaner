@@ -22,8 +22,13 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
 from robot_cleaner.simulation.genesis.robot.manipulation.review import (
     failure_numeric_passes,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneSession
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_case("wheel-motion"),
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 @dataclass(frozen=True)
@@ -36,7 +41,9 @@ class _R3Runs:
 
 
 @pytest.fixture(scope="module")
-def r3_runs() -> Iterator[_R3Runs]:
+def r3_runs(genesis_scene_session: GenesisSceneSession) -> Iterator[_R3Runs]:
+    lease_stack = ExitStack()
+    lease_stack.enter_context(genesis_scene_session.lease(("wheel-motion",), seed=41))
     evaluator = GenesisArticulationEvaluator()
     forbidden = (
         "set_pos",
@@ -71,6 +78,7 @@ def r3_runs() -> Iterator[_R3Runs]:
         )
     finally:
         evaluator.close()
+        lease_stack.close()
 
 
 def test_stabilizers_deploy_progressively_into_bilateral_support(

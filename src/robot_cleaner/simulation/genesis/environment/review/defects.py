@@ -23,6 +23,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 
 class RuntimeReviewDefectId(StrEnum):
@@ -109,6 +113,24 @@ def render_runtime_review_defect_portfolio(
     return path
 
 
+def render_runtime_review_defect(
+    defect_id: RuntimeReviewDefectId,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (640, 480),
+) -> RuntimeReviewDefectResult:
+    """Render one catalog-addressable defect from the shared scene atlas."""
+    renderers = {
+        RuntimeReviewDefectId.INVERTED_NORMALS: _render_inverted_normals,
+        RuntimeReviewDefectId.FLOATING_GEOMETRY: _render_floating_geometry,
+        RuntimeReviewDefectId.INTERSECTING_GEOMETRY: _render_intersecting_geometry,
+        RuntimeReviewDefectId.WRONG_SCALE: _render_wrong_scale,
+        RuntimeReviewDefectId.BAD_COLLISION_FIT: _render_bad_collision_fit,
+    }
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return renderers[defect_id](output_dir, resolution)
+
+
 def _render_inverted_normals(
     output_dir: Path, resolution: tuple[int, int]
 ) -> RuntimeReviewDefectResult:
@@ -133,7 +155,7 @@ def _render_inverted_normals(
             surface=gs.surfaces.Default(color=(0.50, 0.68, 0.92)),
             name="p3.defect.inverted-normal-mesh",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         _, _, _, normal = camera.render(rgb=True, normal=True, force_render=True)
         if normal is None:
@@ -173,7 +195,7 @@ def _render_floating_geometry(
             surface=gs.surfaces.Default(color=(0.88, 0.28, 0.18)),
             name="p3.defect.floating-box",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         path = _save_shaded(camera, output_dir, "floating-geometry")
         return _failed_result(
@@ -207,7 +229,7 @@ def _render_intersecting_geometry(
                 surface=gs.surfaces.Default(color=colour),
                 name=name,
             )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         path = _save_shaded(camera, output_dir, "intersecting-geometry")
         return _failed_result(
@@ -250,7 +272,7 @@ def _render_wrong_scale(
             surface=gs.surfaces.Default(color=(1.0, 1.0, 1.0)),
             name="p3.defect.one-metre-reference",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         path = _save_shaded(camera, output_dir, "wrong-scale")
         return _failed_result(
@@ -290,7 +312,7 @@ def _render_bad_collision_fit(
             surface=gs.surfaces.Default(color=(0.94, 0.22, 0.12)),
             name="p3.defect.collision-proxy",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
         path = _save_shaded(
             camera, output_dir, "bad-collision-fit", pass_id="collision"
@@ -310,7 +332,8 @@ def _render_bad_collision_fit(
 def _scene(gs: Any) -> _Scene:
     return cast(
         _Scene,
-        gs.Scene(
+        create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, 0.0)),
             show_viewer=False,
         ),
