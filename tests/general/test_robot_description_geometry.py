@@ -247,9 +247,7 @@ def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
         assert _required(joint.find("child"), "link") == f"mast_elastic_y_{station}"
         y_joint = _named(robot, "joint", f"mast_elastic_y_{station}")
         x_joint = _named(robot, "joint", f"mast_elastic_x_{station}")
-        assert _required(y_joint.find("child"), "link") == (
-            f"mast_elastic_x_{station}"
-        )
+        assert _required(y_joint.find("child"), "link") == (f"mast_elastic_x_{station}")
         assert _required(x_joint.find("child"), "link") == stage_name
 
     head_joint = _named(robot, "joint", "cleaning_head_fixed")
@@ -312,7 +310,7 @@ def test_retracted_stabilizers_are_attached_and_inside_chassis_shell(
         assert foot_origin == pytest.approx((0.0, 0.0, 0.0))
         assert leg_center == pytest.approx((-leg_size[0] / 2, 0.0, 0.0))
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((1, 0, 0))
-        assert leg_size[0] == pytest.approx(0.1)
+        assert leg_size[0] == pytest.approx(0.3)
         assert deployment_limit == pytest.approx(0.3)
         assert joint_origin[0] + foot_origin[0] + foot_radius <= chassis_size[0] / 2
         assert abs(joint_origin[1]) + foot_radius <= chassis_size[1] / 2

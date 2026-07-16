@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: Reopened; R3 and direct R4 accepted; R2 review and R5E integration open
+Status: Reopened; R3, R4, and R5E accepted; R1/R2 review and R6 remain open
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -214,11 +214,11 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted 2026-07-15 |
-| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Direct mechanics proven; articulated/runtime acceptance pending `R5E` |
-| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Direct brush proven; elastic-head contact acceptance pending `R5E` |
-| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Rigid runtime binding proven; reopened by missing R3E integration |
-| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | In progress |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Blocked by `R5E` |
+| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
+| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
+| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
+| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Accepted 2026-07-16 |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Ready; not started |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -710,6 +710,14 @@ without Genesis-local indexes.
   extension drive and cable transmission; do not add visible ballast shapes.
 - Keep R3 yaw, elevation, extension, support, stop, timeout, and limit behavior
   within their accepted controller bounds after adding passive DOFs.
+  The two stabilizer roots sit at `+0.30 m` on the front chassis, inside the
+  shell when retracted and ahead of the wheel contact line when deployed. The
+  earlier `+0.05 m` placement could not react the quoted `5 kg` full-reach
+  overturning moment once artificial telescope self-collision was removed.
+  Their `0.305 rad` downward angle and `0.285 m` support target provide about
+  `0.086 m` vertical reach while adding about `0.192 m` forward and lateral
+  reach; the older `0.848 rad`, `0.08 m` path reached the ground but did not
+  create a useful forward support polygon.
 - Attach the existing R4 PBD backing particles to the elastic descendant
   `cleaning_head`. The combined contact case must transmit actual Genesis
   rigid-PBD reaction through the head and produce finite passive mast response;
@@ -718,6 +726,10 @@ without Genesis-local indexes.
   curvature, residual-speed, validity, and fault fields. Missing, non-finite,
   excessive, or non-recovering state fails closed for extended-mast contact and
   cannot count as successful cleaning.
+- Confirm excessive deflection continuously for `0.25 s` before latching its
+  fault so bounded deployment overshoot can damp naturally. Non-finite mechanics
+  remains an immediate fault; the confirmation window is simulation-time based
+  and cannot be extended by wall-clock delay.
 - Preserve chassis/mast mutual exclusion and make stop, pause, watchdog, fault,
   and E-stop hold/zero the active controllers without freezing elastic state.
 - Record the integrated timestep, solver cost, entity/DOF/particle counts, and
@@ -726,30 +738,68 @@ without Genesis-local indexes.
 
 ### Acceptance
 
-- [ ] The same runtime entity performs the accepted R3 out-and-return sequence
+- [x] The same runtime entity performs the accepted R3 out-and-return sequence
   while its passive elastic coordinates are guarded against direct position or
   velocity assignment.
-- [ ] At `0`, `2.5`, and `5.0 m` semantic extension, gravity/head response is
+- [x] At `0`, `2.5`, and `5.0 m` semantic extension, gravity/head response is
   finite and the reduced static response remains within `20%` of the
   overlap-aware `2.0 mm` powered-mast beam reference for the represented
   `5 kg` mass/load case.
-- [ ] The full-reach named lateral/hose load case bends in both transverse axes,
+- [x] The full-reach named lateral/hose load case bends in both transverse axes,
   stays below the versioned deflection/curvature bounds, and recovers within
   `0.010 m` and `0.010 m/s` of its gravity equilibrium in the bounded time.
-- [ ] The R4 pane approach compresses the 76-particle brush by
+- [x] The R4 pane approach compresses the 76-particle brush by
   `0.002-0.020 m`, maintains carrier clearance and attachment, measurably loads
   the elastic head, and recovers both brush and mast after retreat.
-- [ ] Simulator-neutral observations contain no Genesis indexes and a forced
+- [x] Simulator-neutral observations contain no Genesis indexes and a forced
   invalid/excessive/non-recovery condition produces a structured fault, halts
   active motion/water, and prevents a successful result.
-- [ ] Existing focused R3, R4, and R5 success and meaningful failure cases pass
+- [x] Existing focused R3, R4, and R5 success and meaningful failure cases pass
   at the selected integrated timestep. Any changed tolerance is justified by
   mechanics evidence, not widened to preserve an old result.
-- [ ] Fresh full-physics overview, mast-base, full-reach, contact, and recovery
+- [x] Fresh full-physics overview, mast-base, full-reach, contact, and recovery
   frames are inspected at original resolution and hash-bound to the manifest.
 
 R5E is the missing integration gate. R6 consumes its accepted robot; R6 does
 not implement or repair the mechanism.
+
+### R5E Accepted Result — 2026-07-16
+
+The runtime robot now has ten passive elastic coordinates: five fixed stations,
+each with two transverse revolute axes, inserted into the same powered
+yaw/elevation/four-stage extension tree. The stage-condensation revision is
+`m3-r5e-stage-condensation-v1`; it uses a `2.0 mm` carbon-wall estimate and a
+`5.0 kg` distributed tube/cable/drive assembly. Genesis runs the integrated
+robot at `0.002 s`. Robot-internal self-collision is disabled because the
+overlapping telescope stages otherwise create artificial internal contact;
+wheel/ground, support/ground, head/pane, and rigid-PBD contacts remain active.
+
+The fixed-seed static cases at `0`, `2.5`, and `5.0 m` pass the `20%` reduced-
+beam error bound. At full reach the measured extension is `4.9903 m`, both
+supports measure `0.2804 m` with ground contact, chassis translation from the
+settled contracted pose is `0.0134 m`, and pitch is `0.0145 rad`. The named
+lateral/hose case changes the gravity deflection from
+`(0.12729, 0.00000, -0.00177) m` to
+`(0.15362, 0.04224, -0.00281) m`; after unloading it returns to
+`(0.12698, 0.00051, -0.00177) m`. No elastic fault is present in these frames.
+
+The combined runtime contact uses the same elastic descendant and all 76 R4
+particles. A shared `0.099 rad` contact command produces `0.01473 m`
+compression in the review scene, inside the `0.002-0.020 m` contract, and
+recovers to within `0.00067 m` of rest. The stabilizer timeout is `5.0 s`: the
+unchanged `0.12 m/s` deployment needs `2.375 s` merely to reach `0.285 m`, and
+the earlier `3.0 s` limit did not consistently leave enough simulated time to
+settle against the ground. This changes no velocity, force, target, or
+tolerance bound.
+
+The targeted 300-step timing sample has a `5.529 ms` median step with 76 PBD
+particles on the recorded CPU runner. The fresh review manifest hash-binds the
+overview, full-reach, mast-base, named-load, recovery, and contact frames. The
+targeted validation consisted of the dedicated R5E Genesis test, the R3 nominal
+stability case, the R4 contact and aggregate predicates, the R5 runtime
+out-and-return and soft-contact cases, the runtime command-lifecycle selection,
+and the pure robot-geometry selection. Broad `just check`, `just ci`, and the
+full 29-minute local suite were deliberately not run.
 
 ## R6 — Downstream Motion Reacceptance
 

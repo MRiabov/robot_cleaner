@@ -53,15 +53,11 @@ class ElasticMastStageParameters:
 
     @property
     def area_m2(self) -> float:
-        return pi / 4.0 * (
-            self.outside_diameter_m**2 - self.inside_diameter_m**2
-        )
+        return pi / 4.0 * (self.outside_diameter_m**2 - self.inside_diameter_m**2)
 
     @property
     def second_moment_m4(self) -> float:
-        return pi / 64.0 * (
-            self.outside_diameter_m**4 - self.inside_diameter_m**4
-        )
+        return pi / 64.0 * (self.outside_diameter_m**4 - self.inside_diameter_m**4)
 
     @property
     def bending_rigidity_nm2(self) -> float:
@@ -156,7 +152,9 @@ class ElasticMastParameters:
         ):
             raise ValueError("extension is outside the R3E envelope")
 
-    def active_stages_at(self, axial_position_m: float, extension_m: float) -> tuple[int, ...]:
+    def active_stages_at(
+        self, axial_position_m: float, extension_m: float
+    ) -> tuple[int, ...]:
         """Return tube indexes present at an axial station, including overlaps."""
         self.validate_extension(extension_m)
         length = self.contracted_length_m + extension_m
@@ -257,6 +255,7 @@ class RuntimeElasticMastParameters:
     stage_masses_kg: tuple[float, ...] = (2.5, 0.8, 0.7, 0.6, 0.4)
     stiffness_table_intervals: int = 100
     stiffness_update_tolerance_m: float = 0.005
+    excessive_deflection_confirmation_s: float = 0.25
 
     def __post_init__(self) -> None:
         if (
@@ -271,6 +270,8 @@ class RuntimeElasticMastParameters:
             or self.stiffness_table_intervals < 10
             or not isfinite(self.stiffness_update_tolerance_m)
             or self.stiffness_update_tolerance_m <= 0.0
+            or not isfinite(self.excessive_deflection_confirmation_s)
+            or self.excessive_deflection_confirmation_s <= 0.0
         ):
             raise ValueError("invalid R5E runtime elastic-mast parameters")
 
@@ -362,9 +363,7 @@ def analytical_tip_deflection_m(
     compliance = 0.0
     for index in range(integration_slices):
         x = (index + 0.5) * dx
-        compliance += (length - x) ** 2 / parameters.bending_rigidity_at(
-            x, extension_m
-        )
+        compliance += (length - x) ** 2 / parameters.bending_rigidity_at(x, extension_m)
     return tip_load_n * compliance * dx
 
 
