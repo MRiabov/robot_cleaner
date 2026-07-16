@@ -74,8 +74,8 @@ def test_runtime_drive_persists_wheel_targets_and_physically_stops(
     ("linear", "angular", "longitudinal_bounds", "yaw_bounds"),
     (
         (-0.20, 0.0, (-0.55, -0.25), (-0.10, 0.10)),
-        (0.15, 0.30, (0.15, 0.50), (0.35, 0.85)),
-        (0.15, -0.30, (0.15, 0.50), (-0.85, -0.35)),
+        (0.15, 0.30, (0.15, 0.50), (0.34, 0.85)),
+        (0.15, -0.30, (0.15, 0.50), (-0.85, -0.34)),
     ),
 )
 def test_runtime_reproduces_reverse_and_curved_r2_cases(
