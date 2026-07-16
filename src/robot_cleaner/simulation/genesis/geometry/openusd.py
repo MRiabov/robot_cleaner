@@ -15,6 +15,9 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialTerrainProfile,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    write_ci_heightfield_mesh,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -22,6 +25,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
+    genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
@@ -128,17 +132,37 @@ def build_usd_fixture_scene(
         # callers must provide its already compiled height field.
         if terrain_profile is not None and terrain_height_field is None:
             raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
-        terrain_morph = gs.morphs.Terrain(
-            height_field=(
-                np.zeros((4, 4), dtype=np.int16)
-                if terrain_height_field is None
-                else terrain_height_field
-            ),
-            horizontal_scale=terrain_horizontal_scale_m,
-            vertical_scale=terrain_vertical_scale_m,
-            pos=terrain_position,
-            collision=not visual_only,
+        ci_grid_size = genesis_ci_terrain_grid_size()
+        use_ci_mesh = (
+            ci_grid_size is not None
+            and not visual_only
+            and terrain_height_field is not None
         )
+        if use_ci_mesh:
+            terrain_mesh_path, _ = write_ci_heightfield_mesh(
+                terrain_height_field,
+                horizontal_scale_m=terrain_horizontal_scale_m,
+                vertical_scale_m=terrain_vertical_scale_m,
+                grid_size=ci_grid_size,
+            )
+            terrain_morph = gs.morphs.Mesh(
+                file=str(terrain_mesh_path),
+                pos=terrain_position,
+                fixed=True,
+                collision=True,
+            )
+        else:
+            terrain_morph = gs.morphs.Terrain(
+                height_field=(
+                    np.zeros((4, 4), dtype=np.int16)
+                    if terrain_height_field is None
+                    else terrain_height_field
+                ),
+                horizontal_scale=terrain_horizontal_scale_m,
+                vertical_scale=terrain_vertical_scale_m,
+                pos=terrain_position,
+                collision=not visual_only,
+            )
         terrain_entity = cast(
             RuntimeEntityProtocol,
             scene.add_entity(

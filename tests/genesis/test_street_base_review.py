@@ -28,6 +28,9 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
+)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.terrain_evidence import (
@@ -261,6 +264,7 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
         manifest["terrain_sdf_resolution"] == O1_COLLISION_TERRAIN_SDF_RESOLUTION == 16
     )
     assert manifest["ci_terrain_grid_size"] == 16
+    assert manifest["ci_terrain_collision_proxy"] == CI_TERRAIN_COLLISION_REPRESENTATION
     assert manifest["rigid_collision_ids"]
     assert {
         manifest["runtime_entity_types"][semantic_id]

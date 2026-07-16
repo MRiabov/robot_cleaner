@@ -22,6 +22,9 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
+)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     genesis_ci_terrain_grid_size,
@@ -379,10 +382,13 @@ def render_o2_rigid_collision_review(
                 "review_status": "PENDING_VISUAL_INSPECTION",
                 **(
                     {
+                        "ci_terrain_collision_proxy": (
+                            CI_TERRAIN_COLLISION_REPRESENTATION
+                        ),
                         "ci_collision_proxy": {
                             "kind": "REPRESENTATIVE_SEMANTIC_SUBSET",
                             "semantic_ids": sorted(O2_CI_COLLISION_SEMANTIC_IDS),
-                        }
+                        },
                     }
                     if selected_semantic_ids is not None
                     else {}
