@@ -19,6 +19,10 @@ from robot_cleaner.simulation.genesis.environment import (
     GenesisSceneProtocol,
     get_genesis_module,
 )
+from robot_cleaner.simulation.genesis.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,
@@ -87,7 +91,8 @@ def build_usd_fixture_scene(
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
     gs = get_genesis_module(seed=20260712)
-    scene: GenesisSceneProtocol = gs.Scene(
+    scene: GenesisSceneProtocol = create_genesis_scene(
+        gs,
         sim_options=gs.options.SimOptions(dt=0.01, gravity=gravity),
         show_viewer=False,
         vis_options=(
@@ -245,7 +250,7 @@ def build_usd_fixture_scene(
                 )
             mapping[entry.semantic_id] = entry.geometry_prim_path
         if build:
-            scene.build()
+            build_genesis_scene(scene)
         return scene, mapping
     except BaseException:
         scene.destroy()
@@ -271,7 +276,8 @@ def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
     ):
         raise ValueError("USD_MIXED_ROLE_STAGE_REQUIRES_ROLE_AWARE_LOADER")
     gs = get_genesis_module(seed=20260712)
-    scene: GenesisSceneProtocol = gs.Scene(
+    scene: GenesisSceneProtocol = create_genesis_scene(
+        gs,
         sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
         show_viewer=False,
     )
@@ -280,7 +286,7 @@ def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
             gs.morphs.USD(file=str(stage_path), fixed=True, collision=True),
             name="m8.openusd.fixture",
         )
-        scene.build()
+        build_genesis_scene(scene)
         scene.step()
     finally:
         scene.destroy()

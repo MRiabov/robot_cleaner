@@ -18,6 +18,7 @@ from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.genesis.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -150,7 +151,7 @@ def render_o2_house_structural_review(
                 )
                 for view_id, pose in poses.items()
             }
-            typed.build()
+            build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
                 rgb, _, segmentation, normal = camera.render(
@@ -294,7 +295,7 @@ def render_o2_rigid_collision_review(
             )
             for view_id, pose in poses.items()
         }
-        typed.build()
+        build_genesis_scene(typed)
         typed.step()
         expected_rigid_ids = {
             entry.semantic_id
