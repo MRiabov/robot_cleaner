@@ -28,7 +28,7 @@ from robot_cleaner.domain.scene_anchors import (
     StepAnchor,
     TerrainSupportAnchor,
 )
-from robot_cleaner.domain.scene_geometry import Vec3
+from robot_cleaner.domain.scene_geometry import SceneGeometry, Vec3
 
 
 def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:
@@ -47,7 +47,10 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
     ]
     if not house_records or not site_records:
         raise ValueError("generated scene must provide house and site aggregate roots")
-    house = _house_aggregate(house_records)
+    shared_geometry_by_id = {
+        item.semantic_id: item.geometry.shared_geometry for item in objects
+    }
+    house = _house_aggregate(house_records, shared_geometry_by_id)
     window_groups: dict[str, list[SceneObject]] = {}
     for item in window_records:
         window_groups.setdefault(_window_assembly_id(item.semantic_id), []).append(item)
@@ -59,7 +62,7 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
             members=tuple(
                 WindowMember(
                     semantic_id=item.semantic_id,
-                    geometry=item.geometry.shared_geometry,
+                    geometry=shared_geometry_by_id[item.semantic_id],
                     interaction_role=item.interaction_role,
                 )
                 for item in sorted(records, key=lambda item: item.semantic_id)
@@ -71,10 +74,11 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         (item for item in site_records if item.semantic_id == "site.road"),
         site_records[0],
     )
-    garden = _site_aggregate(site_root, site_records)
+    garden = _site_aggregate(site_root, site_records, shared_geometry_by_id)
     return compile_scene_objects(
         ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
         objects,
+        shared_geometry_by_id=shared_geometry_by_id,
     )
 
 
@@ -88,7 +92,9 @@ def _window_assembly_id(semantic_id: str) -> str:
     raise ValueError(f"window member lacks an assembly stem: {semantic_id}")
 
 
-def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
+def _house_aggregate(
+    records: list[SceneObject], shared_geometry_by_id: dict[str, SceneGeometry]
+) -> HouseAggregateInput:
     root_id = "house.main"
     identifiers = {item.semantic_id for item in records}
     children = _children_by_parent(records, root_id, identifiers)
@@ -98,7 +104,7 @@ def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
         members=tuple(
             HouseStructuralMember(
                 semantic_id=item.semantic_id,
-                geometry=item.geometry.shared_geometry,
+                geometry=shared_geometry_by_id[item.semantic_id],
                 child_ids=children[item.semantic_id],
                 interaction_role=item.interaction_role,
             )
@@ -108,7 +114,9 @@ def _house_aggregate(records: list[SceneObject]) -> HouseAggregateInput:
 
 
 def _site_aggregate(
-    root: SceneObject, records: list[SceneObject]
+    root: SceneObject,
+    records: list[SceneObject],
+    shared_geometry_by_id: dict[str, SceneGeometry],
 ) -> GardenAggregateInput:
     identifiers = {item.semantic_id for item in records}
     children = _children_by_parent(records, root.semantic_id, identifiers)
@@ -118,7 +126,7 @@ def _site_aggregate(
         regions=tuple(
             GardenRegion(
                 semantic_id=item.semantic_id,
-                geometry=item.geometry.shared_geometry,
+                geometry=shared_geometry_by_id[item.semantic_id],
                 child_ids=children[item.semantic_id],
                 interaction_role=item.interaction_role,
             )
