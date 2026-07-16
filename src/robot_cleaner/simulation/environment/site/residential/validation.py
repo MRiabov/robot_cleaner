@@ -107,6 +107,16 @@ class SceneValidator:
     ) -> None:
         """Reject doors or panes moved back into their structural facade."""
         by_id = {item.semantic_id: item for item in scene.objects}
+        bounds_by_object: dict[int, Bounds3D] = {}
+
+        def bounds(item: SceneObject) -> Bounds3D:
+            object_id = id(item)
+            cached = bounds_by_object.get(object_id)
+            if cached is None:
+                cached = item.geometry.world_bounds
+                bounds_by_object[object_id] = cached
+            return cached
+
         for item in scene.objects:
             if item.kind not in {
                 SceneObjectKind.DOOR,
@@ -136,7 +146,7 @@ class SceneValidator:
                 if (
                     wall.kind is SceneObjectKind.FACADE
                     and f"{facade}-facade" in wall.tags
-                    and _opening_overlaps_facade(item, wall, facade)
+                    and _opening_overlaps_facade(bounds(item), bounds(wall), facade)
                 ):
                     reject(
                         SceneValidationReason.INCOHERENT_JOIN,
@@ -144,7 +154,9 @@ class SceneValidator:
                     )  # type: ignore[operator]
             if item.kind is SceneObjectKind.DOOR:
                 threshold = by_id.get(f"{item.semantic_id}.threshold")
-                if threshold is None or not _threshold_joins_door(item, threshold):
+                if threshold is None or not _threshold_joins_door(
+                    bounds(item), bounds(threshold)
+                ):
                     reject(
                         SceneValidationReason.INCOHERENT_JOIN,
                         (item.semantic_id, f"{item.semantic_id}.threshold"),
@@ -295,11 +307,9 @@ def select_cleanable_panes(
 
 
 def _opening_overlaps_facade(
-    opening: SceneObject, facade: SceneObject, orientation: str
+    opening_bounds: Bounds3D, facade_bounds: Bounds3D, orientation: str
 ) -> bool:
     """Check aperture occupancy in the two coordinates shared with its wall."""
-    opening_bounds = opening.geometry.world_bounds
-    facade_bounds = facade.geometry.world_bounds
     horizontal_overlap = (
         opening_bounds.minimum.x_m < facade_bounds.maximum.x_m
         and facade_bounds.minimum.x_m < opening_bounds.maximum.x_m
@@ -314,10 +324,8 @@ def _opening_overlaps_facade(
     return horizontal_overlap and vertical_overlap
 
 
-def _threshold_joins_door(door: SceneObject, threshold: SceneObject) -> bool:
+def _threshold_joins_door(door_bounds: Bounds3D, threshold_bounds: Bounds3D) -> bool:
     """Require a threshold to touch its door at ground level in plan and height."""
-    door_bounds = door.geometry.world_bounds
-    threshold_bounds = threshold.geometry.world_bounds
     plan_overlap = (
         door_bounds.minimum.x_m < threshold_bounds.maximum.x_m
         and threshold_bounds.minimum.x_m < door_bounds.maximum.x_m
