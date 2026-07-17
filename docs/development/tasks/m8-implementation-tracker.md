@@ -925,6 +925,14 @@ After `O1`-`O9`, the generator must demonstrate breadth rather than only a fixed
 portfolio. `just synthesize-m8-environments count=1000 output_dir=<path>` owns
 the `ENV-012` corpus.
 
+The [Genesis corpus-capture task](./m8-genesis-corpus-capture.md) implements an
+actual-rasterizer, kinematic visual pre-capture of aligned RGB, depth, semantic
+class, and normal channels plus exact failure accounting. It is useful M9 data
+source infrastructure but remains `IMPLEMENTED_UNACCEPTED`: grouped visual-only
+entities and a fixed site camera do not satisfy the full per-scene
+materialization, robot reset/step, stable instance mapping, physics, visual
+sample review, or M8-FINAL requirements below.
+
 ### Registered inputs and failure accounting
 
 - The ordered 1,000 seeds and generator, capability, asset, material, renderer,
