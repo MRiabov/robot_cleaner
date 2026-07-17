@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -17,9 +18,10 @@ from pathlib import Path, PurePosixPath
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v1"
+BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v2"
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
+SYNC_EXCLUDED_ROOTS = frozenset({".git", ".venv", "artifacts", "logs"})
 
 
 class LightningStudioSettings(BaseSettings):
@@ -230,6 +232,8 @@ def git_visible_paths(root: Path) -> tuple[Path, ...]:
         if not raw_path:
             continue
         relative_path = Path(os.fsdecode(raw_path))
+        if relative_path.parts[0] in SYNC_EXCLUDED_ROOTS:
+            continue
         candidate = root / relative_path
         if candidate.is_file() or candidate.is_symlink():
             relative_paths.append(relative_path)
@@ -254,8 +258,29 @@ def add_bytes(archive: tarfile.TarFile, name: str, payload: bytes) -> None:
     archive.addfile(info, io.BytesIO(payload))
 
 
-def build_source_archive(root: Path, destination: Path) -> tuple[Path, ...]:
-    """Archive Git-visible source without ignored secrets, caches, or artifacts."""
+def hash_source_path(path: Path) -> str:
+    """Hash one regular file or symbolic-link target for incremental sync."""
+    digest = hashlib.sha256()
+    if path.is_symlink():
+        digest.update(os.readlink(path).encode())
+        return digest.hexdigest()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def source_manifest(root: Path, paths: Sequence[Path]) -> dict[str, str]:
+    """Return content hashes for every Git-visible source path."""
+    return {path.as_posix(): hash_source_path(root / path) for path in paths}
+
+
+def build_source_archive(
+    root: Path,
+    destination: Path,
+    previous_manifest: dict[str, str] | None = None,
+) -> tuple[tuple[Path, ...], tuple[Path, ...]]:
+    """Archive changed Git-visible source without secrets, caches, or artifacts."""
     paths = git_visible_paths(root)
     credential_path = next(
         (
@@ -270,18 +295,76 @@ def build_source_archive(root: Path, destination: Path) -> tuple[Path, ...]:
         raise ValueError(
             f"refusing to synchronize likely credential path: {credential_path}"
         )
-    manifest = json.dumps(
-        [path.as_posix() for path in paths], separators=(",", ":")
+    manifest = source_manifest(root, paths)
+    previous = previous_manifest or {}
+    changed_paths = tuple(
+        path
+        for path in paths
+        if previous.get(path.as_posix()) != manifest[path.as_posix()]
+    )
+    manifest_payload = json.dumps(
+        {"version": 2, "files": manifest}, separators=(",", ":"), sort_keys=True
     ).encode("utf-8")
     with tarfile.open(destination, mode="w:gz") as archive:
-        for relative_path in paths:
+        for relative_path in changed_paths:
             archive.add(
                 root / relative_path,
                 arcname=relative_path.as_posix(),
                 recursive=False,
             )
-        add_bytes(archive, SYNC_MANIFEST, manifest)
-    return paths
+        add_bytes(archive, SYNC_MANIFEST, manifest_payload)
+    return paths, changed_paths
+
+
+def remote_source_manifest_command(settings: LightningStudioSettings) -> str:
+    """Build a read-only query for hashes of the Studio's current source files."""
+    script = """
+import hashlib
+import json
+import os
+from pathlib import Path
+
+root = Path({repo_literal})
+manifest_path = root / {manifest_literal}
+if not manifest_path.is_file():
+    print("{{}}")
+    raise SystemExit(0)
+raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+paths = raw.get("files", {{}}).keys() if isinstance(raw, dict) else raw
+hashes = {{}}
+for relative in paths:
+    path = root / relative
+    if path.is_symlink():
+        hashes[relative] = hashlib.sha256(os.readlink(path).encode()).hexdigest()
+    elif path.is_file():
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        hashes[relative] = digest.hexdigest()
+print(json.dumps(hashes, separators=(",", ":"), sort_keys=True))
+""".format(
+        repo_literal=repr(str(settings.repo_dir)),
+        manifest_literal=repr(SYNC_MANIFEST),
+    )
+    return "\n".join(("set -euo pipefail", "python3 - <<'PY'", script.strip(), "PY"))
+
+
+def read_remote_source_manifest(settings: LightningStudioSettings) -> dict[str, str]:
+    """Read content hashes from the persistent Studio source tree."""
+    result = subprocess.run(
+        ssh_command(settings, remote_source_manifest_command(settings)),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(result.stdout)
+    if not isinstance(payload, dict) or not all(
+        isinstance(path, str) and isinstance(digest, str)
+        for path, digest in payload.items()
+    ):
+        raise ValueError("remote source manifest must map paths to hashes")
+    return payload
 
 
 def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
@@ -294,8 +377,16 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "set -euo pipefail",
             f"mkdir -p {shlex.quote(str(transfer_dir))} {repo}",
             f"if [ ! -f {marker} ]; then",
-            "  sudo apt-get update",
-            "  sudo apt-get install --yes --no-install-recommends libegl1 curl git",
+            "  apt_with_retry() {",
+            "    attempt=1",
+            '    until sudo apt-get "$@"; do',
+            '      if [ "$attempt" -ge 30 ]; then return 1; fi',
+            "      attempt=$((attempt + 1))",
+            "      sleep 2",
+            "    done",
+            "  }",
+            "  apt_with_retry update",
+            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git",
             "  if ! command -v uv >/dev/null 2>&1; then",
             "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
             "  fi",
@@ -315,30 +406,42 @@ def remote_apply_archive_command(
     """Replace the previous source manifest while preserving remote caches/artifacts."""
     repo = shlex.quote(str(settings.repo_dir))
     archive = shlex.quote(str(remote_archive))
+    pending_manifest = (
+        settings.repo_dir / REMOTE_TRANSFER_DIR / f"{remote_archive.name}.manifest.json"
+    )
+    pending = shlex.quote(str(pending_manifest))
     cleanup_script = """
 import json
 from pathlib import Path
 
 root = Path({repo_literal})
-manifest = root / {manifest_literal}
-if manifest.is_file():
-    for relative in json.loads(manifest.read_text(encoding="utf-8")):
+old_manifest = root / {manifest_literal}
+new_manifest = Path({pending_literal})
+old_raw = json.loads(old_manifest.read_text(encoding="utf-8")) if old_manifest.is_file() else []
+new_raw = json.loads(new_manifest.read_text(encoding="utf-8"))
+old_paths = set(old_raw.get("files", {{}}) if isinstance(old_raw, dict) else old_raw)
+new_paths = set(new_raw["files"])
+for relative in old_paths - new_paths:
+    path = Path(relative)
+    if not path.is_absolute() and ".." not in path.parts:
         candidate = root / relative
         if candidate.is_file() or candidate.is_symlink():
             candidate.unlink()
 """.format(
         repo_literal=repr(str(settings.repo_dir)),
         manifest_literal=repr(SYNC_MANIFEST),
+        pending_literal=repr(str(pending_manifest)),
     )
     return "\n".join(
         (
             "set -euo pipefail",
             f"mkdir -p {repo}",
+            f"tar -xOf {archive} {shlex.quote(SYNC_MANIFEST)} > {pending}",
             "python3 - <<'PY'",
             cleanup_script.strip(),
             "PY",
             f"tar -xzf {archive} -C {repo}",
-            f"python3 -c {shlex.quote(f'from pathlib import Path; Path({str(remote_archive)!r}).unlink()')}",
+            f"python3 -c {shlex.quote(f'from pathlib import Path; Path({str(remote_archive)!r}).unlink(); Path({str(pending_manifest)!r}).unlink()')}",
         )
     )
 
@@ -407,7 +510,8 @@ def sync_source(settings: LightningStudioSettings, root: Path) -> int:
     """Synchronize the current Git-visible worktree to the persistent Studio."""
     with tempfile.TemporaryDirectory(prefix="robot-cleaner-lightning-") as directory:
         archive = Path(directory) / "source.tar.gz"
-        paths = build_source_archive(root, archive)
+        previous_manifest = read_remote_source_manifest(settings)
+        paths, changed_paths = build_source_archive(root, archive, previous_manifest)
         remote_archive = PurePosixPath(
             settings.repo_dir / REMOTE_TRANSFER_DIR / f"source-{os.getpid()}.tar.gz"
         )
@@ -419,8 +523,11 @@ def sync_source(settings: LightningStudioSettings, root: Path) -> int:
             ),
             check=True,
         )
-    print(f"Synchronized {len(paths)} Git-visible files to {settings.repo_dir}")
-    return len(paths)
+    print(
+        f"Synchronized {len(changed_paths)} changed of {len(paths)} Git-visible "
+        f"files to {settings.repo_dir}"
+    )
+    return len(changed_paths)
 
 
 def push_path(

@@ -90,6 +90,153 @@ Retrieve only the required repository-relative output:
 just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ```
 
+## Render Dispatch Experiment
+
+The reusable render dispatcher bounds laptop rendering to one or two concurrent
+workers and sends overflow to at most two isolated workers in the CPU Studio.
+It accepts only existing
+`render-*` recipes; CI, qualification, deployment, and arbitrary commands are
+outside this routing boundary and continue to use their owning execution
+environment.
+
+Pass the repository-relative artifact path separately so a remote result can be
+retrieved and its transfer cost measured:
+
+```bash
+just render-dispatch \
+  render-m8-o4-complex-glazing \
+  artifacts/milestone-8/o4-complex-glazing \
+  '101 tralee-multi-glazed-bungalow artifacts/milestone-8/o4-complex-glazing'
+```
+
+The default `auto` policy attempts to acquire one local process-shared slot. If
+all configured local slots are occupied, it uses one of two Studio workers.
+When both tiers are occupied, the waiting render rechecks both pools and
+uses whichever slot becomes available first; overflow cannot pile up behind the
+Studio while later local capacity sits idle. Set the last two recipe arguments
+to select another policy or allow two local renders:
+
+```bash
+# Force the CPU Studio regardless of local capacity (last argument: two remote slots).
+just render-dispatch render-m8-p1-fixture \
+  artifacts/milestone-8/p1-fixture '' remote 1 2
+
+# Permit up to two local renders before overflow uses the Studio.
+just render-dispatch render-m8-p1-fixture \
+  artifacts/milestone-8/p1-fixture '' auto 2 2
+```
+
+The equivalent local-only mode is `local`. Configuration can also be kept in
+the ignored `.env` with `RENDER_DISPATCH_MODE`,
+`RENDER_DISPATCH_LOCAL_SLOTS`, `RENDER_DISPATCH_START_REMOTE`, and
+`RENDER_DISPATCH_REMOTE_SLOTS`, `RENDER_DISPATCH_REMOTE_JOB_TTL_SECONDS`, and
+`RENDER_DISPATCH_STOP_REMOTE_AFTER`. The dispatcher starts and bootstraps the
+configured Studio by default. It leaves the Studio available for warm follow-up
+work unless explicit stop-after behavior is enabled; Lightning auto-sleep
+remains the cost backstop. Stop-after is restricted to one remote slot so one
+request cannot stop the Studio beneath another request.
+
+Each remote request runs in a detached Git worktree at the exact local commit.
+A persistent bare repository receives a Git bundle only when that commit is not
+already present; the bundle excludes objects already retained by the Studio.
+Uncommitted tracked and non-ignored source changes are sent separately as a
+compressed overlay, including a manifest of tracked deletions. This avoids
+temporary remote branches and prevents concurrent requests from changing one
+shared checkout.
+
+Both remote worktrees normally share one dependency environment because its
+path is keyed by the `uv.lock` digest. Dependencies are synchronized with
+`--no-install-project`, and each request supplies its own project source through
+`PYTHONPATH`; one editable project install therefore cannot replace another
+worktree's code. A different environment is created only when the lock actually
+changes. Genesis and Quadrants compilation caches remain slot-specific so the
+two render processes cannot write the same cache concurrently.
+
+Finished and abandoned request worktrees are retained briefly for diagnostics.
+At the beginning of a later request, worktrees and dependency environments with
+no activity for 24 hours are removed and stale Git worktree metadata is pruned.
+Cleanup is activation-driven: if the Studio is asleep and receives no later
+request, expired files remain until its next activation instead of a daemon
+keeping billable compute awake.
+
+Every attempt, including a failure, writes a JSON record beneath
+`artifacts/development/render-dispatch/`. The record contains the selected
+route, Git revision, dirty-source digest, recipe arguments, Studio CPU profile,
+per-stage worktree-preparation/render/artifact-pull timings, total time, and
+retrieved artifact bytes. Locks live in a per-user temporary directory so independent Git
+worktrees on the same laptop share the same capacity limit.
+
+This experiment is accepted only when it saves developer time. For `N` local
+slots, compare at least three warm submissions of `N + 1` representative
+renders in these two conditions:
+
+1. all renders use the `N` local slots, so one waits for local capacity;
+2. the same `N` local slots run alongside the configured CPU Studio overflow
+   workers, including readiness check, worktree preparation, and artifact
+   download.
+
+Keep the dispatcher only if the median offloaded render completion time or the
+median queue makespan improves by at least 10%, while produced artifact
+inventory remains equivalent and CI remains passing. Record cold-start time
+separately. A result that merely moves compute, increases aggregate waiting, or
+depends on omitting image-transfer time does not pass this gate.
+
+### Initial CPU Result
+
+The 2026-07-17 experiment used the real `render-m8-p1-fixture` CPU/EGL recipe,
+the `robotics-experimentation-devbox` CPU Studio, and the same dirty-source
+digest for paired local and remote samples. Three simultaneous renders were
+submitted in each condition. The local condition had two local slots and queued
+the third render locally; the dispatch condition had the same two local slots
+plus one Studio overflow worker.
+
+| Condition | Three-job makespan samples (s) | Median (s) |
+| --- | --- | --- |
+| Two local slots only | 29.72, 30.55, 28.60 | 29.72 |
+| Two local slots plus CPU Studio overflow | 28.66, 23.41, 23.81 | 23.81 |
+
+The stabilized median improvement was 19.9%, so bounded overflow passed the 10%
+development-time gate for this representative queue. Both routes produced the
+same manifest keys and values except for the renderer-dependent image hash, and
+both PNGs were 960 by 720. Retrieved remote artifacts were approximately 24 KB;
+artifact download took 1.61–1.65 seconds.
+
+The boundary matters. One idle local render took 14.70 seconds, while stabilized
+warm remote renders took 23.61–24.78 seconds end to end. Therefore an available
+local slot remains preferred. The first unoptimized remote attempt took 213.33
+seconds, including 93.30 seconds to upload all 47 MB of Git-visible source. The
+runner now seeds a persistent bare repository once, reuses retained Git objects,
+and sends only a compressed dirty overlay when the requested commit is already
+present. The cold result remains evidence that short one-off renders should not
+wake a Studio solely to move compute.
+
+### Two-Worktree CPU Result
+
+The same date's follow-up measured the isolated two-slot implementation after
+both slot-specific Genesis/Quadrants caches and the shared lock-digest dependency
+environment were warm. Each sample submitted two real `render-m8-p1-fixture`
+requests with source digest
+`48f70e2971e0f682d0fb4f83120843e2c61309f2bd49d3dcec770f4c4003cf61`.
+The sequential baseline let both jobs use remote slot 0; the concurrent condition
+started both together so slots 0 and 1 rendered in separate Git worktrees.
+
+| Condition | Two-job makespan samples (s) | Median (s) |
+| --- | --- | --- |
+| One remote slot used sequentially | 60.255, 60.434, 60.559 | 60.434 |
+| Two isolated remote slots concurrently | 36.223, 36.475, 36.730 | 36.475 |
+
+Concurrent execution improved median two-job makespan by 39.6%, including the
+serialized repository-preparation section, dependency verification, rendering,
+artifact download, and finish marker. It therefore passes the 10% developer-time
+gate. Across the 12 sequential and concurrent benchmark outputs, normalized
+manifest contents matched, logs were non-empty, and every PNG was 960 by 720.
+
+The initial object-store seed took 91.53 seconds, and the first dependency and
+compiler-cache preparation was also materially slower than a warm request. These
+remain one-time transition costs rather than evidence for waking a cold Studio
+for a single short render. With the normal unchanged `uv.lock`, later worktrees
+verify and reuse the same environment instead of reinstalling it.
+
 Stop the Studio explicitly when the development session is complete:
 
 ```bash
