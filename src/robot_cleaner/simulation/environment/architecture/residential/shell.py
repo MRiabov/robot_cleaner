@@ -598,6 +598,9 @@ def _add_adjoining_settlement_shell(
     centre_y_m = profile.front_y_m + profile.depth_m / 2.0
     rise_m = adjoining_width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
     roof_thickness_m = 0.16
+    adjoining_base_z_m = 0.0 if profile.has_raised_entry else profile.floor_z_m
+    adjoining_wall_height_m = profile.floor_z_m + profile.eaves_z_m - adjoining_base_z_m
+    adjoining_wall_centre_z_m = adjoining_base_z_m + adjoining_wall_height_m / 2.0
 
     objects.extend(
         (
@@ -606,10 +609,10 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.FACADE,
                 subject_left_x_m,
                 centre_y_m,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                adjoining_wall_centre_z_m,
                 wall_thickness_m,
                 profile.depth_m,
-                profile.eaves_z_m,
+                adjoining_wall_height_m,
                 SurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=("structural-wall", "west", "shared-party-wall"),
@@ -619,10 +622,10 @@ def _add_adjoining_settlement_shell(
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 subject_left_x_m - adjoining_width_m,
                 centre_y_m,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                adjoining_wall_centre_z_m,
                 wall_thickness_m,
                 profile.depth_m,
-                profile.eaves_z_m,
+                adjoining_wall_height_m,
                 SurfaceMaterial.BRICK,
                 parent_id="house.main",
                 owner="neighbour",
@@ -630,6 +633,34 @@ def _add_adjoining_settlement_shell(
             ),
         )
     )
+    if profile.has_raised_entry:
+        for facade, y_m in (
+            ("front", profile.front_y_m + wall_thickness_m / 2.0),
+            (
+                "rear",
+                profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
+            ),
+        ):
+            objects.append(
+                _object(
+                    f"house.adjoining.west.lower-ground.{facade}",
+                    SceneObjectKind.NEIGHBOUR_HOUSE,
+                    adjoining_centre_x_m,
+                    y_m,
+                    profile.floor_z_m / 2.0,
+                    adjoining_width_m,
+                    wall_thickness_m,
+                    profile.floor_z_m,
+                    SurfaceMaterial.BRICK,
+                    parent_id="house.main",
+                    owner="neighbour",
+                    tags=(
+                        "settlement-attachment",
+                        "grounded-lower-level",
+                        facade,
+                    ),
+                )
+            )
     front_plane = _FacadePlane(
         facade="adjoining-west-front",
         origin_x_m=adjoining_centre_x_m,

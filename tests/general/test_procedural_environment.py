@@ -243,6 +243,16 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         by_id["reference.window.basement.sill"].geometry.world_bounds.minimum.z_m > 0.2
     )
     assert "enclosed-under-stair-room" in by_id["house.entry.extension.riser.08"].tags
+    assert "house.door.side.east" not in by_id
+    for semantic_id in (
+        "house.party-wall.west",
+        "house.adjoining.west.outer-wall",
+        "house.adjoining.west.lower-ground.front",
+        "house.adjoining.west.lower-ground.rear",
+    ):
+        assert by_id[semantic_id].geometry.world_bounds.minimum.z_m == pytest.approx(
+            0.0
+        )
     assert all(handrail.geometry.roll_deg > 30.0 for handrail in handrails)
     assert all(handrail.geometry.size_y_m > 4.5 for handrail in handrails)
     assert all(

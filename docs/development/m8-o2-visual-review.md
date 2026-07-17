@@ -123,9 +123,13 @@ aperture-aware east wall contains a lower-ground side door. The lower-ground
 facade pane is now a recessed frame-and-sill assembly rather than a bare glass
 panel on the plinth. The former four-step reference-context proxy is suppressed
 for this architectural feature. These scene changes
-advance the generator to `p0-residential-grammar-v4` and the O2 review contract
-to `m8-o2-runtime-review-v10`; all v8 and v9 renders are historical evidence
-only.
+The raised shell also suppresses the generic east-side entrance, which would
+otherwise inherit the 2.8 m finished-floor datum without any supporting access.
+Its adjoining terrace shell now extends from the shared ground datum to the
+eaves instead of beginning at the raised floor and appearing suspended. These
+changes advance the generator to `p0-residential-grammar-v5` and the O2 review
+contract to `m8-o2-runtime-review-v11`; all v8 through v10 renders are
+historical evidence only.
 
 ## Current Implementation Portfolio
 
