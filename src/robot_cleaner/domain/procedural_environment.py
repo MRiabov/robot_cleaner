@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+from robot_cleaner.domain.residential_access import ResidentialAccessPlan
 from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
 from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.residential_operable_windows import OperableWindowState
@@ -570,6 +571,7 @@ class ResidentialSceneSpec(BaseModel):
     active_lot: Polygon2D
     topology: ResidentialSiteTopology | None = None
     garden: ResidentialGardenComposition | None = None
+    access_plan: ResidentialAccessPlan
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
