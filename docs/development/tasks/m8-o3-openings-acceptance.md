@@ -26,10 +26,9 @@ it does not mark O2 or O3 accepted.
 
 ## Dependencies
 
-- O1 runtime geometry and terrain contracts on `origin/main`.
-- The merged O2 structural implementation and its pending acceptance repairs.
-  O3 may be implemented now at the user's direction, but O3 acceptance remains
-  dependency-blocked until O2 receives fresh independent acceptance.
+- The accepted O1 runtime geometry and terrain contracts on `origin/main`.
+- The accepted O2 integrated structural review v9 and its merged structural
+  implementation.
 - The merged O3 base implementation from PR #75.
 
 ## In Scope

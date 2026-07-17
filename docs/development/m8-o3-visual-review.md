@@ -7,10 +7,10 @@ records a criterion-by-criterion verdict in the delivery tracker.
 ## Current Implementation Portfolio
 
 The final local implementation portfolio was generated at
-`/tmp/m8-o3-review-v6-20260717` with:
+`/tmp/m8-o3-review-v7-20260717` from the merged O1/O2 acceptance base with:
 
 ```bash
-just render-m8-o3-doors-windows 701 dublin-zero-setback-bay /tmp/m8-o3-review-v6-20260717
+just render-m8-o3-doors-windows 701 dublin-zero-setback-bay /tmp/m8-o3-review-v7-20260717
 ```
 
 The fixed scene has scene-spec digest
@@ -21,8 +21,8 @@ and sidecar-inventory digest
 `af4cd597f296281d127d01746733452db3e256e0726623a5fe0b0df578d3d0be`.
 Its manifest binds 20 camera views across shaded, semantic-ID, collision,
 normal, and edge passes, plus the canonical overview and their image digests.
-The actual Genesis render completed in 26.77 seconds with peak RSS of
-892,012 KiB on the implementation host.
+The actual Genesis render completed in 27.15 seconds with peak RSS of
+892,820 KiB on the implementation host.
 
 The manifest remains `PENDING_VISUAL_INSPECTION` by design: generated evidence
 cannot accept itself. Its `FAST_KINEMATIC_VISUAL` claim boundary covers
@@ -81,7 +81,7 @@ work:
 Earlier local portfolios are superseded. The first close-up cameras were too
 tight, and the first rear-door camera did not expose the door behind the rear
 extension. Subsequent camera revisions derive targets from emitted assembly
-bounds and facade normals. The v6 portfolio is the only implementation evidence
+bounds and facade normals. The v7 portfolio is the only implementation evidence
 described by this review.
 
 ## Machine Evidence
@@ -106,5 +106,5 @@ Final local verification at this revision:
   `genesis.Scene(...)`, and one `Scene.build()`;
 - 43 focused general O3, procedural-environment, data-supply, and qualification
   tests passed; and
-- the focused Genesis review test passed in 23.22 seconds wall time with peak
-  RSS of 893,224 KiB (the test body reported 19.28 seconds).
+- the focused Genesis review test passed in 24.35 seconds wall time with peak
+  RSS of 892,740 KiB (the test body reported 19.83 seconds).
