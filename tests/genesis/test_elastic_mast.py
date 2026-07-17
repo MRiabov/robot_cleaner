@@ -18,7 +18,13 @@ from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation impo
     validate_load,
 )
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis-r3e")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="direct R3E uses its own reduced-beam topology"
+    ),
+    pytest.mark.xdist_group(name="genesis-r3e"),
+]
 
 
 def test_invalid_or_excessive_loads_fail_closed_with_structured_codes() -> None:

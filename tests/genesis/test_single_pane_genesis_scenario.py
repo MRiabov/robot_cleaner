@@ -11,6 +11,9 @@ from robot_cleaner.simulation.scenarios.single_pane import (
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
     pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="M5 compliant contact requires the five-substep PBD scene"
+    ),
     pytest.mark.xdist_group(name="genesis"),
 ]
 

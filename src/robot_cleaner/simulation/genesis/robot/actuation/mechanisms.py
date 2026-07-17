@@ -447,16 +447,10 @@ class GenesisRuntimeMechanisms:
     def _wheel_targets(
         self, linear_velocity_mps: float, angular_velocity_rad_s: float
     ) -> tuple[float, float, float, float]:
-        half_track = self.wheel_parameters.track_width_m / 2.0
-        left = (
-            linear_velocity_mps - angular_velocity_rad_s * half_track
-        ) / self.wheel_parameters.wheel_radius_m
-        right = (
-            linear_velocity_mps + angular_velocity_rad_s * half_track
-        ) / self.wheel_parameters.wheel_radius_m
-        if max(abs(left), abs(right)) > self.wheel_parameters.maximum_wheel_speed_rad_s:
-            raise ValueError("wheel target exceeds the accepted R2 speed limit")
-        return (left, left, right, right)
+        return self.wheel_parameters.wheel_targets(
+            linear_velocity_mps=linear_velocity_mps,
+            angular_velocity_rad_s=angular_velocity_rad_s,
+        )
 
     def _semantic_position(self, axis: AxisParameters) -> float:
         positions = _float_list(self._robot.get_dofs_position())

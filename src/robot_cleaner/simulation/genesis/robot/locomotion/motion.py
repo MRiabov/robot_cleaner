@@ -142,11 +142,12 @@ class WheelDriveParameters:
 
     revision: str = "m3-r2-wheel-v1"
     seed: int = 41
-    timestep_s: float = 0.002
+    timestep_s: float = 0.01
     wheel_radius_m: float = 0.10
     track_width_m: float = 0.55
-    wheel_friction: float = 0.10
-    ground_friction: float = 0.10
+    wheel_friction: float = 0.30
+    ground_friction: float = 0.30
+    skid_steer_yaw_gain: float = 1.50
     wheel_velocity_gain: float = 20.0
     wheel_torque_limit_nm: float = 35.0
     maximum_wheel_speed_rad_s: float = 4.0
@@ -166,6 +167,7 @@ class WheelDriveParameters:
             self.track_width_m,
             self.wheel_friction,
             self.ground_friction,
+            self.skid_steer_yaw_gain,
             self.wheel_velocity_gain,
             self.wheel_torque_limit_nm,
             self.maximum_wheel_speed_rad_s,
@@ -182,6 +184,18 @@ class WheelDriveParameters:
             not isfinite(value) or value <= 0.0 for value in positive
         ):
             raise ValueError("wheel-motion parameters must be finite and positive")
+
+    def wheel_targets(
+        self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
+    ) -> tuple[float, float, float, float]:
+        """Convert planar intent through the versioned skid-steer calibration."""
+        half_track = self.track_width_m / 2.0
+        corrected_yaw = angular_velocity_rad_s * self.skid_steer_yaw_gain
+        left = (linear_velocity_mps - corrected_yaw * half_track) / self.wheel_radius_m
+        right = (linear_velocity_mps + corrected_yaw * half_track) / self.wheel_radius_m
+        if max(abs(left), abs(right)) > self.maximum_wheel_speed_rad_s:
+            raise ValueError("wheel target exceeds the configured speed limit")
+        return (left, left, right, right)
 
 
 @dataclass(frozen=True)
@@ -457,16 +471,10 @@ class GenesisWheelMotionEvaluator:
     def wheel_targets(
         self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
     ) -> tuple[float, float, float, float]:
-        half_track = self.parameters.track_width_m / 2.0
-        left = (
-            linear_velocity_mps - angular_velocity_rad_s * half_track
-        ) / self.parameters.wheel_radius_m
-        right = (
-            linear_velocity_mps + angular_velocity_rad_s * half_track
-        ) / self.parameters.wheel_radius_m
-        if max(abs(left), abs(right)) > self.parameters.maximum_wheel_speed_rad_s:
-            raise ValueError("wheel target exceeds the configured speed limit")
-        return (left, left, right, right)
+        return self.parameters.wheel_targets(
+            linear_velocity_mps=linear_velocity_mps,
+            angular_velocity_rad_s=angular_velocity_rad_s,
+        )
 
     def _configure_mechanics(self) -> None:
         count = len(self._wheel_indices)
