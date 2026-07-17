@@ -123,7 +123,6 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
         "raised-basement-terrace",
         (
             "raised-ground-floor",
-            "basement-window",
             "long-stair",
             "stair-sidewall",
             "railing",
@@ -138,7 +137,6 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
         (
             "asymmetric-access",
             "arched-entry",
-            "basement-window",
             "dense-hedge",
             "railing",
             "bin",
@@ -179,7 +177,6 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
         (
             "split-level",
             "central-stair",
-            "basement-window",
             "retaining-wall",
             "dense-planting",
         ),
@@ -441,8 +438,6 @@ def build_frontage_context(
                 + ("hardstanding", "gravel", "terrain-bound-material-region"),
             )
         )
-    if "basement-window" in features:
-        objects.extend(_basement_window(tag_prefix))
     if "arched-entry" in features:
         objects.append(
             _object(
@@ -952,86 +947,6 @@ def _stairs_and_retaining(
         tags=tags + ("retaining-edge",),
     )
     return (*steps, retaining)
-
-
-def _basement_window(tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
-    """Build a recessed lower-ground window assembly, not a bare blue panel."""
-    pane_x_m = 8.8
-    pane_y_m = 7.64
-    pane_z_m = 1.05
-    pane_width_m = 1.15
-    pane_height_m = 1.20
-    frame_depth_m = 0.12
-    frame_width_m = 0.10
-    assembly_tags = tags + (
-        "lower-ground",
-        "basement-window",
-        "recessed-lower-ground-opening",
-    )
-    return (
-        _object(
-            "reference.window.basement.pane",
-            SceneObjectKind.PANE,
-            pane_x_m,
-            pane_y_m,
-            pane_z_m,
-            pane_width_m,
-            0.04,
-            pane_height_m,
-            SurfaceMaterial.GLASS,
-            parent_id="house.main",
-            reachable=False,
-            tags=assembly_tags,
-        ),
-        *(
-            _object(
-                f"reference.window.basement.frame.{side}",
-                SceneObjectKind.WINDOW_FRAME,
-                pane_x_m + direction * (pane_width_m + frame_width_m) / 2.0,
-                pane_y_m - 0.04,
-                pane_z_m,
-                frame_width_m,
-                frame_depth_m,
-                pane_height_m + frame_width_m * 2.0,
-                SurfaceMaterial.STONE,
-                parent_id="house.main",
-                protected=True,
-                tags=assembly_tags + ("exterior-member", side),
-            )
-            for side, direction in (("west", -1.0), ("east", 1.0))
-        ),
-        *(
-            _object(
-                f"reference.window.basement.frame.{edge}",
-                SceneObjectKind.WINDOW_FRAME,
-                pane_x_m,
-                pane_y_m - 0.04,
-                pane_z_m + direction * (pane_height_m + frame_width_m) / 2.0,
-                pane_width_m + frame_width_m * 2.0,
-                frame_depth_m,
-                frame_width_m,
-                SurfaceMaterial.STONE,
-                parent_id="house.main",
-                protected=True,
-                tags=assembly_tags + ("exterior-member", edge),
-            )
-            for edge, direction in (("bottom", -1.0), ("top", 1.0))
-        ),
-        _object(
-            "reference.window.basement.sill",
-            SceneObjectKind.WINDOW_SILL,
-            pane_x_m,
-            pane_y_m - 0.11,
-            pane_z_m - pane_height_m / 2.0 - 0.09,
-            pane_width_m + 0.32,
-            0.28,
-            0.12,
-            SurfaceMaterial.STONE,
-            parent_id="house.main",
-            protected=True,
-            tags=assembly_tags + ("projecting-sill",),
-        ),
-    )
 
 
 def _glazing(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:

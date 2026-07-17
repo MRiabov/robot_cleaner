@@ -12,6 +12,7 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_regions import ResidentialRegion
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.simulation.environment.architecture.residential import (
+    HouseLevel,
     HouseShellProfile,
     _validate_window_assembly_clearance,
     build_front_openings,
@@ -876,11 +877,11 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
         profile = HouseShellProfile(
             width_m=12.0 if window_count == 3 else 10.8,
             depth_m=6.0,
-            floor_z_m=0.1,
-            eaves_z_m=5.5,
+            eaves_z_m=5.6,
             roof_pitch_deg=32.0,
             front_y_m=7.8,
-            storeys=2,
+            levels=(HouseLevel("ground", 0.1), HouseLevel("upper", 2.9)),
+            entrance_level="ground",
             front_window_count=window_count,
             front_elevation_pattern=pattern,
             front_elevation_mirrored=mirrored,
@@ -897,6 +898,41 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
         assert len(patterns) == 3
         assert centres(window_count, 1, True) == tuple(
             -centre for centre in reversed(centres(window_count, 1, False))
+        )
+
+
+@pytest.mark.parametrize(
+    ("levels", "entrance_level", "expected_reason"),
+    (
+        (
+            (HouseLevel("upper", 2.9), HouseLevel("ground", 0.1)),
+            "ground",
+            "HOUSE_LEVEL_ELEVATIONS_INVALID",
+        ),
+        (
+            (HouseLevel("ground", 0.1), HouseLevel("upper", 2.9)),
+            "principal",
+            "HOUSE_LEVEL_REFERENCE_UNKNOWN",
+        ),
+        (
+            (HouseLevel("lower-ground", 0.1), HouseLevel("principal", 2.8)),
+            "principal",
+            "HOUSE_ENTRANCE_ACCESS_STRUCTURE_INVALID",
+        ),
+    ),
+)
+def test_o2_house_level_stack_rejects_invalid_elevations_and_references(
+    levels: tuple[HouseLevel, ...], entrance_level: str, expected_reason: str
+) -> None:
+    with pytest.raises(ValueError, match=expected_reason):
+        HouseShellProfile(
+            width_m=10.8,
+            depth_m=6.0,
+            eaves_z_m=5.6,
+            roof_pitch_deg=32.0,
+            front_y_m=7.8,
+            levels=levels,
+            entrance_level=entrance_level,
         )
 
 

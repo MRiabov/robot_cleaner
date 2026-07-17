@@ -5,6 +5,7 @@ so each source file remains within the repository's architectural size guardrail
 """
 
 from robot_cleaner.simulation.environment.architecture.residential.common import (
+    HouseLevel,
     HouseShellProfile,
 )
 from robot_cleaner.simulation.environment.architecture.residential.openings import (
@@ -20,6 +21,7 @@ from robot_cleaner.simulation.environment.architecture.residential.shell import 
 
 __all__ = [
     "HouseShellProfile",
+    "HouseLevel",
     "_validate_window_assembly_clearance",
     "build_front_openings",
     "build_house_shell",
