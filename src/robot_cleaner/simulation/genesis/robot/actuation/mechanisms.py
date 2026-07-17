@@ -361,14 +361,16 @@ class GenesisRuntimeMechanisms:
             )
 
     def _configure_mobility_hold_controller(self) -> None:
-        count = len(self._mobility_hold_indices)
+        """Reuse accepted R3 axis gains while the parked assembly is gravity-loaded."""
+        self._configure_articulation_controllers()
+        camera_index = self._single_dof_index("elevated_camera_extension")
         self._robot.set_dofs_kp(
-            [self.wheel_parameters.hold_position_gain] * count,
-            dofs_idx_local=self._mobility_hold_indices,
+            [self.wheel_parameters.hold_position_gain],
+            dofs_idx_local=[camera_index],
         )
         self._robot.set_dofs_kv(
-            [self.wheel_parameters.hold_velocity_gain] * count,
-            dofs_idx_local=self._mobility_hold_indices,
+            [self.wheel_parameters.hold_velocity_gain],
+            dofs_idx_local=[camera_index],
         )
 
     def _require_mobility_hold(self) -> None:
