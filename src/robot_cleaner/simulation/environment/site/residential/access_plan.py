@@ -27,7 +27,7 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_region_clearance,
 )
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v1"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v2"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
@@ -185,6 +185,7 @@ def compile_residential_access_plan(
         spawn_xy,
         by_id,
         stay_region,
+        no_go_regions,
         safe_completion_pose,
     )
     support_id = (
@@ -282,6 +283,7 @@ def _rear_route(
     spawn: Point2D,
     by_id: dict[str, SceneObject],
     stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
     safe_pose: Point2D,
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
@@ -310,9 +312,16 @@ def _rear_route(
             safe_pose,
         )
     )
-    inside = all(point_in_polygon(point, stay_region) for point in points)
+    region_valid = route_centerline_is_valid(points, stay_region, no_go_regions)
+    region_clearance_m = max(
+        route_region_clearance(points, stay_region, no_go_regions)
+        - _ROUTE_ENVELOPE_RADIUS_M,
+        0.0,
+    )
+    minimum_clearance_m = min(clearance_m, region_clearance_m)
     executable = (
-        inside
+        region_valid
+        and region_clearance_m + 1.0e-9 >= _BOUNDARY_MARGIN_M
         and not deliberate_blocker
         and split_level is None
         and passage_width_m >= _CHASSIS_WIDTH_M + 0.1
@@ -337,7 +346,7 @@ def _rear_route(
         start_spawn_candidate_id=candidate_id,
         points=points,
         safe_completion_pose_included=True,
-        minimum_clearance_m=clearance_m,
+        minimum_clearance_m=minimum_clearance_m,
         mode=mode,
         reason=reason,
         executable=executable,
