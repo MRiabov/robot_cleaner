@@ -45,30 +45,303 @@ def _contained_canted_bay_centre_x_m(
     return maximum_x_m
 
 
-def _add_entry_steps(
+def _add_raised_entry_extension(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
 ) -> None:
-    """Model raised-basement stairs as physical risers, not a painted slope."""
-    for index in range(3):
-        # Index zero is nearest the facade.  It must be the highest riser so a
-        # pedestrian travelling out toward the street descends rather than
-        # climbing away from the front door.
-        height_m = (3 - index) * profile.floor_z_m / 3.0
-        objects.append(
+    """Build the broad, enclosed raised-entry stair shown in Reference 6.
+
+    Dublin raised-basement terraces commonly place the principal door one
+    lower-ground storey above the frontage.  Their entrance is therefore an
+    inhabited masonry extension with a stair roof, not a freestanding ladder
+    or a few solid blocks.  Thin tread/riser members leave a real volume below
+    the flight, stepped masonry cheek walls protect both sides, and an
+    aperture-aware east wall provides the lower side entrance.
+    """
+    step_count = 14
+    rise_m = profile.floor_z_m / step_count
+    run_m = 0.30
+    stair_width_m = 3.0
+    tread_thickness_m = 0.12
+    sidewall_thickness_m = 0.22
+    parapet_height_m = 0.90
+    door_centre_x_m = centre_x_m - 0.25
+    stair_front_y_m = profile.front_y_m - step_count * run_m
+    extension_front_y_m = profile.front_y_m - 1.90
+    extension_depth_m = profile.front_y_m - extension_front_y_m
+    extension_width_m = stair_width_m + sidewall_thickness_m * 2.0
+
+    # Start from a grounded lower-room volume.  The upper treads and landing
+    # are its roof; the flight then extends down toward the street.  Keeping a
+    # named foundation and front closure makes the door-bearing side wall part
+    # of a real extension instead of a facade fragment suspended from stairs.
+    objects.extend(
+        (
             _object(
-                f"house.entry.step.{index + 1}",
-                SceneObjectKind.STEP,
-                centre_x_m - 0.25,
-                profile.front_y_m - 0.25 - index * 0.22,
-                height_m / 2.0,
-                1.5,
-                0.44,
-                height_m,
-                SurfaceMaterial.STONE,
+                "house.entry.extension.lower-room.floor",
+                SceneObjectKind.EXTENSION,
+                door_centre_x_m,
+                extension_front_y_m + extension_depth_m / 2.0,
+                0.08,
+                extension_width_m,
+                extension_depth_m,
+                0.16,
+                SurfaceMaterial.CONCRETE,
                 parent_id="house.main",
-                tags=("entrance-stair",),
+                tags=(
+                    "raised-entry-extension",
+                    "grounded-lower-room",
+                    "structural-floor",
+                ),
+            ),
+            _object(
+                "house.entry.extension.lower-room.front-wall",
+                SceneObjectKind.WALL,
+                door_centre_x_m,
+                extension_front_y_m,
+                (10.0 * rise_m - tread_thickness_m) / 2.0,
+                extension_width_m,
+                0.18,
+                10.0 * rise_m - tread_thickness_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=(
+                    "raised-entry-extension",
+                    "grounded-lower-room",
+                    "enclosed-under-stair-room",
+                ),
+            ),
+        )
+    )
+
+    for index in range(step_count):
+        number = index + 1
+        top_z_m = number * rise_m
+        tread_y_m = stair_front_y_m + (index + 0.5) * run_m
+        objects.extend(
+            (
+                _object(
+                    f"house.entry.extension.tread.{number:02d}",
+                    SceneObjectKind.STEP,
+                    door_centre_x_m,
+                    tread_y_m,
+                    top_z_m - tread_thickness_m / 2.0,
+                    stair_width_m,
+                    run_m,
+                    tread_thickness_m,
+                    SurfaceMaterial.STONE,
+                    parent_id="house.main",
+                    tags=("raised-entry-extension", "entrance-stair", "tread"),
+                ),
+                _object(
+                    f"house.entry.extension.riser.{number:02d}",
+                    SceneObjectKind.STEP,
+                    door_centre_x_m,
+                    tread_y_m - run_m / 2.0,
+                    top_z_m - rise_m / 2.0,
+                    stair_width_m,
+                    0.10,
+                    rise_m,
+                    SurfaceMaterial.STONE,
+                    parent_id="house.main",
+                    tags=(
+                        "raised-entry-extension",
+                        "entrance-stair",
+                        "riser",
+                        "enclosed-under-stair-room",
+                    ),
+                ),
             )
         )
+        for side, direction in (("west", -1.0), ("east", 1.0)):
+            # The lower entrance occupies the east wall below the upper four
+            # treads.  Omitting those full-height wall bays creates a genuine
+            # opening rather than painting a door over solid geometry.
+            if side == "east" and number >= step_count - 3:
+                continue
+            wall_height_m = top_z_m + parapet_height_m
+            objects.append(
+                _object(
+                    f"house.entry.extension.sidewall.{side}.{number:02d}",
+                    SceneObjectKind.WALL,
+                    door_centre_x_m
+                    + direction * (stair_width_m + sidewall_thickness_m) / 2.0,
+                    tread_y_m,
+                    wall_height_m / 2.0,
+                    sidewall_thickness_m,
+                    run_m,
+                    wall_height_m,
+                    SurfaceMaterial.BRICK,
+                    parent_id="house.main",
+                    tags=(
+                        "raised-entry-extension",
+                        "stair-sidewall",
+                        "fall-protection",
+                        side,
+                    ),
+                )
+            )
+
+    landing_depth_m = 1.20
+    landing_y_m = profile.front_y_m - landing_depth_m / 2.0
+    objects.append(
+        _object(
+            "house.entry.extension.landing",
+            SceneObjectKind.STEP,
+            door_centre_x_m,
+            landing_y_m,
+            profile.floor_z_m - tread_thickness_m / 2.0,
+            stair_width_m,
+            landing_depth_m,
+            tread_thickness_m,
+            SurfaceMaterial.STONE,
+            parent_id="house.main",
+            tags=("raised-entry-extension", "entrance-landing"),
+        )
+    )
+
+    first_tread_y_m = stair_front_y_m + run_m / 2.0
+    last_tread_y_m = stair_front_y_m + (step_count - 0.5) * run_m
+    first_tread_top_z_m = rise_m
+    last_tread_top_z_m = profile.floor_z_m
+    rail_run_m = last_tread_y_m - first_tread_y_m
+    rail_rise_m = last_tread_top_z_m - first_tread_top_z_m
+    rail_height_above_tread_m = 1.05
+    rail_roll_deg = degrees(atan2(rail_rise_m, rail_run_m))
+    rail_length_m = hypot(rail_run_m, rail_rise_m)
+    rail_center_y_m = (first_tread_y_m + last_tread_y_m) / 2.0
+    rail_center_z_m = (
+        first_tread_top_z_m + last_tread_top_z_m
+    ) / 2.0 + rail_height_above_tread_m
+    rail_x_offset_m = stair_width_m / 2.0 - 0.04
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        rail_x_m = door_centre_x_m + direction * rail_x_offset_m
+        objects.append(
+            _object(
+                f"house.entry.extension.handrail.{side}.rail",
+                SceneObjectKind.RAILING,
+                rail_x_m,
+                rail_center_y_m,
+                rail_center_z_m,
+                0.08,
+                rail_length_m,
+                0.08,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                roll_deg=rail_roll_deg,
+                tags=(
+                    "raised-entry-extension",
+                    "entrance-handrail",
+                    "graspable-rail",
+                    side,
+                ),
+            )
+        )
+        for post_number, tread_number in enumerate((1, 5, 9, 14), start=1):
+            tread_top_z_m = tread_number * rise_m
+            objects.append(
+                _object(
+                    f"house.entry.extension.handrail.{side}.post.{post_number:02d}",
+                    SceneObjectKind.RAILING,
+                    rail_x_m,
+                    stair_front_y_m + (tread_number - 0.5) * run_m,
+                    tread_top_z_m + parapet_height_m + 0.125,
+                    0.07,
+                    0.07,
+                    0.25,
+                    SurfaceMaterial.METAL,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=(
+                        "raised-entry-extension",
+                        "entrance-handrail",
+                        "rail-post",
+                        side,
+                    ),
+                )
+            )
+
+    east_wall_x_m = door_centre_x_m + (stair_width_m + sidewall_thickness_m) / 2.0
+    door_width_m = 0.90
+    door_height_m = 2.10
+    door_y_m = profile.front_y_m - 0.68
+    door_rear_y_m = door_y_m + door_width_m / 2.0
+    header_bottom_z_m = door_height_m
+    header_top_z_m = profile.floor_z_m
+    objects.extend(
+        (
+            _object(
+                "house.entry.extension.lower-room.sidewall.east.rear-pier",
+                SceneObjectKind.WALL,
+                east_wall_x_m,
+                (door_rear_y_m + profile.front_y_m) / 2.0,
+                profile.floor_z_m / 2.0,
+                sidewall_thickness_m,
+                profile.front_y_m - door_rear_y_m,
+                profile.floor_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=(
+                    "raised-entry-extension",
+                    "grounded-lower-room",
+                    "door-pier",
+                ),
+            ),
+            _object(
+                "house.entry.extension.lower-room.sidewall.east.door-header",
+                SceneObjectKind.WALL,
+                east_wall_x_m,
+                door_y_m,
+                (header_bottom_z_m + header_top_z_m) / 2.0,
+                sidewall_thickness_m,
+                door_width_m,
+                header_top_z_m - header_bottom_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=(
+                    "raised-entry-extension",
+                    "grounded-lower-room",
+                    "door-header",
+                ),
+            ),
+            _object(
+                "house.entry.extension.parapet.east",
+                SceneObjectKind.WALL,
+                east_wall_x_m,
+                extension_front_y_m + extension_depth_m / 2.0,
+                profile.floor_z_m + parapet_height_m / 2.0,
+                sidewall_thickness_m,
+                extension_depth_m,
+                parapet_height_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=(
+                    "raised-entry-extension",
+                    "stair-sidewall",
+                    "fall-protection",
+                    "east",
+                ),
+            ),
+            _object(
+                "house.entry.extension.door.lower-side",
+                SceneObjectKind.DOOR,
+                east_wall_x_m + sidewall_thickness_m / 2.0 + 0.02,
+                door_y_m,
+                door_height_m / 2.0,
+                0.06,
+                door_width_m,
+                door_height_m,
+                SurfaceMaterial.TIMBER,
+                parent_id="house.main",
+                protected=True,
+                tags=(
+                    "raised-entry-extension",
+                    "lower-ground-entrance",
+                    "side-door",
+                ),
+            ),
+        )
+    )
 
 
 def _add_porch(

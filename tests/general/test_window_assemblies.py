@@ -58,7 +58,7 @@ def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
 
 
 def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     for prefix, facade, lateral_axis in (
