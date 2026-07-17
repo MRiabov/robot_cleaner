@@ -7,15 +7,13 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
-    _eaves_world_z_m,
+    _FacadePlane,
     _object,
     _Opening,
 )
 
 
-def build_front_openings(
-    profile: HouseShellProfile, centre_x_m: float
-) -> tuple[_Opening, ...]:
+def build_front_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define a capacity-driven front facade around its entrance aperture.
 
     The front elevation is not a fixed two-window template.  Its available
@@ -23,17 +21,16 @@ def build_front_openings(
     side of the door, so a wider detached house grows in actual wall apertures
     rather than by stacking panes over a smaller facade.
     """
-    sill_z_m = profile.floor_z_m + (0.65 if profile.has_raised_entry else 0.9)
+    sill_v_m = 0.65 if profile.has_raised_entry else 0.9
     pane_height_m = 1.65 if profile.eaves_z_m > 4.0 else 1.45
-    door_centre_x_m = centre_x_m - 0.25
+    door_centre_u_m = -0.25
     door_width_m = 1.05
     window_count = _front_window_count(profile)
     if window_count in {2, 3}:
         return _patterned_front_openings(
             profile,
-            centre_x_m,
             window_count=window_count,
-            sill_z_m=sill_z_m,
+            sill_v_m=sill_v_m,
             pane_height_m=pane_height_m,
         )
     left_count = (window_count + 1) // 2
@@ -41,30 +38,28 @@ def build_front_openings(
     openings = [
         *_front_window_slots(
             profile,
-            centre_x_m,
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
             names[:left_count],
             left_side=True,
-            sill_z_m=sill_z_m,
+            sill_v_m=sill_v_m,
             pane_height_m=pane_height_m,
         ),
         _Opening(
             "house.door.front",
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
-            profile.floor_z_m,
+            0.0,
             2.1,
             is_door=True,
         ),
         *_front_window_slots(
             profile,
-            centre_x_m,
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
             names[left_count:],
             left_side=False,
-            sill_z_m=sill_z_m,
+            sill_v_m=sill_v_m,
             pane_height_m=pane_height_m,
         ),
     ]
@@ -74,7 +69,7 @@ def build_front_openings(
                 tuple(opening for opening in openings if not opening.is_door),
                 facade="front",
                 names=_upper_window_names(window_count),
-                bottom_z_m=profile.floor_z_m + 3.05,
+                bottom_v_m=3.05,
                 height_m=1.35,
             )
         )
@@ -83,10 +78,9 @@ def build_front_openings(
 
 def _patterned_front_openings(
     profile: HouseShellProfile,
-    centre_x_m: float,
     *,
     window_count: int,
-    sill_z_m: float,
+    sill_v_m: float,
     pane_height_m: float,
 ) -> tuple[_Opening, ...]:
     """Build one deliberate two-storey elevation from named vertical bays.
@@ -121,13 +115,13 @@ def _patterned_front_openings(
     window_width_m = min(1.65, profile.width_m * 0.155)
     if window_width_m < 0.90:
         raise ValueError("HOUSE_PATTERN_WINDOW_CAPACITY_EXCEEDED")
-    door_centre_x_m = centre_x_m - 0.25 * mirror_sign
+    door_centre_u_m = -0.25 * mirror_sign
     openings = [
         _Opening(
             f"house.window.front.{name}",
-            centre_x_m + offset * profile.width_m,
+            offset * profile.width_m,
             window_width_m,
-            sill_z_m,
+            sill_v_m,
             pane_height_m,
             reachable=index == 0,
         )
@@ -136,9 +130,9 @@ def _patterned_front_openings(
     openings.append(
         _Opening(
             "house.door.front",
-            door_centre_x_m,
+            door_centre_u_m,
             1.05,
-            profile.floor_z_m,
+            0.0,
             2.1,
             is_door=True,
         )
@@ -149,7 +143,7 @@ def _patterned_front_openings(
                 tuple(opening for opening in openings if not opening.is_door),
                 facade="front",
                 names=_upper_window_names(window_count),
-                bottom_z_m=profile.floor_z_m + 3.05,
+                bottom_v_m=3.05,
                 height_m=1.35,
             )
         )
@@ -203,13 +197,12 @@ def _front_window_names(window_count: int) -> tuple[str, ...]:
 
 def _front_window_slots(
     profile: HouseShellProfile,
-    centre_x_m: float,
-    door_centre_x_m: float,
+    door_centre_u_m: float,
     door_width_m: float,
     names: tuple[str, ...],
     *,
     left_side: bool,
-    sill_z_m: float,
+    sill_v_m: float,
     pane_height_m: float,
     semantic_prefix: str = "house.window.front",
     facade: str = "front",
@@ -219,13 +212,13 @@ def _front_window_slots(
         return ()
     corner_clearance_m = 0.70
     door_clearance_m = 0.38
-    wall_left_m = centre_x_m - profile.width_m / 2.0
-    wall_right_m = centre_x_m + profile.width_m / 2.0
+    wall_left_m = -profile.width_m / 2.0
+    wall_right_m = profile.width_m / 2.0
     if left_side:
         span_start_m = wall_left_m + corner_clearance_m
-        span_end_m = door_centre_x_m - door_width_m / 2.0 - door_clearance_m
+        span_end_m = door_centre_u_m - door_width_m / 2.0 - door_clearance_m
     else:
-        span_start_m = door_centre_x_m + door_width_m / 2.0 + door_clearance_m
+        span_start_m = door_centre_u_m + door_width_m / 2.0 + door_clearance_m
         span_end_m = wall_right_m - corner_clearance_m
     span_m = span_end_m - span_start_m
     gap_m = 0.38
@@ -237,7 +230,7 @@ def _front_window_slots(
             f"{semantic_prefix}.{name}",
             span_start_m + window_width_m / 2.0 + index * (window_width_m + gap_m),
             window_width_m,
-            sill_z_m,
+            sill_v_m,
             pane_height_m,
             reachable=index == 0 and left_side,
             facade=facade,
@@ -255,11 +248,10 @@ def _upper_window_names(ground_window_count: int) -> tuple[str, ...]:
 
 def _upper_elevation_windows(
     profile: HouseShellProfile,
-    centre_x_m: float,
     *,
     facade: str,
     names: tuple[str, ...],
-    bottom_z_m: float,
+    bottom_v_m: float,
     height_m: float,
 ) -> tuple[_Opening, ...]:
     """Place evenly spaced upper-storey apertures across one elevation."""
@@ -269,13 +261,13 @@ def _upper_elevation_windows(
     width_m = min(1.70, (usable_width_m - gap_m * (len(names) - 1)) / len(names))
     if width_m < 0.90:
         raise ValueError("HOUSE_UPPER_FACADE_CAPACITY_EXCEEDED")
-    left_m = centre_x_m - profile.width_m / 2.0 + corner_clearance_m
+    left_m = -profile.width_m / 2.0 + corner_clearance_m
     return tuple(
         _Opening(
             f"house.window.{facade}.upper.{name}",
             left_m + width_m / 2.0 + index * (width_m + gap_m),
             width_m,
-            bottom_z_m,
+            bottom_v_m,
             height_m,
             reachable=False,
             facade=facade,
@@ -289,7 +281,7 @@ def _aligned_upper_elevation_windows(
     *,
     facade: str,
     names: tuple[str, ...],
-    bottom_z_m: float,
+    bottom_v_m: float,
     height_m: float,
 ) -> tuple[_Opening, ...]:
     """Stack ordinary upper windows directly above their lower facade bays."""
@@ -306,9 +298,9 @@ def _aligned_upper_elevation_windows(
     return tuple(
         _Opening(
             f"house.window.{facade}.upper.{name}",
-            source.centre_x_m,
+            source.centre_u_m,
             source.width_m,
-            bottom_z_m,
+            bottom_v_m,
             height_m,
             reachable=False,
             facade=facade,
@@ -317,46 +309,42 @@ def _aligned_upper_elevation_windows(
     )
 
 
-def _rear_openings(
-    profile: HouseShellProfile, centre_x_m: float
-) -> tuple[_Opening, ...]:
+def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define a back elevation that mirrors the selected storey capacity."""
-    sill_z_m = profile.floor_z_m + 0.90
+    sill_v_m = 0.90
     ground_window_count = min(3, _front_window_count(profile))
     left_count = (ground_window_count + 1) // 2
     names = ("west", "centre", "east")[:ground_window_count]
-    door_centre_x_m = centre_x_m - 0.25
+    door_centre_u_m = -0.25
     door_width_m = 1.05
     openings = [
         *_front_window_slots(
             profile,
-            centre_x_m,
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
             names[:left_count],
             left_side=True,
-            sill_z_m=sill_z_m,
+            sill_v_m=sill_v_m,
             pane_height_m=1.35,
             semantic_prefix="house.window.rear",
             facade="rear",
         ),
         _Opening(
             "house.door.rear",
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
-            profile.floor_z_m,
+            0.0,
             2.1,
             is_door=True,
             facade="rear",
         ),
         *_front_window_slots(
             profile,
-            centre_x_m,
-            door_centre_x_m,
+            door_centre_u_m,
             door_width_m,
             names[left_count:],
             left_side=False,
-            sill_z_m=sill_z_m,
+            sill_v_m=sill_v_m,
             pane_height_m=1.35,
             semantic_prefix="house.window.rear",
             facade="rear",
@@ -368,48 +356,43 @@ def _rear_openings(
                 tuple(opening for opening in openings if not opening.is_door),
                 facade="rear",
                 names=("west", "centre", "east")[:ground_window_count],
-                bottom_z_m=profile.floor_z_m + 3.05,
+                bottom_v_m=3.05,
                 height_m=1.35,
             )
         )
     return tuple(openings)
 
 
-def _east_openings(
-    profile: HouseShellProfile, right_x_m: float
-) -> tuple[_Opening, ...]:
+def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define separated side windows and the side-access door aperture."""
-    sill_z_m = profile.floor_z_m + 0.90
+    sill_v_m = 0.90
     return (
         _Opening(
             "house.window.side.east.front",
-            right_x_m,
+            profile.depth_m * (0.20 - 0.5),
             1.25,
-            sill_z_m,
+            sill_v_m,
             1.25,
             reachable=False,
             facade="east",
-            centre_y_m=profile.front_y_m + profile.depth_m * 0.20,
         ),
         _Opening(
             "house.door.side.east",
-            right_x_m,
+            profile.depth_m * (0.68 - 0.5),
             1.0,
-            profile.floor_z_m,
+            0.0,
             2.05,
             is_door=True,
             facade="east",
-            centre_y_m=profile.front_y_m + profile.depth_m * 0.68,
         ),
         _Opening(
             "house.window.side.east.rear",
-            right_x_m,
+            profile.depth_m * (0.43 - 0.5),
             1.15,
-            sill_z_m,
+            sill_v_m,
             1.25,
             reachable=False,
             facade="east",
-            centre_y_m=profile.front_y_m + profile.depth_m * 0.43,
         ),
     )
 
@@ -417,82 +400,74 @@ def _east_openings(
 def _add_x_aperture_wall(
     objects: list[SceneObject],
     profile: HouseShellProfile,
-    left_x_m: float,
-    right_x_m: float,
+    plane: _FacadePlane,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
-    *,
-    facade: str,
-    centre_y_m: float,
 ) -> None:
     """Fill an x-aligned facade around declared rectangular apertures.
 
     Horizontal bands let upper-storey and ground-storey windows share an x
     range while preserving genuine holes in the structural facade.
     """
+    _validate_facade_openings_2d(plane, openings, profile.eaves_z_m)
     elevations = sorted(
         {
-            profile.floor_z_m,
-            _eaves_world_z_m(profile),
-            *(opening.bottom_z_m for opening in openings),
-            *(opening.bottom_z_m + opening.height_m for opening in openings),
+            0.0,
+            profile.eaves_z_m,
+            *(opening.bottom_v_m for opening in openings),
+            *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
     )
     for band_index, (bottom_z_m, top_z_m) in enumerate(zip(elevations, elevations[1:])):
         occupied = sorted(
             (
-                opening.centre_x_m - opening.width_m / 2.0,
-                opening.centre_x_m + opening.width_m / 2.0,
+                opening.centre_u_m - opening.width_m / 2.0,
+                opening.centre_u_m + opening.width_m / 2.0,
             )
             for opening in openings
-            if opening.bottom_z_m <= bottom_z_m
-            and opening.bottom_z_m + opening.height_m >= top_z_m
+            if opening.bottom_v_m <= bottom_z_m
+            and opening.bottom_v_m + opening.height_m >= top_z_m
         )
-        cursor_x_m = left_x_m
+        cursor_x_m = -plane.span_m / 2.0
         for interval_index, (opening_left_m, opening_right_m) in enumerate(occupied):
             _add_facade_block(
                 objects,
-                f"house.facade.{facade}.band.{band_index}.pier.{interval_index}",
+                f"house.facade.{plane.facade}.band.{band_index}.pier.{interval_index}",
+                plane,
                 (cursor_x_m + opening_left_m) / 2.0,
-                centre_y_m,
                 bottom_z_m,
                 top_z_m,
                 opening_left_m - cursor_x_m,
                 wall_thickness_m,
-                facade,
             )
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
             objects,
-            f"house.facade.{facade}.band.{band_index}.pier.final",
-            (cursor_x_m + right_x_m) / 2.0,
-            centre_y_m,
+            f"house.facade.{plane.facade}.band.{band_index}.pier.final",
+            plane,
+            (cursor_x_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
             top_z_m,
-            right_x_m - cursor_x_m,
+            plane.span_m / 2.0 - cursor_x_m,
             wall_thickness_m,
-            facade,
         )
 
 
 def _add_y_aperture_wall(
     objects: list[SceneObject],
     profile: HouseShellProfile,
-    front_y_m: float,
-    rear_y_m: float,
+    plane: _FacadePlane,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
-    *,
-    facade: str,
-    centre_x_m: float,
 ) -> None:
     """Fill a y-aligned facade around side-access openings without overlays."""
+    _validate_facade_openings_2d(plane, openings, profile.eaves_z_m)
     elevations = sorted(
         {
-            profile.floor_z_m,
-            _eaves_world_z_m(profile),
-            *(opening.bottom_z_m for opening in openings),
-            *(opening.bottom_z_m + opening.height_m for opening in openings),
+            0.0,
+            profile.eaves_z_m,
+            *(opening.bottom_v_m for opening in openings),
+            *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
     )
     for band_index, (bottom_z_m, top_z_m) in enumerate(zip(elevations, elevations[1:])):
@@ -502,123 +477,121 @@ def _add_y_aperture_wall(
                 _opening_lateral_m(opening) + opening.width_m / 2.0,
             )
             for opening in openings
-            if opening.bottom_z_m <= bottom_z_m
-            and opening.bottom_z_m + opening.height_m >= top_z_m
+            if opening.bottom_v_m <= bottom_z_m
+            and opening.bottom_v_m + opening.height_m >= top_z_m
         )
-        cursor_y_m = front_y_m
+        cursor_y_m = -plane.span_m / 2.0
         for interval_index, (opening_front_m, opening_rear_m) in enumerate(occupied):
-            _add_side_facade_block(
+            _add_facade_block(
                 objects,
-                f"house.facade.{facade}.band.{band_index}.pier.{interval_index}",
-                centre_x_m,
+                f"house.facade.{plane.facade}.band.{band_index}.pier.{interval_index}",
+                plane,
                 (cursor_y_m + opening_front_m) / 2.0,
                 bottom_z_m,
                 top_z_m,
                 opening_front_m - cursor_y_m,
                 wall_thickness_m,
-                facade,
             )
             cursor_y_m = max(cursor_y_m, opening_rear_m)
-        _add_side_facade_block(
+        _add_facade_block(
             objects,
-            f"house.facade.{facade}.band.{band_index}.pier.final",
-            centre_x_m,
-            (cursor_y_m + rear_y_m) / 2.0,
+            f"house.facade.{plane.facade}.band.{band_index}.pier.final",
+            plane,
+            (cursor_y_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
             top_z_m,
-            rear_y_m - cursor_y_m,
+            plane.span_m / 2.0 - cursor_y_m,
             wall_thickness_m,
-            facade,
         )
+
+
+def _validate_facade_openings_2d(
+    plane: _FacadePlane,
+    openings: tuple[_Opening, ...],
+    wall_height_m: float,
+) -> None:
+    """Reject invalid wall-local apertures before any 3D mesh is emitted."""
+    half_span_m = plane.span_m / 2.0
+    for opening in openings:
+        if opening.facade != plane.facade:
+            raise ValueError("HOUSE_OPENING_FACADE_PLANE_MISMATCH")
+        if (
+            opening.width_m <= 0.0
+            or opening.height_m <= 0.0
+            or opening.centre_u_m - opening.width_m / 2.0 < -half_span_m
+            or opening.centre_u_m + opening.width_m / 2.0 > half_span_m
+            or opening.bottom_v_m < 0.0
+            or opening.bottom_v_m + opening.height_m > wall_height_m
+        ):
+            raise ValueError("HOUSE_OPENING_OUTSIDE_FACADE_2D")
+    for index, first in enumerate(openings):
+        first_left = first.centre_u_m - first.width_m / 2.0
+        first_right = first.centre_u_m + first.width_m / 2.0
+        first_top = first.bottom_v_m + first.height_m
+        for second in openings[index + 1 :]:
+            second_left = second.centre_u_m - second.width_m / 2.0
+            second_right = second.centre_u_m + second.width_m / 2.0
+            second_top = second.bottom_v_m + second.height_m
+            if min(first_right, second_right) > max(first_left, second_left) and min(
+                first_top, second_top
+            ) > max(first.bottom_v_m, second.bottom_v_m):
+                raise ValueError("HOUSE_OPENING_OVERLAP_2D")
 
 
 def _add_facade_block(
     objects: list[SceneObject],
     semantic_id: str,
-    centre_x_m: float,
-    centre_y_m: float,
-    bottom_z_m: float,
-    top_z_m: float,
+    plane: _FacadePlane,
+    centre_u_m: float,
+    bottom_v_m: float,
+    top_v_m: float,
     width_m: float,
     thickness_m: float,
-    facade: str,
 ) -> None:
     """Add one positive-area facade portion, skipping zero-width boundaries."""
-    if width_m <= 0.001 or top_z_m <= bottom_z_m:
+    if width_m <= 0.001 or top_v_m <= bottom_v_m:
         return
-    objects.append(
-        _object(
-            semantic_id,
-            SceneObjectKind.FACADE,
-            centre_x_m,
-            centre_y_m,
-            (bottom_z_m + top_z_m) / 2.0,
-            width_m,
-            thickness_m,
-            top_z_m - bottom_z_m,
-            SurfaceMaterial.BRICK,
-            parent_id="house.main",
-            tags=(f"{facade}-facade", "structural-wall"),
-        )
+    x_m, y_m, z_m = plane.world_center(
+        centre_u_m, (bottom_v_m + top_v_m) / 2.0, -thickness_m / 2.0
     )
-
-
-def _add_side_facade_block(
-    objects: list[SceneObject],
-    semantic_id: str,
-    centre_x_m: float,
-    centre_y_m: float,
-    bottom_z_m: float,
-    top_z_m: float,
-    length_m: float,
-    thickness_m: float,
-    facade: str,
-) -> None:
-    """Add one positive-length y-aligned facade member."""
-    if length_m <= 0.001 or top_z_m <= bottom_z_m:
-        return
+    front_or_rear = plane.tangent_x != 0.0
     objects.append(
         _object(
             semantic_id,
             SceneObjectKind.FACADE,
-            centre_x_m,
-            centre_y_m,
-            (bottom_z_m + top_z_m) / 2.0,
-            thickness_m,
-            length_m,
-            top_z_m - bottom_z_m,
+            x_m,
+            y_m,
+            z_m,
+            width_m if front_or_rear else thickness_m,
+            thickness_m if front_or_rear else width_m,
+            top_v_m - bottom_v_m,
             SurfaceMaterial.BRICK,
             parent_id="house.main",
-            tags=(f"{facade}-facade", "structural-wall"),
+            tags=(f"{plane.facade}-facade", "structural-wall"),
         )
     )
 
 
 def _opening_lateral_m(opening: _Opening) -> float:
     """Return an aperture's horizontal coordinate in its facade plane."""
-    if opening.facade in {"front", "rear"}:
-        return opening.centre_x_m
-    if opening.centre_y_m is not None:
-        return opening.centre_y_m
-    raise ValueError(f"side opening {opening.semantic_stem} lacks a y coordinate")
+    return opening.centre_u_m
 
 
 def _add_opening_geometry(
     objects: list[SceneObject],
-    profile: HouseShellProfile,
+    plane: _FacadePlane,
     opening: _Opening,
     wall_thickness_m: float,
 ) -> None:
     """Add orientation-aware assemblies inside real facade openings."""
     lateral_m = _opening_lateral_m(opening)
-    plane_m, outward = _opening_plane(profile, opening)
 
     def member(
         semantic_id: str,
         kind: SceneObjectKind,
         lateral: float,
         plane_offset: float,
-        center_z_m: float,
+        center_v_m: float,
         lateral_size_m: float,
         depth_m: float,
         size_z_m: float,
@@ -631,10 +604,11 @@ def _add_opening_geometry(
         return _facade_member(
             semantic_id,
             kind,
+            plane,
             opening,
             lateral,
-            plane_m + outward * plane_offset,
-            center_z_m,
+            plane_offset,
+            center_v_m,
             lateral_size_m,
             depth_m,
             size_z_m,
@@ -651,7 +625,7 @@ def _add_opening_geometry(
                 SceneObjectKind.DOOR,
                 lateral_m,
                 0.03,
-                opening.bottom_z_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0,
                 opening.width_m - 0.08,
                 0.08,
                 opening.height_m - 0.08,
@@ -666,7 +640,7 @@ def _add_opening_geometry(
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m + direction * (opening.width_m / 2.0 - 0.07),
                     0.11,
-                    opening.bottom_z_m + opening.height_m / 2.0,
+                    opening.bottom_v_m + opening.height_m / 2.0,
                     0.14,
                     0.12,
                     opening.height_m,
@@ -682,7 +656,7 @@ def _add_opening_geometry(
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m,
                     0.11,
-                    opening.bottom_z_m + opening.height_m - 0.07,
+                    opening.bottom_v_m + opening.height_m - 0.07,
                     opening.width_m,
                     0.12,
                     0.14,
@@ -695,7 +669,7 @@ def _add_opening_geometry(
                     SceneObjectKind.STEP,
                     lateral_m,
                     0.22,
-                    profile.floor_z_m + 0.06,
+                    0.06,
                     opening.width_m + 0.2,
                     0.34,
                     0.12,
@@ -708,7 +682,7 @@ def _add_opening_geometry(
                     SceneObjectKind.PANE,
                     lateral_m + opening.width_m * 0.18,
                     0.1,
-                    opening.bottom_z_m + opening.height_m * 0.68,
+                    opening.bottom_v_m + opening.height_m * 0.68,
                     opening.width_m * 0.34,
                     0.025,
                     opening.height_m * 0.42,
@@ -728,7 +702,7 @@ def _add_opening_geometry(
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m + direction * (opening.width_m / 2.0 - frame_width_m / 2.0),
                 0.1,
-                opening.bottom_z_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0,
                 frame_width_m,
                 0.1,
                 opening.height_m,
@@ -738,8 +712,8 @@ def _add_opening_geometry(
             )
         )
     for edge, z_m in (
-        ("bottom", opening.bottom_z_m + frame_width_m / 2.0),
-        ("top", opening.bottom_z_m + opening.height_m - frame_width_m / 2.0),
+        ("bottom", opening.bottom_v_m + frame_width_m / 2.0),
+        ("top", opening.bottom_v_m + opening.height_m - frame_width_m / 2.0),
     ):
         objects.append(
             member(
@@ -769,7 +743,7 @@ def _add_opening_geometry(
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
                 0.1,
-                opening.bottom_z_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0,
                 mullion_width_m,
                 0.1,
                 clear_height_m,
@@ -782,7 +756,7 @@ def _add_opening_geometry(
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
                 0.1,
-                opening.bottom_z_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0,
                 clear_width_m,
                 0.1,
                 transom_height_m,
@@ -795,7 +769,7 @@ def _add_opening_geometry(
                 SceneObjectKind.FACADE,
                 lateral_m,
                 -0.02,
-                opening.bottom_z_m + opening.height_m + 0.08,
+                opening.bottom_v_m + opening.height_m + 0.08,
                 opening.width_m + 0.16,
                 wall_thickness_m + 0.04,
                 0.16,
@@ -812,7 +786,7 @@ def _add_opening_geometry(
                 SceneObjectKind.FACADE,
                 lateral_m + direction * (opening.width_m / 2.0 - 0.025),
                 -0.01,
-                opening.bottom_z_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0,
                 0.05,
                 wall_thickness_m,
                 opening.height_m,
@@ -821,10 +795,10 @@ def _add_opening_geometry(
             )
         )
     for row, z_m in (
-        ("lower", opening.bottom_z_m + frame_width_m + pane_height_m / 2.0),
+        ("lower", opening.bottom_v_m + frame_width_m + pane_height_m / 2.0),
         (
             "upper",
-            opening.bottom_z_m
+            opening.bottom_v_m
             + frame_width_m
             + pane_height_m
             + transom_height_m
@@ -866,7 +840,7 @@ def _add_opening_geometry(
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m + offset_m,
                     0.12,
-                    opening.bottom_z_m + opening.height_m / 2.0,
+                    opening.bottom_v_m + opening.height_m / 2.0,
                     mullion_width_m,
                     0.12,
                     clear_height_m,
@@ -883,7 +857,7 @@ def _add_opening_geometry(
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m,
                     0.12,
-                    opening.bottom_z_m + opening.height_m / 2.0 + offset_m,
+                    opening.bottom_v_m + opening.height_m / 2.0 + offset_m,
                     clear_width_m,
                     0.12,
                     transom_height_m,
@@ -898,7 +872,7 @@ def _add_opening_geometry(
             SceneObjectKind.WINDOW_SILL,
             lateral_m,
             0.22,
-            opening.bottom_z_m - 0.055,
+            opening.bottom_v_m - 0.055,
             opening.width_m + 0.18,
             0.32,
             0.11,
@@ -918,26 +892,14 @@ def _window_grid_variant(semantic_stem: str) -> str:
     return "two-over-two"
 
 
-def _opening_plane(
-    profile: HouseShellProfile, opening: _Opening
-) -> tuple[float, float]:
-    """Return facade-plane coordinate and outward sign for one opening."""
-    if opening.facade == "front":
-        return profile.front_y_m, -1.0
-    if opening.facade == "rear":
-        return profile.front_y_m + profile.depth_m, 1.0
-    if opening.facade == "east":
-        return opening.centre_x_m, 1.0
-    raise ValueError(f"unsupported facade {opening.facade}")
-
-
 def _facade_member(
     semantic_id: str,
     kind: SceneObjectKind,
+    plane: _FacadePlane,
     opening: _Opening,
-    lateral_m: float,
-    plane_m: float,
-    center_z_m: float,
+    center_u_m: float,
+    outward_offset_m: float,
+    center_v_m: float,
     lateral_size_m: float,
     depth_m: float,
     size_z_m: float,
@@ -947,31 +909,19 @@ def _facade_member(
     reachable: bool | None = None,
     tags: tuple[str, ...] = (),
 ) -> SceneObject:
-    """Map facade-local member dimensions into the scene's x/y frame."""
-    if opening.facade in {"front", "rear"}:
-        return _object(
-            semantic_id,
-            kind,
-            lateral_m,
-            plane_m,
-            center_z_m,
-            lateral_size_m,
-            depth_m,
-            size_z_m,
-            material,
-            parent_id="house.main",
-            protected=protected,
-            reachable=reachable,
-            tags=tags,
-        )
+    """Project one shallow 2D facade layer through the wall's sole transform."""
+    if opening.facade != plane.facade:
+        raise ValueError("HOUSE_OPENING_FACADE_PLANE_MISMATCH")
+    x_m, y_m, z_m = plane.world_center(center_u_m, center_v_m, outward_offset_m)
+    front_or_rear = plane.tangent_x != 0.0
     return _object(
         semantic_id,
         kind,
-        plane_m,
-        lateral_m,
-        center_z_m,
-        depth_m,
-        lateral_size_m,
+        x_m,
+        y_m,
+        z_m,
+        lateral_size_m if front_or_rear else depth_m,
+        depth_m if front_or_rear else lateral_size_m,
         size_z_m,
         material,
         parent_id="house.main",

@@ -16,6 +16,7 @@ from robot_cleaner.domain.scene_geometry import world_bounds_array
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
     _eaves_world_z_m,
+    _FacadePlane,
     _object,
 )
 from robot_cleaner.simulation.environment.architecture.residential.features import (
@@ -344,38 +345,64 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             ),
         )
     )
-    openings = build_front_openings(profile, centre_x_m)
-    rear_openings = _rear_openings(profile, centre_x_m)
-    east_openings = _east_openings(profile, right_x_m)
+    planes = {
+        "front": _FacadePlane(
+            "front",
+            centre_x_m,
+            profile.front_y_m,
+            profile.floor_z_m,
+            1.0,
+            0.0,
+            0.0,
+            -1.0,
+            profile.width_m,
+        ),
+        "rear": _FacadePlane(
+            "rear",
+            centre_x_m,
+            rear_y_m,
+            profile.floor_z_m,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            profile.width_m,
+        ),
+        "east": _FacadePlane(
+            "east",
+            right_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            profile.floor_z_m,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            profile.depth_m,
+        ),
+    }
+    openings = build_front_openings(profile)
+    rear_openings = _rear_openings(profile)
+    east_openings = _east_openings(profile)
     _add_x_aperture_wall(
         objects,
         profile,
-        left_x_m,
-        right_x_m,
+        planes["front"],
         openings,
         wall_thickness_m,
-        facade="front",
-        centre_y_m=profile.front_y_m + wall_thickness_m / 2.0,
     )
     _add_x_aperture_wall(
         objects,
         profile,
-        left_x_m,
-        right_x_m,
+        planes["rear"],
         rear_openings,
         wall_thickness_m,
-        facade="rear",
-        centre_y_m=rear_y_m - wall_thickness_m / 2.0,
     )
     _add_y_aperture_wall(
         objects,
         profile,
-        profile.front_y_m,
-        rear_y_m,
+        planes["east"],
         east_openings,
         wall_thickness_m,
-        facade="east",
-        centre_x_m=right_x_m,
     )
     if profile.settlement_attachment == "detached":
         add(
@@ -401,7 +428,9 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             wall_thickness_m,
         )
     for opening in (*openings, *rear_openings, *east_openings):
-        _add_opening_geometry(objects, profile, opening, wall_thickness_m)
+        _add_opening_geometry(
+            objects, planes[opening.facade], opening, wall_thickness_m
+        )
 
     _add_roof(objects, profile, centre_x_m)
     if profile.has_complex_glazing and profile.roof_form == "gable":
