@@ -48,11 +48,12 @@ def test_overview_box_batches_preserve_every_box_surface(
     box_count = sum(
         isinstance(item.geometry, BoxGeometry) for item in specification.objects
     )
+    non_box_count = len(specification.objects) - box_count
 
     batches, remaining = _render_box_batches(specification)
 
     assert len(batches) == 15
-    assert len(remaining) == 2
+    assert len(remaining) == non_box_count
     lines = [
         line
         for path, _, _ in batches
