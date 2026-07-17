@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -168,6 +168,7 @@ class BoxGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["BOX"] = "BOX"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -229,6 +230,7 @@ class GablePrismGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["GABLE_PRISM"] = "GABLE_PRISM"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -306,6 +308,7 @@ class PolygonPaneGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["POLYGON_PANE"] = "POLYGON_PANE"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -392,6 +395,8 @@ class PolygonPaneGeometry(BaseModel):
 class HipRoofGeometry(BoxGeometry):
     """Watertight hipped roof envelope with a finite longitudinal ridge."""
 
+    geometry_type: Literal["HIP_ROOF"] = "HIP_ROOF"
+
     @property
     def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]
         half_x = self.size_x_m / 2.0
@@ -433,7 +438,10 @@ class SceneObject(BaseModel):
     semantic_id: Annotated[str, Field(min_length=1)]
     kind: SceneObjectKind
     interaction_role: InteractionRole
-    geometry: BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry
+    geometry: Annotated[
+        BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry,
+        Field(discriminator="geometry_type"),
+    ]
     material: SurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None

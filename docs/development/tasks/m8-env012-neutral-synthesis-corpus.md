@@ -44,8 +44,8 @@ The pinned 1,000-entry plan completed without retry or replacement:
 - every checked core ENV-012 family, access, terrain, grade, water, target and
   dynamic-site quota passed;
 - 23 sites in the explicitly preregistered 27–30-degree near-maximum band;
-- 60.88 seconds wall time and 59,772 KiB peak RSS;
-- 365,308,748 bytes across 1,002 ignored corpus artifacts.
+- 54.91 seconds wall time and 58,768 KiB peak RSS;
+- 374,791,404 bytes across 1,002 ignored corpus artifacts.
 
 The compact digest-bound evidence is checked in at
 `docs/evaluations/milestone-8/env012-neutral-corpus-v1-summary.json`. The full

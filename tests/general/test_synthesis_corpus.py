@@ -126,6 +126,16 @@ def test_structural_signature_excludes_identity_order_and_subthreshold_change() 
     )
 
 
+def test_scene_manifest_round_trip_preserves_exact_geometry_types_and_digest() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    restored = ResidentialSceneSpec.model_validate_json(scene.model_dump_json(indent=2))
+
+    assert tuple(type(item.geometry) for item in restored.objects) == tuple(
+        type(item.geometry) for item in scene.objects
+    )
+    assert scene_manifest_digest(restored) == scene_manifest_digest(scene)
+
+
 def test_plan_rejects_duplicate_seed_or_noncontiguous_ordinal() -> None:
     base = _plan()
     for entries, reason in (
