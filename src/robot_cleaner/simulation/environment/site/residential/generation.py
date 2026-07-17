@@ -315,7 +315,7 @@ class ResidentialSceneGenerator:
         if recipe is not None:
             objects.extend(
                 item
-                for item in build_frontage_context(recipe, seed)
+                for item in build_frontage_context(recipe, seed, topology)
                 if item.semantic_id != "reference.extension.full-width"
                 and not item.semantic_id.startswith("reference.extension.glazing.")
             )
