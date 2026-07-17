@@ -1,6 +1,6 @@
 {
   "qualification_revision": "m8-qh-1-v1",
-  "input_digest": "6e9179d3f40f4e5138b9c2102fa489f2d00e08771110c7de0eb54d03d30d0ae7",
+  "input_digest": "c0190ec484ba79d9a4830e91f0a13cb952decdc3065355056f329fd6c78a22f5",
   "results": [
     {
       "predicate_id": "terrain.paving_drive",
@@ -10,7 +10,7 @@
         "terrain.driveway"
       ],
       "seed": 0,
-      "generator_revision": "p0-residential-grammar-v8",
+      "generator_revision": "p0-residential-grammar-v3",
       "asset_catalog_revision": "p0-primitive-residential-v1",
       "capability_revision": "m8-qh-1-v1",
       "deferred_approval": null,
