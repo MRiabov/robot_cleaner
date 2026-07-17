@@ -232,6 +232,11 @@ entities exist. The specification owns:
 - Seed, generator revision, asset-catalog revision, difficulty profile,
   generation decisions, and required coverage tags.
 
+Every serialized geometry union carries an explicit geometry discriminator.
+Round-tripping a neutral manifest must preserve the exact box, gable-prism,
+hip-roof, or polygon-pane type and its complete manifest digest; a loader may
+not infer a generic box merely because fields overlap.
+
 Each neutral scene also carries versioned task-source truth for its exact target
 pane denominator, expected manual-pane count, hose-connected or tank-reserve
 water mode, and any replayable simulation-time occupied-site change. Dynamic
