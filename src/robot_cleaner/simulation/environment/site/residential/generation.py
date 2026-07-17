@@ -1,5 +1,6 @@
 """Residential scene-generation orchestration."""
 
+from math import atan2
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, WindowApproachPose
@@ -18,6 +19,7 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_garden import (
     select_garden_variants,
 )
+from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.residential_topology import (
     ResidentialSiteTopology,
     sample_residential_topology,
@@ -56,6 +58,9 @@ from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
 )
 from robot_cleaner.simulation.environment.site.residential.objects import _object
+from robot_cleaner.simulation.environment.site.residential.panes import (
+    compile_o3_pane_surfaces,
+)
 from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ResidentialProfile,
@@ -1055,7 +1060,9 @@ class ResidentialSceneGenerator:
             *_frontage_access_outcomes(terrain_profile),
         )
         garden = _garden_composition(topology, compiled_objects, garden_materials)
-        target_panes = select_cleanable_panes(compiled_objects)
+        pane_surfaces = compile_o3_pane_surfaces(compiled_objects)
+        target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
+        approach_surfaces = _first_surface_per_window(pane_surfaces)[:2]
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -1075,15 +1082,22 @@ class ResidentialSceneGenerator:
             ),
             approach_poses=tuple(
                 WindowApproachPose(
-                    window_id=pane.semantic_id,
+                    window_id=surface.window_id,
                     position=Point2D(
-                        x_m=pane.geometry.center_x_m,
-                        y_m=pane.geometry.world_bounds.minimum.y_m - 1.5,
+                        x_m=surface.boundary.transform.translation.x_m
+                        + 1.5 * surface.approach_vector.x_m,
+                        y_m=surface.boundary.transform.translation.y_m
+                        + 1.5 * surface.approach_vector.y_m,
+                    ),
+                    heading_rad=atan2(
+                        -surface.approach_vector.y_m,
+                        -surface.approach_vector.x_m,
                     ),
                 )
-                for pane in target_panes[:2]
+                for surface in approach_surfaces
             ),
             task_truth=_task_truth(seed, compiled_objects, target_panes),
+            pane_surfaces=pane_surfaces,
             objects=compiled_objects,
             composition=_composition_evidence(
                 compiled_objects,
@@ -1107,6 +1121,15 @@ class ResidentialSceneGenerator:
                 f"generated scene invalid: {report.reasons}; evidence={report.evidence}"
             )
         return spec
+
+
+def _first_surface_per_window(
+    pane_surfaces: tuple[ResidentialPaneSurface, ...],
+) -> tuple[ResidentialPaneSurface, ...]:
+    first_by_window: dict[str, ResidentialPaneSurface] = {}
+    for surface in pane_surfaces:
+        first_by_window.setdefault(surface.window_id, surface)
+    return tuple(first_by_window[window_id] for window_id in sorted(first_by_window))
 
 
 def _task_truth(
