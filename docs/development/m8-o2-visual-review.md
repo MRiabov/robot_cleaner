@@ -10,11 +10,11 @@ The canonical visual portfolio is retained at
 `artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms` in the
 feature worktree. It contains five fixed forms:
 
-- `dublin-reference-01`, scene digest `36516873...`;
-- `dublin-reference-04`, scene digest `cdfa2d8f...`;
-- `dublin-reference-12`, scene digest `36d85a82...`;
-- `tralee-reference-01`, scene digest `67a004a0...`; and
-- `tralee-reference-10`, scene digest `ecfb55e7...`.
+- `dublin-reference-01`, scene digest `dbfdd392...`;
+- `dublin-reference-04`, scene digest `f2c805e3...`;
+- `dublin-reference-12`, scene digest `26284a6e...`;
+- `tralee-reference-01`, scene digest `11216261...`; and
+- `tralee-reference-10`, scene digest `49657bfc...`.
 
 Each case contains 14 actual Genesis camera views at 960 x 720, shaded,
 semantic-ID, normal, edge, and world-bounds passes, the canonical overview,
@@ -29,11 +29,11 @@ just render-m8-o2-structural-forms \
 
 The separate full rigid review is retained under
 `artifacts/milestone-8/o2-implementation-v4-20260717/rigid-collision/dublin-reference-01`.
-It binds 263 collidable structural/site members to actual Genesis
+It binds 266 collidable structural/site members to actual Genesis
 `RigidEntity` objects, renders all 14 canonical collision views, and has the
-same `36516873...` scene digest as its visual pair. The aggregate digest over
+same `dbfdd392...` scene digest as its visual pair. The aggregate digest over
 395 retained PNG, JSON, and USDA files is
-`108118863f94a5e542fdec51447c174c8691e6c648d9a489ddbbbd0f90113f38`.
+`2d540c6097e22c8d8de2a65d09f762a9e1fc524ae46e70c3963ff4bc141b7909`.
 
 The prior v2 evidence is rejected and must not be used for acceptance. Its
 review scene used the planning terrain rather than the Genesis-materialized
@@ -58,6 +58,10 @@ Observed implementation result:
 - every facade aperture is authored as a 2D wall-local rectangle and validated
   for wall containment and pairwise non-overlap before its frame, reveal, and
   shallow pane layers are projected once into world coordinates;
+- glazing sits behind both the masonry face and frame: frames are recessed
+  60 mm from the facade edge, panes sit farther inward, side reveals bridge
+  the facade to the frame, and projecting sills remain collidable cleaning
+  obstacles rather than decorative overlays;
 - the former independent `reference.extension.glazing.*` pane slabs are absent;
 - all five foundation corner sets agree with the rendered terrain height field
   within 1 cm, including positive and negative lot translations;
