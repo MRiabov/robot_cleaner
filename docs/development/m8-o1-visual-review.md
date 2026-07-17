@@ -131,3 +131,32 @@ The exact passing current-revision checks were:
 
 The authoritative tracker records the criterion-by-criterion acceptance. This
 review unblocks O2 only and does not accept or begin any later object batch.
+
+## Post-acceptance road/drive remediation — 2026-07-17
+
+Subsequent integrated O2 views exposed a defect that the accepted O1 portfolio
+did not reveal clearly: `site.road`, `site.driveway.crossing`, and
+`terrain.driveway` were materialized as thin boxes over the authoritative
+height field. Low views showed their vertical side faces and, where the terrain
+grade changed, an apparent floating gap. The neutral boxes remain bounded
+ownership/planning metadata, but Genesis now maps those three semantics to the
+one native terrain entity, paints their materials into its deterministic
+texture, and compiles their declared walking planes directly into its height
+samples. No duplicate visual or collision slab is created. Kerbs, footpaths,
+steps, retained fills, and the entrance landing remain explicit geometry.
+
+The change advances the terrain adapter to `m8-o1-genesis-terrain-v8` and the
+visual review contract to `m8-o1-runtime-review-v6`; all v7/v5 visual and rigid
+portfolios are therefore historical evidence only. The implementer generated
+an actual Genesis Kinematic O1 review at
+`/tmp/m8-o1-terrain-bound-surfaces-ours-20260717` and opened the original-detail
+robot-height drive, road-facing elevation, street overview, and robot-height
+normal frames. Road and drive material boundaries follow one continuous terrain
+normal field with no former box sidewall. A separate integrated O2 Kinematic
+review at `/tmp/m8-o2-terrain-bound-surfaces-ours-v2-20260717` was inspected at
+original detail for street overview, north-east perspective, and foundation
+join views; it likewise shows no raised road or driveway edge. These are
+visual-only Kinematic checks and do not establish rigid collision acceptance.
+
+Verdict: implementation visual PASS for the reported slab defect; O1 current
+status is remediation pending fresh rigid evidence and independent review.
