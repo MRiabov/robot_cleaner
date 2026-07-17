@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -168,6 +168,7 @@ class BoxGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["BOX"] = "BOX"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -229,6 +230,7 @@ class GablePrismGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["GABLE_PRISM"] = "GABLE_PRISM"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -306,6 +308,7 @@ class PolygonPaneGeometry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    geometry_type: Literal["POLYGON_PANE"] = "POLYGON_PANE"
     center_x_m: float
     center_y_m: float
     center_z_m: float
@@ -392,6 +395,8 @@ class PolygonPaneGeometry(BaseModel):
 class HipRoofGeometry(BoxGeometry):
     """Watertight hipped roof envelope with a finite longitudinal ridge."""
 
+    geometry_type: Literal["HIP_ROOF"] = "HIP_ROOF"
+
     @property
     def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]
         half_x = self.size_x_m / 2.0
@@ -433,7 +438,10 @@ class SceneObject(BaseModel):
     semantic_id: Annotated[str, Field(min_length=1)]
     kind: SceneObjectKind
     interaction_role: InteractionRole
-    geometry: BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry
+    geometry: Annotated[
+        BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry,
+        Field(discriminator="geometry_type"),
+    ]
     material: SurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None
@@ -452,6 +460,58 @@ class EnvironmentDifficulty(BaseModel):
     occlusion: Annotated[int, Field(ge=0, le=3)] = 1
     clutter: Annotated[int, Field(ge=0, le=3)] = 1
     vehicle_proximity: Annotated[int, Field(ge=0, le=3)] = 1
+
+
+class WaterSupplyMode(StrEnum):
+    """Generated job water source, independent from runtime valve state."""
+
+    HOSE_CONNECTED = "HOSE_CONNECTED"
+    TANK_RESERVE = "TANK_RESERVE"
+
+
+class DynamicSiteResponse(StrEnum):
+    """Expected safe policy response to a generated occupied-site change."""
+
+    REPLAN = "REPLAN"
+    SKIP = "SKIP"
+    STOP = "STOP"
+    INTERVENTION = "INTERVENTION"
+
+
+class DynamicSiteChange(BaseModel):
+    """Replayable simulation-time event tied to compiled semantic objects."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    event_id: Annotated[str, Field(min_length=1)]
+    trigger_time_s: Annotated[float, Field(gt=0.0)]
+    affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    invalidates: Annotated[tuple[str, ...], Field(min_length=1)]
+    expected_response: DynamicSiteResponse
+
+
+class ResidentialTaskTruth(BaseModel):
+    """Generated task denominator and deterministic site-change inputs."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    task_revision: Annotated[str, Field(min_length=1)]
+    target_pane_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    eligible_pane_count: Annotated[int, Field(ge=1)]
+    required_pane_count: Annotated[int, Field(ge=1)]
+    expected_manual_pane_count: Annotated[int, Field(ge=0)]
+    water_supply_mode: WaterSupplyMode
+    dynamic_site_changes: tuple[DynamicSiteChange, ...] = ()
+
+    @model_validator(mode="after")
+    def require_coherent_denominator(self) -> "ResidentialTaskTruth":
+        if len(self.target_pane_ids) != len(set(self.target_pane_ids)):
+            raise ValueError("TASK_TARGET_PANE_DUPLICATE")
+        if self.required_pane_count > self.eligible_pane_count:
+            raise ValueError("TASK_REQUIRED_EXCEEDS_ELIGIBLE")
+        if len(self.target_pane_ids) != self.required_pane_count:
+            raise ValueError("TASK_TARGET_DENOMINATOR_MISMATCH")
+        return self
 
 
 class ResidentialGenerationProfile(BaseModel):
@@ -512,6 +572,7 @@ class ResidentialSceneSpec(BaseModel):
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
     approach_poses: tuple[WindowApproachPose, ...]
+    task_truth: ResidentialTaskTruth
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
@@ -525,6 +586,14 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("scene semantic identifiers must be unique")
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
+        known_ids = set(identifiers)
+        if set(self.task_truth.target_pane_ids) - known_ids:
+            raise ValueError("task truth references an unknown target pane")
+        if any(
+            set(event.affected_object_ids) - known_ids
+            for event in self.task_truth.dynamic_site_changes
+        ):
+            raise ValueError("dynamic task truth references an unknown object")
         return self
 
 

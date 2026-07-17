@@ -8,7 +8,7 @@ from enum import StrEnum
 from hashlib import sha256
 from json import dumps
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
 from robot_cleaner.domain.population import PopulationSplit
 
@@ -117,6 +117,17 @@ class ConsumerDataRequirement(BaseModel):
     def digest(self) -> str:
         return _digest(self.model_dump(mode="json"))
 
+    @field_serializer(
+        "required_capabilities",
+        "required_splits",
+        "required_views",
+        "required_strata",
+    )
+    def serialize_requirement_sets(
+        self, value: frozenset[object]
+    ) -> tuple[object, ...]:
+        return tuple(sorted(value))
+
 
 class DataSourceManifest(BaseModel):
     """Measured artifact or generator capability supplied by its owning batch."""
@@ -163,6 +174,19 @@ class DataSourceManifest(BaseModel):
         if unknown_units:
             raise ValueError("DQA_SOURCE_STRATUM_UNIT_UNKNOWN")
         return self
+
+    @field_serializer("capabilities", "splits", "views", "unit_ids")
+    def serialize_source_sets(self, value: frozenset[object]) -> tuple[object, ...]:
+        return tuple(sorted(value))
+
+    @field_serializer("stratum_unit_ids")
+    def serialize_stratum_units(
+        self, value: dict[str, frozenset[str]]
+    ) -> dict[str, tuple[str, ...]]:
+        return {
+            stratum: tuple(sorted(unit_ids))
+            for stratum, unit_ids in sorted(value.items())
+        }
 
 
 class DataSourceCatalog(BaseModel):
