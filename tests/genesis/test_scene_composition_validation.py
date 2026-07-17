@@ -22,6 +22,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _color,
     _material_for_role,
     _morph_for_geometry,
     _render_box_batches,
@@ -52,7 +53,15 @@ def test_overview_box_batches_preserve_every_box_surface(
 
     batches, remaining = _render_box_batches(specification)
 
-    assert len(batches) == 15
+    expected_groups = {
+        (
+            _color(item.material),
+            item.interaction_role is InteractionRole.KINEMATIC_VISUAL,
+        )
+        for item in specification.objects
+        if isinstance(item.geometry, BoxGeometry)
+    }
+    assert len(batches) == len(expected_groups)
     assert len(remaining) == non_box_count
     lines = [
         line
