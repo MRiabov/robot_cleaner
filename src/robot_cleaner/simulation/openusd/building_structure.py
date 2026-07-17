@@ -51,6 +51,7 @@ def export_o2_house_structural_stage(
         if item.kind in O1_STREET_BASE_KINDS
         or (item.owner == "customer" and item.kind in _O2_KINDS)
         or "settlement-attachment" in item.tags
+        or item.semantic_id.startswith("house.adjoining.west.")
         or item.semantic_id == "house.foundation.plinth"
     }
     required = {

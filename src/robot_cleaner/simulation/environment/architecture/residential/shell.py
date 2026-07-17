@@ -19,6 +19,7 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
     _eaves_world_z_m,
     _FacadePlane,
     _object,
+    _Opening,
 )
 from robot_cleaner.simulation.environment.architecture.residential.features import (
     _add_bow_bay,
@@ -611,34 +612,6 @@ def _add_adjoining_settlement_shell(
                 tags=("structural-wall", "west", "shared-party-wall"),
             ),
             _object(
-                "house.adjoining.west.front",
-                SceneObjectKind.NEIGHBOUR_HOUSE,
-                adjoining_centre_x_m,
-                profile.front_y_m + wall_thickness_m / 2.0,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
-                adjoining_width_m,
-                wall_thickness_m,
-                profile.eaves_z_m,
-                SurfaceMaterial.BRICK,
-                parent_id="house.main",
-                owner="neighbour",
-                tags=("settlement-attachment", "front-facade", "adjoining-house"),
-            ),
-            _object(
-                "house.adjoining.west.rear",
-                SceneObjectKind.NEIGHBOUR_HOUSE,
-                adjoining_centre_x_m,
-                profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
-                adjoining_width_m,
-                wall_thickness_m,
-                profile.eaves_z_m,
-                SurfaceMaterial.BRICK,
-                parent_id="house.main",
-                owner="neighbour",
-                tags=("settlement-attachment", "rear-facade", "adjoining-house"),
-            ),
-            _object(
                 "house.adjoining.west.outer-wall",
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 subject_left_x_m - adjoining_width_m,
@@ -654,6 +627,53 @@ def _add_adjoining_settlement_shell(
             ),
         )
     )
+    front_plane = _FacadePlane(
+        facade="adjoining-west-front",
+        origin_x_m=adjoining_centre_x_m,
+        origin_y_m=profile.front_y_m,
+        floor_z_m=profile.floor_z_m,
+        tangent_x=1.0,
+        tangent_y=0.0,
+        outward_x=0.0,
+        outward_y=-1.0,
+        span_m=adjoining_width_m,
+    )
+    rear_plane = _FacadePlane(
+        facade="adjoining-west-rear",
+        origin_x_m=adjoining_centre_x_m,
+        origin_y_m=profile.front_y_m + profile.depth_m,
+        floor_z_m=profile.floor_z_m,
+        tangent_x=1.0,
+        tangent_y=0.0,
+        outward_x=0.0,
+        outward_y=1.0,
+        span_m=adjoining_width_m,
+    )
+    front_openings = _adjoining_front_openings(front_plane.facade)
+    rear_openings = _adjoining_rear_openings(rear_plane.facade)
+    for plane, openings in (
+        (front_plane, front_openings),
+        (rear_plane, rear_openings),
+    ):
+        _add_x_aperture_wall(
+            objects,
+            profile,
+            plane,
+            openings,
+            wall_thickness_m,
+            semantic_prefix="house.adjoining.west.facade",
+            parent_id="house.main",
+            owner="neighbour",
+        )
+        for opening in openings:
+            _add_opening_geometry(
+                objects,
+                plane,
+                opening,
+                wall_thickness_m,
+                parent_id="house.main",
+                owner="neighbour",
+            )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             _object(
@@ -700,3 +720,66 @@ def _add_adjoining_settlement_shell(
                 tags=("settlement-attachment", "closed-gable", end),
             )
         )
+
+
+def _adjoining_front_openings(facade: str) -> tuple[_Opening, ...]:
+    """Return a recognisable two-storey neighbour frontage with a real entrance."""
+    return (
+        _Opening(
+            "house.adjoining.west.window.front.ground.left",
+            -1.55,
+            1.05,
+            0.9,
+            1.4,
+            facade=facade,
+        ),
+        _Opening(
+            "house.adjoining.west.door.front",
+            0.0,
+            1.0,
+            0.0,
+            2.1,
+            is_door=True,
+            facade=facade,
+        ),
+        _Opening(
+            "house.adjoining.west.window.front.ground.right",
+            1.55,
+            1.05,
+            0.9,
+            1.4,
+            facade=facade,
+        ),
+        _Opening(
+            "house.adjoining.west.window.front.upper.left",
+            -1.25,
+            1.35,
+            3.05,
+            1.35,
+            facade=facade,
+        ),
+        _Opening(
+            "house.adjoining.west.window.front.upper.right",
+            1.25,
+            1.35,
+            3.05,
+            1.35,
+            facade=facade,
+        ),
+    )
+
+
+def _adjoining_rear_openings(facade: str) -> tuple[_Opening, ...]:
+    """Return aligned ground and upper windows for the visible neighbour rear."""
+    return tuple(
+        _Opening(
+            f"house.adjoining.west.window.rear.{storey}.{side}",
+            direction * 1.35,
+            1.35,
+            bottom_v_m,
+            1.35,
+            facade=facade,
+        )
+        for storey, bottom_v_m in (("ground", 0.9), ("upper", 3.05))
+        for side, direction in (("left", -1.0), ("right", 1.0))
+    )
