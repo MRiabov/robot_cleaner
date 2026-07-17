@@ -7,7 +7,10 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
-from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.commands import (
+    DriveVelocityCommand,
+    WaterSetCommand,
+)
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import (
     CommandRejectionReason,
@@ -15,7 +18,11 @@ from robot_cleaner.domain.faults import (
     RuntimeFaultCode,
 )
 from robot_cleaner.domain.observations import SafetyInputs
-from robot_cleaner.domain.results import CommandResult
+from robot_cleaner.domain.results import (
+    ActuatorCommandResult,
+    CommandResult,
+    CommandResultStatus,
+)
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.simulation.clock import FakeSimulationClock
@@ -98,6 +105,70 @@ def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
         EventName.COMMAND_ACCEPTED,
         EventName.COMMAND_RESULT,
     ]
+    assert runtime.event_log.events[-1].fields["status"] == (
+        CommandResultStatus.SUCCEEDED
+    )
+
+
+def test_adapter_drive_rejection_is_audited_and_halts_to_paused() -> None:
+    runtime, environment, clock = make_runtime()
+    enable_mobility(runtime)
+
+    def reject(command: DriveVelocityCommand) -> CommandResult:
+        return CommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=clock.now_s,
+            applied_linear_velocity_mps=0.0,
+            applied_angular_velocity_radps=0.0,
+            status=CommandResultStatus.REJECTED,
+            failure_reason="ACTUATOR_LIMIT",
+        )
+
+    environment.execute_drive = reject
+    result = runtime.execute_drive(drive_command(1, clock.now_s))
+
+    assert isinstance(result, CommandResult)
+    assert result.status is CommandResultStatus.REJECTED
+    assert runtime.workflow_state is WorkflowState.PAUSED
+    assert runtime.motion_active is False
+    assert environment.motion_halt_count == 1
+    result_event = next(
+        event
+        for event in reversed(runtime.event_log.events)
+        if event.event_name is EventName.COMMAND_RESULT
+    )
+    assert result_event.fields["status"] == CommandResultStatus.REJECTED
+    assert result_event.fields["failure_reason"] == "ACTUATOR_LIMIT"
+
+
+def test_adapter_water_rejection_never_marks_water_active() -> None:
+    runtime, environment, clock = make_runtime()
+    enable_mobility(runtime)
+    enter_mast_operation(runtime, clock)
+    runtime.transition_workflow(WorkflowState.ASSISTED)
+    runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
+    runtime.transition_workflow(WorkflowState.CLEANING)
+    halt_count = environment.motion_halt_count
+
+    def reject(command: WaterSetCommand) -> ActuatorCommandResult:
+        return ActuatorCommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=clock.now_s,
+            command_type="water_set",
+            status=CommandResultStatus.REJECTED,
+            failure_reason="ELASTIC_MAST_INVALID_MECHANICS",
+        )
+
+    environment.execute_water = reject
+    result = runtime.execute_water(
+        WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
+    )
+
+    assert isinstance(result, ActuatorCommandResult)
+    assert result.status is CommandResultStatus.REJECTED
+    assert runtime.water_active is False
+    assert runtime.workflow_state is WorkflowState.PAUSED
+    assert environment.motion_halt_count == halt_count + 1
 
 
 def test_observation_sequence_is_a_state_revision() -> None:

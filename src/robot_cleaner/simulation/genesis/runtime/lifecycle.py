@@ -17,6 +17,9 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
+GENESIS_CONTROL_TIME_STEP_S = 0.01
+GENESIS_SOLVER_SUBSTEPS = 5
+
 GenesisBlueprintPreparation = Callable[[], None]
 
 
@@ -425,7 +428,9 @@ class GenesisSceneSession:
         )
         scene_options: dict[str, Any] = {
             "sim_options": self._module.options.SimOptions(
-                dt=0.01, gravity=(0.0, 0.0, -9.81)
+                dt=GENESIS_CONTROL_TIME_STEP_S,
+                substeps=GENESIS_SOLVER_SUBSTEPS,
+                gravity=(0.0, 0.0, -9.81),
             ),
             "vis_options": self._module.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
@@ -437,11 +442,18 @@ class GenesisSceneSession:
             ),
             "show_viewer": False,
         }
+        rigid_options: dict[str, Any] = {
+            "enable_collision": True,
+            "enable_self_collision": False,
+        }
         if "GENESIS_CI_ATLAS_TIMEOUT_SECONDS" in environ:
-            scene_options["rigid_options"] = self._module.options.RigidOptions(
+            rigid_options.update(
                 constraint_solver=self._module.constraint_solver.CG,
                 use_gjk_collision=True,
             )
+        scene_options["rigid_options"] = self._module.options.RigidOptions(
+            **rigid_options
+        )
         self._master_scene = create_genesis_scene(
             self._module,
             **scene_options,
