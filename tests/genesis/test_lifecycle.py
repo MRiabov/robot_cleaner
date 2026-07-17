@@ -25,6 +25,9 @@ class Options:
 class ConstraintSolver:
     CG = "cg"
 
+class Integrator:
+    implicitfast = "implicitfast"
+
 class Camera:
     def __init__(self):
         self.render_calls = []
@@ -49,6 +52,7 @@ class Module:
     cpu = object()
     options = Options()
     constraint_solver = ConstraintSolver()
+    integrator = Integrator()
     morphs = object()
     def __init__(self):
         self.scene = Scene()

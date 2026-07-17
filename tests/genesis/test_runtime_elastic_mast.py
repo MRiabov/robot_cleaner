@@ -17,7 +17,13 @@ from robot_cleaner.simulation.elastic_mast import (
 )
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="R5E convergence requires five solver substeps"
+    ),
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:

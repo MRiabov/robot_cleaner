@@ -261,7 +261,7 @@ class ArticulationParameters:
 
     revision: str = "m3-r3-articulation-v1"
     seed: int = 41
-    timestep_s: float = 0.002
+    timestep_s: float = 0.01
     initial_height_m: float = 0.155
     settle_time_s: float = 1.0
     stop_settle_time_s: float = 0.5

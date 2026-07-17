@@ -119,7 +119,8 @@ class GenesisNavigationMotionExecutor:
             dx = target.position.x_m - measured.position.x_m
             dy = target.position.y_m - measured.position.y_m
             distance = hypot(dx, dy)
-            if distance <= self.position_tolerance_m:
+            stop_trigger_m = max(0.01, self.position_tolerance_m - 0.04)
+            if distance <= stop_trigger_m:
                 break
             refreshed_site = site.model_copy(
                 update={"observed_at_s": runtime.clock.now_s}
@@ -137,16 +138,24 @@ class GenesisNavigationMotionExecutor:
                 )
             yaw = _yaw(observation.chassis_quaternion_wxyz)
             heading_error = _wrap_angle(atan2(dy, dx) - yaw)
+            heading_aligned = abs(heading_error) < 0.05
             angular = (
-                0.0
-                if abs(heading_error) < 0.05
-                else max(-0.30, min(0.30, 1.5 * heading_error))
+                0.0 if heading_aligned else max(-0.30, min(0.30, 1.5 * heading_error))
             )
-            linear = 0.15 if abs(heading_error) >= 0.20 else 0.20
-            step_count = self.control_steps
-            if abs(heading_error) < 0.05:
+            # Rotate before translating so the measured chassis cannot cut outside
+            # the already-authorized straight segment while acquiring its heading.
+            linear = 0.20 if heading_aligned else 0.0
+            step_count = (
+                self.control_steps if heading_aligned else min(self.control_steps, 50)
+            )
+            if heading_aligned:
                 estimated_steps = int(
-                    max(1.0, (distance - self.position_tolerance_m) / linear / 0.01)
+                    max(
+                        1.0,
+                        (distance - stop_trigger_m)
+                        / linear
+                        / self.environment.time_step_s,
+                    )
                 )
                 step_count = min(step_count, estimated_steps)
             if last_command is None or (

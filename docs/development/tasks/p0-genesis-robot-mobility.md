@@ -350,11 +350,13 @@ initial pose. Do not relax the case into direct base motion.
 
 `m3-r2-wheel-v1` uses the complete free articulated robot, seed `41`, a
 `0.01 s` step, `0.10 m` wheel radius, `0.55 m` track, `0.42 m` wheelbase,
-`0.10` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, and a
-`10 rad/s²` target ramp. It holds the non-drive joints through Genesis
-position controllers and drives only the four wheel joints after reset. The
-instrumented Genesis test rejects any accepted path that calls free-base or
-direct joint-state setters after reset.
+`0.30` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, a
+`10 rad/s²` target ramp, and a versioned `1.50` estimated skid-steer yaw gain.
+That gain compensates the P0 contact model's observed turning response; it is
+not a claim of calibrated physical tyre behavior. The evaluator holds the
+non-drive joints through Genesis position controllers and drives only the four
+wheel joints after reset. The instrumented Genesis test rejects any accepted
+path that calls free-base or direct joint-state setters after reset.
 
 The executable review command is:
 
@@ -391,19 +393,19 @@ failure behavior remain R3 work and must not be inferred from either R1 or R2.
 ### R2 Current-Digest Implementer Review — 2026-07-17
 
 The current `m3-r2-wheel-v1` run retains the `0.01 s` control step and uses two
-rigid solver substeps. Forward and reverse displacement are `0.395622 m` and
-`-0.400470 m`; left and right curves travel `0.303488 m` and `0.307477 m` with
-heading changes of `+0.361457 rad` and `-0.374028 rad`. Every case retains all
+rigid solver substeps. Forward and reverse displacement are `0.392561 m` and
+`-0.405725 m`; left and right curves travel `0.300222 m` and `0.300545 m` with
+heading changes of `+0.502711 rad` and `-0.504249 rad`. Every case retains all
 four wheel contacts, observes no chassis contact, settles below
-`0.000011 m/s`, and travels no more than `0.022264 m` after release. Fixed-seed
+`0.005177 m/s`, and travels no more than `0.023280 m` after release. Fixed-seed
 replay has exactly zero planar and yaw error on the named local CPU runner.
 
 The implementer opened all sixteen start, intermediate, release and settled
 frames at original detail. They visibly show the signed translations and
 curves, wheel-marker rotation, stable body attitude and an attached complete
 assembly. The manifest SHA-256 is
-`f2a9f7296001054b9a58f0ad9f4e938b26e87444c0c693e31ba43eed529ebcb6`.
-The measured command took `64.12 s` wall time and `1.184 GB` peak RSS. As with
+`29c495b8a9bc89b23de461a479adfd3ac3e265c8aaa59c4e1eab753518c299c7`.
+The measured command took `19.47 s` wall time and `1.036 GB` peak RSS. As with
 R1, independent fresh-context or human acceptance remains required.
 
 ## R3 — Time-Progressive Stabilizer And Mast Motion
@@ -870,10 +872,13 @@ the accepted recovery behavior.
 
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
-motion. All four wheel contacts remain present, no chassis contact occurs, and
-the terminal planar pose remains inside the `0.08 m` tolerance. Its accepted
-run took `63.29 s` wall time and `1.021 GB` peak RSS. Neither scenario writes
-the free base, assigns a final mast endpoint, or mutates fake localization.
+motion. Its point controller rotates in place before translation so physical
+motion follows the straight segment already accepted by the deterministic
+boundary gate. All four wheel contacts remain present, no chassis contact
+occurs, and the terminal planar pose remains inside the unchanged `0.08 m`
+tolerance. Its accepted run took `53.30 s` wall time and `1.021 GB` peak RSS.
+Neither scenario writes the free base, assigns a final mast endpoint, or
+mutates fake localization.
 
 These results make the accepted robot/controller revision available to M8;
 they do not themselves execute or accept `M8-FINAL`, and they are deterministic

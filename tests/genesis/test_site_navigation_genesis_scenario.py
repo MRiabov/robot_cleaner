@@ -7,7 +7,13 @@ from robot_cleaner.simulation.scenarios.site_navigation import (
     run_site_navigation_genesis_scenario,
 )
 
-pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="the measured multi-pose navigation episode exceeds 30 seconds"
+    ),
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 def test_two_window_job_uses_measured_genesis_chassis_motion() -> None:
