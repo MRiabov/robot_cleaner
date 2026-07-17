@@ -26,6 +26,7 @@ class HouseShellProfile:
     roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0
+    bay_storeys: int = 1
     has_porch: bool = False
     has_raised_entry: bool = False
     has_rear_conservatory: bool = False

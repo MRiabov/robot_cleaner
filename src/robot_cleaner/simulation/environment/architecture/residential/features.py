@@ -1,9 +1,8 @@
 """Projected entry, bay, conservatory, and dormer geometry."""
 
-from math import radians, tan
+from math import atan2, degrees, hypot, radians, tan
 
 from robot_cleaner.domain.procedural_environment import (
-    InteractionRole,
     SceneObject,
     SceneObjectKind,
     SurfaceMaterial,
@@ -93,150 +92,241 @@ def _add_porch(
     )
 
 
-def _add_box_bay(
+def _add_canted_bay_plane(
     objects: list[SceneObject],
-    profile: HouseShellProfile,
-    centre_x_m: float,
-    side: str,
+    *,
+    prefix: str,
+    plane_id: str,
+    start_xy_m: tuple[float, float],
+    end_xy_m: tuple[float, float],
+    outward_xy: tuple[float, float],
+    floor_z_m: float,
+    window_rows: tuple[tuple[str, float, float], ...],
+    add_centre_mullion: bool,
 ) -> None:
-    """Model a projecting box bay with separate front and angled side glazing."""
-    direction = -1.0 if side == "west" else 1.0
-    bay_x_m = centre_x_m + direction * profile.width_m * 0.29
-    bay_y_m = profile.front_y_m - 0.62
-    bottom_z_m = profile.floor_z_m + 0.85
-    prefix = "house.bay" if profile.bay_count < 2 else f"house.bay.{side}"
+    """Build one aperture-bearing wall plane of a canted bay."""
+    delta_x_m = end_xy_m[0] - start_xy_m[0]
+    delta_y_m = end_xy_m[1] - start_xy_m[1]
+    span_m = hypot(delta_x_m, delta_y_m)
+    yaw_deg = degrees(atan2(delta_y_m, delta_x_m))
+    centre_x_m = (start_xy_m[0] + end_xy_m[0]) / 2.0
+    centre_y_m = (start_xy_m[1] + end_xy_m[1]) / 2.0
+    wall_top_m = window_rows[-1][1] + window_rows[-1][2] + 0.28
+    frame_width_m = 0.095
+    pane_width_m = span_m - 2.0 * frame_width_m
+    parent_id = f"{prefix}.foundation"
+
+    levels = sorted(
+        {
+            0.0,
+            wall_top_m,
+            *(bottom_m for _, bottom_m, _ in window_rows),
+            *(bottom_m + height_m for _, bottom_m, height_m in window_rows),
+        }
+    )
+    for band_index, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
+        if any(
+            bottom_m <= low_m and bottom_m + height_m >= high_m
+            for _, bottom_m, height_m in window_rows
+        ):
+            continue
+        objects.append(
+            _object(
+                f"{prefix}.{plane_id}.wall.band.{band_index}",
+                SceneObjectKind.BAY,
+                centre_x_m,
+                centre_y_m,
+                floor_z_m + (low_m + high_m) / 2.0,
+                span_m,
+                0.20,
+                high_m - low_m,
+                SurfaceMaterial.BRICK,
+                parent_id=parent_id,
+                yaw_deg=yaw_deg,
+                tags=("canted-bay", "structural-wall", plane_id),
+            )
+        )
+    for edge, lateral_sign in (("west", -1.0), ("east", 1.0)):
+        edge_x_m = (
+            centre_x_m
+            + delta_x_m / span_m * lateral_sign * (span_m - frame_width_m) / 2.0
+        )
+        edge_y_m = (
+            centre_y_m
+            + delta_y_m / span_m * lateral_sign * (span_m - frame_width_m) / 2.0
+        )
+        objects.append(
+            _object(
+                f"{prefix}.{plane_id}.frame.{edge}",
+                SceneObjectKind.WINDOW_FRAME,
+                edge_x_m + outward_xy[0] * 0.105,
+                edge_y_m + outward_xy[1] * 0.105,
+                floor_z_m + wall_top_m / 2.0,
+                frame_width_m,
+                0.075,
+                wall_top_m,
+                SurfaceMaterial.UPVC,
+                parent_id=parent_id,
+                yaw_deg=yaw_deg,
+                protected=True,
+                tags=("canted-bay", "exterior-member", plane_id),
+            )
+        )
+    for row_id, bottom_m, height_m in window_rows:
+        pane_x_m = centre_x_m + outward_xy[0] * 0.11
+        pane_y_m = centre_y_m + outward_xy[1] * 0.11
+        pane_z_m = floor_z_m + bottom_m + height_m / 2.0
+        pane_id = (
+            f"{prefix}.{plane_id}.pane"
+            if row_id == "lower"
+            else f"{prefix}.{plane_id}.{row_id}.pane"
+        )
+        objects.append(
+            _object(
+                pane_id,
+                SceneObjectKind.PANE,
+                pane_x_m,
+                pane_y_m,
+                pane_z_m,
+                pane_width_m,
+                0.035,
+                height_m,
+                SurfaceMaterial.GLASS,
+                # Pane ownership remains on the canonical house facade root;
+                # the bay foundation owns only the projected structural members.
+                parent_id="house.main",
+                yaw_deg=yaw_deg,
+                reachable=False,
+                tags=(
+                    "cleanable",
+                    "canted-bay",
+                    "complex-glazing",
+                    plane_id,
+                    row_id,
+                ),
+            )
+        )
+        for rail, z_m in (
+            ("sill", floor_z_m + bottom_m),
+            ("head", floor_z_m + bottom_m + height_m),
+        ):
+            objects.append(
+                _object(
+                    f"{prefix}.{plane_id}.{row_id}.frame.{rail}",
+                    SceneObjectKind.WINDOW_FRAME,
+                    pane_x_m,
+                    pane_y_m,
+                    z_m,
+                    span_m,
+                    0.09,
+                    0.10,
+                    SurfaceMaterial.UPVC,
+                    parent_id=parent_id,
+                    yaw_deg=yaw_deg,
+                    protected=True,
+                    tags=("canted-bay", "exterior-member", plane_id),
+                )
+            )
+        if add_centre_mullion:
+            objects.append(
+                _object(
+                    f"{prefix}.{plane_id}.{row_id}.frame.mullion",
+                    SceneObjectKind.WINDOW_FRAME,
+                    pane_x_m,
+                    pane_y_m,
+                    pane_z_m,
+                    0.075,
+                    0.09,
+                    height_m,
+                    SurfaceMaterial.UPVC,
+                    parent_id=parent_id,
+                    yaw_deg=yaw_deg,
+                    protected=True,
+                    tags=("canted-bay", "exterior-member", "mullion"),
+                )
+            )
+
+
+def _add_canted_bay(
+    objects: list[SceneObject], profile: HouseShellProfile, bay_x_m: float
+) -> None:
+    """Model a shallow three-face bay with exact 45-degree return walls."""
+    if profile.bay_storeys not in {1, 2} or profile.bay_storeys > profile.storeys:
+        raise ValueError("CANTED_BAY_STOREYS_OUT_OF_RANGE")
+    prefix = "house.bay"
+    projection_m = 0.72
+    back_half_width_m = 1.46
+    front_half_width_m = back_half_width_m - projection_m
+    front_y_m = profile.front_y_m - projection_m
+    window_rows = (("lower", 0.75, 1.45),)
+    if profile.bay_storeys == 2:
+        window_rows = (*window_rows, ("upper", 3.05, 1.35))
+    wall_top_m = window_rows[-1][1] + window_rows[-1][2] + 0.28
+
     objects.extend(
         (
             _object(
                 f"{prefix}.foundation",
                 SceneObjectKind.BAY,
                 bay_x_m,
-                bay_y_m + 0.35,
-                bottom_z_m / 2.0,
-                2.7,
-                1.35,
-                bottom_z_m,
+                profile.front_y_m - projection_m / 2.0,
+                profile.floor_z_m / 2.0,
+                2.0 * back_half_width_m,
+                projection_m,
+                profile.floor_z_m,
                 SurfaceMaterial.BRICK,
                 parent_id="house.main",
-                tags=("box-bay", "foundation"),
+                tags=("canted-bay", "foundation", "ground-supported"),
             ),
             _object(
-                f"{prefix}.front.pane",
-                SceneObjectKind.PANE,
+                f"{prefix}.roof",
+                SceneObjectKind.ROOF,
                 bay_x_m,
-                bay_y_m,
-                bottom_z_m + 0.82,
-                1.65,
-                0.035,
-                1.45,
-                SurfaceMaterial.GLASS,
-                parent_id="house.main",
-                reachable=False,
-                tags=("cleanable", "bay-front", "complex-glazing"),
-            ),
-            _object(
-                f"{prefix}.front.mullion",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m,
-                bay_y_m - 0.03,
-                bottom_z_m + 0.82,
-                0.075,
-                0.10,
-                1.45,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                protected=True,
-                tags=("box-bay", "exterior-member"),
-            ),
-            _object(
-                f"{prefix}.front.applied-strip.horizontal",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m,
-                bay_y_m - 0.055,
-                bottom_z_m + 0.82,
-                1.65,
-                0.055,
-                0.055,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                protected=True,
-                tags=("box-bay", "applied-strip", "exterior-member"),
-            ),
-            _object(
-                f"{prefix}.front.printed-grid.horizontal",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m,
-                bay_y_m - 0.025,
-                bottom_z_m + 1.12,
-                1.55,
-                0.02,
-                0.025,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                interaction_role=InteractionRole.KINEMATIC_VISUAL,
-                tags=("box-bay", "printed-grid", "non-colliding-grid"),
-            ),
-            _object(
-                f"{prefix}.front.bonded-strip.vertical",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m - 0.52,
-                bay_y_m - 0.055,
-                bottom_z_m + 0.82,
-                0.055,
-                0.055,
-                1.36,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                protected=True,
-                tags=("box-bay", "bonded-strip", "exterior-member"),
-            ),
-            _object(
-                f"{prefix}.front.removable-strip.vertical",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m + 0.52,
-                bay_y_m - 0.055,
-                bottom_z_m + 0.82,
-                0.055,
-                0.055,
-                1.36,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                protected=True,
-                tags=("box-bay", "removable-strip", "exterior-member"),
-            ),
-            _object(
-                f"{prefix}.front.between-glass-strip.vertical",
-                SceneObjectKind.WINDOW_FRAME,
-                bay_x_m,
-                bay_y_m + 0.005,
-                bottom_z_m + 0.82,
-                0.035,
-                0.018,
-                1.32,
-                SurfaceMaterial.UPVC,
-                parent_id="house.main",
-                interaction_role=InteractionRole.KINEMATIC_VISUAL,
-                tags=("box-bay", "between-glass-strip", "non-colliding-grid"),
+                profile.front_y_m - projection_m / 2.0,
+                profile.floor_z_m + wall_top_m + 0.08,
+                2.0 * back_half_width_m + 0.18,
+                projection_m + 0.18,
+                0.16,
+                SurfaceMaterial.SLATE,
+                parent_id=f"{prefix}.foundation",
+                tags=("canted-bay", "flat-cap", f"{profile.bay_storeys}-storey"),
             ),
         )
     )
-    for side_name, side_direction in (("west", -1.0), ("east", 1.0)):
-        objects.append(
-            _object(
-                f"{prefix}.side.{side_name}",
-                SceneObjectKind.PANE,
-                bay_x_m + side_direction * 1.05,
-                bay_y_m + 0.38,
-                bottom_z_m + 0.82,
-                0.18,
-                1.05,
-                1.65,
-                SurfaceMaterial.GLASS,
-                parent_id="house.main",
-                yaw_deg=side_direction * 32.0,
-                reachable=False,
-                tags=("box-bay", "angled-side", "complex-glazing", "non-target"),
-            )
+    planes = (
+        (
+            "side.west",
+            (bay_x_m - back_half_width_m, profile.front_y_m),
+            (bay_x_m - front_half_width_m, front_y_m),
+            (-(2**-0.5), -(2**-0.5)),
+            False,
+        ),
+        (
+            "front",
+            (bay_x_m - front_half_width_m, front_y_m),
+            (bay_x_m + front_half_width_m, front_y_m),
+            (0.0, -1.0),
+            True,
+        ),
+        (
+            "side.east",
+            (bay_x_m + front_half_width_m, front_y_m),
+            (bay_x_m + back_half_width_m, profile.front_y_m),
+            (2**-0.5, -(2**-0.5)),
+            False,
+        ),
+    )
+    for plane_id, start_xy_m, end_xy_m, outward_xy, add_mullion in planes:
+        _add_canted_bay_plane(
+            objects,
+            prefix=prefix,
+            plane_id=plane_id,
+            start_xy_m=start_xy_m,
+            end_xy_m=end_xy_m,
+            outward_xy=outward_xy,
+            floor_z_m=profile.floor_z_m,
+            window_rows=window_rows,
+            add_centre_mullion=add_mullion,
         )
 
 
