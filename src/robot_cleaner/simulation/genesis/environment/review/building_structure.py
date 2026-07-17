@@ -267,6 +267,9 @@ def render_o2_house_structural_review(
         "views": view_ids,
         "passes": ("shaded", "semantic-id", "normal", "edge", "world-bounds"),
         "runtime_mapping": runtime_mapping,
+        "compiled_world_bounds": _compiled_world_bounds(
+            specification, tuple(entry.semantic_id for entry in sidecar.entries)
+        ),
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "render_materialization": {
@@ -658,7 +661,31 @@ def _save_world_bounds_pass(
         for semantic_id in semantic_ids
         if semantic_id.startswith(("house.", "rear.extension"))
     )
-    rows = structural_ids[: min(len(structural_ids), 26)]
+    priority_ids = (
+        "house.foundation.plinth",
+        "house.main",
+        "house.roof.west",
+        "house.roof.east",
+        "house.roof.ridge",
+        "house.gable.front",
+        "house.gable.rear",
+        "house.gutter.front",
+        "house.gutter.rear",
+        "house.downpipe.front.west",
+        "house.downpipe.front.east",
+        "house.downpipe.rear.west",
+        "house.downpipe.rear.east",
+        "rear.extension",
+        "rear.extension.roof",
+        "rear.extension.gutter.rear",
+        "rear.extension.downpipe.rear.east",
+    )
+    ordered_ids = tuple(
+        semantic_id for semantic_id in priority_ids if semantic_id in structural_ids
+    ) + tuple(
+        semantic_id for semantic_id in structural_ids if semantic_id not in priority_ids
+    )
+    rows = ordered_ids[: min(len(ordered_ids), 26)]
     draw.rectangle((14, 48, 690, 64 + 18 * len(rows)), fill=(0, 0, 0))
     for index, semantic_id in enumerate(rows):
         bounds = objects[semantic_id].geometry.world_bounds
@@ -676,6 +703,29 @@ def _save_world_bounds_pass(
         stroke_fill="black",
     )
     rendered.save(path)
+
+
+def _compiled_world_bounds(
+    specification: ResidentialSceneSpec, semantic_ids: tuple[str, ...]
+) -> dict[str, dict[str, tuple[float, float, float]]]:
+    """Serialize every exported entity's exact compiled AABB for machine review."""
+    objects = {item.semantic_id: item for item in specification.objects}
+    return {
+        semantic_id: {
+            "minimum_m": (
+                bounds.minimum.x_m,
+                bounds.minimum.y_m,
+                bounds.minimum.z_m,
+            ),
+            "maximum_m": (
+                bounds.maximum.x_m,
+                bounds.maximum.y_m,
+                bounds.maximum.z_m,
+            ),
+        }
+        for semantic_id in semantic_ids
+        for bounds in (objects[semantic_id].geometry.world_bounds,)
+    }
 
 
 def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:

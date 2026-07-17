@@ -56,6 +56,13 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "collision_enabled": False,
         "reason": "camera review does not create physics evidence",
     }
+    assert {
+        "house.foundation.plinth",
+        "house.main",
+        "house.roof.west",
+        "rear.extension",
+        "rear.extension.roof",
+    } <= set(manifest["compiled_world_bounds"])
     assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 1
     assert {
         "street-overview",
