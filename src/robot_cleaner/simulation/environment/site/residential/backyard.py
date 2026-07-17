@@ -66,7 +66,12 @@ def _side_passage(
     west_width_m = house.world_bounds.minimum.x_m - local_lot_min_x_m
     east_width_m = local_lot_max_x_m - house.world_bounds.maximum.x_m
     use_west = west_width_m >= east_width_m
-    corridor_width_m = max(west_width_m, east_width_m, 0.42)
+    measured_clearance_m = max(west_width_m, east_width_m, 0.0)
+    # A flush party-wall condition still needs a small, inspectable blocked
+    # envelope.  Keep that envelope inside the lot; its 0.04 m usable strip is
+    # deliberately far below robot clearance and therefore cannot become a
+    # false executable route.
+    corridor_width_m = max(measured_clearance_m, 0.08)
     corridor_x_m = (
         local_lot_min_x_m + corridor_width_m / 2.0
         if use_west
@@ -74,7 +79,11 @@ def _side_passage(
     )
     front_y_m = house.world_bounds.minimum.y_m - 0.3
     rear_y_m = house.world_bounds.maximum.y_m + 1.0
-    natural_width_m = max(corridor_width_m - 0.22, 0.42)
+    # Keep the physical passage inside the measured lot/house clearance even
+    # when that clearance is too narrow for the robot.  The earlier 0.42 m
+    # floor fabricated geometry outside narrow lots instead of recording the
+    # intended blocked access outcome.
+    natural_width_m = max(corridor_width_m - 0.22, corridor_width_m * 0.5)
     usable_width_m = min(natural_width_m, 1.25) if seed % 4 == 1 else natural_width_m
     result: list[SceneObject] = [
         _object(
