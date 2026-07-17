@@ -207,6 +207,7 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         "house.entry.extension.lower-room.front-wall",
         "house.entry.extension.landing",
         "house.entry.extension.sidewall.west.14",
+        "house.entry.extension.lower-room.sidewall.east.front-pier",
         "house.entry.extension.lower-room.sidewall.east.rear-pier",
         "house.entry.extension.lower-room.sidewall.east.door-header",
         "house.entry.extension.parapet.east",
@@ -222,6 +223,7 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     lower_door = by_id["house.entry.extension.door.lower-side"]
     upper_tread = by_id["house.entry.extension.tread.12"]
     lower_room_floor = by_id["house.entry.extension.lower-room.floor"]
+    front_door_pier = by_id["house.entry.extension.lower-room.sidewall.east.front-pier"]
     rear_door_pier = by_id["house.entry.extension.lower-room.sidewall.east.rear-pier"]
     door_header = by_id["house.entry.extension.lower-room.sidewall.east.door-header"]
     basement_pane = by_id["house.window.front.lower-ground.pane"]
@@ -230,6 +232,7 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         for side in ("west", "east")
     )
     assert lower_room_floor.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
+    assert front_door_pier.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
     assert rear_door_pier.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
     assert lower_door.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
     assert door_header.geometry.world_bounds.minimum.z_m == pytest.approx(
