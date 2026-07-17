@@ -19,7 +19,9 @@ from scripts.lightning_studio import (
     lightning_start_command,
     push_path,
     remote_apply_archive_command,
+    remote_bootstrap_command,
     remote_recipe_command,
+    remote_source_manifest_command,
     safe_extract,
     validate_recipe,
     validate_relative_path,
@@ -125,11 +127,12 @@ def test_source_archive_contains_git_visible_files_but_not_ignored_state(
     subprocess.run(["git", "add", ".gitignore", "tracked.py"], cwd=tmp_path, check=True)
     archive_path = tmp_path / "source.tar.gz"
 
-    archived_paths = build_source_archive(tmp_path, archive_path)
+    archived_paths, changed_paths = build_source_archive(tmp_path, archive_path)
 
     assert Path("tracked.py") in archived_paths
     assert Path("new.py") in archived_paths
     assert Path(".env") not in archived_paths
+    assert changed_paths == archived_paths
     with tarfile.open(archive_path, mode="r:gz") as archive:
         names = set(archive.getnames())
         assert ".env" not in names
@@ -137,7 +140,47 @@ def test_source_archive_contains_git_visible_files_but_not_ignored_state(
         manifest_file = archive.extractfile(SYNC_MANIFEST)
         assert manifest_file is not None
         manifest = json.loads(manifest_file.read())
-    assert manifest == [".gitignore", "new.py", "tracked.py"]
+    assert manifest["version"] == 2
+    assert sorted(manifest["files"]) == [".gitignore", "new.py", "tracked.py"]
+
+
+def test_source_archive_excludes_unignored_local_artifacts_and_logs(
+    tmp_path: Path,
+) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)
+    (tmp_path / "source.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / "artifacts").mkdir()
+    (tmp_path / "artifacts" / "render.png").write_bytes(b"png")
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "application.jsonl").write_text("{}\n", encoding="utf-8")
+
+    paths, _ = build_source_archive(tmp_path, tmp_path / "source.tar.gz")
+
+    assert paths == (Path("source.py"),)
+
+
+def test_source_archive_sends_only_files_changed_from_remote_manifest(
+    tmp_path: Path,
+) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text("*.tar.gz\n", encoding="utf-8")
+    (tmp_path / "unchanged.py").write_text("value = 1\n", encoding="utf-8")
+    (tmp_path / "changed.py").write_text("value = 2\n", encoding="utf-8")
+    first_archive = tmp_path / "first.tar.gz"
+    paths, _ = build_source_archive(tmp_path, first_archive)
+    with tarfile.open(first_archive, mode="r:gz") as archive:
+        manifest_file = archive.extractfile(SYNC_MANIFEST)
+        assert manifest_file is not None
+        previous = json.loads(manifest_file.read())["files"]
+
+    (tmp_path / "changed.py").write_text("value = 3\n", encoding="utf-8")
+    delta_archive = tmp_path / "delta.tar.gz"
+    _, changed_paths = build_source_archive(tmp_path, delta_archive, previous)
+
+    assert paths == (Path(".gitignore"), Path("changed.py"), Path("unchanged.py"))
+    assert changed_paths == (Path("changed.py"),)
+    with tarfile.open(delta_archive, mode="r:gz") as archive:
+        assert set(archive.getnames()) == {"changed.py", SYNC_MANIFEST}
 
 
 def test_source_archive_fails_when_visible_file_looks_like_a_credential(
@@ -161,8 +204,28 @@ def test_remote_sync_removes_only_files_owned_by_previous_manifest() -> None:
 
     assert SYNC_MANIFEST in command
     assert "candidate.unlink()" in command
+    assert "old_paths - new_paths" in command
+    assert "tar -xOf" in command
     assert "rm -rf" not in command
     assert ".robot-cleaner-genesis-cpu-cache" not in command
+
+
+def test_remote_manifest_query_hashes_legacy_and_incremental_sources() -> None:
+    command = remote_source_manifest_command(settings())
+
+    assert 'raw.get("files", {}).keys()' in command
+    assert "isinstance(raw, dict)" in command
+    assert "hashlib.sha256" in command
+    assert "set -euo pipefail" in command
+
+
+def test_remote_bootstrap_retries_provider_package_lock_contention() -> None:
+    command = remote_bootstrap_command(settings())
+
+    assert "apt_with_retry update" in command
+    assert 'until sudo apt-get "$@"' in command
+    assert 'if [ "$attempt" -ge 30 ]; then return 1; fi' in command
+    assert "sleep 2" in command
 
 
 @pytest.mark.parametrize("name", [".env", "operator.pem", "access.key"])
@@ -189,6 +252,7 @@ def test_safe_extract_rejects_path_traversal(tmp_path: Path) -> None:
 def test_entrypoint_reports_missing_configuration_without_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.setattr("scripts.lightning_studio.local_env_file", lambda root: None)
     for name in (
         "LIGHTNING_STUDIO_NAME",
         "LIGHTNING_STUDIO_TEAMSPACE",
