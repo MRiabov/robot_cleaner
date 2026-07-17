@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
+from time import perf_counter
 from typing import cast
 
 import numpy as np
@@ -37,7 +38,7 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
 
 O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v1"
 O5_RUNTIME_VIEW_IDS = (
-    *O1_RUNTIME_VIEW_IDS,
+    *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
     "side-gate-closeup",
 )
@@ -59,6 +60,7 @@ def render_o5_front_garden_access_review(
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O5_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
+    started = perf_counter()
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_dir = output_dir / "stage"
@@ -81,6 +83,8 @@ def render_o5_front_garden_access_review(
     poses = _poses(specification)
     digests: dict[str, str] = {}
     mapping: dict[str, str] = {}
+    build_duration_s = 0.0
+    render_duration_s = 0.0
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
@@ -88,7 +92,17 @@ def render_o5_front_garden_access_review(
             sidecar,
             build=False,
             surface_colours=colours,
+            terrain_height_field=np.asarray(
+                specification.terrain.height_samples, dtype=np.int16
+            ),
             terrain_profile=specification.terrain_profile,
+            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+            terrain_position=(
+                specification.terrain.origin_x_m,
+                specification.terrain.origin_y_m,
+                0.0,
+            ),
             terrain_colour=(0.20, 0.42, 0.16),
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
@@ -107,8 +121,11 @@ def render_o5_front_garden_access_review(
                 )
                 for view_id, pose in poses.items()
             }
+            build_started = perf_counter()
             build_genesis_scene(typed)
+            build_duration_s += perf_counter() - build_started
             typed.step()
+            render_started = perf_counter()
             for view_id, camera in cameras.items():
                 rgb, _, _, normal = camera.render(
                     rgb=True, normal=pass_id == "shaded", force_render=True
@@ -129,6 +146,7 @@ def render_o5_front_garden_access_review(
                         path = output_dir / f"{view_id}-{name}.png"
                         _save(pixels, path, view_id, label)
                         digests[path.name] = o1_digest_file(path)
+            render_duration_s += perf_counter() - render_started
         finally:
             typed.destroy()
             release_genesis_review_runtime()
@@ -159,7 +177,19 @@ def render_o5_front_garden_access_review(
         "render_materialization": {
             "entity_kind": "KINEMATIC_VISUAL",
             "collision_enabled": False,
+            "mapped_entity_count": len(mapping),
+            "rigid_entity_count_from_context": 0,
         },
+        "timings_s": {
+            "build_all_passes": build_duration_s,
+            "render_all_views": render_duration_s,
+            "total": perf_counter() - started,
+        },
+        "claim_boundary": (
+            "Visual geometry, transforms, materials, visibility, composition, and "
+            "camera framing only. Collision, contact, support, stability, navigation, "
+            "dynamics, and policy behavior are NOT_EVALUATED."
+        ),
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     path = output_dir / "o5-runtime-review-manifest.json"
@@ -178,35 +208,32 @@ def _poses(
     ],
 ]:
     poses = o1_camera_poses(specification)
+    # O1's underside diagnostic is intentionally occluded by the native terrain.
+    # It provides no O5 access evidence, so do not emit a knowingly blank frame.
+    poses.pop("bottom", None)
     objects = {item.semantic_id: item for item in specification.objects}
-    for view_id, identifiers, offset in (
-        (
-            "front-garden-access-closeup",
-            ("terrain.entrance-path", "garden.bed", "boundary.front-wall"),
-            (0.0, -6.0, 3.4),
-        ),
-        (
-            "side-gate-closeup",
-            ("access.side-gate", "boundary.west.front-wall"),
-            (-4.5, -2.5, 2.8),
-        ),
-    ):
-        bounds = [
-            objects[identifier].geometry.world_bounds for identifier in identifiers
-        ]
-        center = (
-            sum((bound.minimum.x_m + bound.maximum.x_m) / 2.0 for bound in bounds)
-            / len(bounds),
-            sum((bound.minimum.y_m + bound.maximum.y_m) / 2.0 for bound in bounds)
-            / len(bounds),
-            sum((bound.minimum.z_m + bound.maximum.z_m) / 2.0 for bound in bounds)
-            / len(bounds),
-        )
-        poses[view_id] = (
-            (center[0] + offset[0], center[1] + offset[1], center[2] + offset[2]),
-            center,
-            (0.0, 0.0, 1.0),
-        )
+    path = objects["terrain.entrance-path"].geometry.world_bounds
+    gate = objects["access.side-gate"].geometry.world_bounds
+    path_center = (
+        (path.minimum.x_m + path.maximum.x_m) / 2.0,
+        (path.minimum.y_m + path.maximum.y_m) / 2.0,
+        (path.minimum.z_m + path.maximum.z_m) / 2.0,
+    )
+    gate_center = (
+        (gate.minimum.x_m + gate.maximum.x_m) / 2.0,
+        (gate.minimum.y_m + gate.maximum.y_m) / 2.0,
+        (gate.minimum.z_m + gate.maximum.z_m) / 2.0,
+    )
+    poses["front-garden-access-closeup"] = (
+        (path_center[0] + 8.0, path_center[1] - 12.0, path_center[2] + 4.5),
+        (path_center[0] + 1.5, path_center[1] - 3.0, path_center[2] - 0.4),
+        (0.0, 0.0, 1.0),
+    )
+    poses["side-gate-closeup"] = (
+        (gate_center[0], gate_center[1] - 6.0, gate_center[2] + 2.3),
+        (gate_center[0], gate_center[1], gate_center[2] + 0.45),
+        (0.0, 0.0, 1.0),
+    )
     return poses
 
 

@@ -924,6 +924,20 @@ Batch-specific acceptance:
   poses and back to a safe pose begins at that qualified spawn and is
   geometrically valid.
 
+Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
+implements the O5 assemblies, qualified-spawn/default contract, two-approach
+front route, retreat/safe-completion truth, full owner/support validation, and
+the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
+The review manifest is written to
+`artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`;
+the inspected seed-0 portfolio maps 357 collision-disabled kinematic visual
+entities. Internal visual QA found the dedicated garden/gate shaded,
+semantic-ID, collision-role, normal, edge, and world-bounds passes readable.
+This is implementation evidence only: the batch remains **Not accepted** until
+independent owner review, and the visual renderer explicitly leaves collision,
+contact, support, stability, navigation, dynamics, and policy behavior
+`NOT_EVALUATED`.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:
@@ -954,6 +968,19 @@ Batch-specific acceptance:
 - [-] New coherent arrangements of already supported regions and objects require
   seeded grammar/configuration changes, not a new whole-garden template or
   semantic-kind-specific placement code.
+
+Implementation handoff (2026-07-17): the same branch implements seeded side
+passage outcomes, deck/patio assemblies, sheds, greenhouses, pergolas, raised
+beds, clotheslines, storage/compost, utilities, water-source anchors and a
+protected water no-go envelope. `just render-m8-o6-backyard-access` writes its
+manifest to
+`artifacts/milestone-8/o6-backyard-access/o6-runtime-review-manifest.json`;
+the inspected seed-2 portfolio maps 425 collision-disabled kinematic visual
+entities across side-access, backyard, rear-facade, robot-height and overhead
+views. Internal visual QA passed those views, including the deliberately
+narrowed side passage. O6 remains **Not accepted** pending independent review,
+and the visual evidence carries the same explicit physics/navigation claim
+boundary.
 
 ## O7 — Vegetation Objects
 

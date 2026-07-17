@@ -1,6 +1,6 @@
 # Agent Task: Complete M8 O5 And O6 Residential Access Geometry
 
-Status: In progress
+Status: Implementation complete; independent acceptance pending
 Owner: Codex
 Branch: `feature/m8-o5-o6-completion`
 Base: `feature/m8-o4-operable-windows` (reconcile onto the merged O4 result)
@@ -113,11 +113,11 @@ Do not mark O5/O6 accepted; acceptance remains an independent owner review.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

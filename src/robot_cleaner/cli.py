@@ -42,6 +42,9 @@ from robot_cleaner.simulation.genesis.environment.assets.review import (
 from robot_cleaner.simulation.genesis.environment.procedural import (
     render_procedural_scene,
 )
+from robot_cleaner.simulation.genesis.environment.review.backyard_access import (
+    render_o6_backyard_access_review,
+)
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     render_o2_house_structural,
     render_o2_rigid_collision_review,
@@ -53,6 +56,9 @@ from robot_cleaner.simulation.genesis.environment.review.complex_glazing import 
 )
 from robot_cleaner.simulation.genesis.environment.review.defects import (
     render_runtime_review_defect_portfolio,
+)
+from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
+    render_o5_front_garden_access_review,
 )
 from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
     render_o3_doors_windows,
@@ -789,6 +795,30 @@ def render_m8_o4_operable_motion(
 ) -> None:
     """Record O4 side-hung, top-hung, and vertical-sash motion in Genesis."""
     typer.echo(render_o4_operable_motion(seed, profile, output_dir))
+
+
+@app.command("render-m8-o5-front-garden-access")
+def render_m8_o5_front_garden_access(
+    seed: int = typer.Option(0, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o5-front-garden-access"), "--output-dir"
+    ),
+) -> None:
+    """Render O5 front-garden and access assemblies through actual Genesis."""
+    typer.echo(render_o5_front_garden_access_review(seed, profile, output_dir))
+
+
+@app.command("render-m8-o6-backyard-access")
+def render_m8_o6_backyard_access(
+    seed: int = typer.Option(2, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o6-backyard-access"), "--output-dir"
+    ),
+) -> None:
+    """Render O6 side/rear access and backyard assemblies in actual Genesis."""
+    typer.echo(render_o6_backyard_access_review(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")
