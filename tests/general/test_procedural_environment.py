@@ -170,6 +170,78 @@ def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> No
     assert projected_bay_foundations
 
 
+def test_fixed_reference_grade_is_not_resampled_from_an_unrelated_seed() -> None:
+    generator = ResidentialSceneGenerator()
+
+    villa = generator.generate(203, "dublin-reference-12")
+    explicit_grade = generator.generate(
+        203, "dublin-reference-12", frontage_grade_deg=12.0
+    )
+
+    assert villa.terrain_profile.frontage_grade_deg == 0.0
+    assert not any(
+        item.semantic_id.startswith("site.grade.stair.") for item in villa.objects
+    )
+    assert explicit_grade.terrain_profile.frontage_grade_deg == 12.0
+    assert any(
+        item.semantic_id.startswith("site.grade.entrance-step.")
+        for item in explicit_grade.objects
+    )
+
+
+def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
+    scene = ResidentialSceneGenerator().generate(203, "dublin-reference-06")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    treads = tuple(
+        by_id[f"house.entry.extension.tread.{index:02d}"] for index in range(1, 15)
+    )
+
+    assert scene.terrain_profile.frontage_grade_deg == 0.0
+    assert all(tread.geometry.size_x_m == pytest.approx(3.0) for tread in treads)
+    assert treads[-1].geometry.world_bounds.maximum.z_m == pytest.approx(2.8)
+    assert by_id["house.door.front"].geometry.world_bounds.minimum.z_m == pytest.approx(
+        2.84
+    )
+    assert {
+        "house.entry.extension.lower-room.floor",
+        "house.entry.extension.lower-room.front-wall",
+        "house.entry.extension.landing",
+        "house.entry.extension.sidewall.west.14",
+        "house.entry.extension.lower-room.sidewall.east.rear-pier",
+        "house.entry.extension.lower-room.sidewall.east.door-header",
+        "house.entry.extension.parapet.east",
+        "house.entry.extension.door.lower-side",
+        "reference.window.basement.frame.west",
+        "reference.window.basement.frame.east",
+        "reference.window.basement.frame.top",
+        "reference.window.basement.frame.bottom",
+        "reference.window.basement.sill",
+    } <= by_id.keys()
+    lower_door = by_id["house.entry.extension.door.lower-side"]
+    upper_tread = by_id["house.entry.extension.tread.12"]
+    lower_room_floor = by_id["house.entry.extension.lower-room.floor"]
+    rear_door_pier = by_id["house.entry.extension.lower-room.sidewall.east.rear-pier"]
+    door_header = by_id["house.entry.extension.lower-room.sidewall.east.door-header"]
+    basement_pane = by_id["reference.window.basement.pane"]
+    assert lower_room_floor.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
+    assert rear_door_pier.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
+    assert lower_door.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
+    assert door_header.geometry.world_bounds.minimum.z_m == pytest.approx(
+        lower_door.geometry.world_bounds.maximum.z_m
+    )
+    assert lower_door.geometry.world_bounds.maximum.z_m < (
+        upper_tread.geometry.world_bounds.minimum.z_m
+    )
+    assert basement_pane.geometry.world_bounds.minimum.z_m > 0.4
+    assert (
+        by_id["reference.window.basement.sill"].geometry.world_bounds.minimum.z_m > 0.2
+    )
+    assert "enclosed-under-stair-room" in by_id["house.entry.extension.riser.08"].tags
+    assert not any(
+        semantic_id.startswith("reference.access.step.") for semantic_id in by_id
+    )
+
+
 @pytest.mark.parametrize(
     ("seed", "profile_id", "house_form"),
     (
@@ -338,18 +410,17 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         west_roof.center_x_m + horizontal_run_m / 2.0,
         east_roof.center_x_m - horizontal_run_m / 2.0,
     )
-    assert {
-        "house.entry.step.1",
-        "house.entry.step.2",
-        "house.entry.step.3",
-    } <= by_id.keys()
-    steps = tuple(by_id[f"house.entry.step.{index}"].geometry for index in range(1, 4))
+    steps = tuple(
+        by_id[f"house.entry.extension.tread.{index:02d}"].geometry
+        for index in range(1, 15)
+    )
     assert [step.center_y_m for step in steps] == sorted(
-        (step.center_y_m for step in steps), reverse=True
+        step.center_y_m for step in steps
     )
-    assert [step.size_z_m for step in steps] == sorted(
-        (step.size_z_m for step in steps), reverse=True
+    assert [step.center_z_m for step in steps] == sorted(
+        step.center_z_m for step in steps
     )
+    assert all(step.size_x_m == pytest.approx(3.0) for step in steps)
 
     # A pane must sit in a real opening: no structural front-wall component may
     # overlap its facade-local X/Z footprint. Depth is deliberately excluded:
