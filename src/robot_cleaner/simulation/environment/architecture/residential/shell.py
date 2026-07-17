@@ -23,12 +23,13 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
 )
 from robot_cleaner.simulation.environment.architecture.residential.features import (
     _add_bow_bay,
-    _add_box_bay,
+    _add_canted_bay,
     _add_corner_oriel,
     _add_dormer_and_clerestory_glazing,
     _add_porch,
     _add_raised_entry_extension,
     _add_rear_conservatory,
+    _contained_canted_bay_centre_x_m,
 )
 from robot_cleaner.simulation.environment.architecture.residential.openings import (
     _add_opening_geometry,
@@ -177,6 +178,7 @@ def _shell_profile(
             storeys=2,
             has_bay=("bay" in profile_id or "mixed-lawn" in profile_id),
             bay_count=1 if ("bay" in profile_id or "mixed-lawn" in profile_id) else 0,
+            bay_window_style="full" if "mixed-lawn" in profile_id else "punched",
             has_porch="zero-setback" in profile_id,
             has_raised_entry="raised-basement" in profile_id,
             has_complex_glazing=profile_id
@@ -202,6 +204,7 @@ def _shell_profile(
             storeys=1 if bungalow else 2,
             has_bay="car-occluded" in profile_id,
             bay_count=1 if "car-occluded" in profile_id else 0,
+            bay_storeys=2 if "car-occluded" in profile_id else 1,
             has_porch="wide-gated" in profile_id,
             has_rear_conservatory="multi-glazed" in profile_id,
             front_elevation_pattern=random.randrange(3),
@@ -313,6 +316,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         has_porch=house_form in {"linked-porch", "linked-projection"},
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
+        bay_storeys=2 if house_form == "end-terrace" else 1,
         has_complex_glazing=house_form in {"urban-bay-terrace", "glazed-bay-detached"},
         has_projected_glazing=house_form
         in {"urban-bay-terrace", "glazed-bay-detached"},
@@ -410,6 +414,43 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         ),
     }
     openings = build_front_openings(profile)
+    bay_backing_opening_stems: set[str] = set()
+    if profile.has_bay and profile.bay_count < 2:
+        lower_front_windows = tuple(
+            opening
+            for opening in openings
+            if opening.facade == "front"
+            and not opening.is_door
+            and opening.bottom_v_m < 2.5
+        )
+        if not lower_front_windows:
+            raise ValueError("CANTED_BAY_REQUIRES_FRONT_WINDOW_APERTURE")
+        backing_opening = max(
+            lower_front_windows, key=lambda opening: opening.centre_u_m
+        )
+        bay_backing_opening_stems.add(backing_opening.semantic_stem)
+        if profile.bay_storeys == 2:
+            bay_backing_opening_stems.update(
+                opening.semantic_stem
+                for opening in openings
+                if opening.facade == "front"
+                and not opening.is_door
+                and abs(opening.centre_u_m - backing_opening.centre_u_m) <= 1.0e-9
+            )
+        contained_x_m = _contained_canted_bay_centre_x_m(
+            backing_width_m=backing_opening.width_m,
+            facade_left_x_m=left_x_m,
+            facade_right_x_m=right_x_m,
+        )
+        contained_u_m = contained_x_m - centre_x_m
+        openings = tuple(
+            replace(opening, centre_u_m=contained_u_m)
+            if opening.facade == "front"
+            and not opening.is_door
+            and abs(opening.centre_u_m - backing_opening.centre_u_m) <= 1.0e-9
+            else opening
+            for opening in openings
+        )
     rear_openings = _rear_openings(profile)
     east_openings = _east_openings(profile)
     _add_x_aperture_wall(
@@ -457,6 +498,10 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             wall_thickness_m,
         )
     for opening in (*openings, *rear_openings, *east_openings):
+        if opening.semantic_stem in bay_backing_opening_stems:
+            # Retain the wall aperture as the bay-to-house connection, but the
+            # bay replaces the ordinary facade window assembly at this slot.
+            continue
         _add_opening_geometry(
             objects, planes[opening.facade], opening, wall_thickness_m
         )
@@ -474,7 +519,23 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_porch(objects, profile, door.geometry.center_x_m)
     if profile.has_bay:
         if profile.bay_count < 2:
-            _add_box_bay(objects, profile, centre_x_m, "east")
+            lower_front_windows = tuple(
+                opening
+                for opening in openings
+                if opening.facade == "front"
+                and not opening.is_door
+                and opening.bottom_v_m < 2.5
+            )
+            backing_opening = max(
+                lower_front_windows, key=lambda opening: opening.centre_u_m
+            )
+            _add_canted_bay(
+                objects,
+                profile,
+                backing_width_m=backing_opening.width_m,
+                facade_left_x_m=left_x_m,
+                facade_right_x_m=right_x_m,
+            )
         else:
             _add_bow_bay(objects, profile, centre_x_m)
             _add_corner_oriel(objects, profile, centre_x_m)
