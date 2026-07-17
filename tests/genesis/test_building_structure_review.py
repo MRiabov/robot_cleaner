@@ -8,6 +8,7 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_CI_COLLISION_SEMANTIC_IDS,
+    house_camera_poses,
     render_o2_house_structural_review,
     render_o2_rigid_collision_review,
 )
@@ -41,6 +42,37 @@ def test_o2_structural_forms_share_the_materialized_terrain_datum() -> None:
                 assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
                     foundation.minimum.z_m, abs=0.01
                 )
+
+
+def test_o2_facade_close_up_tracks_the_materialized_aperture_height() -> None:
+    """Review framing must remain valid for translated single-storey forms."""
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    aperture_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id == "house.door.front"
+        or item.semantic_id.startswith("house.window.front.")
+    ]
+    expected_center_z = (
+        min(bounds.minimum.z_m for bounds in aperture_bounds)
+        + max(bounds.maximum.z_m for bounds in aperture_bounds)
+    ) / 2.0
+
+    position, target, _up = house_camera_poses(specification)[
+        "facade-aperture-close-up"
+    ]
+
+    assert position[2] == pytest.approx(expected_center_z)
+    assert target[2] == pytest.approx(expected_center_z)
+
+
+def test_o2_robot_view_stays_above_the_camera_location_terrain() -> None:
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    position, _target, _up = house_camera_poses(specification)["robot-height-front"]
+
+    assert position[2] == pytest.approx(
+        specification.terrain.height_at_m(position[0], position[1]) + 1.2
+    )
 
 
 @pytest.mark.genesis_case("o2-visual")
