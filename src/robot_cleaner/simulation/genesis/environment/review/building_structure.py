@@ -40,7 +40,7 @@ O2_RUNTIME_VIEW_IDS = (
     "left",
     "right",
     "top",
-    "bottom",
+    "rear-foundation-low",
     "perspective-north-east",
     "perspective-south-west",
     "street-overview",
@@ -519,6 +519,7 @@ def _camera_poses(
     maximum_x = max(bounds.maximum.x_m for bounds in house_bounds)
     minimum_y = min(bounds.minimum.y_m for bounds in house_bounds)
     maximum_y = max(bounds.maximum.y_m for bounds in house_bounds)
+    minimum_z = min(bounds.minimum.z_m for bounds in house_bounds)
     maximum_z = max(bounds.maximum.z_m for bounds in house_bounds)
     center_x = (minimum_x + maximum_x) / 2.0
     center_y = (minimum_y + maximum_y) / 2.0
@@ -532,7 +533,15 @@ def _camera_poses(
         "left": ((minimum_x - distance, center_y, height), target, (0.0, 0.0, 1.0)),
         "right": ((maximum_x + distance, center_y, height), target, (0.0, 0.0, 1.0)),
         "top": ((center_x, center_y, distance * 1.45), target, (0.0, 1.0, 0.0)),
-        "bottom": ((center_x, center_y, -distance), target, (0.0, -1.0, 0.0)),
+        "rear-foundation-low": (
+            (
+                center_x - distance * 0.28,
+                maximum_y + max(span * 0.45, 6.0),
+                minimum_z + 1.15,
+            ),
+            (center_x, maximum_y - span * 0.12, minimum_z + 0.35),
+            (0.0, 0.0, 1.0),
+        ),
         "perspective-north-east": (
             (maximum_x + distance * 0.72, minimum_y - distance * 0.72, height * 1.45),
             target,
