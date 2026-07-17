@@ -23,7 +23,7 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
 )
 from robot_cleaner.simulation.environment.architecture.residential.features import (
     _add_bow_bay,
-    _add_box_bay,
+    _add_canted_bay,
     _add_corner_oriel,
     _add_dormer_and_clerestory_glazing,
     _add_entry_steps,
@@ -202,6 +202,7 @@ def _shell_profile(
             storeys=1 if bungalow else 2,
             has_bay="car-occluded" in profile_id,
             bay_count=1 if "car-occluded" in profile_id else 0,
+            bay_storeys=2 if "car-occluded" in profile_id else 1,
             has_porch="wide-gated" in profile_id,
             has_rear_conservatory="multi-glazed" in profile_id,
             front_elevation_pattern=random.randrange(3),
@@ -310,6 +311,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         has_porch=house_form in {"linked-porch", "linked-projection"},
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
+        bay_storeys=2 if house_form == "end-terrace" else 1,
         has_complex_glazing=house_form in {"urban-bay-terrace", "glazed-bay-detached"},
         has_projected_glazing=house_form
         in {"urban-bay-terrace", "glazed-bay-detached"},
@@ -471,7 +473,23 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_porch(objects, profile, door.geometry.center_x_m)
     if profile.has_bay:
         if profile.bay_count < 2:
-            _add_box_bay(objects, profile, centre_x_m, "east")
+            lower_front_windows = tuple(
+                opening
+                for opening in openings
+                if opening.facade == "front"
+                and not opening.is_door
+                and opening.bottom_v_m < 2.5
+            )
+            if not lower_front_windows:
+                raise ValueError("CANTED_BAY_REQUIRES_FRONT_WINDOW_APERTURE")
+            backing_opening = max(
+                lower_front_windows, key=lambda opening: opening.centre_u_m
+            )
+            _add_canted_bay(
+                objects,
+                profile,
+                centre_x_m + backing_opening.centre_u_m,
+            )
         else:
             _add_bow_bay(objects, profile, centre_x_m)
             _add_corner_oriel(objects, profile, centre_x_m)

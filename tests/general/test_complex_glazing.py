@@ -1,5 +1,7 @@
 """O4 complex glazing regression coverage."""
 
+import pytest
+
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
@@ -86,43 +88,55 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
     assert any("three-row" in item.tags for item in scene.objects)
 
 
-def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> None:
+def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> None:
     scene = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
-    side_panes = [
+    panes = [
         item
         for item in scene.objects
-        if item.semantic_id.startswith("house.bay.") and "angled-side" in item.tags
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+        and "lower" in item.tags
     ]
 
-    assert side_panes
-    assert all(item.kind is SceneObjectKind.PANE for item in side_panes)
-    assert all("complex-glazing" in item.tags for item in side_panes)
+    assert len(panes) == 3
+    assert all("complex-glazing" in item.tags for item in panes)
+    side_panes = [item for item in panes if "side." in item.semantic_id]
+    assert len(side_panes) == 2
+    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_panes)
+    side_walls = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.side.")
+        and item.kind is SceneObjectKind.BAY
+    ]
+    assert side_walls
+    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
     assert any(
-        isinstance(item.geometry, BoxGeometry) and abs(item.geometry.yaw_deg) == 32.0
-        for item in side_panes
-    )
-    assert any(
-        item.semantic_id.endswith(".front.mullion") and "exterior-member" in item.tags
+        item.semantic_id.endswith(".front.lower.frame.mullion")
+        and "exterior-member" in item.tags
         for item in by_id.values()
     )
-    assert any("applied-strip" in item.tags for item in by_id.values())
-    assert any("bonded-strip" in item.tags for item in by_id.values())
-    assert any("removable-strip" in item.tags for item in by_id.values())
-    between_glass = next(
-        item for item in by_id.values() if "between-glass-strip" in item.tags
+    roof = by_id["house.bay.roof"]
+    assert "flat-cap" in roof.tags
+
+
+def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
+    scene = ResidentialSceneGenerator().generate(
+        701, "tralee-car-occluded-hardstanding"
     )
-    assert between_glass.interaction_role.name == "KINEMATIC_VISUAL"
-    assert "non-colliding-grid" in between_glass.tags
-    assert any("printed-grid" in item.tags for item in by_id.values())
-    assert not any(".casement." in item.semantic_id for item in by_id.values())
-    assert not any(
-        item.semantic_id.endswith(".casement.open") for item in by_id.values()
-    )
-    assert not any(
-        item.semantic_id.endswith(".casement.motion-envelope")
-        for item in by_id.values()
-    )
+    panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+    ]
+
+    assert len(panes) == 6
+    assert sum("lower" in item.tags for item in panes) == 3
+    assert sum("upper" in item.tags for item in panes) == 3
+    roof = next(item for item in scene.objects if item.semantic_id == "house.bay.roof")
+    assert "2-storey" in roof.tags
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:
