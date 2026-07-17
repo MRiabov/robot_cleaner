@@ -23,16 +23,16 @@ _MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
 
 
 def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarray:
-    """Build material regions on O1's authoritative native terrain mesh."""
+    """Build a Genesis image whose UV origin matches the terrain's lower-left."""
     terrain = specification.terrain
-    height_count, width_count = np.asarray(terrain.height_samples).shape
+    x_count, y_count = np.asarray(terrain.height_samples).shape
     texture = np.full(
-        (width_count, height_count, 3),
+        (x_count, y_count, 3),
         _MATERIAL_COLOURS[SurfaceMaterial.GRASS],
         dtype=np.uint8,
     )
-    x_m = terrain.origin_x_m + np.arange(height_count) * terrain.horizontal_scale_m
-    y_m = terrain.origin_y_m + np.arange(width_count) * terrain.horizontal_scale_m
+    x_m = terrain.origin_x_m + np.arange(x_count) * terrain.horizontal_scale_m
+    y_m = terrain.origin_y_m + np.arange(y_count) * terrain.horizontal_scale_m
     grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
     if specification.garden is not None:
         broad_region_ids = {
@@ -55,7 +55,7 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
             if colour is None:
                 continue
             vertices = region.polygon.vertices
-            inside = np.zeros((height_count, width_count), dtype=bool)
+            inside = np.zeros((x_count, y_count), dtype=bool)
             previous = vertices[-1]
             for current in vertices:
                 crosses = (current.y_m > grid_y_m) != (previous.y_m > grid_y_m)
@@ -87,4 +87,8 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
             & (grid_y_m <= bounds.maximum.y_m)
         )
         texture[inside] = _MATERIAL_COLOURS[item.material]
-    return np.transpose(texture, (1, 0, 2))
+    # The material grid follows HeightFieldTerrain's [x_index, y_index]
+    # contract. Genesis emits terrain UVs as (u=x, v=y), while ImageTexture
+    # row zero is the image top. Convert x/y to row/column and reverse the row
+    # direction so the terrain's minimum y maps to the image bottom.
+    return np.flip(np.transpose(texture, (1, 0, 2)), axis=0).copy()

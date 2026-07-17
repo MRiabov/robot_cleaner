@@ -61,9 +61,16 @@ def test_corner_side_road_is_a_native_terrain_material_region() -> None:
     )
 
     assert "reference.street.side-road" in O1_TERRAIN_BOUND_SURFACE_IDS
-    assert tuple(texture[y_index, x_index]) == (36, 38, 41)
+    # Genesis terrain UVs use a lower-left origin, while image row zero is the
+    # top. The public road was previously mirrored across y into the house.
+    row_index = texture.shape[0] - 1 - y_index
+    assert tuple(texture[row_index, x_index]) == (36, 38, 41)
     x_m = terrain.origin_x_m + np.arange(texture.shape[1]) * terrain.horizontal_scale_m
-    y_m = terrain.origin_y_m + np.arange(texture.shape[0]) * terrain.horizontal_scale_m
+    y_m = (
+        terrain.origin_y_m
+        + (texture.shape[0] - 1 - np.arange(texture.shape[0]))
+        * terrain.horizontal_scale_m
+    )
     house_mask = (
         (x_m[None, :] >= house.minimum.x_m)
         & (x_m[None, :] <= house.maximum.x_m)
@@ -107,7 +114,8 @@ def test_reference_ground_finishes_are_native_terrain_material_regions(
 
     assert semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
     assert "terrain-bound-material-region" in item.tags
-    assert tuple(texture[y_index, x_index]) == expected_colour
+    row_index = texture.shape[0] - 1 - y_index
+    assert tuple(texture[row_index, x_index]) == expected_colour
 
 
 @pytest.mark.genesis
@@ -348,7 +356,8 @@ def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None
             SurfaceMaterial.CONCRETE: (109, 108, 103),
             SurfaceMaterial.PAVING: (121, 113, 99),
         }[item.material]
-        assert tuple(texture[y_index, x_index]) == expected
+        row_index = texture.shape[0] - 1 - y_index
+        assert tuple(texture[row_index, x_index]) == expected
 
 
 @pytest.mark.genesis
