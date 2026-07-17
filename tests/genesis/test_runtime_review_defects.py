@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.visual_review import ReviewCriterion
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
+from robot_cleaner.simulation.genesis.environment.review.defects import (
     RuntimeReviewDefectId,
     render_runtime_review_defect_portfolio,
 )
@@ -21,6 +21,13 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case(
+    "runtime-defect-inverted-normals",
+    "runtime-defect-floating-geometry",
+    "runtime-defect-intersecting-geometry",
+    "runtime-defect-wrong-scale",
+    "runtime-defect-bad-collision-fit",
+)
 def test_runtime_review_defects_render_real_genesis_failure_evidence(
     tmp_path: Path,
 ) -> None:

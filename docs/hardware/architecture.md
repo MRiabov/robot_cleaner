@@ -218,6 +218,13 @@ This separation is important because it keeps the control problem understandable
 
 The yaw stage is the powered horizontal base where the water-fed pole assembly is mounted. It should rotate slowly and predictably rather than "spin" in the high-speed sense.
 
+The servo is enclosed underneath the black circular turntable. Its output
+rotates that turntable, the trunnion, elevation mechanism, mast, and cleaning
+head as one upper assembly about the vertical axis. The software model should
+represent that output through the chassis-to-turntable yaw joint; it should not
+add exterior servo geometry where the physical housing is hidden inside the
+chassis.
+
 Implementation requirements:
 
 - High torque at low speed.
@@ -932,3 +939,12 @@ The first hardware prototype is ready for integrated software testing when:
 36. Can the cable mast use lighter sheaves or synthetic line, and what groove pressure, bend radius, abrasion, creep, fatigue, termination, water, and service-life constraints govern those choices?
 37. Does a base-driven cable mast, pneumatic mast, manual pole, or hybrid architecture provide the best full-system stability, stiffness, reliability, serviceability, and cost?
 38. What front-leg angle and deployed length within the provisional `30-45°` forward-outward range satisfy both forward pitch and lateral-wind roll margins across realistic site-clearance constraints?
+39. What stage-specific outside diameters, wall thicknesses, laminate schedules,
+    overlap lengths, collar stiffness, and boundary conditions define the
+    carbon-fiber mast's bending, damping, buckling, and recovery behavior?
+40. Which representation—one-dimensional beam/FEM, reduced rigid segments with
+    compliance, or a Genesis-native deformable body—preserves the required
+    elastic behavior and 3D collision/contact coherence inside the P0 CPU
+    budget? This is the separate
+    [elastic-mast task](development/tasks/p0-genesis-elastic-mast.md); the R1
+    rigid visual model does not answer it.

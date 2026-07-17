@@ -71,7 +71,7 @@ not to a drawing or review-image script:
 
 ## Rendering and review changes
 
-`simulation/genesis/o4.py` renders the same compiled OpenUSD/Genesis geometry;
+`simulation/genesis/environment/review/complex_glazing.py` renders the same compiled OpenUSD/Genesis geometry;
 it does not author house geometry. Review cameras are now conditional on the
 forms actually emitted by a grammar branch. This permits a conventional house,
 a conservatory case, and a projected-glazing case to have different valid
@@ -106,7 +106,7 @@ from the final merged geometry digest for acceptance.
 ```text
 uv run --locked basedpyright src/robot_cleaner/policy/residential_architecture.py \
   src/robot_cleaner/policy/procedural_environment.py
-uv run --locked pytest -n 0 tests/general/test_o4_complex_glazing.py -q
+uv run --locked pytest -n 0 tests/general/test_complex_glazing.py -q
 ```
 
 The most recent focused run passed with eight tests. Repository-wide `just

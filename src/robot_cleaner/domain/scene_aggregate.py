@@ -180,7 +180,10 @@ class CompiledAggregateScene(BaseModel):
 
 
 def compile_scene_objects(
-    inputs: ResidentialAggregateInput, records: Iterable[SceneObject]
+    inputs: ResidentialAggregateInput,
+    records: Iterable[SceneObject],
+    *,
+    shared_geometry_by_id: Mapping[str, SceneGeometry] | None = None,
 ) -> tuple[SceneObject, ...]:
     """Return existing semantic records only after aggregate compilation validates them.
 
@@ -201,8 +204,18 @@ def compile_scene_objects(
         raise AggregateCompilationError(
             AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE, missing
         )
+    if shared_geometry_by_id is not None and set(shared_geometry_by_id) != set(source):
+        missing = set(source) ^ set(shared_geometry_by_id)
+        raise AggregateCompilationError(
+            AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE, missing
+        )
     for item in compiled.objects:
-        if source[item.semantic_id].geometry.shared_geometry != item.geometry:
+        source_geometry = (
+            source[item.semantic_id].geometry.shared_geometry
+            if shared_geometry_by_id is None
+            else shared_geometry_by_id[item.semantic_id]
+        )
+        if source_geometry is not item.geometry and source_geometry != item.geometry:
             raise AggregateCompilationError(
                 AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE,
                 (item.semantic_id,),

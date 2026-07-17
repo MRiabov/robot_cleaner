@@ -4,12 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.simulation.genesis import p2_parity
-from robot_cleaner.simulation.genesis.openusd import (
+from robot_cleaner.simulation.genesis.geometry import parity as geometry_pipeline_parity
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    build_usd_fixture_scene,
     materialize_usd_boxes,
     materialize_usd_fixture,
 )
-from robot_cleaner.simulation.genesis.p2_parity import (
+from robot_cleaner.simulation.genesis.geometry.parity import (
     P2_AABB_TOLERANCE_M,
     P2_FIXTURE_BUDGET,
     verify_p2_fixture_parity,
@@ -31,6 +32,23 @@ def test_genesis_materializes_generated_openusd_fixture(tmp_path: Path) -> None:
         materialize_usd_fixture(tmp_path / "p1-fixture.usda", sidecar)
 
 
+def test_role_aware_loader_rejects_unknown_selected_semantic_ids(
+    tmp_path: Path,
+) -> None:
+    sidecar = export_fixture_stage(tmp_path)
+
+    with pytest.raises(
+        ValueError,
+        match="GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:fixture.unknown",
+    ):
+        build_usd_fixture_scene(
+            tmp_path / "p1-fixture.usda",
+            sidecar,
+            selected_semantic_ids=frozenset({"fixture.unknown"}),
+        )
+
+
+@pytest.mark.genesis_case("openusd-role-aware")
 def test_role_aware_loader_materializes_usd_meshes_from_sidecar_prim_paths(
     tmp_path: Path,
 ) -> None:
@@ -43,6 +61,9 @@ def test_role_aware_loader_materializes_usd_meshes_from_sidecar_prim_paths(
     }
 
 
+@pytest.mark.genesis_qualification(
+    reason="cold/warm P2 explicitly benchmarks independent scene construction"
+)
 def test_p2_fixture_parity_observes_native_usd_and_genesis_contracts(
     tmp_path: Path,
 ) -> None:
@@ -88,12 +109,14 @@ def test_p2_fixture_parity_observes_native_usd_and_genesis_contracts(
         update={"max_stage_bytes": report.cold.stage_bytes - 1}
     )
     with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr(p2_parity, "P2_FIXTURE_BUDGET", constrained_budget)
+        monkeypatch.setattr(
+            geometry_pipeline_parity, "P2_FIXTURE_BUDGET", constrained_budget
+        )
         with pytest.raises(
             RuntimeError,
             match="P2_FIXTURE_PERFORMANCE_BUDGET_EXCEEDED:stage_bytes",
         ):
-            p2_parity.validate_p2_fixture_budget(report.cold)
+            geometry_pipeline_parity.validate_p2_fixture_budget(report.cold)
     assert report.native_site_integration.terrain_entity_name == "fixture.terrain"
     assert report.native_site_integration.robot_entity_name == "m8.p2.robot"
     assert report.native_site_integration.robot_within_terrain_xy

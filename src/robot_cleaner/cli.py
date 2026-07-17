@@ -19,10 +19,6 @@ from robot_cleaner.domain.stability import (
     WindProfileKind,
 )
 from robot_cleaner.policy.job import JobWorkflow
-from robot_cleaner.policy.procedural_environment import (
-    ResidentialSceneGenerator,
-    SceneValidator,
-)
 from robot_cleaner.policy.procedural_qualification_runner import (
     M8SuiteName,
     evaluate_procedural_environments,
@@ -33,30 +29,43 @@ from robot_cleaner.runtime.stability import (
     load_stability_parameters,
 )
 from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import GenesisEnvironment
-from robot_cleaner.simulation.genesis.o1 import (
-    render_o1_street_base,
-    render_o1_terrain_case_portfolio,
-)
-from robot_cleaner.simulation.genesis.o2 import (
-    render_o2_house_structural,
-    write_o2_structural_form_portfolio,
-)
-from robot_cleaner.simulation.genesis.o3 import render_o3_doors_windows
-from robot_cleaner.simulation.genesis.o4 import render_o4_complex_glazing
-from robot_cleaner.simulation.genesis.p1_fixture import render_p1_fixture
-from robot_cleaner.simulation.genesis.p2_parity import verify_p2_fixture_parity
-from robot_cleaner.simulation.genesis.procedural import render_procedural_scene
-from robot_cleaner.simulation.genesis.runtime_assets import (
+from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_prepared_runtime_asset_review,
     render_runtime_asset_evidence,
 )
-from robot_cleaner.simulation.genesis.runtime_review import (
+from robot_cleaner.simulation.genesis.environment.procedural import (
+    render_procedural_scene,
+)
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    render_o2_house_structural,
+    write_o2_structural_form_portfolio,
+)
+from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
+    render_o4_complex_glazing,
+)
+from robot_cleaner.simulation.genesis.environment.review.defects import (
+    render_runtime_review_defect_portfolio,
+)
+from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
+    render_o3_doors_windows,
+)
+from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
 )
-from robot_cleaner.simulation.genesis.runtime_review_defects import (
-    render_runtime_review_defect_portfolio,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    render_o1_rigid_collision_review,
+    render_o1_street_base,
+    render_o1_terrain_case_portfolio,
+)
+from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
+from robot_cleaner.simulation.genesis.geometry.parity import (
+    verify_p2_fixture_parity,
 )
 from robot_cleaner.simulation.model_review import (
     render_m8_model_review,
@@ -673,6 +682,32 @@ def render_m8_o1_terrain_cases(
 ) -> None:
     """Render every fixed O1 terrain condition through the Genesis review path."""
     typer.echo(render_o1_terrain_case_portfolio(profile, output_dir))
+
+
+@app.command("render-m8-o1-rigid-collision")
+def render_m8_o1_rigid_collision(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    frontage_grade_deg: float | None = typer.Option(
+        None,
+        "--frontage-grade-deg",
+        min=-30.0,
+        max=30.0,
+        help="Explicit signed grade for one isolated rigid collision review.",
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o1-rigid-collision"), "--output-dir"
+    ),
+) -> None:
+    """Render one O1 case through actual Genesis rigid collision entities."""
+    typer.echo(
+        render_o1_rigid_collision_review(
+            seed,
+            profile,
+            output_dir,
+            frontage_grade_deg=frontage_grade_deg,
+        )
+    )
 
 
 @app.command("render-m8-o2-house-structural")

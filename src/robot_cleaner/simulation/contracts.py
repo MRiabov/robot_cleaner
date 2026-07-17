@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from robot_cleaner.simulation.brush import BrushCapabilityMode
+
 
 class ActuatorId(StrEnum):
     """Stable semantic actuator identifiers used outside simulator adapters."""
@@ -37,6 +39,7 @@ class SimulationFaultCode(StrEnum):
     """Stable faults mapped from Genesis-specific failures."""
 
     JOINT_LIMIT = "JOINT_LIMIT"
+    ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
     MODEL_CONTRACT = "MODEL_CONTRACT"
 
 
@@ -65,6 +68,9 @@ class SimulationObservation(BaseModel):
     joint_limits: dict[ActuatorId, tuple[float, float]]
     contacts: dict[SensorId, bool]
     water_enabled: bool
+    brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
+    brush_revision: str | None = None
+    brush_compression_m: float | None = None
 
 
 class ReplayResult(BaseModel):

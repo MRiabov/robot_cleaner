@@ -11,7 +11,11 @@ from robot_cleaner.domain.commands import (
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CommandRejectionReason, RuntimeFault
 from robot_cleaner.domain.observations import RuntimeObservation, SafetyInputs
-from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.domain.results import (
+    ActuatorCommandResult,
+    CommandResult,
+    CommandResultStatus,
+)
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.runtime.safety import RuntimeSafetyGate
 from robot_cleaner.runtime.state_machine import (
@@ -307,7 +311,7 @@ class RuntimeController:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "drive")
         result = self.environment.execute_drive(command)
-        self.motion_active = (
+        self.motion_active = result.status is CommandResultStatus.SUCCEEDED and (
             command.linear_velocity_mps != 0.0 or command.angular_velocity_radps != 0.0
         )
         self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None

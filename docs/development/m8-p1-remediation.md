@@ -37,7 +37,7 @@ Run from the repair worktree:
 uv run pytest tests/general/test_scene_geometry_kernel.py \
   tests/general/test_scene_spatial_queries.py \
   tests/general/test_residential_region_tree.py \
-  tests/genesis/test_m8_p1_fixture.py -q
+  tests/genesis/test_geometry_contract_fixture.py -q
 just render-m8-p1-fixture /tmp/m8-p1-acceptance-repair-final
 ```
 

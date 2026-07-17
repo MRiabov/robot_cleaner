@@ -6,6 +6,13 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class CommandResultStatus(StrEnum):
+    """Stable adapter outcome independent of a simulator's exception types."""
+
+    SUCCEEDED = "SUCCEEDED"
+    REJECTED = "REJECTED"
+
+
 class CommandResult(BaseModel):
     """The adapter acknowledgement for an executed semantic command."""
 
@@ -15,13 +22,8 @@ class CommandResult(BaseModel):
     completed_at_s: Annotated[float, Field(ge=0.0)]
     applied_linear_velocity_mps: Annotated[float, Field(ge=-1.0, le=1.0)]
     applied_angular_velocity_radps: Annotated[float, Field(ge=-1.5, le=1.5)]
-
-
-class CommandResultStatus(StrEnum):
-    """Stable adapter outcome independent of a simulator's exception types."""
-
-    SUCCEEDED = "SUCCEEDED"
-    REJECTED = "REJECTED"
+    status: CommandResultStatus = CommandResultStatus.SUCCEEDED
+    failure_reason: str | None = None
 
 
 class ActuatorCommandResult(BaseModel):
