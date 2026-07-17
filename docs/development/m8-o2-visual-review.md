@@ -117,13 +117,15 @@ The long raised entrance belongs to `dublin-reference-06`. Its
 `raised-basement-terrace` shell now places the principal door at 2.8 m and
 builds a 3.0 m-wide, fourteen-riser masonry entrance extension. Separate tread
 and riser slabs roof a named, grounded lower-room volume below the upper flight;
-stepped brick cheek walls provide fall protection on both sides, and an
+stepped brick cheek walls provide fall protection on both sides, paired
+graspable metal handrails follow the full flight pitch, and an
 aperture-aware east wall contains a lower-ground side door. The lower-ground
 facade pane is now a recessed frame-and-sill assembly rather than a bare glass
 panel on the plinth. The former four-step reference-context proxy is suppressed
 for this architectural feature. These scene changes
-advance the generator to `p0-residential-grammar-v3` and the O2 review contract
-to `m8-o2-runtime-review-v9`; all v8 renders are historical evidence only.
+advance the generator to `p0-residential-grammar-v4` and the O2 review contract
+to `m8-o2-runtime-review-v10`; all v8 and v9 renders are historical evidence
+only.
 
 ## Current Implementation Portfolio
 
