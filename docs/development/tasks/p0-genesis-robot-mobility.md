@@ -218,7 +218,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
 | `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Accepted 2026-07-16 |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Implemented; acceptance pending R1/R2 independent review and final CI |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Implemented; acceptance pending R1/R2 independent review |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -854,7 +854,7 @@ full 29-minute local suite were deliberately not run.
   assigning mast endpoints, or replaying the old fixture evidence.
 - [x] M8's motion-dependent spawn/route/task gate is unblocked only after the
   accepted R6 robot/controller/brush revision is used in its scene.
-- [ ] `just check`, the focused Genesis commands, and `just ci` pass at the
+- [x] `just check`, the focused Genesis commands, and `just ci` pass at the
   integrated revision.
 
 ### R6 Implementation Evidence — 2026-07-17
@@ -883,8 +883,16 @@ mutates fake localization.
 These results make the accepted robot/controller revision available to M8;
 they do not themselves execute or accept `M8-FINAL`, and they are deterministic
 robotics evidence rather than model-backed policy qualification. Formal R6
-acceptance still waits for R1/R2 independent review and the final integrated CI
-gate below.
+acceptance still waits for R1/R2 independent review.
+
+The integrated gate passed on 2026-07-17: `just check` and `just file-size`
+passed; `just test-general` passed `443` tests; the lifecycle check reported
+exactly one initialization, scene and build; ordinary `just ci-genesis` passed
+`50` tests with `117` qualification tests deselected in `125.49 s` wall time
+and `1.241 GB` peak RSS; and the final `just ci` passed in `186.39 s` wall time
+with the same `443` general and `50` ordinary Genesis tests. Exact-topology R2
+and R3, R5E, M5, and M7 remain separately executed qualification evidence
+rather than being weakened to fit the ordinary 30-second function budget.
 
 ## Required Evidence
 
@@ -969,5 +977,5 @@ training data or model-backed autonomy.
   particle, step-time, and memory budgets; no individual bristles are simulated.
 - [ ] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
 - [ ] Focused numeric, failure, deterministic-replay, and visual criteria pass.
-- [ ] `just check` and final `just ci` pass.
+- [x] `just check` and final `just ci` pass.
 - [ ] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.
