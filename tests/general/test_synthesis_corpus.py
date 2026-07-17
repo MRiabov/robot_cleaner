@@ -22,6 +22,8 @@ from robot_cleaner.domain.synthesis_corpus import (
 )
 from robot_cleaner.simulation.environment.data_supply import (
     synthesis_corpus_source_manifest,
+    synthesis_spatial_truth_source_manifest,
+    synthesis_terrain_truth_source_manifest,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -70,6 +72,12 @@ def test_neutral_corpus_writes_every_pinned_scene_and_exact_source_units(
     assert source.maturity is DataSourceMaturity.IMPLEMENTED_UNACCEPTED
     assert source.unit_ids == frozenset(result.unit_id for result in report.results)
     assert source.evidence_digest == report.digest
+    spatial = synthesis_spatial_truth_source_manifest(report)
+    terrain = synthesis_terrain_truth_source_manifest(report)
+    assert spatial.source_id == "m8.spatial-truth-generator"
+    assert terrain.source_id == "m8.terrain-truth-generator"
+    assert spatial.unit_ids == terrain.unit_ids == source.unit_ids
+    assert spatial.evidence_digest == terrain.evidence_digest == report.digest
 
 
 def test_generation_failure_is_retained_without_retry_or_replacement(

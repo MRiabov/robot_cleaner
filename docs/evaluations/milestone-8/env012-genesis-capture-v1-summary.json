@@ -1,0 +1,49 @@
+{
+  "evidence_revision": "m8-env012-genesis-capture-evidence-v1",
+  "measured_on": "2026-07-17",
+  "backend": "Genesis 1.2.2 CPU rasterizer through EGL",
+  "neutral_report_digest": "8324af4d01b24bb5c601b8e7c5e5fb693b4d5a554f58866b61b30106c9de83e3",
+  "renderer_revision": "m8-genesis-corpus-renderer-v1",
+  "resolution_px": [
+    256,
+    192
+  ],
+  "measured_scene_count": 2,
+  "before": {
+    "representation": "one kinematic Genesis entity per neutral scene object",
+    "wall_time_s": 25.66,
+    "peak_rss_kib": 817672,
+    "approximate_entities_per_scene": 307
+  },
+  "after": {
+    "representation": "exact geometry grouped by semantic kind, material and translucency",
+    "wall_time_s": 14.75,
+    "peak_rss_kib": 759272,
+    "entities_by_scene": [
+      46,
+      44
+    ],
+    "captured_count": 2,
+    "failure_count": 0,
+    "capture_report_digest": "c9b180bdec35bc09cb841b4dda92091d34a69ea5e2fc7623026ef2e27f5f305b"
+  },
+  "wall_time_reduction_percent": 42.52,
+  "repeatability_observation": {
+    "depth_byte_identical_across_two_fresh_processes": true,
+    "semantic_class_index_identical_across_two_fresh_processes": true,
+    "rgb_normal_and_semantic_edge_pixels_byte_identical": false,
+    "contract": "Pinned inputs and revisions with per-run artifact hashes and image/numeric tolerances; Genesis raster output is not claimed byte-identical."
+  },
+  "native_batch_renderer": {
+    "evaluated": true,
+    "enabled": false,
+    "reason": "Genesis 1.2.2 BatchRenderer requires CUDA; the repository Genesis lifecycle initializes the CPU backend."
+  },
+  "inspected_channels": [
+    "rgb",
+    "metric-depth",
+    "stable-semantic-class",
+    "surface-normal"
+  ],
+  "claim_boundary": "FAST_KINEMATIC_VISUAL has zero rigid entities and proves aligned raster/training data only; it does not prove collision, support, dynamics, robot reset, motion, contact, cleaning or M8 acceptance."
+}
