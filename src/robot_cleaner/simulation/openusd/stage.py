@@ -7,10 +7,10 @@ from hashlib import sha256
 from json import dumps
 from pathlib import Path
 from time import perf_counter_ns
-from typing import Literal, Mapping
+from typing import Mapping
 
 from pxr import Usd, UsdGeom
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.scene_geometry import (
@@ -20,51 +20,15 @@ from robot_cleaner.domain.scene_geometry import (
     TriangleMeshGeometry,
     TriangleMeshReference,
 )
+from robot_cleaner.simulation.artifact_contracts import (
+    UsdSidecarEntry,
+    UsdStageSidecar,
+)
 from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
 )
 
 USD_EXPORT_REVISION = "m8-openusd-export-v2"
-
-
-class UsdSidecarEntry(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    semantic_id: str
-    prim_path: str
-    geometry_prim_path: str
-    geometry_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    interaction_role: InteractionRole
-    geometry_form: Literal["cube", "mesh"]
-    visible: bool = True
-    collision_enabled: bool
-    genesis_entity_name: str = Field(min_length=1)
-    genesis_locator: str
-
-    @model_validator(mode="after")
-    def _validate_runtime_delivery(self) -> "UsdSidecarEntry":
-        """Keep the generated-stage contract explicit about runtime behaviour."""
-        if self.genesis_entity_name != self.semantic_id:
-            raise ValueError("USD_SIDECAR_ENTITY_NAME_MISMATCH")
-        if self.genesis_locator != f"genesis.entity:{self.semantic_id}":
-            raise ValueError("USD_SIDECAR_RUNTIME_LOCATOR_MISMATCH")
-        if not self.visible:
-            raise ValueError("USD_SIDECAR_INVISIBLE_GEOMETRY")
-        expected_collision = (
-            self.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-        )
-        if self.collision_enabled is not expected_collision:
-            raise ValueError("USD_SIDECAR_COLLISION_ROLE_MISMATCH")
-        return self
-
-
-class UsdStageSidecar(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    export_revision: str
-    inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    entries: tuple[UsdSidecarEntry, ...]
 
 
 class UsdExportMeasurement(BaseModel):

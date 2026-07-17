@@ -298,6 +298,17 @@ conventions, and the final prim/entity mapping, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
 evaluation code must not import Genesis or `pxr` APIs.
 
+The delivered runtime bundle is closed before backend initialization. Its
+versioned simulator-neutral sidecar carries the exporter revision, canonical
+semantic inventory, resolved-stage inventory digest, and both schema revisions.
+A separate versioned asset closure records every authored reference, resolved
+file location, and exact content digest in canonical order; its recomputed
+resolver-context digest binds that resolution mapping to the bundle. Admission
+verifies the root artifacts, sidecar claims, closure metadata, and every closure
+member before Genesis can start. Stage traversal and resolved-geometry parity
+remain inside the OpenUSD/Genesis loader boundary rather than introducing
+`pxr` into the neutral factory.
+
 `src/robot_cleaner/simulation/openusd/` is the only project package outside the
 Genesis adapter allowed to import `pxr`; it owns deterministic stage export,
 resolved-inventory calculation, and sidecar validation but imports no Genesis
