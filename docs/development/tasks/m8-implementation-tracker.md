@@ -928,17 +928,32 @@ Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
 implements the O5 assemblies, qualified-spawn/default contract, two-approach
 front route, retreat/safe-completion truth, full owner/support validation, and
 the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
-The access compiler now records each spawn check as
-`DETERMINISTIC_SCENE_PREFLIGHT`: it evaluates the complete neutral-reset chassis
-footprint, terrain-height variation, support margin, stay/no-go clearance, and
-the full front-route swept turning envelope. It fails closed when those inputs
-are mutated instead of emitting unconditional pass records. The reset height
-uses the articulated URDF chassis-root datum (`0.155 m`) above the highest
-terrain sample under the footprint, matching the M3 rigid evaluators rather
-than the earlier unbound `0.28 m` placeholder. This preflight is
-not rigid-contact evidence; complete articulated-robot reset, support, contact,
-and stability proof remains an open acceptance requirement and must be produced
-by the motion-capable M3-R1 Genesis path.
+Access contract `m8-o5-o6-access-v3` records each spawn check as
+`DETERMINISTIC_SCENE_PREFLIGHT`. It uses the articulated robot's longitudinal-X
+and lateral-Y footprint, rejects protruding fixed-object overlap (including the
+generated customer vehicle), searches the declared support before a bounded
+task-region fallback, and evaluates support margin, stay/no-go clearance and
+the front-route swept envelope. The Genesis O1 materialization boundary now
+recompiles this plan against the final exact heightfield instead of retaining
+neutral-planning support samples. On sloped support, `T_site_chassis` aligns the
+URDF local-Z axis to the sampled plane and places the chassis-root datum
+`0.155 m` normal to it; this replaces both the earlier unbound `0.28 m` height
+and the unsafe level-body reset.
+
+`just qualify-m8-o5-rigid-spawn` now supplies standalone rigid evidence through
+the motion-capable M3-R1 path. Seed 0 binds exact scene digest
+`37ba3e743e30ae8041f5f6d69d844e7082037cf6f4145aad63d6c1223f8c5815`,
+the `ff29b5...85b9` articulated URDF, one exact collision terrain, and the
+nearby west-wall/coping/customer-vehicle colliders. Three resets reproduced
+the same settled pose exactly; all four wheels were geometrically supported and
+observed in contact, no non-wheel contact occurred, maximum roll was
+`0.2003 rad`, final planar/angular speeds were `0.0012 m/s` and `0.0358 rad/s`,
+and the footprint stayed in-region. Exact-terrain build time was `61.77 s` with
+a 16-cubed auxiliary SDF; evaluation took `1.66 s`. The digest-bound manifest
+is `artifacts/milestone-8/o5-rigid-spawn/o5-rigid-spawn-qualification-manifest.json`.
+This evidence does not claim route execution, mast deployment, policy behavior,
+or collision with site objects outside the reset neighbourhood, and independent
+owner review remains required before acceptance.
 The review manifest is written to
 `artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`;
 the inspected seed-0 portfolio maps 357 collision-disabled kinematic visual
@@ -991,7 +1006,7 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary. Access contract `m8-o5-o6-access-v2` additionally sweeps the complete
+boundary. Access contract `m8-o5-o6-access-v3` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.

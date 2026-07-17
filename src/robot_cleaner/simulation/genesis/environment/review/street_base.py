@@ -22,6 +22,9 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.access_plan import (
+    compile_residential_access_plan,
+)
 from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
     o1_terrain_material_texture,
 )
@@ -854,12 +857,20 @@ def materialize_o1_runtime_specification(
     terrain = materialize_o1_terrain(
         specification.terrain_profile, specification.objects
     )
+    objects = _mount_o1_customer_objects_to_materialized_terrain(specification, terrain)
+    access_plan = compile_residential_access_plan(
+        objects,
+        specification.stay_region,
+        specification.no_go_regions,
+        specification.safe_completion_pose,
+        specification.approach_poses,
+        terrain_height_at=terrain.height_at_m,
+    )
     return specification.model_copy(
         update={
             "terrain": terrain,
-            "objects": _mount_o1_customer_objects_to_materialized_terrain(
-                specification, terrain
-            ),
+            "objects": objects,
+            "access_plan": access_plan,
         }
     )
 

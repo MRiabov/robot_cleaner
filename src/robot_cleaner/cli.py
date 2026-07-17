@@ -66,6 +66,9 @@ from robot_cleaner.simulation.genesis.environment.review.opening_assemblies impo
 from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
 )
+from robot_cleaner.simulation.genesis.environment.review.spawn_qualification import (
+    render_o5_rigid_spawn_qualification,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     render_o1_rigid_collision_review,
     render_o1_street_base,
@@ -807,6 +810,18 @@ def render_m8_o5_front_garden_access(
 ) -> None:
     """Render O5 front-garden and access assemblies through actual Genesis."""
     typer.echo(render_o5_front_garden_access_review(seed, profile, output_dir))
+
+
+@app.command("qualify-m8-o5-rigid-spawn")
+def qualify_m8_o5_rigid_spawn(
+    seed: int = typer.Option(0, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o5-rigid-spawn"), "--output-dir"
+    ),
+) -> None:
+    """Qualify O5's full articulated-robot reset on exact collision terrain."""
+    typer.echo(render_o5_rigid_spawn_qualification(seed, profile, output_dir))
 
 
 @app.command("render-m8-o6-backyard-access")
