@@ -73,6 +73,43 @@ def test_corner_side_road_is_a_native_terrain_material_region() -> None:
     assert not np.any(house_mask & np.all(texture == (36, 38, 41), axis=2))
 
 
+@pytest.mark.parametrize(
+    ("seed", "profile_id", "semantic_id", "expected_colour"),
+    (
+        (202, "dublin-reference-04", "reference.access.side-drive", (121, 113, 99)),
+        (202, "dublin-reference-04", "reference.garden.lawn", (53, 106, 43)),
+        (
+            701,
+            "dublin-reference-13",
+            "reference.terrain.gravel",
+            (112, 105, 90),
+        ),
+    ),
+)
+def test_reference_ground_finishes_are_native_terrain_material_regions(
+    seed: int,
+    profile_id: str,
+    semantic_id: str,
+    expected_colour: tuple[int, int, int],
+) -> None:
+    specification = materialize_o1_runtime_specification(seed, profile_id)
+    item = next(
+        item for item in specification.objects if item.semantic_id == semantic_id
+    )
+    texture = o1_terrain_material_texture(specification)
+    terrain = specification.terrain
+    x_index = round(
+        (item.geometry.center_x_m - terrain.origin_x_m) / terrain.horizontal_scale_m
+    )
+    y_index = round(
+        (item.geometry.center_y_m - terrain.origin_y_m) / terrain.horizontal_scale_m
+    )
+
+    assert semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+    assert "terrain-bound-material-region" in item.tags
+    assert tuple(texture[y_index, x_index]) == expected_colour
+
+
 @pytest.mark.genesis
 @pytest.mark.genesis_case("o1-review")
 def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
@@ -192,7 +229,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         review_reference_position=(0.0, 0.0, 0.0),
         visual_only=True,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS,
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        ),
     )
     try:
         build_genesis_scene(scene)
@@ -206,7 +245,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         assert "m8.native.terrain" in runtime_entities
         assert {
             runtime_entities[semantic_id]
-            for semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+            for semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+                runtime_entities
+            )
         } == {runtime_entities["m8.native.terrain"]}
         assert not any(
             semantic_id.startswith("m8.native.terrain.patch.")

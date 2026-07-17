@@ -191,3 +191,19 @@ unchanged so unrelated frozen qualification evidence is not relabelled; the
 changed corner scenes still receive new content digests from their geometry.
 Every earlier O1/O2 visual and rigid portfolio is historical evidence only.
 Fresh rigid evidence and independent review remain required.
+
+### Reference-ground follow-up
+
+The post-merge O2 portfolio exposed three more profile-specific broad ground
+finishes that were still emitted as legacy boxes:
+`reference.access.side-drive`, `reference.garden.lawn`, and
+`reference.terrain.gravel`. The Dublin-04 side drive was especially visible as
+a pale raised slab with a vertical side face. These semantics now retain their
+neutral planning bounds but alias the one `m8.native.terrain` entity and paint
+their paving, grass, or compact-gravel material into its deterministic texture.
+They no longer create visual or collision support geometry.
+
+This advances the terrain adapter to `m8-o1-genesis-terrain-v10`, the O1 review
+contract to `m8-o1-runtime-review-v8`, and the integrated O2 review contract to
+`m8-o2-runtime-review-v7`. The focused texture and mapping regressions pass,
+but fresh rigid evidence and independent O1 review are still required.
