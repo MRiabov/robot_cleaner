@@ -41,6 +41,9 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     }
     assert manifest["semantic_colours"] == "GENESIS_COLORIZED_SEGMENTATION"
     assert manifest["preview_mode"] == "FAST_KINEMATIC_VISUAL"
+    assert (
+        manifest["operability_claim"] == "NOT_EVALUATED_O4_SIDE_HUNG_SECTIONS_REQUIRED"
+    )
     assert manifest["camera_revision"] == "m8-o3-assembly-cameras-v2"
     assert manifest["target_pane_count"] >= 4
     assert len(manifest["approach_window_ids"]) == 2

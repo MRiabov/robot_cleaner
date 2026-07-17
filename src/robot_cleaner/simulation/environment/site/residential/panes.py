@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import cos, radians, sin
+from math import cos, isclose, radians, sin
 
 from robot_cleaner.domain.cleaning import PanePoint, PaneSurfaceBoundary
 from robot_cleaner.domain.procedural_environment import (
@@ -106,26 +106,30 @@ def _window_partition_matches(
     )
     center_lateral_m = _lateral_center(bottom.geometry, lateral_axis)
     center_z_m = west.geometry.center_z_m
-    actual_cells = {
+    actual_cells = sorted(
         (
-            round(_lateral_center(item.geometry, lateral_axis) - center_lateral_m, 6),
-            round(item.geometry.center_z_m - center_z_m, 6),
-            round(_lateral_size(item.geometry, lateral_axis), 6),
-            round(item.geometry.size_z_m, 6),
+            _lateral_center(item.geometry, lateral_axis) - center_lateral_m,
+            item.geometry.center_z_m - center_z_m,
+            _lateral_size(item.geometry, lateral_axis),
+            item.geometry.size_z_m,
         )
         for item in panes
         if isinstance(item.geometry, BoxGeometry)
-    }
-    expected_cells = {
+    )
+    expected_cells = sorted(
         (
-            round(cell.center_u_m, 6),
-            round(cell.center_v_m, 6),
-            round(cell.width_m, 6),
-            round(cell.height_m, 6),
+            cell.center_u_m,
+            cell.center_v_m,
+            cell.width_m,
+            cell.height_m,
         )
         for cell in grid.cells
-    }
-    if actual_cells != expected_cells or len(panes) != len(grid.cells):
+    )
+    if len(panes) != len(grid.cells) or not all(
+        isclose(actual, expected, rel_tol=0.0, abs_tol=1e-6)
+        for actual_cell, expected_cell in zip(actual_cells, expected_cells, strict=True)
+        for actual, expected in zip(actual_cell, expected_cell, strict=True)
+    ):
         return False
     mullions = tuple(
         item for item in objects if item.semantic_id.startswith(f"{window_id}.mullion.")
