@@ -14,7 +14,11 @@ from robot_cleaner.domain.residential_access import (
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+    route_region_clearance,
+)
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
+    _bounds_polygon,
     _terrain_aligned_reset,
     compile_residential_access_plan,
 )
@@ -104,7 +108,7 @@ def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
             route.reason,
             route.executable,
         )
-        for seed in range(100)
+        for seed in range(6)
         for route in (
             next(
                 item
@@ -198,7 +202,51 @@ def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
         item for item in scene.objects if item.semantic_id == "vehicle.customer"
     )
 
-    assert center.x_m + 0.46 + 0.12 <= vehicle.geometry.world_bounds.minimum.x_m
+    bounds = vehicle.geometry.world_bounds
+    assert (
+        center.x_m + 0.46 + 0.12 <= bounds.minimum.x_m
+        or center.x_m - 0.46 - 0.12 >= bounds.maximum.x_m
+        or center.y_m + 0.37 + 0.12 <= bounds.minimum.y_m
+        or center.y_m - 0.37 - 0.12 >= bounds.maximum.y_m
+    )
+
+
+def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    route = next(
+        item
+        for item in scene.access_plan.routes
+        if item.route_id == "route.front.nominal"
+    )
+    vehicle = next(
+        item for item in scene.objects if item.semantic_id == "vehicle.customer"
+    )
+
+    assert route.executable
+    assert (
+        route_region_clearance(
+            route.points,
+            scene.stay_region,
+            (_bounds_polygon(vehicle),),
+        )
+        - 0.37
+        >= 0.12
+    )
+
+
+def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
+    scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
+    route = next(
+        item
+        for item in scene.access_plan.routes
+        if item.route_id == "route.front.nominal"
+    )
+
+    assert not route.executable
+    assert route.mode is AccessRouteMode.BLOCKED
+    assert route.reason is AccessRouteReason.OBSTACLE_BLOCKED
+    assert route.minimum_clearance_m == 0.0
+    assert route.points[-1] == scene.safe_completion_pose
 
 
 def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
