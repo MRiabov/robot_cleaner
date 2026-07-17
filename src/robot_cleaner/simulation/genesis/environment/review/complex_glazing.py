@@ -227,9 +227,7 @@ def render_o4_complex_glazing_review(
             top_center,
             (0.0, 0.0, 1.0),
         )
-    if sash_bounds := operable_bounds.get(
-        WindowOperatingStyle.VERTICAL_SLIDING_SASH
-    ):
+    if sash_bounds := operable_bounds.get(WindowOperatingStyle.VERTICAL_SLIDING_SASH):
         sash_center = _bounds_center(sash_bounds)
         poses["vertical-sash-closeup"] = (
             (
