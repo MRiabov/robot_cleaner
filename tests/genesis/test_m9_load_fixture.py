@@ -204,6 +204,7 @@ def test_load_rejects_inventory_or_exporter_before_genesis(
         loading.load_registered_fixture_bundle(artifacts)
 
 
+@pytest.mark.genesis
 @pytest.mark.genesis_qualification(
     reason="LOAD entity-family proof requires an independent role-aware scene"
 )
