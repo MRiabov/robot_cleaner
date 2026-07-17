@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import atan2
+
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObject
 from robot_cleaner.domain.residential_access import (
@@ -15,6 +17,7 @@ from robot_cleaner.domain.residential_access import (
     SpawnQualificationCheck,
     SpawnQualificationEvidence,
 )
+from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.scene_geometry import Vec3
 
 ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v1"
@@ -23,6 +26,48 @@ _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
 _CHASSIS_CENTER_HEIGHT_M = 0.28
 _BOUNDARY_MARGIN_M = 0.12
+
+
+def compile_scene_access(
+    objects: tuple[SceneObject, ...],
+    stay_region: Polygon2D,
+    approach_surfaces: tuple[ResidentialPaneSurface, ...],
+    *,
+    house_translation: Point2D,
+    terrain_height_at: object,
+) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
+    """Build scene poses and their robot-bound access plan as one contract."""
+    safe_pose = Point2D(
+        x_m=2.0 + house_translation.x_m,
+        y_m=2.0 + house_translation.y_m,
+    )
+    approaches = tuple(
+        WindowApproachPose(
+            window_id=surface.window_id,
+            position=Point2D(
+                x_m=surface.boundary.transform.translation.x_m
+                + 1.5 * surface.approach_vector.x_m,
+                y_m=surface.boundary.transform.translation.y_m
+                + 1.5 * surface.approach_vector.y_m,
+            ),
+            heading_rad=atan2(
+                -surface.approach_vector.y_m,
+                -surface.approach_vector.x_m,
+            ),
+        )
+        for surface in approach_surfaces
+    )
+    return (
+        safe_pose,
+        approaches,
+        compile_residential_access_plan(
+            objects,
+            stay_region,
+            safe_pose,
+            approaches,
+            terrain_height_at=terrain_height_at,
+        ),
+    )
 
 
 def compile_residential_access_plan(
@@ -179,17 +224,16 @@ def _rear_route(
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
     rear_ground = _box(by_id, "garden.rear-ground")
-    lot_min_x_m = min(point.x_m for point in stay_region.vertices)
-    lot_max_x_m = max(point.x_m for point in stay_region.vertices)
-    west_width_m = house.world_bounds.minimum.x_m - lot_min_x_m
-    east_width_m = lot_max_x_m - house.world_bounds.maximum.x_m
-    use_west = west_width_m >= east_width_m
-    passage_width_m = max(west_width_m, east_width_m)
-    passage_x_m = (
-        (lot_min_x_m + house.world_bounds.minimum.x_m) / 2.0
-        if use_west
-        else (house.world_bounds.maximum.x_m + lot_max_x_m) / 2.0
-    )
+    passage = _box(by_id, "access.side-passage")
+    protrusion = by_id.get("access.side-passage.protrusion")
+    split_level = by_id.get("access.side-passage.split-level-step")
+    passage_width_m = passage.size_x_m
+    passage_x_m = passage.center_x_m
+    deliberate_blocker = False
+    if protrusion is not None:
+        protrusion_geometry = _box_geometry(protrusion)
+        passage_width_m = max(passage_width_m - protrusion_geometry.size_x_m, 0.0)
+        deliberate_blocker = "deliberate-blocker" in protrusion.tags
     clearance_m = max((passage_width_m - _CHASSIS_WIDTH_M) / 2.0, 0.0)
     points = _deduplicate_points(
         (
@@ -205,8 +249,16 @@ def _rear_route(
         )
     )
     inside = all(_point_in_polygon(point, stay_region) for point in points)
-    executable = inside and passage_width_m >= _CHASSIS_WIDTH_M + 0.1
-    if not executable:
+    executable = (
+        inside
+        and not deliberate_blocker
+        and split_level is None
+        and passage_width_m >= _CHASSIS_WIDTH_M + 0.1
+    )
+    if split_level is not None:
+        mode = AccessRouteMode.BLOCKED
+        reason = AccessRouteReason.SPLIT_LEVEL_BLOCKED
+    elif not executable:
         mode = AccessRouteMode.BLOCKED
         reason = AccessRouteReason.OBSTACLE_BLOCKED
     elif passage_width_m < 1.05:

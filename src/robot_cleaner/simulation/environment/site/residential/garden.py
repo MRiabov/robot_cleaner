@@ -52,6 +52,9 @@ def _garden_composition(
         if driveway.material is None:
             raise ValueError("driveway must declare a supporting material")
         drive_material = driveway.material
+    side_passage = by_id["access.side-passage"]
+    if side_passage.material is None:
+        raise ValueError("side passage must declare a supporting material")
 
     def item_rectangle(semantic_id: str, *, margin_m: float = 0.0) -> Polygon2D:
         """Return a region that follows one compiled, topology-shifted item."""
@@ -76,11 +79,48 @@ def _garden_composition(
             maximum_y_m + margin_m,
         )
 
+    def group_rectangle(
+        prefixes: tuple[str, ...], *, margin_m: float = 0.02
+    ) -> Polygon2D:
+        """Bound a physical assembly while clipping it to its customer lot owner."""
+        members = tuple(
+            item
+            for identifier, item in by_id.items()
+            if identifier.startswith(prefixes)
+        )
+        if not members:
+            raise ValueError(f"missing garden assembly: {prefixes}")
+        lot_x = tuple(point.x_m for point in topology.active_lot.vertices)
+        lot_y = tuple(point.y_m for point in topology.active_lot.vertices)
+        parent_inset_m = 1.0e-4
+        return rectangle(
+            max(
+                min(item.geometry.world_bounds.minimum.x_m for item in members)
+                - margin_m,
+                min(lot_x) + parent_inset_m,
+            ),
+            max(
+                min(item.geometry.world_bounds.minimum.y_m for item in members)
+                - margin_m,
+                min(lot_y) + parent_inset_m,
+            ),
+            min(
+                max(item.geometry.world_bounds.maximum.x_m for item in members)
+                + margin_m,
+                max(lot_x) - parent_inset_m,
+            ),
+            min(
+                max(item.geometry.world_bounds.maximum.y_m for item in members)
+                + margin_m,
+                max(lot_y) - parent_inset_m,
+            ),
+        )
+
     regions = (
         ResidentialRegion(
             region_id="garden.bed",
             parent_region_id="site",
-            polygon=rectangle(8.8, 4.4, 10.8, 6.4),
+            polygon=group_rectangle(("garden.bed",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=bed_material,
             use=RegionUse.BED,
@@ -89,7 +129,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.deck",
             parent_region_id="site",
-            polygon=rectangle(7.0, 14.0, 10.5, 16.0),
+            polygon=group_rectangle(("garden.deck",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=deck_material,
             use=RegionUse.DECK
@@ -109,9 +149,34 @@ def _garden_composition(
             anchor_ids=("drive.entry",),
         ),
         ResidentialRegion(
+            region_id="garden.front-access",
+            parent_region_id="site",
+            polygon=group_rectangle(
+                (
+                    "terrain.entrance-path",
+                    "access.entrance",
+                    "garden.planter.front",
+                    "garden.lightwell",
+                )
+            ),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.PAVING,
+            use=RegionUse.PATH,
+            traversable=True,
+        ),
+        ResidentialRegion(
+            region_id="garden.gate",
+            parent_region_id="site",
+            polygon=group_rectangle(("access.side-gate",)),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.SIDE,
+            traversable=True,
+        ),
+        ResidentialRegion(
             region_id="garden.lawn",
             parent_region_id="site",
-            polygon=rectangle(6.5, 1.0, 11.0, 7.0),
+            polygon=group_rectangle(("garden.lawn.front",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.LAWN,
@@ -136,7 +201,19 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.rear-ground",
             parent_region_id="site",
-            polygon=rectangle(0.8, 13.6, 11.2, 18.0),
+            polygon=group_rectangle(
+                (
+                    "garden.rear-ground",
+                    "garden.raised-bed",
+                    "rear.shed",
+                    "rear.greenhouse",
+                    "rear.pergola",
+                    "rear.clothesline",
+                    "rear.storage-box",
+                    "rear.compost-bin",
+                    "rear.utility",
+                )
+            ),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=rear_material,
             use=RegionUse.GRAVEL,
@@ -152,6 +229,16 @@ def _garden_composition(
             traversable=False,
         ),
         ResidentialRegion(
+            region_id="garden.side-access",
+            parent_region_id="site",
+            polygon=group_rectangle(("access.side-passage",)),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=side_passage.material,
+            use=RegionUse.SIDE,
+            traversable=True,
+            anchor_ids=("side.front", "side.rear"),
+        ),
+        ResidentialRegion(
             region_id="garden.structure",
             parent_region_id="site",
             polygon=rectangle(0.8, 7.0, 11.2, 13.6),
@@ -163,7 +250,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.water-exclusion",
             parent_region_id="site",
-            polygon=item_rectangle("garden.water-exclusion"),
+            polygon=group_rectangle(("garden.water-exclusion",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.WATER_EXCLUSION,
@@ -218,6 +305,17 @@ def _garden_composition(
             deliberately_blocks_access=deliberately_blocks_access,
         )
 
+    def placements_for_prefixes(
+        prefixes: tuple[str, ...],
+        region_id: str,
+        category: GardenContentCategory,
+    ) -> tuple[GardenPlacement, ...]:
+        return tuple(
+            placement(identifier, region_id, category)
+            for identifier in sorted(by_id)
+            if identifier.startswith(prefixes)
+        )
+
     composition = ResidentialGardenComposition(
         regions=tree,
         placements=(
@@ -236,7 +334,43 @@ def _garden_composition(
                 "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
             ),
             placement("garden.bed", "garden.bed", GardenContentCategory.VEGETATION),
+            *placements_for_prefixes(
+                ("garden.bed.edging.",),
+                "garden.bed",
+                GardenContentCategory.STRUCTURE,
+            ),
             placement("garden.deck", "garden.deck", GardenContentCategory.STRUCTURE),
+            *placements_for_prefixes(
+                ("garden.deck.",),
+                "garden.deck",
+                GardenContentCategory.STRUCTURE,
+            ),
+            placement(
+                "garden.lawn.front", "garden.lawn", GardenContentCategory.VEGETATION
+            ),
+            *placements_for_prefixes(
+                ("access.entrance", "garden.planter.front", "garden.lightwell"),
+                "garden.front-access",
+                GardenContentCategory.STRUCTURE,
+            ),
+            placement(
+                "access.side-gate", "garden.gate", GardenContentCategory.STRUCTURE
+            ),
+            *placements_for_prefixes(
+                ("access.side-gate.",),
+                "garden.gate",
+                GardenContentCategory.STRUCTURE,
+            ),
+            *placements_for_prefixes(
+                ("access.side-passage",),
+                "garden.side-access",
+                GardenContentCategory.STRUCTURE,
+            ),
+            *placements_for_prefixes(
+                ("boundary.",),
+                "site",
+                GardenContentCategory.STRUCTURE,
+            ),
             placement(
                 "garden.rear-ground",
                 "garden.rear-ground",
@@ -252,6 +386,16 @@ def _garden_composition(
                 "garden.water-exclusion",
                 GardenContentCategory.EXCLUSION,
             ),
+            *placements_for_prefixes(
+                ("garden.water-exclusion.edge.",),
+                "garden.water-exclusion",
+                GardenContentCategory.EXCLUSION,
+            ),
+            *placements_for_prefixes(
+                ("garden.raised-bed.",),
+                "garden.rear-ground",
+                GardenContentCategory.VEGETATION,
+            ),
             placement(
                 "tree.front.trunk", "garden.lawn", GardenContentCategory.VEGETATION
             ),
@@ -263,6 +407,19 @@ def _garden_composition(
             ),
             placement(
                 "rear.utility", "garden.rear-ground", GardenContentCategory.UTILITY
+            ),
+            *placements_for_prefixes(
+                (
+                    "rear.shed.",
+                    "rear.greenhouse.",
+                    "rear.pergola.",
+                    "rear.clothesline.",
+                    "rear.storage-box",
+                    "rear.compost-bin",
+                    "rear.utility.",
+                ),
+                "garden.rear-ground",
+                GardenContentCategory.STRUCTURE,
             ),
             placement("clutter.1", "garden.rear-ground", GardenContentCategory.CLUTTER),
         ),

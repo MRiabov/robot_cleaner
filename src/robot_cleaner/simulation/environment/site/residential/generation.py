@@ -1,9 +1,8 @@
 """Residential scene-generation orchestration."""
 
-from math import atan2
 from random import Random
 
-from robot_cleaner.domain.navigation import Point2D, WindowApproachPose
+from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
     DynamicSiteChange,
     DynamicSiteResponse,
@@ -45,7 +44,11 @@ from robot_cleaner.simulation.environment.site.residential.access import (
     _terrain_case,
 )
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
-    compile_residential_access_plan,
+    compile_scene_access,
+)
+from robot_cleaner.simulation.environment.site.residential.backyard import (
+    build_backyard_objects,
+    water_exclusion_no_go,
 )
 from robot_cleaner.simulation.environment.site.residential.composition import (
     _compile_generated_objects,
@@ -59,6 +62,9 @@ from robot_cleaner.simulation.environment.site.residential.extensions import (
     _shared_extension_boundary_walls,
     _translate_customer_objects,
     extension_wall_specs,
+)
+from robot_cleaner.simulation.environment.site.residential.front_garden import (
+    build_front_garden_objects,
 )
 from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
@@ -515,15 +521,23 @@ class ResidentialSceneGenerator:
             "HEDGE": (SceneObjectKind.HEDGE, None, 1.45),
             "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, 1.3),
         }[topology.boundary_variant]
+        lot_right_local_x_m = (
+            topology.lot_origin.x_m
+            + topology.lot_width_m
+            - topology.house_translation.x_m
+        )
+        lot_front_local_y_m = topology.lot_origin.y_m - topology.house_translation.y_m
+        front_boundary_right_x_m = lot_right_local_x_m - 0.12
+        front_boundary_left_x_m = max(front_boundary_right_x_m - 4.0, 6.4)
         add(
             _object(
                 "boundary.front-wall",
                 boundary_kind,
                 InteractionRole.STATIC_COLLIDABLE,
-                9.6,
-                0.9,
+                (front_boundary_left_x_m + front_boundary_right_x_m) / 2.0,
+                lot_front_local_y_m + 0.9,
                 boundary_height_m / 2.0,
-                4.0,
+                front_boundary_right_x_m - front_boundary_left_x_m,
                 0.25,
                 boundary_height_m,
                 boundary_material,
@@ -595,11 +609,17 @@ class ResidentialSceneGenerator:
                 ),
             )
         )
+        lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
         gate_x_m, gate_y_m, gate_width_m = {
-            "SIDE": (0.45, 9.2, 1.1),
-            "FRONT": (5.45, 0.55, 1.4),
-            "WIDE": (0.45, 9.2, 1.8),
+            "SIDE": (lot_left_local_x_m + 0.12, 9.2, 1.1),
+            "FRONT": (5.45, lot_front_local_y_m + 0.12, 1.4),
+            "WIDE": (lot_left_local_x_m + 0.12, 9.2, 1.8),
         }[topology.gate_variant]
+        gate_size_x_m, gate_size_y_m = (
+            (gate_width_m, 0.12)
+            if topology.gate_variant == "FRONT"
+            else (0.12, gate_width_m)
+        )
         add(
             _object(
                 "access.side-gate",
@@ -607,11 +627,11 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 gate_x_m,
                 gate_y_m,
-                1.0,
-                0.25,
-                gate_width_m,
-                2.0,
-                None,
+                1.75,
+                gate_size_x_m,
+                gate_size_y_m,
+                0.12,
+                SurfaceMaterial.METAL,
                 "customer",
                 tags=("customer-access", f"gate-form:{topology.gate_variant}"),
             )
@@ -891,11 +911,11 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 2.0,
                 16.2,
-                1.2,
+                0.06,
                 2.0,
                 2.0,
-                2.4,
-                None,
+                0.12,
+                SurfaceMaterial.CONCRETE,
                 "customer",
                 tags=("outbuilding",),
             )
@@ -907,11 +927,11 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 10.0,
                 16.0,
-                1.2,
+                0.05,
                 2.2,
                 2.0,
-                2.4,
-                None,
+                0.1,
+                SurfaceMaterial.CONCRETE,
                 "customer",
                 protected=True,
                 tags=("glass", "non-target"),
@@ -952,6 +972,15 @@ class ResidentialSceneGenerator:
                     tags=("hose" if index == 0 else "garden-item",),
                 )
             )
+        objects.extend(
+            build_front_garden_objects(
+                objects,
+                topology,
+                profile_id=profile.profile_id,
+                seed=seed,
+            )
+        )
+        objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects.extend(
             build_neighbour_shell(
                 "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
@@ -1026,6 +1055,7 @@ class ResidentialSceneGenerator:
             objects, profile.profile_id
         )
         compiled_objects = _compile_generated_objects(objects)
+        no_go = (*no_go, water_exclusion_no_go(compiled_objects))
         driveway = next(
             (
                 item
@@ -1060,31 +1090,11 @@ class ResidentialSceneGenerator:
         pane_surfaces = compile_o3_pane_surfaces(compiled_objects)
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
         approach_surfaces = _first_surface_per_window(pane_surfaces)[:2]
-        safe_completion_pose = Point2D(
-            x_m=2.0 + topology.house_translation.x_m,
-            y_m=2.0 + topology.house_translation.y_m,
-        )
-        approach_poses = tuple(
-            WindowApproachPose(
-                window_id=surface.window_id,
-                position=Point2D(
-                    x_m=surface.boundary.transform.translation.x_m
-                    + 1.5 * surface.approach_vector.x_m,
-                    y_m=surface.boundary.transform.translation.y_m
-                    + 1.5 * surface.approach_vector.y_m,
-                ),
-                heading_rad=atan2(
-                    -surface.approach_vector.y_m,
-                    -surface.approach_vector.x_m,
-                ),
-            )
-            for surface in approach_surfaces
-        )
-        access_plan = compile_residential_access_plan(
+        safe_completion_pose, approach_poses, access_plan = compile_scene_access(
             compiled_objects,
             stay,
-            safe_completion_pose,
-            approach_poses,
+            approach_surfaces,
+            house_translation=topology.house_translation,
             terrain_height_at=terrain.height_at_m,
         )
         spec = ResidentialSceneSpec(

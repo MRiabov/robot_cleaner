@@ -53,11 +53,17 @@ class ResidentialSiteTopology(BaseModel):
 
     @property
     def stay_region(self) -> Polygon2D:
+        """Inset the complete customer lot, including side and rear access.
+
+        The former fixed 12.2 m rear cutoff predated O6 and excluded the entire
+        backyard of ordinary 19--22 m lots. It made any claimed rear route
+        leave the autonomous region by construction.
+        """
         return _rectangle(
             self.lot_origin.x_m + 0.6,
             self.lot_origin.y_m + 0.6,
             self.lot_origin.x_m + self.lot_width_m - 0.6,
-            self.lot_origin.y_m + min(self.lot_depth_m - 4.0, 12.2),
+            self.lot_origin.y_m + self.lot_depth_m - 0.6,
         )
 
     @property
