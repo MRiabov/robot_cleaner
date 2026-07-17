@@ -1,0 +1,27 @@
+{
+  "evidence_status": "IMPLEMENTED_UNACCEPTED",
+  "plan_revision": "m8-env012-synthesis-plan-v1",
+  "plan_digest": "4e07b2188011b9888ee3ce1a7763bc3c219abd7cdf99113c2c07bd56b05634dc",
+  "generator_revision": "p0-residential-grammar-v2",
+  "report_revision": "m8-env012-neutral-corpus-v1",
+  "report_digest": "8324af4d01b24bb5c601b8e7c5e5fb693b4d5a554f58866b61b30106c9de83e3",
+  "source_catalog_digest": "ceb30d26d98792881d53650b2637a0beb2fa4b1c65140c80935cdfafac0c86da",
+  "requested_count": 1000,
+  "consumed_count": 1000,
+  "generated_count": 1000,
+  "unique_manifest_count": 1000,
+  "unique_structural_signature_count": 1000,
+  "coverage_failures": [],
+  "wall_time_seconds": 54.91,
+  "peak_rss_kib": 58768,
+  "artifact_file_count": 1002,
+  "artifact_bytes": 374791404,
+  "command": "just synthesize-m8-neutral-corpus 1000 /tmp/robot-cleaner-m8-synthesis-1000-discriminated",
+  "remaining_acceptance_stages": [
+    "Genesis materialization/reset/step",
+    "low-resolution actual-3D overview rendering",
+    "runtime performance budgets",
+    "compatible-pair and continuous-axis coverage",
+    "deterministic visual-review sample"
+  ]
+}
