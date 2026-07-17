@@ -1,6 +1,6 @@
 """Projected entry, bay, conservatory, and dormer geometry."""
 
-from math import radians, tan
+from math import atan2, degrees, hypot, radians, tan
 
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
@@ -171,6 +171,68 @@ def _add_raised_entry_extension(
             tags=("raised-entry-extension", "entrance-landing"),
         )
     )
+
+    first_tread_y_m = stair_front_y_m + run_m / 2.0
+    last_tread_y_m = stair_front_y_m + (step_count - 0.5) * run_m
+    first_tread_top_z_m = rise_m
+    last_tread_top_z_m = profile.floor_z_m
+    rail_run_m = last_tread_y_m - first_tread_y_m
+    rail_rise_m = last_tread_top_z_m - first_tread_top_z_m
+    rail_height_above_tread_m = 1.05
+    rail_roll_deg = degrees(atan2(rail_rise_m, rail_run_m))
+    rail_length_m = hypot(rail_run_m, rail_rise_m)
+    rail_center_y_m = (first_tread_y_m + last_tread_y_m) / 2.0
+    rail_center_z_m = (
+        first_tread_top_z_m + last_tread_top_z_m
+    ) / 2.0 + rail_height_above_tread_m
+    rail_x_offset_m = stair_width_m / 2.0 - 0.04
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        rail_x_m = door_centre_x_m + direction * rail_x_offset_m
+        objects.append(
+            _object(
+                f"house.entry.extension.handrail.{side}.rail",
+                SceneObjectKind.RAILING,
+                rail_x_m,
+                rail_center_y_m,
+                rail_center_z_m,
+                0.08,
+                rail_length_m,
+                0.08,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                roll_deg=rail_roll_deg,
+                tags=(
+                    "raised-entry-extension",
+                    "entrance-handrail",
+                    "graspable-rail",
+                    side,
+                ),
+            )
+        )
+        for post_number, tread_number in enumerate((1, 5, 9, 14), start=1):
+            tread_top_z_m = tread_number * rise_m
+            objects.append(
+                _object(
+                    f"house.entry.extension.handrail.{side}.post.{post_number:02d}",
+                    SceneObjectKind.RAILING,
+                    rail_x_m,
+                    stair_front_y_m + (tread_number - 0.5) * run_m,
+                    tread_top_z_m + parapet_height_m + 0.125,
+                    0.07,
+                    0.07,
+                    0.25,
+                    SurfaceMaterial.METAL,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=(
+                        "raised-entry-extension",
+                        "entrance-handrail",
+                        "rail-post",
+                        side,
+                    ),
+                )
+            )
 
     east_wall_x_m = door_centre_x_m + (stair_width_m + sidewall_thickness_m) / 2.0
     door_width_m = 0.90
