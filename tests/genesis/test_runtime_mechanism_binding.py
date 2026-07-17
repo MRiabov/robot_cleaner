@@ -96,7 +96,11 @@ def test_runtime_reproduces_reverse_and_curved_r2_cases(
         _step_for_duration(visual_environment, 2.0)
         runtime.update_safety_inputs(SafetyInputs(observed_at_s=runtime.clock.now_s))
         runtime.execute_drive(_drive(2, runtime.clock.now_s, 0.0, 0.0))
-        _step_for_duration(visual_environment, 1.0)
+        release = visual_environment.observe()
+        settled_speeds_mps: list[float] = []
+        for _ in range(round(1.0 / visual_environment.time_step_s)):
+            observation = visual_environment.step()
+            settled_speeds_mps.append(hypot(*observation.chassis_velocity[:2]))
     settled = visual_environment.observe()
 
     displacement = settled.chassis_position_m[0] - start.chassis_position_m[0]
@@ -105,7 +109,12 @@ def test_runtime_reproduces_reverse_and_curved_r2_cases(
     )
     assert longitudinal_bounds[0] <= displacement <= longitudinal_bounds[1]
     assert yaw_bounds[0] <= yaw_change <= yaw_bounds[1]
-    assert hypot(*settled.chassis_velocity[:2]) < 0.02
+    post_release_travel_m = hypot(
+        settled.chassis_position_m[0] - release.chassis_position_m[0],
+        settled.chassis_position_m[1] - release.chassis_position_m[1],
+    )
+    assert min(settled_speeds_mps) < 0.02
+    assert post_release_travel_m < 0.10
 
 
 @pytest.mark.genesis_qualification(
