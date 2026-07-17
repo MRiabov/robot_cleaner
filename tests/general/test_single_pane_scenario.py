@@ -65,5 +65,5 @@ def test_genesis_single_pane_asset_preserves_the_oracle_rectangle_dimensions() -
     box = root.find("./link/collision/geometry/box")
 
     assert box is not None
-    assert box.attrib["size"] == "1.2 0.02 1.0"
+    assert box.attrib["size"] == "0.02 1.2 1.0"
     assert stability_parameter_path().is_file()

@@ -30,12 +30,18 @@ from robot_cleaner.runtime.stability import (
     StabilityEvaluator,
     load_stability_parameters,
 )
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.clock import FakeSimulationClock, SimulationClock
+from robot_cleaner.simulation.contracts import ActuatorId
 from robot_cleaner.simulation.fake import FakeEnvironment
 from robot_cleaner.simulation.genesis import (
     GenesisEnvironment,
     GenesisStaticUrdfAsset,
     single_pane_description_path,
+)
+from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
+    head_origin,
+    pane_front_x,
 )
 
 
@@ -64,6 +70,23 @@ class SinglePaneScenarioRun:
     manifest: SinglePaneScenarioManifest
     result: PaneCleaningResult
     events: tuple[RuntimeEvent, ...]
+    motion_evidence: "SinglePaneMotionEvidence | None" = None
+
+
+class SinglePaneMotionEvidence(BaseModel):
+    """Measured R6 controller/contact evidence from the Genesis episode."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    brush_capability_mode: BrushCapabilityMode
+    brush_revision: str
+    articulation_controller_revision: str
+    sample_count: int = Field(gt=0)
+    maximum_compression_m: float = Field(ge=0.0)
+    recovery_error_m: float = Field(ge=0.0)
+    final_yaw_rad: float
+    final_elevation_rad: float
+    final_extension_m: float
 
 
 def single_pane_manifest(
@@ -136,12 +159,18 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         planner,
         scenario_id="single-pane-genesis-v1",
     )
+    brush_parameters = BrushParameters(seed=seed)
+    pane_x = pane_front_x(brush_parameters) + brush_parameters.pane_thickness_m / 2
+    pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
     environment = GenesisEnvironment(
         seed=seed,
+        solver_substeps=5,
+        brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
+        brush_parameters=brush_parameters,
         static_urdf_assets=(
             GenesisStaticUrdfAsset(
                 path=single_pane_description_path(),
-                position_m=(1.8, 0.0, 1.2),
+                position_m=(pane_x, 0.0, pane_base_z),
                 name="single_pane",
             ),
         ),
@@ -155,9 +184,15 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         )
         runtime.record_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime, environment.clock)
+        provider = DeterministicOraclePaneProvider(
+            _genesis_target(brush_parameters),
+            yaw_span_rad=0.18,
+            elevation_span_rad=0.0,
+            extension_span_m=0.20,
+        )
         workflow = PaneCleaningWorkflow(
             runtime=runtime,
-            pane_provider=DeterministicOraclePaneProvider(_target()),
+            pane_provider=provider,
             safety_gate=M4CleaningSafetyGate(
                 evaluator=StabilityEvaluator(parameters),
                 input_provider=SinglePaneStabilityInputProvider(parameters),
@@ -165,6 +200,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             planner=planner,
         )
         workflow.start(manifest.pane_id)
+        compressions = [environment.observe().brush_compression_m]
         for _ in range(20):
             if workflow.phase is PaneCleaningPhase.COMPLETED:
                 break
@@ -177,16 +213,58 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
                 )
             )
             workflow.advance()
+            compressions.append(environment.observe().brush_compression_m)
         if workflow.phase is not PaneCleaningPhase.COMPLETED:
             raise RuntimeError(
                 "GENESIS_SINGLE_PANE_INCOMPLETE:"
                 f"{workflow.phase}:runtime={runtime.workflow_state}:"
                 f"physical={runtime.physical_mode}"
             )
+        environment.step(
+            round(brush_parameters.recovery_time_s / environment.time_step_s)
+        )
+        compressions.append(environment.observe().brush_compression_m)
+        observation = environment.observe()
+        measured_compressions = tuple(
+            value for value in compressions if value is not None
+        )
+        if not measured_compressions:
+            raise RuntimeError("GENESIS_SINGLE_PANE_BRUSH_EVIDENCE_MISSING")
+        maximum_compression = max(measured_compressions)
+        recovery_error = abs(measured_compressions[-1] - measured_compressions[0])
+        if not (
+            brush_parameters.minimum_compression_m
+            <= maximum_compression
+            <= brush_parameters.maximum_compression_m
+        ):
+            raise RuntimeError(
+                f"GENESIS_SINGLE_PANE_COMPRESSION_OUT_OF_BOUNDS:{maximum_compression}"
+            )
+        if recovery_error > brush_parameters.maximum_recovery_error_m:
+            raise RuntimeError(
+                f"GENESIS_SINGLE_PANE_RECOVERY_OUT_OF_BOUNDS:{recovery_error}"
+            )
         return SinglePaneScenarioRun(
             manifest=manifest,
             result=workflow.result(),
             events=tuple(runtime.event_log.events),
+            motion_evidence=SinglePaneMotionEvidence(
+                brush_capability_mode=observation.brush_capability_mode,
+                brush_revision=observation.brush_revision or "",
+                articulation_controller_revision=(
+                    environment.articulation_controller_revision
+                ),
+                sample_count=len(measured_compressions),
+                maximum_compression_m=maximum_compression,
+                recovery_error_m=recovery_error,
+                final_yaw_rad=observation.joint_positions[ActuatorId.MAST_YAW],
+                final_elevation_rad=observation.joint_positions[
+                    ActuatorId.MAST_ELEVATION
+                ],
+                final_extension_m=observation.joint_positions[
+                    ActuatorId.MAST_EXTENSION
+                ],
+            ),
         )
     finally:
         environment.close()
@@ -274,6 +352,25 @@ def _target() -> PaneTarget:
             yaw_rad=0.0, elevation_rad=0.4, extension_m=1.0
         ),
         retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
+    )
+
+
+def _genesis_target(parameters: BrushParameters) -> PaneTarget:
+    """Map M5 coverage onto the accepted R4 facade-contact fixture."""
+    target = _target()
+    return target.model_copy(
+        update={
+            "cleaning_start_pose": MastTargetPose(
+                yaw_rad=0.0,
+                elevation_rad=parameters.contact_elevation_rad,
+                extension_m=0.10,
+            ),
+            "retracted_pose": MastTargetPose(
+                yaw_rad=0.0,
+                elevation_rad=parameters.rest_elevation_rad,
+                extension_m=0.0,
+            ),
+        }
     )
 
 

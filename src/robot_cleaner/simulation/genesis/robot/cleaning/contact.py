@@ -20,6 +20,9 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     rest_brush_front_x as _rest_brush_front_x,
 )
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import WHEEL_JOINT_NAMES
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
     move_towards,
@@ -124,6 +127,20 @@ class _Robot(Protocol):
         self, position: list[float], dofs_idx_local: list[int]
     ) -> None: ...
 
+    def get_dofs_velocity(self) -> _TensorLike: ...
+
+    def set_dofs_stiffness(
+        self, stiffness: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_damping(
+        self, damping: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_force(
+        self, force: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
     def control_dofs_velocity(
         self, velocity: list[float], dofs_idx_local: list[int]
     ) -> None: ...
@@ -184,6 +201,10 @@ class GenesisBrushContactEvaluator:
                 gs,
                 sim_options=gs.options.SimOptions(
                     dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
+                ),
+                rigid_options=gs.options.RigidOptions(
+                    enable_collision=True,
+                    enable_self_collision=False,
                 ),
                 pbd_options=gs.options.PBDOptions(
                     dt=self.parameters.timestep_s,
@@ -288,6 +309,7 @@ class GenesisBrushContactEvaluator:
         self._simulation_time_s = 0.0
         self._set_reset_pose()
         self._configure_controllers()
+        self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
         self._attached_indices: tuple[int, ...] = ()
         self._exposed_indices: tuple[int, ...] = ()
         self._backing_local_offsets: tuple[tuple[float, float, float], ...] = ()
@@ -530,6 +552,7 @@ class GenesisBrushContactEvaluator:
         frame_handler(phase, rgb)
 
     def _step_once(self) -> None:
+        self._elastic_mast.prepare_step(0.0)
         self._scene.step()
         self._simulation_time_s += self.parameters.timestep_s
 

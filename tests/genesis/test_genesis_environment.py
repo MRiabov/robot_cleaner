@@ -40,7 +40,9 @@ def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
     first = run_fixed_seed_smoke(genesis_environment, seed=17, steps=8)
     second = run_fixed_seed_smoke(genesis_environment, seed=17, steps=8)
 
-    assert first.final_observation.simulation_time_s == pytest.approx(0.08)
+    assert first.final_observation.simulation_time_s == pytest.approx(
+        8 * genesis_environment.time_step_s
+    )
     assert second.final_observation.chassis_position_m == pytest.approx(
         first.final_observation.chassis_position_m, abs=1.0e-7
     )
@@ -55,17 +57,21 @@ def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
         5.0,
     )
     assert set(first.final_observation.contacts) == {
+        SensorId.CHASSIS_CONTACT,
         SensorId.STABILIZER_LEFT_CONTACT,
         SensorId.STABILIZER_RIGHT_CONTACT,
+        SensorId.WHEEL_FRONT_LEFT_CONTACT,
+        SensorId.WHEEL_FRONT_RIGHT_CONTACT,
+        SensorId.WHEEL_REAR_LEFT_CONTACT,
+        SensorId.WHEEL_REAR_RIGHT_CONTACT,
     }
     assert second.final_observation.contacts == first.final_observation.contacts
     # The smoke replay never deploys the deliberately abstract P0 support proxies.
     # A false reading here is the expected retracted-state observation, not a failed
     # model contract or evidence about physical support capacity.
-    assert first.final_observation.contacts == {
-        SensorId.STABILIZER_LEFT_CONTACT: False,
-        SensorId.STABILIZER_RIGHT_CONTACT: False,
-    }
+    assert not first.final_observation.contacts[SensorId.CHASSIS_CONTACT]
+    assert not first.final_observation.contacts[SensorId.STABILIZER_LEFT_CONTACT]
+    assert not first.final_observation.contacts[SensorId.STABILIZER_RIGHT_CONTACT]
     assert first.faults == second.faults == ()
 
 
@@ -93,8 +99,10 @@ def test_runtime_kernel_executes_bounded_drive_against_genesis(
     )
 
     assert isinstance(result, CommandResult)
-    assert result.completed_at_s == pytest.approx(0.01)
-    assert genesis_environment.observe().simulation_time_s == pytest.approx(0.01)
+    assert result.completed_at_s == pytest.approx(genesis_environment.time_step_s)
+    assert genesis_environment.observe().simulation_time_s == pytest.approx(
+        genesis_environment.time_step_s
+    )
 
 
 def test_aggregate_mast_extension_distributes_across_physical_stages(

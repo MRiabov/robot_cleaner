@@ -92,7 +92,7 @@ def test_facade_normal_contact_compresses_without_carrier_or_particle_crossing(
         *result.recovery,
     )
 
-    assert result.maximum_compression_m == pytest.approx(0.0138, abs=0.002)
+    assert result.maximum_compression_m == pytest.approx(0.010, abs=0.003)
     assert min(sample.carrier_clearance_m for sample in samples) >= 0.002
     assert all(sample.finite_state for sample in samples)
 

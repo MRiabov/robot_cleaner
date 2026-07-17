@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.simulation.brush import BrushCapabilityMode
+from robot_cleaner.simulation.elastic_mast import ElasticMastFaultCode
 
 
 class ActuatorId(StrEnum):
@@ -29,6 +30,11 @@ class SensorId(StrEnum):
     JOINT_POSITIONS = "joints.position"
     STABILIZER_LEFT_CONTACT = "stabilizer.left.contact"
     STABILIZER_RIGHT_CONTACT = "stabilizer.right.contact"
+    WHEEL_FRONT_LEFT_CONTACT = "wheel.front_left.contact"
+    WHEEL_REAR_LEFT_CONTACT = "wheel.rear_left.contact"
+    WHEEL_FRONT_RIGHT_CONTACT = "wheel.front_right.contact"
+    WHEEL_REAR_RIGHT_CONTACT = "wheel.rear_right.contact"
+    CHASSIS_CONTACT = "chassis.contact"
     CAMERA_FRONT_FRAME = "camera.front.frame"
     CAMERA_REAR_FRAME = "camera.rear.frame"
     CAMERA_ELEVATED_FRAME = "camera.elevated.frame"
@@ -41,6 +47,9 @@ class SimulationFaultCode(StrEnum):
     JOINT_LIMIT = "JOINT_LIMIT"
     ACTUATOR_LIMIT = "ACTUATOR_LIMIT"
     MODEL_CONTRACT = "MODEL_CONTRACT"
+    ELASTIC_MAST_EXCESSIVE_DEFLECTION = "ELASTIC_MAST_EXCESSIVE_DEFLECTION"
+    ELASTIC_MAST_INVALID_MECHANICS = "ELASTIC_MAST_INVALID_MECHANICS"
+    ELASTIC_MAST_NON_RECOVERY = "ELASTIC_MAST_NON_RECOVERY"
 
 
 class SimulationFault(BaseModel):
@@ -71,6 +80,13 @@ class SimulationObservation(BaseModel):
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_revision: str | None = None
     brush_compression_m: float | None = None
+    elastic_mast_revision: str | None = None
+    elastic_mast_deflection_m: tuple[float, float, float] | None = None
+    elastic_mast_deflection_magnitude_m: float | None = None
+    elastic_mast_maximum_curvature_rad_m: float | None = None
+    elastic_mast_head_speed_m_s: float | None = None
+    elastic_mast_state_valid: bool = False
+    elastic_mast_faults: tuple[ElasticMastFaultCode, ...] = ()
 
 
 class ReplayResult(BaseModel):

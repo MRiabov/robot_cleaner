@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import Protocol, cast
 from xml.etree import ElementTree
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.simulation.genesis.runtime.adapter import (
@@ -140,6 +140,17 @@ ROBOT_REVIEW_CAMERAS: tuple[RobotReviewCamera, ...] = (
     RobotReviewCamera("chassis_detail", (1.4, -1.4, 0.8), (0.0, 0.0, 0.35), fov=32.0),
     RobotReviewCamera("brush_front", (1.7, 0.0, 2.0), (0.1, 0.0, 1.85), fov=24.0),
     RobotReviewCamera("brush_side", (0.1, -1.5, 1.9), (0.1, 0.0, 1.85), fov=24.0),
+    RobotReviewCamera(
+        "brush_three_quarter", (1.25, -1.25, 2.35), (0.1, 0.0, 1.85), fov=24.0
+    ),
+)
+ROBOT_ARTICULATION_CAMERAS: tuple[RobotReviewCamera, ...] = (
+    RobotReviewCamera(
+        "articulation_midpoint", (5.5, -5.5, 4.8), (0.0, 0.0, 2.4), fov=42.0
+    ),
+    RobotReviewCamera(
+        "articulation_maximum", (6.0, -6.0, 5.5), (0.0, 0.0, 3.0), fov=42.0
+    ),
 )
 
 
@@ -262,7 +273,7 @@ def render_robot_review(
             fov=spec.fov,
             GUI=False,
         )
-        for spec in ROBOT_REVIEW_CAMERAS
+        for spec in (*ROBOT_REVIEW_CAMERAS, *ROBOT_ARTICULATION_CAMERAS)
     }
     outputs: list[str] = []
 
@@ -289,12 +300,22 @@ def render_robot_review(
         _write_render_array(normal, normal_path, "surface normal")
         outputs.extend((semantic_path.name, normal_path.name))
 
-        articulation_camera = cameras["oblique_front_right"]
+        edge_path = output_dir / "neutral-edge-overlay.png"
+        _write_edge_overlay(
+            output_dir / "neutral-oblique_front_right.png", normal_path, edge_path
+        )
+        outputs.append(edge_path.name)
+
         for pose_name, targets in ROBOT_REVIEW_POSES.items():
             _pose_robot(robot, targets)
             scene.step()
             path = output_dir / f"articulation-{pose_name}.png"
-            _write_camera_rgb(articulation_camera, path)
+            camera_name = (
+                "oblique_front_right"
+                if pose_name == "minimum"
+                else f"articulation_{pose_name}"
+            )
+            _write_camera_rgb(cameras[camera_name], path)
             outputs.append(path.name)
 
         yaw_camera = cameras["chassis_detail"]
@@ -343,7 +364,7 @@ def render_robot_review(
         robot_description_sha256=sha256(description_path.read_bytes()).hexdigest(),
         robot_initial_height_m=ROBOT_INITIAL_HEIGHT_M,
         resolution=resolution,
-        cameras=ROBOT_REVIEW_CAMERAS,
+        cameras=(*ROBOT_REVIEW_CAMERAS, *ROBOT_ARTICULATION_CAMERAS),
         poses={
             "neutral": NEUTRAL_ROBOT_POSE,
             **ROBOT_REVIEW_POSES,
@@ -459,6 +480,21 @@ def _blend_collision_overlay(
         Image.blend(
             neutral_image.convert("RGB"), collision_image.convert("RGB"), 0.42
         ).save(output_path)
+
+
+def _write_edge_overlay(
+    neutral_path: Path, normal_path: Path, output_path: Path
+) -> None:
+    """Derive a high-contrast geometry-edge diagnostic from the Genesis normal pass."""
+    with (
+        Image.open(neutral_path) as neutral_image,
+        Image.open(normal_path) as normal_image,
+    ):
+        edges = normal_image.convert("RGB").filter(ImageFilter.FIND_EDGES).convert("L")
+        mask = edges.point(lambda value: 255 if value >= 32 else 0)
+        overlay = neutral_image.convert("RGB")
+        overlay.paste(Image.new("RGB", overlay.size, (20, 20, 20)), mask=mask)
+        overlay.save(output_path)
 
 
 def _write_contact_sheet(

@@ -7,6 +7,9 @@ from math import asin, atan2, copysign, isfinite, pi, sqrt
 from typing import Protocol, cast
 
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import WHEEL_JOINT_NAMES
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     _ArrayLike,
     _float_list,
@@ -66,6 +69,18 @@ class _Robot(Protocol):
 
     def control_dofs_velocity(
         self, velocity: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_stiffness(
+        self, stiffness: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_damping(
+        self, damping: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_force(
+        self, force: list[float], *, dofs_idx_local: list[int]
     ) -> None: ...
 
 
@@ -246,7 +261,7 @@ class ArticulationParameters:
 
     revision: str = "m3-r3-articulation-v1"
     seed: int = 41
-    timestep_s: float = 0.01
+    timestep_s: float = 0.002
     initial_height_m: float = 0.155
     settle_time_s: float = 1.0
     stop_settle_time_s: float = 0.5
@@ -308,11 +323,11 @@ class ArticulationParameters:
         force_limits=(300.0, 300.0),
         tolerance=0.005,
         residual_speed=0.01,
-        timeout_s=3.0,
+        timeout_s=5.0,
         distribution="mirrored",
         lower_target_margin=0.0,
     )
-    stabilizer_support_target_m: float = 0.08
+    stabilizer_support_target_m: float = 0.285
 
     def __post_init__(self) -> None:
         positive = (
@@ -457,6 +472,10 @@ class GenesisArticulationEvaluator:
                 sim_options=gs.options.SimOptions(
                     dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
                 ),
+                rigid_options=gs.options.RigidOptions(
+                    enable_collision=True,
+                    enable_self_collision=False,
+                ),
                 vis_options=gs.options.VisOptions(
                     background_color=(0.82, 0.88, 0.94),
                     ambient_light=(0.60, 0.60, 0.60),
@@ -532,9 +551,13 @@ class GenesisArticulationEvaluator:
         self._foot_link_indices = [
             self._links[name].idx_local for name in STABILIZER_FOOT_LINK_NAMES
         ]
-        self._targets = {axis.name: axis.home for axis in self.parameters.axes}
+        self._targets = {
+            axis.name: axis.controller_target(axis.home)
+            for axis in self.parameters.axes
+        }
         self._simulation_time_s = 0.0
         self._configure_controllers()
+        self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
 
     def close(self) -> None:
         self._scene.destroy()
@@ -543,7 +566,10 @@ class GenesisArticulationEvaluator:
         """Reset, apply neutral controller targets, and physically settle."""
         self._scene.reset()
         self._simulation_time_s = 0.0
-        self._targets = {axis.name: axis.home for axis in self.parameters.axes}
+        self._targets = {
+            axis.name: axis.controller_target(axis.home)
+            for axis in self.parameters.axes
+        }
         self._command_all_targets()
         self._robot.control_dofs_velocity(
             [0.0] * len(self._wheel_indices), dofs_idx_local=self._wheel_indices
@@ -760,8 +786,17 @@ class GenesisArticulationEvaluator:
         return joint.dofs_idx_local[0]
 
     def _step_once(self) -> None:
+        self._elastic_mast.prepare_step(
+            self._measured_semantic_position(self.parameters.extension)
+        )
         self._scene.step()
         self._simulation_time_s += self.parameters.timestep_s
+
+    def _measured_semantic_position(self, axis: AxisParameters) -> float:
+        positions = _float_list(self._robot.get_dofs_position())
+        return axis.semantic_position(
+            tuple(positions[index] for index in self._indices[axis.name])
+        )
 
     def _step_count(self, duration_s: float) -> None:
         for _ in range(self._steps(duration_s)):

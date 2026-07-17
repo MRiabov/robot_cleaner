@@ -15,7 +15,7 @@ from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
 pytestmark = pytest.mark.genesis
 
 
-def test_differential_targets_follow_declared_radius_track_and_signs() -> None:
+def test_differential_targets_follow_radius_track_calibration_and_signs() -> None:
     evaluator = object.__new__(GenesisWheelMotionEvaluator)
     evaluator.parameters = WheelDriveParameters()
 
@@ -27,10 +27,10 @@ def test_differential_targets_follow_declared_radius_track_and_signs() -> None:
     ) == pytest.approx((-2.0, -2.0, -2.0, -2.0))
     assert evaluator.wheel_targets(
         linear_velocity_mps=0.15, angular_velocity_rad_s=0.30
-    ) == pytest.approx((0.675, 0.675, 2.325, 2.325))
+    ) == pytest.approx((0.2625, 0.2625, 2.7375, 2.7375))
     assert evaluator.wheel_targets(
         linear_velocity_mps=0.15, angular_velocity_rad_s=-0.30
-    ) == pytest.approx((2.325, 2.325, 0.675, 0.675))
+    ) == pytest.approx((2.7375, 2.7375, 0.2625, 0.2625))
 
 
 def test_differential_targets_fail_closed_above_wheel_speed_limit() -> None:
