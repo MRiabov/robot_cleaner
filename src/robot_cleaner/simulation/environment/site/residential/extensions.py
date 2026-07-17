@@ -12,6 +12,11 @@ from robot_cleaner.simulation.environment.site.residential.profiles import (
     ExtensionWallSpec,
 )
 
+_DEFAULT_EXTENSION_WALL_HEIGHT_M = 3.0
+_MINIMUM_EXTENSION_WALL_HEIGHT_M = 2.4
+_ROOF_ASSEMBLY_ABOVE_WALL_M = 0.23
+_UPPER_WINDOW_CLEARANCE_M = 0.15
+
 
 def _shared_extension_boundary_walls(
     objects: list[SceneObject],
@@ -56,6 +61,38 @@ def _house_finished_floor_z_m(objects: list[SceneObject]) -> float:
     return foundation.geometry.world_bounds.maximum.z_m
 
 
+def _rear_extension_wall_height_m(
+    objects: list[SceneObject],
+    *,
+    centre_x_m: float,
+    width_m: float,
+    floor_z_m: float,
+) -> float:
+    """Keep the complete flat-roof edge below overlapping upper rear sills."""
+    minimum_x_m = centre_x_m - width_m / 2.0
+    maximum_x_m = centre_x_m + width_m / 2.0
+    upper_sills = [
+        item.geometry.world_bounds
+        for item in objects
+        if item.semantic_id.startswith("house.window.rear.upper.")
+        and item.semantic_id.endswith(".sill")
+        and item.geometry.world_bounds.minimum.x_m < maximum_x_m
+        and item.geometry.world_bounds.maximum.x_m > minimum_x_m
+    ]
+    if not upper_sills:
+        return _DEFAULT_EXTENSION_WALL_HEIGHT_M
+    wall_height_m = min(
+        _DEFAULT_EXTENSION_WALL_HEIGHT_M,
+        min(bounds.minimum.z_m for bounds in upper_sills)
+        - floor_z_m
+        - _ROOF_ASSEMBLY_ABOVE_WALL_M
+        - _UPPER_WINDOW_CLEARANCE_M,
+    )
+    if wall_height_m < _MINIMUM_EXTENSION_WALL_HEIGHT_M:
+        raise ValueError("O2_EXTENSION_UPPER_WINDOW_CLEARANCE_UNACHIEVABLE")
+    return wall_height_m
+
+
 def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
     """Expose stable window roots for a local extension-wall configuration."""
     return tuple(
@@ -64,7 +101,9 @@ def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
     )
 
 
-def _validate_extension_wall_spec(spec: ExtensionWallSpec, length_m: float) -> None:
+def _validate_extension_wall_spec(
+    spec: ExtensionWallSpec, length_m: float, wall_height_m: float
+) -> None:
     """Reject overlapping or out-of-wall extension apertures before assembly."""
     intervals: list[tuple[float, float]] = []
     for window in spec.windows:
@@ -76,7 +115,7 @@ def _validate_extension_wall_spec(spec: ExtensionWallSpec, length_m: float) -> N
         end_m = window.centre_m + window.width_m / 2.0
         if start_m < 0.0 or end_m > length_m:
             raise ValueError("EXTENSION_WINDOW_OUTSIDE_WALL")
-        if window.sill_m < 0.0 or window.sill_m + window.height_m > 3.0:
+        if window.sill_m < 0.0 or window.sill_m + window.height_m > wall_height_m:
             raise ValueError("EXTENSION_WINDOW_OUTSIDE_HEIGHT")
         intervals.append((start_m, end_m))
     for (_, end_m), (next_start_m, _) in zip(sorted(intervals), sorted(intervals)[1:]):
@@ -93,9 +132,10 @@ def _append_extension_wall(
     length_m: float,
     along_x: bool,
     base_z_m: float,
+    wall_height_m: float,
 ) -> None:
     """Compile an aperture-aware local extension wall and its split glazing."""
-    _validate_extension_wall_spec(spec, length_m)
+    _validate_extension_wall_spec(spec, length_m, wall_height_m)
     thickness_m = 0.24
     origin_m = (x_m if along_x else y_m) - length_m / 2.0
     outward_sign = 1.0 if along_x or spec.local_wall_id.endswith("right") else -1.0
@@ -134,7 +174,7 @@ def _append_extension_wall(
     levels = sorted(
         {
             0.0,
-            3.0,
+            wall_height_m,
             *(w.sill_m for w in spec.windows),
             *(w.sill_m + w.height_m for w in spec.windows),
         }
