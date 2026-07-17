@@ -43,6 +43,7 @@ from robot_cleaner.simulation.environment.site.residential.extensions import (
     _append_extension_wall,
     _fallback_house_form,
     _house_finished_floor_z_m,
+    _rear_extension_wall_height_m,
     _shared_extension_boundary_walls,
     _translate_customer_objects,
 )
@@ -652,13 +653,19 @@ class ResidentialSceneGenerator:
             )
         )
         extension_floor_z_m = _house_finished_floor_z_m(objects)
+        extension_wall_height_m = _rear_extension_wall_height_m(
+            objects,
+            centre_x_m=rear_extension_centre_x_m,
+            width_m=rear_extension_width_m,
+            floor_z_m=extension_floor_z_m,
+        )
         shared_extension_walls = _shared_extension_boundary_walls(
             objects,
             rear_extension_centre_x_m,
             rear_extension_centre_y_m,
             rear_extension_width_m,
             rear_extension_depth_m,
-            extension_floor_z_m + 3.0,
+            extension_floor_z_m + extension_wall_height_m,
         )
         add(
             _object(
@@ -704,10 +711,10 @@ class ResidentialSceneGenerator:
                         InteractionRole.STATIC_COLLIDABLE,
                         (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
                         rear_extension_centre_y_m,
-                        extension_floor_z_m + 1.5,
+                        extension_floor_z_m + extension_wall_height_m / 2.0,
                         join_width_m,
                         rear_extension_depth_m,
-                        3.0,
+                        extension_wall_height_m,
                         SurfaceMaterial.BRICK,
                         "customer",
                         parent_id="rear.extension",
@@ -733,34 +740,7 @@ class ResidentialSceneGenerator:
                 length_m=rear_extension_depth_m,
                 along_x=False,
                 base_z_m=extension_floor_z_m,
-            )
-            continue
-            add(
-                _object(
-                    f"rear.extension.wall.{side}",
-                    SceneObjectKind.FACADE,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    rear_extension_centre_x_m
-                    + direction
-                    * (
-                        rear_extension_width_m / 2.0
-                        - rear_extension_wall_thickness_m / 2.0
-                    ),
-                    rear_extension_centre_y_m,
-                    1.5,
-                    rear_extension_wall_thickness_m,
-                    rear_extension_depth_m,
-                    3.0,
-                    SurfaceMaterial.BRICK,
-                    "customer",
-                    parent_id="rear.extension",
-                    tags=(
-                        "rear-extension",
-                        "structural-wall",
-                        "entrance-side-wall",
-                        side,
-                    ),
-                )
+                wall_height_m=extension_wall_height_m,
             )
         _append_extension_wall(
             objects,
@@ -770,6 +750,7 @@ class ResidentialSceneGenerator:
             length_m=rear_extension_width_m,
             along_x=True,
             base_z_m=extension_floor_z_m,
+            wall_height_m=extension_wall_height_m,
         )
         add(
             _object(
@@ -778,7 +759,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_centre_y_m,
-                extension_floor_z_m + 3.1,
+                extension_floor_z_m + extension_wall_height_m + 0.1,
                 rear_extension_width_m + 0.35,
                 rear_extension_depth_m + 0.25,
                 0.2,
@@ -791,7 +772,7 @@ class ResidentialSceneGenerator:
         )
         extension_roof_width_m = rear_extension_width_m + 0.35
         extension_roof_depth_m = rear_extension_depth_m + 0.25
-        extension_roof_z_m = extension_floor_z_m + 3.1
+        extension_roof_z_m = extension_floor_z_m + extension_wall_height_m + 0.1
         extension_fascia_depth_m = 0.10
         for side, x_m, y_m, size_x_m, size_y_m in (
             (
@@ -856,7 +837,7 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m,
                 rear_extension_rear_y_m + 0.12,
-                extension_floor_z_m + 3.0,
+                extension_floor_z_m + extension_wall_height_m,
                 rear_extension_width_m + 0.35,
                 0.12,
                 0.12,
@@ -874,10 +855,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_extension_centre_x_m + rear_extension_width_m / 2.0 + 0.08,
                 rear_extension_rear_y_m + 0.15,
-                extension_floor_z_m + 1.5,
+                extension_floor_z_m + extension_wall_height_m / 2.0,
                 0.12,
                 0.12,
-                3.0,
+                extension_wall_height_m,
                 SurfaceMaterial.METAL,
                 "customer",
                 parent_id="rear.extension",

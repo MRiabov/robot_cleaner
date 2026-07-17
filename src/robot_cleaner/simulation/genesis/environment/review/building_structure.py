@@ -35,7 +35,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v7"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v8"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",

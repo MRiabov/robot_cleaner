@@ -22,7 +22,27 @@ remained a raised profile-specific box, and rear-extension roofs in the
 two-storey cases visually crowded the first-floor window sills. The side drive,
 reference lawn, and reference gravel are now terrain-bound under
 `m8-o2-runtime-review-v7`; this invalidates that portfolio. Extension clearance
-remains an open O2 implementation defect until corrected and rerendered.
+was then corrected by deriving the extension-wall height from overlapping upper
+rear sills, reserving the full roof/fascia assembly and 150 mm of visible
+masonry clearance. Profiles without an overlapping upper rear window retain
+the ordinary 3 m extension height, and impossible low-sill combinations fail
+closed. That geometry change advances the review contract to
+`m8-o2-runtime-review-v8`; it requires fresh Genesis evidence before O2 can be
+reviewed for acceptance.
+
+The complete v8 implementation portfolio was generated at
+`/tmp/m8-o2-v8-extension-clearance-20260717-1231`. Its five manifests each
+contain 71 artifact digests and the portfolio index validates all five fixed
+seeds and scene-spec digests. The implementer inspected all 70 shaded camera
+views at original 960 x 720 resolution, then inspected every extension-join
+edge, normal, semantic-ID, and exact-world-bounds pass. The two-storey roof
+edges now leave the specified masonry strip below the upper sills; the
+extension wall, roof, fascia, gutter, and downpipe remain a closed assembly;
+the bungalow control retains its taller extension; and the Dublin-04 side drive
+has no raised slab edge. No new visual defect was found in this implementation
+inspection. This is not independent acceptance: the portfolio remains
+`PENDING_VISUAL_INSPECTION`, and the fast Kinematic tier leaves collision,
+support, stability, and policy behavior `NOT_EVALUATED`.
 
 ## Current Implementation Portfolio
 
