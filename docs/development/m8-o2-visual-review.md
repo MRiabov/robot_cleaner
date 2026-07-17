@@ -4,9 +4,19 @@ Status: implementation evidence only. O2 remains unaccepted until this branch
 is merged and a fresh reviewer independently inspects the current artifacts and
 records a criterion-by-criterion verdict in the delivery tracker.
 
+The `implementation-v4` portfolio below is historical evidence only. A later
+integrated inspection found that the profile-specific corner road used a fixed
+placement and could intersect or crowd sampled houses, and that it remained a
+legacy raised box after the common road/drive terrain remediation. The
+topology-derived, terrain-bound correction is documented in the
+[O1 visual review](m8-o1-visual-review.md#corner-road-follow-up) and advances the
+integrated review contract to `m8-o2-runtime-review-v6`. O2 requires a fresh
+portfolio after that correction; none of the artifacts below may be used for
+acceptance.
+
 ## Current Implementation Portfolio
 
-The canonical visual portfolio is retained at
+The superseded visual portfolio is retained at
 `artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms` in the
 feature worktree. It contains five fixed forms:
 
