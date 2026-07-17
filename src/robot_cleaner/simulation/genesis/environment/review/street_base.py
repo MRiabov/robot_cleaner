@@ -19,9 +19,11 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObject,
 )
-from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
+    o1_terrain_material_texture,
 )
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
@@ -42,12 +44,15 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
-from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+    export_o1_street_base_stage,
+)
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 
-O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v5"
+O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v8"
 O1_COLLISION_TERRAIN_SDF_RESOLUTION = 16
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
@@ -71,19 +76,6 @@ O1_RUNTIME_VIEW_IDS = (
 # two passes because pinned Genesis 1.2.2 does not safely reinitialize after a
 # headless renderer shutdown; it is released after the complete review.
 _CAMERAS_PER_RUNTIME_SCENE = len(O1_RUNTIME_VIEW_IDS)
-
-_O1_TERRAIN_MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
-    SurfaceMaterial.GRASS: (53, 106, 43),
-    SurfaceMaterial.SOIL: (85, 57, 36),
-    SurfaceMaterial.DIRT: (112, 77, 45),
-    SurfaceMaterial.GRAVEL_COMPACT: (112, 105, 90),
-    SurfaceMaterial.GRAVEL_LOOSE: (132, 124, 105),
-    SurfaceMaterial.MUD_RISK: (78, 62, 45),
-    SurfaceMaterial.CONCRETE: (109, 108, 103),
-    SurfaceMaterial.PAVING: (121, 113, 99),
-    SurfaceMaterial.DECKING: (103, 79, 57),
-    SurfaceMaterial.STONE: (103, 101, 94),
-}
 
 
 class _Camera(Protocol):
@@ -195,7 +187,12 @@ def _render_o1_street_base_review_from_specification(
     )
     artifact_digests: dict[str, str] = {}
     runtime_mapping = {
-        entry.semantic_id: entry.geometry_prim_path for entry in sidecar.entries
+        entry.semantic_id: (
+            "m8.native.terrain"
+            if entry.semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+            else entry.geometry_prim_path
+        )
+        for entry in sidecar.entries
     }
     # Each visual pass runs in its own short-lived worker. The worker only
     # materializes KinematicEntity geometry, so it can render every review view
@@ -254,6 +251,9 @@ def _render_o1_street_base_review_from_specification(
             "world-bounds",
         ),
         "runtime_mapping": runtime_mapping,
+        "terrain_bound_material_region_ids": tuple(
+            sorted(O1_TERRAIN_BOUND_SURFACE_IDS.intersection(runtime_mapping))
+        ),
         "semantic_colours": semantic_colours,
         "artifact_digests": artifact_digests,
         "terrain_profile": specification.terrain_profile.model_dump(mode="json"),
@@ -323,6 +323,9 @@ def render_o1_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        ),
         # Preserve the exact 193x193 collision heightfield while bounding only
         # Genesis's auxiliary signed-distance lattice. The default 128^3 SDF
         # performs over two million queries against the 148,992-face
@@ -485,6 +488,9 @@ def _render_o1_pass_batch_worker(
         ),
         terrain_colour=None,
         terrain_diffuse_texture=o1_terrain_material_texture(specification),
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        ),
         visual_only=True,
         review_reference_position=reference_position,
     )
@@ -561,64 +567,6 @@ def _render_o1_pass_batch_worker(
                 )
     finally:
         typed.destroy()
-
-
-def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarray:
-    """Build the diffuse material regions for O1's one native terrain mesh.
-
-    Regions remain samples of the authoritative collision height field.  This
-    raster is visual material binding only: it neither adds a ground plane nor
-    changes terrain heights, support, ownership, or collision.
-    """
-    terrain = specification.terrain
-    height_count, width_count = np.asarray(terrain.height_samples).shape
-    texture = np.full(
-        (width_count, height_count, 3),
-        _O1_TERRAIN_MATERIAL_COLOURS[SurfaceMaterial.GRASS],
-        dtype=np.uint8,
-    )
-    if specification.garden is None:
-        return texture
-    x_m = terrain.origin_x_m + np.arange(height_count) * terrain.horizontal_scale_m
-    y_m = terrain.origin_y_m + np.arange(width_count) * terrain.horizontal_scale_m
-    grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
-    # The compiled tree lists the root after its children, and broad lawn/drive
-    # regions deliberately overlap named beds and hardscape. Paint broad
-    # ownership first, then named material regions, so a soil bed cannot be
-    # overwritten by its enclosing lawn.
-    broad_region_ids = {
-        "garden.drive",
-        "garden.lawn",
-        "garden.water-exclusion",
-    }
-    regions = sorted(
-        specification.garden.regions.regions,
-        key=lambda region: (
-            0
-            if region.region_id == "site"
-            else 1
-            if region.region_id in broad_region_ids
-            else 2
-        ),
-    )
-    for region in regions:
-        colour = _O1_TERRAIN_MATERIAL_COLOURS.get(region.material)
-        if colour is None:
-            continue
-        vertices = region.polygon.vertices
-        inside = np.zeros((height_count, width_count), dtype=bool)
-        previous = vertices[-1]
-        for current in vertices:
-            crosses = (current.y_m > grid_y_m) != (previous.y_m > grid_y_m)
-            boundary_x_m = (previous.x_m - current.x_m) * (grid_y_m - current.y_m) / (
-                previous.y_m - current.y_m + 1e-12
-            ) + current.x_m
-            inside ^= crosses & (grid_x_m < boundary_x_m)
-            previous = current
-        texture[inside] = colour
-    # Genesis's texture axis is image-row-first while the height field is
-    # x-first.  Transpose without changing the world-space ownership mask.
-    return np.transpose(texture, (1, 0, 2))
 
 
 def _terrain_material_texture_sha256(specification: ResidentialSceneSpec) -> str:

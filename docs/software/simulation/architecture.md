@@ -232,6 +232,19 @@ entities exist. The specification owns:
 - Seed, generator revision, asset-catalog revision, difficulty profile,
   generation decisions, and required coverage tags.
 
+Every serialized geometry union carries an explicit geometry discriminator.
+Round-tripping a neutral manifest must preserve the exact box, gable-prism,
+hip-roof, or polygon-pane type and its complete manifest digest; a loader may
+not infer a generic box merely because fields overlap.
+
+Each neutral scene also carries versioned task-source truth for its exact target
+pane denominator, expected manual-pane count, hose-connected or tank-reserve
+water mode, and any replayable simulation-time occupied-site change. Dynamic
+changes name the compiled affected objects, invalidated evidence classes, and
+expected safe response. These records supply later dataset generators but are
+not policy-visible observations and do not substitute for Genesis execution,
+task-oracle qualification, or motion-backed trace evidence.
+
 Coverage tags are requests and index keys, not proof. Qualification derives
 coverage from typed predicates over the compiled geometry, ownership and region
 relationships, materials, task state, and reviewed assets. Each passing item
@@ -297,6 +310,17 @@ collision shapes, materials, contacts, cameras, rendering, USD/Genesis
 conventions, and the final prim/entity mapping, but it does not redefine
 semantic identities or scenario truth. The generator, policy, runtime, and
 evaluation code must not import Genesis or `pxr` APIs.
+
+The delivered runtime bundle is closed before backend initialization. Its
+versioned simulator-neutral sidecar carries the exporter revision, canonical
+semantic inventory, resolved-stage inventory digest, and both schema revisions.
+A separate versioned asset closure records every authored reference, resolved
+file location, and exact content digest in canonical order; its recomputed
+resolver-context digest binds that resolution mapping to the bundle. Admission
+verifies the root artifacts, sidecar claims, closure metadata, and every closure
+member before Genesis can start. Stage traversal and resolved-geometry parity
+remain inside the OpenUSD/Genesis loader boundary rather than introducing
+`pxr` into the neutral factory.
 
 `src/robot_cleaner/simulation/openusd/` is the only project package outside the
 Genesis adapter allowed to import `pxr`; it owns deterministic stage export,
@@ -728,6 +752,14 @@ step/kerb faces, overhangs, undercuts, deep drains, gratings, and other
 multi-valued or structural features remain explicit geometry joined to the one
 height map. Unrepresentable features are rejected or declared unsupported rather
 than flattened into false ramps.
+
+Broad road and driveway finishes are semantic material regions on that same
+height field, not thin box colliders placed above it. Their declared top plane
+owns the corresponding terrain samples and their material raster supplies the
+visual distinction. Runtime semantic mappings alias each bounded region to the
+one native terrain entity, which remains the sole collision owner. Kerbs,
+footpaths, thresholds, steps, retained fills, and other finishes with a real
+vertical edge remain explicit geometry.
 
 Grass has separate geometry, physics, semantics, and appearance. Genesis
 `Terrain` provides the required uneven support relief through its rigid terrain

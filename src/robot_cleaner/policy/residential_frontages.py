@@ -18,6 +18,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
+from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 
 
 @dataclass(frozen=True)
@@ -389,7 +390,7 @@ def sample_frontage(profile: ResidentialGenerationProfile, seed: int) -> Frontag
 
 
 def build_frontage_context(
-    recipe: FrontageRecipe, seed: int
+    recipe: FrontageRecipe, seed: int, topology: ResidentialSiteTopology
 ) -> tuple[SceneObject, ...]:
     """Compose observable constraints from any sampled morphology recipe."""
     random = Random(f"frontage:{recipe.profile_id}:{seed}")
@@ -420,7 +421,8 @@ def build_frontage_context(
                 0.08,
                 SurfaceMaterial.GRASS,
                 protected=True,
-                tags=tag_prefix + ("soft-ground", "lawn"),
+                tags=tag_prefix
+                + ("soft-ground", "lawn", "terrain-bound-material-region"),
             )
         )
     if features & {"gravel-forecourt", "tiny-gravel-strip"}:
@@ -435,7 +437,8 @@ def build_frontage_context(
                 1.6,
                 0.1,
                 SurfaceMaterial.GRAVEL_COMPACT,
-                tags=tag_prefix + ("hardstanding", "gravel"),
+                tags=tag_prefix
+                + ("hardstanding", "gravel", "terrain-bound-material-region"),
             )
         )
     if "basement-window" in features:
@@ -719,7 +722,8 @@ def build_frontage_context(
                 7.4,
                 0.12,
                 SurfaceMaterial.PAVING,
-                tags=tag_prefix + ("side-access", "traversable"),
+                tags=tag_prefix
+                + ("side-access", "traversable", "terrain-bound-material-region"),
             )
         )
     if features & {"split-level", "central-stair", "long-stair", "stair-sidewall"}:
@@ -731,7 +735,7 @@ def build_frontage_context(
     }:
         objects.extend(_glazing(recipe, tag_prefix))
     if features & {"curved-wall", "corner-lot", "side-street"}:
-        objects.extend(_corner_context(recipe, tag_prefix))
+        objects.extend(_corner_context(recipe, tag_prefix, topology))
     if features & {"internal-fence", "partitioned-hedge-garden", "subdivided-lawn"}:
         objects.append(
             _object(
@@ -983,7 +987,9 @@ def _glazing(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject
 
 
 def _corner_context(
-    recipe: FrontageRecipe, tags: tuple[str, ...]
+    recipe: FrontageRecipe,
+    tags: tuple[str, ...],
+    topology: ResidentialSiteTopology,
 ) -> tuple[SceneObject, ...]:
     segments = tuple(
         _object(
@@ -1001,19 +1007,33 @@ def _corner_context(
         )
         for index in range(3)
     )
+    # A corner road belongs beyond the active lot and the same kerb/verge/
+    # footpath reservation used at the frontage.  The former fixed x=14 m
+    # placement ignored sampled lot and house placement and could intersect a
+    # wide or translated house.  Retain a neutral box as semantic bounds only;
+    # Genesis paints this footprint on the native terrain rather than creating
+    # a raised slab.
+    public_realm_width_m = (
+        topology.kerb_width_m + topology.verge_width_m + topology.footpath_width_m
+    )
+    road_min_x_m = topology.lot_origin.x_m + topology.lot_width_m + public_realm_width_m
+    road_min_y_m = (
+        topology.lot_origin.y_m - public_realm_width_m - topology.road_width_m
+    )
+    road_max_y_m = topology.lot_origin.y_m + topology.lot_depth_m
     road = _object(
         "reference.street.side-road",
         SceneObjectKind.ROAD,
-        14.0,
-        5.0,
+        road_min_x_m + topology.road_width_m / 2.0,
+        (road_min_y_m + road_max_y_m) / 2.0,
         0.05,
-        4.0,
-        18.0,
+        topology.road_width_m,
+        road_max_y_m - road_min_y_m,
         0.1,
         SurfaceMaterial.TARMAC,
         owner="public",
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
-        tags=tags + ("public", "side-street"),
+        tags=tags + ("public", "side-street", "terrain-bound-material-region"),
     )
     return (*segments, road)
 

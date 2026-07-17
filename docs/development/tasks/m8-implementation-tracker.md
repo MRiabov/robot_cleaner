@@ -1,9 +1,11 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery required; `P1` and `P2` accepted, no residential 3D object batch accepted
+Status: Recovery required; `P1`-`P4` accepted; `O1` terrain-surface remediation
+pending independent review; `O2` implementation may continue against the
+remediated base but cannot reuse pre-remediation evidence
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `7e8e1050b11097e1456694ac125184fbdd0a4b61` (P2 acceptance evidence)
+Audited code revision: `2ca30a829313f3a2810b113ef2566e81574757b7` (O1 acceptance evidence)
 
 ## Outcome
 
@@ -227,7 +229,7 @@ visual acceptance reviews.
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Not accepted |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Remediation pending independent review; 2026-07-17 acceptance evidence invalidated by terrain-bound road/drive and corner-road placement corrections |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |
@@ -565,30 +567,88 @@ unconditioned default sample.
 
 Batch-specific acceptance:
 
-- [ ] Every fixed and generated scene manifest contains one scene-base height-
+- [x] Every fixed and generated scene manifest contains one scene-base height-
   map ID/digest and materializes exactly one native Genesis `Terrain`. Mutation
   cases adding a second terrain, per-region terrain, ground plane, supporting
   box, incomplete map coverage, or overlapping support fail with stable reasons.
-- [ ] Fixed ordinary seeds prove the bounded centre-biased signed-offset
+- [x] Fixed ordinary seeds prove the bounded centre-biased signed-offset
   distribution, exact road/house-pad endpoints, smooth interpolation and
   physically distinct deterministic concrete, grass, gravel and dirt relief in
   the same final height map.
-- [ ] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
+- [x] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
-- [ ] Fixed `-30`, `-12`, `-3`, `3`, `12`, and requested-`30-degree` frontage
+- [x] Fixed `-30`, `-12`, `-3`, `3`, `12`, and requested-`30-degree` frontage
   cases pass the terrain checklist. Actual Genesis road-facing and
   side-elevation reviews show all declared datums, realized signed macro/local
   grades, the `|1.5 m|` steep-rise cap, and joins; the requested-`30-degree`
   case uses coherent stepped, terraced or retained geometry and never a
   fabricated traversable planar ramp.
-- [ ] Foundation and public/customer ground joins have no visible crack, false
+- [x] Foundation and public/customer ground joins have no visible crack, false
   ramp, unexplained overlap, or floating edge beyond recorded tolerance.
-- [ ] Full bounds keep customer and public ground ownership distinct.
-- [ ] One terrain case changes a drive or mast-support decision relative to a
+- [x] Full bounds keep customer and public ground ownership distinct.
+- [x] One terrain case changes a drive or mast-support decision relative to a
   flat approximation.
 
+### O1 independent acceptance — 2026-07-17
+
+Verdict: `PASS`. The accepted implementation is merged revision
+`2ca30a829313f3a2810b113ef2566e81574757b7` from
+[PR #128](https://github.com/MRiabov/robot_cleaner/pull/128). A fresh reviewer
+created a separate worktree from that exact `origin/main` revision and did not
+use the implementer's verdict as acceptance evidence.
+
+The reviewer independently rehashed all 1,105 image entries in the 13 visual
+and 13 rigid manifests retained under
+`artifacts/milestone-8/o1-independent-20260717`; all matched. The manifest-bound
+image set is part of a retained visual/rigid artifact tree whose digest was
+`e9f2fe443a8b7cc105638592ccd3fd45f4046e8276cb5ba219a88af3b64e3153`,
+and the positive terrain-case portfolio digest was
+`61e77375579b9b4471e164072aa19019a437747aad6238fa9b9e9ef5111633d5`.
+All 13 visual/rigid pairs used the same scene-specification digest, and fresh
+materialization from the audited merged code reproduced all 13 visual scene
+digests exactly. The two no-drive seeds retained the required road and customer
+entrance path while omitting the optional driveway/crossing pair.
+
+The reviewer opened the original-resolution shaded sheets, all prescribed
+normal/edge/semantic-ID/world-bounds join sheets, and every rigid-collision
+sheet. The seven terrain families and six signed-grade cases expose the actual
+Genesis terrain, road, footpath, verge/kerb, drains where selected, customer
+access, foundation, steps/supports, retained fills and terraces. Concrete,
+grass, soil/dirt and compact/gravel appearance remain distinguishable. The
+signed `3`-degree cases are continuous, the signed `12`-degree cases use the
+declared stepped transition, and the requested signed `30`-degree cases retain
+the `1.5 m` cap with explicit stairs, terraces and retaining members rather than
+a fabricated whole-site ramp. The visual and rigid views agree: no crack,
+floating edge, detached member, false ramp, unexplained overlap, missing
+collision member or collision-only obstruction was found. The native Genesis
+terrain inertial-fallback warning remains diagnostic only; it does not replace
+or weaken the inspected collision evidence.
+
+Shared object-batch contract verdicts:
+
+| Criterion | Verdict | Independent evidence |
+| --- | --- | --- |
+| Runtime geometry, USD, Genesis identities/mapping | `PASS` | Reproduced 13 current-revision scene digests; visual manifests bind stage/sidecar inventories and stable runtime mappings. |
+| Required integrated camera coverage | `PASS` | Each case has 14 actual Genesis views including street overview, opposing obliques, robot height and both relevant join close-ups. |
+| Recognisable form and materials | `PASS` | Original-detail shaded review exposes the O1 assemblies and distinct natural/hard-ground materials. |
+| Full placement/support/collision relationships | `PASS` | Height/normal/grade/roughness/ownership/support evidence and paired rigid portfolios expose the complete joins and support members. |
+| Supported-axis physical change | `PASS` | Flat, longitudinal, cross-slope, uneven, gravel/dirt, cambered, mixed-edge and signed-grade cases visibly and numerically differ. |
+| Stable invalid relationship | `PASS` | Mutation and missing-required-member tests fail closed with stable O1/terrain reasons before Genesis materialization. |
+| Implementer plus fresh acceptance inspection | `PASS` | The historical implementer record and this separate merged-revision review are distinct. |
+| Required checks, render path and integration tests | `PASS` | `just check`, 5 focused no-drive/export/CLI tests, 20 terrain-evidence tests, 5 canonical Genesis street-base tests and the isolated terrain-profile rejection test passed. Retained full render outputs rehash and reproduce current scene digests. |
+| O5+ spawn rerun rule | `NOT_APPLICABLE` | O1 precedes the O5 qualified-spawn boundary. |
+
+This acceptance unblocks `O2` only. It does not accept any house, door, window,
+garden-access, vegetation, imported-asset, neighbourhood, task-truth or final
+M8 batch, and it does not begin O2 work.
+
 ## O2 — House Structural Objects
+
+Current implementation evidence and its explicit non-acceptance boundary are
+recorded in [the O2 structural-house review](../m8-o2-visual-review.md). The
+checkboxes below remain authoritative and unchecked until fresh independent
+review of the merged current revision.
 
 Add these 3D objects:
 
@@ -864,6 +924,14 @@ cleanability or task truth.
 After `O1`-`O9`, the generator must demonstrate breadth rather than only a fixed
 portfolio. `just synthesize-m8-environments count=1000 output_dir=<path>` owns
 the `ENV-012` corpus.
+
+The [Genesis corpus-capture task](./m8-genesis-corpus-capture.md) implements an
+actual-rasterizer, kinematic visual pre-capture of aligned RGB, depth, semantic
+class, and normal channels plus exact failure accounting. It is useful M9 data
+source infrastructure but remains `IMPLEMENTED_UNACCEPTED`: grouped visual-only
+entities and a fixed site camera do not satisfy the full per-scene
+materialization, robot reset/step, stable instance mapping, physics, visual
+sample review, or M8-FINAL requirements below.
 
 ### Registered inputs and failure accounting
 

@@ -19,7 +19,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 # coarser driveway sample and the level landing owns its lower support face.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v7"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v10"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -268,12 +268,10 @@ def _compile_frontage_height_map(
         ):
             continue
         bounds = item.geometry.world_bounds
-        # The terrain belongs directly below the object, not through its
-        # visible finish. A foundation is its own exact pad datum.  A rolled
-        # drive/path is different: a single AABB lower-face height would turn
-        # its actual walking plane into a wedge against the height map.  Write
-        # the same physical plane used by the compiler, minus its recorded
-        # 15 mm construction separation, at every covered terrain cell.
+        # Broad road and driveway finishes are material regions on this terrain,
+        # so their top walking plane (rather than a box underside) owns the
+        # samples. A foundation and the remaining explicit hardscape still use
+        # the support datum below their separate geometry.
         if (
             item.semantic_id in {"terrain.driveway", "terrain.entrance-path"}
             and isinstance(item.geometry, BoxGeometry)
@@ -284,14 +282,19 @@ def _compile_frontage_height_map(
                 item.geometry.center_z_m
                 + (grid_y_m - item.geometry.center_y_m) * np.tan(roll_rad)
                 + item.geometry.size_z_m / (2.0 * np.cos(roll_rad))
-                - 0.015
+                - (0.015 if item.semantic_id == "terrain.entrance-path" else 0.0)
             )
+        elif item.semantic_id in {
+            "site.road",
+            "site.driveway.crossing",
+            "terrain.driveway",
+        }:
+            support_height_m = np.full(native_relief.shape, bounds.maximum.z_m)
         else:
             # The level moderate entrance-path is a visible landing above its
             # support, not an embedded continuous paving finish.  Its lower
-            # face therefore owns the terrain datum. The inclined driveway
-            # and shallow continuous entrance path retain their 15 mm finish
-            # separation through the branch above.
+            # face therefore owns the terrain datum. The shallow continuous
+            # entrance path retains its 15 mm finish separation above.
             support_height_m = np.full(native_relief.shape, bounds.minimum.z_m)
         inside = (
             (grid_x_m >= bounds.minimum.x_m)

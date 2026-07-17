@@ -121,6 +121,14 @@ check-genesis-lifecycle:
 evaluate-procedural-environments output_dir="artifacts/milestone-8":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} evaluate-procedural-environments --output-dir {{output_dir}}
 
+# Generate the preregistered neutral stage of the ENV-012 synthesis corpus.
+synthesize-m8-neutral-corpus count="1000" output_dir="artifacts/milestone-8/synthesis":
+    uv run --locked python scripts/generate_m8_neutral_corpus.py --plan config/procedural-environments/m8-synthesis-plan-v1.json --count {{count}} --output-dir {{output_dir}}
+
+# Capture aligned actual-Genesis RGB/depth/semantic/normal frames for a neutral corpus.
+capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/milestone-8/synthesis" output_dir="artifacts/milestone-8/genesis-capture":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m8_genesis_corpus.py --neutral-report {{neutral_dir}}/neutral-corpus-report.json --count {{count}} --batch-size {{batch_size}} --output-dir {{output_dir}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
@@ -165,9 +173,21 @@ render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" out
 render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-terrain-cases --profile {{profile}} --output-dir {{output_dir}}
 
+# Render one sampled O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render one fixed-grade O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision-grade seed="202" profile="dublin-raised-basement-terrace" grade="0" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --frontage-grade-deg {{grade}} --output-dir {{output_dir}}
+
 # Render O2's actual compiled house meshes in shaded, normal, edge, semantic and collision views.
 render-m8-o2-house-structural seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-house-structural":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render one O2 case through deliberately rigid Genesis collision entities.
+render-m8-o2-rigid-collision seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-rigid-collision --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Render fixed O2 settlement-form controls; each contains front, rear and oblique real-3D evidence.
 render-m8-o2-structural-forms output_dir="artifacts/milestone-8/o2-structural-forms":

@@ -1,5 +1,8 @@
 """Acceptance tests for M9 OpenUSD artifact admission before ``LOAD-1``."""
 
+import json
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
@@ -7,7 +10,18 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.domain.commands import DriveVelocityCommand, WaterSetCommand
+from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.simulation.artifact_contracts import (
+    ASSET_CLOSURE_SCHEMA_REVISION,
+    USD_SIDECAR_SCHEMA_REVISION,
+    USD_STAGE_INVENTORY_SCHEMA_REVISION,
+    AssetClosureEntry,
+    UsdSidecarEntry,
+    UsdStageSidecar,
+    canonical_json_sha256,
+    write_asset_closure,
+)
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
     SensorId,
@@ -23,7 +37,6 @@ from robot_cleaner.simulation.factory import (
     EnvironmentPhase,
     EnvironmentRevisionBundle,
     EnvironmentStepRequest,
-    FilesystemArtifactVerifier,
     RegisteredEnvironmentArtifacts,
     RegisteredEnvironmentFactory,
     canonical_sha256,
@@ -142,15 +155,55 @@ def _artifact(tmp_path: Path, name: str, content: str) -> ArtifactReference:
 
 def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
     """Create a closed, content-addressed M8-like bundle for admission tests."""
+    stage = _artifact(tmp_path, "scene.usda", "openusd-stage-v1")
+    entry = UsdSidecarEntry(
+        semantic_id="fixture.wall",
+        prim_path="/M8/fixture_wall",
+        geometry_prim_path="/M8/fixture_wall/geometry",
+        geometry_digest=sha256(b"fixture-wall").hexdigest(),
+        interaction_role=InteractionRole.STATIC_COLLIDABLE,
+        geometry_form="cube",
+        collision_enabled=True,
+        genesis_entity_name="fixture.wall",
+        genesis_locator="genesis.entity:fixture.wall",
+    )
+    stage_inventory_digest = sha256(b"inventory-v1").hexdigest()
+    sidecar_value = UsdStageSidecar(
+        export_revision="m8-openusd-exporter-v1",
+        inventory_digest=canonical_json_sha256([entry.model_dump(mode="json")]),
+        stage_inventory_digest=stage_inventory_digest,
+        entries=(entry,),
+    )
+    sidecar = _artifact(
+        tmp_path, "scene.sidecar.json", sidecar_value.model_dump_json(indent=2)
+    )
+    dependency = _artifact(tmp_path, "wall-layer.usda", "wall-layer-v1")
+    closure_path = tmp_path / "assets.json"
+    closure = write_asset_closure(
+        closure_path,
+        (
+            AssetClosureEntry(
+                artifact_id=dependency.artifact_id,
+                authored_reference="./wall-layer.usda",
+                resolved_location=dependency.location,
+                sha256=dependency.sha256,
+            ),
+        ),
+    )
     return EnvironmentArtifactBundle(
         neutral_manifest=_artifact(tmp_path, "scene.json", "neutral-scene-v1"),
-        openusd_stage=_artifact(tmp_path, "scene.usda", "openusd-stage-v1"),
-        canonical_stage_inventory_digest=sha256(b"inventory-v1").hexdigest(),
-        stage_inventory_schema_revision="m8-stage-inventory-v1",
-        sidecar=_artifact(tmp_path, "scene.sidecar.json", "sidecar-v1"),
-        sidecar_schema_revision="m8-sidecar-v1",
-        asset_closure=_artifact(tmp_path, "assets.json", "asset-closure-v1"),
-        resolver_context_digest=sha256(b"resolver-context-v1").hexdigest(),
+        openusd_stage=stage,
+        canonical_stage_inventory_digest=stage_inventory_digest,
+        stage_inventory_schema_revision=USD_STAGE_INVENTORY_SCHEMA_REVISION,
+        sidecar=sidecar,
+        sidecar_schema_revision=USD_SIDECAR_SCHEMA_REVISION,
+        asset_closure=ArtifactReference(
+            artifact_id=closure_path.name,
+            location=str(closure_path),
+            sha256=sha256(closure_path.read_bytes()).hexdigest(),
+        ),
+        asset_closure_schema_revision=ASSET_CLOSURE_SCHEMA_REVISION,
+        resolver_context_digest=closure.resolver_context_digest,
         openusd_exporter_revision="m8-openusd-exporter-v1",
         usd_loader_revision="m8-usd-native-loader-v1",
     )
@@ -196,7 +249,6 @@ def factory(
             ),
         ),
         supported_revisions=(request_value.revisions,),
-        artifact_verifier=FilesystemArtifactVerifier(),
         adapter_builder=builder,
     )
 
@@ -276,6 +328,136 @@ def test_stale_asset_bytes_fail_before_builder_initialization(tmp_path: Path) ->
     assert builder.admissions == []
 
 
+def test_sidecar_inventory_claim_fails_before_builder_initialization(
+    tmp_path: Path,
+) -> None:
+    """An exact sidecar file cannot contradict the registered stage inventory."""
+    request_value = request(tmp_path)
+    sidecar_path = Path(request_value.artifacts.sidecar.location)
+    sidecar = UsdStageSidecar.model_validate_json(
+        sidecar_path.read_text(encoding="utf-8")
+    )
+    sidecar_path.write_text(
+        sidecar.model_copy(update={"stage_inventory_digest": "0" * 64}).model_dump_json(
+            indent=2
+        ),
+        encoding="utf-8",
+    )
+    exact_sidecar = request_value.artifacts.sidecar.model_copy(
+        update={"sha256": sha256(sidecar_path.read_bytes()).hexdigest()}
+    )
+    request_value = request_value.model_copy(
+        update={
+            "artifacts": request_value.artifacts.model_copy(
+                update={"sidecar": exact_sidecar}
+            )
+        }
+    )
+    builder = RecordingBuilder()
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, request_value).create(request_value)
+
+    assert raised.value.validation.rejections[0].code is (
+        EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH
+    )
+    assert builder.admissions == []
+
+
+def test_stale_closure_member_fails_before_builder_initialization(
+    tmp_path: Path,
+) -> None:
+    """A valid closure document cannot conceal changed referenced asset bytes."""
+    request_value = request(tmp_path)
+    closure = Path(request_value.artifacts.asset_closure.location)
+    member = Path(
+        json.loads(closure.read_text(encoding="utf-8"))["entries"][0][
+            "resolved_location"
+        ]
+    )
+    member.write_text("wall-layer-v2", encoding="utf-8")
+    builder = RecordingBuilder()
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, request_value).create(request_value)
+
+    assert raised.value.validation.rejections[0].code is (
+        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+    )
+    assert builder.admissions == []
+
+
+def test_closure_resolver_claim_fails_before_builder_initialization(
+    tmp_path: Path,
+) -> None:
+    """An exactly hashed closure cannot substitute a caller-declared resolver digest."""
+    request_value = request(tmp_path)
+    closure_path = Path(request_value.artifacts.asset_closure.location)
+    closure_data = json.loads(closure_path.read_text(encoding="utf-8"))
+    closure_data["resolver_context_digest"] = "0" * 64
+    closure_path.write_text(json.dumps(closure_data), encoding="utf-8")
+    exact_closure = request_value.artifacts.asset_closure.model_copy(
+        update={"sha256": sha256(closure_path.read_bytes()).hexdigest()}
+    )
+    request_value = request_value.model_copy(
+        update={
+            "artifacts": request_value.artifacts.model_copy(
+                update={"asset_closure": exact_closure}
+            )
+        }
+    )
+    builder = RecordingBuilder()
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, request_value).create(request_value)
+
+    assert raised.value.validation.rejections[0].code is (
+        EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH
+    )
+    assert builder.admissions == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    (
+        (
+            "stage_inventory_schema_revision",
+            "m8-resolved-stage-inventory-v2",
+            EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH,
+        ),
+        (
+            "sidecar_schema_revision",
+            "m8-usd-sidecar-v2",
+            EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH,
+        ),
+        (
+            "asset_closure_schema_revision",
+            "m8-asset-closure-v2",
+            EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+        ),
+    ),
+)
+def test_unregistered_artifact_schema_fails_before_builder_initialization(
+    tmp_path: Path,
+    field: str,
+    value: str,
+    code: EnvironmentFactoryRejectionCode,
+) -> None:
+    registered_request = request(tmp_path)
+    incompatible = registered_request.model_copy(
+        update={
+            "artifacts": registered_request.artifacts.model_copy(update={field: value})
+        }
+    )
+    builder = RecordingBuilder()
+
+    with pytest.raises(EnvironmentFactoryRejected) as raised:
+        factory(builder, registered_request).create(incompatible)
+
+    assert raised.value.validation.rejections[0].code is code
+    assert builder.admissions == []
+
+
 def test_loader_revision_mismatch_fails_before_builder_initialization(
     tmp_path: Path,
 ) -> None:
@@ -330,6 +512,24 @@ def test_canonical_digest_sorts_mapping_keys_and_rejects_nonfinite_numbers() -> 
     )
     with pytest.raises(ValueError, match="Out of range float values"):
         canonical_sha256({"invalid": float("nan")})
+
+
+def test_factory_import_does_not_load_pxr_or_genesis() -> None:
+    """Neutral admission must remain usable without either simulator backend API."""
+    result = subprocess.run(
+        (
+            sys.executable,
+            "-c",
+            "import sys; import robot_cleaner.simulation.factory; "
+            "assert 'pxr' not in sys.modules; "
+            "assert not any(name.startswith('robot_cleaner.simulation.genesis') "
+            "for name in sys.modules)",
+        ),
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_termination_does_not_report_task_outcome(tmp_path: Path) -> None:

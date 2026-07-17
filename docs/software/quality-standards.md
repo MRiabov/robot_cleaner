@@ -66,7 +66,10 @@ lattice require measured build-time and peak-memory evidence plus a focused
 regression assertion. Increasing the per-test timeout is not an accepted
 preprocessing strategy. Ordinary-CI robot links and small
 collision-evidence meshes likewise set an explicit measured SDF bound rather
-than inheriting the simulator default. Deterministic immutable scene inputs are
+than inheriting the simulator default. The ordinary-CI articulated robot uses
+a 16-cubed SDF lattice; its full wheel, articulation, support, and contact
+acceptance still runs, while qualification and retained review commands keep
+their authored collision fidelity. Deterministic immutable scene inputs are
 materialized once per pytest process and reused by every selected blueprint
 with the same content identity; a shared live scene does not justify repeated
 Python terrain generation, stage export, or asset preparation before its sole
