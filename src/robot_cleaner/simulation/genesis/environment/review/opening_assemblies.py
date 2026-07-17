@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
-from robot_cleaner.domain.scene_geometry import Bounds3D
+from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -73,6 +73,7 @@ def render_o3_doors_windows_review(
         "house.bay.front.frame.west",
         "house.bay.front.sill",
         "house.bay.roof-cap",
+        "house.bay.support-slab",
         "house.porch.canopy",
         "house.porch.column.west",
         "house.porch.column.east",
@@ -102,21 +103,51 @@ def render_o3_doors_windows_review(
     runtime_mapping: dict[str, str] = {}
     poses = {
         **house_camera_poses(specification),
-        "window-closeup": ((3.3, 1.6, 2.15), (3.3, 7.85, 2.15), (0.0, 0.0, 1.0)),
-        "door-closeup": ((5.75, 1.6, 1.4), (5.75, 7.85, 1.2), (0.0, 0.0, 1.0)),
-        "rear-door-closeup": ((9.95, 19.0, 1.4), (9.95, 13.0, 1.2), (0.0, 0.0, 1.0)),
-        "side-door-closeup": (
-            (16.75, 11.55, 1.35),
-            (10.9, 11.55, 1.15),
-            (0.0, 0.0, 1.0),
+        "window-closeup": _facade_closeup_pose(
+            by_id["house.window.front.left.pane"].geometry.world_bounds,
+            outward_xy=(0.0, -1.0),
+            distance_m=4.8,
         ),
-        "rectangular-bay-closeup": _front_closeup_pose(
-            by_id["house.bay.front.pane"].geometry.world_bounds,
-            distance_m=3.4,
+        "door-closeup": _facade_closeup_pose(
+            by_id["house.door.front"].geometry.world_bounds,
+            outward_xy=(0.0, -1.0),
+            distance_m=5.4,
         ),
-        "porch-closeup": _front_closeup_pose(
-            by_id["house.porch.canopy"].geometry.world_bounds,
-            distance_m=3.8,
+        "rear-door-closeup": _facade_closeup_pose(
+            by_id["house.door.rear"].geometry.world_bounds,
+            outward_xy=(0.0, 1.0),
+            # The fixed O3 fixture owns a rear extension. This camera is
+            # deliberately inside that visual-only volume so the house/extension
+            # interface cannot hide the actual rear-door aperture.
+            distance_m=1.35,
+        ),
+        "side-door-closeup": _facade_closeup_pose(
+            by_id["house.door.side.east"].geometry.world_bounds,
+            outward_xy=(1.0, 0.0),
+            distance_m=5.4,
+        ),
+        "rectangular-bay-closeup": _facade_closeup_pose(
+            _combined_bounds(
+                tuple(
+                    by_id[identifier].geometry.world_bounds
+                    for identifier in required_review_ids
+                    if identifier.startswith("house.bay.")
+                )
+            ),
+            outward_xy=(0.0, -1.0),
+            distance_m=6.4,
+            target_z_m=1.35,
+        ),
+        "porch-closeup": _facade_closeup_pose(
+            _combined_bounds(
+                tuple(
+                    by_id[identifier].geometry.world_bounds
+                    for identifier in required_review_ids
+                    if identifier.startswith("house.porch.")
+                )
+            ),
+            outward_xy=(0.0, -1.0),
+            distance_m=6.2,
             target_z_m=1.35,
         ),
     }
@@ -151,7 +182,13 @@ def render_o3_doors_windows_review(
                     pos=pose[0],
                     lookat=pose[1],
                     up=pose[2],
-                    fov=42.0 if "closeup" not in view_id else 25.0,
+                    fov=(
+                        90.0
+                        if view_id == "rear-door-closeup"
+                        else 42.0
+                        if "closeup" not in view_id
+                        else 25.0
+                    ),
                     GUI=False,
                     far=120.0,
                 )
@@ -220,6 +257,7 @@ def render_o3_doors_windows_review(
         "review_revision": O3_RUNTIME_REVIEW_REVISION,
         "camera_revision": O3_CAMERA_REVISION,
         "preview_mode": "FAST_KINEMATIC_VISUAL",
+        "operability_claim": "NOT_EVALUATED_O4_SIDE_HUNG_SECTIONS_REQUIRED",
         "claim_boundary": (
             "Geometry, transforms, materials, visibility, composition and camera "
             "framing only; collision colours are semantic diagnostics and do not "
@@ -255,9 +293,10 @@ def render_o3_doors_windows_review(
     return manifest_path
 
 
-def _front_closeup_pose(
+def _facade_closeup_pose(
     bounds: Bounds3D,
     *,
+    outward_xy: tuple[float, float],
     distance_m: float,
     target_z_m: float | None = None,
 ) -> tuple[
@@ -273,9 +312,30 @@ def _front_closeup_pose(
         else (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
     )
     return (
-        (center_x_m, bounds.minimum.y_m - distance_m, center_z_m + 0.15),
+        (
+            center_x_m + outward_xy[0] * distance_m,
+            center_y_m + outward_xy[1] * distance_m,
+            center_z_m + 0.15,
+        ),
         (center_x_m, center_y_m, center_z_m),
         (0.0, 0.0, 1.0),
+    )
+
+
+def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
+    if not bounds:
+        raise ValueError("O3_RUNTIME_REVIEW_EMPTY_BOUNDS")
+    return Bounds3D(
+        minimum=Vec3(
+            x_m=min(item.minimum.x_m for item in bounds),
+            y_m=min(item.minimum.y_m for item in bounds),
+            z_m=min(item.minimum.z_m for item in bounds),
+        ),
+        maximum=Vec3(
+            x_m=max(item.maximum.x_m for item in bounds),
+            y_m=max(item.maximum.y_m for item in bounds),
+            z_m=max(item.maximum.z_m for item in bounds),
+        ),
     )
 
 
