@@ -49,15 +49,15 @@ COLLISION_REVIEW_POSES = {
         ("mast_yaw", 0.60),
         ("mast_elevation", 0.30),
         ("mast_extension", 2.5),
-        ("stabilizer_left", 0.08),
-        ("stabilizer_right", 0.08),
+        ("stabilizer_left", 0.285),
+        ("stabilizer_right", 0.285),
     ),
     "maximum": (
         ("mast_yaw", 0.60),
         ("mast_elevation", 0.30),
         ("mast_extension", 5.0),
-        ("stabilizer_left", 0.08),
-        ("stabilizer_right", 0.08),
+        ("stabilizer_left", 0.285),
+        ("stabilizer_right", 0.285),
     ),
 }
 

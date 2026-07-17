@@ -9,6 +9,8 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     single_pane_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    GENESIS_CONTROL_TIME_STEP_S,
+    GENESIS_SOLVER_SUBSTEPS,
     build_genesis_scene,
     create_genesis_scene,
 )
@@ -40,7 +42,11 @@ def prepare_robot_atlas(mode: GenesisRobotEntityMode) -> None:
     gs = get_genesis_module(17)
     scene = create_genesis_scene(
         gs,
-        sim_options=gs.options.SimOptions(dt=0.01, gravity=(0.0, 0.0, -9.81)),
+        sim_options=gs.options.SimOptions(
+            dt=GENESIS_CONTROL_TIME_STEP_S,
+            substeps=GENESIS_SOLVER_SUBSTEPS,
+            gravity=(0.0, 0.0, -9.81),
+        ),
         vis_options=gs.options.VisOptions(
             background_color=(0.82, 0.88, 0.94),
             ambient_light=(0.60, 0.60, 0.60),

@@ -166,10 +166,24 @@
     <visual><origin xyz="0 0 1.39"/><geometry><box size="0.13 0.13 0.08"/></geometry><material name="hub_gray"/></visual>
     <collision><origin xyz="0 0 0.75"/><geometry><box size="0.105 0.105 1.5"/></geometry></collision>
   </link>
+  <link name="mast_elastic_y_0">
+    <inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial>
+  </link>
+  <link name="mast_elastic_x_0">
+    <inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial>
+  </link>
   <joint name="mast_elevation" type="revolute">
-    <parent link="mast_trunnion"/><child link="mast_boom"/>
+    <parent link="mast_trunnion"/><child link="mast_elastic_y_0"/>
     <origin xyz="0 0 0.18"/><axis xyz="0 1 0"/>
     <limit lower="0" upper="0.61" effort="100" velocity="0.4"/>
+  </joint>
+  <joint name="mast_elastic_y_0" type="revolute">
+    <parent link="mast_elastic_y_0"/><child link="mast_elastic_x_0"/>
+    <axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/>
+  </joint>
+  <joint name="mast_elastic_x_0" type="revolute">
+    <parent link="mast_elastic_x_0"/><child link="mast_boom"/>
+    <axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/>
   </joint>
 
   <!--
@@ -189,10 +203,14 @@
     <collision><origin xyz="0 0 0.75"/><geometry><box size="0.085 0.085 1.35"/></geometry></collision>
   </link>
   <joint name="mast_extension" type="prismatic">
-    <parent link="mast_boom"/><child link="mast_extension_stage"/>
+    <parent link="mast_boom"/><child link="mast_elastic_y_1"/>
     <origin xyz="0 0 0.05"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="200" velocity="0.3"/>
   </joint>
+  <link name="mast_elastic_y_1"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_x_1"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <joint name="mast_elastic_y_1" type="revolute"><parent link="mast_elastic_y_1"/><child link="mast_elastic_x_1"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
+  <joint name="mast_elastic_x_1" type="revolute"><parent link="mast_elastic_x_1"/><child link="mast_extension_stage"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_stage_2">
     <inertial><origin xyz="0 0 0.725"/><mass value="0.7"/><inertia ixx="0.123" ixy="0" ixz="0" iyy="0.123" iyz="0" izz="0.001"/></inertial>
@@ -201,9 +219,13 @@
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.07 0.07 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_stage_2" type="prismatic">
-    <parent link="mast_extension_stage"/><child link="mast_extension_stage_2"/>
+    <parent link="mast_extension_stage"/><child link="mast_elastic_y_2"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="160" velocity="0.3"/>
   </joint>
+  <link name="mast_elastic_y_2"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_x_2"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <joint name="mast_elastic_y_2" type="revolute"><parent link="mast_elastic_y_2"/><child link="mast_elastic_x_2"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
+  <joint name="mast_elastic_x_2" type="revolute"><parent link="mast_elastic_x_2"/><child link="mast_extension_stage_2"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_stage_3">
     <inertial><origin xyz="0 0 0.725"/><mass value="0.6"/><inertia ixx="0.105" ixy="0" ixz="0" iyy="0.105" iyz="0" izz="0.0008"/></inertial>
@@ -212,9 +234,13 @@
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.055 0.055 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_stage_3" type="prismatic">
-    <parent link="mast_extension_stage_2"/><child link="mast_extension_stage_3"/>
+    <parent link="mast_extension_stage_2"/><child link="mast_elastic_y_3"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="120" velocity="0.3"/>
   </joint>
+  <link name="mast_elastic_y_3"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_x_3"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <joint name="mast_elastic_y_3" type="revolute"><parent link="mast_elastic_y_3"/><child link="mast_elastic_x_3"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
+  <joint name="mast_elastic_x_3" type="revolute"><parent link="mast_elastic_x_3"/><child link="mast_extension_stage_3"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="mast_extension_stage_4">
     <inertial><origin xyz="0 0 0.725"/><mass value="0.4"/><inertia ixx="0.070" ixy="0" ixz="0" iyy="0.070" iyz="0" izz="0.0005"/></inertial>
@@ -223,9 +249,13 @@
     <collision><origin xyz="0 0 0.725"/><geometry><box size="0.04 0.04 1.45"/></geometry></collision>
   </link>
   <joint name="mast_extension_stage_4" type="prismatic">
-    <parent link="mast_extension_stage_3"/><child link="mast_extension_stage_4"/>
+    <parent link="mast_extension_stage_3"/><child link="mast_elastic_y_4"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="80" velocity="0.3"/>
   </joint>
+  <link name="mast_elastic_y_4"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_x_4"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <joint name="mast_elastic_y_4" type="revolute"><parent link="mast_elastic_y_4"/><child link="mast_elastic_x_4"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
+  <joint name="mast_elastic_x_4" type="revolute"><parent link="mast_elastic_x_4"/><child link="mast_extension_stage_4"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
   <link name="cleaning_head">
     <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.006" iyz="0" izz="0.006"/></inertial>
@@ -299,13 +329,13 @@
 
   <!-- Retracted legs and feet remain inside the drawing-backed chassis shell. -->
   <link name="stabilizer_left_leg">
-    <inertial><origin xyz="-0.05 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005"/></inertial>
-    <visual><origin xyz="-0.05 0 0"/><geometry><box size="0.1 0.045 0.045"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="-0.05 0 0"/><geometry><box size="0.1 0.05 0.05"/></geometry></collision>
+    <inertial><origin xyz="-0.15 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0035" iyz="0" izz="0.0035"/></inertial>
+    <visual><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry><material name="support_gray"/></visual>
+    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.05 0.05"/></geometry></collision>
   </link>
   <joint name="stabilizer_left" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_left_leg"/>
-    <origin xyz="0.05 0.13 -0.05" rpy="0 0.848 0.7854"/><axis xyz="1 0 0"/>
+    <origin xyz="0.30 0.13 -0.05" rpy="0 0.305 0.7854"/><axis xyz="1 0 0"/>
     <limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
   <link name="stabilizer_left_foot">
@@ -313,16 +343,16 @@
     <visual><geometry><cylinder radius="0.06" length="0.035"/></geometry><material name="hub_gray"/></visual>
     <collision><geometry><cylinder radius="0.06" length="0.035"/></geometry></collision>
   </link>
-  <joint name="stabilizer_left_foot_fixed" type="fixed"><parent link="stabilizer_left_leg"/><child link="stabilizer_left_foot"/><origin xyz="0 0 0" rpy="0 -0.848 -0.7854"/></joint>
+  <joint name="stabilizer_left_foot_fixed" type="fixed"><parent link="stabilizer_left_leg"/><child link="stabilizer_left_foot"/><origin xyz="0 0 0" rpy="0 -0.305 -0.7854"/></joint>
 
   <link name="stabilizer_right_leg">
-    <inertial><origin xyz="-0.05 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005"/></inertial>
-    <visual><origin xyz="-0.05 0 0"/><geometry><box size="0.1 0.045 0.045"/></geometry><material name="support_gray"/></visual>
-    <collision><origin xyz="-0.05 0 0"/><geometry><box size="0.1 0.05 0.05"/></geometry></collision>
+    <inertial><origin xyz="-0.15 0 0"/><mass value="0.45"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0035" iyz="0" izz="0.0035"/></inertial>
+    <visual><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.045 0.045"/></geometry><material name="support_gray"/></visual>
+    <collision><origin xyz="-0.15 0 0"/><geometry><box size="0.3 0.05 0.05"/></geometry></collision>
   </link>
   <joint name="stabilizer_right" type="prismatic">
     <parent link="chassis"/><child link="stabilizer_right_leg"/>
-    <origin xyz="0.05 -0.13 -0.05" rpy="0 0.848 -0.7854"/><axis xyz="1 0 0"/>
+    <origin xyz="0.30 -0.13 -0.05" rpy="0 0.305 -0.7854"/><axis xyz="1 0 0"/>
     <limit lower="0" upper="0.3" effort="300" velocity="0.2"/>
   </joint>
   <link name="stabilizer_right_foot">
@@ -330,5 +360,5 @@
     <visual><geometry><cylinder radius="0.06" length="0.035"/></geometry><material name="hub_gray"/></visual>
     <collision><geometry><cylinder radius="0.06" length="0.035"/></geometry></collision>
   </link>
-  <joint name="stabilizer_right_foot_fixed" type="fixed"><parent link="stabilizer_right_leg"/><child link="stabilizer_right_foot"/><origin xyz="0 0 0" rpy="0 -0.848 0.7854"/></joint>
+  <joint name="stabilizer_right_foot_fixed" type="fixed"><parent link="stabilizer_right_leg"/><child link="stabilizer_right_foot"/><origin xyz="0 0 0" rpy="0 -0.305 0.7854"/></joint>
 </robot>

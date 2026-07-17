@@ -331,6 +331,25 @@ Recommended prototype path:
 5. Add powered extension once the required stroke, stiffness, hose/camera routing, moving mass, and safe locking behavior are understood.
 6. Avoid complex nested powered extension until cleaning-head force and stability are proven.
 
+For P0 software mechanics only, [Decision 0009](../decisions/0009-genesis-elastic-mast-representation.md)
+uses five `1.5 m` estimated pultruded tubes at `50, 44, 38, 32, 26 mm` outside
+diameter, `1.0 mm` wall, `125 GPa` effective bending modulus, and `1550 kg/m3`
+density. Successive stages retain `0.25 m` overlap at the `6.5 m` reach. This
+parameter set bounds a reproducible Genesis abstraction; it is not a laminate,
+supplier, safe-working-load, buckling, fatigue, or production pole decision.
+Measured tube sections, collars, moving hardware, payload, hose, and damping
+supersede these estimates when they become available.
+
+R5E keeps that `1.0 mm`, approximately `1.5 kg` case as the independent
+unpowered reference but integrates the quoted `5 kg` mechanical internal-cable
+case. Its provisional stiffness calculation uses the same five diameters with
+`2.0 mm` walls: carbon material contributes `2.630 kg`, while the remaining
+`2.370 kg` is distributed through the tube-link inertials as cable, drum,
+guide, collar, fitting, and drive allowance. The powered Genesis prismatic
+joints abstract the cable transmission that pushes/pulls the nested sections.
+No visible ballast is added. This is a software mechanics case, not a cable
+layout, motor sizing, locking, buckling, or physical design decision.
+
 Key requirements:
 
 - Extension length feedback.

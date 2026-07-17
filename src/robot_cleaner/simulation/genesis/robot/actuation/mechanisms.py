@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Protocol, cast
 
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
+)
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     MOBILITY_HOLD_TARGETS,
     WHEEL_JOINT_NAMES,
@@ -14,6 +18,9 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
     AxisParameters,
     move_towards,
+)
+from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
+    GenesisRuntimeElasticMast,
 )
 
 MOBILITY_HOLD_TOLERANCES = {
@@ -124,6 +131,7 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._configure_controllers(ground)
+        self._elastic_mast = GenesisRuntimeElasticMast(robot)
 
     @property
     def drive_revision(self) -> str:
@@ -132,6 +140,18 @@ class GenesisRuntimeMechanisms:
     @property
     def articulation_revision(self) -> str:
         return self.articulation_parameters.revision
+
+    @property
+    def elastic_mast_revision(self) -> str:
+        return self._elastic_mast.revision
+
+    @property
+    def elastic_mast_dof_count(self) -> int:
+        return self._elastic_mast.dof_count
+
+    @property
+    def elastic_fault_confirmation_s(self) -> float:
+        return self._elastic_mast.parameters.excessive_deflection_confirmation_s
 
     @property
     def desired_wheel_targets(self) -> tuple[float, float, float, float]:
@@ -182,6 +202,10 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._command_wheels(self._current_wheel_targets)
+        self._elastic_mast.set_reference_load(None)
+        self._elastic_mast.prepare_step(
+            self._semantic_position(self.articulation_parameters.extension)
+        )
 
     def set_drive_target(
         self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
@@ -212,6 +236,22 @@ class GenesisRuntimeMechanisms:
         )
         self._command_wheels(self._current_wheel_targets)
         self._command_all_axes()
+        self._elastic_mast.prepare_step(
+            self._semantic_position(self.articulation_parameters.extension)
+        )
+
+    def observe_elastic_mast(
+        self, *, simulation_time_s: float
+    ) -> RuntimeElasticMastObservation:
+        """Expose aggregate passive mechanics without Genesis-local indexes."""
+        return self._elastic_mast.observe(
+            simulation_time_s=simulation_time_s,
+            extension_m=self._semantic_position(self.articulation_parameters.extension),
+        )
+
+    def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:
+        """Install the bounded R5E diagnostic load used by acceptance evidence."""
+        self._elastic_mast.set_reference_load(load_case)
 
     def execute_mast(
         self,
@@ -323,8 +363,19 @@ class GenesisRuntimeMechanisms:
                 and self._semantic_speed(axis) <= axis.residual_speed
             ):
                 return MastExecutionOutcome(completed=True)
+        measured_position = self._semantic_position(axis)
+        measured_speed = self._semantic_speed(axis)
+        positions = _float_list(self._robot.get_dofs_position())
+        measured_components = tuple(
+            positions[index] for index in self._axis_indices[axis.name]
+        )
         return MastExecutionOutcome(
-            completed=False, failure_reason=f"{axis.name} motion timed out"
+            completed=False,
+            failure_reason=(
+                f"{axis.name} motion timed out: requested={requested_target:.6f}, "
+                f"controller_target={target:.6f}, measured={measured_position:.6f}, "
+                f"components={measured_components!r}, speed={measured_speed:.6f}"
+            ),
         )
 
     def _configure_controllers(self, ground: _Robot) -> None:
