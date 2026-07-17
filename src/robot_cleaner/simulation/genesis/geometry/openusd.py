@@ -88,6 +88,7 @@ def build_usd_fixture_scene(
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
     selected_semantic_ids: frozenset[str] | None = None,
+    terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
@@ -107,6 +108,14 @@ def build_usd_fixture_scene(
             raise ValueError(
                 "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
             )
+    available_ids = {entry.semantic_id for entry in sidecar.entries}
+    if unknown_terrain_ids := terrain_bound_semantic_ids.difference(available_ids):
+        raise ValueError(
+            "GENESIS_TERRAIN_BOUND_SEMANTIC_IDS_UNKNOWN:"
+            + ",".join(sorted(unknown_terrain_ids))
+        )
+    if terrain_bound_semantic_ids and terrain_height_field is None:
+        raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
     gs = get_genesis_module(seed=20260712)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
@@ -231,6 +240,15 @@ def build_usd_fixture_scene(
                 selected_semantic_ids is not None
                 and entry.semantic_id not in selected_semantic_ids
             ):
+                continue
+            if entry.semantic_id in terrain_bound_semantic_ids:
+                # This semantic object is a bounded material/ownership region
+                # on the one native terrain entity. Alias it to that real
+                # runtime entity instead of constructing a duplicate box with
+                # visible sidewalls and overlapping collision.
+                if runtime_entities is not None:
+                    runtime_entities[entry.semantic_id] = terrain_entity
+                mapping[entry.semantic_id] = native_terrain_semantic_id
                 continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)

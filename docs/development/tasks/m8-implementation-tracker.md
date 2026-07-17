@@ -1,6 +1,8 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery required; `P1`-`P4` and `O1` accepted, `O2` unblocked
+Status: Recovery required; `P1`-`P4` accepted; `O1` terrain-surface remediation
+pending independent review; `O2` implementation may continue against the
+remediated base but cannot reuse pre-remediation evidence
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
 Audited code revision: `2ca30a829313f3a2810b113ef2566e81574757b7` (O1 acceptance evidence)
@@ -227,7 +229,7 @@ visual acceptance reviews.
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Accepted (2026-07-17) |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Remediation pending independent review; 2026-07-17 acceptance evidence invalidated by terrain-bound road/drive representation |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |
