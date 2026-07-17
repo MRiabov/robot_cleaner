@@ -11,6 +11,7 @@ from robot_cleaner.simulation.environment.site.residential.generation import (
 )
 from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
+    ExtensionDoorSpec,
     ExtensionWallSpec,
     ExtensionWindowSpec,
     ResidentialProfile,
@@ -27,6 +28,7 @@ __all__ = [
     "ASSET_CATALOG_REVISION",
     "FIXED_PROFILES",
     "GENERATOR_REVISION",
+    "ExtensionDoorSpec",
     "ExtensionWallSpec",
     "ExtensionWindowSpec",
     "ResidentialProfile",

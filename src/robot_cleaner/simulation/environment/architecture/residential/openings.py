@@ -403,6 +403,10 @@ def _add_x_aperture_wall(
     plane: _FacadePlane,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
+    *,
+    semantic_prefix: str = "house.facade",
+    parent_id: str = "house.main",
+    owner: str = "customer",
 ) -> None:
     """Fill an x-aligned facade around declared rectangular apertures.
 
@@ -432,24 +436,28 @@ def _add_x_aperture_wall(
         for interval_index, (opening_left_m, opening_right_m) in enumerate(occupied):
             _add_facade_block(
                 objects,
-                f"house.facade.{plane.facade}.band.{band_index}.pier.{interval_index}",
+                f"{semantic_prefix}.{plane.facade}.band.{band_index}.pier.{interval_index}",
                 plane,
                 (cursor_x_m + opening_left_m) / 2.0,
                 bottom_z_m,
                 top_z_m,
                 opening_left_m - cursor_x_m,
                 wall_thickness_m,
+                parent_id=parent_id,
+                owner=owner,
             )
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
             objects,
-            f"house.facade.{plane.facade}.band.{band_index}.pier.final",
+            f"{semantic_prefix}.{plane.facade}.band.{band_index}.pier.final",
             plane,
             (cursor_x_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
             top_z_m,
             plane.span_m / 2.0 - cursor_x_m,
             wall_thickness_m,
+            parent_id=parent_id,
+            owner=owner,
         )
 
 
@@ -547,6 +555,9 @@ def _add_facade_block(
     top_v_m: float,
     width_m: float,
     thickness_m: float,
+    *,
+    parent_id: str = "house.main",
+    owner: str = "customer",
 ) -> None:
     """Add one positive-area facade portion, skipping zero-width boundaries."""
     if width_m <= 0.001 or top_v_m <= bottom_v_m:
@@ -566,7 +577,8 @@ def _add_facade_block(
             thickness_m if front_or_rear else width_m,
             top_v_m - bottom_v_m,
             SurfaceMaterial.BRICK,
-            parent_id="house.main",
+            parent_id=parent_id,
+            owner=owner,
             tags=(f"{plane.facade}-facade", "structural-wall"),
         )
     )
@@ -582,6 +594,9 @@ def _add_opening_geometry(
     plane: _FacadePlane,
     opening: _Opening,
     wall_thickness_m: float,
+    *,
+    parent_id: str = "house.main",
+    owner: str = "customer",
 ) -> None:
     """Add orientation-aware assemblies inside real facade openings."""
     lateral_m = _opening_lateral_m(opening)
@@ -613,6 +628,8 @@ def _add_opening_geometry(
             depth_m,
             size_z_m,
             material,
+            parent_id=parent_id,
+            owner=owner,
             protected=protected,
             reachable=reachable,
             tags=tags,
@@ -921,6 +938,8 @@ def _facade_member(
     size_z_m: float,
     material: SurfaceMaterial,
     *,
+    parent_id: str = "house.main",
+    owner: str = "customer",
     protected: bool = False,
     reachable: bool | None = None,
     tags: tuple[str, ...] = (),
@@ -940,7 +959,8 @@ def _facade_member(
         depth_m if front_or_rear else lateral_size_m,
         size_z_m,
         material,
-        parent_id="house.main",
+        parent_id=parent_id,
+        owner=owner,
         protected=protected,
         reachable=reachable,
         tags=tags,

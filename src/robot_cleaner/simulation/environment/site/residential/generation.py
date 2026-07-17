@@ -50,6 +50,7 @@ from robot_cleaner.simulation.environment.site.residential.extensions import (
     _rear_extension_wall_height_m,
     _shared_extension_boundary_walls,
     _translate_customer_objects,
+    extension_wall_specs,
 )
 from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
@@ -57,8 +58,6 @@ from robot_cleaner.simulation.environment.site.residential.garden import (
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
-    ExtensionWallSpec,
-    ExtensionWindowSpec,
     ResidentialProfile,
 )
 from robot_cleaner.simulation.environment.site.residential.terrain import (
@@ -73,7 +72,7 @@ from robot_cleaner.simulation.environment.site.residential.validation import (
     select_cleanable_panes,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v2"
+GENERATOR_REVISION = "p0-residential-grammar-v3"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
@@ -694,6 +693,14 @@ class ResidentialSceneGenerator:
                 ),
             )
         )
+        extension_specs = {
+            spec.local_wall_id: spec
+            for spec in extension_wall_specs(
+                recipe.features if recipe is not None else (),
+                width_m=rear_extension_width_m,
+                depth_m=rear_extension_depth_m,
+            )
+        }
         # Names are house-local: while facing the entrance, left/right do not
         # change if a generated property is rotated in a future site layout.
         for side, direction in (("front-left", -1.0), ("front-right", 1.0)):
@@ -733,12 +740,7 @@ class ResidentialSceneGenerator:
                 continue
             _append_extension_wall(
                 objects,
-                ExtensionWallSpec(
-                    side,
-                    (ExtensionWindowSpec(1.0, 0.95, 0.85, 1.25, columns=1, rows=2),)
-                    if side == "front-right"
-                    else (),
-                ),
+                extension_specs[side],
                 x_m=rear_extension_centre_x_m
                 + direction * (rear_extension_width_m / 2.0),
                 y_m=rear_extension_centre_y_m,
@@ -749,7 +751,7 @@ class ResidentialSceneGenerator:
             )
         _append_extension_wall(
             objects,
-            ExtensionWallSpec("garden-facing"),
+            extension_specs["garden-facing"],
             x_m=rear_extension_centre_x_m,
             y_m=rear_extension_rear_y_m - rear_extension_wall_thickness_m / 2.0,
             length_m=rear_extension_width_m,

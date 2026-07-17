@@ -656,6 +656,13 @@ accepted the corrected current revision as-is on 2026-07-17. This accepts only
 the structural O2 scope below; detailed doors, glazing, vegetation, assets,
 neighbourhood context, task truth, and `M8-FINAL` remain owned by later batches.
 
+The v8 extension-clearance portfolio was rejected after review exposed an
+aperture-composition defect: its adjoining two-storey house was blank and its
+extensions had only one visible window. The v9 remediation adds profile-driven
+extension windows and glazed doors plus adjoining-house front/rear apertures.
+Its fresh portfolio is implementation evidence only and still requires an
+independent verdict.
+
 Add these 3D objects:
 
 - foundation-connected front, side and rear walls with real apertures;
