@@ -1109,6 +1109,7 @@ class ResidentialSceneGenerator:
         safe_completion_pose, approach_poses, access_plan = compile_scene_access(
             compiled_objects,
             stay,
+            no_go,
             approach_surfaces,
             house_translation=topology.house_translation,
             terrain_height_at=terrain.height_at_m,
