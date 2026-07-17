@@ -55,6 +55,11 @@ class ResidentialProfile:
 
 _LEGACY_FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
     ResidentialProfile(
+        "dublin-operable-windows",
+        ("dublin", "operable-window", "side-hung", "top-hung", "vertical-sash"),
+        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+    ),
+    ResidentialProfile(
         "dublin-raised-basement-terrace",
         ("dublin", "stairs", "basement", "terrace"),
         EnvironmentDifficulty(
