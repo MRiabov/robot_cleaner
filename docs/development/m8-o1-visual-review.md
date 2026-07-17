@@ -1,10 +1,10 @@
 # M8 O1 Terrain Visual Review
 
-Status: accepted O1 evidence. A fresh independent reviewer accepted O1 on
-2026-07-17 at merged revision
-`2ca30a829313f3a2810b113ef2566e81574757b7`. The historical rows below remain
-the defect and remediation record; only the final independent-review section is
-acceptance authority, together with the delivery tracker.
+Status: accepted O1 evidence. The product owner reaccepted the corrected
+current revision as-is on 2026-07-17 after the road, reference-ground,
+corner-road, and terrain-material-axis follow-ups. The historical rows below
+remain the defect and remediation record; the current-revision acceptance here
+and in the delivery tracker is authoritative.
 
 ## Superseded 30-Degree Review
 
@@ -230,3 +230,16 @@ correction only: the one native terrain, height samples, collision, ownership,
 and neutral road bounds are unchanged. It advances the O1 review contract to
 `m8-o1-runtime-review-v9` and the integrated O2 review contract to
 `m8-o2-runtime-review-v9`; every earlier material render is invalid.
+
+### Current-revision product-owner reacceptance — 2026-07-17
+
+Verdict: `PASS`. The product owner explicitly accepted O1 as-is at corrected
+implementation head `64cff1a3f5622c90a5bf461712da2b789b92e3ac`. This restores
+the batch acceptance invalidated when the previously reviewed terrain material
+and placement behavior changed. The v9 actual-Genesis evidence verifies that
+the reported road material no longer passes through either retained house and
+that the one native terrain, collision surface, height samples, ownership, and
+neutral planning bounds remain unchanged.
+
+This acceptance is limited to O1. It does not accept later house-detail,
+vegetation, asset, neighbourhood, task, robot-motion, or final M8 gates.
