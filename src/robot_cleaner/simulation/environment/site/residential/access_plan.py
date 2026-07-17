@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from math import atan2
+from math import atan, atan2, ceil, cos, sin
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObject
@@ -27,7 +27,7 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_region_clearance,
 )
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v2"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v3"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
@@ -36,7 +36,12 @@ _CHASSIS_LENGTH_M = 0.92
 # the support datum used by the M3 rigid locomotion evaluators.
 _CHASSIS_CENTER_HEIGHT_M = 0.155
 _BOUNDARY_MARGIN_M = 0.12
-_MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.14
+# This bounds the end-to-end support change to approximately the same ten-degree
+# attitude envelope exercised by the articulated M3 wheel qualification. Exact
+# O1 terrain may require moving off the neutral planner's preferred point; the
+# compiler searches the declared driveway rather than silently lifting the robot.
+_MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.17
+_SPAWN_SEARCH_STEP_M = 0.25
 _RESET_ENVELOPE_RADIUS_M = max(_CHASSIS_WIDTH_M, _CHASSIS_LENGTH_M) / 2.0
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
 _SWEPT_BOUNDARY_CLEARANCE_M = _RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
@@ -104,7 +109,7 @@ def compile_residential_access_plan(
         driveway_geometry
         if driveway_geometry is not None
         and driveway_geometry.world_bounds.maximum.y_m - stay_minimum_y_m
-        >= _CHASSIS_LENGTH_M + 2.0 * _BOUNDARY_MARGIN_M
+        >= _CHASSIS_WIDTH_M + 2.0 * _BOUNDARY_MARGIN_M
         else None
     )
     spawn_xy = Point2D(
@@ -115,7 +120,7 @@ def compile_residential_access_plan(
                 min(
                     safe_completion_pose.y_m,
                     support.world_bounds.maximum.y_m
-                    - _CHASSIS_LENGTH_M / 2.0
+                    - _CHASSIS_WIDTH_M / 2.0
                     - _BOUNDARY_MARGIN_M,
                 ),
             )
@@ -123,6 +128,41 @@ def compile_residential_access_plan(
             else safe_completion_pose.y_m
         ),
     )
+    height_at = terrain_height_at
+    sampled_heights_m = _spawn_support_heights(spawn_xy, height_at)
+    height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
+    obstacle_ids = _spawn_obstacle_ids(
+        spawn_xy, objects, support, max(sampled_heights_m)
+    )
+    if height_variation_m > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M or obstacle_ids:
+        alternative = (
+            _stable_support_spawn(
+                support,
+                spawn_xy,
+                stay_region,
+                no_go_regions,
+                height_at,
+                objects,
+            )
+            if support is not None
+            else None
+        )
+        if alternative is None:
+            alternative = _stable_task_region_spawn(
+                safe_completion_pose,
+                stay_region,
+                no_go_regions,
+                height_at,
+                objects,
+            )
+            if alternative is not None:
+                support = None
+        if alternative is not None:
+            spawn_xy, sampled_heights_m = alternative
+            height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
+            obstacle_ids = _spawn_obstacle_ids(
+                spawn_xy, objects, support, max(sampled_heights_m)
+            )
     footprint = _spawn_footprint(spawn_xy)
     if not all(point_in_polygon(point, stay_region) for point in footprint):
         raise ValueError("O5_DEFAULT_SPAWN_OUTSIDE_STAY_REGION")
@@ -133,10 +173,10 @@ def compile_residential_access_plan(
         raise ValueError("O5_DEFAULT_SPAWN_INTERSECTS_NO_GO_REGION")
     support_margin_m = (
         min(
-            spawn_xy.x_m - support.world_bounds.minimum.x_m - _CHASSIS_WIDTH_M / 2.0,
-            support.world_bounds.maximum.x_m - spawn_xy.x_m - _CHASSIS_WIDTH_M / 2.0,
-            spawn_xy.y_m - support.world_bounds.minimum.y_m - _CHASSIS_LENGTH_M / 2.0,
-            support.world_bounds.maximum.y_m - spawn_xy.y_m - _CHASSIS_LENGTH_M / 2.0,
+            spawn_xy.x_m - support.world_bounds.minimum.x_m - _CHASSIS_LENGTH_M / 2.0,
+            support.world_bounds.maximum.x_m - spawn_xy.x_m - _CHASSIS_LENGTH_M / 2.0,
+            spawn_xy.y_m - support.world_bounds.minimum.y_m - _CHASSIS_WIDTH_M / 2.0,
+            support.world_bounds.maximum.y_m - spawn_xy.y_m - _CHASSIS_WIDTH_M / 2.0,
         )
         if support is not None
         else point_region_clearance(spawn_xy, stay_region, no_go_regions)
@@ -144,23 +184,23 @@ def compile_residential_access_plan(
     )
     if support_margin_m + 1.0e-9 < _BOUNDARY_MARGIN_M:
         raise ValueError("O5_DEFAULT_SPAWN_INSUFFICIENT_SUPPORT_MARGIN")
-    height_at = terrain_height_at
-    sampled_heights_m = tuple(
-        float(height_at(point.x_m, point.y_m))  # type: ignore[operator]
-        for point in (spawn_xy, *footprint)
-    )
-    height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
     if height_variation_m > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M:
         raise ValueError("O5_DEFAULT_SPAWN_UNSTABLE_TERRAIN_VARIATION")
-    surface_z_m = max(sampled_heights_m)
+    if obstacle_ids:
+        raise ValueError(
+            f"O5_DEFAULT_SPAWN_UNINTENDED_CONTACT:{','.join(obstacle_ids)}"
+        )
+    reset_quaternion_xyzw, chassis_center_z_m = _terrain_aligned_reset(
+        spawn_xy, sampled_heights_m
+    )
     state = RobotInitialState(
         robot_revision=ROBOT_REVISION,
         position_site_m=Vec3(
             x_m=spawn_xy.x_m,
             y_m=spawn_xy.y_m,
-            z_m=surface_z_m + _CHASSIS_CENTER_HEIGHT_M,
+            z_m=chassis_center_z_m,
         ),
-        quaternion_xyzw=(0.0, 0.0, 0.0, 1.0),
+        quaternion_xyzw=reset_quaternion_xyzw,
         base_linear_velocity_m_s=(0.0, 0.0, 0.0),
         base_angular_velocity_rad_s=(0.0, 0.0, 0.0),
         actuator_positions={
@@ -236,6 +276,189 @@ def compile_residential_access_plan(
         default_spawn_candidate_id=candidate_id,
         routes=(front_route, rear_route),
     )
+
+
+def _stable_support_spawn(
+    support: BoxGeometry,
+    preferred: Point2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    terrain_height_at: object,
+    objects: tuple[SceneObject, ...],
+) -> tuple[Point2D, tuple[float, ...]] | None:
+    """Choose the nearest deterministic stable pose on the declared support."""
+    bounds = support.world_bounds
+    minimum_x_m = bounds.minimum.x_m + _CHASSIS_LENGTH_M / 2.0 + _BOUNDARY_MARGIN_M
+    maximum_x_m = bounds.maximum.x_m - _CHASSIS_LENGTH_M / 2.0 - _BOUNDARY_MARGIN_M
+    minimum_y_m = bounds.minimum.y_m + _CHASSIS_WIDTH_M / 2.0 + _BOUNDARY_MARGIN_M
+    maximum_y_m = bounds.maximum.y_m - _CHASSIS_WIDTH_M / 2.0 - _BOUNDARY_MARGIN_M
+    if minimum_x_m > maximum_x_m or minimum_y_m > maximum_y_m:
+        return None
+    candidates = tuple(
+        Point2D(x_m=x_m, y_m=y_m)
+        for x_m in _bounded_axis_samples(minimum_x_m, maximum_x_m)
+        for y_m in _bounded_axis_samples(minimum_y_m, maximum_y_m)
+    )
+    ordered = sorted(
+        candidates,
+        key=lambda point: (
+            (point.x_m - preferred.x_m) ** 2 + (point.y_m - preferred.y_m) ** 2,
+            point.x_m,
+            point.y_m,
+        ),
+    )
+    for candidate in ordered:
+        footprint = _spawn_footprint(candidate)
+        if not all(point_in_polygon(point, stay_region) for point in footprint):
+            continue
+        if (
+            point_region_clearance(candidate, stay_region, no_go_regions)
+            - _RESET_ENVELOPE_RADIUS_M
+            < _BOUNDARY_MARGIN_M
+        ):
+            continue
+        if any(
+            any(point_in_polygon(point, region) for point in footprint)
+            for region in no_go_regions
+        ):
+            continue
+        heights = _spawn_support_heights(candidate, terrain_height_at)
+        if max(heights) - min(
+            heights
+        ) <= _MAXIMUM_SPAWN_HEIGHT_VARIATION_M and not _spawn_obstacle_ids(
+            candidate, objects, support, max(heights)
+        ):
+            return candidate, heights
+    return None
+
+
+def _bounded_axis_samples(minimum_m: float, maximum_m: float) -> tuple[float, ...]:
+    count = max(1, ceil((maximum_m - minimum_m) / _SPAWN_SEARCH_STEP_M))
+    return tuple(
+        minimum_m + (maximum_m - minimum_m) * index / count
+        for index in range(count + 1)
+    )
+
+
+def _stable_task_region_spawn(
+    preferred: Point2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    terrain_height_at: object,
+    objects: tuple[SceneObject, ...],
+) -> tuple[Point2D, tuple[float, ...]] | None:
+    """Find the nearest stable terrain-supported fallback outside fixed obstacles."""
+    offsets = tuple(index * _SPAWN_SEARCH_STEP_M for index in range(-12, 13))
+    candidates = sorted(
+        (
+            Point2D(x_m=preferred.x_m + x_offset, y_m=preferred.y_m + y_offset)
+            for x_offset in offsets
+            for y_offset in offsets
+        ),
+        key=lambda point: (
+            (point.x_m - preferred.x_m) ** 2 + (point.y_m - preferred.y_m) ** 2,
+            point.x_m,
+            point.y_m,
+        ),
+    )
+    for candidate in candidates:
+        footprint = _spawn_footprint(candidate)
+        if not all(point_in_polygon(point, stay_region) for point in footprint):
+            continue
+        if (
+            point_region_clearance(candidate, stay_region, no_go_regions)
+            - _RESET_ENVELOPE_RADIUS_M
+            < _BOUNDARY_MARGIN_M
+        ):
+            continue
+        if any(
+            any(point_in_polygon(point, region) for point in footprint)
+            for region in no_go_regions
+        ):
+            continue
+        heights = _spawn_support_heights(candidate, terrain_height_at)
+        if max(heights) - min(
+            heights
+        ) <= _MAXIMUM_SPAWN_HEIGHT_VARIATION_M and not _spawn_obstacle_ids(
+            candidate, objects, None, max(heights)
+        ):
+            return candidate, heights
+    return None
+
+
+def _spawn_support_heights(
+    spawn: Point2D, terrain_height_at: object
+) -> tuple[float, ...]:
+    return tuple(
+        float(terrain_height_at(point.x_m, point.y_m))  # type: ignore[operator]
+        for point in (spawn, *_spawn_footprint(spawn))
+    )
+
+
+def _spawn_obstacle_ids(
+    spawn: Point2D,
+    objects: tuple[SceneObject, ...],
+    support: BoxGeometry | None,
+    support_height_m: float,
+) -> tuple[str, ...]:
+    """Return protruding colliders overlapping the complete neutral-yaw footprint."""
+    footprint = _spawn_footprint(spawn)
+    minimum_x_m = min(point.x_m for point in footprint) - _BOUNDARY_MARGIN_M
+    maximum_x_m = max(point.x_m for point in footprint) + _BOUNDARY_MARGIN_M
+    minimum_y_m = min(point.y_m for point in footprint) - _BOUNDARY_MARGIN_M
+    maximum_y_m = max(point.y_m for point in footprint) + _BOUNDARY_MARGIN_M
+    support_id = "terrain.driveway" if support is not None else None
+    obstacle_ids: list[str] = []
+    for item in objects:
+        if item.semantic_id == support_id or "traversable" in item.tags:
+            continue
+        bounds = item.geometry.world_bounds
+        overlaps = (
+            bounds.maximum.x_m > minimum_x_m
+            and bounds.minimum.x_m < maximum_x_m
+            and bounds.maximum.y_m > minimum_y_m
+            and bounds.minimum.y_m < maximum_y_m
+        )
+        if overlaps and bounds.maximum.z_m > support_height_m + _BOUNDARY_MARGIN_M:
+            obstacle_ids.append(item.semantic_id)
+    return tuple(sorted(obstacle_ids))
+
+
+def _terrain_aligned_reset(
+    spawn: Point2D, sampled_heights_m: tuple[float, ...]
+) -> tuple[tuple[float, float, float, float], float]:
+    """Align the URDF local-Z axis to the sampled support plane without penetration."""
+    if len(sampled_heights_m) != 5:
+        raise ValueError("O5_SPAWN_SUPPORT_SAMPLE_COUNT_INVALID")
+    center_height_m, *corner_heights_m = sampled_heights_m
+    x_gradient = (
+        (corner_heights_m[2] + corner_heights_m[3]) / 2.0
+        - (corner_heights_m[0] + corner_heights_m[1]) / 2.0
+    ) / _CHASSIS_LENGTH_M
+    y_gradient = (
+        (corner_heights_m[1] + corner_heights_m[3]) / 2.0
+        - (corner_heights_m[0] + corner_heights_m[2]) / 2.0
+    ) / _CHASSIS_WIDTH_M
+    roll_rad = atan(y_gradient)
+    pitch_rad = -atan(x_gradient)
+    half_roll = roll_rad / 2.0
+    half_pitch = pitch_rad / 2.0
+    quaternion_xyzw = (
+        sin(half_roll) * cos(half_pitch),
+        cos(half_roll) * sin(half_pitch),
+        sin(half_roll) * sin(half_pitch),
+        cos(half_roll) * cos(half_pitch),
+    )
+    footprint = _spawn_footprint(spawn)
+    support_intercept_m = max(
+        height_m
+        - x_gradient * (point.x_m - spawn.x_m)
+        - y_gradient * (point.y_m - spawn.y_m)
+        for point, height_m in zip(footprint, corner_heights_m, strict=True)
+    )
+    support_intercept_m = max(support_intercept_m, center_height_m)
+    vertical_root_offset_m = _CHASSIS_CENTER_HEIGHT_M / (cos(roll_rad) * cos(pitch_rad))
+    return quaternion_xyzw, support_intercept_m + vertical_root_offset_m
 
 
 def _front_route(
@@ -421,8 +644,8 @@ def _spawn_footprint(center: Point2D) -> tuple[Point2D, ...]:
     """Return the complete axis-aligned chassis footprint at neutral reset yaw."""
     return tuple(
         Point2D(x_m=center.x_m + x_offset, y_m=center.y_m + y_offset)
-        for x_offset in (-_CHASSIS_WIDTH_M / 2.0, _CHASSIS_WIDTH_M / 2.0)
-        for y_offset in (-_CHASSIS_LENGTH_M / 2.0, _CHASSIS_LENGTH_M / 2.0)
+        for x_offset in (-_CHASSIS_LENGTH_M / 2.0, _CHASSIS_LENGTH_M / 2.0)
+        for y_offset in (-_CHASSIS_WIDTH_M / 2.0, _CHASSIS_WIDTH_M / 2.0)
     )
 
 

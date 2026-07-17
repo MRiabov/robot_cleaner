@@ -1,0 +1,748 @@
+# pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
+"""Rigid Genesis qualification of the O5 deterministic default spawn."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+from json import dumps
+from math import asin, atan2, copysign, cos, pi, sin, sqrt
+from pathlib import Path
+from time import perf_counter
+from typing import Annotated, Protocol, cast
+
+import numpy as np
+from PIL import Image
+from pydantic import BaseModel, ConfigDict, Field
+
+from robot_cleaner.domain.navigation import Point2D
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObject,
+)
+from robot_cleaner.domain.residential_access import RobotSpawnCandidate
+from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+    point_in_polygon,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
+from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
+    MOBILITY_HOLD_TARGETS,
+    WHEEL_JOINT_NAMES,
+)
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    _float_list,
+    _float_matrix,
+    get_genesis_module,
+    robot_description_path,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    GENESIS_SOLVER_SUBSTEPS,
+    build_genesis_scene,
+    create_genesis_scene,
+)
+
+SPAWN_QUALIFICATION_REVISION = "m8-o5-rigid-spawn-v2"
+_TERRAIN_SDF_RESOLUTION = 16
+_TIMESTEP_S = 0.01
+_SETTLE_TIME_S = 1.5
+_FINAL_WINDOW_S = 0.25
+_REPETITIONS = 3
+_MAXIMUM_ATTITUDE_RAD = 12.0 * pi / 180.0
+_MAXIMUM_PLANAR_SPEED_M_S = 0.02
+_MAXIMUM_ANGULAR_SPEED_RAD_S = 0.05
+_MAXIMUM_RESET_PLANAR_ERROR_M = 1.0e-4
+_MAXIMUM_RESET_HEIGHT_ERROR_M = 1.0e-4
+_MAXIMUM_RESET_ATTITUDE_ERROR_RAD = 1.0e-4
+_WHEEL_RADIUS_M = 0.10
+_WHEEL_SUPPORT_TOLERANCE_M = 0.01
+_CHASSIS_WIDTH_M = 0.74
+_CHASSIS_LENGTH_M = 0.92
+_RESET_NEIGHBORHOOD_M = 1.0
+_BOUNDARY_PROTRUSION_M = 0.12
+
+
+class _TensorLike(Protocol):
+    def detach(self) -> _TensorLike: ...
+
+    def cpu(self) -> _TensorLike: ...
+
+    def tolist(self) -> object: ...
+
+
+class _Joint(Protocol):
+    name: str
+    dofs_idx_local: tuple[int, ...] | list[int]
+
+
+class _Geom(Protocol):
+    def set_friction(self, friction: float) -> None: ...
+
+
+class _Link(Protocol):
+    name: str
+    idx_local: int
+    geoms: tuple[_Geom, ...] | list[_Geom]
+
+    def get_pos(self) -> _TensorLike: ...
+
+
+class _Entity(Protocol):
+    joints: tuple[_Joint, ...] | list[_Joint]
+    links: tuple[_Link, ...] | list[_Link]
+
+    def get_qpos(self) -> _TensorLike: ...
+
+    def get_dofs_velocity(self) -> _TensorLike: ...
+
+    def get_links_net_contact_force(self) -> object: ...
+
+    def set_dofs_kp(self, kp: list[float], dofs_idx_local: list[int]) -> None: ...
+
+    def set_dofs_kv(self, kv: list[float], dofs_idx_local: list[int]) -> None: ...
+
+    def control_dofs_position(
+        self, position: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_velocity(
+        self, velocity: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+
+class _Camera(Protocol):
+    def render(
+        self, *, rgb: bool, force_render: bool
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
+
+
+class _Scene(Protocol):
+    def add_entity(
+        self,
+        morph: object,
+        *,
+        material: object | None = None,
+        surface: object | None = None,
+        name: str | None = None,
+    ) -> object: ...
+
+    def add_camera(
+        self,
+        *,
+        res: tuple[int, int],
+        pos: tuple[float, float, float],
+        lookat: tuple[float, float, float],
+        up: tuple[float, float, float],
+        fov: float,
+        GUI: bool,
+        far: float,
+    ) -> _Camera: ...
+
+    def reset(self) -> None: ...
+
+    def step(self) -> None: ...
+
+    def destroy(self) -> None: ...
+
+
+class SpawnResetObservation(BaseModel):
+    """Measured result from one reset and simulation-time settle."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    repetition: Annotated[int, Field(ge=1)]
+    settled_position_site_m: tuple[float, float, float]
+    settled_quaternion_wxyz: tuple[float, float, float, float]
+    minimum_final_wheels_supported: Annotated[int, Field(ge=0, le=4)]
+    wheels_observed_in_final_contact: tuple[bool, bool, bool, bool]
+    unintended_contact_link_ids: tuple[str, ...]
+    maximum_abs_roll_rad: Annotated[float, Field(ge=0.0)]
+    maximum_abs_pitch_rad: Annotated[float, Field(ge=0.0)]
+    settled_planar_speed_m_s: Annotated[float, Field(ge=0.0)]
+    settled_angular_speed_rad_s: Annotated[float, Field(ge=0.0)]
+    footprint_inside_task_region: bool
+    frame_path: str
+    frame_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class SpawnQualificationManifest(BaseModel):
+    """Digest-bound rigid evidence for one exact scene/default-spawn pair."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_revision: str = SPAWN_QUALIFICATION_REVISION
+    seed: Annotated[int, Field(ge=0)]
+    profile_id: str
+    scene_specification_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    access_plan_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    terrain_heightfield_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    robot_description_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    robot_revision: str
+    access_contract_revision: str
+    spawn_candidate_id: str
+    initial_position_site_m: tuple[float, float, float]
+    initial_quaternion_xyzw: tuple[float, float, float, float]
+    physics_backend: str = "Genesis rigid-body contact"
+    terrain_entity_count: int = 1
+    robot_entity_count: int = 1
+    reset_neighborhood_collider_ids: tuple[str, ...]
+    terrain_sdf_resolution: int = _TERRAIN_SDF_RESOLUTION
+    timestep_s: float = _TIMESTEP_S
+    settle_time_s: float = _SETTLE_TIME_S
+    repetitions: int = _REPETITIONS
+    build_duration_s: Annotated[float, Field(ge=0.0)]
+    evaluation_duration_s: Annotated[float, Field(ge=0.0)]
+    maximum_reset_planar_error_m: Annotated[float, Field(ge=0.0)]
+    maximum_reset_height_error_m: Annotated[float, Field(ge=0.0)]
+    maximum_reset_attitude_error_rad: Annotated[float, Field(ge=0.0)]
+    repeated_reset_pass: bool
+    support_contact_pass: bool
+    unintended_contact_pass: bool
+    stability_pass: bool
+    stationary_pass: bool
+    task_region_pass: bool
+    front_route_and_retreat_preflight_pass: bool
+    rigid_spawn_qualification_pass: bool
+    claim_scope: tuple[str, ...]
+    not_evaluated: tuple[str, ...]
+    observations: tuple[SpawnResetObservation, ...]
+
+
+@dataclass(frozen=True)
+class _RawSample:
+    position_m: tuple[float, float, float]
+    quaternion_wxyz: tuple[float, float, float, float]
+    velocity_m_s_rad_s: tuple[float, float, float, float, float, float]
+    wheel_contacts: tuple[bool, bool, bool, bool]
+    wheel_supports: tuple[bool, bool, bool, bool]
+    unintended_contact_link_ids: tuple[str, ...]
+
+
+def render_o5_rigid_spawn_qualification(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+) -> Path:
+    """Run repeated full-robot resets on the exact O1 collision terrain."""
+    specification = materialize_o1_runtime_specification(seed, profile_id)
+    candidate = _default_spawn(specification)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    evaluator = _RigidSpawnEvaluator(specification, candidate)
+    observations: list[SpawnResetObservation] = []
+    evaluation_started = perf_counter()
+    try:
+        for repetition in range(1, _REPETITIONS + 1):
+            samples = evaluator.run_reset()
+            frame_path = output_dir / f"reset-{repetition}-settled.png"
+            evaluator.capture_frame(frame_path)
+            observations.append(
+                _observation(
+                    repetition,
+                    samples,
+                    specification,
+                    frame_path,
+                )
+            )
+    finally:
+        evaluator.close()
+    evaluation_duration_s = perf_counter() - evaluation_started
+    reset_errors = _reset_errors(tuple(observations))
+    verdicts = evaluate_spawn_reset_observations(tuple(observations), reset_errors)
+    front_route = next(
+        route
+        for route in specification.access_plan.routes
+        if route.route_id == "route.front.nominal"
+    )
+    route_pass = (
+        front_route.executable
+        and front_route.safe_completion_pose_included
+        and len(front_route.approach_window_ids) >= 2
+    )
+    manifest = SpawnQualificationManifest(
+        seed=seed,
+        profile_id=profile_id,
+        scene_specification_sha256=_model_digest(specification),
+        access_plan_sha256=_model_digest(specification.access_plan),
+        terrain_heightfield_sha256=_terrain_digest(specification),
+        robot_description_sha256=sha256(
+            robot_description_path().read_bytes()
+        ).hexdigest(),
+        robot_revision=specification.access_plan.robot_revision,
+        access_contract_revision=specification.access_plan.contract_revision,
+        spawn_candidate_id=candidate.candidate_id,
+        initial_position_site_m=(
+            candidate.initial_state.position_site_m.x_m,
+            candidate.initial_state.position_site_m.y_m,
+            candidate.initial_state.position_site_m.z_m,
+        ),
+        initial_quaternion_xyzw=candidate.initial_state.quaternion_xyzw,
+        reset_neighborhood_collider_ids=evaluator.collider_ids,
+        build_duration_s=evaluator.build_duration_s,
+        evaluation_duration_s=evaluation_duration_s,
+        maximum_reset_planar_error_m=reset_errors[0],
+        maximum_reset_height_error_m=reset_errors[1],
+        maximum_reset_attitude_error_rad=reset_errors[2],
+        repeated_reset_pass=verdicts[0],
+        support_contact_pass=verdicts[1],
+        unintended_contact_pass=verdicts[2],
+        stability_pass=verdicts[3],
+        stationary_pass=verdicts[4],
+        task_region_pass=verdicts[5],
+        front_route_and_retreat_preflight_pass=route_pass,
+        rigid_spawn_qualification_pass=all(verdicts) and route_pass,
+        claim_scope=(
+            "exact O1 collision heightfield",
+            "complete articulated M3-R1 robot description",
+            "repeated reset determinism",
+            "wheel support contact",
+            "robot-terrain unintended contact exclusion",
+            "reset-neighborhood fixed-object contact exclusion",
+            "settled attitude and velocity",
+            "post-settle task-region containment",
+        ),
+        not_evaluated=(
+            "collision with site objects outside the reset neighborhood",
+            "route execution or wheel propulsion",
+            "mast deployment",
+            "cleaning policy behavior",
+        ),
+        observations=tuple(observations),
+    )
+    manifest_path = output_dir / "o5-rigid-spawn-qualification-manifest.json"
+    manifest_path.write_text(
+        manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest_path
+
+
+def evaluate_spawn_reset_observations(
+    observations: tuple[SpawnResetObservation, ...],
+    reset_errors: tuple[float, float, float],
+) -> tuple[bool, bool, bool, bool, bool, bool]:
+    """Apply the frozen numeric predicates independently from Genesis execution."""
+    repeated_reset_pass = (
+        len(observations) == _REPETITIONS
+        and reset_errors[0] <= _MAXIMUM_RESET_PLANAR_ERROR_M
+        and reset_errors[1] <= _MAXIMUM_RESET_HEIGHT_ERROR_M
+        and reset_errors[2] <= _MAXIMUM_RESET_ATTITUDE_ERROR_RAD
+    )
+    support_contact_pass = all(
+        item.minimum_final_wheels_supported >= 3
+        and all(item.wheels_observed_in_final_contact)
+        for item in observations
+    )
+    unintended_contact_pass = all(
+        not item.unintended_contact_link_ids for item in observations
+    )
+    stability_pass = all(
+        item.maximum_abs_roll_rad <= _MAXIMUM_ATTITUDE_RAD
+        and item.maximum_abs_pitch_rad <= _MAXIMUM_ATTITUDE_RAD
+        for item in observations
+    )
+    stationary_pass = all(
+        item.settled_planar_speed_m_s <= _MAXIMUM_PLANAR_SPEED_M_S
+        and item.settled_angular_speed_rad_s <= _MAXIMUM_ANGULAR_SPEED_RAD_S
+        for item in observations
+    )
+    task_region_pass = all(item.footprint_inside_task_region for item in observations)
+    return (
+        repeated_reset_pass,
+        support_contact_pass,
+        unintended_contact_pass,
+        stability_pass,
+        stationary_pass,
+        task_region_pass,
+    )
+
+
+class _RigidSpawnEvaluator:
+    def __init__(
+        self, specification: ResidentialSceneSpec, candidate: RobotSpawnCandidate
+    ) -> None:
+        self.specification = specification
+        self.candidate = candidate
+        gs = get_genesis_module(specification.seed)
+        state = candidate.initial_state
+        xyzw = state.quaternion_xyzw
+        scene = cast(
+            _Scene,
+            create_genesis_scene(
+                gs,
+                sim_options=gs.options.SimOptions(
+                    dt=_TIMESTEP_S,
+                    substeps=GENESIS_SOLVER_SUBSTEPS,
+                    gravity=(0.0, 0.0, -9.81),
+                ),
+                rigid_options=gs.options.RigidOptions(
+                    enable_collision=True,
+                    enable_self_collision=False,
+                    integrator=gs.integrator.implicitfast,
+                ),
+                vis_options=gs.options.VisOptions(
+                    background_color=(0.82, 0.88, 0.94),
+                    ambient_light=(0.60, 0.60, 0.60),
+                    shadow=False,
+                    plane_reflection=False,
+                ),
+                show_viewer=False,
+            ),
+        )
+        self._scene = scene
+        self._terrain = cast(
+            _Entity,
+            scene.add_entity(
+                gs.morphs.Terrain(
+                    height_field=np.asarray(
+                        specification.terrain.height_samples, dtype=np.int16
+                    ),
+                    horizontal_scale=specification.terrain.horizontal_scale_m,
+                    vertical_scale=specification.terrain.vertical_scale_m,
+                    pos=(
+                        specification.terrain.origin_x_m,
+                        specification.terrain.origin_y_m,
+                        0.0,
+                    ),
+                    collision=True,
+                ),
+                material=gs.materials.Rigid(
+                    sdf_min_res=_TERRAIN_SDF_RESOLUTION,
+                    sdf_max_res=_TERRAIN_SDF_RESOLUTION,
+                ),
+                surface=gs.surfaces.Rough(color=(0.30, 0.46, 0.22)),
+                name=specification.terrain.semantic_id,
+            ),
+        )
+        neighborhood = _reset_neighborhood_objects(specification, candidate)
+        for item in neighborhood:
+            geometry = cast(BoxGeometry, item.geometry)
+            scene.add_entity(
+                gs.morphs.Box(
+                    pos=(
+                        geometry.center_x_m,
+                        geometry.center_y_m,
+                        geometry.center_z_m,
+                    ),
+                    size=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
+                    euler=geometry.euler_deg,
+                    fixed=True,
+                    collision=True,
+                ),
+                surface=gs.surfaces.Rough(color=(0.74, 0.24, 0.16)),
+                name=item.semantic_id,
+            )
+        self.collider_ids = tuple(item.semantic_id for item in neighborhood)
+        self._robot = cast(
+            _Entity,
+            scene.add_entity(
+                gs.morphs.URDF(
+                    file=str(robot_description_path()),
+                    pos=(
+                        state.position_site_m.x_m,
+                        state.position_site_m.y_m,
+                        state.position_site_m.z_m,
+                    ),
+                    quat=(xyzw[3], xyzw[0], xyzw[1], xyzw[2]),
+                    fixed=False,
+                    merge_fixed_links=False,
+                ),
+                name="p0_robot",
+            ),
+        )
+        spawn = state.position_site_m
+        self._camera = scene.add_camera(
+            res=(960, 720),
+            pos=(spawn.x_m, spawn.y_m - 4.5, spawn.z_m + 2.2),
+            lookat=(spawn.x_m, spawn.y_m, spawn.z_m + 0.45),
+            up=(0.0, 0.0, 1.0),
+            fov=44.0,
+            GUI=False,
+            far=80.0,
+        )
+        started = perf_counter()
+        build_genesis_scene(scene)
+        self.build_duration_s = perf_counter() - started
+        self._joints = {joint.name: joint for joint in self._robot.joints}
+        self._links = {link.name: link for link in self._robot.links}
+        self._wheel_indices = [
+            self._single_dof_index(name) for name in WHEEL_JOINT_NAMES
+        ]
+        self._wheel_link_indices = tuple(
+            self._links[name].idx_local for name in WHEEL_JOINT_NAMES
+        )
+        self._hold_indices = [
+            self._single_dof_index(name) for name, _ in MOBILITY_HOLD_TARGETS
+        ]
+        requested = state.actuator_positions
+        if any(value != 0.0 for value in requested.values()):
+            raise ValueError("O5_RIGID_SPAWN_NON_NEUTRAL_ACTUATOR_UNSUPPORTED")
+        self._hold_positions = [0.0] * len(self._hold_indices)
+        self._robot.set_dofs_kp(
+            [500.0] * len(self._hold_indices), dofs_idx_local=self._hold_indices
+        )
+        self._robot.set_dofs_kv(
+            [50.0] * len(self._hold_indices), dofs_idx_local=self._hold_indices
+        )
+        for name in WHEEL_JOINT_NAMES:
+            for geom in self._links[name].geoms:
+                geom.set_friction(0.30)
+        for link in self._terrain.links:
+            for geom in link.geoms:
+                geom.set_friction(0.30)
+        self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
+
+    def run_reset(self) -> tuple[_RawSample, ...]:
+        self._scene.reset()
+        self._robot.control_dofs_position(
+            self._hold_positions, dofs_idx_local=self._hold_indices
+        )
+        self._robot.control_dofs_velocity(
+            [0.0] * len(self._wheel_indices), dofs_idx_local=self._wheel_indices
+        )
+        samples: list[_RawSample] = []
+        for _ in range(round(_SETTLE_TIME_S / _TIMESTEP_S)):
+            self._elastic_mast.prepare_step(0.0)
+            self._scene.step()
+            samples.append(self._sample())
+        return tuple(samples)
+
+    def capture_frame(self, path: Path) -> None:
+        rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
+        if rgb is None:
+            raise RuntimeError("O5_RIGID_SPAWN_CAMERA_NO_RGB")
+        Image.fromarray(np.asarray(rgb).astype(np.uint8)).save(path)
+
+    def close(self) -> None:
+        self._scene.destroy()
+
+    def _sample(self) -> _RawSample:
+        qpos = _float_list(self._robot.get_qpos())
+        velocities = _float_list(self._robot.get_dofs_velocity())
+        contact_forces = _float_matrix(self._robot.get_links_net_contact_force())
+        contacts = tuple(_has_contact(force) for force in contact_forces)
+        wheel_contacts = cast(
+            tuple[bool, bool, bool, bool],
+            tuple(contacts[index] for index in self._wheel_link_indices),
+        )
+        wheel_supports = cast(
+            tuple[bool, bool, bool, bool],
+            tuple(
+                self._wheel_is_supported(self._links[name])
+                for name in WHEEL_JOINT_NAMES
+            ),
+        )
+        unintended = tuple(
+            link.name
+            for link in self._robot.links
+            if link.idx_local not in self._wheel_link_indices
+            and contacts[link.idx_local]
+        )
+        return _RawSample(
+            position_m=(qpos[0], qpos[1], qpos[2]),
+            quaternion_wxyz=(qpos[3], qpos[4], qpos[5], qpos[6]),
+            velocity_m_s_rad_s=cast(
+                tuple[float, float, float, float, float, float],
+                tuple(velocities[:6]),
+            ),
+            wheel_contacts=wheel_contacts,
+            wheel_supports=wheel_supports,
+            unintended_contact_link_ids=unintended,
+        )
+
+    def _wheel_is_supported(self, link: _Link) -> bool:
+        position = _float_list(link.get_pos())
+        terrain_height_m = self.specification.terrain.height_at_m(
+            position[0], position[1]
+        )
+        return (
+            position[2] - _WHEEL_RADIUS_M
+            <= terrain_height_m + _WHEEL_SUPPORT_TOLERANCE_M
+        )
+
+    def _single_dof_index(self, name: str) -> int:
+        joint = self._joints.get(name)
+        if joint is None or len(joint.dofs_idx_local) != 1:
+            raise ValueError(f"robot is missing single-DOF joint {name}")
+        return joint.dofs_idx_local[0]
+
+
+def _default_spawn(specification: ResidentialSceneSpec) -> RobotSpawnCandidate:
+    return next(
+        item
+        for item in specification.access_plan.spawn_candidates
+        if item.candidate_id == specification.access_plan.default_spawn_candidate_id
+    )
+
+
+def _reset_neighborhood_objects(
+    specification: ResidentialSceneSpec, candidate: RobotSpawnCandidate
+) -> tuple[SceneObject, ...]:
+    """Select only protruding fixed boxes close enough to contact after reset."""
+    state = candidate.initial_state.position_site_m
+    minimum_x_m = state.x_m - _CHASSIS_LENGTH_M / 2.0 - _RESET_NEIGHBORHOOD_M
+    maximum_x_m = state.x_m + _CHASSIS_LENGTH_M / 2.0 + _RESET_NEIGHBORHOOD_M
+    minimum_y_m = state.y_m - _CHASSIS_WIDTH_M / 2.0 - _RESET_NEIGHBORHOOD_M
+    maximum_y_m = state.y_m + _CHASSIS_WIDTH_M / 2.0 + _RESET_NEIGHBORHOOD_M
+    support_height_m = specification.terrain.height_at_m(state.x_m, state.y_m)
+    return tuple(
+        item
+        for item in specification.objects
+        if isinstance(item.geometry, BoxGeometry)
+        and item.semantic_id != "terrain.driveway"
+        and "traversable" not in item.tags
+        and item.geometry.world_bounds.maximum.x_m > minimum_x_m
+        and item.geometry.world_bounds.minimum.x_m < maximum_x_m
+        and item.geometry.world_bounds.maximum.y_m > minimum_y_m
+        and item.geometry.world_bounds.minimum.y_m < maximum_y_m
+        and item.geometry.world_bounds.maximum.z_m
+        > support_height_m + _BOUNDARY_PROTRUSION_M
+    )
+
+
+def _observation(
+    repetition: int,
+    samples: tuple[_RawSample, ...],
+    specification: ResidentialSceneSpec,
+    frame_path: Path,
+) -> SpawnResetObservation:
+    final_count = round(_FINAL_WINDOW_S / _TIMESTEP_S)
+    final_window = samples[-final_count:]
+    final = samples[-1]
+    attitudes = tuple(_roll_pitch_yaw(item.quaternion_wxyz) for item in samples)
+    final_attitude = attitudes[-1]
+    footprint = _oriented_footprint(
+        final.position_m[0], final.position_m[1], final_attitude[2]
+    )
+    inside = all(
+        point_in_polygon(point, specification.stay_region)
+        and not any(
+            point_in_polygon(point, region) for region in specification.no_go_regions
+        )
+        for point in footprint
+    )
+    return SpawnResetObservation(
+        repetition=repetition,
+        settled_position_site_m=final.position_m,
+        settled_quaternion_wxyz=final.quaternion_wxyz,
+        minimum_final_wheels_supported=min(
+            sum(item.wheel_supports) for item in final_window
+        ),
+        wheels_observed_in_final_contact=cast(
+            tuple[bool, bool, bool, bool],
+            tuple(
+                any(item.wheel_contacts[index] for item in final_window)
+                for index in range(4)
+            ),
+        ),
+        unintended_contact_link_ids=tuple(
+            sorted(
+                {
+                    link_id
+                    for item in samples
+                    for link_id in item.unintended_contact_link_ids
+                }
+            )
+        ),
+        maximum_abs_roll_rad=max(abs(item[0]) for item in attitudes),
+        maximum_abs_pitch_rad=max(abs(item[1]) for item in attitudes),
+        settled_planar_speed_m_s=sqrt(
+            final.velocity_m_s_rad_s[0] ** 2 + final.velocity_m_s_rad_s[1] ** 2
+        ),
+        settled_angular_speed_rad_s=sqrt(
+            sum(value**2 for value in final.velocity_m_s_rad_s[3:])
+        ),
+        footprint_inside_task_region=inside,
+        frame_path=frame_path.name,
+        frame_sha256=sha256(frame_path.read_bytes()).hexdigest(),
+    )
+
+
+def _reset_errors(
+    observations: tuple[SpawnResetObservation, ...],
+) -> tuple[float, float, float]:
+    first = observations[0]
+    first_rpy = _roll_pitch_yaw(first.settled_quaternion_wxyz)
+    planar_errors: list[float] = []
+    height_errors: list[float] = []
+    attitude_errors: list[float] = []
+    for item in observations[1:]:
+        dx = item.settled_position_site_m[0] - first.settled_position_site_m[0]
+        dy = item.settled_position_site_m[1] - first.settled_position_site_m[1]
+        planar_errors.append(sqrt(dx**2 + dy**2))
+        height_errors.append(
+            abs(item.settled_position_site_m[2] - first.settled_position_site_m[2])
+        )
+        rpy = _roll_pitch_yaw(item.settled_quaternion_wxyz)
+        attitude_errors.append(
+            max(
+                abs(_wrap_angle(value - expected))
+                for value, expected in zip(rpy, first_rpy)
+            )
+        )
+    return (
+        max(planar_errors, default=0.0),
+        max(height_errors, default=0.0),
+        max(attitude_errors, default=0.0),
+    )
+
+
+def _oriented_footprint(x_m: float, y_m: float, yaw_rad: float) -> tuple[Point2D, ...]:
+    half_width = _CHASSIS_WIDTH_M / 2.0
+    half_length = _CHASSIS_LENGTH_M / 2.0
+    return tuple(
+        Point2D(
+            x_m=x_m + local_x * cos(yaw_rad) - local_y * sin(yaw_rad),
+            y_m=y_m + local_x * sin(yaw_rad) + local_y * cos(yaw_rad),
+        )
+        for local_x, local_y in (
+            (-half_length, -half_width),
+            (-half_length, half_width),
+            (half_length, half_width),
+            (half_length, -half_width),
+        )
+    )
+
+
+def _roll_pitch_yaw(
+    quaternion_wxyz: tuple[float, float, float, float],
+) -> tuple[float, float, float]:
+    w, x, y, z = quaternion_wxyz
+    roll = atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
+    pitch_sine = 2.0 * (w * y - z * x)
+    pitch = (
+        copysign(pi / 2.0, pitch_sine) if abs(pitch_sine) >= 1.0 else asin(pitch_sine)
+    )
+    yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+    return roll, pitch, yaw
+
+
+def _wrap_angle(value: float) -> float:
+    return (value + pi) % (2.0 * pi) - pi
+
+
+def _has_contact(force: list[float]) -> bool:
+    return sum(component * component for component in force) > 1.0e-8
+
+
+def _model_digest(model: object) -> str:
+    payload = cast(object, model).model_dump(mode="json")  # type: ignore[attr-defined]
+    return sha256(
+        dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+def _terrain_digest(specification: ResidentialSceneSpec) -> str:
+    terrain = specification.terrain
+    payload = {
+        "origin": (terrain.origin_x_m, terrain.origin_y_m),
+        "horizontal_scale_m": terrain.horizontal_scale_m,
+        "vertical_scale_m": terrain.vertical_scale_m,
+        "height_samples": terrain.height_samples,
+    }
+    return sha256(
+        dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()

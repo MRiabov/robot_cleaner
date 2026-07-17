@@ -12,14 +12,12 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _surface_colour,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1ReviewScene,
+    materialize_o1_runtime_specification,
     o1_digest_file,
     o1_edge_rgb,
     o1_normal_rgb,
@@ -34,7 +32,7 @@ from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
 
-O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v1"
+O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v2"
 O6_RUNTIME_VIEW_IDS = (
     "site-overview",
     "side-access",
@@ -56,7 +54,7 @@ def render_o6_backyard_access_review(
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O6_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     started = perf_counter()
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_dir = output_dir / "stage"
     sidecar = export_o6_backyard_access_stage(specification, stage_dir)
