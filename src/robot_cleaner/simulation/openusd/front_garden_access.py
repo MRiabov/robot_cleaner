@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.simulation.openusd.opening_assemblies import (
-    export_o3_doors_windows_stage,
+from robot_cleaner.simulation.openusd.complex_glazing import (
+    export_o4_complex_glazing_stage,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
@@ -44,9 +44,9 @@ def export_o5_front_garden_access_stage(
     the public street remain visible.  Rear structures, vegetation, vehicles,
     and clutter stay out of this selection; those are owned by O6--O8.
     """
-    o3 = export_o3_doors_windows_stage(specification, output_dir / "o3-context")
+    o4 = export_o4_complex_glazing_stage(specification, output_dir / "o4-context")
     by_id = {item.semantic_id: item for item in specification.objects}
-    selected_ids = {entry.semantic_id for entry in o3.entries}
+    selected_ids = {entry.semantic_id for entry in o4.entries}
     selected_ids.update(
         identifier for identifier in by_id if identifier.startswith(_O5_PREFIXES)
     )

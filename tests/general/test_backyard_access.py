@@ -108,6 +108,24 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
     assert any(_inside(centre, polygon) for polygon in scene.no_go_regions)
 
 
+def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> None:
+    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    passage = next(
+        item for item in scene.objects if item.semantic_id == "access.side-passage"
+    )
+    route = next(
+        item
+        for item in scene.access_plan.routes
+        if item.route_id == "route.rear.access"
+    )
+    lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
+    bounds = passage.geometry.world_bounds
+
+    assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
+    assert passage.geometry.size_x_m <= 0.05
+    assert route.mode is AccessRouteMode.BLOCKED
+
+
 def _inside(point: Point2D, polygon: Polygon2D) -> bool:
     crossings = 0
     for first, second in zip(

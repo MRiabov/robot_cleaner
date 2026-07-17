@@ -209,3 +209,11 @@ render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" o
 # Record the three O4 operable mechanisms from closed to their declared open state.
 render-m8-o4-operable-motion seed="801" profile="dublin-operable-windows" output_dir="artifacts/milestone-8/o4-operable-motion":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-operable-motion --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render actual O5 front-garden/access meshes through visual-only Genesis entities.
+render-m8-o5-front-garden-access seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-front-garden-access":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o5-front-garden-access --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render actual O6 side/rear/backyard meshes through visual-only Genesis entities.
+render-m8-o6-backyard-access seed="2" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o6-backyard-access":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o6-backyard-access --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
