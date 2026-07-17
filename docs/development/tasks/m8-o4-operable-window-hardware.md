@@ -104,10 +104,10 @@ shaded, semantic-ID, collision-colour, normal, and edge passes, including
 side-hung, top-hung, and vertical-sash close-ups. Record digests and the explicit
 visual-only claim boundary in the O4 review manifest.
 
-The completed local render produced 85 diagnostic images plus the overview in
-69.90 seconds with 936,704 KiB peak RSS. Every image was inspected at its native
-960-by-720 resolution. This is development review evidence and is not an O4
-acceptance verdict.
+After the outward-track/rebate correction, the regenerated local render produced
+85 diagnostic images plus the overview in 60.04 seconds with 924,620 KiB peak
+RSS. Every image was inspected at its native 960-by-720 resolution. This is
+development review evidence and is not an O4 acceptance verdict.
 
 Record the motion portfolio with:
 
@@ -120,6 +120,13 @@ The three MP4s interpolate the exact scene pane, moving sash-frame, and stay
 geometry in one built Genesis scene. They remain `FAST_KINEMATIC_VISUAL`
 evidence: the clips demonstrate transforms and attachment visibility, not
 physical joints, force, friction, collision, or contact.
+
+The completed motion render produced three 48-frame, 960-by-720 MP4s and three
+closed/mid/open frame strips in 24.84 seconds with 1,205,124 KiB peak RSS. Eight
+evenly spaced decoded frames from each video and all three native-resolution
+frame strips were visually inspected. No moving pane or sash-frame crossed the
+fixed frame front plane; the rebate remained fixed and the restrictor stays
+followed their leaf anchors.
 
 ## Documentation Impact
 
