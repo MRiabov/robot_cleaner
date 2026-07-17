@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
 from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
+from robot_cleaner.domain.residential_operable_windows import OperableWindowState
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 from robot_cleaner.domain.scene_geometry import (
@@ -575,6 +576,7 @@ class ResidentialSceneSpec(BaseModel):
     approach_poses: tuple[WindowApproachPose, ...]
     task_truth: ResidentialTaskTruth
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
+    operable_window_states: tuple[OperableWindowState, ...] = ()
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
@@ -598,6 +600,20 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("task truth references an unknown target pane")
         if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
             raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
+        operating_pane_ids = [state.pane_id for state in self.operable_window_states]
+        if len(operating_pane_ids) != len(set(operating_pane_ids)):
+            raise ValueError("O4_OPERABLE_PANE_STATE_DUPLICATE")
+        if set(operating_pane_ids) - known_ids:
+            raise ValueError("O4_OPERABLE_STATE_UNKNOWN_PANE")
+        hardware_ids = {
+            hardware_id
+            for state in self.operable_window_states
+            for hardware_id in state.hardware_ids
+        }
+        if hardware_ids - known_ids:
+            raise ValueError("O4_OPERABLE_STATE_UNKNOWN_HARDWARE")
+        if set(operating_pane_ids) & set(self.task_truth.target_pane_ids):
+            raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
         if any(
             set(event.affected_object_ids) - known_ids
             for event in self.task_truth.dynamic_site_changes
