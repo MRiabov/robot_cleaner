@@ -191,10 +191,12 @@ Acceptance gate:
 
 Branch slug: `feature/p0-robot-simulation`
 
-Status: Reopened through `M3-R1`; no remediation batch is accepted. The prior
-gate proved a loader, command plumbing, fake localization, and final mast
-coordinates. It did not deliver the articulated robot or make it move. The
-complete, measurable execution plan is
+Status: `M3-R1` implementation and measured R1-R6 reruns are complete. R3,
+R3E, R4, R5, and R5E are accepted; current-digest R1/R2 independent visual
+acceptance and the final integrated CI gate remain before M3 closes. The prior
+gate proved only a loader, command plumbing, fake localization, and final mast
+coordinates; the remediation now supplies the articulated moving robot. The
+complete, measurable execution record is
 [Model And Move The Genesis Robot](../development/tasks/p0-genesis-robot-mobility.md).
 
 Goal: instantiate a recognisable articulated window-cleaning robot whose
@@ -296,9 +298,10 @@ Acceptance gate:
 
 Branch slug: `feature/p0-single-pane-cleaning`
 
-Status: deterministic policy and endpoint integration are implemented; final
-Genesis actuator/contact acceptance is suspended until `M3-R1/R1`-`R5` pass
-and the single-pane `R6` rerun passes.
+Status: deterministic policy and endpoint integration are implemented, and the
+single-pane R6 Genesis actuator/contact rerun passes on the integrated R5E
+robot. Formal M5 acceptance remains coupled to M3's current-digest R1/R2
+independent review and final integrated CI gate.
 
 Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
 
@@ -331,11 +334,11 @@ M5 unit and fake-environment work, but M5 must not duplicate stability logic
 and cannot claim its final Genesis acceptance gate until it replaces that fake
 with M4's implementation.
 
-M5 also depends on reopened `M3-R1/R5` for runtime-bound mast and compliant-
-brush execution and on the M5 portion of `R6` for final Genesis acceptance.
-The existing deterministic coverage plan, safety integration, and endpoint
-tests remain reusable, but they do not prove actuator or cleaning-contact
-execution until the M3 gate and Genesis single-pane rerun pass.
+M5's `M3-R1/R5E` runtime-bound mast/compliant-brush dependency and the M5
+portion of `R6` now pass with measured Genesis execution. The existing
+deterministic coverage plan, safety integration, and endpoint tests remain
+supporting evidence; formal acceptance follows when the parent M3 independent
+review and final CI gate close.
 
 ### Milestone 6: Multi-Window Job Execution
 
@@ -363,11 +366,12 @@ Acceptance gate:
 
 Branch slug: `feature/p0-site-navigation`
 
-Status: deterministic boundary and navigation contracts are implemented; the
-previous navigation acceptance is invalidated because its delivered scenario
-updates `FakeEnvironment` localization rather than moving the Genesis robot.
-Final acceptance is suspended until `M3-R1/R5` passes, followed by the M7
-portion of the `R6` Genesis-backed rerun.
+Status: deterministic boundary and navigation contracts are implemented, and
+the replacement R6 Genesis scenario now drives the instantiated robot through
+both approach poses and the completion pose from measured wheel/contact state.
+Formal M7 acceptance remains coupled to M3's current-digest R1/R2 independent
+review and final integrated CI gate; the superseded FakeEnvironment-only run
+is not acceptance evidence.
 
 Goal: autonomously move between windows while enforcing the semantic operating region.
 
@@ -394,12 +398,12 @@ Acceptance gate:
 - Abstract localization mutation, accepted commands without measured body
   movement, or a `FakeEnvironment`-only end-to-end run cannot close the gate.
 
-Integration dependency: final M7 acceptance requires `M3-R1/R5` plus the M7
-portion of the `R6` rerun. Navigation may use the recorded `visual_only` brush
-mode, but that result supplies no cleaning-contact evidence. The implemented
-site-frame, boundary, confidence/freshness, route-validation, and job-sequencing
-logic remains valid deterministic reference work while the physical-execution
-gate is open.
+Integration dependency: the `M3-R1/R5E` mechanism dependency and M7 portion of
+the `R6` rerun now pass. Navigation uses the recorded `visual_only` brush mode,
+which supplies no cleaning-contact evidence. The implemented site-frame,
+boundary, confidence/freshness, route-validation, and job-sequencing logic
+remains deterministic reference work; formal acceptance follows the parent M3
+independent review and final CI gate.
 
 ### Milestone 8: Procedural Residential Environment Generation
 
