@@ -26,6 +26,7 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
 )
 
 OPERABLE_WINDOW_PROFILE_IDS = frozenset({"dublin-operable-windows"})
+_FRONT_SASH_PROJECTION_M = 0.17
 
 
 def compile_operable_window_examples(
@@ -44,15 +45,17 @@ def compile_operable_window_examples(
         _mark_operable_assembly_non_target(compiled, window_id)
 
     side_source = _pane(compiled, "house.window.front.left.pane")
+    side_closed_leaf = _project_front_sash(_box(side_source))
     side_motion = derive_casement_motion_geometry(
-        _box(side_source),
-        hinge_local_x_m=-_box(side_source).size_x_m / 2.0,
+        side_closed_leaf,
+        hinge_local_x_m=-side_closed_leaf.size_x_m / 2.0,
         opening_yaw_deg=-55.0,
         maximum_opening_yaw_deg=90.0,
     )
     side_hardware = _replace_with_open_leaf(
         compiled,
         side_source,
+        side_closed_leaf,
         side_motion.open_leaf,
         style_tag="side-hung",
         hardware=(
@@ -63,12 +66,14 @@ def compile_operable_window_examples(
     )
 
     top_source = _pane(compiled, "house.window.front.left.pane.upper.right")
+    top_closed_leaf = _project_front_sash(_box(top_source))
     top_motion = derive_top_hung_motion_geometry(
-        _box(top_source), opening_angle_deg=35.0, maximum_opening_angle_deg=45.0
+        top_closed_leaf, opening_angle_deg=35.0, maximum_opening_angle_deg=45.0
     )
     top_hardware = _replace_with_open_leaf(
         compiled,
         top_source,
+        top_closed_leaf,
         top_motion.open_leaf,
         style_tag="top-hung-awning",
         hardware=(
@@ -85,6 +90,7 @@ def compile_operable_window_examples(
     sash_hardware = _replace_with_open_leaf(
         compiled,
         sash_source,
+        _box(sash_source),
         sash_motion.open_leaf,
         style_tag="vertical-sliding-sash",
         hardware=(
@@ -144,6 +150,7 @@ def _mark_operable_assembly_non_target(
 def _replace_with_open_leaf(
     objects: list[SceneObject],
     source: SceneObject,
+    closed_leaf: BoxGeometry,
     open_leaf: BoxGeometry,
     *,
     style_tag: str,
@@ -163,6 +170,8 @@ def _replace_with_open_leaf(
             "tags": (*current.tags, "open-state", "operable-leaf", style_tag),
         }
     )
+    if style_tag != "vertical-sliding-sash":
+        objects.extend(_closed_sash_rebate(source.semantic_id, closed_leaf, style_tag))
     objects.extend(_sash_frame(source.semantic_id, open_leaf, style_tag))
     hardware_ids: list[str] = []
     for suffix, geometry in hardware:
@@ -191,6 +200,66 @@ def _replace_with_open_leaf(
             )
         )
     return tuple(hardware_ids)
+
+
+def _project_front_sash(source: BoxGeometry) -> BoxGeometry:
+    """Move a front-facade sash into the outward track before opening it."""
+    return source.model_copy(
+        update={"center_y_m": source.center_y_m - _FRONT_SASH_PROJECTION_M}
+    )
+
+
+def _closed_sash_rebate(
+    pane_id: str, closed_leaf: BoxGeometry, style_tag: str
+) -> tuple[SceneObject, ...]:
+    """Compile the fixed perimeter channel that receives the closed sash."""
+    rail_width_m = 0.025
+    rail_depth_m = 0.025
+    # The channel sits just behind the projected sash but remains wholly in
+    # front of the fixed outer frame. It is visible only while the leaf is open.
+    center_y_m = closed_leaf.center_y_m + 0.025
+    members: list[SceneObject] = []
+    for edge, center_x_m in (
+        ("west", closed_leaf.center_x_m - closed_leaf.size_x_m / 2.0),
+        ("east", closed_leaf.center_x_m + closed_leaf.size_x_m / 2.0),
+    ):
+        members.append(
+            _object(
+                f"{pane_id}.closed-rebate.{edge}",
+                SceneObjectKind.WINDOW_FRAME,
+                center_x_m,
+                center_y_m,
+                closed_leaf.center_z_m,
+                rail_width_m,
+                rail_depth_m,
+                closed_leaf.size_z_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("closed-sash-rebate", "operable-window-hardware", style_tag),
+            )
+        )
+    for edge, center_z_m in (
+        ("bottom", closed_leaf.center_z_m - closed_leaf.size_z_m / 2.0),
+        ("top", closed_leaf.center_z_m + closed_leaf.size_z_m / 2.0),
+    ):
+        members.append(
+            _object(
+                f"{pane_id}.closed-rebate.{edge}",
+                SceneObjectKind.WINDOW_FRAME,
+                closed_leaf.center_x_m,
+                center_y_m,
+                center_z_m,
+                closed_leaf.size_x_m,
+                rail_depth_m,
+                rail_width_m,
+                SurfaceMaterial.METAL,
+                parent_id="house.main",
+                protected=True,
+                tags=("closed-sash-rebate", "operable-window-hardware", style_tag),
+            )
+        )
+    return tuple(members)
 
 
 def _sash_frame(
