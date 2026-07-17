@@ -11,6 +11,10 @@ from robot_cleaner.domain.data_adequacy import (
 )
 from robot_cleaner.domain.population import PopulationSplit
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.synthesis_corpus import (
+    SynthesisCorpusReport,
+    SynthesisSceneStatus,
+)
 
 
 def residential_scene_source_manifest(
@@ -52,6 +56,54 @@ def residential_scene_source_manifest(
         unit_ids=frozenset(unit_ids),
         stratum_unit_ids={
             stratum: frozenset(ids) for stratum, ids in sorted(stratum_unit_ids.items())
+        },
+        repeatable_generation=True,
+        generator_revision=generator_revision,
+        view_isolation_verified=True,
+    )
+
+
+def synthesis_corpus_source_manifest(
+    report: SynthesisCorpusReport,
+) -> DataSourceManifest:
+    """Register exact generated corpus units without claiming M8 acceptance."""
+    generated = tuple(
+        result
+        for result in report.results
+        if result.status is SynthesisSceneStatus.GENERATED
+    )
+    if not generated:
+        raise ValueError("DQA_SYNTHESIS_CORPUS_EMPTY")
+    revisions = {
+        result.generator_revision for result in generated if result.generator_revision
+    }
+    if len(revisions) != 1:
+        raise ValueError("DQA_SYNTHESIS_CORPUS_REVISION_MIXED")
+    generator_revision = next(iter(revisions))
+    return DataSourceManifest(
+        source_id="m8.scene-generator",
+        earliest_owner="M8-ENV-012",
+        source_revision=report.report_revision,
+        evidence_digest=report.digest,
+        maturity=DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
+        capabilities=frozenset(
+            {
+                DataCapability.PROVENANCE,
+                DataCapability.SEMANTIC_LABELS,
+                DataCapability.SPATIAL_TRUTH,
+                DataCapability.TERRAIN_SUPPORT_TRUTH,
+            }
+        ),
+        splits=frozenset({PopulationSplit.SYNTHESIS}),
+        views=frozenset({DataView.TRAINING}),
+        unit_ids=frozenset(result.unit_id for result in generated),
+        stratum_unit_ids={
+            stratum: frozenset(
+                result.unit_id
+                for result in generated
+                if stratum in result.derived_strata
+            )
+            for stratum in sorted(report.stratum_counts)
         },
         repeatable_generation=True,
         generator_revision=generator_revision,
