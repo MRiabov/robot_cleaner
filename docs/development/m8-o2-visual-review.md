@@ -14,6 +14,16 @@ integrated review contract to `m8-o2-runtime-review-v6`. O2 requires a fresh
 portfolio after that correction; none of the artifacts below may be used for
 acceptance.
 
+A post-merge `m8-o2-runtime-review-v6` implementation portfolio was generated
+at `/tmp/m8-o2-post-road-merge-20260717-1208` and all 70 required shaded views
+were inspected at original resolution. The corrected corner roads no longer
+crowd the houses. The review still failed: the Dublin-04 reference side drive
+remained a raised profile-specific box, and rear-extension roofs in the
+two-storey cases visually crowded the first-floor window sills. The side drive,
+reference lawn, and reference gravel are now terrain-bound under
+`m8-o2-runtime-review-v7`; this invalidates that portfolio. Extension clearance
+remains an open O2 implementation defect until corrected and rerendered.
+
 ## Current Implementation Portfolio
 
 The superseded visual portfolio is retained at
