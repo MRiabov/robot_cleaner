@@ -33,7 +33,10 @@ from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     CI_TERRAIN_COLLISION_REPRESENTATION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+    export_o1_street_base_stage,
+)
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
@@ -160,6 +163,7 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         review_reference_position=(0.0, 0.0, 0.0),
         visual_only=True,
         runtime_entities=runtime_entities,
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS,
     )
     try:
         build_genesis_scene(scene)
@@ -171,6 +175,10 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         # rather than independently rebuilding terrain patches with a visually
         # divergent seam at the steep upper pad.
         assert "m8.native.terrain" in runtime_entities
+        assert {
+            runtime_entities[semantic_id]
+            for semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+        } == {runtime_entities["m8.native.terrain"]}
         assert not any(
             semantic_id.startswith("m8.native.terrain.patch.")
             for semantic_id in runtime_entities
