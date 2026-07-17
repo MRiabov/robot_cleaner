@@ -17,6 +17,9 @@ from robot_cleaner.simulation.environment.architecture.residential import (
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.extensions import (
+    _rear_extension_wall_height_m,
+)
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
@@ -447,6 +450,92 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
     )
     extension_bounds = objects["rear.extension"].geometry.world_bounds
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
+
+
+@pytest.mark.parametrize(
+    ("seed", "profile_id"),
+    (
+        (201, "dublin-reference-01"),
+        (202, "dublin-reference-04"),
+        (204, "tralee-reference-01"),
+    ),
+)
+def test_o2_extension_roof_edge_clears_overlapping_upper_rear_sills(
+    seed: int, profile_id: str
+) -> None:
+    """The complete roof edge must leave visible masonry below upper windows."""
+    specification = ResidentialSceneGenerator().generate(
+        seed, profile_id, frontage_grade_deg=0.0
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    extension = objects["rear.extension"].geometry.world_bounds
+    overlapping_upper_sills = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith("house.window.rear.upper.")
+        and item.semantic_id.endswith(".sill")
+        and item.geometry.world_bounds.minimum.x_m < extension.maximum.x_m
+        and item.geometry.world_bounds.maximum.x_m > extension.minimum.x_m
+    ]
+    roof_edge_top_z_m = max(
+        item.geometry.world_bounds.maximum.z_m
+        for item in specification.objects
+        if item.semantic_id == "rear.extension.roof"
+        or item.semantic_id.startswith("rear.extension.roof.fascia.")
+    )
+
+    assert overlapping_upper_sills
+    assert roof_edge_top_z_m <= (
+        min(bounds.minimum.z_m for bounds in overlapping_upper_sills) - 0.15 + 1e-6
+    )
+
+
+def test_o2_bungalow_extension_keeps_default_wall_height_without_upper_sills() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        205, "tralee-reference-10", frontage_grade_deg=0.0
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    floor_z_m = objects["house.foundation.plinth"].geometry.world_bounds.maximum.z_m
+
+    assert not any(
+        item.semantic_id.startswith("house.window.rear.upper.")
+        and item.semantic_id.endswith(".sill")
+        for item in specification.objects
+    )
+    assert objects["rear.extension.roof"].geometry.world_bounds.minimum.z_m == (
+        pytest.approx(floor_z_m + 3.0)
+    )
+
+
+def test_o2_extension_height_fails_closed_when_upper_sill_is_too_low() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    extension = objects["rear.extension"].geometry.world_bounds
+    floor_z_m = objects["house.foundation.plinth"].geometry.world_bounds.maximum.z_m
+    lowered_objects = [
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={"center_z_m": floor_z_m + 2.0}
+                )
+            }
+        )
+        if item.semantic_id == "house.window.rear.upper.centre.sill"
+        else item
+        for item in specification.objects
+    ]
+
+    with pytest.raises(
+        ValueError, match="^O2_EXTENSION_UPPER_WINDOW_CLEARANCE_UNACHIEVABLE$"
+    ):
+        _rear_extension_wall_height_m(
+            lowered_objects,
+            centre_x_m=(extension.minimum.x_m + extension.maximum.x_m) / 2.0,
+            width_m=extension.maximum.x_m - extension.minimum.x_m,
+            floor_z_m=floor_z_m,
+        )
 
 
 def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:

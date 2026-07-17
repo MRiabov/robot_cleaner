@@ -421,7 +421,8 @@ def build_frontage_context(
                 0.08,
                 SurfaceMaterial.GRASS,
                 protected=True,
-                tags=tag_prefix + ("soft-ground", "lawn"),
+                tags=tag_prefix
+                + ("soft-ground", "lawn", "terrain-bound-material-region"),
             )
         )
     if features & {"gravel-forecourt", "tiny-gravel-strip"}:
@@ -436,7 +437,8 @@ def build_frontage_context(
                 1.6,
                 0.1,
                 SurfaceMaterial.GRAVEL_COMPACT,
-                tags=tag_prefix + ("hardstanding", "gravel"),
+                tags=tag_prefix
+                + ("hardstanding", "gravel", "terrain-bound-material-region"),
             )
         )
     if "basement-window" in features:
@@ -720,7 +722,8 @@ def build_frontage_context(
                 7.4,
                 0.12,
                 SurfaceMaterial.PAVING,
-                tags=tag_prefix + ("side-access", "traversable"),
+                tags=tag_prefix
+                + ("side-access", "traversable", "terrain-bound-material-region"),
             )
         )
     if features & {"split-level", "central-stair", "long-stair", "stair-sidewall"}:
