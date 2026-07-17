@@ -729,6 +729,14 @@ multi-valued or structural features remain explicit geometry joined to the one
 height map. Unrepresentable features are rejected or declared unsupported rather
 than flattened into false ramps.
 
+Broad road and driveway finishes are semantic material regions on that same
+height field, not thin box colliders placed above it. Their declared top plane
+owns the corresponding terrain samples and their material raster supplies the
+visual distinction. Runtime semantic mappings alias each bounded region to the
+one native terrain entity, which remains the sole collision owner. Kerbs,
+footpaths, thresholds, steps, retained fills, and other finishes with a real
+vertical edge remain explicit geometry.
+
 Grass has separate geometry, physics, semantics, and appearance. Genesis
 `Terrain` provides the required uneven support relief through its rigid terrain
 path; a surface profile carries traction, wetness, softness, sinkage/rut risk,

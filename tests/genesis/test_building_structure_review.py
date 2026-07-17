@@ -110,6 +110,15 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "collision_enabled": False,
         "reason": "camera review does not create physics evidence",
     }
+    assert set(manifest["terrain_bound_material_region_ids"]) == {
+        "site.road",
+        "site.driveway.crossing",
+        "terrain.driveway",
+    }
+    assert {
+        manifest["runtime_mapping"][semantic_id]
+        for semantic_id in manifest["terrain_bound_material_region_ids"]
+    } == {"m8.native.terrain"}
     assert {
         "house.foundation.plinth",
         "house.main",

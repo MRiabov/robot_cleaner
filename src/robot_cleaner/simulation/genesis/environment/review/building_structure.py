@@ -17,6 +17,7 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
+    o1_terrain_material_texture,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -32,8 +33,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
+from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v4"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v5"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -159,7 +161,10 @@ def render_o2_house_structural_review(
                 specification.terrain.origin_y_m,
                 0.0,
             ),
-            terrain_colour=(0.20, 0.42, 0.16),
+            terrain_diffuse_texture=o1_terrain_material_texture(specification),
+            terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+                entry.semantic_id for entry in sidecar.entries
+            ),
             # Camera acceptance is deliberately Kinematic-only.  The rigid
             # collision review is a separate, bounded evidence tier; making
             # every beauty/normal/semantic view compile SDFs only turns visual
@@ -272,6 +277,9 @@ def render_o2_house_structural_review(
         "views": view_ids,
         "passes": ("shaded", "semantic-id", "normal", "edge", "world-bounds"),
         "runtime_mapping": runtime_mapping,
+        "terrain_bound_material_region_ids": tuple(
+            sorted(O1_TERRAIN_BOUND_SURFACE_IDS.intersection(runtime_mapping))
+        ),
         "compiled_world_bounds": _compiled_world_bounds(
             specification, tuple(entry.semantic_id for entry in sidecar.entries)
         ),
@@ -331,6 +339,9 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        ),
         terrain_sdf_resolution=16,
         rigid_sdf_resolution=32,
         selected_semantic_ids=selected_semantic_ids,
