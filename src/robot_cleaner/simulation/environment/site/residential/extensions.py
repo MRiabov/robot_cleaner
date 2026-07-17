@@ -98,6 +98,7 @@ def _append_extension_wall(
     _validate_extension_wall_spec(spec, length_m)
     thickness_m = 0.24
     origin_m = (x_m if along_x else y_m) - length_m / 2.0
+    outward_sign = 1.0 if along_x or spec.local_wall_id.endswith("right") else -1.0
 
     def add_member(
         identifier: str,
@@ -108,17 +109,20 @@ def _append_extension_wall(
         material: SurfaceMaterial,
         kind: SceneObjectKind,
         tags: tuple[str, ...],
+        *,
+        depth_m: float = thickness_m,
+        outward_offset_m: float = 0.0,
     ) -> None:
         objects.append(
             _object(
                 identifier,
                 kind,
                 InteractionRole.STATIC_COLLIDABLE,
-                lateral_m if along_x else x_m,
-                y_m if along_x else lateral_m,
+                lateral_m if along_x else x_m + outward_sign * outward_offset_m,
+                y_m + outward_sign * outward_offset_m if along_x else lateral_m,
                 base_z_m + z_m,
-                width_m if along_x else thickness_m,
-                thickness_m if along_x else width_m,
+                width_m if along_x else depth_m,
+                depth_m if along_x else width_m,
                 height_m,
                 material,
                 "customer",
@@ -169,23 +173,157 @@ def _append_extension_wall(
     for index, window in enumerate(spec.windows, start=1):
         root = f"rear.extension.wall.{spec.local_wall_id}.window.{index}"
         centre_m = origin_m + window.centre_m
+        frame_width_m = 0.10
+        frame_depth_m = 0.08
+        frame_setback_m = 0.06
+        outer_face_m = thickness_m / 2.0
+        frame_offset_m = outer_face_m - frame_setback_m - frame_depth_m / 2.0
+        pane_depth_m = 0.035
+        pane_offset_m = (
+            outer_face_m - frame_setback_m - frame_depth_m - 0.015 - pane_depth_m / 2.0
+        )
+        for side, direction in (("start", -1.0), ("end", 1.0)):
+            add_member(
+                f"{root}.frame.{side}",
+                centre_m + direction * (window.width_m - frame_width_m) / 2.0,
+                window.sill_m + window.height_m / 2.0,
+                frame_width_m,
+                window.height_m,
+                SurfaceMaterial.UPVC,
+                SceneObjectKind.WINDOW_FRAME,
+                (
+                    "rear-extension",
+                    "window-frame",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
+                depth_m=frame_depth_m,
+                outward_offset_m=frame_offset_m,
+            )
+        for edge, z_m in (
+            ("bottom", window.sill_m + frame_width_m / 2.0),
+            ("top", window.sill_m + window.height_m - frame_width_m / 2.0),
+        ):
+            add_member(
+                f"{root}.frame.{edge}",
+                centre_m,
+                z_m,
+                window.width_m,
+                frame_width_m,
+                SurfaceMaterial.UPVC,
+                SceneObjectKind.WINDOW_FRAME,
+                (
+                    "rear-extension",
+                    "window-frame",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
+                depth_m=frame_depth_m,
+                outward_offset_m=frame_offset_m,
+            )
+        clear_width_m = window.width_m - 2.0 * frame_width_m
+        clear_height_m = window.height_m - 2.0 * frame_width_m
+        split_width_m = 0.075
+        pane_width_m = (
+            clear_width_m - split_width_m * (window.columns - 1)
+        ) / window.columns
+        pane_height_m = (
+            clear_height_m - split_width_m * (window.rows - 1)
+        ) / window.rows
+        for column in range(1, window.columns):
+            add_member(
+                f"{root}.mullion.{column}",
+                centre_m
+                - clear_width_m / 2.0
+                + column * (pane_width_m + split_width_m)
+                - split_width_m / 2.0,
+                window.sill_m + window.height_m / 2.0,
+                split_width_m,
+                clear_height_m,
+                SurfaceMaterial.UPVC,
+                SceneObjectKind.WINDOW_FRAME,
+                (
+                    "rear-extension",
+                    "window-mullion",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
+                depth_m=frame_depth_m,
+                outward_offset_m=frame_offset_m,
+            )
+        for row in range(1, window.rows):
+            add_member(
+                f"{root}.transom.{row}",
+                centre_m,
+                window.sill_m
+                + frame_width_m
+                + row * (pane_height_m + split_width_m)
+                - split_width_m / 2.0,
+                clear_width_m,
+                split_width_m,
+                SurfaceMaterial.UPVC,
+                SceneObjectKind.WINDOW_FRAME,
+                (
+                    "rear-extension",
+                    "window-transom",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
+                depth_m=frame_depth_m,
+                outward_offset_m=frame_offset_m,
+            )
         for column in range(window.columns):
             for row in range(window.rows):
-                pane_width_m = (window.width_m - 0.16) / window.columns
-                pane_height_m = (window.height_m - 0.16) / window.rows
                 add_member(
                     f"{root}.pane.{row}.{column}",
                     centre_m
-                    - window.width_m / 2.0
-                    + 0.08
-                    + pane_width_m * (column + 0.5),
-                    window.sill_m + 0.08 + pane_height_m * (row + 0.5),
-                    pane_width_m - 0.04,
-                    pane_height_m - 0.04,
+                    - clear_width_m / 2.0
+                    + pane_width_m / 2.0
+                    + column * (pane_width_m + split_width_m),
+                    window.sill_m
+                    + frame_width_m
+                    + pane_height_m / 2.0
+                    + row * (pane_height_m + split_width_m),
+                    pane_width_m,
+                    pane_height_m,
                     SurfaceMaterial.GLASS,
                     SceneObjectKind.PANE,
-                    ("rear-extension", "cleanable", "extension-glazing"),
+                    (
+                        "rear-extension",
+                        "cleanable",
+                        "recessed-glazing",
+                        "extension-glazing",
+                    ),
+                    depth_m=pane_depth_m,
+                    outward_offset_m=pane_offset_m,
                 )
+        reveal_depth_m = frame_setback_m
+        reveal_offset_m = outer_face_m - reveal_depth_m / 2.0
+        for side, direction in (("start", -1.0), ("end", 1.0)):
+            add_member(
+                f"{root}.reveal.{side}",
+                centre_m + direction * (window.width_m / 2.0 - 0.025),
+                window.sill_m + window.height_m / 2.0,
+                0.05,
+                window.height_m,
+                SurfaceMaterial.RENDER,
+                SceneObjectKind.FACADE,
+                ("rear-extension", "window-reveal", "recessed-opening"),
+                depth_m=reveal_depth_m,
+                outward_offset_m=reveal_offset_m,
+            )
+        add_member(
+            f"{root}.sill",
+            centre_m,
+            window.sill_m - 0.055,
+            window.width_m + 0.18,
+            0.11,
+            SurfaceMaterial.STONE,
+            SceneObjectKind.WINDOW_SILL,
+            ("rear-extension", "projecting-sill", spec.local_wall_id),
+            depth_m=0.28,
+            outward_offset_m=0.06,
+        )
 
 
 def _fallback_house_form(profile_id: str) -> str:

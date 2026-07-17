@@ -15,8 +15,8 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -33,16 +33,22 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v2"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v4"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
     "left",
     "right",
     "top",
-    "bottom",
+    "rear-foundation-low",
     "perspective-north-east",
     "perspective-south-west",
+    "street-overview",
+    "robot-height-front",
+    "facade-aperture-close-up",
+    "roof-drainage-close-up",
+    "extension-join-close-up",
+    "foundation-join-close-up",
 )
 O2_STRUCTURAL_FORM_CASES = (
     (201, "dublin-reference-01"),
@@ -105,11 +111,16 @@ def render_o2_house_structural_review(
     output_dir: Path,
     *,
     resolution: tuple[int, int] = (960, 720),
+    view_ids: tuple[str, ...] = O2_RUNTIME_VIEW_IDS,
 ) -> Path:
     """Render O2's compiled USD stage through Genesis in every required pass."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    unknown_views = set(view_ids) - set(O2_RUNTIME_VIEW_IDS)
+    if not view_ids or unknown_views:
+        suffix = ",".join(sorted(unknown_views)) if view_ids else "empty"
+        raise ValueError(f"O2_RUNTIME_REVIEW_VIEW_SET_INVALID:{suffix}")
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +138,11 @@ def render_o2_house_structural_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
-    poses = _camera_poses(specification)
+    poses = {
+        view_id: pose
+        for view_id, pose in _camera_poses(specification).items()
+        if view_id in view_ids
+    }
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o2-house-structural.usda",
@@ -225,9 +240,23 @@ def render_o2_house_structural_review(
                         mapping,
                     )
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
+                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    _save_world_bounds_pass(
+                        np.asarray(rgb),
+                        bounds_path,
+                        view_id,
+                        specification,
+                        tuple(entry.semantic_id for entry in sidecar.entries),
+                    )
+                    artifact_digests[bounds_path.name] = _digest_file(bounds_path)
         finally:
             typed.destroy()
-    canonical = output_dir / "perspective-north-east-shaded.png"
+    canonical_view = (
+        "perspective-north-east"
+        if "perspective-north-east" in view_ids
+        else view_ids[0]
+    )
+    canonical = output_dir / f"{canonical_view}-shaded.png"
     overview = output_dir / "o2-house-structural.png"
     overview.write_bytes(canonical.read_bytes())
     artifact_digests[overview.name] = _digest_file(overview)
@@ -240,9 +269,12 @@ def render_o2_house_structural_review(
         "scene_spec_digest": _scene_spec_digest(specification),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": O2_RUNTIME_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "normal", "edge"),
+        "views": view_ids,
+        "passes": ("shaded", "semantic-id", "normal", "edge", "world-bounds"),
         "runtime_mapping": runtime_mapping,
+        "compiled_world_bounds": _compiled_world_bounds(
+            specification, tuple(entry.semantic_id for entry in sidecar.entries)
+        ),
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "render_materialization": {
@@ -273,7 +305,7 @@ def render_o2_rigid_collision_review(
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RIGID_COLLISION_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -419,14 +451,14 @@ def write_o2_structural_form_portfolio(output_dir: Path) -> Path:
             or manifest.get("review_status") != "PENDING_VISUAL_INSPECTION"
             or tuple(manifest.get("views", ())) != O2_RUNTIME_VIEW_IDS
             or set(manifest.get("passes", ()))
-            != {"shaded", "semantic-id", "normal", "edge"}
+            != {"shaded", "semantic-id", "normal", "edge", "world-bounds"}
         ):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_INVALID_MANIFEST")
         artifact_digests = manifest.get("artifact_digests")
         if not isinstance(artifact_digests, dict):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
         digests = cast(dict[str, str], artifact_digests)
-        if len(digests) != 33 or any(
+        if len(digests) != len(O2_RUNTIME_VIEW_IDS) * 5 + 1 or any(
             not (case_dir / name).is_file() or _digest_file(case_dir / name) != digest
             for name, digest in digests.items()
         ):
@@ -492,28 +524,114 @@ def _camera_poses(
     maximum_x = max(bounds.maximum.x_m for bounds in house_bounds)
     minimum_y = min(bounds.minimum.y_m for bounds in house_bounds)
     maximum_y = max(bounds.maximum.y_m for bounds in house_bounds)
+    minimum_z = min(bounds.minimum.z_m for bounds in house_bounds)
     maximum_z = max(bounds.maximum.z_m for bounds in house_bounds)
     center_x = (minimum_x + maximum_x) / 2.0
     center_y = (minimum_y + maximum_y) / 2.0
     span = max(maximum_x - minimum_x, maximum_y - minimum_y)
     distance = max(span * 1.25, 18.0)
-    target = (center_x, center_y, maximum_z * 0.42)
-    height = max(maximum_z * 0.9, 7.0)
+    house_height = maximum_z - minimum_z
+    target = (center_x, center_y, minimum_z + house_height * 0.42)
+    camera_height = max(house_height * 0.9, 7.0)
+    height = minimum_z + camera_height
+    front_aperture_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id == "house.door.front"
+        or item.semantic_id.startswith("house.window.front.")
+    ]
+    aperture_center_z = (
+        (
+            min(bounds.minimum.z_m for bounds in front_aperture_bounds)
+            + max(bounds.maximum.z_m for bounds in front_aperture_bounds)
+        )
+        / 2.0
+        if front_aperture_bounds
+        else minimum_z + house_height * 0.38
+    )
+    robot_camera_y = minimum_y - max(span * 0.65, 8.0)
+    robot_camera_z = specification.terrain.height_at_m(center_x, robot_camera_y) + 1.2
     return {
         "front": ((center_x, minimum_y - distance, height), target, (0.0, 0.0, 1.0)),
         "rear": ((center_x, maximum_y + distance, height), target, (0.0, 0.0, 1.0)),
         "left": ((minimum_x - distance, center_y, height), target, (0.0, 0.0, 1.0)),
         "right": ((maximum_x + distance, center_y, height), target, (0.0, 0.0, 1.0)),
-        "top": ((center_x, center_y, distance * 1.45), target, (0.0, 1.0, 0.0)),
-        "bottom": ((center_x, center_y, -distance), target, (0.0, -1.0, 0.0)),
+        "top": (
+            (center_x, center_y, minimum_z + distance * 1.45),
+            target,
+            (0.0, 1.0, 0.0),
+        ),
+        "rear-foundation-low": (
+            (
+                center_x - distance * 0.28,
+                maximum_y + max(span * 0.45, 6.0),
+                minimum_z + 1.15,
+            ),
+            (center_x, maximum_y - span * 0.12, minimum_z + 0.35),
+            (0.0, 0.0, 1.0),
+        ),
         "perspective-north-east": (
-            (maximum_x + distance * 0.72, minimum_y - distance * 0.72, height * 1.45),
+            (
+                maximum_x + distance * 0.72,
+                minimum_y - distance * 0.72,
+                minimum_z + camera_height * 1.45,
+            ),
             target,
             (0.0, 0.0, 1.0),
         ),
         "perspective-south-west": (
-            (minimum_x - distance * 0.72, maximum_y + distance * 0.72, height * 1.45),
+            (
+                minimum_x - distance * 0.72,
+                maximum_y + distance * 0.72,
+                minimum_z + camera_height * 1.45,
+            ),
             target,
+            (0.0, 0.0, 1.0),
+        ),
+        "street-overview": (
+            (
+                center_x + distance * 0.9,
+                minimum_y - distance * 1.15,
+                minimum_z + camera_height * 1.8,
+            ),
+            (center_x, minimum_y + span * 0.35, minimum_z + house_height * 0.32),
+            (0.0, 0.0, 1.0),
+        ),
+        "robot-height-front": (
+            (center_x, robot_camera_y, robot_camera_z),
+            (center_x, minimum_y, minimum_z + 1.6),
+            (0.0, 0.0, 1.0),
+        ),
+        "facade-aperture-close-up": (
+            (center_x, minimum_y - max(span * 0.32, 4.2), aperture_center_z),
+            (center_x, minimum_y, aperture_center_z),
+            (0.0, 0.0, 1.0),
+        ),
+        "roof-drainage-close-up": (
+            (
+                maximum_x + max(span * 0.30, 4.0),
+                minimum_y - max(span * 0.30, 4.0),
+                maximum_z + house_height * 0.05,
+            ),
+            (maximum_x - span * 0.18, minimum_y, minimum_z + house_height * 0.72),
+            (0.0, 0.0, 1.0),
+        ),
+        "extension-join-close-up": (
+            (
+                maximum_x + max(span * 0.32, 4.5),
+                maximum_y + max(span * 0.32, 4.5),
+                minimum_z + house_height * 0.55,
+            ),
+            (center_x, maximum_y - span * 0.18, minimum_z + house_height * 0.28),
+            (0.0, 0.0, 1.0),
+        ),
+        "foundation-join-close-up": (
+            (
+                minimum_x - max(span * 0.28, 4.0),
+                minimum_y - max(span * 0.28, 4.0),
+                minimum_z + 1.5,
+            ),
+            (center_x, minimum_y, minimum_z + 0.35),
             (0.0, 0.0, 1.0),
         ),
     }
@@ -571,6 +689,96 @@ def _save_runtime_pass(
             stroke_fill="black",
         )
     rendered.save(path)
+
+
+def _save_world_bounds_pass(
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    specification: ResidentialSceneSpec,
+    semantic_ids: tuple[str, ...],
+) -> None:
+    """Overlay the exact compiled AABBs on the corresponding Genesis frame."""
+    rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(rendered)
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | O2 structural house | {view_id} | world-bounds",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    structural_ids = tuple(
+        semantic_id
+        for semantic_id in semantic_ids
+        if semantic_id.startswith(("house.", "rear.extension"))
+    )
+    priority_ids = (
+        "house.foundation.plinth",
+        "house.main",
+        "house.roof.west",
+        "house.roof.east",
+        "house.roof.ridge",
+        "house.gable.front",
+        "house.gable.rear",
+        "house.gutter.front",
+        "house.gutter.rear",
+        "house.downpipe.front.west",
+        "house.downpipe.front.east",
+        "house.downpipe.rear.west",
+        "house.downpipe.rear.east",
+        "rear.extension",
+        "rear.extension.roof",
+        "rear.extension.gutter.rear",
+        "rear.extension.downpipe.rear.east",
+    )
+    ordered_ids = tuple(
+        semantic_id for semantic_id in priority_ids if semantic_id in structural_ids
+    ) + tuple(
+        semantic_id for semantic_id in structural_ids if semantic_id not in priority_ids
+    )
+    rows = ordered_ids[: min(len(ordered_ids), 26)]
+    draw.rectangle((14, 48, 690, 64 + 18 * len(rows)), fill=(0, 0, 0))
+    for index, semantic_id in enumerate(rows):
+        bounds = objects[semantic_id].geometry.world_bounds
+        draw.text(
+            (20, 54 + 18 * index),
+            f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
+            f"({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f}) m",
+            fill="white",
+        )
+    draw.text(
+        (20, rendered.height - 58),
+        f"exact compiled AABBs | showing {len(rows)}/{len(structural_ids)} structural entities",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    rendered.save(path)
+
+
+def _compiled_world_bounds(
+    specification: ResidentialSceneSpec, semantic_ids: tuple[str, ...]
+) -> dict[str, dict[str, tuple[float, float, float]]]:
+    """Serialize every exported entity's exact compiled AABB for machine review."""
+    objects = {item.semantic_id: item for item in specification.objects}
+    return {
+        semantic_id: {
+            "minimum_m": (
+                bounds.minimum.x_m,
+                bounds.minimum.y_m,
+                bounds.minimum.z_m,
+            ),
+            "maximum_m": (
+                bounds.maximum.x_m,
+                bounds.maximum.y_m,
+                bounds.maximum.z_m,
+            ),
+        }
+        for semantic_id in semantic_ids
+        for bounds in (objects[semantic_id].geometry.world_bounds,)
+    }
 
 
 def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:

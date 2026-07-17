@@ -8,8 +8,12 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_CI_COLLISION_SEMANTIC_IDS,
-    render_o2_house_structural,
+    house_camera_poses,
+    render_o2_house_structural_review,
     render_o2_rigid_collision_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     CI_TERRAIN_COLLISION_REPRESENTATION,
@@ -21,12 +25,75 @@ pytestmark = [
 ]
 
 
+def test_o2_structural_forms_share_the_materialized_terrain_datum() -> None:
+    """Every reviewed foundation corner must meet its rendered height field."""
+    for seed, profile_id in (
+        (201, "dublin-reference-01"),
+        (202, "dublin-reference-04"),
+        (203, "dublin-reference-12"),
+        (204, "tralee-reference-01"),
+        (205, "tralee-reference-10"),
+    ):
+        specification = materialize_o1_runtime_specification(seed, profile_id)
+        objects = {item.semantic_id: item for item in specification.objects}
+        foundation = objects["house.foundation.plinth"].geometry.world_bounds
+        for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+            for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+                assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                    foundation.minimum.z_m, abs=0.01
+                )
+
+
+def test_o2_facade_close_up_tracks_the_materialized_aperture_height() -> None:
+    """Review framing must remain valid for translated single-storey forms."""
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    aperture_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id == "house.door.front"
+        or item.semantic_id.startswith("house.window.front.")
+    ]
+    expected_center_z = (
+        min(bounds.minimum.z_m for bounds in aperture_bounds)
+        + max(bounds.maximum.z_m for bounds in aperture_bounds)
+    ) / 2.0
+
+    position, target, _up = house_camera_poses(specification)[
+        "facade-aperture-close-up"
+    ]
+
+    assert position[2] == pytest.approx(expected_center_z)
+    assert target[2] == pytest.approx(expected_center_z)
+
+
+def test_o2_robot_view_stays_above_the_camera_location_terrain() -> None:
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    position, _target, _up = house_camera_poses(specification)["robot-height-front"]
+
+    assert position[2] == pytest.approx(
+        specification.terrain.height_at_m(position[0], position[1]) + 1.2
+    )
+
+
 @pytest.mark.genesis_case("o2-visual")
 def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
-    image_path = render_o2_house_structural(
-        202, "dublin-raised-basement-terrace", tmp_path
+    render_o2_house_structural_review(
+        202,
+        "dublin-raised-basement-terrace",
+        tmp_path,
+        resolution=(480, 360),
+        view_ids=(
+            "front",
+            "rear",
+            "perspective-north-east",
+            "street-overview",
+            "robot-height-front",
+            "facade-aperture-close-up",
+            "extension-join-close-up",
+        ),
     )
-    assert Image.open(image_path).size == (960, 720)
+    image_path = tmp_path / "o2-house-structural.png"
+    assert Image.open(image_path).size == (480, 360)
     mapping = loads((tmp_path / "o2-house-structural-mapping.json").read_text())
     assert "house.roof.west" in mapping
     manifest = loads((tmp_path / "o2-runtime-review-manifest.json").read_text())
@@ -36,13 +103,27 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "semantic-id",
         "normal",
         "edge",
+        "world-bounds",
     }
     assert manifest["render_materialization"] == {
         "entity_kind": "KINEMATIC_VISUAL",
         "collision_enabled": False,
         "reason": "camera review does not create physics evidence",
     }
-    assert len(manifest["artifact_digests"]) == 33
+    assert {
+        "house.foundation.plinth",
+        "house.main",
+        "house.roof.west",
+        "rear.extension",
+        "rear.extension.roof",
+    } <= set(manifest["compiled_world_bounds"])
+    assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 1
+    assert {
+        "street-overview",
+        "robot-height-front",
+        "facade-aperture-close-up",
+        "extension-join-close-up",
+    } <= set(manifest["views"])
     for view_id in manifest["views"]:
         for pass_id in manifest["passes"]:
             assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()

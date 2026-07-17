@@ -7,6 +7,7 @@ from random import Random
 import numpy as np
 
 from robot_cleaner.domain.procedural_environment import (
+    GablePrismGeometry,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -16,6 +17,7 @@ from robot_cleaner.domain.scene_geometry import world_bounds_array
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
     _eaves_world_z_m,
+    _FacadePlane,
     _object,
 )
 from robot_cleaner.simulation.environment.architecture.residential.features import (
@@ -128,7 +130,31 @@ def build_neighbour_shell(
         )
         for side, direction in (("west", -1.0), ("east", 1.0))
     )
-    return (wall, *roofs)
+    gables = tuple(
+        SceneObject(
+            semantic_id=f"{semantic_id}.gable.{end}",
+            kind=SceneObjectKind.GABLE,
+            interaction_role=InteractionRole.KINEMATIC_VISUAL,
+            geometry=GablePrismGeometry(
+                center_x_m=centre_x_m,
+                center_y_m=y_m,
+                center_z_m=eaves_z_m + roof_rise_m / 2.0,
+                size_x_m=width_m,
+                size_y_m=0.20,
+                size_z_m=roof_rise_m,
+                pitch_deg=roof_pitch_deg,
+            ),
+            material=SurfaceMaterial.RENDER,
+            owner="neighbour",
+            parent_id=semantic_id,
+            tags=("neighbourhood", "closed-gable", end),
+        )
+        for end, y_m in (
+            ("front", centre_y_m - depth_m / 2.0 + 0.10),
+            ("rear", centre_y_m + depth_m / 2.0 - 0.10),
+        )
+    )
+    return (wall, *roofs, *gables)
 
 
 def _shell_profile(
@@ -344,38 +370,64 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             ),
         )
     )
-    openings = build_front_openings(profile, centre_x_m)
-    rear_openings = _rear_openings(profile, centre_x_m)
-    east_openings = _east_openings(profile, right_x_m)
+    planes = {
+        "front": _FacadePlane(
+            "front",
+            centre_x_m,
+            profile.front_y_m,
+            profile.floor_z_m,
+            1.0,
+            0.0,
+            0.0,
+            -1.0,
+            profile.width_m,
+        ),
+        "rear": _FacadePlane(
+            "rear",
+            centre_x_m,
+            rear_y_m,
+            profile.floor_z_m,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            profile.width_m,
+        ),
+        "east": _FacadePlane(
+            "east",
+            right_x_m,
+            profile.front_y_m + profile.depth_m / 2.0,
+            profile.floor_z_m,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            profile.depth_m,
+        ),
+    }
+    openings = build_front_openings(profile)
+    rear_openings = _rear_openings(profile)
+    east_openings = _east_openings(profile)
     _add_x_aperture_wall(
         objects,
         profile,
-        left_x_m,
-        right_x_m,
+        planes["front"],
         openings,
         wall_thickness_m,
-        facade="front",
-        centre_y_m=profile.front_y_m + wall_thickness_m / 2.0,
     )
     _add_x_aperture_wall(
         objects,
         profile,
-        left_x_m,
-        right_x_m,
+        planes["rear"],
         rear_openings,
         wall_thickness_m,
-        facade="rear",
-        centre_y_m=rear_y_m - wall_thickness_m / 2.0,
     )
     _add_y_aperture_wall(
         objects,
         profile,
-        profile.front_y_m,
-        rear_y_m,
+        planes["east"],
         east_openings,
         wall_thickness_m,
-        facade="east",
-        centre_x_m=right_x_m,
     )
     if profile.settlement_attachment == "detached":
         add(
@@ -401,7 +453,9 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             wall_thickness_m,
         )
     for opening in (*openings, *rear_openings, *east_openings):
-        _add_opening_geometry(objects, profile, opening, wall_thickness_m)
+        _add_opening_geometry(
+            objects, planes[opening.facade], opening, wall_thickness_m
+        )
 
     _add_roof(objects, profile, centre_x_m)
     if profile.has_complex_glazing and profile.roof_form == "gable":
@@ -616,5 +670,33 @@ def _add_adjoining_settlement_shell(
                 owner="neighbour",
                 pitch_deg=direction * profile.roof_pitch_deg,
                 tags=("settlement-attachment", "pitched-roof", side),
+            )
+        )
+    for end, y_m in (
+        ("front", profile.front_y_m + wall_thickness_m / 2.0),
+        (
+            "rear",
+            profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
+        ),
+    ):
+        objects.append(
+            SceneObject(
+                semantic_id=f"house.adjoining.west.gable.{end}",
+                kind=SceneObjectKind.GABLE,
+                interaction_role=InteractionRole.STATIC_COLLIDABLE,
+                geometry=GablePrismGeometry(
+                    center_x_m=adjoining_centre_x_m,
+                    center_y_m=y_m,
+                    center_z_m=_eaves_world_z_m(profile) + rise_m / 2.0,
+                    size_x_m=adjoining_width_m,
+                    size_y_m=wall_thickness_m,
+                    size_z_m=rise_m,
+                    pitch_deg=profile.roof_pitch_deg,
+                ),
+                material=SurfaceMaterial.BRICK,
+                owner="neighbour",
+                parent_id="house.main",
+                protected=True,
+                tags=("settlement-attachment", "closed-gable", end),
             )
         )
