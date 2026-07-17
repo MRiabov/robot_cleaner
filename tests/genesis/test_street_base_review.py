@@ -33,12 +33,44 @@ from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     CI_TERRAIN_COLLISION_REPRESENTATION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+    export_o1_street_base_stage,
+)
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script")
+
+
+def test_corner_side_road_is_a_native_terrain_material_region() -> None:
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    objects = {item.semantic_id: item for item in specification.objects}
+    side_road = objects["reference.street.side-road"]
+    house = objects["house.main"].geometry.world_bounds
+    texture = o1_terrain_material_texture(specification)
+    terrain = specification.terrain
+    x_index = round(
+        (side_road.geometry.center_x_m - terrain.origin_x_m)
+        / terrain.horizontal_scale_m
+    )
+    y_index = round(
+        (side_road.geometry.center_y_m - terrain.origin_y_m)
+        / terrain.horizontal_scale_m
+    )
+
+    assert "reference.street.side-road" in O1_TERRAIN_BOUND_SURFACE_IDS
+    assert tuple(texture[y_index, x_index]) == (36, 38, 41)
+    x_m = terrain.origin_x_m + np.arange(texture.shape[1]) * terrain.horizontal_scale_m
+    y_m = terrain.origin_y_m + np.arange(texture.shape[0]) * terrain.horizontal_scale_m
+    house_mask = (
+        (x_m[None, :] >= house.minimum.x_m)
+        & (x_m[None, :] <= house.maximum.x_m)
+        & (y_m[:, None] >= house.minimum.y_m)
+        & (y_m[:, None] <= house.maximum.y_m)
+    )
+    assert not np.any(house_mask & np.all(texture == (36, 38, 41), axis=2))
 
 
 @pytest.mark.genesis

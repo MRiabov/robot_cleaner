@@ -160,3 +160,34 @@ visual-only Kinematic checks and do not establish rigid collision acceptance.
 
 Verdict: implementation visual PASS for the reported slab defect; O1 current
 status is remediation pending fresh rigid evidence and independent review.
+
+### Corner-road follow-up
+
+The first remediation covered the common front road and drive semantics but
+missed the profile-specific `reference.street.side-road`. Its fixed `x=14 m`
+recipe ignored the sampled lot width and house translation. Across seeds
+`0..99`, that legacy placement intersected the house in 40 Dublin corner-lot
+scenes and 22 Tralee corner-lot scenes; in the retained Tralee O2 case it left
+only 0.50 m between road and house. The apparent tarmac beneath the building in
+oblique frames combined that bad placement with the house's cast shadow.
+
+The side road is now placed beyond the sampled active-lot boundary plus the
+same kerb, verge, and footpath reservation used at the frontage. A 200-scene
+Dublin/Tralee sweep found zero overlaps, with minimum road-to-house clearances
+of 2.17 m and 1.52 m respectively. The exact retained Tralee case now has
+3.78 m clearance. `reference.street.side-road` is also a terrain-bound material
+region mapped to `m8.native.terrain`, so Genesis no longer creates its legacy
+box. An actual Genesis Kinematic review was rendered to
+`/tmp/m8-corner-road-clearance-20260717`; the implementer inspected its shaded
+and semantic top, right, street-overview, and north-east views at original
+resolution. The tarmac is separated from the house by the side-lot/public-realm
+buffer and follows the native relief; the dark area still touching the facade
+in shaded views is shadow, not a road material region.
+
+This follow-up advances the terrain adapter to `m8-o1-genesis-terrain-v9`, the
+O1 review contract to `m8-o1-runtime-review-v7`, and the integrated O2 review
+contract to `m8-o2-runtime-review-v6`. The global generator revision stays
+unchanged so unrelated frozen qualification evidence is not relabelled; the
+changed corner scenes still receive new content digests from their geometry.
+Every earlier O1/O2 visual and rigid portfolio is historical evidence only.
+Fresh rigid evidence and independent review remain required.

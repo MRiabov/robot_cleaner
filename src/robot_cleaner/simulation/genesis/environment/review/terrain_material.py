@@ -69,6 +69,7 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
     objects = {item.semantic_id: item for item in specification.objects}
     for semantic_id in (
         "site.road",
+        "reference.street.side-road",
         "site.driveway.crossing",
         "terrain.driveway",
     ):
