@@ -744,6 +744,11 @@ class GenesisEnvironment:
         required = {
             SensorId.STABILIZER_LEFT_CONTACT: "stabilizer_left_foot",
             SensorId.STABILIZER_RIGHT_CONTACT: "stabilizer_right_foot",
+            SensorId.WHEEL_FRONT_LEFT_CONTACT: "wheel_front_left",
+            SensorId.WHEEL_REAR_LEFT_CONTACT: "wheel_rear_left",
+            SensorId.WHEEL_FRONT_RIGHT_CONTACT: "wheel_front_right",
+            SensorId.WHEEL_REAR_RIGHT_CONTACT: "wheel_rear_right",
+            SensorId.CHASSIS_CONTACT: "chassis",
         }
         model_links = {*required.values(), *required_frames.values()}
         if any(link_name not in links for link_name in model_links):

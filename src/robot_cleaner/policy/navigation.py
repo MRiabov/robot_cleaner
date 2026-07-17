@@ -1,5 +1,6 @@
 """Deterministic, simulator-neutral site-boundary navigation policy."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from math import hypot
 from typing import Protocol
@@ -28,6 +29,22 @@ class SiteGeometryProvider(Protocol):
     def site_geometry(self) -> SiteGeometry:
         """Return the current bounded operating region and prohibited regions."""
         ...
+
+
+class NavigationMotionExecutor(Protocol):
+    """Move an authorized route and return measured simulator-neutral localization."""
+
+    def move_to(
+        self,
+        *,
+        runtime: RuntimeController,
+        localization: LocalizationEstimate,
+        target: WindowApproachPose,
+        site: SiteGeometry,
+        gate: "DeterministicNavigationGate",
+        authority: CommandAuthority,
+        next_sequence_id: Callable[[], int],
+    ) -> LocalizationEstimate | None: ...
 
 
 @dataclass(frozen=True)
@@ -161,6 +178,7 @@ class SiteNavigationWorkflow:
     geometry_provider: SiteGeometryProvider
     gate: DeterministicNavigationGate
     localization: LocalizationEstimate
+    motion_executor: NavigationMotionExecutor | None = None
     visited_windows: list[str] = field(default_factory=list)
     last_decision: NavigationAuthorization | None = None
 
@@ -185,6 +203,43 @@ class SiteNavigationWorkflow:
             self._stop_for_boundary(decision.reason, authority)
             return False
 
+        if self.motion_executor is not None:
+            measured = self.motion_executor.move_to(
+                runtime=self.runtime,
+                localization=self.localization,
+                target=target,
+                site=site,
+                gate=self.gate,
+                authority=authority,
+                next_sequence_id=self._next_sequence_id,
+            )
+            if measured is None:
+                self.last_decision = _rejected(
+                    NavigationRejectionReason.RUNTIME_COMMAND_REJECTED
+                )
+                self._emit_decision(target, self.last_decision, site)
+                self._stop_for_boundary(self.last_decision.reason, authority)
+                return False
+            self.localization = measured
+        elif not self._execute_acknowledged_drive(target, authority, site):
+            return False
+        self.visited_windows.append(target.window_id)
+        self.runtime.event_log.emit(
+            EventName.NAVIGATION_ARRIVED,
+            self.runtime.clock.now_s,
+            {
+                "window_id": target.window_id,
+                "geometry_revision": site.geometry_revision,
+            },
+        )
+        return True
+
+    def _execute_acknowledged_drive(
+        self,
+        target: WindowApproachPose,
+        authority: CommandAuthority,
+        site: SiteGeometry,
+    ) -> bool:
         drive_result = self.runtime.execute_drive(
             DriveVelocityCommand(
                 sequence_id=self._next_sequence_id(),
@@ -222,15 +277,6 @@ class SiteNavigationWorkflow:
                 "position": target.position,
                 "observed_at_s": self.runtime.clock.now_s,
             }
-        )
-        self.visited_windows.append(target.window_id)
-        self.runtime.event_log.emit(
-            EventName.NAVIGATION_ARRIVED,
-            self.runtime.clock.now_s,
-            {
-                "window_id": target.window_id,
-                "geometry_revision": site.geometry_revision,
-            },
         )
         return True
 

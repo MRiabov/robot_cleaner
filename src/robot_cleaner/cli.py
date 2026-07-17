@@ -87,6 +87,7 @@ from robot_cleaner.simulation.scenarios.single_pane import (
 )
 from robot_cleaner.simulation.scenarios.site_navigation import (
     SiteNavigationScenarioRun,
+    run_site_navigation_genesis_scenario,
     run_site_navigation_scenario,
 )
 from robot_cleaner.telemetry.logger import configure_logging
@@ -370,13 +371,21 @@ def site_navigation_demo(
         "--output-dir",
         help="Directory for M7 event, summary, and manifest artifacts; defaults to logs/.",
     ),
+    environment: str = typer.Option(
+        "fake", "--environment", help="Execution environment: fake or genesis."
+    ),
 ) -> None:
     """Run M7's fixed-seed two-window site-bounded navigation scenario."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
     artifact_dir = output_dir or context.obj
-    run = run_site_navigation_scenario(seed)
+    if environment == "genesis":
+        run = run_site_navigation_genesis_scenario(seed)
+    elif environment == "fake":
+        run = run_site_navigation_scenario(seed)
+    else:
+        raise typer.BadParameter("environment must be 'fake' or 'genesis'")
     _write_site_navigation_artifacts(run, artifact_dir)
     typer.echo(
         f"completed {run.manifest.scenario_id}: visited {len(run.visited_windows) - 1} "
@@ -834,6 +843,10 @@ def _write_site_navigation_artifacts(
     (output_dir / "site-navigation-manifest.json").write_text(
         run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
+    if run.motion_evidence is not None:
+        (output_dir / "site-navigation-motion.json").write_text(
+            run.motion_evidence.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
 
 
 def main() -> None:
