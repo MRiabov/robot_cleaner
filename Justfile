@@ -216,3 +216,7 @@ render-m8-o3-doors-windows seed="701" profile="dublin-zero-setback-bay" output_d
 # Render actual O4 complex glazing, including gable, bay, conservatory and cleaning views.
 render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" output_dir="artifacts/milestone-8/o4-complex-glazing":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-complex-glazing --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Record the three O4 operable mechanisms from closed to their declared open state.
+render-m8-o4-operable-motion seed="801" profile="dublin-operable-windows" output_dir="artifacts/milestone-8/o4-operable-motion":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-operable-motion --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
