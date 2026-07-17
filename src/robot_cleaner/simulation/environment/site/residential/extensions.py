@@ -174,8 +174,14 @@ def _append_extension_wall(
         root = f"rear.extension.wall.{spec.local_wall_id}.window.{index}"
         centre_m = origin_m + window.centre_m
         frame_width_m = 0.10
-        frame_depth_m = 0.10
-        frame_offset_m = thickness_m / 2.0 + frame_depth_m / 2.0
+        frame_depth_m = 0.08
+        frame_setback_m = 0.06
+        outer_face_m = thickness_m / 2.0
+        frame_offset_m = outer_face_m - frame_setback_m - frame_depth_m / 2.0
+        pane_depth_m = 0.035
+        pane_offset_m = (
+            outer_face_m - frame_setback_m - frame_depth_m - 0.015 - pane_depth_m / 2.0
+        )
         for side, direction in (("start", -1.0), ("end", 1.0)):
             add_member(
                 f"{root}.frame.{side}",
@@ -185,7 +191,12 @@ def _append_extension_wall(
                 window.height_m,
                 SurfaceMaterial.UPVC,
                 SceneObjectKind.WINDOW_FRAME,
-                ("rear-extension", "window-frame", spec.local_wall_id),
+                (
+                    "rear-extension",
+                    "window-frame",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
                 depth_m=frame_depth_m,
                 outward_offset_m=frame_offset_m,
             )
@@ -201,7 +212,12 @@ def _append_extension_wall(
                 frame_width_m,
                 SurfaceMaterial.UPVC,
                 SceneObjectKind.WINDOW_FRAME,
-                ("rear-extension", "window-frame", spec.local_wall_id),
+                (
+                    "rear-extension",
+                    "window-frame",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
                 depth_m=frame_depth_m,
                 outward_offset_m=frame_offset_m,
             )
@@ -226,7 +242,12 @@ def _append_extension_wall(
                 clear_height_m,
                 SurfaceMaterial.UPVC,
                 SceneObjectKind.WINDOW_FRAME,
-                ("rear-extension", "window-mullion", spec.local_wall_id),
+                (
+                    "rear-extension",
+                    "window-mullion",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
                 depth_m=frame_depth_m,
                 outward_offset_m=frame_offset_m,
             )
@@ -242,7 +263,12 @@ def _append_extension_wall(
                 split_width_m,
                 SurfaceMaterial.UPVC,
                 SceneObjectKind.WINDOW_FRAME,
-                ("rear-extension", "window-transom", spec.local_wall_id),
+                (
+                    "rear-extension",
+                    "window-transom",
+                    "recessed-window-frame",
+                    spec.local_wall_id,
+                ),
                 depth_m=frame_depth_m,
                 outward_offset_m=frame_offset_m,
             )
@@ -262,10 +288,42 @@ def _append_extension_wall(
                     pane_height_m,
                     SurfaceMaterial.GLASS,
                     SceneObjectKind.PANE,
-                    ("rear-extension", "cleanable", "extension-glazing"),
-                    depth_m=0.035,
-                    outward_offset_m=thickness_m / 2.0 + 0.035 / 2.0,
+                    (
+                        "rear-extension",
+                        "cleanable",
+                        "recessed-glazing",
+                        "extension-glazing",
+                    ),
+                    depth_m=pane_depth_m,
+                    outward_offset_m=pane_offset_m,
                 )
+        reveal_depth_m = frame_setback_m
+        reveal_offset_m = outer_face_m - reveal_depth_m / 2.0
+        for side, direction in (("start", -1.0), ("end", 1.0)):
+            add_member(
+                f"{root}.reveal.{side}",
+                centre_m + direction * (window.width_m / 2.0 - 0.025),
+                window.sill_m + window.height_m / 2.0,
+                0.05,
+                window.height_m,
+                SurfaceMaterial.RENDER,
+                SceneObjectKind.FACADE,
+                ("rear-extension", "window-reveal", "recessed-opening"),
+                depth_m=reveal_depth_m,
+                outward_offset_m=reveal_offset_m,
+            )
+        add_member(
+            f"{root}.sill",
+            centre_m,
+            window.sill_m - 0.055,
+            window.width_m + 0.18,
+            0.11,
+            SurfaceMaterial.STONE,
+            SceneObjectKind.WINDOW_SILL,
+            ("rear-extension", "projecting-sill", spec.local_wall_id),
+            depth_m=0.28,
+            outward_offset_m=0.06,
+        )
 
 
 def _fallback_house_form(profile_id: str) -> str:

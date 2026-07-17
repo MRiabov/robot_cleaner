@@ -459,8 +459,20 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     }
     root = "rear.extension.wall.front-right.window.1"
     pane = objects[f"{root}.pane.0.0"]
+    frame = objects[f"{root}.frame.start"]
+    sill = objects[f"{root}.sill"]
+    wall_outer_x_m = max(
+        item.geometry.world_bounds.maximum.x_m
+        for semantic_id, item in objects.items()
+        if semantic_id.startswith("rear.extension.wall.front-right.band.")
+    )
 
     assert pane.geometry.size_x_m == pytest.approx(0.035)
+    assert frame.geometry.world_bounds.maximum.x_m < wall_outer_x_m
+    assert (
+        pane.geometry.world_bounds.maximum.x_m < frame.geometry.world_bounds.minimum.x_m
+    )
+    assert sill.geometry.world_bounds.maximum.x_m > wall_outer_x_m
     assert {
         f"{root}.frame.start",
         f"{root}.frame.end",
@@ -474,6 +486,29 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
         if semantic_id.startswith(f"{root}.frame.")
         or semantic_id.startswith(f"{root}.transom.")
     )
+
+
+def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
+    """The cleaning target sits behind the masonry edge and sill obstruction."""
+    objects = {
+        item.semantic_id: item
+        for item in build_house_shell(
+            "dublin-reference-01", 201, house_form="gabled-detached"
+        )
+    }
+    root = "house.window.front.left"
+    outer_face_y_m = min(
+        item.geometry.world_bounds.minimum.y_m
+        for semantic_id, item in objects.items()
+        if semantic_id.startswith("house.facade.front.")
+    )
+    frame = objects[f"{root}.frame.west"].geometry.world_bounds
+    pane = objects[f"{root}.pane"].geometry.world_bounds
+    sill = objects[f"{root}.sill"].geometry.world_bounds
+
+    assert frame.minimum.y_m > outer_face_y_m
+    assert pane.minimum.y_m > frame.maximum.y_m
+    assert sill.minimum.y_m < outer_face_y_m
 
 
 def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:

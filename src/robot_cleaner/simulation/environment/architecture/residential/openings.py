@@ -695,20 +695,25 @@ def _add_opening_geometry(
         return
 
     frame_width_m = 0.11
+    frame_depth_m = 0.08
+    frame_setback_m = 0.06
+    frame_offset_m = -(frame_setback_m + frame_depth_m / 2.0)
+    pane_depth_m = 0.035
+    pane_offset_m = -(frame_setback_m + frame_depth_m + 0.015 + pane_depth_m / 2.0)
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             member(
                 f"{opening.semantic_stem}.frame.{side}",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m + direction * (opening.width_m / 2.0 - frame_width_m / 2.0),
-                0.1,
+                frame_offset_m,
                 opening.bottom_v_m + opening.height_m / 2.0,
                 frame_width_m,
-                0.1,
+                frame_depth_m,
                 opening.height_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-frame",),
+                tags=("window-frame", "recessed-window-frame"),
             )
         )
     for edge, z_m in (
@@ -720,14 +725,14 @@ def _add_opening_geometry(
                 f"{opening.semantic_stem}.frame.{edge}",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
-                0.1,
+                frame_offset_m,
                 z_m,
                 opening.width_m,
-                0.1,
+                frame_depth_m,
                 frame_width_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-frame",),
+                tags=("window-frame", "recessed-window-frame"),
             )
         )
     mullion_width_m = 0.075
@@ -742,27 +747,27 @@ def _add_opening_geometry(
                 f"{opening.semantic_stem}.mullion.center",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
-                0.1,
+                frame_offset_m,
                 opening.bottom_v_m + opening.height_m / 2.0,
                 mullion_width_m,
-                0.1,
+                frame_depth_m,
                 clear_height_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-mullion",),
+                tags=("window-mullion", "recessed-window-frame"),
             ),
             member(
                 f"{opening.semantic_stem}.transom.center",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
-                0.1,
+                frame_offset_m,
                 opening.bottom_v_m + opening.height_m / 2.0,
                 clear_width_m,
-                0.1,
+                frame_depth_m,
                 transom_height_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-transom",),
+                tags=("window-transom", "recessed-window-frame"),
             ),
             member(
                 f"{opening.semantic_stem}.lintel",
@@ -785,13 +790,13 @@ def _add_opening_geometry(
                 f"{opening.semantic_stem}.reveal.{side}",
                 SceneObjectKind.FACADE,
                 lateral_m + direction * (opening.width_m / 2.0 - 0.025),
-                -0.01,
+                -frame_setback_m / 2.0,
                 opening.bottom_v_m + opening.height_m / 2.0,
                 0.05,
-                wall_thickness_m,
+                frame_setback_m,
                 opening.height_m,
                 SurfaceMaterial.RENDER,
-                tags=("window-reveal", side),
+                tags=("window-reveal", "recessed-opening", side),
             )
         )
     for row, z_m in (
@@ -817,15 +822,16 @@ def _add_opening_geometry(
                     SceneObjectKind.PANE,
                     lateral_m
                     + direction * (mullion_width_m / 2.0 + pane_width_m / 2.0),
-                    0.04,
+                    pane_offset_m,
                     z_m,
                     pane_width_m,
-                    0.035,
+                    pane_depth_m,
                     pane_height_m,
                     SurfaceMaterial.GLASS,
                     reachable=opening.reachable,
                     tags=(
                         "cleanable",
+                        "recessed-glazing",
                         f"{opening.facade}-glazing",
                         f"pane-{row}-{column}",
                     ),
@@ -839,14 +845,19 @@ def _add_opening_geometry(
                     f"{opening.semantic_stem}.mullion.variant.{index}",
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m + offset_m,
-                    0.12,
+                    frame_offset_m,
                     opening.bottom_v_m + opening.height_m / 2.0,
                     mullion_width_m,
-                    0.12,
+                    frame_depth_m,
                     clear_height_m,
                     SurfaceMaterial.UPVC,
                     protected=True,
-                    tags=("window-mullion", "four-light", "physical-grid"),
+                    tags=(
+                        "window-mullion",
+                        "recessed-window-frame",
+                        "four-light",
+                        "physical-grid",
+                    ),
                 )
             )
     elif variant == "three-row":
@@ -856,14 +867,19 @@ def _add_opening_geometry(
                     f"{opening.semantic_stem}.transom.variant.{index}",
                     SceneObjectKind.WINDOW_FRAME,
                     lateral_m,
-                    0.12,
+                    frame_offset_m,
                     opening.bottom_v_m + opening.height_m / 2.0 + offset_m,
                     clear_width_m,
-                    0.12,
+                    frame_depth_m,
                     transom_height_m,
                     SurfaceMaterial.UPVC,
                     protected=True,
-                    tags=("window-transom", "three-row", "physical-grid"),
+                    tags=(
+                        "window-transom",
+                        "recessed-window-frame",
+                        "three-row",
+                        "physical-grid",
+                    ),
                 )
             )
     objects.append(
@@ -871,7 +887,7 @@ def _add_opening_geometry(
             f"{opening.semantic_stem}.sill",
             SceneObjectKind.WINDOW_SILL,
             lateral_m,
-            0.22,
+            -0.06,
             opening.bottom_v_m - 0.055,
             opening.width_m + 0.18,
             0.32,
