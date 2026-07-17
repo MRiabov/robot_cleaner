@@ -134,8 +134,8 @@ def genesis_scene_blueprint(
             catalog_root / "o3-review",
         ),
         "o4-review": lambda: render_o4_complex_glazing_review(
-            101,
-            "tralee-multi-glazed-bungalow",
+            801,
+            "dublin-operable-windows",
             catalog_root / "o4-review",
             resolution=(160, 120),
         ),
