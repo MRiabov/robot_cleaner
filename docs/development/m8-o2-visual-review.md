@@ -114,22 +114,38 @@ profiles now retain their observed level frontage by default; explicit signed
 grade overrides remain available for isolated O1 capability tests.
 
 The long raised entrance belongs to `dublin-reference-06`. Its
-`raised-basement-terrace` shell now places the principal door at 2.8 m and
-builds a 3.0 m-wide, fourteen-riser masonry entrance extension. Separate tread
-and riser slabs roof a named, grounded lower-room volume below the upper flight;
-stepped brick cheek walls provide fall protection on both sides, paired
-graspable metal handrails follow the full flight pitch, and an
-aperture-aware east wall contains a lower-ground side door. The lower-ground
-facade pane is now a recessed frame-and-sill assembly rather than a bare glass
-panel on the plinth. The former four-step reference-context proxy is suppressed
-for this architectural feature. These scene changes
-The raised shell also suppresses the generic east-side entrance, which would
-otherwise inherit the 2.8 m finished-floor datum without any supporting access.
-Its adjoining terrace shell now extends from the shared ground datum to the
-eaves instead of beginning at the raised floor and appearing suspended. These
-changes advance the generator to `p0-residential-grammar-v5` and the O2 review
-contract to `m8-o2-runtime-review-v11`; all v8 through v10 renders are
-historical evidence only.
+`raised-basement-terrace` shell declares three grounded physical levels:
+lower-ground at 0.1 m, the principal entrance at 2.8 m, and the upper floor at
+5.6 m. Doors and windows reference those levels through the ordinary facade
+aperture compiler; the lower-ground window is no longer a reference-specific
+panel over a solid 2.8 m foundation plinth.
+
+A 3.0 m-wide, fourteen-riser masonry entrance extension connects site grade to
+the principal door. Separate tread and riser slabs roof its grounded lower-room
+volume, stepped brick cheek walls and paired graspable handrails protect the
+flight, and a continuous aperture-aware east wall encloses the lower side door
+with front/rear piers and a masonry header. The main east facade declares no
+unsupported second entrance. The adjoining terrace consumes the same grounded
+three-level stack, so it needs neither a raised-entry grounding exception nor
+separate lower-ground wall patches.
+
+The product owner accepted this grounded-level and enclosed-stair remediation
+on 2026-07-17 after inspecting the corrected Genesis shaded, edge and semantic
+views for seed 203. The accepted scene digest is `5ef1088a...`; the exact
+reproduction command is:
+
+```bash
+PYTHONPATH=src PYOPENGL_PLATFORM=egl robot-cleaner \
+  render-m8-o2-house-structural \
+  --seed 203 \
+  --profile dublin-reference-06 \
+  --output-dir <output-dir>/dublin-reference-06
+```
+
+These changes advance the generator to `p0-residential-grammar-v6`; older
+raised-entry renders remain historical evidence only. This acceptance is
+narrowly an O2 morphology correction and does not accept later M8 batches or
+constitute model-backed policy qualification.
 
 ## Current Implementation Portfolio
 
