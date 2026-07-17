@@ -18,7 +18,7 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 GENESIS_CONTROL_TIME_STEP_S = 0.01
-GENESIS_SOLVER_SUBSTEPS = 5
+GENESIS_SOLVER_SUBSTEPS = 2
 
 GenesisBlueprintPreparation = Callable[[], None]
 
@@ -445,6 +445,7 @@ class GenesisSceneSession:
         rigid_options: dict[str, Any] = {
             "enable_collision": True,
             "enable_self_collision": False,
+            "integrator": self._module.integrator.implicitfast,
         }
         if "GENESIS_CI_ATLAS_TIMEOUT_SECONDS" in environ:
             rigid_options.update(

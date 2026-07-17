@@ -22,7 +22,7 @@ pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis")]
 
 def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
     """One entity closes the R3/R3E/R5 observation and fault boundary."""
-    environment = GenesisEnvironment(seed=41)
+    environment = GenesisEnvironment(seed=41, solver_substeps=5)
     parameters = RuntimeElasticMastParameters()
     forbidden = (
         "set_pos",
@@ -57,7 +57,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                     )
                 )
                 assert result.status is CommandResultStatus.SUCCEEDED
-                environment.step(1500)
+                _step_for_duration(environment, 3.0)
                 gravity = environment.observe()
                 assert gravity.elastic_mast_state_valid
                 assert gravity.joint_positions[
@@ -82,7 +82,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                         hose_drag_force_n_m=(0.0, 0.0),
                     )
                 )
-                environment.step(2500)
+                _step_for_duration(environment, 5.0)
                 loaded = environment.observe()
                 assert loaded.elastic_mast_state_valid
                 assert gravity.elastic_mast_deflection_m is not None
@@ -99,7 +99,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 assert measured == pytest.approx(reference, rel=0.20)
 
                 environment.set_elastic_mast_diagnostic_load(None)
-                environment.step(2500)
+                _step_for_duration(environment, 5.0)
                 recovered = environment.observe()
                 assert recovered.elastic_mast_deflection_m is not None
                 assert (
@@ -119,7 +119,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
             environment.set_elastic_mast_diagnostic_load(
                 ElasticMastLoadCase(name="brush-hose-lateral-reference-v1")
             )
-            environment.step(2500)
+            _step_for_duration(environment, 5.0)
             two_axis = environment.observe()
             assert full_gravity.elastic_mast_deflection_m is not None
             assert two_axis.elastic_mast_deflection_m is not None
@@ -139,7 +139,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
             )
             assert two_axis.elastic_mast_state_valid
             environment.set_elastic_mast_diagnostic_load(None)
-            environment.step(2500)
+            _step_for_duration(environment, 5.0)
             named_recovered = environment.observe()
             assert named_recovered.elastic_mast_deflection_m is not None
             assert (
@@ -163,7 +163,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                     hose_drag_force_n_m=(0.0, 0.0),
                 )
             )
-            environment.step(1000)
+            _step_for_duration(environment, 2.0)
             faulted = environment.observe()
             assert not faulted.elastic_mast_state_valid
             assert environment.faults[-1].code is (
@@ -189,3 +189,7 @@ def _roll_pitch(
     roll = atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
     pitch = asin(max(-1.0, min(1.0, 2.0 * (w * y - z * x))))
     return roll, pitch
+
+
+def _step_for_duration(environment: GenesisEnvironment, duration_s: float) -> None:
+    environment.step(round(duration_s / environment.time_step_s))

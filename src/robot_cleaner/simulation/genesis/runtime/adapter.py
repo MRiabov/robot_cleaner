@@ -273,8 +273,13 @@ class _SurfacesNamespace(Protocol):
     ) -> object: ...
 
 
+class _IntegratorNamespace(Protocol):
+    implicitfast: object
+
+
 class _GenesisModule(Protocol):
     cpu: object
+    integrator: _IntegratorNamespace
     options: _OptionsNamespace
     morphs: _MorphsNamespace
     materials: _MaterialsNamespace
@@ -324,6 +329,7 @@ class GenesisEnvironment:
 
     seed: int = 0
     time_step_s: float = GENESIS_CONTROL_TIME_STEP_S
+    solver_substeps: int = GENESIS_SOLVER_SUBSTEPS
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
     camera_resolution: tuple[int, int] | None = None
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
@@ -361,6 +367,8 @@ class GenesisEnvironment:
             raise ValueError("Genesis seed must be non-negative")
         if self.time_step_s <= 0.0:
             raise ValueError("Genesis time step must be positive")
+        if self.solver_substeps <= 0:
+            raise ValueError("Genesis solver substeps must be positive")
         if self.camera_resolution is not None and any(
             dimension <= 0 for dimension in self.camera_resolution
         ):
@@ -376,16 +384,21 @@ class GenesisEnvironment:
             gs,
             sim_options=gs.options.SimOptions(
                 dt=self.time_step_s,
-                substeps=GENESIS_SOLVER_SUBSTEPS,
+                substeps=self.solver_substeps,
                 gravity=(0.0, 0.0, -9.81),
             ),
             rigid_options=gs.options.RigidOptions(
                 enable_collision=True,
                 enable_self_collision=False,
+                **(
+                    {}
+                    if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+                    else {"integrator": gs.integrator.implicitfast}
+                ),
             ),
             pbd_options=(
                 gs.options.PBDOptions(
-                    dt=self.time_step_s / GENESIS_SOLVER_SUBSTEPS,
+                    dt=self.time_step_s / self.solver_substeps,
                     gravity=(0.0, 0.0, -9.81),
                     particle_size=self.brush_parameters.particle_size_m,
                     max_stretch_solver_iterations=(

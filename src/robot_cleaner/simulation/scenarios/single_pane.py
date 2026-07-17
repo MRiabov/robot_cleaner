@@ -164,6 +164,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
     environment = GenesisEnvironment(
         seed=seed,
+        solver_substeps=5,
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         brush_parameters=brush_parameters,
         static_urdf_assets=(
@@ -219,6 +220,10 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
                 f"{workflow.phase}:runtime={runtime.workflow_state}:"
                 f"physical={runtime.physical_mode}"
             )
+        environment.step(
+            round(brush_parameters.recovery_time_s / environment.time_step_s)
+        )
+        compressions.append(environment.observe().brush_compression_m)
         observation = environment.observe()
         measured_compressions = tuple(
             value for value in compressions if value is not None
