@@ -24,11 +24,22 @@ class ExtensionWindowSpec:
 
 
 @dataclass(frozen=True)
+class ExtensionDoorSpec:
+    """One exterior door aperture in an extension-local wall."""
+
+    centre_m: float
+    width_m: float = 1.0
+    height_m: float = 2.1
+    glazed: bool = True
+
+
+@dataclass(frozen=True)
 class ExtensionWallSpec:
     """A local extension wall; an empty window tuple means wall-only."""
 
     local_wall_id: str
     windows: tuple[ExtensionWindowSpec, ...] = ()
+    doors: tuple[ExtensionDoorSpec, ...] = ()
 
 
 @dataclass(frozen=True)

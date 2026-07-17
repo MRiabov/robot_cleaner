@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.domain.procedural_environment import SceneObject, SceneObjectKind
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 from robot_cleaner.domain.residential_regions import ResidentialRegion
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.simulation.environment.architecture.residential import (
@@ -15,10 +19,14 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     build_neighbour_shell,
 )
 from robot_cleaner.simulation.environment.site.residential import (
+    ExtensionDoorSpec,
+    ExtensionWallSpec,
+    ExtensionWindowSpec,
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.site.residential.extensions import (
     _rear_extension_wall_height_m,
+    _validate_extension_wall_spec,
 )
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
@@ -290,20 +298,77 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
         stage = export_o2_house_structural_stage(specification, tmp_path / profile_id)
         semantic_ids = {entry.semantic_id for entry in stage.entries}
         party_wall = objects["house.party-wall.west"].geometry.world_bounds
-        adjoining_front = objects["house.adjoining.west.front"].geometry.world_bounds
+        adjoining_front = [
+            item.geometry.world_bounds
+            for semantic_id, item in objects.items()
+            if semantic_id.startswith(
+                "house.adjoining.west.facade.adjoining-west-front."
+            )
+        ]
         assert {
             "house.party-wall.west",
             "house.adjoining.west.gable.front",
             "house.adjoining.west.gable.rear",
             "house.adjoining.west.roof.west",
+            "house.adjoining.west.door.front",
+            "house.adjoining.west.window.front.ground.left.pane",
+            "house.adjoining.west.window.front.upper.right.pane",
+            "house.adjoining.west.window.rear.ground.left.pane",
+            "house.adjoining.west.window.rear.upper.right.pane",
         } <= semantic_ids
         party_wall_centre_x_m = (party_wall.minimum.x_m + party_wall.maximum.x_m) / 2.0
-        assert abs(adjoining_front.maximum.x_m - party_wall_centre_x_m) < 1e-6
+        assert max(bounds.maximum.x_m for bounds in adjoining_front) == pytest.approx(
+            party_wall_centre_x_m
+        )
+        assert all(
+            item.owner == "neighbour"
+            for semantic_id, item in objects.items()
+            if semantic_id.startswith("house.adjoining.west.")
+            and semantic_id != "house.adjoining.west.outer-wall"
+        )
 
     detached = ResidentialSceneGenerator().generate(303, "tralee-reference-01")
     detached_ids = {item.semantic_id for item in detached.objects}
     assert "house.wall.west" in detached_ids
     assert "house.party-wall.west" not in detached_ids
+
+
+def test_o2_rear_extensions_have_profile_driven_windows_and_garden_access() -> None:
+    ordinary = ResidentialSceneGenerator().generate(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    )
+    glazed = ResidentialSceneGenerator().generate(
+        205, "tralee-reference-10", frontage_grade_deg=0.0
+    )
+
+    def roots(specification: ResidentialSceneSpec, kind: str) -> set[str]:
+        return {
+            semantic_id.removesuffix(".frame.top")
+            for semantic_id in (item.semantic_id for item in specification.objects)
+            if semantic_id.startswith("rear.extension.wall.")
+            and f".{kind}." in semantic_id
+            and semantic_id.endswith(".frame.top")
+        }
+
+    assert len(roots(ordinary, "window")) == 3
+    assert len(roots(ordinary, "door")) == 1
+    assert len(roots(glazed, "window")) == 5
+    assert len(roots(glazed, "door")) == 1
+    assert not any(
+        item.semantic_id.startswith("reference.extension.glazing.")
+        for item in glazed.objects
+    )
+
+
+def test_o2_extension_rejects_overlapping_window_and_door_apertures() -> None:
+    spec = ExtensionWallSpec(
+        "garden-facing",
+        (ExtensionWindowSpec(1.0, 1.2, 0.8, 1.3),),
+        (ExtensionDoorSpec(1.4, 1.0, 2.1),),
+    )
+
+    with pytest.raises(ValueError, match="^EXTENSION_OVERLAPPING_APERTURES$"):
+        _validate_extension_wall_spec(spec, 5.0, 3.0)
 
 
 def test_o2_neighbour_context_roofs_have_closed_gable_ends() -> None:

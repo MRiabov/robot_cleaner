@@ -1,5 +1,7 @@
 """Extension-wall geometry and customer-object translation helpers."""
 
+from collections.abc import Callable
+
 from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
@@ -9,7 +11,9 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 from robot_cleaner.simulation.environment.site.residential.profiles import (
+    ExtensionDoorSpec,
     ExtensionWallSpec,
+    ExtensionWindowSpec,
 )
 
 _DEFAULT_EXTENSION_WALL_HEIGHT_M = 3.0
@@ -101,6 +105,50 @@ def extension_wall_window_ids(spec: ExtensionWallSpec) -> tuple[str, ...]:
     )
 
 
+def extension_wall_specs(
+    features: tuple[str, ...], *, width_m: float, depth_m: float
+) -> tuple[ExtensionWallSpec, ...]:
+    """Choose a coherent, profile-sensitive opening layout for a rear extension."""
+    side_window = ExtensionWindowSpec(
+        depth_m / 2.0, 0.95, 0.85, 1.25, columns=1, rows=2
+    )
+    if "multiple-glazed-extensions" in features:
+        garden_windows = (
+            ExtensionWindowSpec(0.65, 0.9, 0.65, 1.55, columns=1, rows=3),
+            ExtensionWindowSpec(1.65, 0.9, 0.65, 1.55, columns=1, rows=3),
+            ExtensionWindowSpec(width_m - 0.85, 1.2, 0.65, 1.55),
+        )
+        return (
+            ExtensionWallSpec("front-left", (side_window,)),
+            ExtensionWallSpec("front-right", (side_window,)),
+            ExtensionWallSpec(
+                "garden-facing",
+                garden_windows,
+                (ExtensionDoorSpec(width_m * 0.57, 1.0, 2.15),),
+            ),
+        )
+    garden_windows = (
+        ExtensionWindowSpec(0.85, 1.15, 0.8, 1.35),
+        ExtensionWindowSpec(width_m - 0.85, 1.15, 0.8, 1.35),
+    )
+    if width_m >= 7.0:
+        garden_windows = (
+            ExtensionWindowSpec(0.85, 1.15, 0.8, 1.35),
+            ExtensionWindowSpec(2.25, 1.15, 0.8, 1.35),
+            ExtensionWindowSpec(width_m - 2.25, 1.15, 0.8, 1.35),
+            ExtensionWindowSpec(width_m - 0.85, 1.15, 0.8, 1.35),
+        )
+    return (
+        ExtensionWallSpec("front-left"),
+        ExtensionWallSpec("front-right", (side_window,)),
+        ExtensionWallSpec(
+            "garden-facing",
+            garden_windows,
+            (ExtensionDoorSpec(width_m / 2.0, 1.05, 2.1),),
+        ),
+    )
+
+
 def _validate_extension_wall_spec(
     spec: ExtensionWallSpec, length_m: float, wall_height_m: float
 ) -> None:
@@ -118,9 +166,19 @@ def _validate_extension_wall_spec(
         if window.sill_m < 0.0 or window.sill_m + window.height_m > wall_height_m:
             raise ValueError("EXTENSION_WINDOW_OUTSIDE_HEIGHT")
         intervals.append((start_m, end_m))
+    for door in spec.doors:
+        start_m = door.centre_m - door.width_m / 2.0
+        end_m = door.centre_m + door.width_m / 2.0
+        if door.width_m <= 0.0 or door.height_m <= 0.0:
+            raise ValueError("EXTENSION_DOOR_NON_POSITIVE_SIZE")
+        if start_m < 0.0 or end_m > length_m:
+            raise ValueError("EXTENSION_DOOR_OUTSIDE_WALL")
+        if door.height_m > wall_height_m:
+            raise ValueError("EXTENSION_DOOR_OUTSIDE_HEIGHT")
+        intervals.append((start_m, end_m))
     for (_, end_m), (next_start_m, _) in zip(sorted(intervals), sorted(intervals)[1:]):
         if end_m > next_start_m:
-            raise ValueError("EXTENSION_WINDOW_OVERLAPPING_APERTURES")
+            raise ValueError("EXTENSION_OVERLAPPING_APERTURES")
 
 
 def _append_extension_wall(
@@ -177,13 +235,21 @@ def _append_extension_wall(
             wall_height_m,
             *(w.sill_m for w in spec.windows),
             *(w.sill_m + w.height_m for w in spec.windows),
+            *(door.height_m for door in spec.doors),
         }
     )
     for band, (low_m, high_m) in enumerate(zip(levels, levels[1:])):
         intervals = sorted(
-            (w.centre_m - w.width_m / 2.0, w.centre_m + w.width_m / 2.0)
-            for w in spec.windows
-            if w.sill_m <= low_m and w.sill_m + w.height_m >= high_m
+            [
+                (w.centre_m - w.width_m / 2.0, w.centre_m + w.width_m / 2.0)
+                for w in spec.windows
+                if w.sill_m <= low_m and w.sill_m + w.height_m >= high_m
+            ]
+            + [
+                (door.centre_m - door.width_m / 2.0, door.centre_m + door.width_m / 2.0)
+                for door in spec.doors
+                if door.height_m >= high_m
+            ]
         )
         cursor_m = 0.0
         for index, (start_m, end_m) in enumerate(intervals):
@@ -363,6 +429,92 @@ def _append_extension_wall(
             ("rear-extension", "projecting-sill", spec.local_wall_id),
             depth_m=0.28,
             outward_offset_m=0.06,
+        )
+    for index, door in enumerate(spec.doors, start=1):
+        _append_extension_door(
+            add_member,
+            spec,
+            door,
+            index=index,
+            origin_m=origin_m,
+            thickness_m=thickness_m,
+        )
+
+
+def _append_extension_door(
+    add_member: Callable[..., None],
+    spec: ExtensionWallSpec,
+    door: ExtensionDoorSpec,
+    *,
+    index: int,
+    origin_m: float,
+    thickness_m: float,
+) -> None:
+    """Emit one framed, optionally glazed door inside a validated wall aperture."""
+    root = f"rear.extension.wall.{spec.local_wall_id}.door.{index}"
+    centre_m = origin_m + door.centre_m
+    frame_width_m = 0.11
+    for side, direction in (("start", -1.0), ("end", 1.0)):
+        add_member(
+            f"{root}.frame.{side}",
+            centre_m + direction * (door.width_m - frame_width_m) / 2.0,
+            door.height_m / 2.0,
+            frame_width_m,
+            door.height_m,
+            SurfaceMaterial.UPVC,
+            SceneObjectKind.WINDOW_FRAME,
+            ("rear-extension", "door-frame", spec.local_wall_id),
+            depth_m=0.12,
+            outward_offset_m=0.04,
+        )
+    add_member(
+        f"{root}.frame.top",
+        centre_m,
+        door.height_m - frame_width_m / 2.0,
+        door.width_m,
+        frame_width_m,
+        SurfaceMaterial.UPVC,
+        SceneObjectKind.WINDOW_FRAME,
+        ("rear-extension", "door-frame", spec.local_wall_id),
+        depth_m=0.12,
+        outward_offset_m=0.04,
+    )
+    add_member(
+        root,
+        centre_m,
+        door.height_m / 2.0,
+        door.width_m - 2.0 * frame_width_m,
+        door.height_m - frame_width_m,
+        SurfaceMaterial.TIMBER,
+        SceneObjectKind.DOOR,
+        ("rear-extension", "garden-access", spec.local_wall_id),
+        depth_m=0.08,
+        outward_offset_m=-0.01,
+    )
+    add_member(
+        f"{root}.threshold",
+        centre_m,
+        0.06,
+        door.width_m + 0.2,
+        0.12,
+        SurfaceMaterial.STONE,
+        SceneObjectKind.STEP,
+        ("rear-extension", "door-threshold", spec.local_wall_id),
+        depth_m=0.34,
+        outward_offset_m=thickness_m / 2.0 + 0.1,
+    )
+    if door.glazed:
+        add_member(
+            f"{root}.glazing",
+            centre_m,
+            door.height_m * 0.68,
+            door.width_m * 0.48,
+            door.height_m * 0.45,
+            SurfaceMaterial.GLASS,
+            SceneObjectKind.PANE,
+            ("rear-extension", "door-glazing", "non-target"),
+            depth_m=0.025,
+            outward_offset_m=0.04,
         )
 
 
