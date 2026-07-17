@@ -56,6 +56,68 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
     } <= semantic_ids
 
 
+@pytest.mark.parametrize(
+    ("semantic_id", "axis", "offset_m", "reason"),
+    (
+        (
+            "house.foundation.plinth",
+            "center_x_m",
+            2.0,
+            "O2_STRUCTURAL_FOUNDATION_JOIN_INVALID",
+        ),
+        (
+            "house.roof.west",
+            "center_x_m",
+            -20.0,
+            "O2_STRUCTURAL_ROOF_COVERAGE_INVALID",
+        ),
+        (
+            "rear.extension",
+            "center_y_m",
+            2.0,
+            "O2_STRUCTURAL_EXTENSION_JOIN_INVALID",
+        ),
+        (
+            "rear.extension.roof",
+            "center_x_m",
+            3.0,
+            "O2_STRUCTURAL_EXTENSION_ROOF_COVERAGE_INVALID",
+        ),
+        (
+            "house.downpipe.front.west",
+            "center_y_m",
+            -1.0,
+            "O2_STRUCTURAL_DRAINAGE_JOIN_INVALID",
+        ),
+    ),
+)
+def test_o2_structural_stage_rejects_incoherent_relationships_before_genesis(
+    tmp_path: Path,
+    semantic_id: str,
+    axis: str,
+    offset_m: float,
+    reason: str,
+) -> None:
+    specification = ResidentialSceneGenerator().generate(201, "dublin-reference-01")
+    moved_objects = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={axis: getattr(item.geometry, axis) + offset_m}
+                )
+            }
+        )
+        if item.semantic_id == semantic_id
+        else item
+        for item in specification.objects
+    )
+
+    with pytest.raises(ValueError, match=f"^{reason}$"):
+        export_o2_house_structural_stage(
+            specification.model_copy(update={"objects": moved_objects}), tmp_path
+        )
+
+
 def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     tmp_path: Path,
 ) -> None:
