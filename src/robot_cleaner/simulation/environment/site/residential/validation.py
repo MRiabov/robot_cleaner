@@ -87,17 +87,17 @@ class SceneValidator:
         if not scene.approach_poses:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         elif any(
-            pose.window_id
-            not in {surface.window_id for surface in scene.pane_surfaces}
+            pose.window_id not in {surface.window_id for surface in scene.pane_surfaces}
             for pose in scene.approach_poses
         ):
             reject(SceneValidationReason.MISSING_REFERENCE)
         selectable_panes = select_cleanable_panes(scene.objects, scene.pane_surfaces)
         if not selectable_panes:
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
-        if len({surface.window_id for surface in scene.pane_surfaces}) < 2 or len(
-            selectable_panes
-        ) < 4:
+        if (
+            len({surface.window_id for surface in scene.pane_surfaces}) < 2
+            or len(selectable_panes) < 4
+        ):
             reject(SceneValidationReason.MISSING_REACHABLE_PANE)
         if len({pose.window_id for pose in scene.approach_poses}) < 2:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)

@@ -20,9 +20,7 @@ pytestmark = [
 def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     tmp_path: Path,
 ) -> None:
-    image_path = render_o3_doors_windows(
-        701, "dublin-zero-setback-bay", tmp_path
-    )
+    image_path = render_o3_doors_windows(701, "dublin-zero-setback-bay", tmp_path)
     assert Image.open(image_path).size == (960, 720)
     manifest = loads((tmp_path / "o3-runtime-review-manifest.json").read_text())
     assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
