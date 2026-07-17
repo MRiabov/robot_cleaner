@@ -6,6 +6,7 @@ import pytest
 
 from robot_cleaner.simulation.genesis.geometry import parity as geometry_pipeline_parity
 from robot_cleaner.simulation.genesis.geometry.openusd import (
+    build_usd_fixture_scene,
     materialize_usd_boxes,
     materialize_usd_fixture,
 )
@@ -29,6 +30,22 @@ def test_genesis_materializes_generated_openusd_fixture(tmp_path: Path) -> None:
         ValueError, match="USD_MIXED_ROLE_STAGE_REQUIRES_ROLE_AWARE_LOADER"
     ):
         materialize_usd_fixture(tmp_path / "p1-fixture.usda", sidecar)
+
+
+def test_role_aware_loader_rejects_unknown_selected_semantic_ids(
+    tmp_path: Path,
+) -> None:
+    sidecar = export_fixture_stage(tmp_path)
+
+    with pytest.raises(
+        ValueError,
+        match="GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:fixture.unknown",
+    ):
+        build_usd_fixture_scene(
+            tmp_path / "p1-fixture.usda",
+            sidecar,
+            selected_semantic_ids=frozenset({"fixture.unknown"}),
+        )
 
 
 @pytest.mark.genesis_case("openusd-role-aware")

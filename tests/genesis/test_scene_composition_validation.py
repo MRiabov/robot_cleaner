@@ -10,6 +10,7 @@ from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ClearanceExpectation,
+    InteractionRole,
     ResidentialSceneSpec,
     SceneValidationReason,
 )
@@ -18,9 +19,49 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _material_for_role,
+    _morph_for_geometry,
+    _render_box_batches,
 )
+
+
+class _FakeMorphs:
+    @staticmethod
+    def Box(**kwargs: object) -> dict[str, object]:
+        return kwargs
+
+
+class _FakeMaterials:
+    @staticmethod
+    def Kinematic() -> str:
+        return "kinematic"
+
+
+def test_overview_box_batches_preserve_every_box_surface(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
+
+    batches, remaining = _render_box_batches(specification)
+
+    assert len(batches) == 15
+    assert len(remaining) == 2
+    lines = [
+        line
+        for path, _, _ in batches
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert sum(line.startswith("v ") for line in lines) == 265 * 8
+    assert sum(line.startswith("f ") for line in lines) == 265 * 6
+
+
+class _FakeGenesis:
+    morphs = _FakeMorphs()
+    materials = _FakeMaterials()
 
 
 def _scene() -> ResidentialSceneSpec:
@@ -39,6 +80,69 @@ def _replace_object(
         for item in scene.objects
     )
     return scene.model_copy(update={"objects": objects})
+
+
+def test_procedural_collision_is_explicit_and_role_bounded() -> None:
+    geometry = BoxGeometry(
+        center_x_m=0.0,
+        center_y_m=0.0,
+        center_z_m=0.5,
+        size_x_m=1.0,
+        size_y_m=1.0,
+        size_z_m=1.0,
+    )
+
+    visual = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.STATIC_COLLIDABLE,
+        collision_enabled=False,
+    )
+    physical = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.STATIC_COLLIDABLE,
+        collision_enabled=True,
+    )
+    kinematic = _morph_for_geometry(
+        _FakeGenesis(),
+        geometry,
+        InteractionRole.KINEMATIC_VISUAL,
+        collision_enabled=True,
+    )
+
+    assert visual["collision"] is False
+    assert physical["collision"] is True
+    assert kinematic["collision"] is False
+
+
+def test_collision_disabled_procedural_entities_use_kinematic_solver() -> None:
+    genesis = _FakeGenesis()
+
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.STATIC_COLLIDABLE,
+            collision_enabled=False,
+        )
+        == "kinematic"
+    )
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.KINEMATIC_VISUAL,
+            collision_enabled=True,
+        )
+        == "kinematic"
+    )
+    assert (
+        _material_for_role(
+            genesis,
+            InteractionRole.STATIC_COLLIDABLE,
+            collision_enabled=True,
+        )
+        is None
+    )
 
 
 def test_every_fixed_scene_compiles_to_complete_composition_evidence() -> None:

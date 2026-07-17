@@ -12,6 +12,10 @@ This document defines language, library, tooling, and developer-experience choic
 
 ### P0 Simulation Baseline
 
+- [x] `numpy>=2.4.0` as the direct numeric scene-kernel dependency for
+  structure-of-arrays bounds, collision, terrain, image, and batch-evaluation
+  compute. Pydantic remains the external contract layer, not the hot-loop data
+  representation.
 - [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
 - [x] `genesis-world==1.2.2` as the initial Genesis version validated by the
   Milestone 3 CPU/headless model-import, named-joint, primitive-collision, and

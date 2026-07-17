@@ -12,7 +12,8 @@ from robot_cleaner.simulation.genesis.robot.locomotion.review import (
 
 pytestmark = [
     pytest.mark.genesis,
-    pytest.mark.genesis_case("wheel-motion"),
+    pytest.mark.genesis_case("robot"),
+    pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.rendering,
     pytest.mark.xdist_group(name="genesis"),
 ]

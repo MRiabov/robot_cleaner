@@ -6,6 +6,7 @@ from enum import StrEnum
 from math import asin, atan2, cos, isfinite, radians, sin, sqrt
 from typing import Annotated, Literal, TypeAlias
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 GEOMETRY_KERNEL_REVISION = "m8-geometry-kernel-v1"
@@ -69,20 +70,7 @@ class Transform3D(BaseModel):
     @property
     def rotation_matrix(self) -> "RotationMatrix":
         """Return the local-to-parent rotation matrix for the documented Euler convention."""
-        roll, pitch, yaw = map(radians, (self.roll_deg, self.pitch_deg, self.yaw_deg))
-        return (
-            (
-                cos(yaw) * cos(pitch),
-                cos(yaw) * sin(pitch) * sin(roll) - sin(yaw) * cos(roll),
-                cos(yaw) * sin(pitch) * cos(roll) + sin(yaw) * sin(roll),
-            ),
-            (
-                sin(yaw) * cos(pitch),
-                sin(yaw) * sin(pitch) * sin(roll) + cos(yaw) * cos(roll),
-                sin(yaw) * sin(pitch) * cos(roll) - cos(yaw) * sin(roll),
-            ),
-            (-sin(pitch), cos(pitch) * sin(roll), cos(pitch) * cos(roll)),
-        )
+        return _rotation_matrix(self.roll_deg, self.pitch_deg, self.yaw_deg)
 
     def compose(self, child: "Transform3D") -> "Transform3D":
         """Compose a child local transform into this parent frame."""
@@ -111,6 +99,26 @@ RotationMatrix: TypeAlias = tuple[
     tuple[float, float, float],
     tuple[float, float, float],
 ]
+
+
+def _rotation_matrix(
+    roll_deg: float, pitch_deg: float, yaw_deg: float
+) -> RotationMatrix:
+    """Return the canonical intrinsic-XYZ rotation without allocating models."""
+    roll, pitch, yaw = map(radians, (roll_deg, pitch_deg, yaw_deg))
+    return (
+        (
+            cos(yaw) * cos(pitch),
+            cos(yaw) * sin(pitch) * sin(roll) - sin(yaw) * cos(roll),
+            cos(yaw) * sin(pitch) * cos(roll) + sin(yaw) * sin(roll),
+        ),
+        (
+            sin(yaw) * cos(pitch),
+            sin(yaw) * sin(pitch) * sin(roll) + cos(yaw) * cos(roll),
+            sin(yaw) * sin(pitch) * cos(roll) - cos(yaw) * sin(roll),
+        ),
+        (-sin(pitch), cos(pitch) * sin(roll), cos(pitch) * cos(roll)),
+    )
 
 
 def _apply_rotation(rotation: RotationMatrix, vector: Vec3) -> Vec3:
@@ -372,18 +380,95 @@ def world_vertices(geometry: SceneGeometry) -> tuple[Vec3, ...] | None:
 
 def world_bounds(geometry: SceneGeometry) -> Bounds3D | None:
     """Derive axis-aligned site bounds exclusively from supported geometry and transforms."""
-    vertices = world_vertices(geometry)
-    if vertices is None:
+    bounds = world_bounds_array(geometry)
+    if bounds is None:
         return None
+    return _bounds_from_array(bounds)
+
+
+def _bounds_from_array(bounds: np.ndarray) -> Bounds3D:
+    """Cross one numeric ``[minimum, maximum]`` buffer into the typed contract."""
     return Bounds3D(
         minimum=Vec3(
-            x_m=min(item.x_m for item in vertices),
-            y_m=min(item.y_m for item in vertices),
-            z_m=min(item.z_m for item in vertices),
+            x_m=float(bounds[0, 0]),
+            y_m=float(bounds[0, 1]),
+            z_m=float(bounds[0, 2]),
         ),
         maximum=Vec3(
-            x_m=max(item.x_m for item in vertices),
-            y_m=max(item.y_m for item in vertices),
-            z_m=max(item.z_m for item in vertices),
+            x_m=float(bounds[1, 0]),
+            y_m=float(bounds[1, 1]),
+            z_m=float(bounds[1, 2]),
         ),
     )
+
+
+def world_bounds_array(geometry: SceneGeometry) -> np.ndarray | None:
+    """Return one numeric ``[minimum, maximum]`` AABB without model allocation."""
+    if isinstance(geometry, HeightFieldReference):
+        return None
+    transform = geometry.transform
+    translation_xyz_m = (
+        transform.translation.x_m,
+        transform.translation.y_m,
+        transform.translation.z_m,
+    )
+    translation = np.asarray(translation_xyz_m, dtype=float)
+    angles = (transform.roll_deg, transform.pitch_deg, transform.yaw_deg)
+    if isinstance(geometry, OrientedBox):
+        return _oriented_box_bounds_array(
+            translation_xyz_m,
+            (geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
+            angles,
+        )
+    if isinstance(geometry, TriangleMeshReference):
+        local_minimum = np.asarray(
+            (
+                geometry.local_bounds.minimum.x_m,
+                geometry.local_bounds.minimum.y_m,
+                geometry.local_bounds.minimum.z_m,
+            )
+        )
+        local_maximum = np.asarray(
+            (
+                geometry.local_bounds.maximum.x_m,
+                geometry.local_bounds.maximum.y_m,
+                geometry.local_bounds.maximum.z_m,
+            )
+        )
+        local_center = (local_minimum + local_maximum) / 2.0
+        local_half = (local_maximum - local_minimum) / 2.0
+        rotation = np.asarray(transform.rotation_matrix)
+        center = rotation @ local_center + translation
+        extent = np.abs(rotation) @ local_half
+        return np.stack((center - extent, center + extent))
+    if isinstance(geometry, ExtrudedPolygon):
+        half = geometry.height_m / 2.0
+        planar = np.asarray(geometry.vertices_xy_m, dtype=float)
+        vertices = np.empty((len(planar) * 2, 3), dtype=float)
+        vertices[0::2, :2] = planar
+        vertices[1::2, :2] = planar
+        vertices[0::2, 2] = -half
+        vertices[1::2, 2] = half
+    else:
+        vertices = np.asarray(
+            [(vertex.x_m, vertex.y_m, vertex.z_m) for vertex in geometry.vertices],
+            dtype=float,
+        )
+    if angles != (0.0, 0.0, 0.0):
+        vertices = vertices @ np.asarray(transform.rotation_matrix).T
+    vertices += translation
+    return np.stack((vertices.min(axis=0), vertices.max(axis=0)))
+
+
+def _oriented_box_bounds_array(
+    center_xyz_m: tuple[float, float, float],
+    size_xyz_m: tuple[float, float, float],
+    euler_deg: tuple[float, float, float],
+) -> np.ndarray:
+    """Return a transformed box AABB directly from contiguous numeric inputs."""
+    center = np.asarray(center_xyz_m, dtype=float)
+    half = np.asarray(size_xyz_m, dtype=float) / 2.0
+    if euler_deg == (0.0, 0.0, 0.0):
+        return np.stack((center - half, center + half))
+    extent = np.abs(np.asarray(_rotation_matrix(*euler_deg))) @ half
+    return np.stack((center - extent, center + extent))

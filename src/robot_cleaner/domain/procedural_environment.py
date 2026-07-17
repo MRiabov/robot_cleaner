@@ -18,6 +18,8 @@ from robot_cleaner.domain.scene_geometry import (
     Transform3D,
     TriangleMeshGeometry,
     Vec3,
+    _bounds_from_array,
+    _oriented_box_bounds_array,
     world_bounds,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
@@ -201,10 +203,13 @@ class BoxGeometry(BaseModel):
     @property
     def world_bounds(self) -> Bounds3D:
         """Return centrally-derived bounds rather than a semantic-specific cache."""
-        bounds = world_bounds(self.shared_geometry)
-        if bounds is None:
-            raise RuntimeError("oriented box must define world bounds")
-        return bounds
+        return _bounds_from_array(
+            _oriented_box_bounds_array(
+                (self.center_x_m, self.center_y_m, self.center_z_m),
+                (self.size_x_m, self.size_y_m, self.size_z_m),
+                self.euler_deg,
+            )
+        )
 
     def overlaps_xy(
         self,

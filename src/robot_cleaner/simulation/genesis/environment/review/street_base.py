@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import cache
 from hashlib import sha256
 from itertools import batched
 from json import dumps, loads
@@ -30,10 +31,16 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    genesis_ci_terrain_grid_size,
+)
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.terrain_evidence import (
@@ -41,6 +48,7 @@ from robot_cleaner.simulation.openusd.terrain_evidence import (
 )
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v5"
+O1_COLLISION_TERRAIN_SDF_RESOLUTION = 16
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
     "front",
@@ -251,6 +259,7 @@ def _render_o1_street_base_review_from_specification(
         "terrain_profile": specification.terrain_profile.model_dump(mode="json"),
         "terrain_adapter_revision": O1_TERRAIN_ADAPTER_REVISION,
         "terrain_height_field_sha256": evidence.terrain_height_field_sha256,
+        "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
         "terrain_material_texture_sha256": terrain_material_texture_sha256,
         "render_materialization": {
             "entity_kind": "KINEMATIC_VISUAL",
@@ -314,6 +323,11 @@ def render_o1_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        # Preserve the exact 193x193 collision heightfield while bounding only
+        # Genesis's auxiliary signed-distance lattice. The default 128^3 SDF
+        # performs over two million queries against the 148,992-face
+        # watertight terrain mesh and exceeds the ordinary-CI setup budget.
+        terrain_sdf_resolution=O1_COLLISION_TERRAIN_SDF_RESOLUTION,
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
     )
@@ -374,6 +388,8 @@ def render_o1_rigid_collision_review(
                 "views": view_ids,
                 "collision_representation": "GENESIS_RIGID_ENTITY",
                 "collision_enabled": True,
+                "terrain_sdf_resolution": O1_COLLISION_TERRAIN_SDF_RESOLUTION,
+                "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
                 "runtime_entity_types": {
                     semantic_id: type(entity).__name__
                     for semantic_id, entity in sorted(runtime_entities.items())
@@ -381,6 +397,15 @@ def render_o1_rigid_collision_review(
                 "rigid_collision_ids": sorted(observed_rigid_ids),
                 "artifact_digests": artifact_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
+                **(
+                    {
+                        "ci_terrain_collision_proxy": (
+                            CI_TERRAIN_COLLISION_REPRESENTATION
+                        )
+                    }
+                    if genesis_ci_terrain_grid_size() is not None
+                    else {}
+                ),
             },
             indent=2,
             sort_keys=True,
@@ -870,10 +895,11 @@ def o1_runtime_camera_poses(
     }
 
 
+@cache
 def materialize_o1_runtime_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None
 ) -> ResidentialSceneSpec:
-    """Bind neutral selection to the exact Genesis-materialized terrain samples."""
+    """Bind and process-cache immutable, deterministic Genesis terrain samples."""
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )

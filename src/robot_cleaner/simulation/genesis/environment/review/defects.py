@@ -190,7 +190,7 @@ def _render_floating_geometry(
                 pos=(0.0, 0.0, 2.0),
                 size=(1.0, 1.0, 1.0),
                 fixed=True,
-                collision=True,
+                collision=False,
             ),
             surface=gs.surfaces.Default(color=(0.88, 0.28, 0.18)),
             name="p3.defect.floating-box",
@@ -224,7 +224,10 @@ def _render_intersecting_geometry(
         ):
             scene.add_entity(
                 gs.morphs.Box(
-                    pos=position, size=(1.0, 1.0, 1.0), fixed=True, collision=True
+                    pos=position,
+                    size=(1.0, 1.0, 1.0),
+                    fixed=True,
+                    collision=False,
                 ),
                 surface=gs.surfaces.Default(color=colour),
                 name=name,
@@ -257,7 +260,7 @@ def _render_wrong_scale(
                 pos=(0.0, 0.0, 2.0),
                 size=(4.0, 4.0, 4.0),
                 fixed=True,
-                collision=True,
+                collision=False,
             ),
             surface=gs.surfaces.Default(color=(0.80, 0.58, 0.12)),
             name="p3.defect.four-metre-box",
@@ -354,7 +357,12 @@ def _camera(scene: _Scene, resolution: tuple[int, int]) -> _Camera:
 
 def _add_ground(scene: _Scene, gs: Any) -> None:
     scene.add_entity(
-        gs.morphs.Box(pos=(0.0, 0.0, -0.05), size=(12.0, 12.0, 0.10), fixed=True),
+        gs.morphs.Box(
+            pos=(0.0, 0.0, -0.05),
+            size=(12.0, 12.0, 0.10),
+            fixed=True,
+            collision=False,
+        ),
         surface=gs.surfaces.Default(color=(0.25, 0.29, 0.34)),
         name="p3.defect.ground",
     )

@@ -7,8 +7,12 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    O2_CI_COLLISION_SEMANTIC_IDS,
     render_o2_house_structural,
     render_o2_rigid_collision_review,
+)
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
 )
 
 pytestmark = [
@@ -60,3 +64,13 @@ def test_o2_rigid_collision_review_binds_structural_entities(tmp_path: Path) -> 
         for semantic_id, entity_type in manifest["runtime_entity_types"].items()
         if semantic_id in manifest["rigid_collision_ids"]
     )
+    if manifest["ci_terrain_grid_size"] is not None:
+        assert manifest["ci_collision_proxy"] == {
+            "kind": "REPRESENTATIVE_SEMANTIC_SUBSET",
+            "semantic_ids": sorted(O2_CI_COLLISION_SEMANTIC_IDS),
+        }
+        assert (
+            manifest["ci_terrain_collision_proxy"]
+            == CI_TERRAIN_COLLISION_REPRESENTATION
+        )
+        assert set(manifest["rigid_collision_ids"]) == O2_CI_COLLISION_SEMANTIC_IDS

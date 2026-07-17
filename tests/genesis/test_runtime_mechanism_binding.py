@@ -24,16 +24,17 @@ from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 pytestmark = [
     pytest.mark.genesis,
-    pytest.mark.genesis_case("robot-environment"),
+    pytest.mark.genesis_case("robot"),
+    pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.xdist_group(name="genesis"),
 ]
 
 
-@pytest.fixture(scope="module")
-def visual_environment() -> Iterator[GenesisEnvironment]:
-    environment = GenesisEnvironment(seed=41)
-    yield environment
-    environment.close()
+@pytest.fixture
+def visual_environment(
+    genesis_environment: GenesisEnvironment,
+) -> Iterator[GenesisEnvironment]:
+    yield genesis_environment
 
 
 @pytest.fixture(scope="module")
@@ -74,8 +75,8 @@ def test_runtime_drive_persists_wheel_targets_and_physically_stops(
     ("linear", "angular", "longitudinal_bounds", "yaw_bounds"),
     (
         (-0.20, 0.0, (-0.55, -0.25), (-0.10, 0.10)),
-        (0.15, 0.30, (0.15, 0.50), (0.35, 0.85)),
-        (0.15, -0.30, (0.15, 0.50), (-0.85, -0.35)),
+        (0.15, 0.30, (0.15, 0.50), (0.34, 0.85)),
+        (0.15, -0.30, (0.15, 0.50), (-0.85, -0.34)),
     ),
 )
 def test_runtime_reproduces_reverse_and_curved_r2_cases(

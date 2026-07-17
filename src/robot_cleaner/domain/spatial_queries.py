@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from itertools import combinations
 from math import inf, sqrt
 from typing import Iterable
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.scene_geometry import (
@@ -16,6 +16,7 @@ from robot_cleaner.domain.scene_geometry import (
     SceneGeometry,
     Vec3,
     world_bounds,
+    world_bounds_array,
 )
 
 
@@ -107,27 +108,35 @@ class SpatialIndex:
 
     def __init__(self, entries: Iterable[SpatialEntry]) -> None:
         self._entries = tuple(sorted(entries, key=lambda entry: entry.geometry_id))
+        self._entries_by_id = {entry.geometry_id: entry for entry in self._entries}
+        self._bounds_by_id: dict[str, np.ndarray | None] = {}
 
     def broad_phase_pairs(self) -> tuple[tuple[SpatialEntry, SpatialEntry], ...]:
-        """Return finite-bounds candidates; unbounded references require named queries."""
-        return tuple(
-            (first, second)
-            for first, second in combinations(self._entries, 2)
-            if (
-                (first_bounds := world_bounds(first.geometry)) is not None
-                and (second_bounds := world_bounds(second.geometry)) is not None
-                and _aabb_intersects(first_bounds, second_bounds)
-            )
+        """Return candidates using an x-axis sweep over cached finite bounds."""
+        bounded = tuple(
+            (entry, bounds)
+            for entry in self._entries
+            if (bounds := self._bounds_for(entry.geometry_id)) is not None
         )
+        if len(bounded) < 2:
+            return ()
+        bounds = np.stack([item[1] for item in bounded])
+        overlaps = np.all(
+            bounds[:, None, 0, :] <= bounds[None, :, 1, :], axis=2
+        ) & np.all(bounds[None, :, 0, :] <= bounds[:, None, 1, :], axis=2)
+        pairs = np.argwhere(
+            overlaps & np.triu(np.ones(overlaps.shape, dtype=bool), k=1)
+        )
+        return tuple((bounded[first][0], bounded[second][0]) for first, second in pairs)
 
     def query(
         self, first_geometry_id: str, second_geometry_id: str
     ) -> SpatialQueryResult:
         """Return exact intersection evidence or explicitly conservative clearance."""
-        by_id = {entry.geometry_id: entry for entry in self._entries}
-        first, second = by_id[first_geometry_id], by_id[second_geometry_id]
-        first_bounds = world_bounds(first.geometry)
-        second_bounds = world_bounds(second.geometry)
+        first = self._entries_by_id[first_geometry_id]
+        second = self._entries_by_id[second_geometry_id]
+        first_bounds = self._bounds_for(first_geometry_id)
+        second_bounds = self._bounds_for(second_geometry_id)
         if first_bounds is None or second_bounds is None:
             return SpatialQueryResult(
                 first_geometry_id=first_geometry_id,
@@ -204,7 +213,7 @@ class SpatialIndex:
                 ),
                 reason="EXTRUDED_POLYGON_LOCAL_CONTAINMENT",
             )
-        bounds = world_bounds(entry.geometry)
+        bounds = self._bounds_for(geometry_id)
         if bounds is None:
             return PointQueryResult(
                 geometry_id=geometry_id,
@@ -257,7 +266,7 @@ class SpatialIndex:
                 distance,
                 "EXTRUDED_POLYGON_RAY",
             )
-        bounds = world_bounds(entry.geometry)
+        bounds = self._bounds_for(geometry_id)
         if bounds is None:
             return RayQueryResult(
                 geometry_id=geometry_id,
@@ -268,8 +277,8 @@ class SpatialIndex:
         distance = _ray_box_distance(
             origin,
             direction,
-            (bounds.minimum.x_m, bounds.minimum.y_m, bounds.minimum.z_m),
-            (bounds.maximum.x_m, bounds.maximum.y_m, bounds.maximum.z_m),
+            tuple(bounds[0]),
+            tuple(bounds[1]),
         )
         return _ray_result(
             geometry_id,
@@ -359,41 +368,23 @@ class SpatialIndex:
         )
 
     def _entry_by_id(self, geometry_id: str) -> SpatialEntry:
-        return next(
-            entry for entry in self._entries if entry.geometry_id == geometry_id
-        )
+        return self._entries_by_id[geometry_id]
+
+    def _bounds_for(self, geometry_id: str) -> np.ndarray | None:
+        if geometry_id not in self._bounds_by_id:
+            self._bounds_by_id[geometry_id] = world_bounds_array(
+                self._entries_by_id[geometry_id].geometry
+            )
+        return self._bounds_by_id[geometry_id]
 
 
-def _aabb_intersects(first: Bounds3D, second: Bounds3D) -> bool:
-    return (
-        first.minimum.x_m <= second.maximum.x_m
-        and second.minimum.x_m <= first.maximum.x_m
-        and first.minimum.y_m <= second.maximum.y_m
-        and second.minimum.y_m <= first.maximum.y_m
-        and first.minimum.z_m <= second.maximum.z_m
-        and second.minimum.z_m <= first.maximum.z_m
-    )
+def _aabb_intersects(first: np.ndarray, second: np.ndarray) -> bool:
+    return bool(np.all(first[0] <= second[1]) and np.all(second[0] <= first[1]))
 
 
-def _aabb_distance(first: Bounds3D, second: Bounds3D) -> float:
-    gaps = (
-        max(
-            first.minimum.x_m - second.maximum.x_m,
-            second.minimum.x_m - first.maximum.x_m,
-            0.0,
-        ),
-        max(
-            first.minimum.y_m - second.maximum.y_m,
-            second.minimum.y_m - first.maximum.y_m,
-            0.0,
-        ),
-        max(
-            first.minimum.z_m - second.maximum.z_m,
-            second.minimum.z_m - first.maximum.z_m,
-            0.0,
-        ),
-    )
-    return sqrt(sum(value * value for value in gaps))
+def _aabb_distance(first: np.ndarray, second: np.ndarray) -> float:
+    gaps = np.maximum(np.maximum(first[0] - second[1], second[0] - first[1]), 0.0)
+    return float(np.linalg.norm(gaps))
 
 
 def _obb_intersects(first: OrientedBox, second: OrientedBox) -> bool:
@@ -479,12 +470,9 @@ def _normalise(vector: Vec3) -> Vec3:
     return _scale(vector, 1.0 / magnitude)
 
 
-def _point_in_bounds(point: Vec3, bounds: Bounds3D) -> bool:
-    return (
-        bounds.minimum.x_m <= point.x_m <= bounds.maximum.x_m
-        and bounds.minimum.y_m <= point.y_m <= bounds.maximum.y_m
-        and bounds.minimum.z_m <= point.z_m <= bounds.maximum.z_m
-    )
+def _point_in_bounds(point: Vec3, bounds: np.ndarray) -> bool:
+    values = np.asarray((point.x_m, point.y_m, point.z_m))
+    return bool(np.all(bounds[0] <= values) and np.all(values <= bounds[1]))
 
 
 def _point_in_polygon(

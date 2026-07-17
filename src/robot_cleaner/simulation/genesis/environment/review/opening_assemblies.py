@@ -25,7 +25,6 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_edge_rgb,
     house_normal_rgb,
     house_review_reference_position,
-    house_semantic_colours,
     house_surface_colour,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
@@ -64,9 +63,6 @@ def render_o3_doors_windows_review(
     stage_dir = output_dir / "stage"
     sidecar = export_o3_doors_windows_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    semantic_colours = house_semantic_colours(
-        tuple(entry.semantic_id for entry in sidecar.entries)
-    )
     passes = {
         "shaded": {
             entry.semantic_id: _o3_surface_colour(
@@ -78,7 +74,6 @@ def render_o3_doors_windows_review(
             )
             for entry in sidecar.entries
         },
-        "semantic-id": semantic_colours,
         "collision": {
             entry.semantic_id: house_collision_colour(entry.interaction_role)
             for entry in sidecar.entries
@@ -114,6 +109,8 @@ def render_o3_doors_windows_review(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
+            # Collision is a semantic colour pass here, not contact evidence.
+            visual_only=True,
             review_reference_position=house_review_reference_position(specification),
             review_lighting=True,
         )
@@ -135,8 +132,12 @@ def render_o3_doors_windows_review(
             build_genesis_scene(typed)
             typed.step()
             for view_id, camera in cameras.items():
-                rgb, _, _, normal = camera.render(
-                    rgb=True, normal=pass_id == "shaded", force_render=True
+                rgb, _, segmentation, normal = camera.render(
+                    rgb=True,
+                    segmentation=pass_id == "shaded",
+                    colorize_seg=pass_id == "shaded",
+                    normal=pass_id == "shaded",
+                    force_render=True,
                 )
                 if rgb is None:
                     raise RuntimeError("O3_RUNTIME_REVIEW_NO_RGB")
@@ -148,6 +149,17 @@ def render_o3_doors_windows_review(
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("O3_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                    if segmentation is None:
+                        raise RuntimeError("O3_RUNTIME_REVIEW_NO_SEMANTIC_PASS")
+                    semantic_path = output_dir / f"{view_id}-semantic-id.png"
+                    _save_runtime_pass(
+                        np.asarray(segmentation),
+                        semantic_path,
+                        view_id,
+                        "semantic-id",
+                        mapping,
+                    )
+                    artifact_digests[semantic_path.name] = _digest_file(semantic_path)
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         house_normal_rgb(np.asarray(normal)),
@@ -186,7 +198,7 @@ def render_o3_doors_windows_review(
         "views": O3_RUNTIME_VIEW_IDS,
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
-        "semantic_colours": semantic_colours,
+        "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
@@ -219,12 +231,15 @@ def _save_runtime_pass(
     if pass_id in {"semantic-id", "collision"}:
         draw.text(
             (20, 38),
-            "runtime IDs: " + ", ".join(sorted(mapping)),
+            f"runtime IDs: {len(mapping)} mapped; see o3-doors-windows-mapping.json",
             fill="white",
             stroke_width=1,
             stroke_fill="black",
         )
-    rendered.save(path)
+    # These review artifacts are pixel evidence, so PNG remains lossless.  The
+    # lower compression effort avoids spending more CI time encoding 61 large
+    # images than Genesis spends rendering them.
+    rendered.save(path, compress_level=1)
 
 
 def _o3_surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:

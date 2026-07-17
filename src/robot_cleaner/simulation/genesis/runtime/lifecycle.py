@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import signal as signals
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import wraps
 from importlib import import_module
 from os import environ
 from time import perf_counter_ns
@@ -129,11 +131,86 @@ class _TranslatedMorphs:
             return constructor
 
         def translated(*args: Any, **kwargs: Any) -> _TranslatedMorph:
+            if name == "Terrain":
+                kwargs = _bounded_ci_terrain_kwargs(kwargs)
             local = _position(kwargs.get("pos", (0.0, 0.0, 0.0)))
             kwargs["pos"] = _add_position(local, self._origin)
             return _TranslatedMorph(constructor(*args, **kwargs), local)
 
         return translated
+
+
+def genesis_ci_terrain_grid_size() -> int | None:
+    """Return the explicit ordinary-CI terrain proxy size, when enabled."""
+    raw_limit = environ.get("GENESIS_CI_TERRAIN_GRID_SIZE")
+    if raw_limit is None:
+        return None
+    try:
+        limit = int(raw_limit)
+    except ValueError as error:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_SIZE_INVALID") from error
+    if limit < 4:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_SIZE_TOO_SMALL")
+    return limit
+
+
+def _bounded_ci_terrain_kwargs(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Use a small endpoint-preserving heightfield only inside the CI atlas."""
+    limit = genesis_ci_terrain_grid_size()
+    if limit is None or "height_field" not in kwargs:
+        return kwargs
+
+    import numpy as np
+
+    height_field = np.asarray(kwargs["height_field"])
+    if height_field.ndim != 2 or height_field.shape[0] != height_field.shape[1]:
+        raise RuntimeError("GENESIS_CI_TERRAIN_GRID_NOT_SQUARE")
+    if height_field.shape[0] <= limit:
+        return kwargs
+    indices = np.linspace(0, height_field.shape[0] - 1, limit).astype(np.intp)
+    bounded = dict(kwargs)
+    bounded["height_field"] = np.ascontiguousarray(
+        height_field[np.ix_(indices, indices)]
+    )
+    bounded["horizontal_scale"] = float(kwargs["horizontal_scale"]) * (
+        (height_field.shape[0] - 1) / (limit - 1)
+    )
+    return bounded
+
+
+def _enforce_ci_atlas_deadline(
+    method: Callable[..., None],
+) -> Callable[..., None]:
+    """Interrupt ordinary-CI atlas construction independently from test bodies."""
+
+    @wraps(method)
+    def bounded(*args: Any, **kwargs: Any) -> None:
+        raw_timeout = environ.get("GENESIS_CI_ATLAS_TIMEOUT_SECONDS")
+        if raw_timeout is None:
+            method(*args, **kwargs)
+            return
+        try:
+            timeout_seconds = float(raw_timeout)
+        except ValueError as error:
+            raise RuntimeError("GENESIS_CI_ATLAS_TIMEOUT_INVALID") from error
+        if timeout_seconds <= 0:
+            raise RuntimeError("GENESIS_CI_ATLAS_TIMEOUT_INVALID")
+
+        previous_handler = signals.getsignal(signals.SIGALRM)
+        previous_timer = signals.getitimer(signals.ITIMER_REAL)
+
+        def deadline_exceeded(_signum: int, _frame: object) -> None:
+            raise RuntimeError(f"GENESIS_CI_ATLAS_TIMEOUT:{timeout_seconds:g}s")
+
+        signals.signal(signals.SIGALRM, deadline_exceeded)
+        signals.setitimer(signals.ITIMER_REAL, timeout_seconds)
+        try:
+            method(*args, **kwargs)
+        finally:
+            signals.setitimer(signals.ITIMER_REAL, *previous_timer)
+            signals.signal(signals.SIGALRM, previous_handler)
+
+    return bounded
 
 
 class _SlotGenesisModule:
@@ -334,6 +411,7 @@ class GenesisSceneSession:
     def freeze_registration(self) -> None:
         self._registration_frozen = True
 
+    @_enforce_ci_atlas_deadline
     def build_once(self) -> None:
         global _assembly_ns
         if self._built:
@@ -345,12 +423,11 @@ class GenesisSceneSession:
         self._module = get_genesis_module(
             min(item.seed for item in self._blueprints.values())
         )
-        self._master_scene = create_genesis_scene(
-            self._module,
-            sim_options=self._module.options.SimOptions(
+        scene_options: dict[str, Any] = {
+            "sim_options": self._module.options.SimOptions(
                 dt=0.01, gravity=(0.0, 0.0, -9.81)
             ),
-            vis_options=self._module.options.VisOptions(
+            "vis_options": self._module.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
                 ambient_light=(0.62, 0.62, 0.62),
                 shadow=True,
@@ -358,10 +435,20 @@ class GenesisSceneSession:
                 show_cameras=False,
                 segmentation_level="entity",
             ),
-            show_viewer=False,
+            "show_viewer": False,
+        }
+        if "GENESIS_CI_ATLAS_TIMEOUT_SECONDS" in environ:
+            scene_options["rigid_options"] = self._module.options.RigidOptions(
+                constraint_solver=self._module.constraint_solver.CG,
+                use_gjk_collision=True,
+            )
+        self._master_scene = create_genesis_scene(
+            self._module,
+            **scene_options,
         )
         assembly_started = perf_counter_ns()
         for blueprint in self._blueprints.values():
+            slot_started = perf_counter_ns()
             slot = _AtlasSlot(
                 slot_id=blueprint.slot_id,
                 # Inactive entities stay beyond every ordinary camera far
@@ -384,6 +471,24 @@ class GenesisSceneSession:
                 raise RuntimeError(
                     f"GENESIS_ATLAS_BLUEPRINT_DID_NOT_BUILD:{slot.slot_id}"
                 )
+            logger.info(
+                "simulation.genesis_atlas_slot_prepared",
+                slot_id=slot.slot_id,
+                entity_count=len(slot.entities),
+                camera_count=len(slot.cameras),
+                elapsed_s=(perf_counter_ns() - slot_started) / 1_000_000_000,
+            )
+        robot_entity_count = sum(
+            record.local_name == "p0_robot"
+            for slot in self._slots.values()
+            for record in slot.entities
+        )
+        expected_robot_count = int("robot" in self._slots)
+        if robot_entity_count != expected_robot_count:
+            raise RuntimeError(
+                "GENESIS_ATLAS_ROBOT_ENTITY_BUDGET:"
+                f"expected={expected_robot_count}:actual={robot_entity_count}"
+            )
         _assembly_ns += perf_counter_ns() - assembly_started
         build_genesis_scene(self._master_scene)
         self._built = True
@@ -421,6 +526,27 @@ class GenesisSceneSession:
             self._master_scene.destroy()
             _scene_teardown_count += 1
         self._closed = True
+
+    def warm_renderer(self) -> None:
+        """Compile the shared rasterizer before function-only test deadlines."""
+        if not self._built:
+            raise RuntimeError("GENESIS_ATLAS_NOT_BUILT")
+        selected = next(
+            (slot for slot in self._slots.values() if slot.cameras),
+            None,
+        )
+        if selected is None:
+            return
+        self._activate(selected)
+        started = perf_counter_ns()
+        selected.cameras[0].raw.render(
+            rgb=True,
+            segmentation=True,
+            colorize_seg=True,
+            normal=True,
+            force_render=True,
+        )
+        _record_render_time(perf_counter_ns() - started)
 
     def _activate(self, selected: _AtlasSlot) -> None:
         if self._active_slot_id == selected.slot_id:

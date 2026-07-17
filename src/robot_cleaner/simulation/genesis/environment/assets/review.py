@@ -26,6 +26,8 @@ from robot_cleaner.simulation.openusd.assets import (
     validate_composed_runtime_asset_reference,
 )
 
+_CI_COLLISION_SDF_RESOLUTION = 32
+
 
 class _Camera(Protocol):
     def render(
@@ -75,7 +77,10 @@ def render_prepared_runtime_asset(
         GUI=False,
     )
     try:
-        scene.add_entity(gs.morphs.Plane(), name="asset.review.ground")
+        scene.add_entity(
+            gs.morphs.Plane(collision=False),
+            name="asset.review.ground",
+        )
         scene.add_entity(
             gs.morphs.Mesh(
                 file=str(prepared.runtime_glb),
@@ -84,6 +89,10 @@ def render_prepared_runtime_asset(
                 collision=True,
                 convexify=False,
                 watertighten=0,
+            ),
+            material=gs.materials.Rigid(
+                sdf_min_res=_CI_COLLISION_SDF_RESOLUTION,
+                sdf_max_res=_CI_COLLISION_SDF_RESOLUTION,
             ),
             name=f"asset.{prepared.asset_id}",
         )
@@ -158,7 +167,10 @@ def render_composed_runtime_asset_reference(
         GUI=False,
     )
     try:
-        scene.add_entity(gs.morphs.Plane(), name="asset.reference.review.ground")
+        scene.add_entity(
+            gs.morphs.Plane(collision=False),
+            name="asset.reference.review.ground",
+        )
         scene.add_entity(
             gs.morphs.Mesh(
                 file=str(prepared.runtime_glb),
@@ -167,6 +179,10 @@ def render_composed_runtime_asset_reference(
                 collision=True,
                 convexify=False,
                 watertighten=0,
+            ),
+            material=gs.materials.Rigid(
+                sdf_min_res=_CI_COLLISION_SDF_RESOLUTION,
+                sdf_max_res=_CI_COLLISION_SDF_RESOLUTION,
             ),
             name=f"asset.reference.{prepared.asset_id}",
         )
@@ -268,7 +284,7 @@ def render_prepared_runtime_asset_review(
     }
     try:
         scene.add_entity(
-            gs.morphs.Plane(),
+            gs.morphs.Plane(collision=False),
             material=gs.materials.Kinematic(),
             name="asset.review.ground",
         )

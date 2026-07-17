@@ -305,6 +305,49 @@ API. `src/robot_cleaner/simulation/genesis/` owns USD/native-primitive import an
 runtime mapping. Static boundary tests reject `pxr` or Genesis imports outside
 those respective paths.
 
+#### Numeric Scene Compute Boundary
+
+The immutable typed specification is the control and serialization contract;
+it is not the representation for scene-scale computation. Geometry validation,
+broad-phase collision, bounds, terrain, visibility, and batch evidence cross
+once into contiguous NumPy buffers such as `[object, xyz]`, `[object, min/max,
+xyz]`, index vectors, and boolean masks. Kernels operate on those buffers with
+broadcasting, indexed reductions, or an existing native numerical primitive.
+They construct typed evidence only for the sparse accepted output or named
+failure set.
+
+The compute boundary therefore uses a structure-of-arrays layout and caches
+derived immutable values for the duration of the compilation/query pass. It
+does not perform repeated `SceneObject`/Pydantic equality, transformed-bound
+construction inside pair loops, or Python `for first ... for second ...`
+scans across the scene. Dense pair matrices are acceptable for the current
+bounded scene scale when their memory is measured; larger populations use a
+vectorized broad phase, tiling, or a spatial index before exact kernels. Typed
+Python remains required at public boundaries, while vectorized numeric code is
+the expected, maintainable implementation inside hot paths.
+
+#### Physics Participation Boundary
+
+Entity existence, renderability, and physics participation are independent
+decisions. Genesis entities used for shaded, segmentation, semantic-ID,
+material, normal, edge, bounds, visibility, or camera evidence are
+collision-disabled by default. This includes environment geometry and native
+terrain in camera-only review scenes. Selecting `KinematicEntity` prevents
+dynamic integration but does not, by itself, prevent Genesis from constructing
+collision meshes, SDFs, inertial fallbacks, convex hulls, or contact data; the
+adapter must disable collision explicitly.
+
+Collision is enabled only for an observable requirement that depends on it:
+contact, support load, rigid motion, terrain traversal, navigation clearance,
+collision-proxy fit, or simulator/runtime collision parity. The owning test or
+evaluation names that requirement. It materializes only the necessary
+colliders, using native primitives or conservative low-complexity proxies where
+the claim permits them. A render portfolio does not inherit collision merely
+because the corresponding production object is physically collidable, and a
+diagnostic collision-role colour pass may be derived from declared roles
+without constructing the physical representation. Actual collision evidence
+remains a separate measured run with the relevant colliders enabled.
+
 The current CPU Rasterizer review path uses a checked-in panoramic overcast-sky
 asset only to replace its flat background in exported review images. It is a
 visual post-composite: it supplies neither environment lighting nor geometry,
@@ -1079,13 +1122,88 @@ Tests are divided by expensive runtime boundary:
 
 Selected tests declare one or more stable `genesis_case` slot IDs. Collection registers only those slots, freezes the catalog before fixture setup, translates each slot into a unique internal-name and local-to-world frame with guard-band separation, and then performs exactly one `genesis.init()`, one `genesis.Scene(...)`, one `Scene.build()`, and one final scene teardown. The catalog owns an append-only slot order so a slot keeps the same guarded world frame in affected and full selections. Each test lease resets the master scene, deterministically reseeds Genesis, clears adapter-owned runtime state, and exposes its slot-relative entities and cameras. Ordinary render/materialization slots move from their guarded build frame into the precise local execution frame only while selected; state-write-sensitive dynamics slots stay fixed in their guarded frame and translate observations back to local coordinates. R2 wheel and R3 articulation cases share one fixed canonical-robot slot and reconfigure their own controller gains after reset. Repeated legacy render passes replay the same prebuilt handles; shaded, segmentation, normal, edge, bounds, and collision diagnostics do not require another build. CI budgets fail immediately on a second initialization, scene construction, or build, and session completion asserts all four lifecycle counters.
 
+After the independently bounded atlas build completes, fixture setup performs
+one discarded shaded/semantic/normal camera render to compile the process-shared
+CPU rasterizer before function-only test deadlines begin. Test bodies still
+render and validate every required camera output; the warm-up changes neither
+their pixels nor the 30-second function budget.
+
+Atlas registration also enforces the physics-participation boundary by design:
+render/materialization slots explicitly disable collision, including on native
+terrain, unless a selected ordinary test names a contact, support, dynamics,
+traversal, or collision-parity assertion. Kinematic material alone is not an
+accepted performance control. Collision-enabled entities in the shared atlas
+must be the minimal set required by those selected physical assertions; visual
+collision-role overlays do not justify SDF or contact preprocessing.
+
+Robot cases contribute an explicit `visual` or `rigid` capability to one
+canonical robot slot before registration freezes. The selected capability is
+the union of the collected cases: a render-only affected run materializes the
+URDF once as a collision-disabled kinematic entity, while any wheel, mast,
+support, contact, or rigid-state assertion upgrades that same slot to the one
+articulated rigid entity for the process. Rendering then reuses the rigid
+superset; the atlas never builds both robot representations. R2/R3 evaluators,
+the runtime adapter, and the single-pane scenario bind by stable entity names
+to that same robot and ground. The pane remains a non-colliding kinematic
+attachment until a selected test makes a physical pane-contact claim. This is
+a scene capability contract rather than a hidden CI mode, so local affected
+runs and CI use the same construction path.
+
+The ordinary atlas lets Genesis merge fixed robot links except for the cleaning
+head, four sensor frames, and two stabilizer feet that runtime addresses by
+stable semantic name. Merging retains source URDF geometry, collision shapes,
+inertia, movable joints, and rendering while removing solver-only fixed-joint
+topology. Qualification and standalone robot evidence keep every authored link
+independent so link-level inspection remains against the complete source model.
+
+The atlas treats accepted source geometry, its CI proxy, and derived solver
+acceleration data as separate contracts. Exact O1 qualification and evidence
+retain the complete 193-by-193, 0.25-metre compiled heightfield used by terrain
+ownership and support queries. Ordinary CI preserves that field's endpoints
+and world extent but samples it to a 16-by-16 watertight rigid mesh before the
+Genesis entity is created, then fixes the auxiliary SDF lattice at 16 cubed.
+Using a generic mesh avoids compiling Genesis's specialized native-terrain
+contact kernels for a proxy while preserving every selected height. The ordinary tests
+therefore prove scene lifecycle, semantic binding, coarse collision
+participation, and render plumbing; they do not prove exact-resolution terrain
+contact or visual fidelity. Qualification and evidence commands do not set the
+CI grid limit and continue to use every accepted sample. CI manifests and
+reports must identify the proxy so it cannot be mistaken for qualification
+evidence.
+
+The canonical rigid robot and dedicated asset or structure collision evidence
+retain their authoritative URDF links and meshes while ordinary CI explicitly
+selects a measured 32-cubed auxiliary SDF ceiling instead of inheriting
+Genesis's 128-cubed default. This is an acceleration-structure setting, not a
+claim that a visual entity is physical or that coarse source geometry is
+acceptable. O2 ordinary CI additionally binds a manifest-labelled representative
+semantic subset spanning the main volume, foundation, rotated roof boxes, gable
+mesh, rectangular pane, and triangular pane. This proves primitive and mesh
+collision-role plumbing without contributing every fixed structural collider to
+the shared solver; non-CI qualification and evidence retain the complete accepted
+O2 source geometry. Blueprint
+preparation also content-reuses deterministic immutable scene specifications
+within the pytest process. Review and collision slots with the same seed,
+profile, grade, and generator revision therefore share one materialized terrain
+and object specification before contributing their distinct entity roles to
+the sole scene.
+
+The time-bounded ordinary CPU atlas selects Genesis's conjugate-gradient rigid
+constraint solver and stable GJK collision path. Its accepted cases assert the
+same observable contacts, joint limits, articulation motion, support deployment,
+and runtime state as the defaults, while avoiding the Newton solver's cold
+sparse-Cholesky and mesh-SDF kernel families. This is an ordinary-CI execution
+proxy only: qualification, evidence, and standalone production simulation retain
+Genesis's default Newton and collision configuration and must satisfy their own
+measured physics gates.
+
 The dependency-free `scripts/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
 
 The existing PNG-size and blue-pixel assertion is only a render-path smoke test. It cannot accept the robot model. R1 adds canonical actual-Genesis views, known scale, semantic and active-collision overlays, articulation poses, concrete visual observations, and an independent review. R2-R4 add rendered motion/contact sequences. None claims photorealism, detailed CAD parity, or cleaning-scene fidelity.
 
 `just ci` remains the complete local reproduction command and runs all implemented tiers. CI composes `just ci-general` on every change with conditional `just ci-genesis`. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
 
-The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and `QD_OFFLINE_CACHE_FILE_PATH` directories so it can retain Genesis's content-addressed preprocessing (including rigid-geometry SDF artifacts) and Quadrants offline kernel artifacts separately from a developer's cache. These disk caches do not contain a live built scene: the atlas remains a process-local object assembled and built once per selected pytest invocation. Quadrants offline caching is explicitly enabled without automatic cleanup. Each run reports both restored cache sizes, restores the latest compatible snapshot by prefix, runs the gate, then writes a new immutable snapshot under a run-specific key; this rolling pattern is required because GitHub Actions caches cannot be updated in place. The cache prefix includes pinned dependencies, Genesis and OpenUSD inputs, the atlas catalog, rendering tests, and lifecycle enforcement. Before a new snapshot is saved, CI bounds the Genesis scene cache at `2 GiB`; evicted derived artifacts are safely regenerated later. Every CI pytest recipe uses `--durations=0 --durations-min=60.0`, so each setup, call, or teardown phase over one minute is visible without failing the run. Interactive viewers, photorealistic rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate.
+The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and `QD_OFFLINE_CACHE_FILE_PATH` directories so it can retain Genesis's content-addressed preprocessing (including rigid-geometry SDF artifacts) and Quadrants offline kernel artifacts separately from a developer's cache. These disk caches do not contain a live built scene: the atlas remains a process-local object assembled and built once per selected pytest invocation. Quadrants offline caching is explicitly enabled without automatic cleanup. Each run reports both restored cache sizes, restores the latest compatible snapshot by prefix, runs the gate, then writes a new immutable snapshot under a run-specific key; this rolling pattern is required because GitHub Actions caches cannot be updated in place. The cache prefix includes pinned dependencies, Genesis and OpenUSD inputs, the atlas catalog, rendering tests, and lifecycle enforcement. Before a new snapshot is saved, CI bounds the Genesis scene cache at `2 GiB`; evicted derived artifacts are safely regenerated later. General test phases use a 30-second pytest timeout. Ordinary Genesis test functions use the same 30-second limit with fixture timing excluded, while lifecycle ownership wraps the sole atlas initialization, assembly, and build in an independent 180-second signal deadline. Qualification owns separate measured limits. Every CI pytest recipe uses `--durations=0 --durations-min=60.0`, so each setup, call, or teardown phase over one minute is visible without failing the run. Interactive viewers, photorealistic rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate.
 
 ## 8. Acceptance Criteria
 
