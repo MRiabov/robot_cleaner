@@ -25,6 +25,14 @@ _O6_IDS = frozenset(
         "rear.utility",
     }
 )
+_O6_PREFIXES = (
+    "access.side-passage",
+    "garden.deck",
+    "garden.raised-bed",
+    "garden.rear-ground",
+    "garden.water-exclusion",
+    "rear.",
+)
 
 
 def export_o6_backyard_access_stage(
@@ -34,6 +42,9 @@ def export_o6_backyard_access_stage(
     o5 = export_o5_front_garden_access_stage(specification, output_dir / "o5-context")
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o5.entries} | _O6_IDS
+    selected_ids.update(
+        identifier for identifier in by_id if identifier.startswith(_O6_PREFIXES)
+    )
     if missing := _O6_IDS - set(by_id):
         raise ValueError(
             "O6_BACKYARD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))

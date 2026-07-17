@@ -116,6 +116,7 @@ class SceneValidator:
         self._validate_opening_joins(scene, reject)
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
+        self._validate_access(scene, reject)
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
@@ -262,6 +263,68 @@ class SceneValidator:
                 reject(
                     SceneValidationReason.INVALID_GARDEN_PLACEMENT,
                     (item.semantic_id, region.region_id),
+                )  # type: ignore[operator]
+            if _requires_full_garden_bounds(item) and not _bounds_inside_polygon(
+                item.geometry.world_bounds, region.polygon
+            ):
+                reject(
+                    SceneValidationReason.INVALID_GARDEN_PLACEMENT,
+                    (item.semantic_id, region.region_id),
+                )  # type: ignore[operator]
+
+    def _validate_access(self, scene: ResidentialSceneSpec, reject: object) -> None:
+        """Bind spawn and route truth back to the scene boundary and approaches."""
+        plan = scene.access_plan
+        default = next(
+            (
+                item
+                for item in plan.spawn_candidates
+                if item.candidate_id == plan.default_spawn_candidate_id
+            ),
+            None,
+        )
+        if default is None or not default.qualified:
+            reject(SceneValidationReason.INVALID_ACCESS_PLAN)  # type: ignore[operator]
+            return
+        spawn_point = Point2D(
+            x_m=default.initial_state.position_site_m.x_m,
+            y_m=default.initial_state.position_site_m.y_m,
+        )
+        if not _point_in_polygon(spawn_point, scene.stay_region) or any(
+            _point_in_polygon(spawn_point, region) for region in scene.no_go_regions
+        ):
+            reject(
+                SceneValidationReason.INVALID_ACCESS_PLAN,
+                (default.candidate_id,),
+            )  # type: ignore[operator]
+        known_windows = {surface.window_id for surface in scene.pane_surfaces}
+        for route in plan.routes:
+            if (
+                (
+                    route.executable
+                    and any(
+                        not _point_in_polygon(point, scene.stay_region)
+                        for point in route.points
+                    )
+                )
+                or set(route.approach_window_ids) - known_windows
+                or (route.executable and route.minimum_clearance_m <= 0.0)
+                or (
+                    route.safe_completion_pose_included
+                    and route.points[-1] != scene.safe_completion_pose
+                )
+                or (
+                    route.executable
+                    and any(
+                        _point_in_polygon(point, region)
+                        for point in route.points
+                        for region in scene.no_go_regions
+                    )
+                )
+            ):
+                reject(
+                    SceneValidationReason.INVALID_ACCESS_PLAN,
+                    (route.route_id,),
                 )  # type: ignore[operator]
 
     def _validate_composition(
@@ -455,6 +518,29 @@ def _bounds_inside_polygon(bounds: Bounds3D, polygon: Polygon2D) -> bool:
             Point2D(x_m=minimum.x_m, y_m=maximum.y_m),
             Point2D(x_m=maximum.x_m, y_m=minimum.y_m),
             Point2D(x_m=maximum.x_m, y_m=maximum.y_m),
+        )
+    )
+
+
+def _requires_full_garden_bounds(item: SceneObject) -> bool:
+    """Apply O5/O6's full-bounds rule to every newly owned assembly member."""
+    return item.semantic_id.startswith(
+        (
+            "access.",
+            "garden.bed.edging.",
+            "garden.deck.",
+            "garden.lawn.front",
+            "garden.lightwell.",
+            "garden.planter.front.",
+            "garden.raised-bed.",
+            "garden.water-exclusion.edge.",
+            "rear.shed.",
+            "rear.greenhouse.",
+            "rear.pergola.",
+            "rear.clothesline.",
+            "rear.storage-box",
+            "rear.compost-bin",
+            "rear.utility.",
         )
     )
 
