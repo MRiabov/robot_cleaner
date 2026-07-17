@@ -17,6 +17,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from scipy.spatial import cKDTree
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.simulation.artifact_contracts import (
+    AssetClosure,
+    AssetClosureEntry,
+    write_asset_closure,
+)
 
 ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"
@@ -187,6 +192,48 @@ class RuntimeAssetCatalogEntry(BaseModel):
             and self.collision_proxy is not None
         ):
             raise ValueError("ASSET_UNSELECTED_PROXY_FORBIDDEN")
+
+
+def write_runtime_asset_closure(
+    prepared: PreparedRuntimeAsset, output_path: Path
+) -> AssetClosure:
+    """Close the exact USD, runtime mesh, and texture files delivered by P4."""
+    textures = tuple(
+        component.base_colour_texture for component in prepared.components
+    ) or (prepared.base_colour_texture,)
+    members = (
+        (
+            f"{prepared.asset_id}.runtime-glb",
+            f"runtime:{prepared.runtime_glb.name}",
+            prepared.runtime_glb,
+            prepared.runtime_glb_sha256,
+        ),
+        (
+            f"{prepared.asset_id}.usd-layer",
+            f"usd:{prepared.usd_layer.name}",
+            prepared.usd_layer,
+            prepared.usd_layer_sha256,
+        ),
+        *(
+            (
+                f"{prepared.asset_id}.texture-{index:03d}.base-colour",
+                f"usd-texture:{texture.texture_path.name}",
+                texture.texture_path,
+                texture.sha256,
+            )
+            for index, texture in enumerate(textures)
+        ),
+    )
+    entries = tuple(
+        AssetClosureEntry(
+            artifact_id=artifact_id,
+            authored_reference=authored_reference,
+            resolved_location=str(path),
+            sha256=digest,
+        )
+        for artifact_id, authored_reference, path, digest in members
+    )
+    return write_asset_closure(output_path, entries)
 
 
 def runtime_profile_manifest(profile: RuntimeRenderProfile) -> RuntimeProfileManifest:
