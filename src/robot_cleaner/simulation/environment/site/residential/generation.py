@@ -47,6 +47,9 @@ from robot_cleaner.simulation.environment.site.residential.access import (
     _frontage_drive_support_decision,
     _terrain_case,
 )
+from robot_cleaner.simulation.environment.site.residential.access_plan import (
+    compile_residential_access_plan,
+)
 from robot_cleaner.simulation.environment.site.residential.composition import (
     _compile_generated_objects,
     _composition_evidence,
@@ -1073,6 +1076,33 @@ class ResidentialSceneGenerator:
         pane_surfaces = compile_o3_pane_surfaces(compiled_objects)
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
         approach_surfaces = _first_surface_per_window(pane_surfaces)[:2]
+        safe_completion_pose = Point2D(
+            x_m=2.0 + topology.house_translation.x_m,
+            y_m=2.0 + topology.house_translation.y_m,
+        )
+        approach_poses = tuple(
+            WindowApproachPose(
+                window_id=surface.window_id,
+                position=Point2D(
+                    x_m=surface.boundary.transform.translation.x_m
+                    + 1.5 * surface.approach_vector.x_m,
+                    y_m=surface.boundary.transform.translation.y_m
+                    + 1.5 * surface.approach_vector.y_m,
+                ),
+                heading_rad=atan2(
+                    -surface.approach_vector.y_m,
+                    -surface.approach_vector.x_m,
+                ),
+            )
+            for surface in approach_surfaces
+        )
+        access_plan = compile_residential_access_plan(
+            compiled_objects,
+            stay,
+            safe_completion_pose,
+            approach_poses,
+            terrain_height_at=terrain.height_at_m,
+        )
         spec = ResidentialSceneSpec(
             seed=seed,
             generator_revision=GENERATOR_REVISION,
@@ -1084,28 +1114,11 @@ class ResidentialSceneGenerator:
             active_lot=lot,
             topology=topology,
             garden=garden,
+            access_plan=access_plan,
             stay_region=stay,
             no_go_regions=no_go,
-            safe_completion_pose=Point2D(
-                x_m=2.0 + topology.house_translation.x_m,
-                y_m=2.0 + topology.house_translation.y_m,
-            ),
-            approach_poses=tuple(
-                WindowApproachPose(
-                    window_id=surface.window_id,
-                    position=Point2D(
-                        x_m=surface.boundary.transform.translation.x_m
-                        + 1.5 * surface.approach_vector.x_m,
-                        y_m=surface.boundary.transform.translation.y_m
-                        + 1.5 * surface.approach_vector.y_m,
-                    ),
-                    heading_rad=atan2(
-                        -surface.approach_vector.y_m,
-                        -surface.approach_vector.x_m,
-                    ),
-                )
-                for surface in approach_surfaces
-            ),
+            safe_completion_pose=safe_completion_pose,
+            approach_poses=approach_poses,
             task_truth=_task_truth(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
             operable_window_states=operable_window_states,
