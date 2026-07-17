@@ -1,0 +1,86 @@
+"""Deterministic material raster for the one native residential terrain."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+
+_MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
+    SurfaceMaterial.GRASS: (53, 106, 43),
+    SurfaceMaterial.SOIL: (85, 57, 36),
+    SurfaceMaterial.DIRT: (112, 77, 45),
+    SurfaceMaterial.GRAVEL_COMPACT: (112, 105, 90),
+    SurfaceMaterial.GRAVEL_LOOSE: (132, 124, 105),
+    SurfaceMaterial.MUD_RISK: (78, 62, 45),
+    SurfaceMaterial.CONCRETE: (109, 108, 103),
+    SurfaceMaterial.TARMAC: (36, 38, 41),
+    SurfaceMaterial.PAVING: (121, 113, 99),
+    SurfaceMaterial.DECKING: (103, 79, 57),
+    SurfaceMaterial.STONE: (103, 101, 94),
+}
+
+
+def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarray:
+    """Build material regions on O1's authoritative native terrain mesh."""
+    terrain = specification.terrain
+    height_count, width_count = np.asarray(terrain.height_samples).shape
+    texture = np.full(
+        (width_count, height_count, 3),
+        _MATERIAL_COLOURS[SurfaceMaterial.GRASS],
+        dtype=np.uint8,
+    )
+    x_m = terrain.origin_x_m + np.arange(height_count) * terrain.horizontal_scale_m
+    y_m = terrain.origin_y_m + np.arange(width_count) * terrain.horizontal_scale_m
+    grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
+    if specification.garden is not None:
+        broad_region_ids = {
+            "garden.drive",
+            "garden.lawn",
+            "garden.water-exclusion",
+        }
+        regions = sorted(
+            specification.garden.regions.regions,
+            key=lambda region: (
+                0
+                if region.region_id == "site"
+                else 1
+                if region.region_id in broad_region_ids
+                else 2
+            ),
+        )
+        for region in regions:
+            colour = _MATERIAL_COLOURS.get(region.material)
+            if colour is None:
+                continue
+            vertices = region.polygon.vertices
+            inside = np.zeros((height_count, width_count), dtype=bool)
+            previous = vertices[-1]
+            for current in vertices:
+                crosses = (current.y_m > grid_y_m) != (previous.y_m > grid_y_m)
+                boundary_x_m = (previous.x_m - current.x_m) * (
+                    grid_y_m - current.y_m
+                ) / (previous.y_m - current.y_m + 1e-12) + current.x_m
+                inside ^= crosses & (grid_x_m < boundary_x_m)
+                previous = current
+            texture[inside] = colour
+
+    objects = {item.semantic_id: item for item in specification.objects}
+    for semantic_id in (
+        "site.road",
+        "site.driveway.crossing",
+        "terrain.driveway",
+    ):
+        item = objects.get(semantic_id)
+        if item is None:
+            continue
+        bounds = item.geometry.world_bounds
+        inside = (
+            (grid_x_m >= bounds.minimum.x_m)
+            & (grid_x_m <= bounds.maximum.x_m)
+            & (grid_y_m >= bounds.minimum.y_m)
+            & (grid_y_m <= bounds.maximum.y_m)
+        )
+        texture[inside] = _MATERIAL_COLOURS[item.material]
+    return np.transpose(texture, (1, 0, 2))

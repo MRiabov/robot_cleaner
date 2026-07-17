@@ -317,7 +317,7 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
             + top_offset_m
         )
         terrain_z_m = scene.terrain.height_at_m(driveway.center_x_m, y_m)
-        assert walking_surface_z_m == pytest.approx(terrain_z_m + 0.015, abs=0.03)
+        assert walking_surface_z_m == pytest.approx(terrain_z_m, abs=0.03)
 
     landing = objects["terrain.entrance-path"].geometry
     assert isinstance(landing, BoxGeometry)
@@ -338,7 +338,7 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
         + drive.size_z_m / (2 * cos(radians(drive.roll_deg)))
     )
     assert drive_start_top_z_m == pytest.approx(
-        crossing.world_bounds.maximum.z_m + 0.015,
+        crossing.world_bounds.maximum.z_m,
         abs=0.03,
     )
 
@@ -580,13 +580,12 @@ def test_o1_grade_compiler_declares_grid_adjustment_before_terrain_materializati
     road = next(
         item for item in specification.objects if item.semantic_id == "site.road"
     )
-    # The native terrain may support the road at its underside, but it must not
-    # rise into the road slab or z-fight the visible road surface.
-    assert (
-        specification.terrain.height_at_m(
-            road.geometry.center_x_m, road.geometry.center_y_m
-        )
-        <= road.geometry.world_bounds.minimum.z_m + 0.005
+    # The road is a material region on the native terrain, not a second slab.
+    assert specification.terrain.height_at_m(
+        road.geometry.center_x_m, road.geometry.center_y_m
+    ) == pytest.approx(
+        road.geometry.world_bounds.maximum.z_m,
+        abs=0.005,
     )
 
 
@@ -678,11 +677,11 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
     assert 0.02 <= east_roughness_m <= 0.095
     assert west_roughness_m > east_roughness_m
 
-    assert (
-        specification.terrain.height_at_m(
-            road_item.geometry.center_x_m, road_item.geometry.center_y_m
-        )
-        <= road.minimum.z_m + 0.005
+    assert specification.terrain.height_at_m(
+        road_item.geometry.center_x_m, road_item.geometry.center_y_m
+    ) == pytest.approx(
+        road.maximum.z_m,
+        abs=0.005,
     )
     for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
