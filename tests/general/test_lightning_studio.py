@@ -252,6 +252,7 @@ def test_safe_extract_rejects_path_traversal(tmp_path: Path) -> None:
 def test_entrypoint_reports_missing_configuration_without_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    monkeypatch.setattr("scripts.lightning_studio.local_env_file", lambda root: None)
     for name in (
         "LIGHTNING_STUDIO_NAME",
         "LIGHTNING_STUDIO_TEAMSPACE",

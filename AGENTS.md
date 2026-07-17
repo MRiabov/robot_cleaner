@@ -206,7 +206,12 @@ Before committing a completed batch, run:
 just check
 ```
 
-Use `just ci` to reproduce the complete CI setup and check sequence. Add narrower recipes only when the relevant test category exists.
+Do not run the complete `just test-general` or `just ci` suite on a developer
+laptop during ordinary agent work. Run only focused affected tests locally, then
+push and let the server CI execute the full approximately 550-test validation.
+Run a complete local suite only when the user explicitly requests it for a
+specific diagnosis. Add narrower recipes only when the relevant test category
+exists.
 
 Every implementation PR must include:
 

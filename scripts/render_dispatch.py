@@ -19,7 +19,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, Any, TypeVar
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from scripts.lightning_studio import (
@@ -30,14 +30,18 @@ from scripts.lightning_studio import (
     lightning_start_command,
     lightning_stop_command,
     local_env_file,
-    pull_path,
     remote_bootstrap_command,
-    remote_recipe_command,
     repository_root,
     ssh_command,
-    sync_source,
     validate_recipe,
     validate_relative_path,
+)
+from scripts.lightning_worktrees import (
+    RemoteJobWorkspace,
+    finish_remote_job,
+    prepare_remote_job,
+    pull_remote_job_artifact,
+    remote_job_recipe_command,
 )
 
 T = TypeVar("T")
@@ -61,6 +65,8 @@ class RenderDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=1, ge=1, le=2)
+    remote_slots: int = Field(default=2, ge=1, le=2)
+    remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = Field(
         default_factory=lambda: (
             Path(tempfile.gettempdir()) / f"robot-cleaner-render-dispatch-{os.getuid()}"
@@ -69,6 +75,13 @@ class RenderDispatchSettings(BaseSettings):
     record_dir: Path = Path("artifacts/development/render-dispatch")
     start_remote: bool = True
     stop_remote_after: bool = False
+
+    @model_validator(mode="after")
+    def require_exclusive_remote_stop(self) -> RenderDispatchSettings:
+        """Prevent one concurrent request from stopping another request's Studio."""
+        if self.stop_remote_after and self.remote_slots != 1:
+            raise ValueError("stop_remote_after requires remote_slots=1")
+        return self
 
 
 class RenderDispatchRecord(BaseModel):
@@ -86,6 +99,8 @@ class RenderDispatchRecord(BaseModel):
     source_digest: str
     studio_name: str | None = None
     studio_machine: str | None = None
+    remote_job_id: str | None = None
+    remote_slot_index: int | None = None
     started_at: datetime
     finished_at: datetime | None = None
     timings_seconds: dict[str, float] = Field(default_factory=dict)
@@ -155,7 +170,9 @@ def acquire_auto_slot(
         )
         if local is not None:
             return DispatchMode.LOCAL, local
-        remote = acquire_slot(settings.lock_dir, "remote", 1, wait=False)
+        remote = acquire_slot(
+            settings.lock_dir, "remote", settings.remote_slots, wait=False
+        )
         if remote is not None:
             return DispatchMode.REMOTE, remote
         time.sleep(0.25)
@@ -303,9 +320,12 @@ def run_remote(
     record: RenderDispatchRecord,
     lease: SlotLease | None = None,
 ) -> None:
-    """Execute and retrieve one serialized render from the CPU Studio."""
+    """Execute and retrieve one isolated render from a bounded CPU Studio slot."""
     remote_lease = lease or acquire_slot(
-        dispatch_settings.lock_dir, "remote", 1, wait=True
+        dispatch_settings.lock_dir,
+        "remote",
+        dispatch_settings.remote_slots,
+        wait=True,
     )
     if remote_lease is None:
         raise AssertionError("blocking remote slot acquisition returned no lease")
@@ -315,20 +335,40 @@ def run_remote(
         authentication = LightningAuthentication(_env_file=env_file)
         record.studio_name = studio.name
         record.studio_machine = studio.machine
+        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
+        record.remote_slot_index = slot_index
         if dispatch_settings.start_remote:
             ensure_remote_ready(studio, authentication, record.timings_seconds)
+        workspace: RemoteJobWorkspace | None = None
         try:
-            measure(
-                record.timings_seconds,
-                "source_sync",
-                lambda: sync_source(studio, root),
+            repository_lease = acquire_slot(
+                dispatch_settings.lock_dir, "remote-repository", 1, wait=True
             )
+            if repository_lease is None:
+                raise AssertionError(
+                    "blocking remote repository lock returned no lease"
+                )
+            with repository_lease:
+                workspace = measure(
+                    record.timings_seconds,
+                    "workspace_prepare",
+                    lambda: prepare_remote_job(
+                        studio,
+                        root,
+                        record.run_id,
+                        dispatch_settings.remote_job_ttl_seconds,
+                    ),
+                )
+            record.remote_job_id = workspace.job_id
             measure(
                 record.timings_seconds,
                 "recipe",
                 lambda: subprocess.run(
                     ssh_command(
-                        studio, remote_recipe_command(studio, recipe, arguments)
+                        studio,
+                        remote_job_recipe_command(
+                            workspace, recipe, tuple(arguments), slot_index
+                        ),
                     ),
                     check=True,
                 ),
@@ -336,9 +376,17 @@ def run_remote(
             measure(
                 record.timings_seconds,
                 "artifact_pull",
-                lambda: pull_path(studio, root, artifact_path),
+                lambda: pull_remote_job_artifact(
+                    studio, workspace, root, artifact_path
+                ),
             )
         finally:
+            if workspace is not None:
+                measure(
+                    record.timings_seconds,
+                    "workspace_finish",
+                    lambda: finish_remote_job(studio, workspace),
+                )
             if dispatch_settings.stop_remote_after:
                 measure(
                     record.timings_seconds,
@@ -444,6 +492,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
@@ -458,6 +507,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides["mode"] = arguments.mode
     if arguments.local_slots is not None:
         overrides["local_slots"] = arguments.local_slots
+    if arguments.remote_slots is not None:
+        overrides["remote_slots"] = arguments.remote_slots
     if arguments.stop_remote_after is not None:
         overrides["stop_remote_after"] = arguments.stop_remote_after
     settings = RenderDispatchSettings(_env_file=env_file, **overrides)
