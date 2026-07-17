@@ -11,7 +11,7 @@ import trimesh
 from PIL import Image
 from pxr import Usd
 
-from robot_cleaner.simulation.genesis.runtime_assets import (
+from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
     render_prepared_runtime_asset_review,
@@ -76,6 +76,7 @@ def test_asset_review_cameras_frame_the_prepared_mesh_bounds(tmp_path: Path) -> 
     assert np.allclose(poses["front"][1], centre)
 
 
+@pytest.mark.genesis_case("runtime-asset-direct", "runtime-asset-composed")
 def test_genesis_renders_the_exact_prepared_glb_and_composed_stage_references_usd_layer(
     tmp_path: Path,
 ) -> None:
@@ -119,6 +120,7 @@ def test_genesis_rejects_tampered_or_over_budget_prepared_runtime_mesh(
         render_prepared_runtime_asset(prepared, tmp_path / "tampered")
 
 
+@pytest.mark.genesis_case("runtime-asset-review")
 def test_genesis_runtime_asset_review_writes_hash_bound_actual_render_passes(
     tmp_path: Path,
 ) -> None:

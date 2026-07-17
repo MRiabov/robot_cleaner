@@ -30,7 +30,6 @@ jobs:
     outputs:
       python_changed: ${{ steps.changes.outputs.python }}
       genesis_changed: ${{ steps.changes.outputs.genesis }}
-      rendering_changed: ${{ steps.changes.outputs.rendering }}
       full_run: ${{ steps.changes.outputs.full }}
       general_full: ${{ steps.changes.outputs.general_full }}
       genesis_full: ${{ steps.changes.outputs.genesis_full }}
@@ -50,6 +49,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Enforce Genesis lifecycle and test-tier boundaries
+        run: python3 scripts/check_genesis_lifecycle.py
+
       - name: Detect Genesis-owned changes
         id: changes
         env:
@@ -60,14 +62,12 @@ jobs:
         run: |
           python=false
           genesis=false
-          rendering=false
           full=false
           general_full=false
           genesis_full=false
           if [[ "$DAILY_ALREADY_COMPLETE" == "true" ]]; then
             echo "python=false" >> "$GITHUB_OUTPUT"
             echo "genesis=false" >> "$GITHUB_OUTPUT"
-            echo "rendering=false" >> "$GITHUB_OUTPUT"
             echo "full=false" >> "$GITHUB_OUTPUT"
             echo "general_full=false" >> "$GITHUB_OUTPUT"
             echo "genesis_full=false" >> "$GITHUB_OUTPUT"
@@ -76,7 +76,6 @@ jobs:
           if [[ "$REQUEST_FULL" == "true" ]]; then
             python=true
             genesis=true
-            rendering=true
             full=true
             general_full=true
             genesis_full=true
@@ -84,7 +83,6 @@ jobs:
           if [[ "$full" == "true" ]]; then
             echo "python=$python" >> "$GITHUB_OUTPUT"
             echo "genesis=$genesis" >> "$GITHUB_OUTPUT"
-            echo "rendering=$rendering" >> "$GITHUB_OUTPUT"
             echo "full=$full" >> "$GITHUB_OUTPUT"
             echo "general_full=$general_full" >> "$GITHUB_OUTPUT"
             echo "genesis_full=$genesis_full" >> "$GITHUB_OUTPUT"
@@ -102,6 +100,7 @@ jobs:
             esac
             case "$path" in
               *.py | \
+              scripts/check_genesis_lifecycle.py | \
               scripts/manage_genesis_cache.py | \
               pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
                 genesis=true
@@ -117,17 +116,9 @@ jobs:
                 genesis_full=true
                 ;;
             esac
-            case "$path" in
-              tests/rendering/* | \
-              src/robot_cleaner/simulation/genesis/rendering.py | \
-              scripts/render_genesis_robot.py)
-                rendering=true
-              ;;
-            esac
           done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
           echo "python=$python" >> "$GITHUB_OUTPUT"
           echo "genesis=$genesis" >> "$GITHUB_OUTPUT"
-          echo "rendering=$rendering" >> "$GITHUB_OUTPUT"
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "general_full=$general_full" >> "$GITHUB_OUTPUT"
           echo "genesis_full=$genesis_full" >> "$GITHUB_OUTPUT"
@@ -182,8 +173,9 @@ jobs:
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     # Warm affected-test runs retain the short feedback bound. A dependency,
     # workflow, task-runner, or asset change deliberately executes the complete
-    # tier and needs the same bounded headroom as other authoritative full runs.
-    timeout-minutes: ${{ needs.changes.outputs.general_full == 'true' && 150 || 15 }}
+    # tier and receives bounded diagnostic headroom above the fifteen-minute
+    # warm-full target; it is not permitted to occupy a runner for hours.
+    timeout-minutes: ${{ needs.changes.outputs.general_full == 'true' && 30 || 15 }}
     outputs:
       completed: ${{ steps.completed.outputs.completed }}
     env:
@@ -241,15 +233,15 @@ jobs:
 
   genesis:
     name: Genesis CPU integration
-    needs: changes
+    needs: [changes, general]
     if: needs.changes.outputs.genesis_changed == 'true'
-    # Only one runner on each host carries this label. This prevents two
-    # memory-heavy Genesis processes from competing on the same eight-GB VPS.
+    # General and Genesis use separate runner services on the same four-vCPU
+    # host. Waiting for general prevents their CPU- and memory-heavy phases
+    # from competing even though both services are otherwise available.
     runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
-    # Two cores need more than 15 minutes to compile all kernels from an empty
-    # Genesis/Quadrants cache. Forced-full assembly runs also cover every
-    # materialized scene, while affected runs retain the shorter feedback bound.
-    timeout-minutes: ${{ needs.changes.outputs.genesis_full == 'true' && 75 || 30 }}
+    # One process assembles every selected slot and performs one scene build.
+    # Full runs retain cold-cache headroom; affected feedback stays bounded.
+    timeout-minutes: ${{ needs.changes.outputs.genesis_full == 'true' && 30 || 15 }}
     outputs:
       completed: ${{ steps.completed.outputs.completed }}
     env:
@@ -286,13 +278,15 @@ jobs:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
             ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-
-            genesis-cpu-v3-${{ runner.os }}-
+            genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-
+            genesis-cpu-v4-${{ runner.os }}-
 
-      - name: Report restored Genesis scene cache
-        run: uv run --locked python scripts/manage_genesis_cache.py --cache-root "$GS_CACHE_FILE_PATH"
+      - name: Report restored Genesis and Quadrants caches
+        run: |
+          uv run --locked python scripts/manage_genesis_cache.py --cache-root "$GS_CACHE_FILE_PATH"
+          uv run --locked python scripts/manage_genesis_cache.py --cache-root "$QD_OFFLINE_CACHE_FILE_PATH"
 
       - name: Restore Genesis affected-test data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -338,7 +332,7 @@ jobs:
           path: |
             ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
             ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v3-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/procedural_environment.py', 'tests/genesis/**/*.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Record completed Genesis test tier
         id: completed
@@ -347,60 +341,15 @@ jobs:
           (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         run: echo "completed=true" >> "$GITHUB_OUTPUT"
 
-  rendering:
-    name: Genesis rendering
-    needs: changes
-    if: needs.changes.outputs.rendering_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
-    timeout-minutes: 15
-    outputs:
-      completed: ${{ steps.completed.outputs.completed }}
-    env:
-      PYTEST_XDIST_AUTO_NUM_WORKERS: "1"
-      PYOPENGL_PLATFORM: egl
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Install Python
-        run: uv python install 3.12
-
-      - name: Cache Genesis rendering kernels
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/genesis
-            ~/.cache/quadrants
-          key: genesis-rendering-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf') }}
-
-      - name: Run rendering gate
-        id: tests
-        run: uv tool run --from rust-just==1.56.0 just ci-rendering
-
-      - name: Record completed rendering tier
-        id: completed
-        if: >-
-          (success() || failure()) &&
-          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        run: echo "completed=true" >> "$GITHUB_OUTPUT"
-
   daily-marker:
     name: Record completed daily CI
-    needs: [changes, quality, general, genesis, rendering]
+    needs: [changes, quality, general, genesis]
     if: >-
       always() &&
       github.event_name == 'schedule' &&
       needs.quality.outputs.completed == 'true' &&
       needs.general.outputs.completed == 'true' &&
-      needs.genesis.outputs.completed == 'true' &&
-      needs.rendering.outputs.completed == 'true'
+      needs.genesis.outputs.completed == 'true'
     runs-on: [self-hosted, Linux, X64, robot-ci]
     timeout-minutes: 5
 

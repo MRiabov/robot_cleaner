@@ -20,7 +20,9 @@ from robot_cleaner.domain.scene_geometry import (
     TriangleMeshGeometry,
     TriangleMeshReference,
 )
-from robot_cleaner.simulation.genesis.p1_fixture import p1_fixture_geometry
+from robot_cleaner.simulation.genesis.geometry.fixture import (
+    p1_fixture_geometry,
+)
 
 USD_EXPORT_REVISION = "m8-openusd-export-v2"
 

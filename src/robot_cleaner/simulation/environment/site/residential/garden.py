@@ -1,0 +1,271 @@
+"""Residential garden composition policy."""
+
+from math import cos, radians
+
+from robot_cleaner.domain.navigation import Point2D, Polygon2D
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    SceneObject,
+    SurfaceMaterial,
+)
+from robot_cleaner.domain.residential_garden import (
+    GardenConnectionType,
+    GardenContentCategory,
+    GardenPlacement,
+    ResidentialGardenComposition,
+)
+from robot_cleaner.domain.residential_regions import (
+    DeliberateRegionConnection,
+    ElevationBand,
+    RegionUse,
+    ResidentialRegion,
+    ResidentialRegionTree,
+    compile_region_tree,
+)
+from robot_cleaner.domain.residential_topology import (
+    ResidentialSiteTopology,
+)
+
+
+def _garden_composition(
+    topology: ResidentialSiteTopology,
+    objects: tuple[SceneObject, ...],
+    materials: tuple[SurfaceMaterial, ...],
+) -> ResidentialGardenComposition:
+    """Compile SITE-3 region ownership and support evidence for one site."""
+    grass, bed_material, deck_material, rear_material = materials
+
+    def rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
+        return Polygon2D(
+            vertices=(
+                Point2D(x_m=left, y_m=bottom),
+                Point2D(x_m=right, y_m=bottom),
+                Point2D(x_m=right, y_m=top),
+                Point2D(x_m=left, y_m=top),
+            )
+        )
+
+    by_id = {item.semantic_id: item for item in objects}
+    driveway = by_id.get("terrain.driveway")
+    drive_material = grass
+    if driveway is not None:
+        if driveway.material is None:
+            raise ValueError("driveway must declare a supporting material")
+        drive_material = driveway.material
+
+    def item_rectangle(semantic_id: str, *, margin_m: float = 0.0) -> Polygon2D:
+        """Return a region that follows one compiled, topology-shifted item."""
+        item = by_id[semantic_id]
+        bounds = item.geometry.world_bounds
+        minimum_y_m = (
+            item.geometry.center_y_m
+            - item.geometry.size_y_m * cos(radians(item.geometry.roll_deg)) / 2.0
+            if isinstance(item.geometry, BoxGeometry)
+            else bounds.minimum.y_m
+        )
+        maximum_y_m = (
+            item.geometry.center_y_m
+            + item.geometry.size_y_m * cos(radians(item.geometry.roll_deg)) / 2.0
+            if isinstance(item.geometry, BoxGeometry)
+            else bounds.maximum.y_m
+        )
+        return rectangle(
+            bounds.minimum.x_m - margin_m,
+            minimum_y_m - margin_m,
+            bounds.maximum.x_m + margin_m,
+            maximum_y_m + margin_m,
+        )
+
+    regions = (
+        ResidentialRegion(
+            region_id="garden.bed",
+            parent_region_id="site",
+            polygon=rectangle(8.8, 4.4, 10.8, 6.4),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=bed_material,
+            use=RegionUse.BED,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.deck",
+            parent_region_id="site",
+            polygon=rectangle(7.0, 14.0, 10.5, 16.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=deck_material,
+            use=RegionUse.DECK
+            if deck_material is SurfaceMaterial.DECKING
+            else RegionUse.PATIO,
+            traversable=True,
+            anchor_ids=("deck.rear",),
+        ),
+        ResidentialRegion(
+            region_id="garden.drive",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 0.0, 5.8, 7.2),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=drive_material,
+            use=RegionUse.DRIVE,
+            traversable=True,
+            anchor_ids=("drive.entry",),
+        ),
+        ResidentialRegion(
+            region_id="garden.lawn",
+            parent_region_id="site",
+            polygon=rectangle(6.5, 1.0, 11.0, 7.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.LAWN,
+            traversable=True,
+        ),
+        ResidentialRegion(
+            region_id="garden.path",
+            parent_region_id="site",
+            # The entry path follows the physical house frontage, whose
+            # topology placement can move by a terrain-grid adjustment.  Its
+            # ownership region must follow the compiled path rather than a
+            # nominal world-space rectangle.
+            polygon=item_rectangle(
+                "terrain.entrance-path", margin_m=0.1 if driveway is not None else 0.0
+            ),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.PAVING,
+            use=RegionUse.PATH,
+            traversable=True,
+            anchor_ids=("path.door",),
+        ),
+        ResidentialRegion(
+            region_id="garden.rear-ground",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 13.6, 11.2, 18.0),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=rear_material,
+            use=RegionUse.GRAVEL,
+            traversable=rear_material is not SurfaceMaterial.MUD_RISK,
+        ),
+        ResidentialRegion(
+            region_id="garden.retaining-zone",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 12.5, 11.2, 14.5),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.STONE,
+            use=RegionUse.RETAINING,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.structure",
+            parent_region_id="site",
+            polygon=rectangle(0.8, 7.0, 11.2, 13.6),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=SurfaceMaterial.STONE,
+            use=RegionUse.STRUCTURE,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="garden.water-exclusion",
+            parent_region_id="site",
+            polygon=item_rectangle("garden.water-exclusion"),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.WATER_EXCLUSION,
+            traversable=False,
+        ),
+        ResidentialRegion(
+            region_id="site",
+            polygon=topology.active_lot,
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.FRONT,
+            traversable=False,
+        ),
+    )
+    tree = compile_region_tree(
+        ResidentialRegionTree(
+            root_region_id="site",
+            regions=regions,
+            connections=(
+                DeliberateRegionConnection(
+                    connection_id="garden.drive-path",
+                    source_region_id="garden.drive",
+                    target_region_id="garden.path",
+                    source_anchor_id="drive.entry",
+                    target_anchor_id="path.door",
+                ),
+            )
+            if driveway is not None
+            else (),
+        )
+    )
+
+    def placement(
+        semantic_id: str,
+        region_id: str,
+        category: GardenContentCategory,
+        connection_type: GardenConnectionType = GardenConnectionType.WALKABLE,
+        *,
+        deliberately_blocks_access: bool = False,
+    ) -> GardenPlacement:
+        item = by_id[semantic_id]
+        region = next(
+            region for region in tree.regions if region.region_id == region_id
+        )
+        return GardenPlacement(
+            semantic_id=semantic_id,
+            region_id=region_id,
+            category=category,
+            kind=item.kind.value,
+            support_material=region.material,
+            connection_type=connection_type,
+            deliberately_blocks_access=deliberately_blocks_access,
+        )
+
+    composition = ResidentialGardenComposition(
+        regions=tree,
+        placements=(
+            *(
+                (
+                    placement(
+                        "terrain.driveway",
+                        "garden.drive",
+                        GardenContentCategory.STRUCTURE,
+                    ),
+                )
+                if driveway is not None
+                else ()
+            ),
+            placement(
+                "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
+            ),
+            placement("garden.bed", "garden.bed", GardenContentCategory.VEGETATION),
+            placement("garden.deck", "garden.deck", GardenContentCategory.STRUCTURE),
+            placement(
+                "garden.rear-ground",
+                "garden.rear-ground",
+                GardenContentCategory.EXCLUSION,
+            ),
+            placement(
+                "garden.retaining-edge",
+                "garden.retaining-zone",
+                GardenContentCategory.STRUCTURE,
+            ),
+            placement(
+                "garden.water-exclusion",
+                "garden.water-exclusion",
+                GardenContentCategory.EXCLUSION,
+            ),
+            placement(
+                "tree.front.trunk", "garden.lawn", GardenContentCategory.VEGETATION
+            ),
+            placement(
+                "rear.shed", "garden.rear-ground", GardenContentCategory.STRUCTURE
+            ),
+            placement(
+                "rear.greenhouse", "garden.rear-ground", GardenContentCategory.STRUCTURE
+            ),
+            placement(
+                "rear.utility", "garden.rear-ground", GardenContentCategory.UTILITY
+            ),
+            placement("clutter.1", "garden.rear-ground", GardenContentCategory.CLUTTER),
+        ),
+    )
+    composition.validate_placement_evidence()
+    return composition

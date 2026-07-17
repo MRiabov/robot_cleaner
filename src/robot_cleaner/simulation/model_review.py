@@ -21,7 +21,9 @@ from robot_cleaner.domain.visual_review import (
     ReviewUnit,
     VisualReviewRecord,
 )
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 
 RENDERER_REVISION = "m8-bounds-diagram-debug-v1"
 CAMERA_REVISION = "m8-canonical-cameras-v1"

@@ -13,12 +13,12 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.policy.procedural_environment import (
+from robot_cleaner.policy.residential_frontages import REFERENCE_FRONTAGES
+from robot_cleaner.simulation.environment.site.residential import (
     FIXED_PROFILES,
     ResidentialSceneGenerator,
     SceneValidator,
 )
-from robot_cleaner.policy.residential_frontages import REFERENCE_FRONTAGES
 from robot_cleaner.simulation.procedural_review import (
     render_scene_overview,
     write_coverage_report,

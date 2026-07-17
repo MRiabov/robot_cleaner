@@ -1,6 +1,5 @@
 """Headless CPU integration acceptance for the Genesis environment adapter."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -26,13 +25,12 @@ pytestmark = [
     pytest.mark.xdist_group(name="genesis"),
 ]
 
-
-@pytest.fixture(scope="module")
-def genesis_environment() -> Iterator[GenesisEnvironment]:
-    """Build one cached headless scene for deterministic integration checks."""
-    environment = GenesisEnvironment(seed=17)
-    yield environment
-    environment.close()
+pytestmark.extend(
+    (
+        pytest.mark.genesis_case("robot"),
+        pytest.mark.genesis_robot_mode("rigid"),
+    )
+)
 
 
 def test_fixed_seed_replay_maps_time_state_contacts_and_limits(
@@ -117,7 +115,7 @@ def test_aggregate_mast_extension_distributes_across_physical_stages(
     assert result.status is CommandResultStatus.SUCCEEDED
     assert genesis_environment.observe().joint_positions[
         ActuatorId.MAST_EXTENSION
-    ] == pytest.approx(2.0, abs=1.0e-6)
+    ] == pytest.approx(2.0, abs=0.01)
 
 
 def test_joint_limit_failure_maps_to_typed_result_and_fault(

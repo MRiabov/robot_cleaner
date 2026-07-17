@@ -1,5 +1,7 @@
 set shell := ["bash", "-uc"]
 
+general_test_paths := "tests/general tests/genesis/test_articulation_motion_contract.py tests/genesis/test_brush_contact_contract.py tests/genesis/test_m9_load_fixture.py tests/genesis/test_street_base_review.py tests/genesis/test_terrain_evidence.py tests/genesis/test_imported_assets_stage.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_description_geometry.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
+
 default: help
 
 # List available repository tasks.
@@ -49,22 +51,26 @@ lint:
 
 # Enforce Python source-file size limits.
 file-size:
-    uv run --locked python scripts/check_python_file_size.py
+    uv run --locked python scripts/check_python_file_size.py --all-tracked
 
 # Run deterministic tests that do not initialize Genesis.
 test-general:
-    uv run --locked pytest tests/general -m "not genesis"
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30
 
 # Run the sequential headless Genesis integration group.
 test-genesis:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true
+
+# Run explicit multi-build Genesis evidence outside ordinary PR CI.
+test-genesis-qualification:
+    PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m genesis_qualification
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering
+    GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering --timeout=30 -o timeout_func_only=true
 
 # Run every currently implemented test tier locally.
-test: test-general test-genesis test-rendering
+test: test-general test-genesis
 
 # Run the fast local formatting and lint check.
 check: lint
@@ -77,28 +83,35 @@ ci-quality: setup lint file-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-forceselect
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest tests/general -m "not genesis" --testmon-noselect
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Retain the former complete general gate for local and compatibility callers.
-ci-general: setup lint file-size test-general
+ci-general: setup lint file-size
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered Genesis CI gate.
-ci-genesis: setup test-genesis
+ci-genesis: setup
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run dependency-affected Genesis tests and prior failures in this cache.
 ci-genesis-affected: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-forceselect
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
-    PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis tests/general/test_o1_terrain_evidence.py -m genesis --testmon-noselect
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
 # Run the conditionally triggered rendering CI gate.
-ci-rendering: setup test-rendering
+ci-rendering: setup
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/rendering -m genesis --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
+
+# Enforce the single Genesis lifecycle owner and general-tier import boundary.
+check-genesis-lifecycle:
+    uv run --locked python scripts/check_genesis_lifecycle.py
 
 # Run all M8 qualification suites and write deterministic evidence artifacts.
 evaluate-procedural-environments output_dir="artifacts/milestone-8":
@@ -147,6 +160,14 @@ render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" out
 # Render every fixed O1 terrain condition through the native height-field and USD street-base path.
 render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-terrain-cases --profile {{profile}} --output-dir {{output_dir}}
+
+# Render one sampled O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render one fixed-grade O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision-grade seed="202" profile="dublin-raised-basement-terrace" grade="0" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --frontage-grade-deg {{grade}} --output-dir {{output_dir}}
 
 # Render O2's actual compiled house meshes in shaded, normal, edge, semantic and collision views.
 render-m8-o2-house-structural seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-house-structural":

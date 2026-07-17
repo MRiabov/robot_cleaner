@@ -7,8 +7,11 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
-from robot_cleaner.policy.procedural_environment import ResidentialSceneGenerator
-from robot_cleaner.simulation.genesis.procedural import (
+from robot_cleaner.domain.procedural_environment import BoxGeometry
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
     composite_review_panorama,
 )
@@ -20,20 +23,35 @@ pytestmark = [
 ]
 
 
+@pytest.mark.genesis_case("procedural-scene")
 def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
     specification = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
     scene = GenesisProceduralScene(specification)
     try:
         scene.step()
+        assert scene.collision_enabled is False
         assert scene.terrain_entity is not None
         assert tuple(scene.semantic_entities) == tuple(
             item.semantic_id for item in specification.objects
         )
+        expected_entity_count = 1 + sum(
+            not isinstance(item.geometry, BoxGeometry) for item in specification.objects
+        )
+        assert (
+            len({id(entity) for entity in scene.semantic_entities.values()})
+            == expected_entity_count
+        )
+        solver_kinds = {
+            type(getattr(entity, "solver")).__name__
+            for entity in (scene.terrain_entity, *scene.semantic_entities.values())
+        }
+        assert solver_kinds == {"KinematicSolver"}
         assert "source_reference:tralee-09" in specification.generation_decisions
     finally:
         scene.close()
 
 
+@pytest.mark.genesis_case("procedural-render")
 def test_cli_writes_a_real_genesis_residential_review_render(tmp_path: Path) -> None:
     result = CliRunner().invoke(
         app,

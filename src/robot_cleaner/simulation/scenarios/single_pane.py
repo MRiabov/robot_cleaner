@@ -142,6 +142,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             GenesisStaticUrdfAsset(
                 path=single_pane_description_path(),
                 position_m=(1.8, 0.0, 1.2),
+                name="single_pane",
             ),
         ),
     )
@@ -167,9 +168,21 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         for _ in range(20):
             if workflow.phase is PaneCleaningPhase.COMPLETED:
                 break
+            current_safety_inputs = runtime.safety_inputs
+            if current_safety_inputs is None:
+                raise RuntimeError("GENESIS_SINGLE_PANE_SAFETY_INPUTS_MISSING")
+            runtime.update_safety_inputs(
+                current_safety_inputs.model_copy(
+                    update={"observed_at_s": environment.clock.now_s}
+                )
+            )
             workflow.advance()
         if workflow.phase is not PaneCleaningPhase.COMPLETED:
-            raise RuntimeError("Genesis single-pane scenario did not complete")
+            raise RuntimeError(
+                "GENESIS_SINGLE_PANE_INCOMPLETE:"
+                f"{workflow.phase}:runtime={runtime.workflow_state}:"
+                f"physical={runtime.physical_mode}"
+            )
         return SinglePaneScenarioRun(
             manifest=manifest,
             result=workflow.result(),

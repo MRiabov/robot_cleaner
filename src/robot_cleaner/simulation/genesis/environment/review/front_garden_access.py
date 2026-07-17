@@ -1,0 +1,267 @@
+"""Actual Genesis review of O5 front-garden and access assemblies."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+from json import dumps
+from pathlib import Path
+from typing import cast
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+)
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    O1_RUNTIME_VIEW_IDS,
+    O1ReviewScene,
+    o1_camera_poses,
+    o1_digest_file,
+    o1_edge_rgb,
+    o1_normal_rgb,
+    o1_review_reference_position,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    release_genesis_review_runtime,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.openusd.front_garden_access import (
+    export_o5_front_garden_access_stage,
+)
+
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v1"
+O5_RUNTIME_VIEW_IDS = (
+    *O1_RUNTIME_VIEW_IDS,
+    "front-garden-access-closeup",
+    "side-gate-closeup",
+)
+
+
+def render_o5_front_garden_access_review(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    resolution: tuple[int, int] = (960, 720),
+) -> Path:
+    """Camera-render O5's real USD meshes in their complete street/house scene.
+
+    This is visual-only review: every environment entity is a Genesis
+    KinematicEntity with collision disabled.  Collision evidence remains a
+    separate rigid-materialization responsibility, so review cannot spend its
+    time compiling SDFs or accidentally be accepted as physics evidence.
+    """
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError("O5_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
+    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stage_dir = output_dir / "stage"
+    sidecar = export_o5_front_garden_access_stage(specification, stage_dir)
+    semantic_colours = _semantic_colours(
+        tuple(entry.semantic_id for entry in sidecar.entries)
+    )
+    materials = {item.semantic_id: item.material for item in specification.objects}
+    passes = {
+        "shaded": {
+            entry.semantic_id: _surface_colour(materials[entry.semantic_id])
+            for entry in sidecar.entries
+        },
+        "semantic-id": semantic_colours,
+        "collision": {
+            entry.semantic_id: _collision_colour(entry.interaction_role)
+            for entry in sidecar.entries
+        },
+    }
+    poses = _poses(specification)
+    digests: dict[str, str] = {}
+    mapping: dict[str, str] = {}
+    release_genesis_review_runtime()
+    for pass_id, colours in passes.items():
+        scene, mapping = build_usd_fixture_scene(
+            stage_dir / "o5-front-garden-access.usda",
+            sidecar,
+            build=False,
+            surface_colours=colours,
+            terrain_profile=specification.terrain_profile,
+            terrain_colour=(0.20, 0.42, 0.16),
+            visual_only=True,
+            review_reference_position=o1_review_reference_position(specification),
+        )
+        typed = cast(O1ReviewScene, scene)
+        try:
+            cameras = {
+                view_id: typed.add_camera(
+                    res=resolution,
+                    pos=pose[0],
+                    lookat=pose[1],
+                    up=pose[2],
+                    fov=35.0 if "closeup" in view_id else 45.0,
+                    GUI=False,
+                    far=120.0,
+                )
+                for view_id, pose in poses.items()
+            }
+            build_genesis_scene(typed)
+            typed.step()
+            for view_id, camera in cameras.items():
+                rgb, _, _, normal = camera.render(
+                    rgb=True, normal=pass_id == "shaded", force_render=True
+                )
+                if rgb is None:
+                    raise RuntimeError("O5_RUNTIME_REVIEW_NO_RGB")
+                image_path = output_dir / f"{view_id}-{pass_id}.png"
+                _save(np.asarray(rgb), image_path, view_id, pass_id)
+                digests[image_path.name] = o1_digest_file(image_path)
+                if pass_id == "shaded":
+                    if normal is None:
+                        raise RuntimeError("O5_RUNTIME_REVIEW_NO_NORMAL_PASS")
+                    for name, pixels, label in (
+                        ("normal", o1_normal_rgb(np.asarray(normal)), "normal"),
+                        ("edge", o1_edge_rgb(np.asarray(normal)), "edge"),
+                        ("world-bounds", np.asarray(rgb), "world-bounds"),
+                    ):
+                        path = output_dir / f"{view_id}-{name}.png"
+                        _save(pixels, path, view_id, label)
+                        digests[path.name] = o1_digest_file(path)
+        finally:
+            typed.destroy()
+            release_genesis_review_runtime()
+    overview = output_dir / "o5-front-garden-access.png"
+    overview.write_bytes((output_dir / "street-overview-shaded.png").read_bytes())
+    digests[overview.name] = o1_digest_file(overview)
+    manifest = {
+        "review_revision": O5_RUNTIME_REVIEW_REVISION,
+        "seed": seed,
+        "profile_id": profile_id,
+        "scene_spec_digest": sha256(
+            dumps(specification.model_dump(mode="json"), sort_keys=True).encode()
+        ).hexdigest(),
+        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "sidecar_inventory_digest": sidecar.inventory_digest,
+        "views": tuple(poses),
+        "passes": (
+            "shaded",
+            "semantic-id",
+            "collision",
+            "normal",
+            "edge",
+            "world-bounds",
+        ),
+        "runtime_mapping": mapping,
+        "semantic_colours": semantic_colours,
+        "artifact_digests": digests,
+        "render_materialization": {
+            "entity_kind": "KINEMATIC_VISUAL",
+            "collision_enabled": False,
+        },
+        "review_status": "PENDING_VISUAL_INSPECTION",
+    }
+    path = output_dir / "o5-runtime-review-manifest.json"
+    path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def _poses(
+    specification: ResidentialSceneSpec,
+) -> dict[
+    str,
+    tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+]:
+    poses = o1_camera_poses(specification)
+    objects = {item.semantic_id: item for item in specification.objects}
+    for view_id, identifiers, offset in (
+        (
+            "front-garden-access-closeup",
+            ("terrain.entrance-path", "garden.bed", "boundary.front-wall"),
+            (0.0, -6.0, 3.4),
+        ),
+        (
+            "side-gate-closeup",
+            ("access.side-gate", "boundary.west.front-wall"),
+            (-4.5, -2.5, 2.8),
+        ),
+    ):
+        bounds = [
+            objects[identifier].geometry.world_bounds for identifier in identifiers
+        ]
+        center = (
+            sum((bound.minimum.x_m + bound.maximum.x_m) / 2.0 for bound in bounds)
+            / len(bounds),
+            sum((bound.minimum.y_m + bound.maximum.y_m) / 2.0 for bound in bounds)
+            / len(bounds),
+            sum((bound.minimum.z_m + bound.maximum.z_m) / 2.0 for bound in bounds)
+            / len(bounds),
+        )
+        poses[view_id] = (
+            (center[0] + offset[0], center[1] + offset[1], center[2] + offset[2]),
+            center,
+            (0.0, 0.0, 1.0),
+        )
+    return poses
+
+
+def _save(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:
+    image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | O5 front garden/access | {view_id} | {pass_id}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    draw.text(
+        (20, image.height - 58),
+        "actual 1 m runtime reference",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    image.save(path)
+
+
+def _surface_colour(material: object) -> tuple[float, float, float]:
+    text = str(material)
+    if "BRICK" in text:
+        return (0.48, 0.22, 0.14)
+    if "GRASS" in text or "SOIL" in text or "DIRT" in text:
+        return (0.20, 0.42, 0.16)
+    if "TARMAC" in text:
+        return (0.14, 0.15, 0.16)
+    if "METAL" in text:
+        return (0.22, 0.25, 0.28)
+    return (0.55, 0.52, 0.46)
+
+
+def _semantic_colours(
+    identifiers: tuple[str, ...],
+) -> dict[str, tuple[float, float, float]]:
+    palette = (
+        (0.85, 0.18, 0.18),
+        (0.15, 0.62, 0.22),
+        (0.18, 0.34, 0.86),
+        (0.92, 0.66, 0.10),
+        (0.58, 0.20, 0.72),
+    )
+    return {
+        identifier: palette[index % len(palette)]
+        for index, identifier in enumerate(identifiers)
+    }
+
+
+def _collision_colour(role: InteractionRole) -> tuple[float, float, float]:
+    return (
+        (0.10, 0.50, 0.95)
+        if role is InteractionRole.KINEMATIC_VISUAL
+        else (0.95, 0.82, 0.10)
+    )
