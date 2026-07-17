@@ -433,6 +433,33 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
 
 
+def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
+    """Extension glass must not become an unframed wall-depth pane slab."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    root = "rear.extension.wall.front-right.window.1"
+    pane = objects[f"{root}.pane.0.0"]
+
+    assert pane.geometry.size_x_m == pytest.approx(0.035)
+    assert {
+        f"{root}.frame.start",
+        f"{root}.frame.end",
+        f"{root}.frame.bottom",
+        f"{root}.frame.top",
+        f"{root}.transom.1",
+    } <= set(objects)
+    assert all(
+        objects[semantic_id].kind is SceneObjectKind.WINDOW_FRAME
+        for semantic_id in objects
+        if semantic_id.startswith(f"{root}.frame.")
+        or semantic_id.startswith(f"{root}.transom.")
+    )
+
+
 def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:
     """The fixed villa is the ordinary six-window form, not an O4 showcase."""
     identifiers = {
