@@ -141,4 +141,4 @@ visual verdict separately from the later independent acceptance verdict.
 - [x] Structured faults and rejection reasons are used.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated O4/O5 or P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
