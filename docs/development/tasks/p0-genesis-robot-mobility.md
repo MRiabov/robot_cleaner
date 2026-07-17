@@ -213,7 +213,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Accepted by product owner 2026-07-17 |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Accepted by product owner 2026-07-17 |
-| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted 2026-07-15 |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted by product owner 2026-07-17 |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
@@ -564,6 +564,27 @@ The generated manifest intentionally starts as `PENDING_VISUAL_INSPECTION`;
 this digest-bound review record is the acceptance decision. Any robot,
 parameter, manifest, or frame digest change invalidates it and requires a new
 review.
+
+### R3 Product-Owner Acceptance — 2026-07-17
+
+The product owner explicitly accepted R3 after reviewing the current
+full-physics articulation playback. The local run used Genesis 1.2.2, seed
+`41`, robot-description SHA-256
+`ff29b5770e46e85ce21c118d242cd0ce9d9a6bc75d698d60e25c556ea37485b9`
+and controller revision `m3-r3-articulation-v1`. Its manifest reported
+`suite_numeric_acceptance_pass = true` and identified the command source as
+persistent bounded position targets with no state assignment. The generated
+manifest SHA-256 was
+`c9f515e06a14a73f330ca18e2e543406b238ca791ae75893e9bf8b25c638c57d`.
+
+The reviewed sequence deploys the stabilizers, drives mast yaw to
+`0.598049 rad`, raises elevation to `0.302533 rad`, extends to `4.990992 m`,
+then retracts and returns the axes home. Maximum base drift was `0.009141 m`,
+maximum absolute roll was `0.001064 rad`, and maximum absolute pitch was
+`0.016343 rad`. The command completed in `1:35.93` wall time with
+`1,250,556 KiB` peak RSS. The acceptance covers this controller-backed R3
+sequence; the separate R1 portfolio demonstrates the mast-yaw joint's left and
+right visual limit poses.
 
 ## R4 — Low-Resolution Compliant Brush
 
