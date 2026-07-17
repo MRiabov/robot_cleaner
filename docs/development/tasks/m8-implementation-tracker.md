@@ -928,7 +928,7 @@ Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
 implements the O5 assemblies, qualified-spawn/default contract, two-approach
 front route, retreat/safe-completion truth, full owner/support validation, and
 the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
-Access contract `m8-o5-o6-access-v3` records each spawn check as
+Access contract `m8-o5-o6-access-v4` records each spawn check as
 `DETERMINISTIC_SCENE_PREFLIGHT`. It uses the articulated robot's longitudinal-X
 and lateral-Y footprint, rejects protruding fixed-object overlap (including the
 generated customer vehicle), searches the declared support before a bounded
@@ -939,6 +939,15 @@ neutral-planning support samples. On sloped support, `T_site_chassis` aligns the
 URDF local-Z axis to the sampled plane and places the chassis-root datum
 `0.155 m` normal to it; this replaces both the earlier unbound `0.28 m` height
 and the unsafe level-body reset.
+
+Revision v4 also replaces the former fixed diagonal with deterministic planar
+search over chassis-level obstacles. It stages before non-traversable entrance
+steps, selects collision-clear window poses, routes around vehicles and grade
+barriers with a `0.12 m` swept-body margin, returns to the qualified spawn, and
+emits `OBSTACLE_BLOCKED` for procedurally sealed sites. Roof, glazing, canopy
+and other overhead/detail bounds are intentionally excluded from the chassis
+projection; their independent mast/visibility constraints remain owned by the
+corresponding task contracts.
 
 `just qualify-m8-o5-rigid-spawn` now supplies standalone rigid evidence through
 the motion-capable M3-R1 path. Seed 0 binds exact scene digest
@@ -1006,7 +1015,7 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary. Access contract `m8-o5-o6-access-v3` additionally sweeps the complete
+boundary. Access contract `m8-o5-o6-access-v4` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.

@@ -866,11 +866,17 @@ def materialize_o1_runtime_specification(
         specification.approach_poses,
         terrain_height_at=terrain.height_at_m,
     )
+    safe_completion_pose = next(
+        route.points[-1]
+        for route in access_plan.routes
+        if route.route_id == "route.front.nominal"
+    )
     return specification.model_copy(
         update={
             "terrain": terrain,
             "objects": objects,
             "access_plan": access_plan,
+            "safe_completion_pose": safe_completion_pose,
         }
     )
 

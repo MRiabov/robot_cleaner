@@ -5,7 +5,12 @@ from __future__ import annotations
 from math import atan, atan2, ceil, cos, sin
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
-from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObject
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
+)
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
@@ -26,8 +31,11 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_centerline_is_valid,
     route_region_clearance,
 )
+from robot_cleaner.simulation.environment.site.residential.route_planning import (
+    plan_clear_route,
+)
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v3"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v4"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
@@ -45,6 +53,49 @@ _SPAWN_SEARCH_STEP_M = 0.25
 _RESET_ENVELOPE_RADIUS_M = max(_CHASSIS_WIDTH_M, _CHASSIS_LENGTH_M) / 2.0
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
 _SWEPT_BOUNDARY_CLEARANCE_M = _RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
+_ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M + 0.02
+_TRAVERSABLE_ROUTE_KINDS = frozenset(
+    {
+        SceneObjectKind.TERRAIN,
+        SceneObjectKind.DRIVEWAY,
+        SceneObjectKind.PATH,
+        SceneObjectKind.LAWN,
+        SceneObjectKind.SOIL_BED,
+        SceneObjectKind.PATIO,
+        SceneObjectKind.GRAVEL,
+        SceneObjectKind.ROAD,
+        SceneObjectKind.FOOTPATH,
+        SceneObjectKind.DRAIN,
+    }
+)
+_CHASSIS_ROUTE_OBSTACLE_KINDS = frozenset(
+    {
+        SceneObjectKind.HOUSE,
+        SceneObjectKind.BAY,
+        SceneObjectKind.PORCH,
+        SceneObjectKind.EXTENSION,
+        SceneObjectKind.WALL,
+        SceneObjectKind.FENCE,
+        SceneObjectKind.GATE,
+        SceneObjectKind.STEP,
+        SceneObjectKind.TREE_TRUNK,
+        SceneObjectKind.VEHICLE,
+        SceneObjectKind.SHED,
+        SceneObjectKind.GREENHOUSE,
+        SceneObjectKind.UTILITY,
+        SceneObjectKind.RAILING,
+        SceneObjectKind.HEDGE,
+        SceneObjectKind.SHRUB,
+        SceneObjectKind.PLANTER,
+        SceneObjectKind.BICYCLE,
+        SceneObjectKind.BIN,
+        SceneObjectKind.CLUTTER,
+        SceneObjectKind.WATER_EXCLUSION,
+        SceneObjectKind.RAISED_BED,
+        SceneObjectKind.STORAGE,
+        SceneObjectKind.COMPOST,
+    }
+)
 
 
 def compile_scene_access(
@@ -65,10 +116,26 @@ def compile_scene_access(
             + _SWEPT_BOUNDARY_CLEARANCE_M,
         ),
     )
+    obstacle_regions = _route_obstacle_regions(objects)
+    approach_no_go_regions = (
+        *no_go_regions,
+        *(region for _, region in obstacle_regions),
+    )
+    entrance_path = _box(
+        {item.semantic_id: item for item in objects}, "terrain.entrance-path"
+    )
+    approach_route_origin = _path_staging_position(
+        entrance_path, stay_region, approach_no_go_regions
+    )
     approaches = tuple(
         WindowApproachPose(
             window_id=surface.window_id,
-            position=_bounded_approach_position(surface, stay_region),
+            position=_bounded_approach_position(
+                surface,
+                stay_region,
+                approach_no_go_regions,
+                approach_route_origin,
+            ),
             heading_rad=atan2(
                 -surface.approach_vector.y_m,
                 -surface.approach_vector.x_m,
@@ -76,18 +143,20 @@ def compile_scene_access(
         )
         for surface in approach_surfaces
     )
-    return (
+    plan = compile_residential_access_plan(
+        objects,
+        stay_region,
+        no_go_regions,
         safe_pose,
         approaches,
-        compile_residential_access_plan(
-            objects,
-            stay_region,
-            no_go_regions,
-            safe_pose,
-            approaches,
-            terrain_height_at=terrain_height_at,
-        ),
+        terrain_height_at=terrain_height_at,
     )
+    resolved_safe_pose = next(
+        route.points[-1]
+        for route in plan.routes
+        if route.route_id == "route.front.nominal"
+    )
+    return resolved_safe_pose, approaches, plan
 
 
 def compile_residential_access_plan(
@@ -163,6 +232,31 @@ def compile_residential_access_plan(
             obstacle_ids = _spawn_obstacle_ids(
                 spawn_xy, objects, support, max(sampled_heights_m)
             )
+    vehicle = by_id.get("vehicle.customer")
+    has_grade_barriers = any(
+        item.semantic_id.startswith("site.grade.retaining-wall.") for item in objects
+    )
+    if vehicle is not None and has_grade_barriers:
+        route_side_spawn = _stable_task_region_spawn(
+            Point2D(
+                x_m=path.center_x_m,
+                y_m=(
+                    vehicle.geometry.world_bounds.maximum.y_m
+                    + _SWEPT_BOUNDARY_CLEARANCE_M
+                ),
+            ),
+            stay_region,
+            no_go_regions,
+            height_at,
+            objects,
+        )
+        if route_side_spawn is not None:
+            support = None
+            spawn_xy, sampled_heights_m = route_side_spawn
+            height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
+            obstacle_ids = _spawn_obstacle_ids(
+                spawn_xy, objects, None, max(sampled_heights_m)
+            )
     footprint = _spawn_footprint(spawn_xy)
     if not all(point_in_polygon(point, stay_region) for point in footprint):
         raise ValueError("O5_DEFAULT_SPAWN_OUTSIDE_STAY_REGION")
@@ -214,6 +308,8 @@ def compile_residential_access_plan(
         mode=InitialRobotMode.CHASSIS_TRAVEL,
     )
     candidate_id = "spawn.front.default"
+    safe_completion_pose = spawn_xy
+    obstacle_regions = _route_obstacle_regions(objects)
     front_route = _front_route(
         candidate_id,
         spawn_xy,
@@ -222,6 +318,7 @@ def compile_residential_access_plan(
         safe_completion_pose,
         stay_region,
         no_go_regions,
+        obstacle_regions,
     )
     rear_route = _rear_route(
         candidate_id,
@@ -230,6 +327,7 @@ def compile_residential_access_plan(
         stay_region,
         no_go_regions,
         safe_completion_pose,
+        obstacle_regions,
     )
     support_id = (
         "terrain.driveway" if support is not None else "terrain.site.heightfield"
@@ -299,11 +397,26 @@ def _stable_support_spawn(
         for x_m in _bounded_axis_samples(minimum_x_m, maximum_x_m)
         for y_m in _bounded_axis_samples(minimum_y_m, maximum_y_m)
     )
+    vehicle = next(
+        (item for item in objects if item.kind is SceneObjectKind.VEHICLE), None
+    )
+    vehicle_bypass_x_m = (
+        vehicle.geometry.world_bounds.maximum.x_m + _SWEPT_BOUNDARY_CLEARANCE_M
+        if vehicle is not None
+        else None
+    )
+    vehicle_bypass_y_m = (
+        vehicle.geometry.world_bounds.maximum.y_m + _SWEPT_BOUNDARY_CLEARANCE_M
+        if vehicle is not None
+        else None
+    )
     ordered = sorted(
         candidates,
         key=lambda point: (
+            (0 if vehicle_bypass_y_m is None or point.y_m >= vehicle_bypass_y_m else 1),
+            (0 if vehicle_bypass_x_m is None or point.x_m >= vehicle_bypass_x_m else 1),
             (point.x_m - preferred.x_m) ** 2 + (point.y_m - preferred.y_m) ** 2,
-            point.x_m,
+            -point.x_m,
             point.y_m,
         ),
     )
@@ -349,6 +462,19 @@ def _stable_task_region_spawn(
 ) -> tuple[Point2D, tuple[float, ...]] | None:
     """Find the nearest stable terrain-supported fallback outside fixed obstacles."""
     offsets = tuple(index * _SPAWN_SEARCH_STEP_M for index in range(-12, 13))
+    vehicle = next(
+        (item for item in objects if item.kind is SceneObjectKind.VEHICLE), None
+    )
+    vehicle_bypass_x_m = (
+        vehicle.geometry.world_bounds.maximum.x_m + _SWEPT_BOUNDARY_CLEARANCE_M
+        if vehicle is not None
+        else None
+    )
+    vehicle_bypass_y_m = (
+        vehicle.geometry.world_bounds.maximum.y_m + _SWEPT_BOUNDARY_CLEARANCE_M
+        if vehicle is not None
+        else None
+    )
     candidates = sorted(
         (
             Point2D(x_m=preferred.x_m + x_offset, y_m=preferred.y_m + y_offset)
@@ -356,6 +482,8 @@ def _stable_task_region_spawn(
             for y_offset in offsets
         ),
         key=lambda point: (
+            (0 if vehicle_bypass_y_m is None or point.y_m >= vehicle_bypass_y_m else 1),
+            (0 if vehicle_bypass_x_m is None or point.x_m >= vehicle_bypass_x_m else 1),
             (point.x_m - preferred.x_m) ** 2 + (point.y_m - preferred.y_m) ** 2,
             point.x_m,
             point.y_m,
@@ -461,6 +589,32 @@ def _terrain_aligned_reset(
     return quaternion_xyzw, support_intercept_m + vertical_root_offset_m
 
 
+def _route_obstacle_regions(
+    objects: tuple[SceneObject, ...],
+) -> tuple[tuple[str, Polygon2D], ...]:
+    """Project collidable non-support geometry into conservative route obstacles."""
+    return tuple(
+        (item.semantic_id, _bounds_polygon(item))
+        for item in objects
+        if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+        and item.kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
+        and item.kind not in _TRAVERSABLE_ROUTE_KINDS
+        and "traversable" not in item.tags
+    )
+
+
+def _bounds_polygon(item: SceneObject) -> Polygon2D:
+    bounds = item.geometry.world_bounds
+    return Polygon2D(
+        vertices=(
+            Point2D(x_m=bounds.minimum.x_m, y_m=bounds.minimum.y_m),
+            Point2D(x_m=bounds.maximum.x_m, y_m=bounds.minimum.y_m),
+            Point2D(x_m=bounds.maximum.x_m, y_m=bounds.maximum.y_m),
+            Point2D(x_m=bounds.minimum.x_m, y_m=bounds.maximum.y_m),
+        )
+    )
+
+
 def _front_route(
     candidate_id: str,
     spawn: Point2D,
@@ -469,24 +623,53 @@ def _front_route(
     safe_pose: Point2D,
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
+    obstacle_regions: tuple[tuple[str, Polygon2D], ...],
 ) -> ResidentialAccessRoute:
     selected = approaches[:2]
     if len(selected) != 2:
         raise ValueError("O5_FRONT_ROUTE_REQUIRES_TWO_APPROACHES")
-    path_join = Point2D(
-        x_m=path.center_x_m,
-        y_m=min(
-            path.world_bounds.maximum.y_m - _CHASSIS_LENGTH_M / 2.0,
-            selected[0].position.y_m,
-        ),
+    # The entrance path terminates in the modeled entry steps.  Stage one
+    # complete chassis envelope before that non-traversable transition rather
+    # than claiming the wheeled base can occupy the stair geometry.
+    combined_no_go = (*no_go_regions, *(region for _, region in obstacle_regions))
+    path_waypoint = _path_staging_position(path, stay_region, combined_no_go)
+    vehicle_bypass = _vehicle_bypass_points(
+        spawn, stay_region, combined_no_go, obstacle_regions
     )
-    points = _deduplicate_points(
-        (spawn, path_join, *(item.position for item in selected), safe_pose)
+    grade_bypass = _grade_bypass_points(spawn, path_waypoint, obstacle_regions)
+    required_points = (
+        spawn,
+        *vehicle_bypass,
+        *grade_bypass,
+        path_waypoint,
+        selected[0].position,
+        path_waypoint,
+        selected[1].position,
+        path_waypoint,
+        *reversed(grade_bypass),
+        *reversed(vehicle_bypass),
+        safe_pose,
     )
-    if not route_centerline_is_valid(points, stay_region, no_go_regions):
-        raise ValueError("O5_FRONT_ROUTE_OUTSIDE_STAY_REGION")
+    points = plan_clear_route(
+        required_points,
+        stay_region,
+        combined_no_go,
+        center_clearance_m=_ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M,
+    )
+    if points is None:
+        return ResidentialAccessRoute(
+            route_id="route.front.nominal",
+            start_spawn_candidate_id=candidate_id,
+            points=_deduplicate_points((spawn, path_waypoint, safe_pose)),
+            approach_window_ids=tuple(item.window_id for item in selected),
+            safe_completion_pose_included=True,
+            minimum_clearance_m=0.0,
+            mode=AccessRouteMode.BLOCKED,
+            reason=AccessRouteReason.OBSTACLE_BLOCKED,
+            executable=False,
+        )
     route_clearance_m = (
-        route_region_clearance(points, stay_region, no_go_regions)
+        route_region_clearance(points, stay_region, combined_no_go)
         - _ROUTE_ENVELOPE_RADIUS_M
     )
     if route_clearance_m + 1.0e-9 < _BOUNDARY_MARGIN_M:
@@ -504,6 +687,84 @@ def _front_route(
     )
 
 
+def _vehicle_bypass_points(
+    spawn: Point2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    obstacle_regions: tuple[tuple[str, Polygon2D], ...],
+) -> tuple[Point2D, ...]:
+    vehicle = next(
+        (
+            region
+            for semantic_id, region in obstacle_regions
+            if semantic_id == "vehicle.customer"
+        ),
+        None,
+    )
+    if vehicle is None:
+        return ()
+    minimum_x_m = min(point.x_m for point in vehicle.vertices)
+    maximum_x_m = max(point.x_m for point in vehicle.vertices)
+    maximum_y_m = max(point.y_m for point in vehicle.vertices)
+    if spawn.y_m >= maximum_y_m + _ROUTE_OBSTACLE_CLEARANCE_M:
+        return ()
+    bypass_x_m = (
+        minimum_x_m - _ROUTE_OBSTACLE_CLEARANCE_M
+        if spawn.x_m < minimum_x_m
+        else maximum_x_m + _ROUTE_OBSTACLE_CLEARANCE_M
+    )
+    bypass = Point2D(
+        x_m=bypass_x_m,
+        y_m=maximum_y_m + _ROUTE_OBSTACLE_CLEARANCE_M,
+    )
+    points = (spawn, bypass)
+    if (
+        route_centerline_is_valid(points, stay_region, no_go_regions)
+        and route_region_clearance(points, stay_region, no_go_regions)
+        - _ROUTE_ENVELOPE_RADIUS_M
+        + 1.0e-9
+        >= _BOUNDARY_MARGIN_M
+    ):
+        return (bypass,)
+    return ()
+
+
+def _grade_bypass_points(
+    spawn: Point2D,
+    destination: Point2D,
+    obstacle_regions: tuple[tuple[str, Polygon2D], ...],
+) -> tuple[Point2D, ...]:
+    """Route through the declared central openings in frontage grade walls."""
+    by_id = dict(obstacle_regions)
+    points: list[Point2D] = []
+    lower_y_m = min(spawn.y_m, destination.y_m)
+    upper_y_m = max(spawn.y_m, destination.y_m)
+    for west_id, west in obstacle_regions:
+        if not west_id.startswith("site.grade.retaining-wall.") or not west_id.endswith(
+            ".west"
+        ):
+            continue
+        east = by_id.get(f"{west_id.removesuffix('.west')}.east")
+        if east is None:
+            continue
+        wall_y_m = sum(vertex.y_m for vertex in west.vertices) / len(west.vertices)
+        if not lower_y_m < wall_y_m < upper_y_m:
+            continue
+        points.append(
+            Point2D(
+                x_m=(
+                    max(vertex.x_m for vertex in west.vertices)
+                    + min(vertex.x_m for vertex in east.vertices)
+                )
+                / 2.0,
+                y_m=wall_y_m,
+            )
+        )
+    return tuple(
+        sorted(points, key=lambda point: point.y_m, reverse=spawn.y_m > destination.y_m)
+    )
+
+
 def _rear_route(
     candidate_id: str,
     spawn: Point2D,
@@ -511,6 +772,7 @@ def _rear_route(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     safe_pose: Point2D,
+    obstacle_regions: tuple[tuple[str, Polygon2D], ...],
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
     rear_ground = _box(by_id, "garden.rear-ground")
@@ -538,9 +800,21 @@ def _rear_route(
             safe_pose,
         )
     )
-    region_valid = route_centerline_is_valid(points, stay_region, no_go_regions)
+    excluded_ids = {
+        "access.side-passage.protrusion",
+        "access.side-passage.split-level-step",
+    }
+    combined_no_go = (
+        *no_go_regions,
+        *(
+            region
+            for semantic_id, region in obstacle_regions
+            if semantic_id not in excluded_ids
+        ),
+    )
+    region_valid = route_centerline_is_valid(points, stay_region, combined_no_go)
     region_clearance_m = max(
-        route_region_clearance(points, stay_region, no_go_regions)
+        route_region_clearance(points, stay_region, combined_no_go)
         - _ROUTE_ENVELOPE_RADIUS_M,
         0.0,
     )
@@ -602,23 +876,133 @@ def _spawn_evidence_ids(
 def _bounded_approach_position(
     surface: ResidentialPaneSurface,
     stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    route_origin: Point2D,
 ) -> Point2D:
-    """Keep a chassis approach centre inside the customer route envelope."""
+    """Choose the closest collision-clear chassis pose that retains pane reach."""
     clearance_m = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
     minimum_x_m = min(point.x_m for point in stay_region.vertices) + clearance_m
     maximum_x_m = max(point.x_m for point in stay_region.vertices) - clearance_m
     minimum_y_m = min(point.y_m for point in stay_region.vertices) + clearance_m
     maximum_y_m = max(point.y_m for point in stay_region.vertices) - clearance_m
-    target_x_m = (
-        surface.boundary.transform.translation.x_m + 1.5 * surface.approach_vector.x_m
+    origin = surface.boundary.transform.translation
+    tangent_x_m = -surface.approach_vector.y_m
+    tangent_y_m = surface.approach_vector.x_m
+    candidates = tuple(
+        Point2D(
+            x_m=min(
+                maximum_x_m,
+                max(
+                    minimum_x_m,
+                    origin.x_m
+                    + distance_m * surface.approach_vector.x_m
+                    + lateral_m * tangent_x_m,
+                ),
+            ),
+            y_m=min(
+                maximum_y_m,
+                max(
+                    minimum_y_m,
+                    origin.y_m
+                    + distance_m * surface.approach_vector.y_m
+                    + lateral_m * tangent_y_m,
+                ),
+            ),
+        )
+        for distance_m in (1.65, 1.9, 2.15, 2.4)
+        for lateral_m in (
+            0.0,
+            -0.25,
+            0.25,
+            -0.5,
+            0.5,
+            -0.75,
+            0.75,
+            -1.0,
+            1.0,
+            -1.25,
+            1.25,
+            -1.5,
+            1.5,
+            -1.75,
+            1.75,
+        )
     )
-    target_y_m = (
-        surface.boundary.transform.translation.y_m + 1.5 * surface.approach_vector.y_m
+    clear_candidates = tuple(
+        candidate
+        for candidate in candidates
+        if not any(point_in_polygon(candidate, region) for region in no_go_regions)
+        and point_region_clearance(candidate, stay_region, no_go_regions)
+        - _ROUTE_ENVELOPE_RADIUS_M
+        + 1.0e-9
+        >= _BOUNDARY_MARGIN_M
     )
-    return Point2D(
-        x_m=min(maximum_x_m, max(minimum_x_m, target_x_m)),
-        y_m=min(maximum_y_m, max(minimum_y_m, target_y_m)),
+    selected = next(
+        (
+            candidate
+            for candidate in clear_candidates
+            if route_centerline_is_valid(
+                (route_origin, candidate), stay_region, no_go_regions
+            )
+            and route_region_clearance(
+                (route_origin, candidate), stay_region, no_go_regions
+            )
+            - _ROUTE_ENVELOPE_RADIUS_M
+            + 1.0e-9
+            >= _BOUNDARY_MARGIN_M
+        ),
+        clear_candidates[0] if clear_candidates else None,
     )
+    if selected is None:
+        raise ValueError(f"O5_WINDOW_APPROACH_BLOCKED:{surface.window_id}")
+    return selected
+
+
+def _path_staging_position(
+    path: BoxGeometry,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> Point2D:
+    """Stop before the first obstacle spanning the entrance-path centreline."""
+    path_x_m = path.center_x_m
+    stay_minimum_y_m = min(vertex.y_m for vertex in stay_region.vertices)
+    forward_obstacles = tuple(
+        min(vertex.y_m for vertex in region.vertices)
+        for region in no_go_regions
+        if min(vertex.x_m for vertex in region.vertices) - _ROUTE_OBSTACLE_CLEARANCE_M
+        <= path_x_m
+        <= max(vertex.x_m for vertex in region.vertices) + _ROUTE_OBSTACLE_CLEARANCE_M
+        and min(vertex.y_m for vertex in region.vertices) >= stay_minimum_y_m
+        and max(vertex.y_m for vertex in region.vertices)
+        >= path.world_bounds.minimum.y_m
+    )
+    obstacle_front_y_m = min(
+        forward_obstacles,
+        default=path.world_bounds.maximum.y_m + _ROUTE_OBSTACLE_CLEARANCE_M,
+    )
+    preferred_y_m = (
+        min(path.world_bounds.maximum.y_m, obstacle_front_y_m)
+        - _ROUTE_OBSTACLE_CLEARANCE_M
+    )
+    candidates = tuple(
+        Point2D(x_m=path_x_m, y_m=preferred_y_m - index * 0.25) for index in range(21)
+    )
+    selected = next(
+        (
+            candidate
+            for candidate in candidates
+            if point_in_polygon(candidate, stay_region)
+            and not any(point_in_polygon(candidate, region) for region in no_go_regions)
+            and point_region_clearance(candidate, stay_region, no_go_regions)
+            - _ROUTE_ENVELOPE_RADIUS_M
+            + 1.0e-9
+            >= _BOUNDARY_MARGIN_M
+        ),
+        None,
+    )
+    if selected is None:
+        raise ValueError("O5_ENTRANCE_PATH_STAGING_BLOCKED")
+    return selected
 
 
 def _spawn_check_clearance(
