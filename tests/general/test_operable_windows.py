@@ -65,6 +65,34 @@ def test_o4_hinged_sections_never_exceed_ninety_degrees_and_move_their_stays(
         and 0.0 < state.opening_angle_deg <= state.maximum_opening_angle_deg <= 90.0
         for state in hinged
     )
+
+    fixed_frame_front_y_m = by_id[
+        "house.window.front.left.frame.top"
+    ].geometry.world_bounds.minimum.y_m
+    for state in hinged:
+        moving_ids = {
+            state.pane_id,
+            *(
+                item.semantic_id
+                for item in operable_scene.objects
+                if item.semantic_id.startswith(f"{state.pane_id}.sash-frame.")
+            ),
+        }
+        assert all(
+            by_id[semantic_id].geometry.world_bounds.maximum.y_m < fixed_frame_front_y_m
+            for semantic_id in moving_ids
+        )
+        rebate_ids = {
+            f"{state.pane_id}.closed-rebate.{edge}"
+            for edge in ("west", "east", "bottom", "top")
+        }
+        assert rebate_ids <= set(by_id)
+        assert all(
+            "closed-sash-rebate" in by_id[semantic_id].tags
+            and by_id[semantic_id].geometry.world_bounds.maximum.y_m
+            < fixed_frame_front_y_m
+            for semantic_id in rebate_ids
+        )
     assert all(
         "opening-restrictor" in by_id[hardware_id].tags
         for state in hinged
