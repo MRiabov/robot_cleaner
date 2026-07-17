@@ -236,8 +236,8 @@ visual acceptance reviews.
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
 | `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Accepted by product owner (2026-07-17) at corrected terrain-material review v9 |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Accepted by product owner (2026-07-17) at integrated structural review v9 |
-| `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
-| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |
+| `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted; canted-bay feature accepted by product owner (2026-07-17) |
+| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted; canted-bay feature accepted by product owner (2026-07-17) |
 | `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Not accepted |
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
@@ -759,8 +759,10 @@ internal/printed grids do not invent collision. Open-member envelopes are
 computed from supported transforms without assuming a Genesis sweep API.
 
 The canted-bay side panes retain their independent 45-degree transforms through
-the O4 OpenUSD/Genesis review path. This implementation evidence does not by
-itself accept O3 or O4.
+the O4 OpenUSD/Genesis review path. The product owner accepted this feature on
+2026-07-17 after reviewing the corrected masonry-led one-storey, two-storey and
+fuller-glazing variants. That verdict accepts the canted-bay feature only; it
+does not accept the remaining O3 or O4 batch scope.
 
 Batch-specific acceptance:
 
@@ -772,6 +774,28 @@ Batch-specific acceptance:
   produce stable skip/manual outcomes; internal grids leave continuous exterior
   glass.
 - [-] Unsupported geometry fails explicitly and never becomes a rectangle.
+
+### Canted-bay feature product-owner acceptance — 2026-07-17
+
+Verdict: `PASS` for the canted-bay feature implemented by
+[PR #146](https://github.com/MRiabov/robot_cleaner/pull/146). The product owner
+accepted the corrected feature after reviewing its final actual-Genesis
+portfolios. The accepted scope includes:
+
+- profile-controlled one- and two-storey canted bays;
+- a masonry shell with brick aprons, heads, side piers and continuous corner
+  piers around three discrete window openings per storey;
+- exact 45-degree return walls and independently transformed side panes;
+- `punched` and fuller-glazing window treatments that both retain masonry;
+- a 0.5–0.7 m house-corner reveal and complete facade containment; and
+- replacement of the backing facade window assembly by the bay aperture,
+  without a concealed duplicate window.
+
+The implementation and reviewed Kinematic Genesis evidence are recorded in
+[the canted-bay task](m8-canted-bay-windows.md). This feature verdict does not
+accept O3 or O4 as complete batches: their remaining door, window-form,
+articulation, cleaning-clearance, negative-path and integrated acceptance gates
+remain open. O1 and O2 remain accepted as recorded above.
 
 ## O5 — Front-Garden And Access Objects
 
