@@ -31,7 +31,10 @@ ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v2"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
-_CHASSIS_CENTER_HEIGHT_M = 0.28
+# The articulated URDF root is the chassis centre. Its wheel centres are 0.055 m
+# below that root and use 0.10 m radii, so 0.155 m places the wheel bottoms at
+# the support datum used by the M3 rigid locomotion evaluators.
+_CHASSIS_CENTER_HEIGHT_M = 0.155
 _BOUNDARY_MARGIN_M = 0.12
 _MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.14
 _RESET_ENVELOPE_RADIUS_M = max(_CHASSIS_WIDTH_M, _CHASSIS_LENGTH_M) / 2.0
@@ -149,7 +152,7 @@ def compile_residential_access_plan(
     height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
     if height_variation_m > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M:
         raise ValueError("O5_DEFAULT_SPAWN_UNSTABLE_TERRAIN_VARIATION")
-    surface_z_m = sampled_heights_m[0]
+    surface_z_m = max(sampled_heights_m)
     state = RobotInitialState(
         robot_revision=ROBOT_REVISION,
         position_site_m=Vec3(
