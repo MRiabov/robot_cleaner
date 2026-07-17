@@ -52,7 +52,7 @@ from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 
-O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v6"
+O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v7"
 O1_COLLISION_TERRAIN_SDF_RESOLUTION = 16
 O1_RUNTIME_VIEW_IDS = (
     "street-overview",
