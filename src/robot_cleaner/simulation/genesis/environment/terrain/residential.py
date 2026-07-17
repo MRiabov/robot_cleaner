@@ -19,7 +19,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 # coarser driveway sample and the level landing owns its lower support face.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v9"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v10"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
