@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 from robot_cleaner.simulation.genesis.robot.model.rendering import (
     MAST_EXTENSION_JOINTS,
     NEUTRAL_ROBOT_POSE,
+    ROBOT_ARTICULATION_CAMERAS,
     ROBOT_REVIEW_CAMERAS,
     ROBOT_REVIEW_POSES,
     ROBOT_YAW_REVIEW_POSES,
@@ -38,7 +39,15 @@ def test_review_portfolio_covers_required_canonical_and_detail_views() -> None:
         "chassis_detail",
         "brush_front",
         "brush_side",
+        "brush_three_quarter",
     } == names
+
+
+def test_articulation_review_uses_reach_specific_overview_cameras() -> None:
+    assert {camera.name for camera in ROBOT_ARTICULATION_CAMERAS} == {
+        "articulation_midpoint",
+        "articulation_maximum",
+    }
 
 
 def test_combined_articulation_poses_remain_inside_urdf_limits() -> None:
