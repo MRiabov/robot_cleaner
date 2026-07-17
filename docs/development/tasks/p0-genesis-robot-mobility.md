@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: Implementation complete through R6; independent R1/R2 review pending
+Status: Accepted through R6 (2026-07-17); remediation complete
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -211,14 +211,14 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 
 | Order | Observable result | Depends on | Status |
 | --- | --- | --- | --- |
-| `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Implemented; independent acceptance pending |
-| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
+| `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Accepted by product owner 2026-07-17 |
+| `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Accepted by product owner 2026-07-17 |
 | `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted 2026-07-15 |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
 | `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Accepted 2026-07-16 |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Implemented; acceptance pending R1/R2 independent review |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Accepted 2026-07-17 after R1/R2 product-owner review |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -293,6 +293,24 @@ The manifest SHA-256 is
 `e8268b1ad5c2334f02635cc8762d6086e5518cdaa8ad829c1a70c99d05339d95`.
 This is the required implementing-agent review, not the separate fresh-context
 or human acceptance required by Execution Rule 7.
+
+### R1 Product-Owner Acceptance — 2026-07-17
+
+The product owner accepted R1 from audited code revision
+`4e5d02036969d3e0304746b724779f58b0709929` on `origin/main`. The local
+acceptance command completed successfully through Genesis 1.2.2 and produced
+the single robot preview plus the full 24-output, `1200 x 900` canonical,
+articulation and diagnostic portfolio. The robot-description SHA-256 remained
+`ff29b5770e46e85ce21c118d242cd0ce9d9a6bc75d698d60e25c556ea37485b9`;
+the locally generated path-bound manifest SHA-256 was
+`56623e16bc638271e0bdc6f4536a5477b9337fefc05a67b13b6e783ee084ba6e`.
+
+The product owner reviewed the presented current-revision robot preview and
+explicitly accepted R1. The full portfolio command took `5:14.91` wall time
+and `1,640,452 KiB` peak RSS while it ran concurrently with the R2 motion
+review. This acceptance is limited to R1 geometry, attachment, scale, semantic
+membership and collision-shape review; it makes no physical-readiness,
+sim-to-real or policy-qualification claim.
 
 ## R2 — Wheel-Propelled Chassis Motion
 
@@ -407,6 +425,23 @@ assembly. The manifest SHA-256 is
 `29c495b8a9bc89b23de461a479adfd3ac3e265c8aaa59c4e1eab753518c299c7`.
 The measured command took `19.47 s` wall time and `1.036 GB` peak RSS. As with
 R1, independent fresh-context or human acceptance remains required.
+
+### R2 Product-Owner Acceptance — 2026-07-17
+
+The product owner accepted R2 from audited code revision
+`4e5d02036969d3e0304746b724779f58b0709929` after reviewing the current
+four-case playback in forward, reverse, left-curve and right-curve order. The
+local Genesis rigid-contact run used seed `41`, reported
+`suite_numeric_acceptance_pass = true` and
+`fixed_seed_replay_pass = true`, and identified the propulsion source as the
+four wheel-joint velocity controllers. Its generated manifest SHA-256 was
+`165ceb8903501fc1a5bb5ec29bf0a8d759cef53a5b9b3c4973d964dd11891c99`.
+
+The local command completed in `2:07.87` wall time with `997,780 KiB` peak RSS
+while the heavier R1 portfolio render ran concurrently. The product owner
+explicitly accepted R2. This accepts the bounded Genesis wheel/contact model;
+it does not claim calibrated tyre behavior, physical readiness or sim-to-real
+validity.
 
 ## R3 — Time-Progressive Stabilizer And Mast Motion
 
@@ -894,8 +929,9 @@ progress.
 
 These results make the accepted robot/controller revision available to M8;
 they do not themselves execute or accept `M8-FINAL`, and they are deterministic
-robotics evidence rather than model-backed policy qualification. Formal R6
-acceptance still waits for R1/R2 independent review.
+robotics evidence rather than model-backed policy qualification. The 2026-07-17
+product-owner acceptance of R1 and R2 closes the final formal R6 dependency, so
+R6 is accepted at the integrated revision described here.
 
 The integrated gate passed on 2026-07-17: `just check` and `just file-size`
 passed; `just test-general` passed `443` tests; the lifecycle check reported
@@ -980,15 +1016,15 @@ training data or model-backed autonomy.
 
 ## Completion Checklist
 
-- [ ] `R1` through `R6` are independently accepted in order.
-- [ ] The complete robot is visually represented and reviewed, including
+- [x] `R1` through `R6` are accepted in dependency order.
+- [x] The complete robot is visually represented and reviewed, including
   collision geometry and all named articulated assemblies.
-- [ ] Wheel contact, not free-base mutation, produces accepted drive motion.
-- [ ] Genesis controllers, not endpoint assignment, produce accepted
+- [x] Wheel contact, not free-base mutation, produces accepted drive motion.
+- [x] Genesis controllers, not endpoint assignment, produce accepted
   stabilizer and mast motion.
-- [ ] One coarse attached PBD elastic brush compresses and recovers within the
+- [x] One coarse attached PBD elastic brush compresses and recovers within the
   particle, step-time, and memory budgets; no individual bristles are simulated.
-- [ ] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
-- [ ] Focused numeric, failure, deterministic-replay, and visual criteria pass.
+- [x] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
+- [x] Focused numeric, failure, deterministic-replay, and visual criteria pass.
 - [x] `just check` and final `just ci` pass.
-- [ ] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.
+- [x] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.

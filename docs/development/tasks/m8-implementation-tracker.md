@@ -19,14 +19,14 @@ runtime meshes are assembled into useful sites, rendered through the real 3D
 path, validated geometrically and visually, and accompanied by executable task
 truth.
 
-M8 object, material, rendering, export, and static-geometry batches may proceed
-while [`M3-R1`](./p0-genesis-robot-mobility.md) is open. The current box chassis,
-fixed decorative wheels, invisible supports, free-base drive, and direct-joint
-mast path cannot supply motion-dependent spawn, route, retreat, or task evidence.
-`M8-FINAL` is blocked until `M3-R1/R6` accepts the complete robot, its
-wheel/articulation controllers, its bounded compliant-brush mode, and the M5/M7
-Genesis reruns. Scene or task truth does not become executable robot-motion or
-cleaning-contact evidence merely because its geometry is valid.
+[`M3-R1/R6`](./p0-genesis-robot-mobility.md) was accepted by the product owner
+on 2026-07-17. M8 motion-dependent spawn, route, retreat and task evidence may
+now use that accepted complete robot, its wheel/articulation controllers, its
+bounded compliant-brush mode and its M5/M7 Genesis reruns. Scene or task truth
+still does not become executable robot-motion or cleaning-contact evidence
+merely because its geometry is valid; every O5+ scene must run the required
+robot support, stability, contact, boundary, clearance, route and retreat
+checks against the accepted robot revision.
 
 ## Visual Review Log
 
