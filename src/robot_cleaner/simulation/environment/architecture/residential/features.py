@@ -16,6 +16,27 @@ from robot_cleaner.simulation.environment.architecture.residential.roofs import 
     _add_picture_surround,
 )
 
+_CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68
+
+
+def _contained_canted_bay_centre_x_m(
+    *,
+    backing_width_m: float,
+    facade_left_x_m: float,
+    facade_right_x_m: float,
+) -> float:
+    """Inset a bay far enough to retain a visible 0.5–0.7 m corner reveal."""
+    back_half_width_m = backing_width_m / 2.0 + 0.10
+    minimum_x_m = facade_left_x_m + back_half_width_m + _CANTED_BAY_CONTAINMENT_MARGIN_M
+    maximum_x_m = (
+        facade_right_x_m - back_half_width_m - _CANTED_BAY_CONTAINMENT_MARGIN_M
+    )
+    if minimum_x_m > maximum_x_m:
+        raise ValueError("CANTED_BAY_FACADE_CAPACITY_EXCEEDED")
+    # Current grammar emits the canted bay on the east side, so use its
+    # contained east anchor consistently.
+    return maximum_x_m
+
 
 def _add_entry_steps(
     objects: list[SceneObject], profile: HouseShellProfile, centre_x_m: float
@@ -248,15 +269,29 @@ def _add_canted_bay_plane(
 
 
 def _add_canted_bay(
-    objects: list[SceneObject], profile: HouseShellProfile, bay_x_m: float
+    objects: list[SceneObject],
+    profile: HouseShellProfile,
+    *,
+    backing_width_m: float,
+    facade_left_x_m: float,
+    facade_right_x_m: float,
 ) -> None:
-    """Model a shallow three-face bay with exact 45-degree return walls."""
+    """Model a contained shallow bay sized from its backing facade aperture."""
     if profile.bay_storeys not in {1, 2} or profile.bay_storeys > profile.storeys:
         raise ValueError("CANTED_BAY_STOREYS_OUT_OF_RANGE")
+    if backing_width_m <= 0.0:
+        raise ValueError("CANTED_BAY_BACKING_WIDTH_NON_POSITIVE")
     prefix = "house.bay"
-    projection_m = 0.72
-    back_half_width_m = 1.46
-    front_half_width_m = back_half_width_m - projection_m
+    back_half_width_m = backing_width_m / 2.0 + 0.10
+    front_half_width_m = min(0.525, back_half_width_m - 0.30)
+    projection_m = back_half_width_m - front_half_width_m
+    if projection_m < 0.28:
+        raise ValueError("CANTED_BAY_BACKING_APERTURE_TOO_NARROW")
+    bay_x_m = _contained_canted_bay_centre_x_m(
+        backing_width_m=backing_width_m,
+        facade_left_x_m=facade_left_x_m,
+        facade_right_x_m=facade_right_x_m,
+    )
     front_y_m = profile.front_y_m - projection_m
     window_rows = (("lower", 0.75, 1.45),)
     if profile.bay_storeys == 2:
@@ -271,7 +306,7 @@ def _add_canted_bay(
                 bay_x_m,
                 profile.front_y_m - projection_m / 2.0,
                 profile.floor_z_m / 2.0,
-                2.0 * back_half_width_m,
+                2.0 * front_half_width_m,
                 projection_m,
                 profile.floor_z_m,
                 SurfaceMaterial.BRICK,
@@ -284,8 +319,8 @@ def _add_canted_bay(
                 bay_x_m,
                 profile.front_y_m - projection_m / 2.0,
                 profile.floor_z_m + wall_top_m + 0.08,
-                2.0 * back_half_width_m + 0.18,
-                projection_m + 0.18,
+                2.0 * front_half_width_m + 0.10,
+                projection_m + 0.10,
                 0.16,
                 SurfaceMaterial.SLATE,
                 parent_id=f"{prefix}.foundation",
@@ -316,6 +351,48 @@ def _add_canted_bay(
             False,
         ),
     )
+    roof_z_m = profile.floor_z_m + wall_top_m + 0.08
+    roof_edges = (
+        (
+            "rear",
+            (bay_x_m - back_half_width_m, profile.front_y_m - 0.04),
+            (bay_x_m + back_half_width_m, profile.front_y_m - 0.04),
+        ),
+        (
+            "front",
+            (bay_x_m - front_half_width_m, front_y_m),
+            (bay_x_m + front_half_width_m, front_y_m),
+        ),
+        (
+            "west",
+            (bay_x_m - back_half_width_m, profile.front_y_m),
+            (bay_x_m - front_half_width_m, front_y_m),
+        ),
+        (
+            "east",
+            (bay_x_m + front_half_width_m, front_y_m),
+            (bay_x_m + back_half_width_m, profile.front_y_m),
+        ),
+    )
+    for edge_id, start_xy_m, end_xy_m in roof_edges:
+        delta_x_m = end_xy_m[0] - start_xy_m[0]
+        delta_y_m = end_xy_m[1] - start_xy_m[1]
+        objects.append(
+            _object(
+                f"{prefix}.roof.edge.{edge_id}",
+                SceneObjectKind.ROOF,
+                (start_xy_m[0] + end_xy_m[0]) / 2.0,
+                (start_xy_m[1] + end_xy_m[1]) / 2.0,
+                roof_z_m,
+                hypot(delta_x_m, delta_y_m) + 0.08,
+                0.16,
+                0.16,
+                SurfaceMaterial.SLATE,
+                parent_id=f"{prefix}.roof",
+                yaw_deg=degrees(atan2(delta_y_m, delta_x_m)),
+                tags=("canted-bay", "flat-cap-edge", edge_id),
+            )
+        )
     for plane_id, start_xy_m, end_xy_m, outward_xy, add_mullion in planes:
         _add_canted_bay_plane(
             objects,
@@ -327,6 +404,49 @@ def _add_canted_bay(
             floor_z_m=profile.floor_z_m,
             window_rows=window_rows,
             add_centre_mullion=add_mullion,
+        )
+    # A frame drawn independently on each wall plane leaves a vertical slit at
+    # the 135-degree joints because the two exterior offsets diverge.  Cover
+    # each shared vertex with one continuous full-height corner post, positioned
+    # on the exterior angle bisector.
+    corner_posts = (
+        (
+            "rear.west",
+            (bay_x_m - back_half_width_m, profile.front_y_m),
+            (-(2**-0.5), -(2**-0.5)),
+        ),
+        (
+            "front.west",
+            (bay_x_m - front_half_width_m, front_y_m),
+            (-0.3826834324, -0.9238795325),
+        ),
+        (
+            "front.east",
+            (bay_x_m + front_half_width_m, front_y_m),
+            (0.3826834324, -0.9238795325),
+        ),
+        (
+            "rear.east",
+            (bay_x_m + back_half_width_m, profile.front_y_m),
+            (2**-0.5, -(2**-0.5)),
+        ),
+    )
+    for joint_id, vertex_xy_m, outward_xy in corner_posts:
+        objects.append(
+            _object(
+                f"{prefix}.joint.{joint_id}",
+                SceneObjectKind.WINDOW_FRAME,
+                vertex_xy_m[0] + outward_xy[0] * 0.105,
+                vertex_xy_m[1] + outward_xy[1] * 0.105,
+                profile.floor_z_m + wall_top_m / 2.0,
+                0.16,
+                0.16,
+                wall_top_m,
+                SurfaceMaterial.UPVC,
+                parent_id=f"{prefix}.foundation",
+                protected=True,
+                tags=("canted-bay", "exterior-member", "corner-post", joint_id),
+            )
         )
 
 
