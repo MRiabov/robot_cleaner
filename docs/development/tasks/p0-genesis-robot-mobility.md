@@ -888,11 +888,12 @@ acceptance still waits for R1/R2 independent review.
 The integrated gate passed on 2026-07-17: `just check` and `just file-size`
 passed; `just test-general` passed `443` tests; the lifecycle check reported
 exactly one initialization, scene and build; ordinary `just ci-genesis` passed
-`50` tests with `117` qualification tests deselected in `125.49 s` wall time
-and `1.241 GB` peak RSS; and the final `just ci` passed in `186.39 s` wall time
-with the same `443` general and `50` ordinary Genesis tests. Exact-topology R2
-and R3, R5E, M5, and M7 remain separately executed qualification evidence
-rather than being weakened to fit the ordinary 30-second function budget.
+`49` tests with the long runtime mast out-and-return episode joining the
+qualification tier after its cloud wall time exceeded the function budget.
+The final `just ci` passed the same `443` general and `49` ordinary Genesis
+tests. Exact-topology R2 and R3, the full runtime mast episode, R5E, M5, and M7
+remain separately executed qualification evidence rather than being weakened
+to fit the ordinary 30-second function budget.
 
 ## Required Evidence
 

@@ -108,6 +108,9 @@ def test_runtime_reproduces_reverse_and_curved_r2_cases(
     assert hypot(*settled.chassis_velocity[:2]) < 0.02
 
 
+@pytest.mark.genesis_qualification(
+    reason="the full runtime mast out-and-return episode exceeds 30 seconds"
+)
 def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
     visual_environment: GenesisEnvironment,
 ) -> None:
