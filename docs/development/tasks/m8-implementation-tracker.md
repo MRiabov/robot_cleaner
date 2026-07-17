@@ -235,7 +235,7 @@ visual acceptance reviews.
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Remediation pending independent review; 2026-07-17 acceptance evidence invalidated by terrain-bound road/drive and corner-road placement corrections |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Remediation pending independent review; 2026-07-17 acceptance evidence invalidated by terrain-bound road/drive, corner-road placement, and terrain-material axis corrections |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |

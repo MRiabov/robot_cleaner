@@ -44,6 +44,30 @@ inspection. This is not independent acceptance: the portfolio remains
 `PENDING_VISUAL_INSPECTION`, and the fast Kinematic tier leaves collision,
 support, stability, and policy behavior `NOT_EVALUATED`.
 
+That portfolio is now superseded. Review of its Tralee corner-lot foundation
+close-up exposed tarmac passing through the house. A shadow-disabled
+actual-Genesis reproduction retained the defect and traced it to the native
+terrain material raster's missing vertical-origin conversion, not to road
+bounds or cast shadow. The corrected raster maps Genesis's lower-left terrain
+UV origin to the image's upper-left row origin and advances this review contract
+to `m8-o2-runtime-review-v9`. Fresh affected views are required; no v8 shaded
+or material observation remains current evidence.
+
+The focused v9 implementation evidence is at
+`/tmp/m8-o2-v9-terrain-uv-origin-20260717`. It contains actual Genesis
+Kinematic shaded, edge, normal, semantic-ID, and exact-world-bounds passes for
+the reported Tralee foundation/top views and Dublin north-east/top views. All
+twenty outputs were opened at original `960 x 720` resolution. In Tralee, the
+side road is confined to the far side of the green public-realm buffer and no
+tarmac remains beneath the foundation; the grey entrance finish follows the
+intended front approach. In Dublin, the side road is likewise separated at the
+lot edge, the front drive remains on its declared approach, and the soil/lawn
+regions no longer carry mirrored road colour. Edge and normal passes retain one
+continuous terrain surface, while semantic-ID remains scene-entity evidence
+only because all material regions intentionally alias the one native terrain.
+This is visual-only implementation evidence; collision, support, stability,
+and independent O1/O2 acceptance remain `NOT_EVALUATED` here.
+
 ## Current Implementation Portfolio
 
 The superseded visual portfolio is retained at
