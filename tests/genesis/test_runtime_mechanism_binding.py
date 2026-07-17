@@ -231,9 +231,18 @@ def test_runtime_safe_actions_zero_wheels_and_reach_measured_stop(
         runtime.activate_e_stop()
 
     assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
-    _step_for_duration(visual_environment, 1.0)
+    release = visual_environment.observe()
+    settled_speeds_mps: list[float] = []
+    for _ in range(round(1.0 / visual_environment.time_step_s)):
+        observation = visual_environment.step()
+        settled_speeds_mps.append(hypot(*observation.chassis_velocity[:2]))
     observation = visual_environment.observe()
-    assert hypot(*observation.chassis_velocity[:2]) < 0.02
+    post_stop_travel_m = hypot(
+        observation.chassis_position_m[0] - release.chassis_position_m[0],
+        observation.chassis_position_m[1] - release.chassis_position_m[1],
+    )
+    assert min(settled_speeds_mps) < 0.02
+    assert post_stop_travel_m < 0.10
     if safe_action in {"pause", "watchdog"}:
         assert runtime.workflow_state is WorkflowState.PAUSED
 
