@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: Accepted through R6 (2026-07-17); remediation complete
+Status: R3 manual-control acceptance pending; prior mechanism evidence retained
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -213,7 +213,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Accepted by product owner 2026-07-17 |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Accepted by product owner 2026-07-17 |
-| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted by product owner 2026-07-17 |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Mechanism accepted; final manual-control criterion pending product-owner test |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
@@ -456,6 +456,10 @@ validity.
 - Fixed-camera motion sequences plus minimum/mid/maximum detail views showing
   the stabilizer linkage/feet, yaw base, trunnion/elevation mechanism, nested
   mast stages, head, and their active collision shapes.
+- A local interactive Genesis console that lets the product owner drive the
+  chassis, enter mast mode, yaw left/right, raise/lower, extend/retract, park
+  the assembly, return to mobility, stop and quit through runtime-authorized
+  controller commands.
 
 ### Acceptance
 
@@ -478,6 +482,10 @@ validity.
   retain a valid finite Genesis state.
 - [x] Code inspection and an instrumented guard prove that post-reset direct
   joint-position assignment is not used by an accepted trajectory.
+- [ ] The product owner runs `just control-genesis` with the viewer, manually
+  drives and steers, enters mast mode, exercises both yaw directions plus
+  elevation and extension, returns to mobility, and confirms stop/quit leave
+  the robot in a safe held state.
 
 ### R3 Implementation Evidence — 2026-07-15
 
@@ -585,6 +593,33 @@ maximum absolute roll was `0.001064 rad`, and maximum absolute pitch was
 `1,250,556 KiB` peak RSS. The acceptance covers this controller-backed R3
 sequence; the separate R1 portfolio demonstrates the mast-yaw joint's left and
 right visual limit poses.
+
+### R3 Interactive Manual-Control Extension — Awaiting Product-Owner Test
+
+The product owner added interactive local control as the final R3 acceptance
+criterion after the controller-backed mechanism review. Run:
+
+```bash
+just control-genesis
+```
+
+The focused terminal owns the controls. In `MOBILITY`, `W/S` change bounded
+forward/reverse speed, `A/D` change steering, `C` straightens and `M` stops the
+chassis before entering mast operation. In `MAST_OPERATION`, `J/L` yaw left and
+right, `I/K` raise and lower, `U/O` extend and retract, `0` returns to the
+supported operating home, and `V` contracts and parks the mast, retracts the
+supports and returns to mobility. `Space` or `X` stops/holds; `Q`, Escape,
+Ctrl-C and errors use the common halt boundary before closing Genesis.
+
+Targets are clamped to the accepted R2/R3 bounds. Chassis and mast actuation
+remain mutually exclusive. The console uses `RuntimeController` and the R5
+Genesis adapter; it does not write the free base or assign joint positions.
+The implementation agent's headless TTY smoke run completed
+`MOBILITY -> STABILIZING -> MAST_OPERATION -> STABILIZING -> MOBILITY`,
+executed positive and negative yaw, elevation and extension requests, then
+drove and stopped with every runtime command reporting `SUCCEEDED`. This is
+implementation evidence only; the checkbox remains open until the product
+owner uses the viewer and accepts the interaction.
 
 ## R4 — Low-Resolution Compliant Brush
 
@@ -936,15 +971,11 @@ tolerance. Its accepted run took `53.30 s` wall time and `1.021 GB` peak RSS.
 Neither scenario writes the free base, assigns a final mast endpoint, or
 mutates fake localization.
 
-For local mechanism development, `just drive-genesis` opens the Genesis viewer
-and accepts incremental WASD velocity controls from the focused terminal.
-The tool dispatches fresh local `DriveVelocityCommand` instances through the
-same `RuntimeController` safety and authority gates as the application, then
-through the accepted wheel-joint controller. It never writes the free base or
-wheel state. `Space` or `X` stops, `C` straightens, and `Q`, Escape, Ctrl-C, or
-an error requests a zero-velocity command and applies the adapter halt before
-the scene closes. Structured runtime evidence is appended to the ignored local
-`logs/genesis-drive.jsonl` path. The wall-clock pacing exists only to make the
+For local mechanism development, `just control-genesis` opens the Genesis
+viewer with the complete mobility and mast controls documented in the R3
+manual-control extension. The original `just drive-genesis` name remains an
+alias. Structured runtime evidence is appended to the ignored local
+`logs/genesis-drive.jsonl` path. Wall-clock pacing exists only to make the
 developer viewer usable; Genesis steps remain the sole source of simulation
 progress.
 
@@ -1037,7 +1068,8 @@ training data or model-backed autonomy.
 
 ## Completion Checklist
 
-- [x] `R1` through `R6` are accepted in dependency order.
+- [ ] `R1` through `R6` plus the final R3 manual-control criterion are accepted
+  in dependency order.
 - [x] The complete robot is visually represented and reviewed, including
   collision geometry and all named articulated assemblies.
 - [x] Wheel contact, not free-base mutation, produces accepted drive motion.
@@ -1047,5 +1079,6 @@ training data or model-backed autonomy.
   particle, step-time, and memory budgets; no individual bristles are simulated.
 - [x] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
 - [x] Focused numeric, failure, deterministic-replay, and visual criteria pass.
+- [ ] The product owner accepts the local interactive chassis and mast console.
 - [x] `just check` and final `just ci` pass.
 - [x] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.
