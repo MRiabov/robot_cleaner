@@ -1,14 +1,21 @@
 """O4 complex glazing regression coverage."""
 
+import pytest
+
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
     PolygonPaneGeometry,
+    SceneObject,
     SceneObjectKind,
+    SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     build_front_openings,
+)
+from robot_cleaner.simulation.environment.architecture.residential.features import (
+    _add_canted_bay,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -86,43 +93,196 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
     assert any("three-row" in item.tags for item in scene.objects)
 
 
-def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> None:
+def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> None:
     scene = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
-    side_panes = [
+    panes = [
         item
         for item in scene.objects
-        if item.semantic_id.startswith("house.bay.") and "angled-side" in item.tags
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+        and "lower" in item.tags
     ]
 
-    assert side_panes
-    assert all(item.kind is SceneObjectKind.PANE for item in side_panes)
-    assert all("complex-glazing" in item.tags for item in side_panes)
-    assert any(
-        isinstance(item.geometry, BoxGeometry) and abs(item.geometry.yaw_deg) == 32.0
-        for item in side_panes
+    assert len(panes) == 3
+    assert all("complex-glazing" in item.tags for item in panes)
+    assert all(item.geometry.size_x_m < 0.90 for item in panes)
+    side_panes = [item for item in panes if "side." in item.semantic_id]
+    assert len(side_panes) == 2
+    assert all(item.geometry.size_x_m < 0.40 for item in side_panes)
+    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_panes)
+    side_walls = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.side.")
+        and item.kind is SceneObjectKind.BAY
+    ]
+    assert side_walls
+    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
+    corner_piers = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.joint.")
+    ]
+    assert {item.semantic_id for item in corner_piers} == {
+        "house.bay.joint.rear.west",
+        "house.bay.joint.front.west",
+        "house.bay.joint.front.east",
+        "house.bay.joint.rear.east",
+    }
+    assert all(
+        item.material is SurfaceMaterial.BRICK and "corner-pier" in item.tags
+        for item in corner_piers
     )
     assert any(
-        item.semantic_id.endswith(".front.mullion") and "exterior-member" in item.tags
-        for item in by_id.values()
-    )
-    assert any("applied-strip" in item.tags for item in by_id.values())
-    assert any("bonded-strip" in item.tags for item in by_id.values())
-    assert any("removable-strip" in item.tags for item in by_id.values())
-    between_glass = next(
-        item for item in by_id.values() if "between-glass-strip" in item.tags
-    )
-    assert between_glass.interaction_role.name == "KINEMATIC_VISUAL"
-    assert "non-colliding-grid" in between_glass.tags
-    assert any("printed-grid" in item.tags for item in by_id.values())
-    assert not any(".casement." in item.semantic_id for item in by_id.values())
-    assert not any(
-        item.semantic_id.endswith(".casement.open") for item in by_id.values()
+        item.material is SurfaceMaterial.BRICK and "masonry-pier" in item.tags
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.")
     )
     assert not any(
-        item.semantic_id.endswith(".casement.motion-envelope")
+        item.semantic_id.startswith("house.window.front.right.")
+        and not item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
+    assert any(
+        item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
+    assert any(
+        item.semantic_id.endswith(".front.lower.frame.mullion")
+        and "exterior-member" in item.tags
         for item in by_id.values()
     )
+    roof = by_id["house.bay.roof"]
+    assert "flat-cap" in roof.tags
+    facade = by_id["house.foundation.plinth"].geometry.world_bounds
+    bay_members = [
+        item for item in scene.objects if item.semantic_id.startswith("house.bay")
+    ]
+    assert all(
+        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
+        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        for item in bay_members
+    )
+    corner_reveal_m = facade.maximum.x_m - max(
+        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    )
+    assert 0.5 <= corner_reveal_m <= 0.7
+
+
+def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
+    scene = ResidentialSceneGenerator().generate(
+        701, "tralee-car-occluded-hardstanding"
+    )
+    panes = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+    ]
+
+    assert len(panes) == 6
+    assert sum("lower" in item.tags for item in panes) == 3
+    assert sum("upper" in item.tags for item in panes) == 3
+    assert not any(
+        item.semantic_id.startswith("house.window.front.right.")
+        or item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
+    roof = next(item for item in scene.objects if item.semantic_id == "house.bay.roof")
+    assert "2-storey" in roof.tags
+    facade = next(
+        item for item in scene.objects if item.semantic_id == "house.foundation.plinth"
+    ).geometry.world_bounds
+    bay_members = [
+        item for item in scene.objects if item.semantic_id.startswith("house.bay")
+    ]
+    assert all(
+        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
+        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        for item in bay_members
+    )
+    corner_reveal_m = facade.maximum.x_m - max(
+        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    )
+    assert 0.5 <= corner_reveal_m <= 0.7
+
+
+def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
+    profile = HouseShellProfile(
+        width_m=10.0,
+        depth_m=5.4,
+        floor_z_m=0.1,
+        eaves_z_m=5.5,
+        roof_pitch_deg=33.0,
+        front_y_m=7.8,
+        storeys=2,
+        has_bay=True,
+        bay_count=1,
+        bay_window_style="full",
+    )
+    objects: list[SceneObject] = []
+
+    _add_canted_bay(
+        objects,
+        profile,
+        backing_width_m=1.4,
+        facade_left_x_m=-5.0,
+        facade_right_x_m=5.0,
+    )
+
+    lower_panes = [
+        item
+        for item in objects
+        if item.kind is SceneObjectKind.PANE and "lower" in item.tags
+    ]
+    assert len(lower_panes) == 3
+    assert all(item.geometry.size_z_m == pytest.approx(2.0) for item in lower_panes)
+    assert all(
+        item.material is SurfaceMaterial.BRICK
+        for item in objects
+        if "corner-pier" in item.tags
+    )
+
+    generated = ResidentialSceneGenerator().generate(701, "dublin-mixed-lawn-drive-row")
+    generated_lower_panes = [
+        item
+        for item in generated.objects
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+        and "lower" in item.tags
+    ]
+    assert len(generated_lower_panes) == 3
+    assert all(
+        item.geometry.size_z_m == pytest.approx(2.0) for item in generated_lower_panes
+    )
+
+
+@pytest.mark.parametrize(("house_storeys", "bay_storeys"), ((2, 0), (2, 3), (1, 2)))
+def test_o4_canted_bay_rejects_an_invalid_storey_count(
+    house_storeys: int, bay_storeys: int
+) -> None:
+    profile = HouseShellProfile(
+        width_m=10.0,
+        depth_m=5.4,
+        floor_z_m=0.1,
+        eaves_z_m=5.5,
+        roof_pitch_deg=33.0,
+        front_y_m=7.8,
+        storeys=house_storeys,
+        has_bay=True,
+        bay_count=1,
+        bay_storeys=bay_storeys,
+    )
+
+    with pytest.raises(ValueError, match="CANTED_BAY_STOREYS_OUT_OF_RANGE"):
+        _add_canted_bay(
+            [],
+            profile,
+            backing_width_m=1.4,
+            facade_left_x_m=-5.0,
+            facade_right_x_m=5.0,
+        )
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:

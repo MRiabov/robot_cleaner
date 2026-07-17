@@ -1,14 +1,14 @@
 # Dublin Residential Frontage References
 
 Status: Research input
-Captured source: Google Maps / Street View screenshots supplied by the project
-owner
+Captured source: references 1–13 are Google Maps / Street View screenshots;
+reference 14 is an owner-supplied image with no publisher metadata
 Added: 2026-07-12
 Applies to: [P0 procedural residential environments](../../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
 
 ## Purpose And Use
 
-These 13 screenshots are real-world configuration references for procedural
+These 14 screenshots are real-world configuration references for procedural
 residential environment generation. They demonstrate that representative
 Dublin frontage scenarios are not clean, flat, empty concrete workspaces.
 
@@ -18,12 +18,15 @@ complete property records, proof of access rights, or evidence that the robot
 can safely clean the shown sites. Dimensions, slopes, clearances, ownership,
 and hidden rear/side conditions cannot be recovered reliably from these views.
 
-The source screenshots may be subject to Google imagery terms and third-party
-rights. Keep them as internal engineering research references. Do not treat
-them as redistributable visual assets, a production texture library, or a
-cleared model-training dataset without a separate licensing review. Precise
-addresses are intentionally not recorded here. Image 1 contains a supplied
-opaque redaction and several screenshots contain portions of the source UI.
+The first 13 source screenshots may be subject to Google imagery terms and
+third-party rights. Reference 14 was separately supplied by the project owner
+with the label `Victoria Road 13, Dublin`; its original publisher and licence
+were not provided. Keep all images as internal engineering research references.
+Do not treat them as redistributable visual assets, a production texture
+library, or a cleared model-training dataset without a separate licensing
+review. Precise addresses are intentionally not inferred beyond the supplied
+label. Image 1 contains a supplied opaque redaction and several screenshots
+contain portions of the source UI.
 
 The persisted files are byte-for-byte copies of the supplied PNGs. Dimensions,
 source filename mapping, and SHA-256 hashes are recorded in
@@ -413,6 +416,51 @@ Policy/evaluation checklist:
 - [ ] Validate policy/evaluation behavior: Bay projections and railings complicate brush approach and mast collision
   checks even if a remote pose exists.
 
+## Reference 14: Victoria Road 13 — Repeating Canted-Bay Terrace
+
+![Victoria Road 13, Dublin](./dublin-victoria-road-13.png)
+
+Source label: `Victoria Road 13, Dublin`, supplied by the project owner. The
+image is treated as a qualitative morphology reference for a representative
+set of similar Dublin houses, not as a verified address record or survey.
+
+Observed checklist:
+
+- [x] Repeating two-storey red-brick terrace with a shared facade rhythm.
+- [x] Each visible dwelling has a shallow ground-floor canted bay with one
+  broad front window and narrower windows on the angled returns.
+- [x] Bay windows have masonry bases, slim exterior frames and shallow flat
+  caps below conventional first-floor windows.
+- [x] Paired arched entrances sit between the bays, with neighbouring door and
+  bay treatments varying inside the repeated terrace grammar.
+- [x] The shallow planted frontage, hedge and path leave limited private setup
+  space in front of the projecting glazing.
+
+Implementation checklist:
+
+- [x] Implement one-storey canted bays with three distinct window faces,
+  physical masonry/frame members, a flat cap and exact 45-degree return walls.
+- [x] Keep the bay open-backed and aligned to an actual front-facade aperture.
+- [x] Size the bay from its backing aperture and keep its complete structure
+  inside the owning facade rather than crossing a terrace corner.
+- [x] Retain the characteristic corner reveal, close the canted frame joints,
+  and replace rather than conceal the backing facade window assembly.
+- [x] Model brick wall bands and piers around the three window openings, with
+  profile-controlled punched and fuller-height glazing proportions.
+- [ ] Implement or validate repeated terrace units in which adjoining dwellings
+  independently select canted-bay and entrance treatments.
+- [ ] Represent the arched paired entrances and shallow planted frontage
+  without assuming dimensions from the photograph.
+
+Policy/evaluation checklist:
+
+- [ ] Validate three distinct approach normals and collision envelopes for the
+  centre and return panes of each bay.
+- [ ] Keep target ownership explicit where repeated neighbouring bays and
+  windows have nearly identical appearance.
+- [ ] Treat the hedge, path and shallow setback as constraints on chassis,
+  stabilizer and mast placement rather than decorative context.
+
 ## Required Generator Consequences
 
 This reference set adds the following minimum coverage dimensions to M8:
@@ -421,8 +469,9 @@ This reference set adds the following minimum coverage dimensions to M8:
   or basement level, split-level garden, retaining wall, stair and landing.
 - Setback topology: zero/minimal, shallow hardstanding, shallow garden,
   driveway, and frontage divided between several uses.
-- Facade topology: flat, porch/canopy, projecting bay, arched opening, basement
-  opening, side facade, repeated terrace, and mixed adjoining facades.
+- Facade topology: flat, porch/canopy, one-storey or full-height canted bay,
+  arched opening, basement opening, side facade, repeated terrace, and mixed
+  adjoining facades.
 - Access topology: wide/narrow gates, shared or ambiguous paths/drives, side
   passage, long stair, human-only access, and no autonomous access.
 - Boundary topology: low/high masonry, brick piers, railings, gates, dense
