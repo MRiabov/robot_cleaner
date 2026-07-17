@@ -159,6 +159,21 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
         )
 
 
+def test_spawn_reset_height_clears_highest_sample_with_articulated_robot_datum() -> (
+    None
+):
+    scene = ResidentialSceneGenerator().generate(72, "dublin-mixed-lawn-drive-row")
+    candidate = scene.access_plan.spawn_candidates[0]
+    centre = candidate.initial_state.position_site_m
+    sampled_heights_m = tuple(
+        scene.terrain.height_at_m(centre.x_m + x_offset, centre.y_m + y_offset)
+        for x_offset in (-0.37, 0.0, 0.37)
+        for y_offset in (-0.46, 0.0, 0.46)
+    )
+
+    assert centre.z_m == pytest.approx(max(sampled_heights_m) + 0.155)
+
+
 def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
     scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
     rear = next(

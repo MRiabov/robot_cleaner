@@ -871,7 +871,10 @@ The access compiler now records each spawn check as
 `DETERMINISTIC_SCENE_PREFLIGHT`: it evaluates the complete neutral-reset chassis
 footprint, terrain-height variation, support margin, stay/no-go clearance, and
 the full front-route swept turning envelope. It fails closed when those inputs
-are mutated instead of emitting unconditional pass records. This preflight is
+are mutated instead of emitting unconditional pass records. The reset height
+uses the articulated URDF chassis-root datum (`0.155 m`) above the highest
+terrain sample under the footprint, matching the M3 rigid evaluators rather
+than the earlier unbound `0.28 m` placeholder. This preflight is
 not rigid-contact evidence; complete articulated-robot reset, support, contact,
 and stability proof remains an open acceptance requirement and must be produced
 by the motion-capable M3-R1 Genesis path.
