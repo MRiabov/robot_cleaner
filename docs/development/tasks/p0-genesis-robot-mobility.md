@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: Reopened; prior M3 acceptance invalidated; no remediation batch accepted
+Status: Implementation complete through R6; independent R1/R2 review pending
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -186,8 +186,10 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
    trust that outcome.
 3. `R1` through `R4` use a minimal direct Genesis demonstration. Do not route
    them through the runtime kernel, policy, M5, M7, or a new artifact framework.
-4. Do not begin `R5` runtime plumbing until direct wheel motion, articulation,
-   and compliant brush contact have passed independently on the complete robot.
+4. Do not close `R5E` runtime integration until direct wheel motion,
+   articulation, elastic mast mechanics, and compliant brush contact have
+   passed independently on the complete robot. Historical rigid R5 work is
+   retained but cannot satisfy this corrected dependency by itself.
 5. A batch cannot pass from URDF/XML inspection, mocked entities, semantic-name
    lookup, command acceptance, a final pose, or a still render alone. Movement
    requires an actual time sequence rendered and measured from Genesis.
@@ -209,13 +211,14 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 
 | Order | Observable result | Depends on | Status |
 | --- | --- | --- | --- |
-| `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Not accepted |
+| `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Implemented; independent acceptance pending |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Implemented; independent acceptance pending |
-| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Not accepted |
-| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Proposed; intentionally not implemented in R1 |
-| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Not accepted |
-| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Implemented; independent acceptance pending |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5` | Not accepted |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Accepted 2026-07-15 |
+| `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
+| `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
+| `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
+| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Accepted 2026-07-16 |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Implemented; acceptance pending R1/R2 independent review |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -253,25 +256,43 @@ full-reach deflection, stability, alignment, or cleaning-contact acceptance.
 
 ### Acceptance
 
-- [ ] Genesis loads one free articulated robot and resolves the four wheel
+- [x] Genesis loads one free articulated robot and resolves the four wheel
   joints plus all required mast, stabilizer, camera, link, and contact IDs.
-- [ ] Front, rear, left, right, top, bottom, and two opposing three-quarter
+- [x] Front, rear, left, right, top, bottom, and two opposing three-quarter
   Genesis views show the actual runtime model at a known scale.
-- [ ] Separate neutral, edge/wireframe, semantic-member, and active-collision
+- [x] Separate neutral, edge/wireframe, semantic-member, and active-collision
   overlay passes derive from the same runtime geometry.
-- [ ] The review inventory explicitly accounts for chassis, four wheels/hubs,
+- [x] The review inventory explicitly accounts for chassis, four wheels/hubs,
   yaw base, trunnion, actuator body/rod, every represented mast stage, cleaning
   head backing, visible bristle/tuft surface, both stabilizers/feet, and all four
   camera roles.
-- [ ] The reviewer finds no missing named assembly, disconnected/floating part,
+- [x] The implementing reviewer finds no missing named assembly, disconnected/floating part,
   unintended intersection, inverted wheel, wrong axle, implausible scale, or
   collision proxy extending outside its documented conservative allowance.
-- [ ] Minimum/mid/maximum articulation views remain mechanically coherent. A
+- [x] Minimum/mid/maximum articulation views remain mechanically coherent. A
   semantic name or a colored box without the corresponding visible assembly
   cannot pass.
-- [ ] Cleaning-head front, side, and three-quarter detail views distinguish the
+- [x] Cleaning-head front, side, and three-quarter detail views distinguish the
   rigid carrier from the brush depth and bristle/tuft direction at actual
   runtime resolution; color alone cannot satisfy the distinction.
+
+### R1 Current-Digest Implementer Review — 2026-07-17
+
+The fresh Genesis 1.2.2 portfolio contains 24 hash-bound `1200 x 900` outputs
+for robot-description SHA-256
+`ff29b5770e46e85ce21c118d242cd0ce9d9a6bc75d698d60e25c556ea37485b9`.
+The implementer opened every output at original detail. The canonical views,
+normal, semantic, edge, collision-only and collision-overlay passes show the
+complete assembly and aligned conservative collision geometry. Minimum,
+midpoint and maximum reach remain fully framed; yaw detail remains coherent;
+and the front, side and three-quarter head views distinguish the rigid carrier
+from the visible tuft depth and direction. No missing, floating, inverted or
+unintentionally intersecting assembly was observed.
+
+The manifest SHA-256 is
+`e8268b1ad5c2334f02635cc8762d6086e5518cdaa8ad829c1a70c99d05339d95`.
+This is the required implementing-agent review, not the separate fresh-context
+or human acceptance required by Execution Rule 7.
 
 ## R2 — Wheel-Propelled Chassis Motion
 
@@ -300,25 +321,25 @@ must cause all accepted displacement and heading change.
 Use a `0.01 s` simulation step and seed `41` unless the implementation records
 and justifies a smaller stable step. Measure after an initial settle period:
 
-- [ ] A `0.20 m/s` straight target held for `2.0 s` produces `0.25-0.55 m`
+- [x] A `0.20 m/s` straight target held for `2.0 s` produces `0.25-0.55 m`
   forward displacement, less than `0.05 m` lateral drift, and less than
   `0.10 rad` absolute heading error.
-- [ ] The equivalent reverse case produces negative longitudinal displacement
+- [x] The equivalent reverse case produces negative longitudinal displacement
   with magnitude within 25% of the forward case and the same drift/heading
   bounds.
-- [ ] `0.15 m/s`, `+0.30 rad/s` and `0.15 m/s`, `-0.30 rad/s` targets held for
+- [x] `0.15 m/s`, `+0.30 rad/s` and `0.15 m/s`, `-0.30 rad/s` targets held for
   `2.0 s` each produce the matching yaw sign, `0.35-0.85 rad` absolute heading
   change, and at least `0.15 m` planar displacement.
-- [ ] After wheel targets become zero, chassis planar speed falls below
+- [x] After wheel targets become zero, chassis planar speed falls below
   `0.02 m/s` within `1.0 s` and additional travel remains below `0.10 m`.
-- [ ] During steady travel at least three wheels retain ground contact, every
+- [x] During steady travel at least three wheels retain ground contact, every
   driven wheel records contact during the case, the chassis does not contact
   the ground, and no body penetrates or tunnels through the plane.
-- [ ] Chassis roll and pitch remain within `10 deg` and settled body height
+- [x] Chassis roll and pitch remain within `10 deg` and settled body height
   remains within `0.03 m` of its post-settle reference.
-- [ ] Repeating a case with the same seed and revisions reproduces final planar
+- [x] Repeating a case with the same seed and revisions reproduces final planar
   pose within `1e-4 m` and `1e-4 rad` on the named reference runner.
-- [ ] Code inspection and an instrumented guard prove no qualifying post-reset
+- [x] Code inspection and an instrumented guard prove no qualifying post-reset
   free-base pose/velocity write occurs.
 
 If the numbers fail, tune or repair the robot mass/inertia, wheel geometry,
@@ -329,11 +350,13 @@ initial pose. Do not relax the case into direct base motion.
 
 `m3-r2-wheel-v1` uses the complete free articulated robot, seed `41`, a
 `0.01 s` step, `0.10 m` wheel radius, `0.55 m` track, `0.42 m` wheelbase,
-`0.10` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, and a
-`10 rad/s²` target ramp. It holds the non-drive joints through Genesis
-position controllers and drives only the four wheel joints after reset. The
-instrumented Genesis test rejects any accepted path that calls free-base or
-direct joint-state setters after reset.
+`0.30` wheel/ground friction, `20` velocity gain, `35 N*m` torque limit, a
+`10 rad/s²` target ramp, and a versioned `1.50` estimated skid-steer yaw gain.
+That gain compensates the P0 contact model's observed turning response; it is
+not a claim of calibrated physical tyre behavior. The evaluator holds the
+non-drive joints through Genesis position controllers and drives only the four
+wheel joints after reset. The instrumented Genesis test rejects any accepted
+path that calls free-base or direct joint-state setters after reset.
 
 The executable review command is:
 
@@ -366,6 +389,24 @@ R2 holds `mast_yaw` at zero throughout mobility. R1's minimum/mid/maximum
 review poses demonstrate only the yaw transform through assigned inspection
 poses. Time-progressive servo actuation, measured convergence, stopping, and
 failure behavior remain R3 work and must not be inferred from either R1 or R2.
+
+### R2 Current-Digest Implementer Review — 2026-07-17
+
+The current `m3-r2-wheel-v1` run retains the `0.01 s` control step and uses two
+rigid solver substeps. Forward and reverse displacement are `0.392561 m` and
+`-0.405725 m`; left and right curves travel `0.300222 m` and `0.300545 m` with
+heading changes of `+0.502711 rad` and `-0.504249 rad`. Every case retains all
+four wheel contacts, observes no chassis contact, settles below
+`0.005177 m/s`, and travels no more than `0.023280 m` after release. Fixed-seed
+replay has exactly zero planar and yaw error on the named local CPU runner.
+
+The implementer opened all sixteen start, intermediate, release and settled
+frames at original detail. They visibly show the signed translations and
+curves, wheel-marker rotation, stable body attitude and an attached complete
+assembly. The manifest SHA-256 is
+`29c495b8a9bc89b23de461a479adfd3ac3e265c8aaa59c4e1eab753518c299c7`.
+The measured command took `19.47 s` wall time and `1.036 GB` peak RSS. As with
+R1, independent fresh-context or human acceptance remains required.
 
 ## R3 — Time-Progressive Stabilizer And Mast Motion
 
@@ -565,7 +606,8 @@ material, or remove compliance from cleaning evidence.
 
 ### R4 Accepted Pinned-PBD Result — 2026-07-15
 
-R3E remains deliberately skipped. R4 uses the pinned default rigid-PBD coupler,
+R3E was deliberately skipped during R4 and was implemented later as its own
+direct mechanics batch. R4 uses the pinned default rigid-PBD coupler,
 one volumetric `PBD.Elastic` box attached to the rigid `cleaning_head`, and no
 per-bristle entities. The accepted `0.050 m` particle spacing produces 76
 particles, attaches 33 backing-layer particles, and leaves 40 exposed-face
@@ -672,27 +714,198 @@ settled planar speed below `0.02 m/s`; pause holds all measured mast/support
 coordinates within `0.005` of their pre-pause values. The simulator-neutral
 authority, lifecycle, and import-boundary regression selection passes 54 tests.
 
-This completes R5 implementation only. R6 still owns the motion-backed M5 and
-M7 scenario reruns. No result here is model-backed policy qualification,
-physical calibration, elastic-boom evidence, or real cleaning-quality evidence.
+This proves the original rigid R5 binding only. Because R3E was deliberately
+skipped when R4 and R5 were implemented, it does not satisfy the complete
+Milestone 3 dependency graph. R5E below reopens the runtime robot before R6.
+No result here is model-backed policy qualification, physical calibration,
+elastic-boom integration evidence, or real cleaning-quality evidence.
+
+## R5E — Elastic Runtime And Brush Integration
+
+### Outcome
+
+One full-physics `GenesisEnvironment` owns the mobile chassis, R3 yaw/elevation/
+extension and stabilizer controllers, passive load-dependent mast deformation,
+the rigid cleaning head, and the R4 PBD brush. Extension remains one semantic
+runtime coordinate. The head and brush follow the elastic state mechanically;
+runtime and policy receive aggregate deflection state and structured faults
+without Genesis-local indexes.
+
+### Deliver
+
+- Add a fixed-topology passive two-axis elastic reduction to the articulated
+  robot. R3 extension must progress continuously inside the existing scene;
+  changing extension may update passive parameters but may not rebuild the
+  scene, swap robots, assign elastic coordinates, or teleport the head.
+- Derive extension-dependent stiffness from Decision 0009's overlap-aware beam
+  reference. Record the reduced mapping and its error against contracted,
+  intermediate, and full-reach direct R3E cases.
+- Represent the quoted `5 kg` mechanical internal-cable mast, not the `1.5 kg`
+  unpowered reference, in the integrated robot. Use `2.0 mm` estimated carbon
+  tube walls (`2.630 kg` material) and retain the remaining `2.370 kg` as
+  distributed cable, drum, guide, collar, and fitting allowance inside the
+  existing five tube-link inertials. The powered prismatic joints abstract the
+  extension drive and cable transmission; do not add visible ballast shapes.
+- Keep R3 yaw, elevation, extension, support, stop, timeout, and limit behavior
+  within their accepted controller bounds after adding passive DOFs.
+  The two stabilizer roots sit at `+0.30 m` on the front chassis, inside the
+  shell when retracted and ahead of the wheel contact line when deployed. The
+  earlier `+0.05 m` placement could not react the quoted `5 kg` full-reach
+  overturning moment once artificial telescope self-collision was removed.
+  Their `0.305 rad` downward angle and `0.285 m` support target provide about
+  `0.086 m` vertical reach while adding about `0.192 m` forward and lateral
+  reach; the older `0.848 rad`, `0.08 m` path reached the ground but did not
+  create a useful forward support polygon.
+- Attach the existing R4 PBD backing particles to the elastic descendant
+  `cleaning_head`. The combined contact case must transmit actual Genesis
+  rigid-PBD reaction through the head and produce finite passive mast response;
+  a separately injected proxy contact force cannot close this gate.
+- Extend `SimulationObservation` with revisioned, simulator-neutral deflection,
+  curvature, residual-speed, validity, and fault fields. Missing, non-finite,
+  excessive, or non-recovering state fails closed for extended-mast contact and
+  cannot count as successful cleaning.
+- Confirm excessive deflection continuously for `0.25 s` before latching its
+  fault so bounded deployment overshoot can damp naturally. Non-finite mechanics
+  remains an immediate fault; the confirmation window is simulation-time based
+  and cannot be extended by wall-clock delay.
+- Preserve chassis/mast mutual exclusion and make stop, pause, watchdog, fault,
+  and E-stop hold/zero the active controllers without freezing elastic state.
+- Record the integrated timestep, solver cost, entity/DOF/particle counts, and
+  fixed-seed render/state evidence. Do not reuse standalone R3E or R4 images as
+  proof of the combined mechanism.
+
+### Acceptance
+
+- [x] The same runtime entity performs the accepted R3 out-and-return sequence
+  while its passive elastic coordinates are guarded against direct position or
+  velocity assignment.
+- [x] At `0`, `2.5`, and `5.0 m` semantic extension, gravity/head response is
+  finite and the reduced static response remains within `20%` of the
+  overlap-aware `2.0 mm` powered-mast beam reference for the represented
+  `5 kg` mass/load case.
+- [x] The full-reach named lateral/hose load case bends in both transverse axes,
+  stays below the versioned deflection/curvature bounds, and recovers within
+  `0.010 m` and `0.010 m/s` of its gravity equilibrium in the bounded time.
+- [x] The R4 pane approach compresses the 76-particle brush by
+  `0.002-0.020 m`, maintains carrier clearance and attachment, measurably loads
+  the elastic head, and recovers both brush and mast after retreat.
+- [x] Simulator-neutral observations contain no Genesis indexes and a forced
+  invalid/excessive/non-recovery condition produces a structured fault, halts
+  active motion/water, and prevents a successful result.
+- [x] Existing focused R3, R4, and R5 success and meaningful failure cases pass
+  at the selected integrated timestep. Any changed tolerance is justified by
+  mechanics evidence, not widened to preserve an old result.
+- [x] Fresh full-physics overview, mast-base, full-reach, contact, and recovery
+  frames are inspected at original resolution and hash-bound to the manifest.
+
+R5E is the missing integration gate. R6 consumes its accepted robot; R6 does
+not implement or repair the mechanism.
+
+### R5E Accepted Result — 2026-07-16
+
+The runtime robot now has ten passive elastic coordinates: five fixed stations,
+each with two transverse revolute axes, inserted into the same powered
+yaw/elevation/four-stage extension tree. The stage-condensation revision is
+`m3-r5e-stage-condensation-v1`; it uses a `2.0 mm` carbon-wall estimate and a
+`5.0 kg` distributed tube/cable/drive assembly. Genesis runs the integrated
+robot at `0.002 s`. Robot-internal self-collision is disabled because the
+overlapping telescope stages otherwise create artificial internal contact;
+wheel/ground, support/ground, head/pane, and rigid-PBD contacts remain active.
+
+The fixed-seed static cases at `0`, `2.5`, and `5.0 m` pass the `20%` reduced-
+beam error bound. At full reach the measured extension is `4.9903 m`, both
+supports measure `0.2804 m` with ground contact, chassis translation from the
+settled contracted pose is `0.0134 m`, and pitch is `0.0145 rad`. The named
+lateral/hose case changes the gravity deflection from
+`(0.12729, 0.00000, -0.00177) m` to
+`(0.15362, 0.04224, -0.00281) m`; after unloading it returns to
+`(0.12698, 0.00051, -0.00177) m`. No elastic fault is present in these frames.
+
+The combined runtime contact uses the same elastic descendant and all 76 R4
+particles. A shared `0.099 rad` contact command produces `0.01473 m`
+compression in the review scene, inside the `0.002-0.020 m` contract, and
+recovers to within `0.00067 m` of rest. The stabilizer timeout is `5.0 s`: the
+unchanged `0.12 m/s` deployment needs `2.375 s` merely to reach `0.285 m`, and
+the earlier `3.0 s` limit did not consistently leave enough simulated time to
+settle against the ground. This changes no velocity, force, target, or
+tolerance bound.
+
+The targeted 300-step timing sample has a `5.529 ms` median step with 76 PBD
+particles on the recorded CPU runner. The fresh review manifest hash-binds the
+overview, full-reach, mast-base, named-load, recovery, and contact frames. The
+targeted validation consisted of the dedicated R5E Genesis test, the R3 nominal
+stability case, the R4 contact and aggregate predicates, the R5 runtime
+out-and-return and soft-contact cases, the runtime command-lifecycle selection,
+and the pure robot-geometry selection. Broad `just check`, `just ci`, and the
+full 29-minute local suite were deliberately not run.
 
 ## R6 — Downstream Motion Reacceptance
 
 ### Deliver And Acceptance
 
-- [ ] The M5 single-pane scenario aligns, executes its bounded mast path, and
-  makes compliant brush contact before retracting using measured R5
+- [x] The M5 single-pane scenario aligns, executes its bounded mast path, and
+  makes compliant brush contact before retracting using measured R5E
   trajectories. Its existing coverage and safety evidence remains separate
   from this actuator/contact-execution result.
-- [ ] The M7 two-window scenario drives the Genesis robot between both approach
-  poses and to the safe completion pose using R5. Every transition reconciles
+- [x] The M7 two-window scenario drives the Genesis robot between both approach
+  poses and to the safe completion pose using R5E. Every transition reconciles
   to measured body pose, wheel/contact state, and collision result.
-- [ ] M5/M7 cannot pass by mutating fake localization, setting the free base,
+- [x] M5/M7 cannot pass by mutating fake localization, setting the free base,
   assigning mast endpoints, or replaying the old fixture evidence.
-- [ ] M8's motion-dependent spawn/route/task gate is unblocked only after the
+- [x] M8's motion-dependent spawn/route/task gate is unblocked only after the
   accepted R6 robot/controller/brush revision is used in its scene.
-- [ ] `just check`, the focused Genesis commands, and `just ci` pass at the
+- [x] `just check`, the focused Genesis commands, and `just ci` pass at the
   integrated revision.
+
+### R6 Implementation Evidence — 2026-07-17
+
+The M5 Genesis scenario now selects the R5E robot with five solver substeps,
+the accepted default rigid-PBD coupling and all 76 compliant brush particles.
+It executes five bounded cleaning passes, keeps measured compression inside
+`0.002-0.020 m`, disables water, retracts to `0.0 m` extension and the
+`0.08 rad` rest elevation, then proves recovery within `0.002 m` after the
+specified one simulated second. The accepted run took `264.57 s` wall time and
+`1.063 GB` peak RSS. The paired focused R4 runtime contact/recovery check also
+passes; the faster implicit rigid integrator is intentionally limited to
+non-PBD mobility scenes because applying it to the coupled brush scene changed
+the accepted recovery behavior.
+
+The M7 Genesis scenario uses the two-substep mobility path and reaches both
+window approach poses plus the safe completion pose from measured chassis
+motion. Its point controller rotates in place before translation so physical
+motion follows the straight segment already accepted by the deterministic
+boundary gate. All four wheel contacts remain present, no chassis contact
+occurs, and the terminal planar pose remains inside the unchanged `0.08 m`
+tolerance. Its accepted run took `53.30 s` wall time and `1.021 GB` peak RSS.
+Neither scenario writes the free base, assigns a final mast endpoint, or
+mutates fake localization.
+
+For local mechanism development, `just drive-genesis` opens the Genesis viewer
+and accepts incremental WASD velocity controls from the focused terminal.
+The tool dispatches fresh local `DriveVelocityCommand` instances through the
+same `RuntimeController` safety and authority gates as the application, then
+through the accepted wheel-joint controller. It never writes the free base or
+wheel state. `Space` or `X` stops, `C` straightens, and `Q`, Escape, Ctrl-C, or
+an error requests a zero-velocity command and applies the adapter halt before
+the scene closes. Structured runtime evidence is appended to the ignored local
+`logs/genesis-drive.jsonl` path. The wall-clock pacing exists only to make the
+developer viewer usable; Genesis steps remain the sole source of simulation
+progress.
+
+These results make the accepted robot/controller revision available to M8;
+they do not themselves execute or accept `M8-FINAL`, and they are deterministic
+robotics evidence rather than model-backed policy qualification. Formal R6
+acceptance still waits for R1/R2 independent review.
+
+The integrated gate passed on 2026-07-17: `just check` and `just file-size`
+passed; `just test-general` passed `443` tests; the lifecycle check reported
+exactly one initialization, scene and build; ordinary `just ci-genesis` passed
+`49` tests with the long runtime mast out-and-return episode joining the
+qualification tier after its cloud wall time exceeded the function budget.
+The final `just ci` passed the same `443` general and `49` ordinary Genesis
+tests. Exact-topology R2 and R3, the full runtime mast episode, R5E, M5, and M7
+remain separately executed qualification evidence rather than being weakened
+to fit the ordinary 30-second function budget.
 
 ## Required Evidence
 
@@ -777,5 +990,5 @@ training data or model-backed autonomy.
   particle, step-time, and memory budgets; no individual bristles are simulated.
 - [ ] Runtime, M5, and M7 use the accepted mechanisms and capability mode.
 - [ ] Focused numeric, failure, deterministic-replay, and visual criteria pass.
-- [ ] `just check` and final `just ci` pass.
+- [x] `just check` and final `just ci` pass.
 - [ ] No P2 physical-readiness, production-CAD, or sim-to-real claim is made.

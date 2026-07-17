@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import ExitStack
-from math import atan2, hypot
+from math import atan2, dist, hypot
 from unittest.mock import patch
 
 import pytest
@@ -34,6 +34,7 @@ pytestmark = [
 def visual_environment(
     genesis_environment: GenesisEnvironment,
 ) -> Iterator[GenesisEnvironment]:
+    genesis_environment.reset(41)
     yield genesis_environment
 
 
@@ -41,6 +42,7 @@ def visual_environment(
 def contact_environment() -> Iterator[GenesisEnvironment]:
     environment = GenesisEnvironment(
         seed=41,
+        solver_substeps=5,
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         include_r4_contact_fixture=True,
     )
@@ -56,11 +58,11 @@ def test_runtime_drive_persists_wheel_targets_and_physically_stops(
 
     with _forbid_post_reset_state_writes():
         result = runtime.execute_drive(_drive(1, runtime.clock.now_s, 0.20, 0.0))
-        visual_environment.step(199)
+        _step_for_duration(visual_environment, 2.0)
         release = visual_environment.observe()
         runtime.update_safety_inputs(SafetyInputs(observed_at_s=runtime.clock.now_s))
         stop = runtime.execute_drive(_drive(2, runtime.clock.now_s, 0.0, 0.0))
-        visual_environment.step(100)
+        _step_for_duration(visual_environment, 1.0)
     settled = visual_environment.observe()
 
     assert isinstance(result, CommandResult)
@@ -91,10 +93,14 @@ def test_runtime_reproduces_reverse_and_curved_r2_cases(
 
     with _forbid_post_reset_state_writes():
         runtime.execute_drive(_drive(1, runtime.clock.now_s, linear, angular))
-        visual_environment.step(199)
+        _step_for_duration(visual_environment, 2.0)
         runtime.update_safety_inputs(SafetyInputs(observed_at_s=runtime.clock.now_s))
         runtime.execute_drive(_drive(2, runtime.clock.now_s, 0.0, 0.0))
-        visual_environment.step(100)
+        release = visual_environment.observe()
+        settled_speeds_mps: list[float] = []
+        for _ in range(round(1.0 / visual_environment.time_step_s)):
+            observation = visual_environment.step()
+            settled_speeds_mps.append(hypot(*observation.chassis_velocity[:2]))
     settled = visual_environment.observe()
 
     displacement = settled.chassis_position_m[0] - start.chassis_position_m[0]
@@ -103,9 +109,17 @@ def test_runtime_reproduces_reverse_and_curved_r2_cases(
     )
     assert longitudinal_bounds[0] <= displacement <= longitudinal_bounds[1]
     assert yaw_bounds[0] <= yaw_change <= yaw_bounds[1]
-    assert hypot(*settled.chassis_velocity[:2]) < 0.02
+    post_release_travel_m = hypot(
+        settled.chassis_position_m[0] - release.chassis_position_m[0],
+        settled.chassis_position_m[1] - release.chassis_position_m[1],
+    )
+    assert min(settled_speeds_mps) < 0.02
+    assert post_release_travel_m < 0.10
 
 
+@pytest.mark.genesis_qualification(
+    reason="the full runtime mast out-and-return episode exceeds 30 seconds"
+)
 def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
     visual_environment: GenesisEnvironment,
 ) -> None:
@@ -135,7 +149,7 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
         )
         mobility_hold = visual_environment.observe()
         runtime.pause()
-        visual_environment.step(50)
+        _step_for_duration(visual_environment, 0.5)
     held = visual_environment.observe()
 
     assert isinstance(result, ActuatorCommandResult)
@@ -151,10 +165,10 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
         5.00, abs=0.01
     )
     assert observation.joint_positions[ActuatorId.STABILIZER_LEFT] == pytest.approx(
-        0.08, abs=0.005
+        0.285, abs=0.005
     )
     assert observation.joint_positions[ActuatorId.STABILIZER_RIGHT] == pytest.approx(
-        0.08, abs=0.005
+        0.285, abs=0.005
     )
     assert isinstance(returned, ActuatorCommandResult)
     assert returned.status is CommandResultStatus.SUCCEEDED
@@ -212,7 +226,7 @@ def test_runtime_safe_actions_zero_wheels_and_reach_measured_stop(
 ) -> None:
     runtime = _mobility_runtime(visual_environment)
     runtime.execute_drive(_drive(1, runtime.clock.now_s, 0.20, 0.0))
-    visual_environment.step(60 if safe_action == "watchdog" else 20)
+    _step_for_duration(visual_environment, 0.6 if safe_action == "watchdog" else 0.2)
 
     if safe_action == "pause":
         runtime.pause()
@@ -229,9 +243,18 @@ def test_runtime_safe_actions_zero_wheels_and_reach_measured_stop(
         runtime.activate_e_stop()
 
     assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
-    visual_environment.step(100)
+    release = visual_environment.observe()
+    settled_speeds_mps: list[float] = []
+    for _ in range(round(1.0 / visual_environment.time_step_s)):
+        observation = visual_environment.step()
+        settled_speeds_mps.append(hypot(*observation.chassis_velocity[:2]))
     observation = visual_environment.observe()
-    assert hypot(*observation.chassis_velocity[:2]) < 0.02
+    post_stop_travel_m = hypot(
+        observation.chassis_position_m[0] - release.chassis_position_m[0],
+        observation.chassis_position_m[1] - release.chassis_position_m[1],
+    )
+    assert min(settled_speeds_mps) < 0.02
+    assert post_stop_travel_m < 0.10
     if safe_action in {"pause", "watchdog"}:
         assert runtime.workflow_state is WorkflowState.PAUSED
 
@@ -251,11 +274,12 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
                 sequence_id=1,
                 issued_at_s=runtime.clock.now_s,
                 yaw_rad=0.0,
-                elevation_rad=0.09,
+                elevation_rad=contact_environment.brush_parameters.contact_elevation_rad,
                 extension_m=0.0,
             )
         )
-        contact_environment.step(50)
+        approach = contact_environment.observe()
+        _step_for_duration(contact_environment, 0.5)
         compressed = contact_environment.observe()
         runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
         retreat = runtime.execute_mast(
@@ -267,7 +291,7 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
                 extension_m=0.0,
             )
         )
-        contact_environment.step(100)
+        _step_for_duration(contact_environment, 1.0)
     recovered = contact_environment.observe()
 
     assert isinstance(contact, ActuatorCommandResult)
@@ -279,6 +303,31 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
     assert compressed.brush_compression_m is not None
     assert 0.002 <= compressed.brush_compression_m <= 0.020
     assert recovered.brush_compression_m == pytest.approx(0.0, abs=0.002)
+    assert approach.elastic_mast_deflection_m is not None
+    assert compressed.elastic_mast_deflection_m is not None
+    assert recovered.elastic_mast_deflection_m is not None
+    assert rest.elastic_mast_deflection_m is not None
+    assert (
+        dist(
+            compressed.elastic_mast_deflection_m,
+            approach.elastic_mast_deflection_m,
+        )
+        > 1.0e-6
+    )
+    assert (
+        dist(
+            recovered.elastic_mast_deflection_m,
+            rest.elastic_mast_deflection_m,
+        )
+        <= 0.010
+    )
+    assert compressed.elastic_mast_state_valid
+    assert recovered.elastic_mast_state_valid
+    assert contact_environment.faults == ()
+
+
+def _step_for_duration(environment: GenesisEnvironment, duration_s: float) -> None:
+    environment.step(round(duration_s / environment.time_step_s))
 
 
 def _mobility_runtime(environment: GenesisEnvironment) -> RuntimeController:

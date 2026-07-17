@@ -1138,6 +1138,18 @@ Genesis-local indexes do not cross the adapter boundary.
 
 Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD brush use the conservative `500 g` brush-only assumption until component data exist. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF plus attached brush entity is sufficient for software integration and contact smoke tests, but not for a real stability, brush-force, or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
 
+R3E separately selects the passive reduced-beam mechanics in
+[Decision 0009](../../decisions/0009-genesis-elastic-mast-representation.md).
+At nominal `0.25 m` spacing, orthogonal passive Genesis joints carry stiffness
+from overlap-aware tube `EI` and damping from downstream represented inertia.
+The visible cylinders and rigid head are collision-bearing members of the same
+mechanical chain. The simulator-neutral boundary exposes head displacement,
+maximum reduced curvature, residual speed, finite state, and named excessive-
+deflection, invalid-mechanics, and non-recovery faults; it does not expose
+Genesis joint indexes. R3E direct evidence is not yet the R5 runtime robot:
+R5E owns combining the elastic reduction, telescope articulation, and R4
+brush before R6 consumes the resulting mechanism.
+
 Milestone 4 keeps that parameterized mass model outside the URDF in a versioned feasibility configuration. Its deterministic support-edge moment evaluator accepts explicit scenario support geometry, tank fill, slope, wind profiles, freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection and scenario comparison, but must not be used as a physical validation claim until the crane-leg linkage, contact geometry, component masses, and load data are drawing-backed and calibrated.
 
 `src/robot_cleaner/simulation/genesis/` is the explicit production Genesis boundary. Third-party Genesis API imports, Genesis-local indexes, backend initialization, scene ownership, and simulator-owned assets exist inside that package and stop at its public adapter interface. `src/robot_cleaner/simulation/contracts.py`, runtime, policy, and domain modules remain simulator-neutral. The always-on general suite statically rejects any direct third-party Genesis import outside the boundary.

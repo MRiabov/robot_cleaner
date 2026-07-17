@@ -40,6 +40,10 @@ lightning-studio-pull path:
 setup:
     uv sync --locked --all-groups
 
+# Drive the articulated Genesis robot from a focused terminal using WASD controls.
+drive-genesis:
+    uv run --locked python scripts/drive_genesis_robot.py
+
 # Apply Python formatting.
 format:
     uv run --locked ruff format .

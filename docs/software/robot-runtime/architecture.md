@@ -533,6 +533,10 @@ Stability computation should use:
 - Physical motion mode, mast/head mobility-safe state, and parking-brake/drive-hold state.
 - Wheel/support contact state where available.
 - Estimated brush contact force.
+- Elastic-mast head displacement from its gravity reference, maximum reduced
+  curvature, residual head speed, finite-state validity, and observation
+  freshness. Until R5E binds the accepted R3E mechanism, missing elastic state
+  prevents extended-mast stability, alignment, or contact authorization.
 - Mean/gust wind vector, uncertainty, and freshness where available.
 - Measured mast/support-load disturbance used to validate or override the wind estimate.
 - Mast-tip thrust-assist state where fitted: commanded/estimated thrust vector, available authority, power margin, response freshness, and fault state.

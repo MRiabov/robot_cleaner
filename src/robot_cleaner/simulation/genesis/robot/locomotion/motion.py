@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from math import asin, atan2, ceil, copysign, cos, isfinite, pi, sin, sqrt
 from typing import Protocol, cast
 
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     _ArrayLike,
     _float_list,
@@ -14,6 +17,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    GENESIS_SOLVER_SUBSTEPS,
     build_genesis_scene,
     create_genesis_scene,
 )
@@ -84,6 +88,18 @@ class _Robot(Protocol):
         self, velocity: list[float], dofs_idx_local: list[int]
     ) -> None: ...
 
+    def set_dofs_stiffness(
+        self, stiffness: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def set_dofs_damping(
+        self, damping: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
+    def control_dofs_force(
+        self, force: list[float], *, dofs_idx_local: list[int]
+    ) -> None: ...
+
 
 class _Camera(Protocol):
     def render(
@@ -129,8 +145,9 @@ class WheelDriveParameters:
     timestep_s: float = 0.01
     wheel_radius_m: float = 0.10
     track_width_m: float = 0.55
-    wheel_friction: float = 0.10
-    ground_friction: float = 0.10
+    wheel_friction: float = 0.30
+    ground_friction: float = 0.30
+    skid_steer_yaw_gain: float = 1.50
     wheel_velocity_gain: float = 20.0
     wheel_torque_limit_nm: float = 35.0
     maximum_wheel_speed_rad_s: float = 4.0
@@ -150,6 +167,7 @@ class WheelDriveParameters:
             self.track_width_m,
             self.wheel_friction,
             self.ground_friction,
+            self.skid_steer_yaw_gain,
             self.wheel_velocity_gain,
             self.wheel_torque_limit_nm,
             self.maximum_wheel_speed_rad_s,
@@ -166,6 +184,18 @@ class WheelDriveParameters:
             not isfinite(value) or value <= 0.0 for value in positive
         ):
             raise ValueError("wheel-motion parameters must be finite and positive")
+
+    def wheel_targets(
+        self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
+    ) -> tuple[float, float, float, float]:
+        """Convert planar intent through the versioned skid-steer calibration."""
+        half_track = self.track_width_m / 2.0
+        corrected_yaw = angular_velocity_rad_s * self.skid_steer_yaw_gain
+        left = (linear_velocity_mps - corrected_yaw * half_track) / self.wheel_radius_m
+        right = (linear_velocity_mps + corrected_yaw * half_track) / self.wheel_radius_m
+        if max(abs(left), abs(right)) > self.maximum_wheel_speed_rad_s:
+            raise ValueError("wheel target exceeds the configured speed limit")
+        return (left, left, right, right)
 
 
 @dataclass(frozen=True)
@@ -259,7 +289,14 @@ class GenesisWheelMotionEvaluator:
             create_genesis_scene(
                 gs,
                 sim_options=gs.options.SimOptions(
-                    dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
+                    dt=self.parameters.timestep_s,
+                    substeps=GENESIS_SOLVER_SUBSTEPS,
+                    gravity=(0.0, 0.0, -9.81),
+                ),
+                rigid_options=gs.options.RigidOptions(
+                    enable_collision=True,
+                    enable_self_collision=False,
+                    integrator=gs.integrator.implicitfast,
                 ),
                 vis_options=gs.options.VisOptions(
                     background_color=(0.82, 0.88, 0.94),
@@ -321,6 +358,7 @@ class GenesisWheelMotionEvaluator:
         ]
         self._chassis_link_index = self._links["chassis"].idx_local
         self._configure_mechanics()
+        self._elastic_mast = GenesisRuntimeElasticMast(self._robot)
 
     def close(self) -> None:
         self._scene.destroy()
@@ -359,7 +397,7 @@ class GenesisWheelMotionEvaluator:
                 for current, target in zip(current_targets, targets, strict=True)
             )
             self._command_wheels(current_targets)
-            self._scene.step()
+            self._step_once()
             samples.append(
                 self._sample(
                     self.parameters.settle_time_s
@@ -391,7 +429,7 @@ class GenesisWheelMotionEvaluator:
                 for current in current_targets
             )
             self._command_wheels(current_targets)
-            self._scene.step()
+            self._step_once()
             samples.append(
                 self._sample(
                     self.parameters.settle_time_s
@@ -433,16 +471,10 @@ class GenesisWheelMotionEvaluator:
     def wheel_targets(
         self, *, linear_velocity_mps: float, angular_velocity_rad_s: float
     ) -> tuple[float, float, float, float]:
-        half_track = self.parameters.track_width_m / 2.0
-        left = (
-            linear_velocity_mps - angular_velocity_rad_s * half_track
-        ) / self.parameters.wheel_radius_m
-        right = (
-            linear_velocity_mps + angular_velocity_rad_s * half_track
-        ) / self.parameters.wheel_radius_m
-        if max(abs(left), abs(right)) > self.parameters.maximum_wheel_speed_rad_s:
-            raise ValueError("wheel target exceeds the configured speed limit")
-        return (left, left, right, right)
+        return self.parameters.wheel_targets(
+            linear_velocity_mps=linear_velocity_mps,
+            angular_velocity_rad_s=angular_velocity_rad_s,
+        )
 
     def _configure_mechanics(self) -> None:
         count = len(self._wheel_indices)
@@ -482,7 +514,11 @@ class GenesisWheelMotionEvaluator:
 
     def _step_count(self, duration_s: float) -> None:
         for _ in range(self._steps(duration_s)):
-            self._scene.step()
+            self._step_once()
+
+    def _step_once(self) -> None:
+        self._elastic_mast.prepare_step(0.0)
+        self._scene.step()
 
     def _steps(self, duration_s: float) -> int:
         steps = round(duration_s / self.parameters.timestep_s)

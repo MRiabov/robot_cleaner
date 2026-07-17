@@ -25,6 +25,9 @@ class Options:
 class ConstraintSolver:
     CG = "cg"
 
+class Integrator:
+    implicitfast = "implicitfast"
+
 class Camera:
     def __init__(self):
         self.render_calls = []
@@ -49,6 +52,7 @@ class Module:
     cpu = object()
     options = Options()
     constraint_solver = ConstraintSolver()
+    integrator = Integrator()
     morphs = object()
     def __init__(self):
         self.scene = Scene()
@@ -115,6 +119,8 @@ assert module.scene.camera.render_calls == [{
 }]
 assert module.scene_options["rigid_options"]["constraint_solver"] == "cg"
 assert module.scene_options["rigid_options"]["use_gjk_collision"] is True
+assert module.scene_options["rigid_options"]["enable_collision"] is True
+assert module.scene_options["rigid_options"]["enable_self_collision"] is False
 assert metrics.initialization_count == 1
 assert metrics.scene_creation_count == 1
 assert metrics.scene_build_count == 1
@@ -128,6 +134,7 @@ print("fake lifecycle passed")
         text=True,
         env={
             **os.environ,
+            "GENESIS_CI_ATLAS_TIMEOUT_SECONDS": "30",
             "PYTHONPATH": os.pathsep.join(
                 (
                     str(Path(__file__).parents[2] / "src"),
