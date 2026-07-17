@@ -251,7 +251,12 @@ def render_o2_house_structural_review(
                     artifact_digests[bounds_path.name] = _digest_file(bounds_path)
         finally:
             typed.destroy()
-    canonical = output_dir / "perspective-north-east-shaded.png"
+    canonical_view = (
+        "perspective-north-east"
+        if "perspective-north-east" in view_ids
+        else view_ids[0]
+    )
+    canonical = output_dir / f"{canonical_view}-shaded.png"
     overview = output_dir / "o2-house-structural.png"
     overview.write_bytes(canonical.read_bytes())
     artifact_digests[overview.name] = _digest_file(overview)
