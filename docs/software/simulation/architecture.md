@@ -464,6 +464,16 @@ anchors. Vehicles and similar reusable objects are imported catalog leaves, not
 procedural component classes. The same applies to shovels, tyres, benches, bins,
 tools, toys, garden furniture, and other ordinary clutter.
 
+The house shell starts at its lowest physical floor and declares an ordered
+stack of named floor elevations in the shared terrain coordinate frame. Doors
+and facade openings reference those levels; the principal entrance may belong
+to any declared level. A raised entrance therefore does not raise the shell or
+turn the lower storey into a foundation plinth. Its access stair or enclosed
+stair extension joins the terrain-supported approach to the named entrance
+level, while lower-ground apertures remain ordinary structural facade openings.
+Adjoining buildings use the same grounded level stack and cannot inherit an
+unsupported elevated door without their own declared access structure.
+
 All categories compile to the shared geometry contract. Bounds, broad-phase
 occupancy, compound extents, and spatial-index entries are derived centrally
 from geometry plus transforms; semantic kinds never supply handwritten bounding

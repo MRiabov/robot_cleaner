@@ -15,6 +15,7 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.domain.scene_geometry import world_bounds_array
 from robot_cleaner.simulation.environment.architecture.residential.common import (
+    HouseLevel,
     HouseShellProfile,
     _eaves_world_z_m,
     _FacadePlane,
@@ -45,6 +46,15 @@ from robot_cleaner.simulation.environment.architecture.residential.roofs import 
     _add_roof,
     _add_supported_glazing_forms,
 )
+
+
+def _standard_levels(storeys: int) -> tuple[HouseLevel, ...]:
+    """Return the ordinary grounded level stack used by house profiles."""
+    if storeys == 1:
+        return (HouseLevel("ground", 0.1),)
+    if storeys == 2:
+        return (HouseLevel("ground", 0.1), HouseLevel("upper", 2.9))
+    raise ValueError("HOUSE_STANDARD_STOREY_COUNT_UNSUPPORTED")
 
 
 def build_house_shell(
@@ -168,19 +178,30 @@ def _shell_profile(
     if house_form is not None:
         return _reference_shell_profile(house_form, width_offset)
     if profile_id.startswith("dublin-"):
+        raised_basement = "raised-basement" in profile_id
         return HouseShellProfile(
             width_m=9.8 + width_offset,
             depth_m=5.4,
-            floor_z_m=2.8 if "raised-basement" in profile_id else 0.1,
-            eaves_z_m=5.75,
+            eaves_z_m=8.55 if raised_basement else 5.85,
             roof_pitch_deg=34.0,
             front_y_m=7.8,
-            storeys=2,
+            levels=(
+                (
+                    HouseLevel("lower-ground", 0.1),
+                    HouseLevel("principal", 2.8),
+                    HouseLevel("upper", 5.6),
+                )
+                if raised_basement
+                else _standard_levels(2)
+            ),
+            entrance_level="principal" if raised_basement else "ground",
             has_bay=("bay" in profile_id or "mixed-lawn" in profile_id),
             bay_count=1 if ("bay" in profile_id or "mixed-lawn" in profile_id) else 0,
             bay_window_style="full" if "mixed-lawn" in profile_id else "punched",
             has_porch="zero-setback" in profile_id,
-            has_raised_entry="raised-basement" in profile_id,
+            entry_extension_form="enclosed-stair" if raised_basement else None,
+            side_door_level=None if raised_basement else "entrance",
+            rear_door_level="lower-ground" if raised_basement else "entrance",
             has_complex_glazing=profile_id
             in {"dublin-raised-basement-terrace", "dublin-reference-13"},
             # Projected panes need reserved structural apertures.  Do not emit
@@ -197,11 +218,11 @@ def _shell_profile(
             )
             + width_offset,
             depth_m=5.5,
-            floor_z_m=0.1,
-            eaves_z_m=3.35 if bungalow else 5.45,
+            eaves_z_m=3.45 if bungalow else 5.55,
             roof_pitch_deg=31.0,
             front_y_m=7.7,
-            storeys=1 if bungalow else 2,
+            levels=_standard_levels(1 if bungalow else 2),
+            entrance_level="ground",
             has_bay="car-occluded" in profile_id,
             bay_count=1 if "car-occluded" in profile_id else 0,
             bay_storeys=2 if "car-occluded" in profile_id else 1,
@@ -213,11 +234,11 @@ def _shell_profile(
     return HouseShellProfile(
         width_m=10.0 + width_offset,
         depth_m=5.4,
-        floor_z_m=0.1,
-        eaves_z_m=5.5,
+        eaves_z_m=5.6,
         roof_pitch_deg=33.0,
         front_y_m=7.8,
-        storeys=2,
+        levels=_standard_levels(2),
+        entrance_level="ground",
         has_bay="split-level" in profile_id,
         bay_count=1 if "split-level" in profile_id else 0,
         has_porch="reverse-only" in profile_id,
@@ -233,38 +254,41 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         return HouseShellProfile(
             width_m=9.5 + width_offset,
             depth_m=5.6,
-            # Reference 6 has its principal entrance roughly one storey above
-            # the lower-ground frontage.  This is a building level, not a
-            # sampled hillside grade.
-            floor_z_m=2.8,
-            eaves_z_m=6.1,
+            eaves_z_m=8.9,
             roof_pitch_deg=33.0,
             front_y_m=7.8,
-            storeys=2,
-            has_raised_entry=True,
+            levels=(
+                HouseLevel("lower-ground", 0.1),
+                HouseLevel("principal", 2.8),
+                HouseLevel("upper", 5.6),
+            ),
+            entrance_level="principal",
+            entry_extension_form="enclosed-stair",
+            side_door_level=None,
+            rear_door_level="lower-ground",
             settlement_attachment="terrace",
         )
     if house_form in {"glazed-bungalow", "partitioned-bungalow", "topiary-bungalow"}:
         return HouseShellProfile(
             width_m=(11.6 if house_form == "glazed-bungalow" else 10.8) + width_offset,
             depth_m=6.0,
-            floor_z_m=0.1,
-            eaves_z_m=3.35,
+            eaves_z_m=3.45,
             roof_pitch_deg=29.0,
             front_y_m=7.65,
-            storeys=1,
+            levels=_standard_levels(1),
+            entrance_level="ground",
             has_porch=house_form == "glazed-bungalow",
         )
     if house_form in {"villa", "urban-bay-terrace", "glazed-bay-detached"}:
         return HouseShellProfile(
             width_m=(12.0 if house_form == "villa" else 10.8) + width_offset,
             depth_m=6.5,
-            floor_z_m=0.1,
-            eaves_z_m=5.85,
+            eaves_z_m=5.95,
             roof_pitch_deg=32.0,
             roof_form="hip" if house_form != "urban-bay-terrace" else "gable",
             front_y_m=7.5,
-            storeys=2,
+            levels=_standard_levels(2),
+            entrance_level="ground",
             # The wide villa is the conventional six-window inspection
             # branch.  Keep its wall apertures clear; projected O4 glazing is
             # exercised by the urban-bay and glazed-bay forms instead.
@@ -283,23 +307,23 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         return HouseShellProfile(
             width_m=10.8 + width_offset,
             depth_m=6.7,
-            floor_z_m=0.1,
-            eaves_z_m=5.55,
+            eaves_z_m=5.65,
             roof_pitch_deg=31.0,
             roof_form="flat" if house_form == "detached-extension" else "gable",
             front_y_m=7.7,
-            storeys=2,
+            levels=_standard_levels(2),
+            entrance_level="ground",
             has_porch=house_form == "detached-extension",
         )
     if house_form in {"paired-terrace", "semi-detached", "large-semi", "compact-semi"}:
         return HouseShellProfile(
             width_m=(11.8 if house_form == "large-semi" else 10.1) + width_offset,
             depth_m=5.8,
-            floor_z_m=0.1,
-            eaves_z_m=5.5,
+            eaves_z_m=5.6,
             roof_pitch_deg=32.0,
             front_y_m=7.75,
-            storeys=2,
+            levels=_standard_levels(2),
+            entrance_level="ground",
             has_porch=house_form in {"large-semi", "compact-semi"},
             settlement_attachment=(
                 "terrace" if house_form == "paired-terrace" else "semi-detached"
@@ -308,11 +332,11 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
     return HouseShellProfile(
         width_m=(9.4 if house_form == "terrace" else 10.0) + width_offset,
         depth_m=5.4,
-        floor_z_m=0.1,
-        eaves_z_m=5.45,
+        eaves_z_m=5.55,
         roof_pitch_deg=33.0,
         front_y_m=7.8,
-        storeys=2,
+        levels=_standard_levels(2),
+        entrance_level="ground",
         has_porch=house_form in {"linked-porch", "linked-projection"},
         has_bay=house_form in {"linked-projection", "end-terrace"},
         bay_count=1 if house_form in {"linked-projection", "end-terrace"} else 0,
@@ -337,8 +361,8 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     right_x_m = centre_x_m + profile.width_m / 2.0
     rear_y_m = profile.front_y_m + profile.depth_m
     wall_thickness_m = 0.24
-    wall_height_m = profile.eaves_z_m
-    wall_centre_z_m = profile.floor_z_m + wall_height_m / 2.0
+    wall_height_m = profile.wall_height_m
+    wall_centre_z_m = profile.base_floor_z_m + wall_height_m / 2.0
 
     # The root is a real structural floor.  Each exterior wall is emitted as
     # aperture-aware facade members so an entrance never sits in front of a
@@ -349,7 +373,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             SceneObjectKind.HOUSE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
-            profile.floor_z_m - 0.1,
+            profile.base_floor_z_m - 0.1,
             profile.width_m,
             profile.depth_m,
             0.2,
@@ -363,18 +387,16 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             SceneObjectKind.HOUSE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
-            profile.floor_z_m / 2.0,
+            profile.base_floor_z_m / 2.0,
             profile.width_m,
             profile.depth_m,
-            profile.floor_z_m,
+            profile.base_floor_z_m,
             SurfaceMaterial.CONCRETE,
             parent_id="house.main",
             tags=(
                 "foundation",
                 "terrain-supported",
-                "raised-ground-floor"
-                if profile.floor_z_m > 0.11
-                else "ground-floor-plinth",
+                "ground-floor-plinth",
             ),
         )
     )
@@ -383,7 +405,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             "front",
             centre_x_m,
             profile.front_y_m,
-            profile.floor_z_m,
+            profile.base_floor_z_m,
             1.0,
             0.0,
             0.0,
@@ -394,7 +416,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             "rear",
             centre_x_m,
             rear_y_m,
-            profile.floor_z_m,
+            profile.base_floor_z_m,
             1.0,
             0.0,
             0.0,
@@ -405,7 +427,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             "east",
             right_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
-            profile.floor_z_m,
+            profile.base_floor_z_m,
             0.0,
             1.0,
             1.0,
@@ -512,7 +534,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     if profile.has_projected_glazing and not profile.has_rear_conservatory:
         _add_supported_glazing_forms(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
-    if profile.has_raised_entry:
+    if profile.entry_extension_form == "enclosed-stair":
         _add_raised_entry_extension(objects, profile, centre_x_m)
     if profile.has_porch:
         door = next(item for item in objects if item.semantic_id == "house.door.front")
@@ -659,8 +681,8 @@ def _add_adjoining_settlement_shell(
     centre_y_m = profile.front_y_m + profile.depth_m / 2.0
     rise_m = adjoining_width_m * tan(radians(profile.roof_pitch_deg)) / 2.0
     roof_thickness_m = 0.16
-    adjoining_base_z_m = 0.0 if profile.has_raised_entry else profile.floor_z_m
-    adjoining_wall_height_m = profile.floor_z_m + profile.eaves_z_m - adjoining_base_z_m
+    adjoining_base_z_m = profile.base_floor_z_m
+    adjoining_wall_height_m = profile.wall_height_m
     adjoining_wall_centre_z_m = adjoining_base_z_m + adjoining_wall_height_m / 2.0
 
     objects.extend(
@@ -694,39 +716,11 @@ def _add_adjoining_settlement_shell(
             ),
         )
     )
-    if profile.has_raised_entry:
-        for facade, y_m in (
-            ("front", profile.front_y_m + wall_thickness_m / 2.0),
-            (
-                "rear",
-                profile.front_y_m + profile.depth_m - wall_thickness_m / 2.0,
-            ),
-        ):
-            objects.append(
-                _object(
-                    f"house.adjoining.west.lower-ground.{facade}",
-                    SceneObjectKind.NEIGHBOUR_HOUSE,
-                    adjoining_centre_x_m,
-                    y_m,
-                    profile.floor_z_m / 2.0,
-                    adjoining_width_m,
-                    wall_thickness_m,
-                    profile.floor_z_m,
-                    SurfaceMaterial.BRICK,
-                    parent_id="house.main",
-                    owner="neighbour",
-                    tags=(
-                        "settlement-attachment",
-                        "grounded-lower-level",
-                        facade,
-                    ),
-                )
-            )
     front_plane = _FacadePlane(
         facade="adjoining-west-front",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m,
-        floor_z_m=profile.floor_z_m,
+        floor_z_m=profile.base_floor_z_m,
         tangent_x=1.0,
         tangent_y=0.0,
         outward_x=0.0,
@@ -737,15 +731,15 @@ def _add_adjoining_settlement_shell(
         facade="adjoining-west-rear",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m + profile.depth_m,
-        floor_z_m=profile.floor_z_m,
+        floor_z_m=profile.base_floor_z_m,
         tangent_x=1.0,
         tangent_y=0.0,
         outward_x=0.0,
         outward_y=1.0,
         span_m=adjoining_width_m,
     )
-    front_openings = _adjoining_front_openings(front_plane.facade)
-    rear_openings = _adjoining_rear_openings(rear_plane.facade)
+    front_openings = _adjoining_front_openings(profile, front_plane.facade)
+    rear_openings = _adjoining_rear_openings(profile, rear_plane.facade)
     for plane, openings in (
         (front_plane, front_openings),
         (rear_plane, rear_openings),
@@ -817,64 +811,68 @@ def _add_adjoining_settlement_shell(
         )
 
 
-def _adjoining_front_openings(facade: str) -> tuple[_Opening, ...]:
-    """Return a recognisable two-storey neighbour frontage with a real entrance."""
-    return (
-        _Opening(
-            "house.adjoining.west.window.front.ground.left",
-            -1.55,
-            1.05,
-            0.9,
-            1.4,
-            facade=facade,
-        ),
-        _Opening(
-            "house.adjoining.west.door.front",
-            0.0,
-            1.0,
-            0.0,
-            2.1,
-            is_door=True,
-            facade=facade,
-        ),
-        _Opening(
-            "house.adjoining.west.window.front.ground.right",
-            1.55,
-            1.05,
-            0.9,
-            1.4,
-            facade=facade,
-        ),
-        _Opening(
-            "house.adjoining.west.window.front.upper.left",
-            -1.25,
-            1.35,
-            3.05,
-            1.35,
-            facade=facade,
-        ),
-        _Opening(
-            "house.adjoining.west.window.front.upper.right",
-            1.25,
-            1.35,
-            3.05,
-            1.35,
-            facade=facade,
-        ),
-    )
+def _adjoining_front_openings(
+    profile: HouseShellProfile, facade: str
+) -> tuple[_Opening, ...]:
+    """Return windows for every grounded neighbour level.
 
-
-def _adjoining_rear_openings(facade: str) -> tuple[_Opening, ...]:
-    """Return aligned ground and upper windows for the visible neighbour rear."""
-    return tuple(
+    An adjoining raised entrance is omitted unless its own access extension is
+    modelled.  This contextual neighbour therefore cannot acquire an
+    unsupported door merely by sharing the subject house's level stack.
+    """
+    openings = [
         _Opening(
-            f"house.adjoining.west.window.rear.{storey}.{side}",
+            f"house.adjoining.west.window.front.{level.name}.{side}",
             direction * 1.35,
-            1.35,
-            bottom_v_m,
+            1.15,
+            profile.level_bottom_v_m(
+                level.name, _level_window_sill_m(profile, level.name)
+            ),
             1.35,
             facade=facade,
         )
-        for storey, bottom_v_m in (("ground", 0.9), ("upper", 3.05))
+        for level in profile.levels
+        for side, direction in (("left", -1.0), ("right", 1.0))
+    ]
+    if not profile.has_raised_entrance:
+        openings.append(
+            _Opening(
+                "house.adjoining.west.door.front",
+                0.0,
+                1.0,
+                profile.level_bottom_v_m(profile.entrance_level),
+                2.1,
+                is_door=True,
+                facade=facade,
+            )
+        )
+    return tuple(openings)
+
+
+def _adjoining_rear_openings(
+    profile: HouseShellProfile, facade: str
+) -> tuple[_Opening, ...]:
+    """Return aligned windows for every visible neighbour level."""
+    return tuple(
+        _Opening(
+            f"house.adjoining.west.window.rear.{level.name}.{side}",
+            direction * 1.35,
+            1.35,
+            profile.level_bottom_v_m(
+                level.name, _level_window_sill_m(profile, level.name)
+            ),
+            1.35,
+            facade=facade,
+        )
+        for level in profile.levels
         for side, direction in (("left", -1.0), ("right", 1.0))
     )
+
+
+def _level_window_sill_m(profile: HouseShellProfile, level_name: str) -> float:
+    """Choose the aperture sill within one physical level."""
+    if level_name == profile.levels[0].name and profile.has_raised_entrance:
+        return 0.35
+    if level_name == profile.entrance_level:
+        return 0.65 if profile.has_raised_entrance else 0.9
+    return 0.25

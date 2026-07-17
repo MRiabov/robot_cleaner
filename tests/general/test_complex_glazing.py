@@ -11,6 +11,7 @@ from robot_cleaner.domain.procedural_environment import (
     SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.architecture.residential import (
+    HouseLevel,
     HouseShellProfile,
     build_front_openings,
 )
@@ -45,11 +46,11 @@ def test_o4_frontage_grammar_supports_six_independent_window_apertures() -> None
     profile = HouseShellProfile(
         width_m=18.2,
         depth_m=6.0,
-        floor_z_m=0.1,
-        eaves_z_m=3.35,
+        eaves_z_m=3.45,
         roof_pitch_deg=29.0,
         front_y_m=7.7,
-        storeys=1,
+        levels=(HouseLevel("ground", 0.1),),
+        entrance_level="ground",
         front_window_count=6,
     )
 
@@ -212,11 +213,11 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
     profile = HouseShellProfile(
         width_m=10.0,
         depth_m=5.4,
-        floor_z_m=0.1,
-        eaves_z_m=5.5,
+        eaves_z_m=5.6,
         roof_pitch_deg=33.0,
         front_y_m=7.8,
-        storeys=2,
+        levels=(HouseLevel("ground", 0.1), HouseLevel("upper", 2.9)),
+        entrance_level="ground",
         has_bay=True,
         bay_count=1,
         bay_window_style="full",
@@ -265,11 +266,12 @@ def test_o4_canted_bay_rejects_an_invalid_storey_count(
     profile = HouseShellProfile(
         width_m=10.0,
         depth_m=5.4,
-        floor_z_m=0.1,
-        eaves_z_m=5.5,
+        eaves_z_m=5.6,
         roof_pitch_deg=33.0,
         front_y_m=7.8,
-        storeys=house_storeys,
+        levels=(HouseLevel("ground", 0.1),)
+        + ((HouseLevel("upper", 2.9),) if house_storeys == 2 else ()),
+        entrance_level="ground",
         has_bay=True,
         bay_count=1,
         bay_storeys=bay_storeys,
