@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
@@ -156,3 +157,38 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
             scene.approach_poses,
             terrain_height_at=lambda x_m, _y_m: x_m,
         )
+
+
+def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
+    scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
+    rear = next(
+        route
+        for route in scene.access_plan.routes
+        if route.route_id == "route.rear.access"
+    )
+    rear_point = rear.points[-3]
+    blocker = Polygon2D(
+        vertices=(
+            Point2D(x_m=rear_point.x_m - 0.2, y_m=rear_point.y_m - 0.2),
+            Point2D(x_m=rear_point.x_m + 0.2, y_m=rear_point.y_m - 0.2),
+            Point2D(x_m=rear_point.x_m + 0.2, y_m=rear_point.y_m + 0.2),
+            Point2D(x_m=rear_point.x_m - 0.2, y_m=rear_point.y_m + 0.2),
+        )
+    )
+
+    plan = compile_residential_access_plan(
+        scene.objects,
+        scene.stay_region,
+        (*scene.no_go_regions, blocker),
+        scene.safe_completion_pose,
+        scene.approach_poses,
+        terrain_height_at=scene.terrain.height_at_m,
+    )
+    blocked = next(
+        route for route in plan.routes if route.route_id == "route.rear.access"
+    )
+
+    assert not blocked.executable
+    assert blocked.mode is AccessRouteMode.BLOCKED
+    assert blocked.reason is AccessRouteReason.OBSTACLE_BLOCKED
+    assert blocked.minimum_clearance_m == 0.0
