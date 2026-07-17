@@ -48,8 +48,10 @@ it does not mark O2 or O3 accepted.
 
 ## Out Of Scope
 
-- O4 non-rectangular, angled, bow/oriel, open-casement, conservatory, and
-  decorative-grid behavior.
+- O4 non-rectangular, angled, bow/oriel, conservatory, decorative-grid, and
+  open-state behavior. Irish openable windows must use side-hung sections
+  within the framed assembly, not move the complete window assembly as one
+  leaf.
 - O5 paths, gates, stairs, and route qualification beyond retaining the named
   threshold/approach interfaces O5 will consume.
 - Model-backed perception, reachability, or policy qualification.
@@ -133,11 +135,11 @@ visual verdict separately from the later independent acceptance verdict.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration evidence is reproducible and inspected.
-- [ ] Structured faults and rejection reasons are used.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated O4/O5 or P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes at the final revision.
+- [x] Required demonstration evidence is reproducible and inspected.
+- [x] Structured faults and rejection reasons are used.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated O4/O5 or P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

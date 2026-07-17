@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -55,8 +57,28 @@ def test_o3_review_profile_contains_rectangular_bay_front_and_porch(
         "house.bay.front.frame.east",
         "house.bay.front.sill",
         "house.bay.roof-cap",
-        "house.bay.foundation",
+        "house.bay.support-slab",
         "house.porch.canopy",
         "house.porch.column.west",
         "house.porch.column.east",
     } <= semantic_ids
+    by_id = {item.semantic_id: item for item in specification.objects}
+    support = by_id["house.bay.support-slab"].geometry
+    roof_cap = by_id["house.bay.roof-cap"].geometry
+    pane = by_id["house.bay.front.pane"].geometry
+    front_facade = by_id["house.facade.front.band.0.pier.0"].geometry
+    assert support.size_x_m == roof_cap.size_x_m == 2.25
+    assert support.size_z_m == 0.12
+    assert support.world_bounds.maximum.z_m == pytest.approx(
+        pane.world_bounds.minimum.z_m
+    )
+    assert support.world_bounds.maximum.y_m == pytest.approx(
+        front_facade.world_bounds.minimum.y_m
+    )
+    for side in ("west", "east"):
+        side_pane = by_id[f"house.bay.side.{side}"].geometry
+        rear_frame = by_id[f"house.bay.side.{side}.frame.rear"].geometry
+        assert side_pane.yaw_deg == 0.0
+        assert rear_frame.world_bounds.maximum.y_m == pytest.approx(
+            front_facade.world_bounds.minimum.y_m
+        )

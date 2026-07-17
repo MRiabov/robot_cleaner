@@ -99,7 +99,7 @@ def _add_box_bay(
     centre_x_m: float,
     side: str,
 ) -> None:
-    """Model a projecting box bay with separate front and angled side glazing."""
+    """Model a closed rectangular box bay with separately framed side glazing."""
     direction = -1.0 if side == "west" else 1.0
     bay_x_m = centre_x_m + direction * profile.width_m * 0.29
     bay_y_m = profile.front_y_m - 0.62
@@ -108,17 +108,17 @@ def _add_box_bay(
     objects.extend(
         (
             _object(
-                f"{prefix}.foundation",
+                f"{prefix}.support-slab",
                 SceneObjectKind.BAY,
                 bay_x_m,
-                bay_y_m + 0.35,
-                bottom_z_m / 2.0,
-                2.7,
-                1.35,
-                bottom_z_m,
-                SurfaceMaterial.BRICK,
+                (bay_y_m + profile.front_y_m) / 2.0,
+                bottom_z_m + 0.035,
+                2.25,
+                profile.front_y_m - bay_y_m,
+                0.12,
+                SurfaceMaterial.STONE,
                 parent_id="house.main",
-                tags=("box-bay", "foundation"),
+                tags=("box-bay", "facade-attached", "support-slab"),
             ),
             _object(
                 f"{prefix}.front.pane",
@@ -294,22 +294,65 @@ def _add_box_bay(
             ),
         )
     )
+    front_frame_rear_y_m = bay_y_m + 0.02
+    rear_frame_front_y_m = profile.front_y_m - 0.10
+    side_pane_y_m = (front_frame_rear_y_m + rear_frame_front_y_m) / 2.0
+    side_pane_depth_m = rear_frame_front_y_m - front_frame_rear_y_m
+    side_member_depth_m = profile.front_y_m - 0.05 - (bay_y_m - 0.03)
     for side_name, side_direction in (("west", -1.0), ("east", 1.0)):
-        objects.append(
-            _object(
-                f"{prefix}.side.{side_name}",
-                SceneObjectKind.PANE,
-                bay_x_m + side_direction * 1.05,
-                bay_y_m + 0.38,
-                bottom_z_m + 0.82,
-                0.18,
-                1.05,
-                1.65,
-                SurfaceMaterial.GLASS,
-                parent_id="house.main",
-                yaw_deg=side_direction * 32.0,
-                reachable=False,
-                tags=("box-bay", "angled-side", "complex-glazing", "non-target"),
+        side_x_m = bay_x_m + side_direction * 0.87
+        objects.extend(
+            (
+                _object(
+                    f"{prefix}.side.{side_name}",
+                    SceneObjectKind.PANE,
+                    side_x_m,
+                    side_pane_y_m,
+                    bottom_z_m + 0.82,
+                    0.035,
+                    side_pane_depth_m,
+                    1.45,
+                    SurfaceMaterial.GLASS,
+                    parent_id="house.main",
+                    reachable=False,
+                    tags=(
+                        "box-bay",
+                        "rectangular-side",
+                        "complex-glazing",
+                        "non-target",
+                    ),
+                ),
+                _object(
+                    f"{prefix}.side.{side_name}.frame.rear",
+                    SceneObjectKind.WINDOW_FRAME,
+                    side_x_m,
+                    profile.front_y_m - 0.05,
+                    bottom_z_m + 0.82,
+                    0.10,
+                    0.10,
+                    1.63,
+                    SurfaceMaterial.UPVC,
+                    parent_id="house.main",
+                    protected=True,
+                    tags=("box-bay", "rectangular-side", "window-frame"),
+                ),
+                *(
+                    _object(
+                        f"{prefix}.side.{side_name}.frame.{edge}",
+                        SceneObjectKind.WINDOW_FRAME,
+                        side_x_m,
+                        side_pane_y_m,
+                        bottom_z_m + z_offset_m,
+                        0.10,
+                        side_member_depth_m,
+                        0.09,
+                        SurfaceMaterial.UPVC,
+                        parent_id="house.main",
+                        protected=True,
+                        tags=("box-bay", "rectangular-side", "window-frame"),
+                    )
+                    for edge, z_offset_m in (("bottom", 0.05), ("top", 1.59))
+                ),
             )
         )
 

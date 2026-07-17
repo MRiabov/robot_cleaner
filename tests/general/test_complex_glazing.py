@@ -86,20 +86,30 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
     assert any("three-row" in item.tags for item in scene.objects)
 
 
-def test_o4_box_bay_has_real_angled_glass_and_a_physical_exterior_member() -> None:
+def test_o3_box_bay_has_closed_framed_side_glass_and_physical_members() -> None:
     scene = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
     side_panes = [
         item
         for item in scene.objects
-        if item.semantic_id.startswith("house.bay.") and "angled-side" in item.tags
+        if item.semantic_id.startswith("house.bay.")
+        and "rectangular-side" in item.tags
+        and item.kind is SceneObjectKind.PANE
     ]
 
-    assert side_panes
+    assert len(side_panes) == 2
     assert all(item.kind is SceneObjectKind.PANE for item in side_panes)
     assert all("complex-glazing" in item.tags for item in side_panes)
-    assert any(
-        isinstance(item.geometry, BoxGeometry) and abs(item.geometry.yaw_deg) == 32.0
+    assert all(
+        isinstance(item.geometry, BoxGeometry)
+        and item.geometry.yaw_deg == 0.0
+        and item.geometry.size_x_m == 0.035
+        for item in side_panes
+    )
+    assert all(
+        f"{item.semantic_id}.frame.rear" in by_id
+        and f"{item.semantic_id}.frame.bottom" in by_id
+        and f"{item.semantic_id}.frame.top" in by_id
         for item in side_panes
     )
     assert any(
