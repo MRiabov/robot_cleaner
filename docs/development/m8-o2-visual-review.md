@@ -1,8 +1,8 @@
 # M8 O2 Structural-House Review
 
-Status: implementation evidence only. O2 remains unaccepted until this branch
-is merged and a fresh reviewer independently inspects the current artifacts and
-records a criterion-by-criterion verdict in the delivery tracker.
+Status: accepted O2 evidence. The product owner accepted the corrected current
+structural implementation as-is on 2026-07-17. The acceptance is recorded
+criterion-by-criterion in the delivery tracker and is limited to O2 scope.
 
 The `implementation-v4` portfolio below is historical evidence only. A later
 integrated inspection found that the profile-specific corner road used a fixed
@@ -43,6 +43,49 @@ has no raised slab edge. No new visual defect was found in this implementation
 inspection. This is not independent acceptance: the portfolio remains
 `PENDING_VISUAL_INSPECTION`, and the fast Kinematic tier leaves collision,
 support, stability, and policy behavior `NOT_EVALUATED`.
+
+That portfolio is now superseded. Review of its Tralee corner-lot foundation
+close-up exposed tarmac passing through the house. A shadow-disabled
+actual-Genesis reproduction retained the defect and traced it to the native
+terrain material raster's missing vertical-origin conversion, not to road
+bounds or cast shadow. The corrected raster maps Genesis's lower-left terrain
+UV origin to the image's upper-left row origin and advances this review contract
+to `m8-o2-runtime-review-v9`. Fresh affected views are required; no v8 shaded
+or material observation remains current evidence.
+
+The focused v9 implementation evidence is at
+`/tmp/m8-o2-v9-terrain-uv-origin-20260717`. It contains actual Genesis
+Kinematic shaded, edge, normal, semantic-ID, and exact-world-bounds passes for
+the reported Tralee foundation/top views and Dublin north-east/top views. All
+twenty outputs were opened at original `960 x 720` resolution. In Tralee, the
+side road is confined to the far side of the green public-realm buffer and no
+tarmac remains beneath the foundation; the grey entrance finish follows the
+intended front approach. In Dublin, the side road is likewise separated at the
+lot edge, the front drive remains on its declared approach, and the soil/lawn
+regions no longer carry mirrored road colour. Edge and normal passes retain one
+continuous terrain surface, while semantic-ID remains scene-entity evidence
+only because all material regions intentionally alias the one native terrain.
+This is visual-only implementation evidence; collision, support, stability,
+and independent O1/O2 acceptance remain `NOT_EVALUATED` here.
+
+## Product-Owner Acceptance
+
+Verdict: `PASS` for O2 at corrected implementation head
+`64cff1a3f5622c90a5bf461712da2b789b92e3ac`. On 2026-07-17 the product owner
+explicitly accepted O1 and O2 as-is. The verdict considers the complete v8
+five-form structural portfolio together with the focused v9 actual-Genesis
+rerender of every view affected by the terrain material-origin correction. It
+accepts the four settlement forms, apertured structural walls, roof and gable
+closure, extension attachment and closure, drainage placement, controlled lot
+and house variation, and coherent O1 foundation/lot bounds.
+
+The focused v9 run remains visual-only evidence for the material correction;
+it does not retroactively claim a new rigid or motion result. O2 acceptance
+relies on the already recorded structural validation and prior complete
+portfolio for unchanged structure. Detailed glass appearance, openable doors
+or windows, projected glazing, vegetation, imported assets, neighbourhood
+context, autonomous spawn/task behavior, and `M8-FINAL` remain unaccepted and
+belong to O3-O9 or later gates.
 
 ## Current Implementation Portfolio
 

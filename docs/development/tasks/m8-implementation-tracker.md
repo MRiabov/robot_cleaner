@@ -1,11 +1,10 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery required; `P1`-`P4` accepted; `O1` terrain-surface remediation
-pending independent review; `O2` implementation may continue against the
-remediated base but cannot reuse pre-remediation evidence
+Status: Recovery in progress; `P1`-`P4` and the corrected current `O1`-`O2`
+revisions are accepted; `O3`-`O9` and `M8-FINAL` remain unaccepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `2ca30a829313f3a2810b113ef2566e81574757b7` (O1 acceptance evidence)
+Audited code revision: `64cff1a3f5622c90a5bf461712da2b789b92e3ac` (current O1/O2 acceptance evidence)
 
 ## Outcome
 
@@ -235,8 +234,8 @@ visual acceptance reviews.
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Remediation pending independent review; 2026-07-17 acceptance evidence invalidated by terrain-bound road/drive and corner-road placement corrections |
-| `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Not accepted |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Accepted by product owner (2026-07-17) at corrected terrain-material review v9 |
+| `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Accepted by product owner (2026-07-17) at integrated structural review v9 |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted |
 | `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Not accepted |
@@ -651,10 +650,11 @@ M8 batch, and it does not begin O2 work.
 
 ## O2 — House Structural Objects
 
-Current implementation evidence and its explicit non-acceptance boundary are
-recorded in [the O2 structural-house review](../m8-o2-visual-review.md). The
-checkboxes below remain authoritative and unaccepted until fresh independent
-review of the merged current revision.
+Current implementation and acceptance evidence are recorded in
+[the O2 structural-house review](../m8-o2-visual-review.md). The product owner
+accepted the corrected current revision as-is on 2026-07-17. This accepts only
+the structural O2 scope below; detailed doors, glazing, vegetation, assets,
+neighbourhood context, task truth, and `M8-FINAL` remain owned by later batches.
 
 Add these 3D objects:
 
@@ -672,14 +672,30 @@ recording a different label beside the same shell.
 
 Batch-specific acceptance:
 
-- [-] Four fixed settlement forms are recognisable in actual Genesis renders
+- [x] Four fixed settlement forms are recognisable in actual Genesis renders
   from front, rear and oblique views.
-- [-] Walls are not solid behind declared apertures, roofs cover their owning
+- [x] Walls are not solid behind declared apertures, roofs cover their owning
   walls, gables are watertight, extensions attach to the house, and drainage
   members follow valid roof/facade edges.
-- [-] Lot width, depth, setback, corner condition, house form and placement each
+- [x] Lot width, depth, setback, corner condition, house form and placement each
   cause the intended physical geometry change.
-- [-] Complete house bounds remain coherent with the O1 lot and foundation.
+- [x] Complete house bounds remain coherent with the O1 lot and foundation.
+
+### O1/O2 current-revision product-owner acceptance — 2026-07-17
+
+Verdict: `PASS` for O1 and O2. The product owner explicitly accepted both
+batches as-is after reviewing the corrected structural-house evidence. The
+accepted implementation head is
+`64cff1a3f5622c90a5bf461712da2b789b92e3ac`, which includes the final v9 terrain
+material-origin correction and its focused actual-Genesis review. This owner
+verdict restores O1 acceptance after the intervening road, reference-ground,
+corner-road, and raster-axis corrections, and accepts the integrated O2
+structural implementation recorded in the linked review.
+
+The acceptance is deliberately narrow. It does not accept O3 window/door
+surface realism or articulation, O4 projected glazing, O5-O9 site contents,
+motion-dependent spawn/task evidence, or `M8-FINAL`. Those remain subject to
+their own implementation and acceptance gates.
 
 ## O3 — Doors And Base Window Objects
 

@@ -1,10 +1,10 @@
 # M8 O1 Terrain Visual Review
 
-Status: accepted O1 evidence. A fresh independent reviewer accepted O1 on
-2026-07-17 at merged revision
-`2ca30a829313f3a2810b113ef2566e81574757b7`. The historical rows below remain
-the defect and remediation record; only the final independent-review section is
-acceptance authority, together with the delivery tracker.
+Status: accepted O1 evidence. The product owner reaccepted the corrected
+current revision as-is on 2026-07-17 after the road, reference-ground,
+corner-road, and terrain-material-axis follow-ups. The historical rows below
+remain the defect and remediation record; the current-revision acceptance here
+and in the delivery tracker is authoritative.
 
 ## Superseded 30-Degree Review
 
@@ -207,3 +207,39 @@ This advances the terrain adapter to `m8-o1-genesis-terrain-v10`, the O1 review
 contract to `m8-o1-runtime-review-v8`, and the integrated O2 review contract to
 `m8-o2-runtime-review-v7`. The focused texture and mapping regressions pass,
 but fresh rigid evidence and independent O1 review are still required.
+
+### Terrain-material axis follow-up
+
+Human inspection of the retained O2 v8 Tralee corner-lot close-up correctly
+identified tarmac apparently passing through the house. A shadow-disabled
+actual-Genesis reproduction proved that the pixels were road material, not a
+cast shadow. The material raster correctly converted the canonical terrain
+`[x_index, y_index]` grid to image `[row, column]` order, but did not account
+for the opposite vertical origins: Genesis terrain UV `v=0` is the minimum-y
+edge, while image row zero is the texture top. The omission mirrored the
+frontage-road mask across the terrain's y midpoint and into the house while
+preserving a valid `193 x 193` shape.
+
+The raster now converts x/y to image column/row and reverses the row direction
+so minimum world y maps to the image bottom. It also uses independent x/y
+dimensions. The corner-road regression samples the declared road centre using
+that renderer-facing mapping and rejects every tarmac pixel inside the complete
+house footprint; reference drive, lawn, gravel, frontage-road, crossing, and
+customer-drive samples use the same contract. This is a visual-material
+correction only: the one native terrain, height samples, collision, ownership,
+and neutral road bounds are unchanged. It advances the O1 review contract to
+`m8-o1-runtime-review-v9` and the integrated O2 review contract to
+`m8-o2-runtime-review-v9`; every earlier material render is invalid.
+
+### Current-revision product-owner reacceptance — 2026-07-17
+
+Verdict: `PASS`. The product owner explicitly accepted O1 as-is at corrected
+implementation head `64cff1a3f5622c90a5bf461712da2b789b92e3ac`. This restores
+the batch acceptance invalidated when the previously reviewed terrain material
+and placement behavior changed. The v9 actual-Genesis evidence verifies that
+the reported road material no longer passes through either retained house and
+that the one native terrain, collision surface, height samples, ownership, and
+neutral planning bounds remain unchanged.
+
+This acceptance is limited to O1. It does not accept later house-detail,
+vegetation, asset, neighbourhood, task, robot-motion, or final M8 gates.
