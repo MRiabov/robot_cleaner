@@ -1,6 +1,6 @@
 # M8 O4 Operable Window Hardware
 
-Status: In progress
+Status: Implemented; dependent review pending
 Owner: Codex
 Branch: `feature/m8-o4-operable-windows`
 Base: `feature/m8-o3-openings`
@@ -100,6 +100,11 @@ shaded, semantic-ID, collision-colour, normal, and edge passes, including
 side-hung, top-hung, and vertical-sash close-ups. Record digests and the explicit
 visual-only claim boundary in the O4 review manifest.
 
+The completed local render produced 85 diagnostic images plus the overview in
+69.90 seconds with 936,704 KiB peak RSS. Every image was inspected at its native
+960-by-720 resolution. This is development review evidence and is not an O4
+acceptance verdict.
+
 ## Documentation Impact
 
 This task records the new operating-style truth and user corrections without
@@ -113,11 +118,11 @@ or cleaning eligibility would require a separately scoped simulation decision.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
