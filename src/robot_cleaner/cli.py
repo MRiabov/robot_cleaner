@@ -810,6 +810,11 @@ def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) 
     manifest_path.write_text(
         run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
+    if run.motion_evidence is not None:
+        evidence_path = output_path.with_suffix(".motion.json")
+        evidence_path.write_text(
+            run.motion_evidence.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
 
 
 def _write_site_navigation_artifacts(
