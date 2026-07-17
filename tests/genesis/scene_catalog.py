@@ -82,7 +82,6 @@ _STABLE_SLOT_ORDER = (
     "runtime-asset-composed",
     "runtime-asset-review",
     *(f"runtime-defect-{defect_id.value}" for defect_id in RuntimeReviewDefectId),
-    "m9-load-runtime-mapping",
 )
 
 
@@ -101,9 +100,6 @@ def genesis_scene_blueprint(
         ),
         "openusd-role-aware": lambda: _prepare_openusd_role_aware(
             catalog_root / "openusd-role-aware"
-        ),
-        "m9-load-runtime-mapping": lambda: _prepare_m9_load_runtime_mapping(
-            catalog_root / "m9-load-runtime-mapping"
         ),
         "o1-openusd": lambda: _prepare_o1_openusd(catalog_root / "o1-openusd"),
         "o1-review": lambda: render_o1_street_base(
@@ -206,12 +202,6 @@ def _prepare_o1_openusd(root: Path) -> None:
 def _prepare_openusd_role_aware(root: Path) -> None:
     sidecar = export_fixture_stage(root)
     materialize_usd_boxes(root / "p1-fixture.usda", sidecar)
-
-
-def _prepare_m9_load_runtime_mapping(root: Path) -> None:
-    sidecar = export_fixture_stage(root)
-    scene, _ = build_usd_fixture_scene(root / "p1-fixture.usda", sidecar)
-    scene.destroy()
 
 
 def _prepare_o1_profile_terrain(root: Path) -> None:

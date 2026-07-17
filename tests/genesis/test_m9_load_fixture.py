@@ -204,8 +204,9 @@ def test_load_rejects_inventory_or_exporter_before_genesis(
         loading.load_registered_fixture_bundle(artifacts)
 
 
-@pytest.mark.genesis
-@pytest.mark.genesis_case("m9-load-runtime-mapping")
+@pytest.mark.genesis_qualification(
+    reason="LOAD entity-family proof requires an independent role-aware scene"
+)
 def test_load_observes_actual_genesis_entity_kinds_for_every_p2_sidecar_member(
     tmp_path: Path,
 ) -> None:

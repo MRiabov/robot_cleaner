@@ -37,7 +37,8 @@ foundation PR #94. It does not accept LOAD-1.
 - Complete sidecar-to-runtime mapping validation after Genesis scene assembly.
 - Explicit runtime entity kind and name in the fixture load result.
 - Fail-closed mismatch reasons and scene destruction on every post-build failure.
-- Fake deterministic mutation tests and one real Genesis entity-kind test.
+- Fake deterministic mutation tests and one explicit Genesis qualification
+  test for the independently constructed role-aware scene.
 
 ## Out Of Scope
 
@@ -83,15 +84,19 @@ and owns no model responsibility or policy-quality evidence.
 just check
 just file-size
 uv run --locked pytest tests/genesis/test_m9_load_fixture.py -q
+uv run --locked pytest -n 0 tests/genesis/test_m9_load_fixture.py \
+  -m genesis_qualification -q
 just test-general
 just ci
 ```
 
 ## Demonstration Or Evaluation Artifacts
 
-The real Genesis test creates the accepted P2 fixture, materializes all roles,
-and inspects the returned runtime entity kinds. It is fixture evidence only and
-does not demonstrate a complete M8 reset or motion-backed job.
+The explicit Genesis qualification test independently creates the accepted P2
+fixture, materializes all roles, and inspects the returned runtime entity
+kinds. Independent scene construction belongs outside the one-build ordinary
+CI atlas. This is fixture evidence only and does not demonstrate a complete M8
+reset or motion-backed job.
 
 ## Documentation Impact
 

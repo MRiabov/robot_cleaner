@@ -236,11 +236,6 @@ class _AtlasEntityProxy:
             return self._record.local_name
         return str(self._record.raw.name)
 
-    @property
-    def genesis_entity_kind(self) -> str:
-        """Expose the exact underlying Genesis family through the CI atlas."""
-        return type(self._record.raw).__name__
-
     def get_pos(self, *args: Any, **kwargs: Any) -> Any:
         return _translated_result(
             self._record.raw.get_pos(*args, **kwargs), self._execution_origin
