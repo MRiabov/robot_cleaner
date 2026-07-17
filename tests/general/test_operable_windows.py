@@ -1,0 +1,114 @@
+"""O4 generated operating sections, limits, and attached hardware."""
+
+import pytest
+from pydantic import ValidationError
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObjectKind,
+)
+from robot_cleaner.domain.residential_operable_windows import WindowOperatingStyle
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+
+
+@pytest.fixture
+def operable_scene() -> ResidentialSceneSpec:
+    return ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+
+
+def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    by_id = {item.semantic_id: item for item in operable_scene.objects}
+    states = operable_scene.operable_window_states
+
+    assert {state.style for state in states} == set(WindowOperatingStyle)
+    assert len(states) == 3
+    for state in states:
+        assert (
+            sum(item.semantic_id == state.pane_id for item in operable_scene.objects)
+            == 1
+        )
+        pane = by_id[state.pane_id]
+        assert pane.kind is SceneObjectKind.PANE
+        assert {"open-state", "operable-leaf", "do-not-clean"} <= set(pane.tags)
+        assert state.pane_id not in operable_scene.task_truth.target_pane_ids
+        assert state.pane_id not in {
+            surface.pane_id for surface in operable_scene.pane_surfaces
+        }
+        assert len(state.hardware_ids) == 2
+        assert all(
+            by_id[hardware_id].protected
+            and by_id[hardware_id].material is SurfaceMaterial.METAL
+            for hardware_id in state.hardware_ids
+        )
+
+
+def test_o4_hinged_sections_never_exceed_ninety_degrees_and_move_their_stays(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    by_id = {item.semantic_id: item for item in operable_scene.objects}
+    hinged = tuple(
+        state
+        for state in operable_scene.operable_window_states
+        if state.style is not WindowOperatingStyle.VERTICAL_SLIDING_SASH
+    )
+
+    assert len(hinged) == 2
+    assert all(
+        state.opening_angle_deg is not None
+        and state.maximum_opening_angle_deg is not None
+        and 0.0 < state.opening_angle_deg <= state.maximum_opening_angle_deg <= 90.0
+        for state in hinged
+    )
+    assert all(
+        "opening-restrictor" in by_id[hardware_id].tags
+        for state in hinged
+        for hardware_id in state.hardware_ids
+    )
+    assert all(
+        isinstance(by_id[state.pane_id].geometry, BoxGeometry)
+        and (
+            by_id[state.pane_id].geometry.yaw_deg != 0.0
+            or by_id[state.pane_id].geometry.roll_deg != 0.0
+        )
+        for state in hinged
+    )
+
+
+def test_o4_vertical_sash_moves_in_tracks_without_becoming_a_rotated_panel(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    by_id = {item.semantic_id: item for item in operable_scene.objects}
+    state = next(
+        item
+        for item in operable_scene.operable_window_states
+        if item.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH
+    )
+    leaf = by_id[state.pane_id].geometry
+
+    assert isinstance(leaf, BoxGeometry)
+    assert leaf.roll_deg == leaf.pitch_deg == leaf.yaw_deg == 0.0
+    assert state.travel_m == pytest.approx(0.28)
+    assert state.maximum_travel_m == pytest.approx(0.36)
+    assert all(
+        "sash-balance-channel" in by_id[hardware_id].tags
+        for hardware_id in state.hardware_ids
+    )
+
+
+def test_o4_operable_state_rejects_missing_hardware_reference(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    missing_id = operable_scene.operable_window_states[0].hardware_ids[0]
+    payload = operable_scene.model_dump()
+    payload["objects"] = tuple(
+        item for item in payload["objects"] if item["semantic_id"] != missing_id
+    )
+
+    with pytest.raises(ValidationError, match="O4_OPERABLE_STATE_UNKNOWN_HARDWARE"):
+        ResidentialSceneSpec.model_validate(payload)

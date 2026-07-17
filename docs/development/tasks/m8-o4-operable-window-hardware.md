@@ -1,0 +1,123 @@
+# M8 O4 Operable Window Hardware
+
+Status: In progress
+Owner: Codex
+Branch: `feature/m8-o4-operable-windows`
+Base: `feature/m8-o3-openings`
+
+## Outcome
+
+The O4 review scene contains recognisable Irish residential operating sections:
+a side-hung casement and a top-hung awning constrained by attached restrictor
+stays, plus a vertically sliding sash running in its own track. An open section
+replaces its closed pane under the same semantic identifier; it is never drawn
+as a second panel over intact glazing.
+
+## Source Requirements
+
+- Product requirement: [Residential operating environment](../../product/prd.md)
+- Implementation milestone: [M8 O4 complex glazing](m8-implementation-tracker.md)
+- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md)
+- Research input: [Window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md)
+- Related decisions: none; these are local O4 geometry and truth contracts.
+
+## Dependencies
+
+- O3 openings PR #143 must merge first. This dependent O4 branch must then be
+  rebased onto `origin/main` before its own merge.
+
+## In Scope
+
+- Simulator-neutral mechanism state, limits, motion envelopes, and hardware IDs.
+- Side-hung, top-hung, and vertical-sliding generated examples.
+- Moving sash frames and attached restrictor or balance-channel geometry.
+- OpenUSD export, Genesis visual-review close-ups, tests, and review manifest.
+
+## Out Of Scope
+
+- Dynamic joints, force/friction simulation, collision, or contact evidence.
+- Cleaning an open or moving window section.
+- Tilt-and-turn, bottom-hung hopper, pivot, louvre, rooflight, or folding systems.
+- Claiming O4 acceptance from this corrective slice alone.
+
+## Contracts And Invariants
+
+- Hinged state is expressed in degrees and cannot exceed either its declared
+  mechanism limit or 90 degrees.
+- Vertical-sash state is expressed as upward travel in metres and has no hinge
+  rotation.
+- An open pane keeps one stable semantic ID and occurs exactly once.
+- Every open leaf has two known protected hardware objects.
+- Every window assembly containing an open section is excluded from the cleaning
+  target denominator and labelled `do-not-clean`.
+- Review artifacts use `FAST_KINEMATIC_VISUAL`; they prove visual geometry,
+  transforms, composition, and visibility only.
+
+## Acceptance Scenarios
+
+### Scenario: Hinged leaves open with their stays
+
+- Given: the dedicated `dublin-operable-windows` profile.
+- When: its side-hung and top-hung sections are compiled and rendered.
+- Then: each original pane is replaced by one rotated leaf and moving sash frame,
+  two attached stays span the fixed frame and open leaf, and its opening remains
+  within the declared limit and 90-degree hard ceiling.
+
+### Scenario: A sash opens vertically
+
+- Given: the dedicated profile's right-hand window.
+- When: its lower sash is opened.
+- Then: that same pane ID translates upward in a separate track, remains
+  unrotated, and has visible left and right balance channels.
+
+### Scenario: Invalid mechanism truth fails closed
+
+- Given: a hinged angle above its maximum or 90 degrees, excessive sash travel,
+  incompatible hinge/style data, or a missing hardware reference.
+- When: the scene contract is validated.
+- Then: validation fails with an O4-specific reason.
+
+## Model And Data Work
+
+Not applicable. This task owns deterministic procedural geometry and visual
+review evidence; it makes no model-backed policy or qualification claim.
+
+## Required Verification
+
+```bash
+just check
+just check-genesis-lifecycle
+uv run --locked pytest -n 0 -q tests/general/test_operable_windows.py \
+  tests/general/test_procedural_environment.py \
+  tests/general/test_window_assemblies.py tests/general/test_complex_glazing.py
+uv run --locked pytest -n 0 -q tests/genesis/test_complex_glazing_review.py
+```
+
+## Demonstration Or Evaluation Artifacts
+
+Render seed `801`, profile `dublin-operable-windows`, at 960 by 720. Inspect the
+shaded, semantic-ID, collision-colour, normal, and edge passes, including
+side-hung, top-hung, and vertical-sash close-ups. Record digests and the explicit
+visual-only claim boundary in the O4 review manifest.
+
+## Documentation Impact
+
+This task records the new operating-style truth and user corrections without
+marking O4 accepted in the M8 tracker. The broader research checklist remains
+open until the full O4 batch is accepted.
+
+## Open Decisions And Escalation Points
+
+None for this bounded corrective slice. Any request for dynamic joints, contact,
+or cleaning eligibility would require a separately scoped simulation decision.
+
+## Completion Checklist
+
+- [ ] Observable outcome is implemented.
+- [ ] Success and meaningful failure paths are tested.
+- [ ] `just check` passes.
+- [ ] Required demonstration or evaluation evidence is reproducible.
+- [ ] Structured faults and rejection reasons are used where applicable.
+- [ ] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
+- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
