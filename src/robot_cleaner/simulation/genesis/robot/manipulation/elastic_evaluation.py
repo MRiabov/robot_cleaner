@@ -18,6 +18,10 @@ from robot_cleaner.simulation.elastic_mast import (
     analytical_tip_deflection_m,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
 
 
 @dataclass(frozen=True)
@@ -193,7 +197,8 @@ class GenesisElasticMastEvaluator:
         if load_fault is not None:
             raise ElasticMastMechanicsError(load_fault)
         gs = get_genesis_module(parameters.seed)
-        scene = gs.Scene(
+        scene = create_genesis_scene(
+            gs,
             sim_options=gs.options.SimOptions(
                 dt=parameters.timestep_s,
                 substeps=1,
@@ -223,7 +228,7 @@ class GenesisElasticMastEvaluator:
                     fov=48.0,
                     GUI=False,
                 )
-            scene.build()
+            build_genesis_scene(scene)
             try:
                 try:
                     return self._run(

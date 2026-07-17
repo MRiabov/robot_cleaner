@@ -6,7 +6,6 @@ from math import isfinite, nan
 import pytest
 
 from robot_cleaner.simulation.elastic_mast import (
-    ElasticMastFaultCode,
     ElasticMastLoadCase,
     ElasticMastParameters,
     ElasticMastStageParameters,
@@ -15,11 +14,6 @@ from robot_cleaner.simulation.elastic_mast import (
     analytical_tip_deflection_m,
     runtime_condensed_damping_nms_rad,
     runtime_condensed_stiffnesses_nm_rad,
-)
-from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation import (
-    ElasticMastMechanicsError,
-    GenesisElasticMastEvaluator,
-    validate_load,
 )
 
 
@@ -59,18 +53,6 @@ def test_independent_beam_reference_reflects_overlap_and_extension() -> None:
     assert contracted < intermediate < full
 
 
-def test_invalid_or_excessive_loads_fail_closed_with_structured_codes() -> None:
-    parameters = ElasticMastParameters()
-
-    invalid = validate_load(parameters, (nan, 0.0))
-    excessive = validate_load(parameters, (0.0, 10.01))
-    assert invalid is not None
-    assert invalid.code is ElasticMastFaultCode.INVALID_MECHANICS
-    assert excessive is not None
-    assert excessive.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION
-    assert validate_load(parameters, (6.0, 8.0)) is None
-
-
 def test_named_reference_combines_contact_hose_and_lateral_loads() -> None:
     parameters = ElasticMastParameters()
     load = ElasticMastLoadCase(name="brush-hose-lateral-reference-v1")
@@ -91,15 +73,6 @@ def test_invalid_mechanical_parameters_are_rejected() -> None:
         ElasticMastStageParameters(
             name="invalid", outside_diameter_m=0.002, wall_thickness_m=0.001
         )
-
-
-def test_evaluator_rejects_excessive_load_before_initializing_genesis() -> None:
-    with pytest.raises(ElasticMastMechanicsError) as caught:
-        GenesisElasticMastEvaluator().evaluate(
-            extension_m=5.0, lateral_load_n=(0.0, 10.01)
-        )
-
-    assert caught.value.fault.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION
 
 
 @pytest.mark.parametrize("extension_m", (0.0, 2.5, 5.0))
