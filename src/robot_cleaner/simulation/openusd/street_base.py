@@ -38,7 +38,7 @@ def export_o1_street_base_stage(
         or item.semantic_id == "house.foundation.plinth"
         or item.semantic_id.startswith("site.grade.")
     }
-    if "site.road" not in selected or "terrain.driveway" not in selected:
+    if "site.road" not in selected or "terrain.entrance-path" not in selected:
         raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")
     geometry = {
         semantic_id: _oriented_box(item.geometry)

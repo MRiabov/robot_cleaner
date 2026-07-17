@@ -161,6 +161,14 @@ render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" out
 render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-terrain-cases --profile {{profile}} --output-dir {{output_dir}}
 
+# Render one sampled O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render one fixed-grade O1 case through actual collision-enabled Genesis rigid entities.
+render-m8-o1-rigid-collision-grade seed="202" profile="dublin-raised-basement-terrace" grade="0" output_dir="artifacts/milestone-8/o1-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-rigid-collision --seed {{seed}} --profile {{profile}} --frontage-grade-deg {{grade}} --output-dir {{output_dir}}
+
 # Render O2's actual compiled house meshes in shaded, normal, edge, semantic and collision views.
 render-m8-o2-house-structural seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-house-structural":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

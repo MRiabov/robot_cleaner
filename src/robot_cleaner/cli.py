@@ -59,6 +59,7 @@ from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    render_o1_rigid_collision_review,
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
 )
@@ -681,6 +682,32 @@ def render_m8_o1_terrain_cases(
 ) -> None:
     """Render every fixed O1 terrain condition through the Genesis review path."""
     typer.echo(render_o1_terrain_case_portfolio(profile, output_dir))
+
+
+@app.command("render-m8-o1-rigid-collision")
+def render_m8_o1_rigid_collision(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
+    frontage_grade_deg: float | None = typer.Option(
+        None,
+        "--frontage-grade-deg",
+        min=-30.0,
+        max=30.0,
+        help="Explicit signed grade for one isolated rigid collision review.",
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o1-rigid-collision"), "--output-dir"
+    ),
+) -> None:
+    """Render one O1 case through actual Genesis rigid collision entities."""
+    typer.echo(
+        render_o1_rigid_collision_review(
+            seed,
+            profile,
+            output_dir,
+            frontage_grade_deg=frontage_grade_deg,
+        )
+    )
 
 
 @app.command("render-m8-o2-house-structural")
