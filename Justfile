@@ -173,6 +173,10 @@ render-m8-o1-rigid-collision-grade seed="202" profile="dublin-raised-basement-te
 render-m8-o2-house-structural seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-house-structural":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
+# Render one O2 case through deliberately rigid Genesis collision entities.
+render-m8-o2-rigid-collision seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o2-rigid-collision":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-rigid-collision --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
 # Render fixed O2 settlement-form controls; each contains front, rear and oblique real-3D evidence.
 render-m8-o2-structural-forms output_dir="artifacts/milestone-8/o2-structural-forms":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o2-house-structural --seed 201 --profile dublin-reference-01 --output-dir {{output_dir}}/dublin-reference-01
