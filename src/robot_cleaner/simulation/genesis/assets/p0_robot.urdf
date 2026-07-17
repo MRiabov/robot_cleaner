@@ -167,10 +167,10 @@
     <collision><origin xyz="0 0 0.75"/><geometry><box size="0.105 0.105 1.5"/></geometry></collision>
   </link>
   <link name="mast_elastic_y_0">
-    <inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial>
+    <inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
   </link>
   <link name="mast_elastic_x_0">
-    <inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial>
+    <inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
   </link>
   <joint name="mast_elevation" type="revolute">
     <parent link="mast_trunnion"/><child link="mast_elastic_y_0"/>
@@ -207,8 +207,8 @@
     <origin xyz="0 0 0.05"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="200" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_1"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
-  <link name="mast_elastic_x_1"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_y_1"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_x_1"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_1" type="revolute"><parent link="mast_elastic_y_1"/><child link="mast_elastic_x_1"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_1" type="revolute"><parent link="mast_elastic_x_1"/><child link="mast_extension_stage"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
@@ -222,8 +222,8 @@
     <parent link="mast_extension_stage"/><child link="mast_elastic_y_2"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="160" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_2"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
-  <link name="mast_elastic_x_2"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_y_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_x_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_2" type="revolute"><parent link="mast_elastic_y_2"/><child link="mast_elastic_x_2"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_2" type="revolute"><parent link="mast_elastic_x_2"/><child link="mast_extension_stage_2"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
@@ -237,8 +237,8 @@
     <parent link="mast_extension_stage_2"/><child link="mast_elastic_y_3"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="120" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_3"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
-  <link name="mast_elastic_x_3"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_y_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_x_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_3" type="revolute"><parent link="mast_elastic_y_3"/><child link="mast_elastic_x_3"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_3" type="revolute"><parent link="mast_elastic_x_3"/><child link="mast_extension_stage_3"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 
@@ -252,8 +252,8 @@
     <parent link="mast_extension_stage_3"/><child link="mast_elastic_y_4"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="80" velocity="0.3"/>
   </joint>
-  <link name="mast_elastic_y_4"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
-  <link name="mast_elastic_x_4"><inertial><origin xyz="0 0 0"/><mass value="0.0001"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial></link>
+  <link name="mast_elastic_y_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
+  <link name="mast_elastic_x_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <joint name="mast_elastic_y_4" type="revolute"><parent link="mast_elastic_y_4"/><child link="mast_elastic_x_4"/><axis xyz="0 1 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
   <joint name="mast_elastic_x_4" type="revolute"><parent link="mast_elastic_x_4"/><child link="mast_extension_stage_4"/><axis xyz="1 0 0"/><limit lower="-0.20" upper="0.20" effort="1000" velocity="2"/></joint>
 

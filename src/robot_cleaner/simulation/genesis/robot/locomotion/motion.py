@@ -14,6 +14,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    GENESIS_SOLVER_SUBSTEPS,
     build_genesis_scene,
     create_genesis_scene,
 )
@@ -274,11 +275,14 @@ class GenesisWheelMotionEvaluator:
             create_genesis_scene(
                 gs,
                 sim_options=gs.options.SimOptions(
-                    dt=self.parameters.timestep_s, gravity=(0.0, 0.0, -9.81)
+                    dt=self.parameters.timestep_s,
+                    substeps=GENESIS_SOLVER_SUBSTEPS,
+                    gravity=(0.0, 0.0, -9.81),
                 ),
                 rigid_options=gs.options.RigidOptions(
                     enable_collision=True,
                     enable_self_collision=False,
+                    integrator=gs.integrator.implicitfast,
                 ),
                 vis_options=gs.options.VisOptions(
                     background_color=(0.82, 0.88, 0.94),

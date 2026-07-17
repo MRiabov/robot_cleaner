@@ -41,6 +41,7 @@ def visual_environment(
 def contact_environment() -> Iterator[GenesisEnvironment]:
     environment = GenesisEnvironment(
         seed=41,
+        solver_substeps=5,
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         include_r4_contact_fixture=True,
     )
