@@ -33,7 +33,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v3"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v4"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -530,14 +530,37 @@ def _camera_poses(
     center_y = (minimum_y + maximum_y) / 2.0
     span = max(maximum_x - minimum_x, maximum_y - minimum_y)
     distance = max(span * 1.25, 18.0)
-    target = (center_x, center_y, maximum_z * 0.42)
-    height = max(maximum_z * 0.9, 7.0)
+    house_height = maximum_z - minimum_z
+    target = (center_x, center_y, minimum_z + house_height * 0.42)
+    camera_height = max(house_height * 0.9, 7.0)
+    height = minimum_z + camera_height
+    front_aperture_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id == "house.door.front"
+        or item.semantic_id.startswith("house.window.front.")
+    ]
+    aperture_center_z = (
+        (
+            min(bounds.minimum.z_m for bounds in front_aperture_bounds)
+            + max(bounds.maximum.z_m for bounds in front_aperture_bounds)
+        )
+        / 2.0
+        if front_aperture_bounds
+        else minimum_z + house_height * 0.38
+    )
+    robot_camera_y = minimum_y - max(span * 0.65, 8.0)
+    robot_camera_z = specification.terrain.height_at_m(center_x, robot_camera_y) + 1.2
     return {
         "front": ((center_x, minimum_y - distance, height), target, (0.0, 0.0, 1.0)),
         "rear": ((center_x, maximum_y + distance, height), target, (0.0, 0.0, 1.0)),
         "left": ((minimum_x - distance, center_y, height), target, (0.0, 0.0, 1.0)),
         "right": ((maximum_x + distance, center_y, height), target, (0.0, 0.0, 1.0)),
-        "top": ((center_x, center_y, distance * 1.45), target, (0.0, 1.0, 0.0)),
+        "top": (
+            (center_x, center_y, minimum_z + distance * 1.45),
+            target,
+            (0.0, 1.0, 0.0),
+        ),
         "rear-foundation-low": (
             (
                 center_x - distance * 0.28,
@@ -548,51 +571,67 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "perspective-north-east": (
-            (maximum_x + distance * 0.72, minimum_y - distance * 0.72, height * 1.45),
+            (
+                maximum_x + distance * 0.72,
+                minimum_y - distance * 0.72,
+                minimum_z + camera_height * 1.45,
+            ),
             target,
             (0.0, 0.0, 1.0),
         ),
         "perspective-south-west": (
-            (minimum_x - distance * 0.72, maximum_y + distance * 0.72, height * 1.45),
+            (
+                minimum_x - distance * 0.72,
+                maximum_y + distance * 0.72,
+                minimum_z + camera_height * 1.45,
+            ),
             target,
             (0.0, 0.0, 1.0),
         ),
         "street-overview": (
-            (center_x + distance * 0.9, minimum_y - distance * 1.15, height * 1.8),
-            (center_x, minimum_y + span * 0.35, maximum_z * 0.32),
+            (
+                center_x + distance * 0.9,
+                minimum_y - distance * 1.15,
+                minimum_z + camera_height * 1.8,
+            ),
+            (center_x, minimum_y + span * 0.35, minimum_z + house_height * 0.32),
             (0.0, 0.0, 1.0),
         ),
         "robot-height-front": (
-            (center_x, minimum_y - max(span * 0.65, 8.0), 1.2),
-            (center_x, minimum_y, 1.6),
+            (center_x, robot_camera_y, robot_camera_z),
+            (center_x, minimum_y, minimum_z + 1.6),
             (0.0, 0.0, 1.0),
         ),
         "facade-aperture-close-up": (
-            (center_x, minimum_y - max(span * 0.32, 4.2), maximum_z * 0.38),
-            (center_x, minimum_y, maximum_z * 0.38),
+            (center_x, minimum_y - max(span * 0.32, 4.2), aperture_center_z),
+            (center_x, minimum_y, aperture_center_z),
             (0.0, 0.0, 1.0),
         ),
         "roof-drainage-close-up": (
             (
                 maximum_x + max(span * 0.30, 4.0),
                 minimum_y - max(span * 0.30, 4.0),
-                maximum_z * 1.05,
+                maximum_z + house_height * 0.05,
             ),
-            (maximum_x - span * 0.18, minimum_y, maximum_z * 0.72),
+            (maximum_x - span * 0.18, minimum_y, minimum_z + house_height * 0.72),
             (0.0, 0.0, 1.0),
         ),
         "extension-join-close-up": (
             (
                 maximum_x + max(span * 0.32, 4.5),
                 maximum_y + max(span * 0.32, 4.5),
-                maximum_z * 0.55,
+                minimum_z + house_height * 0.55,
             ),
-            (center_x, maximum_y - span * 0.18, maximum_z * 0.28),
+            (center_x, maximum_y - span * 0.18, minimum_z + house_height * 0.28),
             (0.0, 0.0, 1.0),
         ),
         "foundation-join-close-up": (
-            (minimum_x - max(span * 0.28, 4.0), minimum_y - max(span * 0.28, 4.0), 1.5),
-            (center_x, minimum_y, 0.35),
+            (
+                minimum_x - max(span * 0.28, 4.0),
+                minimum_y - max(span * 0.28, 4.0),
+                minimum_z + 1.5,
+            ),
+            (center_x, minimum_y, minimum_z + 0.35),
             (0.0, 0.0, 1.0),
         ),
     }
