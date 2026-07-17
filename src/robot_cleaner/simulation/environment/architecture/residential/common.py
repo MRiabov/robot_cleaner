@@ -83,15 +83,45 @@ def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
 
 @dataclass(frozen=True)
 class _Opening:
+    """One rectangular aperture in its owning facade's local 2D plane.
+
+    ``centre_u_m`` is horizontal distance along the wall from the facade
+    origin and ``bottom_v_m`` is vertical distance above its finished-floor
+    datum.  No aperture owns an independent world-space transform.
+    """
+
     semantic_stem: str
-    centre_x_m: float
+    centre_u_m: float
     width_m: float
-    bottom_z_m: float
+    bottom_v_m: float
     height_m: float
     is_door: bool = False
     reachable: bool | None = None
     facade: str = "front"
-    centre_y_m: float | None = None
+
+
+@dataclass(frozen=True)
+class _FacadePlane:
+    """The sole 3D transform for a wall and all of its 2D apertures."""
+
+    facade: str
+    origin_x_m: float
+    origin_y_m: float
+    floor_z_m: float
+    tangent_x: float
+    tangent_y: float
+    outward_x: float
+    outward_y: float
+    span_m: float
+
+    def world_center(
+        self, u_m: float, v_m: float, outward_offset_m: float
+    ) -> tuple[float, float, float]:
+        return (
+            self.origin_x_m + self.tangent_x * u_m + self.outward_x * outward_offset_m,
+            self.origin_y_m + self.tangent_y * u_m + self.outward_y * outward_offset_m,
+            self.floor_z_m + v_m,
+        )
 
 
 def _object(

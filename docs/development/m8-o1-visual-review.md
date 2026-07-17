@@ -1,7 +1,10 @@
 # M8 O1 Terrain Visual Review
 
-This is a defect record for the in-progress O1 terrain/street-base batch. It
-does not accept O1 or change the delivery tracker.
+Status: accepted O1 evidence. A fresh independent reviewer accepted O1 on
+2026-07-17 at merged revision
+`2ca30a829313f3a2810b113ef2566e81574757b7`. The historical rows below remain
+the defect and remediation record; only the final independent-review section is
+acceptance authority, together with the delivery tracker.
 
 ## Superseded 30-Degree Review
 
@@ -79,8 +82,128 @@ direct drive.
 | Representative v5 material render `495675fe` / texture `3b582d25` | Generated `/tmp/m8-o1-material-debug-20260715` for seed `4`, `dublin-raised-basement-terrace`, and level frontage. Opened original-detail street-overview, top, rear, and both oblique shaded Genesis frames. The texture renders directly on the one native terrain: the formerly uniform green ground now contains a dark brown soil bed and a separately coloured rear material zone. The corrected precedence is machine-checked so root/lawn polygons cannot overwrite named bed/rear regions. This sample has no pink material; any future pink pixels remain semantic-ID diagnostics only. | Treat this only as a representative renderer check. It proves the material map is actual Genesis terrain appearance, not a tag or 2D schematic, but it is not the required fixed-grade or terrain-family visual portfolio. The O1 scene remains intentionally limited to O1 site/foundation geometry; an integrated house review is owned by subsequent batches. | Implementer spot review: PASS for material-region visibility; O1 not accepted. |
 | Fresh v5 fixed-grade and terrain-family portfolio | Generated ten terrain-family/positive-grade portfolios in `/tmp/m8-o1-terrain-cases-v5-material-20260715` and signed negative fixed-grade portfolios in `/tmp/m8-o1-negative-{3,12,30}-v5-material-20260715`, all through actual Genesis `KinematicEntity` materialization. The 13 manifests are revision `m8-o1-runtime-review-v5`; each binds 14 canonical camera views, the five required rendered passes, and 71 SHA-256-checked artifacts (923 total; all digests verified). Opened every original-detail shaded, edge, normal, semantic-ID, and world-bounds view for terrain cases 0--6, +3, +12, +30, and -3, -12, -30. Case 3 is the zero-grade uneven/noise profile: its road-to-house transition is continuous and its overlays consistently identify the road, verges, driveway, path, foundation, and support bounds. Case 4 retains visibly distinct brown soil and grey gravel/compact regions, and its diagnostic views show a continuous transition and stable component bounds. Case 5 is the cambered-drive moderate downhill branch: its four named stair supports and treads are discrete, connected elements ending at the named landing, with ordered bounds and no visible detached tread or support gap. Case 6 is the mixed-edge stepped-transition branch: its five individual treads, named support volumes, and landing are continuous in the geometry, normal, semantic-ID, and bounds passes. The +3-degree continuous-slope case's road, kerb, driveway, entrance path, and plinth are continuously joined in every diagnostic pass. The +12-degree request compiles to a 7.1-degree capped rise with three named supports/treads and a landing; the four diagnostic passes show the road, kerb, driveway, steps, path, and plinth in ordered, continuous bounds. The +30-degree request compiles to a 7.1-degree capped rise with retaining terraces, nine separately named stair elements, and named upper-platform fill; each remains present and continuous in the four diagnostic passes. In the -30 request, the compiled 7.3-degree capped rise, retaining terraces, all nine individual stair elements, plinth, drain, crossing, kerb, road, and terrain-region identities remain present in the respective diagnostic passes; no new gap, floating element, or incorrect pink shaded material was found. The level/uneven/gravel/mixed cases show one continuous native terrain around the plinth, road, crossing, footpath, kerb, and drain; gravel-dirt visibly retains a brown soil region and grey compact/gravel region rather than reverting to uniform green. The 30-degree-request cases show capped residential steps and supporting/retaining elements, not an extreme whole-site ramp. The underside views are intentionally dark terrain boundary views and are not surface-material judgments. | This completes an implementer inspection of every required camera view and diagnostic overlay for all v5 terrain portfolios. Kinematic renders remain visual-only and do not establish collision. The Genesis warning about a non-watertight mesh was emitted during Kinematic construction; it is recorded for investigation rather than treated as a collision pass. No O1 acceptance, tracker change, or merge claim follows from this row. | Implementer visual material/geometry review: full portfolio PASS; O1 not accepted. |
 | Fresh v5 full RigidEntity collision portfolio | Generated `/tmp/m8-o1-rigid-v5-material-20260715` in one isolated actual Genesis `RigidEntity` materialization per case for terrain cases 0--6 and fixed grades `-30`, `-12`, `-3`, `+3`, `+12`, and `+30`. A machine verifier checked all 13 manifests and their 182 collision images: each has the canonical 14 camera names, collision enabled, non-empty rigid collision identifiers whose runtime types are `RigidEntity`, and matching SHA-256 file digests. Opened every one of those 182 rasters at original detail. Across the terrain-family and signed-grade cases, the native terrain, plinth, drain, driveway, paths, crossing/kerb/footpath, stair supports/treads, retained fills, terraces, and landings remain represented in the collision pass; the capped `+30` and `-30` cases visibly retain their discrete stair and terrace assemblies. No detached or missing collision member was observed in these diagnostic views. The yellow collision appearance and blue road are role diagnostics: yellow is the rigid collision display and blue is the road's declared Kinematic runtime role, not physical surface material. | This is collision-binding evidence only and does not replace the v5 Kinematic shaded/normal/edge material and join review. A minimal Genesis scene containing only a native `Terrain` emitted the same non-watertight-mesh/inertial convex-hull warning, while the O1 exported collidable components are boxes. It is therefore documented as a native-terrain inertial fallback rather than attributed to a defective O1 component, and is not counted as collision-quality approval. No tracker update, O1 acceptance, or merge claim follows from this row. | Implementer collision-binding review: full portfolio PASS; O1 not accepted. |
+| Current-digest independent rerun on 2026-07-17 | The canonical `just render-m8-o1-terrain-cases` command rendered the seed-0 flat case, then failed before Genesis materialization of seed 1 with `O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY`. Seeds 1 and 2 intentionally have no driveway, but retain the required public road and customer entrance path. The OpenUSD exporter incorrectly treated `terrain.driveway` as mandatory even though O1 terrain evidence and camera selection explicitly support no-drive sites. | Require `site.road` and `terrain.entrance-path`, keep the driveway/crossing pair optional, and cover successful no-drive export plus stable failures for either truly required member. The focused OpenUSD and complete 20-test terrain-evidence suites pass after the repair. The failed rerun invalidates reuse of old `/tmp` review claims; regenerate current visual and rigid portfolios before independent acceptance. | Machine-contract repair PASS; O1 remains unaccepted pending fresh portfolios. |
+| Post-repair v5/v7 full portfolio on 2026-07-17 | Regenerated the seven fixed terrain families and all six signed-grade cases under `artifacts/milestone-8/o1-independent-20260717`. The 13 Kinematic manifests use review revision `m8-o1-runtime-review-v5` and terrain revision `m8-o1-genesis-terrain-v7`; each contains 14 actual Genesis camera views, five passes, and 71 image digests. The 13 rigid manifests contain the same 14 views with collision enabled, one native `Terrain`, and every declared collision member bound to `RigidEntity`; `site.road` remains deliberately excluded Kinematic context. Rehashing all 1,105 visual and rigid images passed, and every visual/rigid pair has the same scene-spec digest. Opened lossless original-resolution sheets preserving every 960 x 720 source image for all shaded views, the normal/edge/semantic-ID/world-bounds join diagnostics, and all rigid views. The flat, longitudinal, cross-slope, uneven, gravel/dirt, cambered, and mixed-edge cases retain continuous terrain and explicit supports. The signed `3`/`12` cases preserve their continuous or stepped transitions, while both requested `30-degree` cases use capped terraces, retaining members, and discrete stairs rather than a traversable whole-site ramp. Soil and compact/gravel regions remain visibly distinct. No shaded-only support, collision-only obstruction, detached member, crack, false ramp, unexplained overlap, or floating edge was observed. The native Genesis Terrain emitted the already-isolated non-watertight/inertial-fallback warning; exported O1 component geometry remains boxes, so the warning is retained as a diagnostic and not treated as visual-quality evidence. | This review repaired the no-drive exporter before regenerating the portfolio, so it is implementation evidence rather than the fresh independent acceptance required by the tracker. Preserve the worktree artifacts for reviewer access, merge the repair and reproducible rigid-review command, then rerun or rehash the current-digest portfolio in a fresh context before changing O1's status. | Implementer full visual/collision PASS; O1 remains unaccepted pending merge and independent review. |
 
 The incomplete `/tmp/m8-o1-terrain-cases-v1-20260714` portfolio was terminated
 before completion and is not evidence. Render success, this record, manifest
 digests, and semantic colours do not substitute for the required independent
 visual acceptance.
+
+## Independent acceptance — 2026-07-17
+
+Verdict: `PASS` at merged revision
+`2ca30a829313f3a2810b113ef2566e81574757b7` from
+[PR #128](https://github.com/MRiabov/robot_cleaner/pull/128).
+
+A fresh reviewer used a separate acceptance worktree and independently rehashed
+all 1,105 manifest-bound visual and rigid images retained in the implementer's
+untouched `artifacts/milestone-8/o1-independent-20260717` portfolio. All 26
+manifests have the required 14 views, all 13 visual/rigid pairs share their
+scene-specification digest, and fresh materialization from the audited merged
+code reproduced every one of those 13 scene digests. The aggregate digest of
+the sorted retained visual/rigid artifact tree is
+`e9f2fe443a8b7cc105638592ccd3fd45f4046e8276cb5ba219a88af3b64e3153`.
+
+The reviewer opened the lossless original-resolution shaded, join-diagnostic
+and rigid-collision sheets for all seven terrain families and all signed
+`-30`, `-12`, `-3`, `3`, `12` and requested-`30-degree` cases. The two no-drive
+variants visibly omit the optional driveway/crossing without losing their road
+or customer entrance path. Across the portfolio, the one native terrain,
+foundation, public/customer joins, drains, kerbs, steps/supports, landings,
+terraces and retaining members remain coherent between shaded and collision
+views. Soil/dirt and compact/gravel regions remain visibly distinct. No new
+crack, false ramp, floating or detached member, unexplained overlap, missing
+collision member or collision-only obstruction was observed.
+
+The exact passing current-revision checks were:
+
+- `just check`;
+- `uv run --locked pytest tests/general/test_street_base_stage.py
+  tests/general/test_cli_o1_review.py -q` (`5 passed`);
+- `uv run --locked pytest tests/genesis/test_terrain_evidence.py -q`
+  (`20 passed`);
+- the canonical CI-configured `tests/genesis/test_street_base_review.py`
+  selection with `-n 0 -m genesis` (`5 passed`, `5 deselected`); and
+- the isolated
+  `test_o1_profile_terrain_without_the_compiled_field_fails_closed`
+  (`1 passed`).
+
+The authoritative tracker records the criterion-by-criterion acceptance. This
+review unblocks O2 only and does not accept or begin any later object batch.
+
+## Post-acceptance road/drive remediation — 2026-07-17
+
+Subsequent integrated O2 views exposed a defect that the accepted O1 portfolio
+did not reveal clearly: `site.road`, `site.driveway.crossing`, and
+`terrain.driveway` were materialized as thin boxes over the authoritative
+height field. Low views showed their vertical side faces and, where the terrain
+grade changed, an apparent floating gap. The neutral boxes remain bounded
+ownership/planning metadata, but Genesis now maps those three semantics to the
+one native terrain entity, paints their materials into its deterministic
+texture, and compiles their declared walking planes directly into its height
+samples. No duplicate visual or collision slab is created. Kerbs, footpaths,
+steps, retained fills, and the entrance landing remain explicit geometry.
+
+The change advances the terrain adapter to `m8-o1-genesis-terrain-v8` and the
+visual review contract to `m8-o1-runtime-review-v6`; all v7/v5 visual and rigid
+portfolios are therefore historical evidence only. The implementer generated
+an actual Genesis Kinematic O1 review at
+`/tmp/m8-o1-terrain-bound-surfaces-ours-20260717` and opened the original-detail
+robot-height drive, road-facing elevation, street overview, and robot-height
+normal frames. Road and drive material boundaries follow one continuous terrain
+normal field with no former box sidewall. A separate integrated O2 Kinematic
+review at `/tmp/m8-o2-terrain-bound-surfaces-ours-v2-20260717` was inspected at
+original detail for street overview, north-east perspective, and foundation
+join views; it likewise shows no raised road or driveway edge. These are
+visual-only Kinematic checks and do not establish rigid collision acceptance.
+
+Verdict: implementation visual PASS for the reported slab defect; O1 current
+status is remediation pending fresh rigid evidence and independent review.
+
+### Corner-road follow-up
+
+The first remediation covered the common front road and drive semantics but
+missed the profile-specific `reference.street.side-road`. Its fixed `x=14 m`
+recipe ignored the sampled lot width and house translation. Across seeds
+`0..99`, that legacy placement intersected the house in 40 Dublin corner-lot
+scenes and 22 Tralee corner-lot scenes; in the retained Tralee O2 case it left
+only 0.50 m between road and house. The apparent tarmac beneath the building in
+oblique frames combined that bad placement with the house's cast shadow.
+
+The side road is now placed beyond the sampled active-lot boundary plus the
+same kerb, verge, and footpath reservation used at the frontage. A 200-scene
+Dublin/Tralee sweep found zero overlaps, with minimum road-to-house clearances
+of 2.17 m and 1.52 m respectively. The exact retained Tralee case now has
+3.78 m clearance. `reference.street.side-road` is also a terrain-bound material
+region mapped to `m8.native.terrain`, so Genesis no longer creates its legacy
+box. An actual Genesis Kinematic review was rendered to
+`/tmp/m8-corner-road-clearance-20260717`; the implementer inspected its shaded
+and semantic top, right, street-overview, and north-east views at original
+resolution. The tarmac is separated from the house by the side-lot/public-realm
+buffer and follows the native relief; the dark area still touching the facade
+in shaded views is shadow, not a road material region.
+
+This follow-up advances the terrain adapter to `m8-o1-genesis-terrain-v9`, the
+O1 review contract to `m8-o1-runtime-review-v7`, and the integrated O2 review
+contract to `m8-o2-runtime-review-v6`. The global generator revision stays
+unchanged so unrelated frozen qualification evidence is not relabelled; the
+changed corner scenes still receive new content digests from their geometry.
+Every earlier O1/O2 visual and rigid portfolio is historical evidence only.
+Fresh rigid evidence and independent review remain required.
+
+### Reference-ground follow-up
+
+The post-merge O2 portfolio exposed three more profile-specific broad ground
+finishes that were still emitted as legacy boxes:
+`reference.access.side-drive`, `reference.garden.lawn`, and
+`reference.terrain.gravel`. The Dublin-04 side drive was especially visible as
+a pale raised slab with a vertical side face. These semantics now retain their
+neutral planning bounds but alias the one `m8.native.terrain` entity and paint
+their paving, grass, or compact-gravel material into its deterministic texture.
+They no longer create visual or collision support geometry.
+
+This advances the terrain adapter to `m8-o1-genesis-terrain-v10`, the O1 review
+contract to `m8-o1-runtime-review-v8`, and the integrated O2 review contract to
+`m8-o2-runtime-review-v7`. The focused texture and mapping regressions pass,
+but fresh rigid evidence and independent O1 review are still required.

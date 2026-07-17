@@ -1,0 +1,155 @@
+# M8 O2 Structural-House Review
+
+Status: implementation evidence only. O2 remains unaccepted until this branch
+is merged and a fresh reviewer independently inspects the current artifacts and
+records a criterion-by-criterion verdict in the delivery tracker.
+
+The `implementation-v4` portfolio below is historical evidence only. A later
+integrated inspection found that the profile-specific corner road used a fixed
+placement and could intersect or crowd sampled houses, and that it remained a
+legacy raised box after the common road/drive terrain remediation. The
+topology-derived, terrain-bound correction is documented in the
+[O1 visual review](m8-o1-visual-review.md#corner-road-follow-up) and advances the
+integrated review contract to `m8-o2-runtime-review-v6`. O2 requires a fresh
+portfolio after that correction; none of the artifacts below may be used for
+acceptance.
+
+A post-merge `m8-o2-runtime-review-v6` implementation portfolio was generated
+at `/tmp/m8-o2-post-road-merge-20260717-1208` and all 70 required shaded views
+were inspected at original resolution. The corrected corner roads no longer
+crowd the houses. The review still failed: the Dublin-04 reference side drive
+remained a raised profile-specific box, and rear-extension roofs in the
+two-storey cases visually crowded the first-floor window sills. The side drive,
+reference lawn, and reference gravel are now terrain-bound under
+`m8-o2-runtime-review-v7`; this invalidates that portfolio. Extension clearance
+was then corrected by deriving the extension-wall height from overlapping upper
+rear sills, reserving the full roof/fascia assembly and 150 mm of visible
+masonry clearance. Profiles without an overlapping upper rear window retain
+the ordinary 3 m extension height, and impossible low-sill combinations fail
+closed. That geometry change advances the review contract to
+`m8-o2-runtime-review-v8`; it requires fresh Genesis evidence before O2 can be
+reviewed for acceptance.
+
+The complete v8 implementation portfolio was generated at
+`/tmp/m8-o2-v8-extension-clearance-20260717-1231`. Its five manifests each
+contain 71 artifact digests and the portfolio index validates all five fixed
+seeds and scene-spec digests. The implementer inspected all 70 shaded camera
+views at original 960 x 720 resolution, then inspected every extension-join
+edge, normal, semantic-ID, and exact-world-bounds pass. The two-storey roof
+edges now leave the specified masonry strip below the upper sills; the
+extension wall, roof, fascia, gutter, and downpipe remain a closed assembly;
+the bungalow control retains its taller extension; and the Dublin-04 side drive
+has no raised slab edge. No new visual defect was found in this implementation
+inspection. This is not independent acceptance: the portfolio remains
+`PENDING_VISUAL_INSPECTION`, and the fast Kinematic tier leaves collision,
+support, stability, and policy behavior `NOT_EVALUATED`.
+
+## Current Implementation Portfolio
+
+The superseded visual portfolio is retained at
+`artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms` in the
+feature worktree. It contains five fixed forms:
+
+- `dublin-reference-01`, scene digest `dbfdd392...`;
+- `dublin-reference-04`, scene digest `f2c805e3...`;
+- `dublin-reference-12`, scene digest `26284a6e...`;
+- `tralee-reference-01`, scene digest `11216261...`; and
+- `tralee-reference-10`, scene digest `49657bfc...`.
+
+Each case contains 14 actual Genesis camera views at 960 x 720, shaded,
+semantic-ID, normal, edge, and world-bounds passes, the canonical overview,
+and 71 matching image digests. Every manifest also serializes the exact
+compiled AABB for every sidecar-exported entity. The digest-validated portfolio
+index was produced by:
+
+```bash
+just render-m8-o2-structural-forms \
+  artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms
+```
+
+The separate full rigid review is retained under
+`artifacts/milestone-8/o2-implementation-v4-20260717/rigid-collision/dublin-reference-01`.
+It binds 266 collidable structural/site members to actual Genesis
+`RigidEntity` objects, renders all 14 canonical collision views, and has the
+same `dbfdd392...` scene digest as its visual pair. The aggregate digest over
+395 retained PNG, JSON, and USDA files is
+`2d540c6097e22c8d8de2a65d09f762a9e1fc524ae46e70c3963ff4bc141b7909`.
+
+The prior v2 evidence is rejected and must not be used for acceptance. Its
+review scene used the planning terrain rather than the Genesis-materialized
+height field, retained free-standing reference glazing proxies, and included
+an underside camera occluded by terrain. V4 renders the materialized scene,
+removes those proxies, and replaces that view with `rear-foundation-low`.
+
+## Implementer Inspection
+
+The implementer opened all 70 shaded views at original resolution before the
+final camera correction, then reopened every affected robot-height and facade
+close-up after regeneration. Representative original-resolution edge, normal,
+semantic-ID, and world-bounds passes were inspected, as were all 14 rigid
+collision views.
+
+Observed implementation result:
+
+- terrace, semi-detached, hip-roof, flat-roof, and bungalow silhouettes are
+  distinct and recognisable;
+- front/rear apertures are visible as actual framed openings rather than
+  painted rectangles on solid walls;
+- every facade aperture is authored as a 2D wall-local rectangle and validated
+  for wall containment and pairwise non-overlap before its frame, reveal, and
+  shallow pane layers are projected once into world coordinates;
+- glazing sits behind both the masonry face and frame: frames are recessed
+  60 mm from the facade edge, panes sit farther inward, side reveals bridge
+  the facade to the frame, and projecting sills remain collidable cleaning
+  obstacles rather than decorative overlays;
+- the former independent `reference.extension.glazing.*` pane slabs are absent;
+- all five foundation corner sets agree with the rendered terrain height field
+  within 1 cm, including positive and negative lot translations;
+- main and extension roofs cover their owning footprints, extensions meet the
+  rear wall, and named gutters/downpipes follow their roof/facade edges;
+- attached pitched volumes have front and rear gable-prism closures instead of
+  open triangular ends, and rear flat extensions have four physical perimeter
+  fascia members rather than a visually unbounded top slab;
+- the corrected bounds overlay leads with foundation, main shell, roof,
+  gables, drainage, and extension joins, while the manifest retains every AABB;
+- the rigid review preserves the same structural silhouette and reports real
+  runtime entity types; its diagnostic yellow material is not used to judge
+  surface quality; and
+- no new crack, detached roof, floating extension, missing facade, or
+  unexplained structural overlap was found in the inspected views.
+
+Robot-height views intentionally expose occluders and raised-access geometry
+from the robot's actual scale. They are not presentation renders and are judged
+together with unobstructed front, rear, oblique, and close-up views.
+Their camera height is now derived from terrain at the camera XY position;
+facade close-ups derive their target height from the emitted aperture bounds.
+This keeps the evidence usable on both translated two-storey forms and the
+single-storey bungalow.
+
+## Machine Evidence
+
+The exporter now fails before USD/Genesis materialization with stable reasons
+for displaced foundation support, discontinuous roof coverage, detached rear
+extensions, uncovered extension roofs, and displaced drainage. Controlled
+comparisons hold seed/profile/grade constant while independently changing lot
+width, lot depth, setback, corner condition, and placement. House form is
+compared at a fixed profile and seed and changes actual party-wall versus
+detached-wall structure.
+
+The CPU Genesis build cannot use `Scene.render_all_cameras`: Genesis rejects
+its `BatchRenderer` without CUDA. Qualification therefore retains the complete
+14-view 960 x 720 path, while the CI smoke selection renders seven
+representative views at 480 x 360. This reduced the isolated test from 30.46
+seconds to 20.60 seconds without changing qualification artifacts.
+
+Focused passing checks at this implementation revision include:
+
+- 45 focused building-structure, procedural-environment, CLI, and
+  qualification-command tests;
+- materialized terrain-datum, facade-camera, and terrain-aware robot-camera
+  checks: 3 passed;
+- `just check`; and
+- the complete visual portfolio index and full rigid collision materialization
+  described above.
+
+Render success, this implementer review, and valid manifests do not accept O2.

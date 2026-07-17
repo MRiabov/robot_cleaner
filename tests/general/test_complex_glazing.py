@@ -46,12 +46,12 @@ def test_o4_frontage_grammar_supports_six_independent_window_apertures() -> None
         front_window_count=6,
     )
 
-    openings = build_front_openings(profile, centre_x_m=6.0)
+    openings = build_front_openings(profile)
     windows = [opening for opening in openings if not opening.is_door]
     intervals = sorted(
         (
-            opening.centre_x_m - opening.width_m / 2.0,
-            opening.centre_x_m + opening.width_m / 2.0,
+            opening.centre_u_m - opening.width_m / 2.0,
+            opening.centre_u_m + opening.width_m / 2.0,
         )
         for opening in openings
     )

@@ -3,15 +3,21 @@
 from math import cos, isclose, radians
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     EnvironmentDifficulty,
     GablePrismGeometry,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
     SceneObjectKind,
+)
+from robot_cleaner.domain.residential_topology import (
+    sample_residential_topology,
+    settlement_family_for_form,
 )
 from robot_cleaner.policy.residential_frontages import REFERENCE_FRONTAGES
 from robot_cleaner.simulation.environment.site.residential import (
@@ -164,6 +170,39 @@ def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> No
     assert projected_bay_foundations
 
 
+@pytest.mark.parametrize(
+    ("seed", "profile_id", "house_form"),
+    (
+        (0, "dublin-reference-12", "villa"),
+        (17, "dublin-reference-12", "villa"),
+        (3, "tralee-reference-10", "glazed-bungalow"),
+        (205, "tralee-reference-10", "glazed-bungalow"),
+    ),
+)
+def test_corner_side_road_starts_beyond_lot_and_public_realm(
+    seed: int, profile_id: str, house_form: str
+) -> None:
+    """A sampled corner road cannot crowd or intersect the customer house."""
+    topology = sample_residential_topology(
+        seed, settlement_family_for_form(house_form), house_form
+    )
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    objects = {item.semantic_id: item for item in scene.objects}
+    road = objects["reference.street.side-road"].geometry.world_bounds
+    house = objects["house.main"].geometry.world_bounds
+    public_realm_width_m = (
+        topology.kerb_width_m + topology.verge_width_m + topology.footpath_width_m
+    )
+    expected_road_min_x_m = (
+        topology.lot_origin.x_m + topology.lot_width_m + public_realm_width_m
+    )
+
+    assert road.minimum.x_m == pytest.approx(expected_road_min_x_m)
+    assert road.maximum.x_m - road.minimum.x_m == pytest.approx(topology.road_width_m)
+    assert house.maximum.x_m <= topology.lot_origin.x_m + topology.lot_width_m
+    assert road.minimum.x_m - house.maximum.x_m >= public_realm_width_m
+
+
 def test_supplied_morphology_profile_generates_many_distinct_valid_sites() -> None:
     profile = ResidentialGenerationProfile(
         profile_id="evaluation-suburban-mixed",
@@ -313,17 +352,35 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
     )
 
     # A pane must sit in a real opening: no structural front-wall component may
-    # overlap its facade-local footprint.
+    # overlap its facade-local X/Z footprint. Depth is deliberately excluded:
+    # recessed panes sit inside the wall-depth interval, while wall bands above
+    # and below the opening legitimately share their X span.
+    def overlaps_facade_footprint(
+        first_geometry: BoxGeometry, second_geometry: BoxGeometry
+    ) -> bool:
+        return (
+            abs(first_geometry.center_x_m - second_geometry.center_x_m)
+            < (first_geometry.size_x_m + second_geometry.size_x_m) / 2.0
+            and abs(first_geometry.center_z_m - second_geometry.center_z_m)
+            < (first_geometry.size_z_m + second_geometry.size_z_m) / 2.0
+        )
+
     assert not any(
         item.kind is SceneObjectKind.FACADE
         and "front-facade" in item.tags
-        and item.geometry.overlaps_xy(left_pane.geometry)
+        and "structural-wall" in item.tags
+        and isinstance(item.geometry, BoxGeometry)
+        and isinstance(left_pane.geometry, BoxGeometry)
+        and overlaps_facade_footprint(item.geometry, left_pane.geometry)
         for item in scene.objects
     )
     assert not any(
         item.kind is SceneObjectKind.FACADE
         and "front-facade" in item.tags
-        and item.geometry.overlaps_xy(upper_left_pane.geometry)
+        and "structural-wall" in item.tags
+        and isinstance(item.geometry, BoxGeometry)
+        and isinstance(upper_left_pane.geometry, BoxGeometry)
+        and overlaps_facade_footprint(item.geometry, upper_left_pane.geometry)
         for item in scene.objects
     )
 

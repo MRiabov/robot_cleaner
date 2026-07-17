@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -32,12 +33,81 @@ from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     CI_TERRAIN_COLLISION_REPRESENTATION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+    export_o1_street_base_stage,
+)
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script")
+
+
+def test_corner_side_road_is_a_native_terrain_material_region() -> None:
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    objects = {item.semantic_id: item for item in specification.objects}
+    side_road = objects["reference.street.side-road"]
+    house = objects["house.main"].geometry.world_bounds
+    texture = o1_terrain_material_texture(specification)
+    terrain = specification.terrain
+    x_index = round(
+        (side_road.geometry.center_x_m - terrain.origin_x_m)
+        / terrain.horizontal_scale_m
+    )
+    y_index = round(
+        (side_road.geometry.center_y_m - terrain.origin_y_m)
+        / terrain.horizontal_scale_m
+    )
+
+    assert "reference.street.side-road" in O1_TERRAIN_BOUND_SURFACE_IDS
+    assert tuple(texture[y_index, x_index]) == (36, 38, 41)
+    x_m = terrain.origin_x_m + np.arange(texture.shape[1]) * terrain.horizontal_scale_m
+    y_m = terrain.origin_y_m + np.arange(texture.shape[0]) * terrain.horizontal_scale_m
+    house_mask = (
+        (x_m[None, :] >= house.minimum.x_m)
+        & (x_m[None, :] <= house.maximum.x_m)
+        & (y_m[:, None] >= house.minimum.y_m)
+        & (y_m[:, None] <= house.maximum.y_m)
+    )
+    assert not np.any(house_mask & np.all(texture == (36, 38, 41), axis=2))
+
+
+@pytest.mark.parametrize(
+    ("seed", "profile_id", "semantic_id", "expected_colour"),
+    (
+        (202, "dublin-reference-04", "reference.access.side-drive", (121, 113, 99)),
+        (202, "dublin-reference-04", "reference.garden.lawn", (53, 106, 43)),
+        (
+            701,
+            "dublin-reference-13",
+            "reference.terrain.gravel",
+            (112, 105, 90),
+        ),
+    ),
+)
+def test_reference_ground_finishes_are_native_terrain_material_regions(
+    seed: int,
+    profile_id: str,
+    semantic_id: str,
+    expected_colour: tuple[int, int, int],
+) -> None:
+    specification = materialize_o1_runtime_specification(seed, profile_id)
+    item = next(
+        item for item in specification.objects if item.semantic_id == semantic_id
+    )
+    texture = o1_terrain_material_texture(specification)
+    terrain = specification.terrain
+    x_index = round(
+        (item.geometry.center_x_m - terrain.origin_x_m) / terrain.horizontal_scale_m
+    )
+    y_index = round(
+        (item.geometry.center_y_m - terrain.origin_y_m) / terrain.horizontal_scale_m
+    )
+
+    assert semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+    assert "terrain-bound-material-region" in item.tags
+    assert tuple(texture[y_index, x_index]) == expected_colour
 
 
 @pytest.mark.genesis
@@ -61,12 +131,23 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "edge",
         "world-bounds",
     }
+    assert set(manifest["terrain_bound_material_region_ids"]) == {
+        "site.road",
+        "site.driveway.crossing",
+        "terrain.driveway",
+    }
+    assert {
+        manifest["runtime_mapping"][semantic_id]
+        for semantic_id in manifest["terrain_bound_material_region_ids"]
+    } == {"m8.native.terrain"}
     assert {
         "street-overview",
         "robot-height-drive",
         "foundation-entrance-path-join-close-up",
     } <= set(manifest["views"])
-    assert manifest["terrain_adapter_revision"] == "m8-o1-genesis-terrain-v7"
+    assert (
+        manifest["terrain_adapter_revision"] == street_base.O1_TERRAIN_ADAPTER_REVISION
+    )
     assert len(manifest["review_configuration_digest"]) == 64
     assert manifest["render_materialization"] == {
         "entity_kind": "KINEMATIC_VISUAL",
@@ -132,6 +213,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         202, "dublin-raised-basement-terrace"
     )
     sidecar = export_o1_street_base_stage(specification, tmp_path)
+    terrain_bound_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     scene, _ = build_usd_fixture_scene(
         tmp_path / "o1-street-base.usda",
@@ -148,6 +232,7 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         review_reference_position=(0.0, 0.0, 0.0),
         visual_only=True,
         runtime_entities=runtime_entities,
+        terrain_bound_semantic_ids=terrain_bound_ids,
     )
     try:
         build_genesis_scene(scene)
@@ -159,6 +244,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         # rather than independently rebuilding terrain patches with a visually
         # divergent seam at the steep upper pad.
         assert "m8.native.terrain" in runtime_entities
+        assert {runtime_entities[semantic_id] for semantic_id in terrain_bound_ids} == {
+            runtime_entities["m8.native.terrain"]
+        }
         assert not any(
             semantic_id.startswith("m8.native.terrain.patch.")
             for semantic_id in runtime_entities
@@ -239,9 +327,28 @@ def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None
     # garden boxes or a tag-only claim. This seed deterministically contains
     # grass, soil/dirt, and one gravel or mud variant.
     colours = {tuple(value) for value in texture.reshape(-1, 3)}
+    assert (36, 38, 41) in colours
     assert (53, 106, 43) in colours
     assert (85, 57, 36) in colours or (112, 77, 45) in colours
     assert colours & {(112, 105, 90), (132, 124, 105), (78, 62, 45)}
+
+    objects = {item.semantic_id: item for item in specification.objects}
+    for semantic_id in ("site.road", "site.driveway.crossing", "terrain.driveway"):
+        item = objects[semantic_id]
+        x_index = round(
+            (item.geometry.center_x_m - specification.terrain.origin_x_m)
+            / specification.terrain.horizontal_scale_m
+        )
+        y_index = round(
+            (item.geometry.center_y_m - specification.terrain.origin_y_m)
+            / specification.terrain.horizontal_scale_m
+        )
+        expected = {
+            SurfaceMaterial.TARMAC: (36, 38, 41),
+            SurfaceMaterial.CONCRETE: (109, 108, 103),
+            SurfaceMaterial.PAVING: (121, 113, 99),
+        }[item.material]
+        assert tuple(texture[y_index, x_index]) == expected
 
 
 @pytest.mark.genesis

@@ -26,6 +26,21 @@ O1_STREET_BASE_KINDS = frozenset(
     }
 )
 
+# These broad, traversable finishes are material regions on the authoritative
+# native height field. Their neutral boxes retain ownership/bounds metadata,
+# but Genesis must not materialize a second raised slab over the same terrain.
+O1_TERRAIN_BOUND_SURFACE_IDS = frozenset(
+    {
+        "site.road",
+        "reference.street.side-road",
+        "reference.access.side-drive",
+        "reference.garden.lawn",
+        "reference.terrain.gravel",
+        "site.driveway.crossing",
+        "terrain.driveway",
+    }
+)
+
 
 def export_o1_street_base_stage(
     specification: ResidentialSceneSpec, output_dir: Path
@@ -38,7 +53,7 @@ def export_o1_street_base_stage(
         or item.semantic_id == "house.foundation.plinth"
         or item.semantic_id.startswith("site.grade.")
     }
-    if "site.road" not in selected or "terrain.driveway" not in selected:
+    if "site.road" not in selected or "terrain.entrance-path" not in selected:
         raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")
     geometry = {
         semantic_id: _oriented_box(item.geometry)

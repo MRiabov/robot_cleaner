@@ -20,7 +20,9 @@ _ROBOT_POSITION_M = (0.0, 0.0, 0.155)
 _GROUND_POSITION_M = (0.0, 0.0, -0.01)
 _GROUND_SIZE_M = (20.0, 20.0, 0.02)
 _PANE_POSITION_M = (1.8, 0.0, 1.2)
-_CI_RIGID_SDF_RESOLUTION = 32
+# Ordinary CI proves coarse collision participation and articulated behavior;
+# qualification and review commands retain their authored collision fidelity.
+_CI_RIGID_SDF_RESOLUTION = 16
 _CI_ROBOT_LINKS_TO_KEEP = (
     "cleaning_head",
     "front_chassis_camera",

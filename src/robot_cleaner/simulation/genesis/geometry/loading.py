@@ -9,8 +9,10 @@ later M9 batches.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
+from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.simulation.factory import EnvironmentArtifactBundle
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.stage import (
@@ -28,6 +30,15 @@ class FixtureRuntimeBinding:
     geometry_prim_path: str
     interaction_role: str
     runtime_locator: str
+    runtime_entity_name: str
+    runtime_entity_kind: "FixtureRuntimeEntityKind"
+
+
+class FixtureRuntimeEntityKind(StrEnum):
+    """Genesis entity families admitted by the role-aware P2 fixture loader."""
+
+    KINEMATIC = "KinematicEntity"
+    RIGID = "RigidEntity"
 
 
 @dataclass(frozen=True)
@@ -64,17 +75,59 @@ def load_registered_fixture_bundle(
         sidecar,
         runtime_entities=entities,  # type: ignore[arg-type]
     )
-    bindings = tuple(
-        FixtureRuntimeBinding(
-            semantic_id=entry.semantic_id,
-            root_prim_path=entry.prim_path,
-            geometry_prim_path=mapping[entry.semantic_id],
-            interaction_role=entry.interaction_role.value,
-            runtime_locator=entry.genesis_locator,
-        )
-        for entry in sidecar.entries
-    )
-    if len({item.semantic_id for item in bindings}) != len(bindings):
+    try:
+        bindings = _validated_runtime_bindings(sidecar, mapping, entities)
+    except BaseException:
         scene.destroy()  # type: ignore[attr-defined]
-        raise RuntimeError("LOAD_RUNTIME_MAPPING_COLLISION")
+        raise
     return FixtureLoadResult(scene=scene, bindings=bindings)
+
+
+def _validated_runtime_bindings(
+    sidecar: UsdStageSidecar,
+    mapping: dict[str, str],
+    entities: dict[str, object],
+) -> tuple[FixtureRuntimeBinding, ...]:
+    """Fail closed when Genesis runtime results diverge from the P2 sidecar."""
+    expected_ids = {entry.semantic_id for entry in sidecar.entries}
+    if set(mapping) != expected_ids:
+        raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
+    if set(entities) != {*expected_ids, "m8.native.terrain"}:
+        raise RuntimeError("LOAD_RUNTIME_ENTITY_SET_MISMATCH")
+    bindings: list[FixtureRuntimeBinding] = []
+    for entry in sidecar.entries:
+        if mapping[entry.semantic_id] != entry.geometry_prim_path:
+            raise RuntimeError(
+                f"LOAD_RUNTIME_MAPPING_PATH_MISMATCH:{entry.semantic_id}"
+            )
+        entity = entities[entry.semantic_id]
+        entity_name = getattr(entity, "name", None)
+        if not isinstance(entity_name, str) or entity_name != entry.semantic_id:
+            raise RuntimeError(f"LOAD_RUNTIME_ENTITY_NAME_MISMATCH:{entry.semantic_id}")
+        actual_kind = getattr(entity, "genesis_entity_kind", type(entity).__name__)
+        if not isinstance(actual_kind, str):
+            raise RuntimeError(
+                f"LOAD_RUNTIME_ENTITY_KIND_MISMATCH:{entry.semantic_id}:unknown"
+            )
+        expected_kind = (
+            FixtureRuntimeEntityKind.KINEMATIC
+            if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            else FixtureRuntimeEntityKind.RIGID
+        )
+        if actual_kind != expected_kind.value:
+            raise RuntimeError(
+                "LOAD_RUNTIME_ENTITY_KIND_MISMATCH:"
+                f"{entry.semantic_id}:{expected_kind.value}:{actual_kind}"
+            )
+        bindings.append(
+            FixtureRuntimeBinding(
+                semantic_id=entry.semantic_id,
+                root_prim_path=entry.prim_path,
+                geometry_prim_path=entry.geometry_prim_path,
+                interaction_role=entry.interaction_role.value,
+                runtime_locator=entry.genesis_locator,
+                runtime_entity_name=entity_name,
+                runtime_entity_kind=expected_kind,
+            )
+        )
+    return tuple(bindings)

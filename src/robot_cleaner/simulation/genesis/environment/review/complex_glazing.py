@@ -355,7 +355,7 @@ def _save_runtime_pass(
     if pass_id in {"semantic-id", "collision"}:
         draw.text(
             (20, 38),
-            "runtime IDs: " + ", ".join(sorted(mapping)),
+            f"runtime IDs: {len(mapping)} mapped; see o4-complex-glazing-mapping.json",
             fill="white",
             stroke_width=1,
             stroke_fill="black",
