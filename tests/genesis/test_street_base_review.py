@@ -15,6 +15,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.genesis.environment.review import street_base
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    O1_COLLISION_TERRAIN_SDF_RESOLUTION,
     O1_RUNTIME_VIEW_IDS,
     materialize_o1_runtime_specification,
     o1_review_configuration_digest,
@@ -26,6 +27,9 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
@@ -204,8 +208,10 @@ def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
 def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
     tmp_path: Path,
 ) -> None:
-    specification = materialize_o1_runtime_specification(
-        202, "dublin-raised-basement-terrace", 30.0
+    specification = ResidentialSceneGenerator().generate(
+        202,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=30.0,
     )
     sidecar = export_o1_street_base_stage(specification, tmp_path)
     with pytest.raises(
@@ -219,8 +225,10 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
 
 
 def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None:
-    specification = materialize_o1_runtime_specification(
-        4, "dublin-raised-basement-terrace", 0.0
+    specification = ResidentialSceneGenerator().generate(
+        4,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=0.0,
     )
     texture = o1_terrain_material_texture(specification)
 
@@ -252,6 +260,11 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
 
     assert manifest["collision_representation"] == "GENESIS_RIGID_ENTITY"
     assert manifest["collision_enabled"] is True
+    assert (
+        manifest["terrain_sdf_resolution"] == O1_COLLISION_TERRAIN_SDF_RESOLUTION == 16
+    )
+    assert manifest["ci_terrain_grid_size"] == 16
+    assert manifest["ci_terrain_collision_proxy"] == CI_TERRAIN_COLLISION_REPRESENTATION
     assert manifest["rigid_collision_ids"]
     assert {
         manifest["runtime_entity_types"][semantic_id]
@@ -264,6 +277,7 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
     )
 
 
+@pytest.mark.genesis
 def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> None:
     reports = tuple(
         collect_o1_terrain_evidence(

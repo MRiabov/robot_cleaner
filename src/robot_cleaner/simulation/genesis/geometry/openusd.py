@@ -15,6 +15,9 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialTerrainProfile,
 )
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    write_ci_heightfield_mesh,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -22,6 +25,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
+    genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
@@ -75,21 +79,34 @@ def build_usd_fixture_scene(
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
     terrain_diffuse_texture: np.ndarray | None = None,
+    terrain_sdf_resolution: int | None = None,
+    rigid_sdf_resolution: int | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     runtime_meshes: Mapping[str, Path] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
+    selected_semantic_ids: frozenset[str] | None = None,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
+    if terrain_sdf_resolution is not None and terrain_sdf_resolution < 16:
+        raise ValueError("GENESIS_TERRAIN_SDF_RESOLUTION_TOO_SMALL")
+    if rigid_sdf_resolution is not None and rigid_sdf_resolution < 16:
+        raise ValueError("GENESIS_RIGID_SDF_RESOLUTION_TOO_SMALL")
     validate_fixture_stage(stage_path, sidecar)
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
+    if selected_semantic_ids is not None:
+        available_ids = {entry.semantic_id for entry in sidecar.entries}
+        if unknown_ids := selected_semantic_ids.difference(available_ids):
+            raise ValueError(
+                "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
+            )
     gs = get_genesis_module(seed=20260712)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
@@ -115,21 +132,53 @@ def build_usd_fixture_scene(
         # callers must provide its already compiled height field.
         if terrain_profile is not None and terrain_height_field is None:
             raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
-        terrain_morph = gs.morphs.Terrain(
-            height_field=(
-                np.zeros((4, 4), dtype=np.int16)
-                if terrain_height_field is None
-                else terrain_height_field
-            ),
-            horizontal_scale=terrain_horizontal_scale_m,
-            vertical_scale=terrain_vertical_scale_m,
-            pos=terrain_position,
+        ci_grid_size = genesis_ci_terrain_grid_size()
+        use_ci_mesh = (
+            ci_grid_size is not None
+            and not visual_only
+            and terrain_height_field is not None
         )
+        if use_ci_mesh:
+            terrain_mesh_path, _ = write_ci_heightfield_mesh(
+                terrain_height_field,
+                horizontal_scale_m=terrain_horizontal_scale_m,
+                vertical_scale_m=terrain_vertical_scale_m,
+                grid_size=ci_grid_size,
+            )
+            terrain_morph = gs.morphs.Mesh(
+                file=str(terrain_mesh_path),
+                pos=terrain_position,
+                fixed=True,
+                collision=True,
+            )
+        else:
+            terrain_morph = gs.morphs.Terrain(
+                height_field=(
+                    np.zeros((4, 4), dtype=np.int16)
+                    if terrain_height_field is None
+                    else terrain_height_field
+                ),
+                horizontal_scale=terrain_horizontal_scale_m,
+                vertical_scale=terrain_vertical_scale_m,
+                pos=terrain_position,
+                collision=not visual_only,
+            )
         terrain_entity = cast(
             RuntimeEntityProtocol,
             scene.add_entity(
                 terrain_morph,
-                material=gs.materials.Kinematic() if visual_only else None,
+                material=(
+                    gs.materials.Kinematic()
+                    if visual_only
+                    else (
+                        gs.materials.Rigid(
+                            sdf_min_res=terrain_sdf_resolution,
+                            sdf_max_res=terrain_sdf_resolution,
+                        )
+                        if terrain_sdf_resolution is not None
+                        else None
+                    )
+                ),
                 surface=(
                     # Genesis otherwise selects its top-only visual mesh for a
                     # height field.  Double-sided terrain uses the same
@@ -178,6 +227,11 @@ def build_usd_fixture_scene(
             )
         mapping: dict[str, str] = {}
         for entry in sidecar.entries:
+            if (
+                selected_semantic_ids is not None
+                and entry.semantic_id not in selected_semantic_ids
+            ):
+                continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
             fixed = (
@@ -189,7 +243,14 @@ def build_usd_fixture_scene(
                 gs.materials.Kinematic()
                 if visual_only
                 or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                else None
+                else (
+                    gs.materials.Rigid(
+                        sdf_min_res=rigid_sdf_resolution,
+                        sdf_max_res=rigid_sdf_resolution,
+                    )
+                    if rigid_sdf_resolution is not None
+                    else None
+                )
             )
             collision = not visual_only and (
                 entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
@@ -259,7 +320,11 @@ def build_usd_fixture_scene(
 
 def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
     """Materialize a USD stage through shared primitive and per-prim USD loaders."""
-    scene, mapping = build_usd_fixture_scene(stage_path, sidecar)
+    scene, mapping = build_usd_fixture_scene(
+        stage_path,
+        sidecar,
+        visual_only=True,
+    )
     try:
         scene.step()
         return mapping

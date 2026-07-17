@@ -1,6 +1,6 @@
 """Terrain generation, frontage grading, and datum binding."""
 
-from math import atan2, copysign, cos, degrees, radians, sin, tan
+from math import atan2, copysign, cos, degrees, radians, tan
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D
@@ -19,11 +19,14 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     house_front_structural_boundary_y_m,
 )
 from robot_cleaner.simulation.environment.site.residential.access import (
-    _is_flat_supported_region,
     _moderate_grade_access_geometry,
-    _soft_ground_fade,
     _steep_grade_access_geometry,
-    _terrain_case_height,
+)
+from robot_cleaner.simulation.environment.site.residential.terrain_kernel import (
+    TERRAIN_HORIZONTAL_SCALE_M,
+    TERRAIN_ORIGIN_M,
+    TERRAIN_VERTICAL_SCALE_M,
+    terrain_height_samples,
 )
 
 
@@ -39,49 +42,14 @@ def _generate_terrain(
     street, footpath, driveway, entry path and building foundation are held at
     grade; grass and unpaved ground receive bounded low-frequency variation.
     """
-    origin_x_m = -25.0
-    origin_y_m = -25.0
-    horizontal_scale_m = 0.5
-    vertical_scale_m = 0.002
-    sample_count = 101
-    phase_x = (seed % 17) * 0.19
-    phase_y = (seed % 23) * 0.13
-    amplitude_m = difficulty.terrain * 0.012
-    samples: list[tuple[int, ...]] = []
-    for x_index in range(sample_count):
-        x_m = origin_x_m + x_index * horizontal_scale_m
-        row: list[int] = []
-        for y_index in range(sample_count):
-            y_m = origin_y_m + y_index * horizontal_scale_m
-            if _is_flat_supported_region(x_m, y_m, house_translation):
-                height_m = 0.0
-            else:
-                local_x_m = x_m - house_translation.x_m
-                local_y_m = y_m - house_translation.y_m
-                soft_ground_fade = _soft_ground_fade(local_x_m, local_y_m)
-                undulation = (
-                    0.5
-                    + 0.3 * sin(x_m * 0.7 + phase_x)
-                    + 0.2 * cos(y_m * 0.55 + phase_y)
-                )
-                height_m = (
-                    0.0
-                    if terrain_case
-                    in {"flat", "longitudinal-slope", "cross-slope", "cambered-drive"}
-                    else max(0.0, amplitude_m * 3.0 * undulation)
-                ) + _terrain_case_height(
-                    terrain_case, local_x_m, local_y_m, difficulty.terrain
-                )
-                height_m *= soft_ground_fade
-            row.append(round(height_m / vertical_scale_m))
-        samples.append(tuple(row))
+    samples = terrain_height_samples(seed, difficulty, house_translation, terrain_case)
     return HeightFieldTerrain(
         semantic_id="terrain.site.heightfield",
-        origin_x_m=origin_x_m,
-        origin_y_m=origin_y_m,
-        horizontal_scale_m=horizontal_scale_m,
-        vertical_scale_m=vertical_scale_m,
-        height_samples=tuple(samples),
+        origin_x_m=TERRAIN_ORIGIN_M,
+        origin_y_m=TERRAIN_ORIGIN_M,
+        horizontal_scale_m=TERRAIN_HORIZONTAL_SCALE_M,
+        vertical_scale_m=TERRAIN_VERTICAL_SCALE_M,
+        height_samples=samples,
     )
 
 

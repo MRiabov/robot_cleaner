@@ -76,7 +76,13 @@ class _Camera(Protocol):
 
 
 class _Scene(Protocol):
-    def add_entity(self, morph: object, *, surface: object | None = None) -> object: ...
+    def add_entity(
+        self,
+        morph: object,
+        *,
+        surface: object | None = None,
+        name: str | None = None,
+    ) -> object: ...
 
     def add_camera(
         self,
@@ -463,6 +469,7 @@ class GenesisArticulationEvaluator:
         self._scene.add_entity(
             gs.morphs.Box(pos=(0.0, 0.0, -0.01), size=(20.0, 20.0, 0.02), fixed=True),
             surface=gs.surfaces.Rough(color=(0.34, 0.40, 0.47)),
+            name="ground",
         )
         self._robot = cast(
             _Robot,
@@ -472,7 +479,8 @@ class GenesisArticulationEvaluator:
                     pos=(0.0, 0.0, self.parameters.initial_height_m),
                     fixed=False,
                     merge_fixed_links=False,
-                )
+                ),
+                name="p0_robot",
             ),
         )
         self._camera = (

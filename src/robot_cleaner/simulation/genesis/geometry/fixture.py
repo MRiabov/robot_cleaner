@@ -209,6 +209,7 @@ def render_p1_fixture(output_dir: Path) -> Path:
                         terrain.position_m.y_m,
                         terrain.position_m.z_m,
                     ),
+                    collision=False,
                 ),
                 surface=gs.surfaces.Default(color=(0.2, 0.42, 0.16)),
                 name=terrain.semantic_id,
@@ -242,6 +243,7 @@ def render_p1_fixture(output_dir: Path) -> Path:
             dumps(
                 {
                     "fixture_revision": "m8-p1-fixture-v3",
+                    "collision_enabled": False,
                     "fixture_geometry_digest": p1_fixture_geometry_digest(geometry),
                     "semantic_ids": (terrain.semantic_id, *geometry),
                     "bounds": {
@@ -318,9 +320,12 @@ def _runtime_bounds(
 
 
 def _entity_aabb(entity: _FixtureEntity) -> np.ndarray[Any, Any]:
-    getter = getattr(entity, "get_AABB", None) or getattr(entity, "get_vAABB", None)
+    # This fixture proves rendered geometry and visual bounds. Collision is
+    # deliberately disabled, so querying the collision AABB would either
+    # manufacture an unnecessary collider or fail on a collision-free entity.
+    getter = getattr(entity, "get_vAABB", None)
     if getter is None:
-        raise RuntimeError("Genesis P1 fixture entity has no runtime AABB")
+        raise RuntimeError("Genesis P1 fixture entity has no visual AABB")
     return np.asarray(getter().cpu().numpy(), dtype=float)
 
 
@@ -358,13 +363,13 @@ def _morph(gs: Any, geometry: SceneGeometry) -> object:
                 geometry.transform.yaw_deg,
             ),
             fixed=True,
-            collision=True,
+            collision=False,
         )
     if isinstance(geometry, (ExtrudedPolygon, TriangleMeshReference)):
         return gs.morphs.Mesh(
             file=str(_mesh_path(geometry)),
             fixed=True,
-            collision=True,
+            collision=False,
         )
     raise ValueError("P1 fixture does not materialize height-field references")
 

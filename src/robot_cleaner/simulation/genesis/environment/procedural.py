@@ -66,6 +66,7 @@ class GenesisProceduralScene:
     """Own generated Genesis entities while retaining stable semantic identifiers."""
 
     specification: ResidentialSceneSpec
+    collision_enabled: bool = False
     _scene: GenesisSceneProtocol = field(init=False)
     terrain_entity: object = field(init=False)
     semantic_entities: dict[str, object] = field(init=False, default_factory=dict)
@@ -92,21 +93,62 @@ class GenesisProceduralScene:
                     self.specification.terrain.origin_y_m,
                     0.0,
                 ),
+                collision=self.collision_enabled,
             ),
+            material=(None if self.collision_enabled else gs.materials.Kinematic()),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=self.specification.terrain.semantic_id,
         )
-        for item in self.specification.objects:
-            geometry = item.geometry
-            morph = _morph_for_geometry(gs, geometry, item.interaction_role)
-            material = (
-                gs.materials.Kinematic()
-                if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                else None
+        semantic_entities: dict[str, object] = {}
+        remaining_items = self.specification.objects
+        if not self.collision_enabled:
+            box_items = tuple(
+                item
+                for item in self.specification.objects
+                if isinstance(item.geometry, BoxGeometry)
             )
-            self.semantic_entities[item.semantic_id] = self._scene.add_entity(
+            remaining_items = tuple(
+                item
+                for item in self.specification.objects
+                if not isinstance(item.geometry, BoxGeometry)
+            )
+            if box_items:
+                box_entity = self._scene.add_entity(
+                    gs.morphs.Mesh(
+                        file=str(
+                            _box_batch_mesh_path(
+                                tuple(item.geometry for item in box_items)
+                            )
+                        ),
+                        fixed=True,
+                        collision=False,
+                    ),
+                    material=gs.materials.Kinematic(),
+                    name="residential.semantic.box-batch",
+                )
+                semantic_entities.update(
+                    (item.semantic_id, box_entity) for item in box_items
+                )
+        for item in remaining_items:
+            geometry = item.geometry
+            morph = _morph_for_geometry(
+                gs,
+                geometry,
+                item.interaction_role,
+                collision_enabled=self.collision_enabled,
+            )
+            material = _material_for_role(
+                gs,
+                item.interaction_role,
+                collision_enabled=self.collision_enabled,
+            )
+            semantic_entities[item.semantic_id] = self._scene.add_entity(
                 morph, material=material, name=item.semantic_id
             )
+        self.semantic_entities = {
+            item.semantic_id: semantic_entities[item.semantic_id]
+            for item in self.specification.objects
+        }
         build_genesis_scene(self._scene)
 
     def step(self) -> None:
@@ -162,19 +204,30 @@ def render_procedural_scene(
                     specification.terrain.origin_y_m,
                     0.0,
                 ),
+                collision=False,
             ),
+            material=gs.materials.Kinematic(),
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
         )
-        for item in specification.objects:
+        box_batches, remaining_items = _render_box_batches(specification)
+        for index, (mesh_path, colour, opacity) in enumerate(box_batches):
+            scene.add_entity(
+                gs.morphs.Mesh(file=str(mesh_path), fixed=True, collision=False),
+                material=gs.materials.Kinematic(),
+                surface=gs.surfaces.Default(color=colour, opacity=opacity),
+                name=f"residential.render.box-batch.{index}",
+            )
+        for item in remaining_items:
             geometry = item.geometry
             scene.add_entity(
-                _morph_for_geometry(gs, geometry, item.interaction_role),
-                material=(
-                    gs.materials.Kinematic()
-                    if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                    else None
+                _morph_for_geometry(
+                    gs,
+                    geometry,
+                    item.interaction_role,
+                    collision_enabled=False,
                 ),
+                material=gs.materials.Kinematic(),
                 surface=gs.surfaces.Default(
                     color=_color(item.material),
                     opacity=0.55
@@ -195,6 +248,75 @@ def render_procedural_scene(
     finally:
         scene.destroy()
     return output_path
+
+
+def _render_box_batches(
+    specification: ResidentialSceneSpec,
+) -> tuple[
+    tuple[tuple[Path, tuple[float, float, float], float | None], ...],
+    tuple[object, ...],
+]:
+    """Group overview-only boxes by appearance without changing their geometry."""
+    groups: dict[tuple[tuple[float, float, float], bool], list[BoxGeometry]] = {}
+    remaining: list[object] = []
+    for item in specification.objects:
+        if not isinstance(item.geometry, BoxGeometry):
+            remaining.append(item)
+            continue
+        translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        groups.setdefault((_color(item.material), translucent), []).append(
+            item.geometry
+        )
+    batches = tuple(
+        (
+            _box_batch_mesh_path(tuple(boxes)),
+            colour,
+            0.55 if translucent else None,
+        )
+        for (colour, translucent), boxes in groups.items()
+    )
+    return batches, tuple(remaining)
+
+
+def _box_batch_mesh_path(boxes: tuple[BoxGeometry, ...]) -> Path:
+    """Cache exact disconnected box surfaces as one overview-only OBJ."""
+    digest = sha256(
+        "\n".join(box.model_dump_json() for box in boxes).encode()
+    ).hexdigest()[:20]
+    path = Path(gettempdir()) / "robot-cleaner" / "box-batches" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int, int]] = []
+    local_faces = (
+        (0, 2, 3, 1),
+        (4, 5, 7, 6),
+        (0, 1, 5, 4),
+        (2, 6, 7, 3),
+        (0, 4, 6, 2),
+        (1, 3, 7, 5),
+    )
+    for box in boxes:
+        box_vertices = world_vertices(box.shared_geometry)
+        if box_vertices is None:
+            raise RuntimeError("box has no materializable vertices")
+        offset = len(vertices) + 1
+        vertices.extend((vertex.x_m, vertex.y_m, vertex.z_m) for vertex in box_vertices)
+        faces.extend(
+            tuple(offset + local_index for local_index in face) for face in local_faces
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in vertices),
+                *("f " + " ".join(map(str, face)) for face in faces),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:
@@ -224,9 +346,13 @@ def _morph_for_geometry(
     gs: Any,
     geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
     interaction_role: InteractionRole,
+    *,
+    collision_enabled: bool,
 ) -> object:
     """Materialize a neutral box or watertight gable mesh at the Genesis edge."""
-    collision = interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    collision = (
+        collision_enabled and interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    )
     if isinstance(geometry, GablePrismGeometry):
         return gs.morphs.Mesh(
             file=str(_gable_mesh_path(geometry)), fixed=True, collision=collision
@@ -243,6 +369,18 @@ def _morph_for_geometry(
         fixed=True,
         collision=collision,
     )
+
+
+def _material_for_role(
+    gs: Any,
+    interaction_role: InteractionRole,
+    *,
+    collision_enabled: bool,
+) -> object | None:
+    """Keep collision-disabled fixed geometry out of the rigid solver."""
+    if collision_enabled and interaction_role is not InteractionRole.KINEMATIC_VISUAL:
+        return None
+    return gs.materials.Kinematic()
 
 
 def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:

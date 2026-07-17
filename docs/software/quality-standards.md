@@ -7,6 +7,8 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 3. Python files should remain under 800 lines; the required pre-commit hook warns at 800-1199 lines and fails at 1200 or more, with narrow exclusions for generated or vendored files.
 4. CI must repeat formatting, linting, annotation, and file-size gates for every change that could affect the implementation, so bypassed local hooks cannot merge non-compliant code. Change-triggered CI must run tests affected by the change plus failures recorded by the same affected-test cache and stop each pytest tier after its first failure; a daily run must execute every test tier without that failure cap when `main` has advanced since its last completed daily attempt. Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected responsibility without an explicit stack decision.
+6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
+7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 
 Repository CI executes on two persistent, repository-scoped Linux x86_64
 runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
@@ -15,11 +17,60 @@ runner also carries `robot-ci-genesis`; both Genesis integration and rendering
 jobs require that label, limiting the host to one Genesis-initializing job at a
 time. The other runner carries `robot-ci-ordinary`. When Genesis work is
 selected, static quality and general tests require the ordinary label so they
-cannot occupy the Genesis runner and delay the memory-heavy gate. Without
-Genesis work, both runners remain eligible for ordinary jobs. Ordinary jobs
-receive two xdist workers. Genesis jobs receive one because
+cannot occupy the Genesis runner. The Genesis job also depends on completion of
+the general job: the two runner services share the host's CPU and memory, so
+their compute-heavy test phases must not overlap. Without Genesis work, both
+runners remain eligible for ordinary jobs. Ordinary jobs receive two xdist
+workers. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
+
+The general tier means simulator-neutral unit and integration tests. It must
+not initialize Genesis or invoke Genesis terrain generation/meshing, scene
+construction, build, stepping, rendering, or global teardown indirectly from
+an unmarked test. Tests that exercise those operations belong to the Genesis
+tier even when their assertion concerns a neutral output. Tests that require
+independent scene construction or incompatible scene-level solver options
+belong to explicit Genesis qualification. Directory placement alone does not
+define the tier; markers and the static lifecycle/boundary gate do.
+
+The ordinary Genesis atlas applies the same opt-in rule at slot registration.
+A selected render/materialization slot must not contribute colliders merely
+because the production asset can collide or because the simulator enables
+collision by default. Its blueprint disables collision explicitly unless a
+selected test performs a named physical assertion against that entity. Visual
+and semantic passes may colour or label declared collision roles without
+building their physical collision representation. Tests that genuinely prove
+contact, support, rigid dynamics, terrain traversal, or collision-proxy parity
+retain the necessary colliders and document that requirement.
+
+Robot tests use one canonical atlas slot and must declare either `visual` or
+`rigid` capability. Visual-only selection uses one collision-disabled
+kinematic robot. Selection containing a physical assertion uses one
+articulated rigid robot, and visual tests reuse it; the suite must not build a
+second robot for another adapter, scenario, or camera portfolio. `rigid` is
+reserved for assertions over wheel-ground propulsion, articulated motion,
+support/contact, or rigid simulator state. A CI-specific behavior flag is not
+an acceptable substitute for this explicit test capability because local and
+CI execution must exercise the same scene assembly.
+
+Collision evidence must bound source and derived preprocessing according to
+the tier's claim. Exact terrain qualification and production/evidence commands
+retain the accepted heightfield. Ordinary CI instead uses an explicit
+endpoint-preserving 16-by-16 terrain proxy with a 16-cubed SDF because its
+terrain cases assert lifecycle, binding, and coarse collision participation,
+not exact-resolution contact or visual fidelity. CI artifacts must identify
+that proxy and must not be presented as authoritative terrain evidence. New
+ordinary-CI non-terrain colliders above 50,000 SDF faces or using a 128-cubed
+lattice require measured build-time and peak-memory evidence plus a focused
+regression assertion. Increasing the per-test timeout is not an accepted
+preprocessing strategy. Ordinary-CI robot links and small
+collision-evidence meshes likewise set an explicit measured SDF bound rather
+than inheriting the simulator default. Deterministic immutable scene inputs are
+materialized once per pytest process and reused by every selected blueprint
+with the same content identity; a shared live scene does not justify repeated
+Python terrain generation, stage export, or asset preparation before its sole
+build.
 
 The services do not receive independent CPU or memory cgroup ceilings. A lone
 job may use all four host vCPUs and the RAM not required by the operating
@@ -46,6 +97,19 @@ execution outside Python coverage tracking. Pull-request and push runs apply
 `--maxfail=1` independently to the general and Genesis tiers, including when
 one of those broad changes forces a complete tier. Local verification is not
 failure-capped.
+
+General pytest setup, call, and teardown phases have a 30-second timeout.
+Ordinary Genesis uses the same 30-second limit for test functions with
+`timeout_func_only=true`; its one process-scoped atlas initialization, assembly,
+and build is not charged to the first collected test and instead has an
+independent 180-second signal deadline with the stable
+`GENESIS_CI_ATLAS_TIMEOUT` reason. Qualification and performance recipes own
+separate measured limits. These are failure-containment ceilings, not accepted
+runtimes: ordinary unit tests should normally finish in milliseconds,
+integration tests in seconds, affected feedback targets five minutes, and a
+warm complete general workflow must finish within fifteen minutes on the
+four-vCPU/eight-GB runner. CI reports every setup, call, or teardown phase
+lasting at least sixty seconds. Increasing a timeout is not the default remedy.
 
 Change-triggered rendering runs only for rendering-owned tests, the Genesis
 rendering implementation, or the render command. Geometry, simulator assets,

@@ -92,7 +92,13 @@ class _Camera(Protocol):
 
 
 class _Scene(Protocol):
-    def add_entity(self, morph: object, *, surface: object | None = None) -> object: ...
+    def add_entity(
+        self,
+        morph: object,
+        *,
+        surface: object | None = None,
+        name: str | None = None,
+    ) -> object: ...
 
     def add_camera(
         self,
@@ -273,6 +279,7 @@ class GenesisWheelMotionEvaluator:
                     fixed=True,
                 ),
                 surface=gs.surfaces.Rough(color=(0.34, 0.40, 0.47)),
+                name="ground",
             ),
         )
         self._robot = cast(
@@ -283,7 +290,8 @@ class GenesisWheelMotionEvaluator:
                     pos=(0.0, 0.0, self.parameters.initial_height_m),
                     fixed=False,
                     merge_fixed_links=False,
-                )
+                ),
+                name="p0_robot",
             ),
         )
         self._camera = (

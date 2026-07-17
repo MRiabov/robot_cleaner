@@ -22,7 +22,13 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
+    CI_TERRAIN_COLLISION_REPRESENTATION,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    genesis_ci_terrain_grid_size,
+)
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
@@ -44,6 +50,17 @@ O2_STRUCTURAL_FORM_CASES = (
     (203, "dublin-reference-12"),
     (204, "tralee-reference-01"),
     (205, "tralee-reference-10"),
+)
+O2_CI_COLLISION_SEMANTIC_IDS = frozenset(
+    {
+        "house.foundation.plinth",
+        "house.gable.front",
+        "house.main",
+        "house.roof.east",
+        "house.roof.west",
+        "house.window.front.left.pane",
+        "house.window.gable.front.pane.triangle",
+    }
 )
 
 
@@ -233,6 +250,7 @@ def render_o2_house_structural_review(
             "collision_enabled": False,
             "reason": "camera review does not create physics evidence",
         },
+        "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o2-runtime-review-manifest.json"
@@ -260,6 +278,10 @@ def render_o2_rigid_collision_review(
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    ci_terrain_grid_size = genesis_ci_terrain_grid_size()
+    selected_semantic_ids = (
+        O2_CI_COLLISION_SEMANTIC_IDS if ci_terrain_grid_size is not None else None
+    )
     scene, mapping = build_usd_fixture_scene(
         stage_dir / "o2-house-structural.usda",
         sidecar,
@@ -277,6 +299,9 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
+        terrain_sdf_resolution=16,
+        rigid_sdf_resolution=32,
+        selected_semantic_ids=selected_semantic_ids,
         runtime_entities=runtime_entities,
         review_reference_position=_review_reference_position(specification),
     )
@@ -301,6 +326,10 @@ def render_o2_rigid_collision_review(
             entry.semantic_id
             for entry in sidecar.entries
             if entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            and (
+                selected_semantic_ids is None
+                or entry.semantic_id in selected_semantic_ids
+            )
         }
         observed_rigid_ids = {
             semantic_id
@@ -343,6 +372,7 @@ def render_o2_rigid_collision_review(
                 "views": O2_RUNTIME_VIEW_IDS,
                 "collision_representation": "GENESIS_RIGID_ENTITY",
                 "collision_enabled": True,
+                "ci_terrain_grid_size": ci_terrain_grid_size,
                 "runtime_entity_types": {
                     semantic_id: type(entity).__name__
                     for semantic_id, entity in sorted(runtime_entities.items())
@@ -350,6 +380,19 @@ def render_o2_rigid_collision_review(
                 "rigid_collision_ids": sorted(observed_rigid_ids),
                 "artifact_digests": artifact_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
+                **(
+                    {
+                        "ci_terrain_collision_proxy": (
+                            CI_TERRAIN_COLLISION_REPRESENTATION
+                        ),
+                        "ci_collision_proxy": {
+                            "kind": "REPRESENTATIVE_SEMANTIC_SUBSET",
+                            "semantic_ids": sorted(O2_CI_COLLISION_SEMANTIC_IDS),
+                        },
+                    }
+                    if selected_semantic_ids is not None
+                    else {}
+                ),
             },
             indent=2,
             sort_keys=True,

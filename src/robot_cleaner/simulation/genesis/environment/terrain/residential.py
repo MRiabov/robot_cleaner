@@ -24,10 +24,11 @@ _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
 # 0.25 m is the current verified O1 support-query resolution. It aligns every
-# sampled road half-width (the topology uses 0.5 m increments) and keeps the
-# 48 m square terrain at 193² vertices, below Genesis's >50k-vertex SDF
-# pre-processing limit. A denser terrain is not accepted until wheel/foot
-# hazard requirements name and validate the corresponding sampling budget.
+# sampled road half-width (the topology uses 0.5 m increments). Genesis expands
+# this 193² top surface into a 148,992-face watertight SDF source mesh, so the
+# collision review explicitly bounds the auxiliary SDF lattice rather than
+# downsampling the authoritative heightfield. A denser terrain is not accepted
+# until wheel/foot hazard requirements name and validate the sampling budget.
 _HORIZONTAL_SCALE_M = 0.25
 _VERTICAL_SCALE_M = 0.005
 _CENTRAL_FLAT_PATCHES = frozenset({(2, 2), (2, 3), (3, 2), (3, 3)})
@@ -43,12 +44,6 @@ def materialize_o1_terrain(
 ) -> HeightFieldTerrain:
     """Export the exact samples produced by the configured Genesis family."""
     gs = get_genesis_module(seed=profile.generation_seed)
-    # Genesis's pinned parser is the single source of the terrain samples that
-    # its Terrain morph will use for visual and collision meshes.  We retain
-    # only its simulator-neutral integer samples for policy-side queries.
-    from genesis.utils.terrain import parse_terrain
-
-    surface = gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False)
     if profile.frontage_grade_deg != 0.0:
         # One Genesis-generated, site-wide field is the natural layer.  The
         # previous patch-by-patch parser composition retained multiple large
@@ -62,7 +57,9 @@ def materialize_o1_terrain(
         )
     else:
         rounded = np.rint(
-            np.asarray(parse_terrain(o1_terrain_morph(gs, profile), surface)[2])
+            _generate_native_height_field(
+                o1_terrain_morph(gs, profile), profile.generation_seed
+            )
         ).astype(np.int64)
     return HeightFieldTerrain(
         semantic_id="terrain.site.heightfield",
@@ -84,8 +81,6 @@ def _materialize_site_wide_native_relief(
     gs: Any, profile: ResidentialTerrainProfile, site_depth_m: float
 ) -> np.ndarray:
     """Materialize the smooth, profile-seeded Genesis natural-ground field."""
-    from genesis.utils.terrain import parse_terrain
-
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
     native_morph = gs.morphs.Terrain(
         pos=(_GRADE_WORLD_MIN_X_M, origin_y_m, 0.0),
@@ -109,13 +104,87 @@ def _materialize_site_wide_native_relief(
         ),
     )
     return np.rint(
-        np.asarray(
-            parse_terrain(
-                native_morph,
-                gs.surfaces.Default(color=(0.70, 0.70, 0.70), double_sided=False),
-            )[2]
-        )
+        _generate_native_height_field(native_morph, profile.generation_seed)
     ).astype(np.int64)
+
+
+def _generate_native_height_field(morph: Any, seed: int) -> np.ndarray:
+    """Run Genesis's native terrain generators without constructing an unused mesh."""
+    from genesis.ext.isaacgym import terrain_utils
+
+    rows = int(morph.subterrain_size[0] / morph.horizontal_scale + 1.0e-12) + 1
+    columns = int(morph.subterrain_size[1] / morph.horizontal_scale + 1.0e-12) + 1
+    height_field = np.full(
+        (
+            morph.n_subterrains[0] * (rows - 1) + 1,
+            morph.n_subterrains[1] * (columns - 1) + 1,
+        ),
+        fill_value=float("-inf"),
+        dtype=float,
+    )
+    random_state = np.random.get_state()
+    try:
+        if morph.randomize:
+            np.random.seed(seed)
+        for row_index in range(morph.n_subterrains[0]):
+            for column_index in range(morph.n_subterrains[1]):
+                terrain_type = morph.subterrain_types[row_index][column_index]
+                parameters = morph.subterrain_params[terrain_type]
+                terrain = terrain_utils.SubTerrain(
+                    width=rows,
+                    length=columns,
+                    vertical_scale=morph.vertical_scale,
+                    horizontal_scale=morph.horizontal_scale,
+                )
+                if not morph.randomize:
+                    np.random.seed(0)
+                generated = _generate_subterrain(
+                    terrain_utils, terrain_type, terrain, parameters
+                )
+                values = (
+                    np.zeros((rows, columns), dtype=float)
+                    if generated is None
+                    else generated.height_field_raw
+                )
+                target = height_field[
+                    row_index * (rows - 1) : (row_index + 1) * (rows - 1) + 1,
+                    column_index * (columns - 1) : (column_index + 1) * (columns - 1)
+                    + 1,
+                ]
+                np.maximum(target, values, out=target)
+    finally:
+        np.random.set_state(random_state)
+    return height_field
+
+
+def _generate_subterrain(
+    terrain_utils: Any, terrain_type: str, terrain: Any, parameters: dict[str, float]
+) -> Any:
+    if terrain_type == "flat_terrain":
+        return None
+    if terrain_type == "random_uniform_terrain":
+        return terrain_utils.random_uniform_terrain(
+            terrain,
+            min_height=parameters.get("min_height", -0.1),
+            max_height=parameters.get("max_height", 0.1),
+            step=parameters.get("step", 0.1),
+            downsampled_scale=parameters.get("downsampled_scale", 0.5),
+        )
+    if terrain_type == "sloped_terrain":
+        return terrain_utils.sloped_terrain(
+            terrain, slope=parameters.get("slope", -0.5)
+        )
+    if terrain_type == "pyramid_sloped_terrain":
+        return terrain_utils.pyramid_sloped_terrain(
+            terrain, slope=parameters.get("slope", -0.1)
+        )
+    if terrain_type == "wave_terrain":
+        return terrain_utils.wave_terrain(
+            terrain,
+            num_waves=parameters.get("num_waves", 2.0),
+            amplitude=parameters.get("amplitude", 0.1),
+        )
+    raise ValueError(f"O1_UNSUPPORTED_GENESIS_TERRAIN_FAMILY:{terrain_type}")
 
 
 def _compile_frontage_height_map(

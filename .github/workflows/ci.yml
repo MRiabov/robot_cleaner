@@ -173,8 +173,9 @@ jobs:
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     # Warm affected-test runs retain the short feedback bound. A dependency,
     # workflow, task-runner, or asset change deliberately executes the complete
-    # tier and needs the same bounded headroom as other authoritative full runs.
-    timeout-minutes: ${{ needs.changes.outputs.general_full == 'true' && 150 || 15 }}
+    # tier and receives bounded diagnostic headroom above the fifteen-minute
+    # warm-full target; it is not permitted to occupy a runner for hours.
+    timeout-minutes: ${{ needs.changes.outputs.general_full == 'true' && 30 || 15 }}
     outputs:
       completed: ${{ steps.completed.outputs.completed }}
     env:
@@ -232,10 +233,11 @@ jobs:
 
   genesis:
     name: Genesis CPU integration
-    needs: changes
+    needs: [changes, general]
     if: needs.changes.outputs.genesis_changed == 'true'
-    # Only one runner on each host carries this label. This prevents two
-    # memory-heavy Genesis processes from competing on the same eight-GB VPS.
+    # General and Genesis use separate runner services on the same four-vCPU
+    # host. Waiting for general prevents their CPU- and memory-heavy phases
+    # from competing even though both services are otherwise available.
     runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
     # One process assembles every selected slot and performs one scene build.
     # Full runs retain cold-cache headroom; affected feedback stays bounded.

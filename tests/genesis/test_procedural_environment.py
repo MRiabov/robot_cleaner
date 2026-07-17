@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
+from robot_cleaner.domain.procedural_environment import BoxGeometry
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -28,10 +29,23 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
     scene = GenesisProceduralScene(specification)
     try:
         scene.step()
+        assert scene.collision_enabled is False
         assert scene.terrain_entity is not None
         assert tuple(scene.semantic_entities) == tuple(
             item.semantic_id for item in specification.objects
         )
+        expected_entity_count = 1 + sum(
+            not isinstance(item.geometry, BoxGeometry) for item in specification.objects
+        )
+        assert (
+            len({id(entity) for entity in scene.semantic_entities.values()})
+            == expected_entity_count
+        )
+        solver_kinds = {
+            type(getattr(entity, "solver")).__name__
+            for entity in (scene.terrain_entity, *scene.semantic_entities.values())
+        }
+        assert solver_kinds == {"KinematicSolver"}
         assert "source_reference:tralee-09" in specification.generation_decisions
     finally:
         scene.close()

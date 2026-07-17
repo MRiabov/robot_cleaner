@@ -39,5 +39,6 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "normal",
         "edge",
     }
+    assert manifest["semantic_colours"] == "GENESIS_COLORIZED_SEGMENTATION"
     assert len(manifest["artifact_digests"]) == 61
     assert "house.window.front.left.mullion.center" in manifest["runtime_mapping"]

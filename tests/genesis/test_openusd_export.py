@@ -63,7 +63,7 @@ def test_pxr_import_is_confined_to_openusd_boundary() -> None:
     root = Path(__file__).parents[2] / "src" / "robot_cleaner"
     allowed = {
         *(root / "simulation" / "openusd").rglob("*.py"),
-        root / "simulation" / "genesis" / "openusd.py",
+        root / "simulation" / "genesis" / "geometry" / "openusd.py",
     }
     offenders = [
         path

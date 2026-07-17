@@ -217,6 +217,7 @@ class _MorphsNamespace(Protocol):
         pos: tuple[float, float, float],
         fixed: bool,
         merge_fixed_links: bool,
+        collision: bool = True,
     ) -> object: ...
 
 
@@ -228,6 +229,13 @@ class _MaterialsNamespace(Protocol):
     PBD: _PBDMaterialsNamespace
 
     def Kinematic(self) -> object: ...
+
+    def Rigid(
+        self,
+        *,
+        sdf_min_res: int = 32,
+        sdf_max_res: int = 128,
+    ) -> object: ...
 
 
 class _SurfacesNamespace(Protocol):
@@ -386,7 +394,10 @@ class GenesisEnvironment:
                     pos=asset.position_m,
                     fixed=True,
                     merge_fixed_links=True,
-                )
+                    collision=asset.collision,
+                ),
+                material=None if asset.collision else gs.materials.Kinematic(),
+                name=asset.name,
             )
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
