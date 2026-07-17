@@ -37,10 +37,10 @@ def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> No
     } <= conservatory_ids
 
 
-def test_o4_stage_exports_open_leaves_moving_frames_and_hardware(tmp_path: Path) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        801, "dublin-operable-windows"
-    )
+def test_o4_stage_exports_open_leaves_moving_frames_and_hardware(
+    tmp_path: Path,
+) -> None:
+    specification = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
     sidecar = export_o4_complex_glazing_stage(specification, tmp_path / "operable")
     ids = {entry.semantic_id for entry in sidecar.entries}
 
