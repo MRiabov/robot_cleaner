@@ -90,6 +90,99 @@ Retrieve only the required repository-relative output:
 just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ```
 
+## Render Dispatch Experiment
+
+The reusable render dispatcher bounds laptop rendering to one or two concurrent
+workers and sends overflow to the single CPU Studio. It accepts only existing
+`render-*` recipes; CI, qualification, deployment, and arbitrary commands are
+outside this routing boundary and continue to use their owning execution
+environment.
+
+Pass the repository-relative artifact path separately so a remote result can be
+retrieved and its transfer cost measured:
+
+```bash
+just render-dispatch \
+  render-m8-o4-complex-glazing \
+  artifacts/milestone-8/o4-complex-glazing \
+  '101 tralee-multi-glazed-bungalow artifacts/milestone-8/o4-complex-glazing'
+```
+
+The default `auto` policy attempts to acquire one local process-shared slot. If
+all configured local slots are occupied, it uses the one serialized Studio
+worker. When both tiers are occupied, the waiting render rechecks both pools and
+uses whichever slot becomes available first; overflow cannot pile up behind the
+Studio while later local capacity sits idle. Set the last two recipe arguments
+to select another policy or allow two local renders:
+
+```bash
+# Force the CPU Studio regardless of local capacity.
+just render-dispatch render-m8-p1-fixture \
+  artifacts/milestone-8/p1-fixture '' remote 1
+
+# Permit up to two local renders before overflow uses the Studio.
+just render-dispatch render-m8-p1-fixture \
+  artifacts/milestone-8/p1-fixture '' auto 2
+```
+
+The equivalent local-only mode is `local`. Configuration can also be kept in
+the ignored `.env` with `RENDER_DISPATCH_MODE`,
+`RENDER_DISPATCH_LOCAL_SLOTS`, `RENDER_DISPATCH_START_REMOTE`, and
+`RENDER_DISPATCH_STOP_REMOTE_AFTER`. The dispatcher starts and bootstraps the
+configured Studio by default. It leaves the Studio available for warm follow-up
+work unless explicit stop-after behavior is enabled; Lightning auto-sleep
+remains the cost backstop.
+
+Every attempt, including a failure, writes a JSON record beneath
+`artifacts/development/render-dispatch/`. The record contains the selected
+route, Git revision, dirty-source digest, recipe arguments, Studio CPU profile,
+per-stage source-sync/render/artifact-pull timings, total time, and retrieved
+artifact bytes. Locks live in a per-user temporary directory so independent Git
+worktrees on the same laptop share the same capacity limit.
+
+This experiment is accepted only when it saves developer time. For `N` local
+slots, compare at least three warm submissions of `N + 1` representative
+renders in these two conditions:
+
+1. all renders use the `N` local slots, so one waits for local capacity;
+2. the same `N` local slots run alongside one CPU Studio overflow worker,
+   including readiness check, source sync, and artifact download.
+
+Keep the dispatcher only if the median offloaded render completion time or the
+median queue makespan improves by at least 10%, while produced artifact
+inventory remains equivalent and CI remains passing. Record cold-start time
+separately. A result that merely moves compute, increases aggregate waiting, or
+depends on omitting image-transfer time does not pass this gate.
+
+### Initial CPU Result
+
+The 2026-07-17 experiment used the real `render-m8-p1-fixture` CPU/EGL recipe,
+the `robotics-experimentation-devbox` CPU Studio, and the same dirty-source
+digest for paired local and remote samples. Three simultaneous renders were
+submitted in each condition. The local condition had two local slots and queued
+the third render locally; the dispatch condition had the same two local slots
+plus one Studio overflow worker.
+
+| Condition | Three-job makespan samples (s) | Median (s) |
+| --- | --- | --- |
+| Two local slots only | 29.72, 30.55, 28.60 | 29.72 |
+| Two local slots plus CPU Studio overflow | 28.66, 23.41, 23.81 | 23.81 |
+
+The stabilized median improvement was 19.9%, so bounded overflow passed the 10%
+development-time gate for this representative queue. Both routes produced the
+same manifest keys and values except for the renderer-dependent image hash, and
+both PNGs were 960 by 720. Retrieved remote artifacts were approximately 24 KB;
+artifact download took 1.61–1.65 seconds.
+
+The boundary matters. One idle local render took 14.70 seconds, while stabilized
+warm remote renders took 23.61–24.78 seconds end to end. Therefore an available
+local slot remains preferred. The first unoptimized remote attempt took 213.33
+seconds, including 93.30 seconds to upload all 47 MB of Git-visible source. The
+runner now hashes the persistent remote manifest and sends only changed files;
+an unchanged 439-file source tree takes about five seconds to compare and sync.
+The cold result remains evidence that short one-off renders should not wake a
+Studio solely to move compute.
+
 Stop the Studio explicitly when the development session is complete:
 
 ```bash
