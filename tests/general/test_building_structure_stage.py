@@ -425,6 +425,10 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
         .objects
     }
     assert "reference.extension.full-width" not in objects
+    assert not any(
+        semantic_id.startswith("reference.extension.glazing.")
+        for semantic_id in objects
+    )
     extension_bounds = objects["rear.extension"].geometry.world_bounds
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
 
@@ -631,8 +635,8 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
             front_elevation_mirrored=mirrored,
         )
         return tuple(
-            opening.centre_x_m
-            for opening in build_front_openings(profile, 6.0)
+            opening.centre_u_m
+            for opening in build_front_openings(profile)
             if opening.semantic_stem.startswith("house.window.front.")
             and ".upper." not in opening.semantic_stem
         )
@@ -641,7 +645,7 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
         patterns = {centres(window_count, pattern, False) for pattern in range(3)}
         assert len(patterns) == 3
         assert centres(window_count, 1, True) == tuple(
-            12.0 - centre for centre in reversed(centres(window_count, 1, False))
+            -centre for centre in reversed(centres(window_count, 1, False))
         )
 
 

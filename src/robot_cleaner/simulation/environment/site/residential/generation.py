@@ -292,10 +292,11 @@ class ResidentialSceneGenerator:
             rear_extension_front_y_m + rear_extension_depth_m / 2.0
         )
         rear_extension_rear_y_m = rear_extension_front_y_m + rear_extension_depth_m
-        # Reference recipes previously represented this condition with a large
-        # opaque box across the front facade.  Compile it as a genuine rear
-        # structural extension instead, so it changes the house footprint
-        # without occluding windows or inventing a second building shell.
+        # Reference recipes previously represented these conditions with a
+        # large opaque box and free-standing pane slabs across the front
+        # facade. Compile the extension below as genuine rear structure; the
+        # house shell owns every facade opening through its wall-local 2D
+        # aperture layout, so reference-only glazing proxies are not emitted.
         rear_extension_width_m = (
             8.4
             if recipe is not None and "full-width-extension" in recipe.features
@@ -316,6 +317,7 @@ class ResidentialSceneGenerator:
                 item
                 for item in build_frontage_context(recipe, seed)
                 if item.semantic_id != "reference.extension.full-width"
+                and not item.semantic_id.startswith("reference.extension.glazing.")
             )
         driveway_material = (
             SurfaceMaterial.CONCRETE
