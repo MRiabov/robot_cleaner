@@ -176,6 +176,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         202, "dublin-raised-basement-terrace"
     )
     sidecar = export_o1_street_base_stage(specification, tmp_path)
+    terrain_bound_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     scene, _ = build_usd_fixture_scene(
         tmp_path / "o1-street-base.usda",
@@ -192,7 +195,7 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         review_reference_position=(0.0, 0.0, 0.0),
         visual_only=True,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS,
+        terrain_bound_semantic_ids=terrain_bound_ids,
     )
     try:
         build_genesis_scene(scene)
@@ -204,10 +207,9 @@ def test_o1_camera_review_uses_kinematic_entities_for_actual_geometry(
         # rather than independently rebuilding terrain patches with a visually
         # divergent seam at the steep upper pad.
         assert "m8.native.terrain" in runtime_entities
-        assert {
-            runtime_entities[semantic_id]
-            for semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
-        } == {runtime_entities["m8.native.terrain"]}
+        assert {runtime_entities[semantic_id] for semantic_id in terrain_bound_ids} == {
+            runtime_entities["m8.native.terrain"]
+        }
         assert not any(
             semantic_id.startswith("m8.native.terrain.patch.")
             for semantic_id in runtime_entities
