@@ -172,6 +172,12 @@ reviews the batch portfolio before its status changes to accepted.
 
 ## Execution Rules
 
+Checkbox status is tri-state: `[x]` means independently accepted, `[-]` means
+significantly started (at least roughly half of the implementation exists) but
+still unfinished, incomplete, or unverified, and `[ ]` means less than half
+implemented or not started. A `[-]` marker is progress visibility only and does
+not satisfy a dependency or acceptance gate.
+
 Give an implementing agent this instruction:
 
 > Complete the first unaccepted M8 3D object batch whose dependencies are
@@ -647,7 +653,7 @@ M8 batch, and it does not begin O2 work.
 
 Current implementation evidence and its explicit non-acceptance boundary are
 recorded in [the O2 structural-house review](../m8-o2-visual-review.md). The
-checkboxes below remain authoritative and unchecked until fresh independent
+checkboxes below remain authoritative and unaccepted until fresh independent
 review of the merged current revision.
 
 Add these 3D objects:
@@ -666,14 +672,14 @@ recording a different label beside the same shell.
 
 Batch-specific acceptance:
 
-- [ ] Four fixed settlement forms are recognisable in actual Genesis renders
+- [-] Four fixed settlement forms are recognisable in actual Genesis renders
   from front, rear and oblique views.
-- [ ] Walls are not solid behind declared apertures, roofs cover their owning
+- [-] Walls are not solid behind declared apertures, roofs cover their owning
   walls, gables are watertight, extensions attach to the house, and drainage
   members follow valid roof/facade edges.
-- [ ] Lot width, depth, setback, corner condition, house form and placement each
+- [-] Lot width, depth, setback, corner condition, house form and placement each
   cause the intended physical geometry change.
-- [ ] Complete house bounds remain coherent with the O1 lot and foundation.
+- [-] Complete house bounds remain coherent with the O1 lot and foundation.
 
 ## O3 — Doors And Base Window Objects
 
@@ -693,13 +699,13 @@ stable identity and cleanability state.
 
 Batch-specific acceptance:
 
-- [ ] Actual close-up and in-scene renders visibly show apertures, frames,
+- [-] Actual close-up and in-scene renders visibly show apertures, frames,
   panes, reveals, sills, thresholds, bays and porches at correct scale.
-- [ ] Pane partitions close their openings within tolerance and never occupy
+- [-] Pane partitions close their openings within tolerance and never occupy
   solid wall.
-- [ ] Door/threshold and window/facade connections fail when displaced,
+- [-] Door/threshold and window/facade connections fail when displaced,
   reversed, ownerless or intersecting.
-- [ ] At least two target windows and four cleanable panes can be selected from
+- [-] At least two target windows and four cleanable panes can be selected from
   a nominal integrated house without using hand-authored reachability booleans
   as authority.
 
@@ -724,14 +730,14 @@ computed from supported transforms without assuming a Genesis sweep API.
 
 Batch-specific acceptance:
 
-- [ ] Actual close-up and cleaning-head renders expose every supported shape,
+- [-] Actual close-up and cleaning-head renders expose every supported shape,
   subdivision, projection, state and decorative physical class.
-- [ ] Non-rectangular and multi-plane panes retain separate exact boundaries,
+- [-] Non-rectangular and multi-plane panes retain separate exact boundaries,
   transforms and normals through cleaning-policy input.
-- [ ] Cleaning paths never cross exterior members; narrow residual islands
+- [-] Cleaning paths never cross exterior members; narrow residual islands
   produce stable skip/manual outcomes; internal grids leave continuous exterior
   glass.
-- [ ] Unsupported geometry fails explicitly and never becomes a rectangle.
+- [-] Unsupported geometry fails explicitly and never becomes a rectangle.
 
 ## O5 — Front-Garden And Access Objects
 
@@ -755,11 +761,11 @@ point or route label.
 
 Batch-specific acceptance:
 
-- [ ] At-grade, raised-ground-floor, lower-ground/basement, split-level,
+- [-] At-grade, raised-ground-floor, lower-ground/basement, split-level,
   shallow-setback and deep-setback scenes are legible in actual 3D views.
-- [ ] `no drive` removes driveway geometry; gate, wall, hedge, path and stair
+- [-] `no drive` removes driveway geometry; gate, wall, hedge, path and stair
   configuration changes alter physical geometry and route evidence.
-- [ ] Full bounds/support checks reject objects outside their region, floating
+- [-] Full bounds/support checks reject objects outside their region, floating
   planters, disconnected paths, blocked nominal access and incoherent stairs.
 - [ ] The nominal scene has at least one stable-ID spawn whose
   `T_site_chassis`, robot revision and complete initial state pass full-robot
@@ -788,15 +794,15 @@ include retreat, reverse-only or explicit no-turnaround behavior where needed.
 
 Batch-specific acceptance:
 
-- [ ] Actual side-access, backyard, rear-facade, robot-height and overhead views
+- [-] Actual side-access, backyard, rear-facade, robot-height and overhead views
   make access, levels, structures, utilities and exclusions inspectable.
-- [ ] Full bounds, support/contact, float/embedment and clearance evidence apply
+- [-] Full bounds, support/contact, float/embedment and clearance evidence apply
   to every placed object.
-- [ ] Nominal rear access remains executable; deliberate narrow, blocked,
+- [-] Nominal rear access remains executable; deliberate narrow, blocked,
   split-level and no-valid-base cases have stable outcomes and recovery truth.
-- [ ] Front/side/rear region counts, shapes, adjacency, nesting, elevation,
+- [-] Front/side/rear region counts, shapes, adjacency, nesting, elevation,
   material, connection and object contents vary physically rather than by tag.
-- [ ] New coherent arrangements of already supported regions and objects require
+- [-] New coherent arrangements of already supported regions and objects require
   seeded grammar/configuration changes, not a new whole-garden template or
   semantic-kind-specific placement code.
 
@@ -817,9 +823,9 @@ geometry and collision only where the task interaction region requires it.
 
 Batch-specific acceptance:
 
-- [ ] Runtime 3D renders show grounded trunks, plausible crown scale, readable
+- [-] Runtime 3D renders show grounded trunks, plausible crown scale, readable
   hedges/shrubs and non-repetitive placement in integrated front and rear sites.
-- [ ] Trunks, branches/canopy and roots have distinct task semantics and do not
+- [-] Trunks, branches/canopy and roots have distinct task semantics and do not
   float, intersect buildings unintentionally or silently block nominal access.
 - [ ] At least one root/branch case changes support, route, base-pose or mast
   clearance evidence.
@@ -846,20 +852,20 @@ needed to add these assets without per-kind runtime code.
 
 Batch-specific acceptance:
 
-- [ ] Every asset is licensed/provenanced, normalized to metres, aggressively
+- [-] Every asset is licensed/provenanced, normalized to metres, aggressively
   decimated, hash-pinned and inspected as the same runtime GLB loaded by Genesis.
 - [ ] Every visible source/runtime asset is realistically proportioned and
   materially coherent after decimation. Kenney, Quaternius and comparable
   stylized/toy-like packs are absent from the M8 catalog and every generated,
   fixed, `ci_fast`, `review`, `perception_eval` and `ENV-012` scene; any isolated
   `debug_fixture_only` asset is mechanically unselectable by those paths.
-- [ ] Reachable/protected assets render and collide through the runtime mesh or
+- [-] Reachable/protected assets render and collide through the runtime mesh or
   a measured bounded proxy; outside-context assets have no collision state.
 - [ ] Scale, grounding, material/UV, collision fit and recognition pass both
   isolated actual-3D review and at least one integrated site review.
-- [ ] Nearby-car, bicycle, dense-clutter, hose-route and movable-bin cases change
+- [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-bin cases change
   clearance/task outcomes without making every nominal route invalid.
-- [ ] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
+- [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
   requirements pass; missing owner publication authority remains explicit.
 
 ## O9 — Neighbourhood And External Context Objects
@@ -885,13 +891,13 @@ collision-disabled `RigidEntity`.
 
 Batch-specific acceptance:
 
-- [ ] Actual overview, street, active-property and semantic/collision views make
+- [-] Actual overview, street, active-property and semantic/collision views make
   the neighbourhood coherent and distinguish customer, public and neighbour
   ownership.
 - [ ] Distant context uses reviewed realistic-source LODs, impostors or
   billboards; distance and kinematic materialization never permit a stylized
   asset pack to enter accepted M8 imagery.
-- [ ] Visual-only Genesis entities retain render/semantic identity and add no
+- [-] Visual-only Genesis entities retain render/semantic identity and add no
   collision, contact, constraint or rigid state; runtime type/solver evidence
   proves they are not `RigidEntity` objects, and ray behavior is recorded.
 - [ ] A mutation that replaces a visual-only `KinematicEntity` with a fixed,
@@ -1022,23 +1028,23 @@ required but cannot substitute for structural-signature uniqueness.
 
 ### Acceptance
 
-- [ ] Exactly 1,000 registered seeds produce exactly 1,000 valid scene
+- [-] Exactly 1,000 registered seeds produce exactly 1,000 valid scene
   manifests, Genesis runs and actual-3D overview renders with no hidden retry,
   replacement or filtering.
-- [ ] All 1,000 satisfy `ENV-013`, including the one-map/one-entity count,
+- [-] All 1,000 satisfy `ENV-013`, including the one-map/one-entity count,
   bounded centre-biased house offset, surface-specific relief, join and support-
   authority mutation tests.
-- [ ] Exactly 1,000 unique structural-diversity signatures pass the exclusion
+- [-] Exactly 1,000 unique structural-diversity signatures pass the exclusion
   and quantization rules above.
-- [ ] Settlement, work-region, mandatory-stratum, categorical, compatible-pair
+- [-] Settlement, work-region, mandatory-stratum, categorical, compatible-pair
   and continuous-axis coverage minima all pass.
 - [ ] The deterministic visual sample contains at least 100 environments and
   closes every required bucket/extremum/outlier review without pretending to
   review uninspected renders.
-- [ ] Two identical executions produce byte-identical neutral manifests,
+- [-] Two identical executions produce byte-identical neutral manifests,
   signatures and coverage reports; Genesis images/numerics satisfy recorded
   tolerances.
-- [ ] The complete synthesis command and `just check` pass.
+- [-] The complete synthesis command and `just check` pass.
 
 ## M8-FINAL — Final M8 Qualification Gate
 
@@ -1050,9 +1056,9 @@ object's owning batch.
 
 The gate requires:
 
-- [ ] The complete `ENV-012` 1,000-environment synthesis corpus passes and its
+- [-] The complete `ENV-012` 1,000-environment synthesis corpus passes and its
   corpus digest is recorded without overlapping any `ENV-011` population.
-- [ ] Every accepted scene owns an immutable task oracle with qualified spawn
+- [-] Every accepted scene owns an immutable task oracle with qualified spawn
   candidates, one deterministic default spawn, safe completion pose, target
   panes, routes and base/approach poses, support/stability/mast evidence,
   protected objects, water mode, expected outcomes and metric denominators.
@@ -1064,32 +1070,32 @@ The gate requires:
   valid intended support contacts, is stable, is inside the task region/site
   boundary, and is connected to the profile-required route or retreat; mutation
   tests reject every violation with structured reasons.
-- [ ] Nominal jobs contain at least two target windows, four cleanable panes,
+- [-] Nominal jobs contain at least two target windows, four cleanable panes,
   two justified bases/approaches, a complete in-region route and multiple target
   height bands except declared bungalows.
-- [ ] At least 12 immutable business handoff scenes collectively cover every
+- [-] At least 12 immutable business handoff scenes collectively cover every
   named house, window, garden, terrain, access, vegetation, asset,
   neighbourhood, water and occupied-site family.
 - [ ] Every Dublin, Tralee, backyard, window, terrain and rendering checklist
   item links to a capability, test, integrated actual-3D artifact and scene ID,
   or an approved scope decision.
-- [ ] Validation and future-qualification reservations meet `ENV-011`; model or
+- [-] Validation and future-qualification reservations meet `ENV-011`; model or
   policy results did not select, remove or relabel manifests.
-- [ ] Coverage derives from compiled geometry, relationships, materials, task
+- [-] Coverage derives from compiled geometry, relationships, materials, task
   truth, Genesis observations and current asset reviews, never requested tags.
-- [ ] Every accepted scene has a valid generated OpenUSD stage and sidecar;
+- [-] Every accepted scene has a valid generated OpenUSD stage and sidecar;
   neutral-to-USD-to-Genesis identity, transform, geometry/material, visibility,
   and collision-role parity passes; exactly one native scene-wide terrain
   matches its neutral height-map digest; and no USD or primitive ground support
   duplicates it or the URDF robot geometry.
-- [ ] Deterministic regeneration, Genesis numeric/image tolerances and numeric
+- [-] Deterministic regeneration, Genesis numeric/image tolerances and numeric
   performance budgets pass on the named runner.
 - [ ] A fresh reviewer inspects every fixed business/reference site and the
   stratified procedural sample as actual 3D renders.
-- [ ] The command exits non-zero for missing evidence, stale digests, invalid or
+- [-] The command exits non-zero for missing evidence, stale digests, invalid or
   unsupported required geometry, licensing/pin failures, visual defects,
   task-oracle failures and budget regressions.
-- [ ] `just check` and every canonical M8 acceptance scenario pass.
+- [-] `just check` and every canonical M8 acceptance scenario pass.
 
 The detailed inventories remain in the M8 task and linked Dublin, Tralee,
 backyard, window, terrain and rendering research checklists. This plan changes
