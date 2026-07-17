@@ -8,6 +8,11 @@ real canted bays: one broad centre window and two narrower windows on
 bays through the residential profile rather than maintaining one decorative
 box for every house.
 
+The owner-supplied
+[Victoria Road 13, Dublin reference](../../research/procedural-environments/dublin-residential-frontages/README.md#reference-14-victoria-road-13--repeating-canted-bay-terrace)
+is the qualitative anchor for the one-storey form and records why this is a
+reusable terrace morphology rather than a one-house exception.
+
 ## Geometry Contract
 
 - The bay centre aligns with an existing lower front-facade aperture, which is
