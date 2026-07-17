@@ -1,8 +1,8 @@
 # Agent Task: M9 ENVF-1 OpenUSD Artifact Admission
 
-Status: In progress; not accepted
+Status: Fixture foundation complete; real-source closure pending; not accepted
 Owner: Maksym Riabov
-Branch: `feature/m9-openusd-admission`
+Branch: `feature/m9-envf1-complete-admission`
 Base: `origin/main`
 
 ## Outcome
@@ -17,10 +17,10 @@ qualification, or exact simulator state to a policy-facing consumer.
 
 `LOAD-1` owns the next step: stage loading, native terrain/robot assembly,
 qualified-spawn instantiation, initial-state application and the resolved
-semantic-root/prim/runtime mapping. It cannot begin until M8 P2 has delivered
-the actual exporter/sidecar and M8 has a qualified spawn source. `OBS-1` then
-owns policy-visible observations; raw M3 adapter snapshots in this batch remain
-explicitly internal.
+semantic-root/prim/runtime mapping. Its accepted P2 fixture foundation exists,
+but its complete-scene closure still requires the accepted M8 qualified-spawn
+source and motion-backed M3-R1 rerun. `OBS-1` owns policy-visible observations;
+raw M3 adapter snapshots in this batch remain explicitly internal.
 
 ## Source Requirements
 
@@ -44,6 +44,14 @@ explicitly internal.
 - The factory verifies registered artifact metadata, exact file bytes, supported
   revisions and qualified/default spawn selection before it calls a backend
   builder. It does not re-export, repair, relocate or select an alternate spawn.
+- The P2 sidecar carries its sidecar and resolved-stage-inventory schema
+  revisions. Admission parses that simulator-neutral contract, recomputes its
+  semantic inventory digest, and binds its exporter and stage-inventory claims
+  to the registered bundle without importing `pxr`.
+- The P4 asset closure records each authored reference, resolved file, and exact
+  digest in canonical order. Admission recomputes the resolver-context digest
+  and verifies every closure member, so an unchanged closure file cannot conceal
+  changed referenced bytes.
 - A lifecycle session exposes only its two digests. It has no public factory
   request. Its current raw M3 observation envelope is explicitly internal and
   must not be used as the eventual policy-observation API.
@@ -74,17 +82,22 @@ the registered bundle, then admission fails without an alternate-spawn fallback.
 
 ```bash
 just check
-PYOPENGL_PLATFORM=egl uv run --locked pytest tests/genesis/test_genesis_environment.py tests/genesis/test_procedural_environment.py -q
+just file-size
+just test-general
+uv run --locked pytest tests/general/test_environment_factory.py tests/general/test_runtime_assets.py tests/genesis/test_openusd_export.py tests/genesis/test_m9_load_fixture.py -q
 ```
 
 ## Demonstration Or Evaluation Artifacts
 
-The unit fixture produces a closed content-addressed bundle with stage, sidecar
-and asset-closure files. It is contract evidence only—not an M8 OpenUSD export,
-Genesis stage-load demonstration, policy data source or model-quality claim.
+The evidence now exercises the accepted M8 P2 exporter/sidecar contract and a
+prepared P4 runtime GLB/USD/texture closure in addition to mutation-focused
+unit fixtures. It proves fixture-level artifact admission only—not admission of
+every current M8 environment, qualified-spawn initialization, a motion-backed
+Genesis episode, policy data, or model quality. The mandatory closure rerun must
+register every exact accepted M8 bundle and its accepted qualified spawn source.
 
 ## Documentation Impact
 
-The M9 execution tracker splits admission from materialization so dependency
-order matches M8's OpenUSD P2 delivery. The milestone objective and numbering
-are unchanged.
+The M9 execution tracker keeps `ENVF-1` unchecked and records the fixture
+foundation plus its mandatory complete-M8 rerun. The milestone objective and
+numbering are unchanged.

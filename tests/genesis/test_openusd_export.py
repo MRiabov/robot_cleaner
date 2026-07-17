@@ -12,7 +12,6 @@ from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
 )
 from robot_cleaner.simulation.openusd.stage import (
-    UsdStageSidecar,
     export_fixture_stage,
     measure_fixture_export,
     validate_fixture_stage,
@@ -80,12 +79,7 @@ def test_sidecar_validator_rejects_stale_and_missing_prim_mappings(
     sidecar = export_fixture_stage(tmp_path)
     stage_path = tmp_path / "p1-fixture.usda"
     stale = sidecar.model_copy(update={"inventory_digest": "0" * 64})
-    missing = UsdStageSidecar(
-        export_revision=sidecar.export_revision,
-        inventory_digest=sidecar.inventory_digest,
-        stage_inventory_digest=sidecar.stage_inventory_digest,
-        entries=sidecar.entries[:-1],
-    )
+    missing = sidecar.model_copy(update={"entries": sidecar.entries[:-1]})
 
     with pytest.raises(ValueError, match="USD_SIDECAR_STALE_INVENTORY"):
         validate_fixture_stage(stage_path, stale)
@@ -96,15 +90,14 @@ def test_sidecar_validator_rejects_stale_and_missing_prim_mappings(
 def test_sidecar_validator_rejects_prim_path_collisions(tmp_path: Path) -> None:
     sidecar = export_fixture_stage(tmp_path)
     first, second, *remaining = sidecar.entries
-    collided = UsdStageSidecar(
-        export_revision=sidecar.export_revision,
-        inventory_digest=sidecar.inventory_digest,
-        stage_inventory_digest=sidecar.stage_inventory_digest,
-        entries=(
-            second.model_copy(update={"prim_path": first.prim_path}),
-            first,
-            *remaining,
-        ),
+    collided = sidecar.model_copy(
+        update={
+            "entries": (
+                second.model_copy(update={"prim_path": first.prim_path}),
+                first,
+                *remaining,
+            )
+        }
     )
 
     with pytest.raises(ValueError, match="USD_SIDECAR_PATH_COLLISION"):

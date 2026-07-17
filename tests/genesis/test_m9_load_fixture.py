@@ -6,9 +6,16 @@ from typing import Never
 
 import pytest
 
+from robot_cleaner.simulation.artifact_contracts import (
+    ASSET_CLOSURE_SCHEMA_REVISION,
+    USD_SIDECAR_SCHEMA_REVISION,
+    USD_STAGE_INVENTORY_SCHEMA_REVISION,
+    write_asset_closure,
+)
 from robot_cleaner.simulation.factory import (
     ArtifactReference,
     EnvironmentArtifactBundle,
+    FilesystemArtifactVerifier,
 )
 from robot_cleaner.simulation.genesis.geometry import loading
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
@@ -27,19 +34,29 @@ def _artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
     manifest = tmp_path / "manifest.json"
     closure = tmp_path / "closure.json"
     manifest.write_text("{}", encoding="utf-8")
-    closure.write_text("{}", encoding="utf-8")
+    closure_value = write_asset_closure(closure, ())
     return EnvironmentArtifactBundle(
         neutral_manifest=_reference(manifest),
         openusd_stage=_reference(tmp_path / "p1-fixture.usda"),
         canonical_stage_inventory_digest=sidecar.stage_inventory_digest,
-        stage_inventory_schema_revision="m8-p2-fixture",
+        stage_inventory_schema_revision=USD_STAGE_INVENTORY_SCHEMA_REVISION,
         sidecar=_reference(tmp_path / "p1-fixture.sidecar.json"),
-        sidecar_schema_revision="m8-p2-fixture",
+        sidecar_schema_revision=USD_SIDECAR_SCHEMA_REVISION,
         asset_closure=_reference(closure),
-        resolver_context_digest="0" * 64,
+        asset_closure_schema_revision=ASSET_CLOSURE_SCHEMA_REVISION,
+        resolver_context_digest=closure_value.resolver_context_digest,
         openusd_exporter_revision=sidecar.export_revision,
         usd_loader_revision="m8-p2-fixture-loader",
     )
+
+
+def test_envf_admits_the_exact_p2_export_contract_without_pxr_parsing(
+    tmp_path: Path,
+) -> None:
+    """ENVF validates P2 metadata and closure before LOAD performs USD inspection."""
+    artifacts = _artifacts(tmp_path)
+
+    assert FilesystemArtifactVerifier().verify(artifacts) == ()
 
 
 def test_load_binds_each_accepted_sidecar_member_without_reexport(
