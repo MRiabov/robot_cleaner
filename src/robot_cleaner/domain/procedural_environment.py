@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
+from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
 from robot_cleaner.domain.scene_geometry import (
@@ -573,6 +574,7 @@ class ResidentialSceneSpec(BaseModel):
     safe_completion_pose: Point2D
     approach_poses: tuple[WindowApproachPose, ...]
     task_truth: ResidentialTaskTruth
+    pane_surfaces: tuple[ResidentialPaneSurface, ...]
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
@@ -587,8 +589,15 @@ class ResidentialSceneSpec(BaseModel):
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
         known_ids = set(identifiers)
+        pane_surface_ids = [surface.pane_id for surface in self.pane_surfaces]
+        if len(pane_surface_ids) != len(set(pane_surface_ids)):
+            raise ValueError("O3_PANE_SURFACE_DUPLICATE")
+        if set(pane_surface_ids) - known_ids:
+            raise ValueError("O3_PANE_SURFACE_UNKNOWN_PANE")
         if set(self.task_truth.target_pane_ids) - known_ids:
             raise ValueError("task truth references an unknown target pane")
+        if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
+            raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
         if any(
             set(event.affected_object_ids) - known_ids
             for event in self.task_truth.dynamic_site_changes
@@ -605,6 +614,9 @@ class SceneValidationReason(StrEnum):
     MISSING_PARENT = "MISSING_PARENT"
     PANE_OUTSIDE_FACADE = "PANE_OUTSIDE_FACADE"
     INVALID_APPROACH_POSE = "INVALID_APPROACH_POSE"
+    INVALID_PANE_OWNERSHIP = "INVALID_PANE_OWNERSHIP"
+    INVALID_PANE_GEOMETRY = "INVALID_PANE_GEOMETRY"
+    INCOMPLETE_PANE_PARTITION = "INCOMPLETE_PANE_PARTITION"
     MISSING_REACHABLE_PANE = "MISSING_REACHABLE_PANE"
     MISSING_UNREACHABLE_PANE = "MISSING_UNREACHABLE_PANE"
     INVALID_POLYGON = "INVALID_POLYGON"
