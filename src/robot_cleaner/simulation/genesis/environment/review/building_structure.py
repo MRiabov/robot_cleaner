@@ -33,7 +33,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v2"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v3"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -43,6 +43,12 @@ O2_RUNTIME_VIEW_IDS = (
     "bottom",
     "perspective-north-east",
     "perspective-south-west",
+    "street-overview",
+    "robot-height-front",
+    "facade-aperture-close-up",
+    "roof-drainage-close-up",
+    "extension-join-close-up",
+    "foundation-join-close-up",
 )
 O2_STRUCTURAL_FORM_CASES = (
     (201, "dublin-reference-01"),
@@ -105,10 +111,15 @@ def render_o2_house_structural_review(
     output_dir: Path,
     *,
     resolution: tuple[int, int] = (960, 720),
+    view_ids: tuple[str, ...] = O2_RUNTIME_VIEW_IDS,
 ) -> Path:
     """Render O2's compiled USD stage through Genesis in every required pass."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
+    unknown_views = set(view_ids) - set(O2_RUNTIME_VIEW_IDS)
+    if not view_ids or unknown_views:
+        suffix = ",".join(sorted(unknown_views)) if view_ids else "empty"
+        raise ValueError(f"O2_RUNTIME_REVIEW_VIEW_SET_INVALID:{suffix}")
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
@@ -127,7 +138,11 @@ def render_o2_house_structural_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
-    poses = _camera_poses(specification)
+    poses = {
+        view_id: pose
+        for view_id, pose in _camera_poses(specification).items()
+        if view_id in view_ids
+    }
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o2-house-structural.usda",
@@ -225,6 +240,15 @@ def render_o2_house_structural_review(
                         mapping,
                     )
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
+                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    _save_world_bounds_pass(
+                        np.asarray(rgb),
+                        bounds_path,
+                        view_id,
+                        specification,
+                        tuple(entry.semantic_id for entry in sidecar.entries),
+                    )
+                    artifact_digests[bounds_path.name] = _digest_file(bounds_path)
         finally:
             typed.destroy()
     canonical = output_dir / "perspective-north-east-shaded.png"
@@ -240,8 +264,8 @@ def render_o2_house_structural_review(
         "scene_spec_digest": _scene_spec_digest(specification),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": O2_RUNTIME_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "normal", "edge"),
+        "views": view_ids,
+        "passes": ("shaded", "semantic-id", "normal", "edge", "world-bounds"),
         "runtime_mapping": runtime_mapping,
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
@@ -419,14 +443,14 @@ def write_o2_structural_form_portfolio(output_dir: Path) -> Path:
             or manifest.get("review_status") != "PENDING_VISUAL_INSPECTION"
             or tuple(manifest.get("views", ())) != O2_RUNTIME_VIEW_IDS
             or set(manifest.get("passes", ()))
-            != {"shaded", "semantic-id", "normal", "edge"}
+            != {"shaded", "semantic-id", "normal", "edge", "world-bounds"}
         ):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_INVALID_MANIFEST")
         artifact_digests = manifest.get("artifact_digests")
         if not isinstance(artifact_digests, dict):
             raise RuntimeError("O2_STRUCTURAL_FORM_PORTFOLIO_STALE_ARTIFACT")
         digests = cast(dict[str, str], artifact_digests)
-        if len(digests) != 33 or any(
+        if len(digests) != len(O2_RUNTIME_VIEW_IDS) * 5 + 1 or any(
             not (case_dir / name).is_file() or _digest_file(case_dir / name) != digest
             for name, digest in digests.items()
         ):
@@ -516,6 +540,44 @@ def _camera_poses(
             target,
             (0.0, 0.0, 1.0),
         ),
+        "street-overview": (
+            (center_x + distance * 0.9, minimum_y - distance * 1.15, height * 1.8),
+            (center_x, minimum_y + span * 0.35, maximum_z * 0.32),
+            (0.0, 0.0, 1.0),
+        ),
+        "robot-height-front": (
+            (center_x, minimum_y - max(span * 0.65, 8.0), 1.2),
+            (center_x, minimum_y, 1.6),
+            (0.0, 0.0, 1.0),
+        ),
+        "facade-aperture-close-up": (
+            (center_x, minimum_y - max(span * 0.32, 4.2), maximum_z * 0.38),
+            (center_x, minimum_y, maximum_z * 0.38),
+            (0.0, 0.0, 1.0),
+        ),
+        "roof-drainage-close-up": (
+            (
+                maximum_x + max(span * 0.30, 4.0),
+                minimum_y - max(span * 0.30, 4.0),
+                maximum_z * 1.05,
+            ),
+            (maximum_x - span * 0.18, minimum_y, maximum_z * 0.72),
+            (0.0, 0.0, 1.0),
+        ),
+        "extension-join-close-up": (
+            (
+                maximum_x + max(span * 0.32, 4.5),
+                maximum_y + max(span * 0.32, 4.5),
+                maximum_z * 0.55,
+            ),
+            (center_x, maximum_y - span * 0.18, maximum_z * 0.28),
+            (0.0, 0.0, 1.0),
+        ),
+        "foundation-join-close-up": (
+            (minimum_x - max(span * 0.28, 4.0), minimum_y - max(span * 0.28, 4.0), 1.5),
+            (center_x, minimum_y, 0.35),
+            (0.0, 0.0, 1.0),
+        ),
     }
 
 
@@ -570,6 +632,49 @@ def _save_runtime_pass(
             stroke_width=1,
             stroke_fill="black",
         )
+    rendered.save(path)
+
+
+def _save_world_bounds_pass(
+    image: np.ndarray,
+    path: Path,
+    view_id: str,
+    specification: ResidentialSceneSpec,
+    semantic_ids: tuple[str, ...],
+) -> None:
+    """Overlay the exact compiled AABBs on the corresponding Genesis frame."""
+    rendered = Image.fromarray(image.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(rendered)
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | O2 structural house | {view_id} | world-bounds",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    objects = {item.semantic_id: item for item in specification.objects}
+    structural_ids = tuple(
+        semantic_id
+        for semantic_id in semantic_ids
+        if semantic_id.startswith(("house.", "rear.extension"))
+    )
+    rows = structural_ids[: min(len(structural_ids), 26)]
+    draw.rectangle((14, 48, 690, 64 + 18 * len(rows)), fill=(0, 0, 0))
+    for index, semantic_id in enumerate(rows):
+        bounds = objects[semantic_id].geometry.world_bounds
+        draw.text(
+            (20, 54 + 18 * index),
+            f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
+            f"({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f}) m",
+            fill="white",
+        )
+    draw.text(
+        (20, rendered.height - 58),
+        f"exact compiled AABBs | showing {len(rows)}/{len(structural_ids)} structural entities",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
     rendered.save(path)
 
 
