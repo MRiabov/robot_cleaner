@@ -1,6 +1,6 @@
 # Agent Task: Model The Elastic Telescopic Mast In Genesis
 
-Status: Direct mechanics implemented; articulated/runtime acceptance pending R5E
+Status: Accepted through integrated R5E runtime verification
 Owner: Maksym Riabov
 Branch: `feature/m3-r3e-elastic-mast`
 Base: `origin/main` after the merged R5 batch
@@ -158,12 +158,12 @@ the comparison evidence when the cheapest credible representation is known.
 
 - [x] Observable outcome is implemented.
 - [x] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
+- [x] `just check` passes.
 - [x] Required demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated P2 composite-design work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
 
 ## Implemented Result — 2026-07-16
 
@@ -192,9 +192,11 @@ PYTHONPATH=src .venv/bin/python scripts/evaluate_genesis_elastic_mast.py \
 ```
 
 It writes a hash-bound manifest plus undeformed, gravity, loaded, and recovered
-renders from the actual physics chain. The direct R3E representation proof is
-complete. R5E owns integrating its passive mechanics into the articulated R5
-robot, coupling R4 contact, and routing observations/faults through runtime
-stability policy. The repository-wide `just check` is intentionally
-not recorded for this batch because validation was limited to targeted R3E
-tests at the user's request.
+renders from the actual physics chain. R5E subsequently integrated that passive
+mechanics chain into the articulated R5 robot, coupled the R4 contact head, and
+routed observations and faults through the simulator-neutral runtime boundary.
+On 2026-07-17 the integrated five-substep R5E gravity/load/recovery and
+fail-closed test passed in `57.49 s` wall time with `1.020 GB` peak RSS, and
+`just check` passed at the combined revision. R6's M5 and M7 reruns also pass;
+their remaining gate is the parent task's independent current-digest R1/R2
+review and final integrated CI, not elastic-mast implementation.
