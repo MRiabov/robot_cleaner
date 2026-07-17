@@ -27,6 +27,7 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
 
 OPERABLE_WINDOW_PROFILE_IDS = frozenset({"dublin-operable-windows"})
 _FRONT_SASH_PROJECTION_M = 0.17
+_VERTICAL_SASH_TRACK_OFFSET_M = -0.045
 
 
 def compile_operable_window_examples(
@@ -85,7 +86,10 @@ def compile_operable_window_examples(
 
     sash_source = _pane(compiled, "house.window.front.right.pane")
     sash_motion = derive_vertical_sash_motion_geometry(
-        _box(sash_source), travel_m=0.28, maximum_travel_m=0.36
+        _box(sash_source),
+        travel_m=0.28,
+        maximum_travel_m=0.36,
+        track_offset_m=_VERTICAL_SASH_TRACK_OFFSET_M,
     )
     sash_hardware = _replace_with_open_leaf(
         compiled,
@@ -127,6 +131,97 @@ def compile_operable_window_examples(
             motion_envelope=sash_motion.motion_envelope.shared_geometry,
             hardware_ids=sash_hardware,
         ),
+    )
+
+
+def operable_motion_frame_geometries(
+    objects: tuple[SceneObject, ...],
+    states: tuple[OperableWindowState, ...],
+    progress: float,
+) -> dict[str, BoxGeometry]:
+    """Return exact moving geometry for one closed-to-open visual-review frame."""
+    if not 0.0 <= progress <= 1.0:
+        raise ValueError("O4_OPERABLE_MOTION_PROGRESS_OUT_OF_RANGE")
+    by_id = {item.semantic_id: item for item in objects}
+    frame: dict[str, BoxGeometry] = {}
+    for state in states:
+        final_leaf = _box(by_id[state.pane_id])
+        if state.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH:
+            if state.travel_m is None or state.maximum_travel_m is None:
+                raise ValueError("O4_SLIDING_SASH_TRAVEL_REQUIRED")
+            closed_leaf = final_leaf.model_copy(
+                update={
+                    "center_y_m": final_leaf.center_y_m - _VERTICAL_SASH_TRACK_OFFSET_M,
+                    "center_z_m": final_leaf.center_z_m - state.travel_m,
+                }
+            )
+            motion = derive_vertical_sash_motion_geometry(
+                closed_leaf,
+                travel_m=state.travel_m * progress,
+                maximum_travel_m=state.maximum_travel_m,
+                track_offset_m=_VERTICAL_SASH_TRACK_OFFSET_M * progress,
+            )
+            leaf = motion.open_leaf
+        else:
+            closed_leaf = _closed_leaf_from_rebate(by_id, state.pane_id, final_leaf)
+            if (
+                state.opening_angle_deg is None
+                or state.maximum_opening_angle_deg is None
+            ):
+                raise ValueError("O4_HINGED_WINDOW_ANGLE_REQUIRED")
+            if state.style is WindowOperatingStyle.SIDE_HUNG_CASEMENT:
+                signed_final_angle_deg = final_leaf.yaw_deg - closed_leaf.yaw_deg
+                motion = derive_casement_motion_geometry(
+                    closed_leaf,
+                    hinge_local_x_m=(
+                        -closed_leaf.size_x_m / 2.0
+                        if state.hinge_edge is WindowHingeEdge.LEFT
+                        else closed_leaf.size_x_m / 2.0
+                    ),
+                    opening_yaw_deg=signed_final_angle_deg * progress,
+                    maximum_opening_yaw_deg=state.maximum_opening_angle_deg,
+                )
+            else:
+                motion = derive_top_hung_motion_geometry(
+                    closed_leaf,
+                    opening_angle_deg=state.opening_angle_deg * progress,
+                    maximum_opening_angle_deg=state.maximum_opening_angle_deg,
+                )
+            leaf = motion.open_leaf
+            for hardware_id, geometry in zip(
+                state.hardware_ids, motion.restrictor_stays, strict=True
+            ):
+                frame[hardware_id] = geometry
+        frame[state.pane_id] = leaf
+        for member in _sash_frame(
+            state.pane_id,
+            leaf,
+            {
+                WindowOperatingStyle.SIDE_HUNG_CASEMENT: "side-hung",
+                WindowOperatingStyle.TOP_HUNG_AWNING: "top-hung-awning",
+                WindowOperatingStyle.VERTICAL_SLIDING_SASH: "vertical-sliding-sash",
+            }[state.style],
+        ):
+            frame[member.semantic_id] = _box(member)
+    return frame
+
+
+def _closed_leaf_from_rebate(
+    by_id: dict[str, SceneObject], pane_id: str, final_leaf: BoxGeometry
+) -> BoxGeometry:
+    west = _box(by_id[f"{pane_id}.closed-rebate.west"])
+    east = _box(by_id[f"{pane_id}.closed-rebate.east"])
+    bottom = _box(by_id[f"{pane_id}.closed-rebate.bottom"])
+    top = _box(by_id[f"{pane_id}.closed-rebate.top"])
+    return final_leaf.model_copy(
+        update={
+            "center_x_m": (west.center_x_m + east.center_x_m) / 2.0,
+            "center_y_m": west.center_y_m - 0.025,
+            "center_z_m": (bottom.center_z_m + top.center_z_m) / 2.0,
+            "roll_deg": 0.0,
+            "pitch_deg": 0.0,
+            "yaw_deg": 0.0,
+        }
     )
 
 

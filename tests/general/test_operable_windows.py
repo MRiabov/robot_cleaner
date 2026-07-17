@@ -10,6 +10,9 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.domain.residential_operable_windows import WindowOperatingStyle
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
+    operable_motion_frame_geometries,
+)
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -140,3 +143,56 @@ def test_o4_operable_state_rejects_missing_hardware_reference(
 
     with pytest.raises(ValidationError, match="O4_OPERABLE_STATE_UNKNOWN_HARDWARE"):
         ResidentialSceneSpec.model_validate(payload)
+
+
+def test_o4_motion_frames_start_closed_end_at_scene_truth_and_never_clip_frame(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    by_id = {item.semantic_id: item for item in operable_scene.objects}
+    fixed_frame_front_y_m = by_id[
+        "house.window.front.left.frame.top"
+    ].geometry.world_bounds.minimum.y_m
+    final = operable_motion_frame_geometries(
+        operable_scene.objects, operable_scene.operable_window_states, 1.0
+    )
+
+    assert all(
+        geometry == by_id[semantic_id].geometry
+        for semantic_id, geometry in final.items()
+    )
+    for progress in (0.0, 0.25, 0.5, 0.75, 1.0):
+        frame = operable_motion_frame_geometries(
+            operable_scene.objects, operable_scene.operable_window_states, progress
+        )
+        for state in operable_scene.operable_window_states:
+            leaf = frame[state.pane_id]
+            if state.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH:
+                assert leaf.roll_deg == leaf.pitch_deg == leaf.yaw_deg == 0.0
+                continue
+            moving = {
+                semantic_id: geometry
+                for semantic_id, geometry in frame.items()
+                if semantic_id == state.pane_id
+                or semantic_id.startswith(f"{state.pane_id}.sash-frame.")
+            }
+            assert all(
+                geometry.world_bounds.maximum.y_m < fixed_frame_front_y_m
+                for geometry in moving.values()
+            )
+
+    closed = operable_motion_frame_geometries(
+        operable_scene.objects, operable_scene.operable_window_states, 0.0
+    )
+    assert all(
+        closed[state.pane_id].roll_deg == closed[state.pane_id].yaw_deg == 0.0
+        for state in operable_scene.operable_window_states
+    )
+
+
+def test_o4_motion_frame_rejects_invalid_progress(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    with pytest.raises(ValueError, match="O4_OPERABLE_MOTION_PROGRESS_OUT_OF_RANGE"):
+        operable_motion_frame_geometries(
+            operable_scene.objects, operable_scene.operable_window_states, 1.01
+        )

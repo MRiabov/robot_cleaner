@@ -32,6 +32,8 @@ as a second panel over intact glazing.
 - Side-hung, top-hung, and vertical-sliding generated examples.
 - Moving sash frames and attached restrictor or balance-channel geometry.
 - OpenUSD export, Genesis visual-review close-ups, tests, and review manifest.
+- Deterministic closed-to-open MP4 clips and native-resolution frame strips for
+  all three mechanisms.
 
 ## Out Of Scope
 
@@ -48,6 +50,8 @@ as a second panel over intact glazing.
   rotation.
 - An open pane keeps one stable semantic ID and occurs exactly once.
 - Every open leaf has two known protected hardware objects.
+- Hinged sashes occupy an outward Y track wholly ahead of the fixed frame, with
+  a fixed four-sided rebate/channel showing where the sash seats when closed.
 - Every window assembly containing an open section is excluded from the cleaning
   target denominator and labelled `do-not-clean`.
 - Review artifacts use `FAST_KINEMATIC_VISUAL`; they prove visual geometry,
@@ -104,6 +108,18 @@ The completed local render produced 85 diagnostic images plus the overview in
 69.90 seconds with 936,704 KiB peak RSS. Every image was inspected at its native
 960-by-720 resolution. This is development review evidence and is not an O4
 acceptance verdict.
+
+Record the motion portfolio with:
+
+```bash
+just render-m8-o4-operable-motion 801 dublin-operable-windows \
+  /tmp/m8-o4-operable-motion
+```
+
+The three MP4s interpolate the exact scene pane, moving sash-frame, and stay
+geometry in one built Genesis scene. They remain `FAST_KINEMATIC_VISUAL`
+evidence: the clips demonstrate transforms and attachment visibility, not
+physical joints, force, friction, collision, or contact.
 
 ## Documentation Impact
 
