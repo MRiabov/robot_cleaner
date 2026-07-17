@@ -33,6 +33,9 @@ O1_TERRAIN_BOUND_SURFACE_IDS = frozenset(
     {
         "site.road",
         "reference.street.side-road",
+        "reference.access.side-drive",
+        "reference.garden.lawn",
+        "reference.terrain.gravel",
         "site.driveway.crossing",
         "terrain.driveway",
     }
