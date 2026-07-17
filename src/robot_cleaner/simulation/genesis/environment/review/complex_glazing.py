@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from importlib.metadata import version
 from json import dumps
+from os import environ
 from pathlib import Path
 from typing import cast
 
@@ -11,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.residential_operable_windows import WindowOperatingStyle
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
@@ -96,6 +99,18 @@ def render_o4_complex_glazing_review(
         specification, "house.conservatory.rear.pane.2"
     )
     by_id = {item.semantic_id: item for item in specification.objects}
+    operable_bounds = {
+        state.style: _combined_bounds(
+            tuple(
+                item.geometry.world_bounds
+                for item in specification.objects
+                if item.semantic_id == state.pane_id
+                or item.semantic_id.startswith(f"{state.pane_id}.sash-frame.")
+                or item.semantic_id in state.hardware_ids
+            )
+        )
+        for state in specification.operable_window_states
+    }
     projected = {
         form: by_id[semantic_id].geometry.world_bounds
         for form, semantic_id in {
@@ -196,6 +211,41 @@ def render_o4_complex_glazing_review(
                 clerestory_center[2],
             ),
             clerestory_center,
+            (0.0, 0.0, 1.0),
+        )
+    if side_bounds := operable_bounds.get(WindowOperatingStyle.SIDE_HUNG_CASEMENT):
+        side_center = _bounds_center(side_bounds)
+        poses["side-hung-closeup"] = (
+            (
+                side_center[0] + 1.8,
+                side_bounds.minimum.y_m - 2.7,
+                side_center[2] + 0.10,
+            ),
+            side_center,
+            (0.0, 0.0, 1.0),
+        )
+    if top_bounds := operable_bounds.get(WindowOperatingStyle.TOP_HUNG_AWNING):
+        top_center = _bounds_center(top_bounds)
+        poses["top-hung-closeup"] = (
+            (
+                top_center[0] - 1.25,
+                top_bounds.minimum.y_m - 2.5,
+                top_center[2] - 0.35,
+            ),
+            top_center,
+            (0.0, 0.0, 1.0),
+        )
+    if sash_bounds := operable_bounds.get(
+        WindowOperatingStyle.VERTICAL_SLIDING_SASH
+    ):
+        sash_center = _bounds_center(sash_bounds)
+        poses["vertical-sash-closeup"] = (
+            (
+                sash_center[0] + 1.35,
+                sash_bounds.minimum.y_m - 2.7,
+                sash_center[2] + 0.05,
+            ),
+            sash_center,
             (0.0, 0.0, 1.0),
         )
 
@@ -322,6 +372,15 @@ def render_o4_complex_glazing_review(
     )
     manifest = {
         "review_revision": O4_RUNTIME_REVIEW_REVISION,
+        "preview_mode": "FAST_KINEMATIC_VISUAL",
+        "claim_boundary": (
+            "Geometry, transforms, materials, visibility, composition and camera "
+            "framing only; collision colours are semantic diagnostics and do not "
+            "prove joints, forces, friction, contact, dynamics, navigation or policy "
+            "behavior."
+        ),
+        "genesis_version": version("genesis-world"),
+        "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _scene_spec_digest(specification),
@@ -331,6 +390,10 @@ def render_o4_complex_glazing_review(
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
         "semantic_colours": semantic_colours,
+        "operable_window_states": [
+            state.model_dump(mode="json")
+            for state in specification.operable_window_states
+        ],
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
@@ -455,4 +518,21 @@ def _bounds_center(bounds: Bounds3D) -> tuple[float, float, float]:
         (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0,
         (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0,
         (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0,
+    )
+
+
+def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
+    if not bounds:
+        raise ValueError("O4_RUNTIME_REVIEW_EMPTY_OPERABLE_BOUNDS")
+    return Bounds3D(
+        minimum=Vec3(
+            x_m=min(item.minimum.x_m for item in bounds),
+            y_m=min(item.minimum.y_m for item in bounds),
+            z_m=min(item.minimum.z_m for item in bounds),
+        ),
+        maximum=Vec3(
+            x_m=max(item.maximum.x_m for item in bounds),
+            y_m=max(item.maximum.y_m for item in bounds),
+            z_m=max(item.maximum.z_m for item in bounds),
+        ),
     )
