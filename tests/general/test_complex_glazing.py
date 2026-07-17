@@ -104,8 +104,10 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
 
     assert len(panes) == 3
     assert all("complex-glazing" in item.tags for item in panes)
+    assert all(item.geometry.size_x_m < 0.90 for item in panes)
     side_panes = [item for item in panes if "side." in item.semantic_id]
     assert len(side_panes) == 2
+    assert all(item.geometry.size_x_m < 0.40 for item in side_panes)
     assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_panes)
     side_walls = [
         item
@@ -115,6 +117,27 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
     ]
     assert side_walls
     assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
+    corner_posts = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.joint.")
+    ]
+    assert {item.semantic_id for item in corner_posts} == {
+        "house.bay.joint.rear.west",
+        "house.bay.joint.front.west",
+        "house.bay.joint.front.east",
+        "house.bay.joint.rear.east",
+    }
+    assert all("corner-post" in item.tags for item in corner_posts)
+    assert not any(
+        item.semantic_id.startswith("house.window.front.right.")
+        and not item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
+    assert any(
+        item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
     assert any(
         item.semantic_id.endswith(".front.lower.frame.mullion")
         and "exterior-member" in item.tags
@@ -122,6 +145,19 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
     )
     roof = by_id["house.bay.roof"]
     assert "flat-cap" in roof.tags
+    facade = by_id["house.foundation.plinth"].geometry.world_bounds
+    bay_members = [
+        item for item in scene.objects if item.semantic_id.startswith("house.bay")
+    ]
+    assert all(
+        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
+        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        for item in bay_members
+    )
+    corner_reveal_m = facade.maximum.x_m - max(
+        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    )
+    assert 0.5 <= corner_reveal_m <= 0.7
 
 
 def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
@@ -138,8 +174,28 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
     assert len(panes) == 6
     assert sum("lower" in item.tags for item in panes) == 3
     assert sum("upper" in item.tags for item in panes) == 3
+    assert not any(
+        item.semantic_id.startswith("house.window.front.right.")
+        or item.semantic_id.startswith("house.window.front.upper.right.")
+        for item in scene.objects
+    )
     roof = next(item for item in scene.objects if item.semantic_id == "house.bay.roof")
     assert "2-storey" in roof.tags
+    facade = next(
+        item for item in scene.objects if item.semantic_id == "house.foundation.plinth"
+    ).geometry.world_bounds
+    bay_members = [
+        item for item in scene.objects if item.semantic_id.startswith("house.bay")
+    ]
+    assert all(
+        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
+        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        for item in bay_members
+    )
+    corner_reveal_m = facade.maximum.x_m - max(
+        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    )
+    assert 0.5 <= corner_reveal_m <= 0.7
 
 
 @pytest.mark.parametrize(("house_storeys", "bay_storeys"), ((2, 0), (2, 3), (1, 2)))
@@ -160,7 +216,13 @@ def test_o4_canted_bay_rejects_an_invalid_storey_count(
     )
 
     with pytest.raises(ValueError, match="CANTED_BAY_STOREYS_OUT_OF_RANGE"):
-        _add_canted_bay([], profile, 2.5)
+        _add_canted_bay(
+            [],
+            profile,
+            backing_width_m=1.4,
+            facade_left_x_m=-5.0,
+            facade_right_x_m=5.0,
+        )
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:

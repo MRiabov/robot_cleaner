@@ -17,6 +17,12 @@ reusable terrace morphology rather than a one-house exception.
 
 - The bay centre aligns with an existing lower front-facade aperture, which is
   the open-backed connection to the house.
+- Bay width derives from that backing aperture and the complete cap, base,
+  walls, panes and frames remain inside the owning facade's lateral bounds.
+- The outer bay frame retains a 0.5–0.7 m masonry reveal before the house
+  corner, and continuous corner posts close all four 135-degree joints.
+- The bay replaces the ordinary window assembly at its backing aperture rather
+  than hiding a redundant pane and frame inside the projection.
 - The front plane and both return planes have separate masonry bands, physical
   exterior frames and stable pane identities.
 - Return-wall and pane yaw is exactly 45 degrees in magnitude.
@@ -39,9 +45,9 @@ the six-pane two-storey variant.
 Fast Kinematic Genesis review portfolios were generated with seed `701`:
 
 - one storey: `dublin-zero-setback-bay` at
-  `/tmp/m8-o4-canted-bay-one-storey-20260717`;
+  `/tmp/m8-o4-canted-bay-one-storey-v4-20260717`;
 - two storeys: `tralee-car-occluded-hardstanding` at
-  `/tmp/m8-o4-canted-bay-full-height-20260717`.
+  `/tmp/m8-o4-canted-bay-full-height-v4-20260717`.
 
 The implementer inspected the front and opposing oblique shaded views plus the
 bay-closeup shaded, edge, semantic-ID and collision passes at original
@@ -49,7 +55,13 @@ bay-closeup shaded, edge, semantic-ID and collision passes at original
 all three faces are visible; the full-height form repeats the window stack; and
 the diagnostic passes preserve separate members and runtime identities. The
 aggregate-bounds review camera was widened after its first render cropped the
-new full-height assembly.
+new full-height assembly. A subsequent user review rejected the first geometry
+pass because its panes were too wide and its rectangular cap/base crossed the
+house corner. The final controls shown above use aperture-scaled panes, clamp the
+complete bay inside the facade, and replace those rectangular shelves with a
+narrow central fill and canted perimeter cap members. They also retain a
+0.5–0.7 m corner reveal, close the vertical canted joints, and remove the
+ordinary facade window previously hidden behind the bay.
 
 These Kinematic previews prove visible geometry, transforms, composition,
 camera framing and runtime identity only. Physics, contact, support, collision

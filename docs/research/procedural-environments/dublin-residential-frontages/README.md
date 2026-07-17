@@ -441,6 +441,10 @@ Implementation checklist:
 - [x] Implement one-storey canted bays with three distinct window faces,
   physical masonry/frame members, a flat cap and exact 45-degree return walls.
 - [x] Keep the bay open-backed and aligned to an actual front-facade aperture.
+- [x] Size the bay from its backing aperture and keep its complete structure
+  inside the owning facade rather than crossing a terrace corner.
+- [x] Retain the characteristic corner reveal, close the canted frame joints,
+  and replace rather than conceal the backing facade window assembly.
 - [ ] Implement or validate repeated terrace units in which adjoining dwellings
   independently select canted-bay and entrance treatments.
 - [ ] Represent the arched paired entrances and shallow planted frontage
