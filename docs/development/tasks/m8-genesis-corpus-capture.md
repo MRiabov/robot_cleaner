@@ -132,7 +132,7 @@ gate.
 
 - [x] Observable capture and catalog outcome is implemented.
 - [x] Success and exact failure-accounting paths are tested.
-- [ ] `just check` passes on the final revision.
+- [x] `just check` passes on the final revision.
 - [x] The demonstration is reproducible from pinned inputs.
 - [x] Canonical claim boundaries remain explicit.
 - [ ] PR validation and measured artifacts are recorded.
