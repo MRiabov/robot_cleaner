@@ -1,17 +1,45 @@
 """Targeted direct-Genesis acceptance test for R3E mechanics."""
 
 from contextlib import ExitStack
+from math import nan
 from unittest.mock import patch
 
 import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
-from robot_cleaner.simulation.elastic_mast import ElasticMastLoadCase
+from robot_cleaner.simulation.elastic_mast import (
+    ElasticMastFaultCode,
+    ElasticMastLoadCase,
+    ElasticMastParameters,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation import (
+    ElasticMastMechanicsError,
     GenesisElasticMastEvaluator,
+    validate_load,
 )
 
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis-r3e")]
+
+
+def test_invalid_or_excessive_loads_fail_closed_with_structured_codes() -> None:
+    parameters = ElasticMastParameters()
+
+    invalid = validate_load(parameters, (nan, 0.0))
+    excessive = validate_load(parameters, (0.0, 10.01))
+    assert invalid is not None
+    assert invalid.code is ElasticMastFaultCode.INVALID_MECHANICS
+    assert excessive is not None
+    assert excessive.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION
+    assert validate_load(parameters, (6.0, 8.0)) is None
+
+
+def test_evaluator_rejects_excessive_load_before_initializing_genesis() -> None:
+    with pytest.raises(ElasticMastMechanicsError) as caught:
+        GenesisElasticMastEvaluator().evaluate(
+            extension_m=5.0, lateral_load_n=(0.0, 10.01)
+        )
+
+    assert caught.value.fault.code is ElasticMastFaultCode.EXCESSIVE_DEFLECTION
 
 
 def test_full_reach_mast_bends_in_two_axes_and_recovers_passively() -> None:
