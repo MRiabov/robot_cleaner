@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import radians, tan
+from typing import Literal
 
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
@@ -27,6 +28,7 @@ class HouseShellProfile:
     has_bay: bool = False
     bay_count: int = 0
     bay_storeys: int = 1
+    bay_window_style: Literal["punched", "full"] = "punched"
     has_porch: bool = False
     has_raised_entry: bool = False
     has_rear_conservatory: bool = False

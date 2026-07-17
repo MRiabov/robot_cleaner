@@ -33,7 +33,7 @@ from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
 )
 
-O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v4"
+O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v5"
 O4_RUNTIME_VIEW_IDS = (
     *O2_RUNTIME_VIEW_IDS,
     "gable-closeup",

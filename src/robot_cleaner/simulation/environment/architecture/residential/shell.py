@@ -178,6 +178,7 @@ def _shell_profile(
             storeys=2,
             has_bay=("bay" in profile_id or "mixed-lawn" in profile_id),
             bay_count=1 if ("bay" in profile_id or "mixed-lawn" in profile_id) else 0,
+            bay_window_style="full" if "mixed-lawn" in profile_id else "punched",
             has_porch="zero-setback" in profile_id,
             has_raised_entry="raised-basement" in profile_id,
             has_complex_glazing=profile_id
