@@ -142,7 +142,7 @@ PYTHONPATH=src PYOPENGL_PLATFORM=egl robot-cleaner \
   --output-dir <output-dir>/dublin-reference-06
 ```
 
-These changes advance the generator to `p0-residential-grammar-v6`; older
+These changes advance the generator to `p0-residential-grammar-v8`; older
 raised-entry renders remain historical evidence only. This acceptance is
 narrowly an O2 morphology correction and does not accept later M8 batches or
 constitute model-backed policy qualification.
