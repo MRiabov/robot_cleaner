@@ -8,7 +8,6 @@ to policy code.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from enum import StrEnum
 from hashlib import sha256
@@ -23,6 +22,11 @@ from robot_cleaner.domain.commands import (
     WaterSetCommand,
 )
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.simulation.artifact_contracts import (
+    AssetClosure,
+    UsdStageSidecar,
+    canonical_json_sha256,
+)
 from robot_cleaner.simulation.contracts import SimulationFault, SimulationObservation
 
 _SHA256_PATTERN = r"^[0-9a-f]{64}$"
@@ -56,6 +60,7 @@ class EnvironmentArtifactBundle(BaseModel):
     sidecar: ArtifactReference
     sidecar_schema_revision: str = Field(min_length=1)
     asset_closure: ArtifactReference
+    asset_closure_schema_revision: str = Field(min_length=1)
     resolver_context_digest: str = Field(pattern=_SHA256_PATTERN)
     openusd_exporter_revision: str = Field(min_length=1)
     usd_loader_revision: str = Field(min_length=1)
@@ -285,16 +290,8 @@ class EnvironmentAdapterBuilder(Protocol):
     ) -> EnvironmentAdapter: ...
 
 
-class ArtifactVerifier(Protocol):
-    """Validate exact artifact bytes without interpreting their domain payload."""
-
-    def verify(
-        self, artifacts: EnvironmentArtifactBundle
-    ) -> tuple[EnvironmentFactoryRejection, ...]: ...
-
-
 class FilesystemArtifactVerifier:
-    """Verify all M8 artifact bytes named by a request before backend startup."""
+    """Verify M8 artifact bytes, sidecar metadata, and complete asset closure."""
 
     def verify(
         self, artifacts: EnvironmentArtifactBundle
@@ -315,10 +312,16 @@ class FilesystemArtifactVerifier:
                 EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
             ),
         )
-        return tuple(
+        file_rejections = tuple(
             rejection
             for reference, code in checks
             if (rejection := _verify_file_artifact(reference, code)) is not None
+        )
+        if file_rejections:
+            return file_rejections
+        return (
+            *_verify_sidecar_metadata(artifacts),
+            *_verify_asset_closure(artifacts),
         )
 
 
@@ -412,7 +415,6 @@ class RegisteredEnvironmentFactory:
         *,
         registered_environments: Iterable[RegisteredEnvironmentArtifacts],
         supported_revisions: Iterable[EnvironmentRevisionBundle],
-        artifact_verifier: ArtifactVerifier,
         adapter_builder: EnvironmentAdapterBuilder,
     ) -> None:
         registrations = tuple(registered_environments)
@@ -422,7 +424,7 @@ class RegisteredEnvironmentFactory:
         if len(self._registered_by_neutral_digest) != len(registrations):
             raise ValueError("neutral manifest digests must identify one registration")
         self._supported_revisions = tuple(supported_revisions)
-        self._artifact_verifier = artifact_verifier
+        self._artifact_verifier = FilesystemArtifactVerifier()
         self._adapter_builder = adapter_builder
 
     def validate(
@@ -502,14 +504,7 @@ def canonical_model_digest(value: BaseModel) -> str:
 
 def canonical_sha256(value: object) -> str:
     """Hash canonical JSON with sorted mappings and no NaN/Infinity representation."""
-    encoded = json.dumps(
-        value,
-        allow_nan=False,
-        ensure_ascii=True,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
-    return sha256(encoded).hexdigest()
+    return canonical_json_sha256(value)
 
 
 def _artifact_mismatches(
@@ -544,6 +539,8 @@ def _artifact_mismatches(
         ),
         (
             actual.asset_closure != expected.asset_closure
+            or actual.asset_closure_schema_revision
+            != expected.asset_closure_schema_revision
             or actual.resolver_context_digest != expected.resolver_context_digest,
             EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
             "asset closure or resolver context differs from the registered bundle",
@@ -578,3 +575,80 @@ def _verify_file_artifact(
             detail=f"artifact hash differs: {reference.artifact_id}",
         )
     return None
+
+
+def _verify_sidecar_metadata(
+    artifacts: EnvironmentArtifactBundle,
+) -> tuple[EnvironmentFactoryRejection, ...]:
+    """Bind the P2 sidecar's own revision and inventory claims to the request."""
+    try:
+        sidecar = UsdStageSidecar.model_validate_json(
+            Path(artifacts.sidecar.location).read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeError, ValueError) as error:
+        return (
+            EnvironmentFactoryRejection(
+                code=EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH,
+                detail=f"sidecar metadata is invalid: {type(error).__name__}",
+            ),
+        )
+    rejections: list[EnvironmentFactoryRejection] = []
+    if sidecar.schema_revision != artifacts.sidecar_schema_revision:
+        rejections.append(
+            EnvironmentFactoryRejection(
+                code=EnvironmentFactoryRejectionCode.SIDECAR_MISMATCH,
+                detail="sidecar schema revision differs from the artifact bundle",
+            )
+        )
+    if (
+        sidecar.stage_inventory_schema_revision
+        != artifacts.stage_inventory_schema_revision
+        or sidecar.stage_inventory_digest != artifacts.canonical_stage_inventory_digest
+        or sidecar.export_revision != artifacts.openusd_exporter_revision
+    ):
+        rejections.append(
+            EnvironmentFactoryRejection(
+                code=EnvironmentFactoryRejectionCode.STAGE_INVENTORY_MISMATCH,
+                detail="sidecar stage inventory metadata differs from the artifact bundle",
+            )
+        )
+    return tuple(rejections)
+
+
+def _verify_asset_closure(
+    artifacts: EnvironmentArtifactBundle,
+) -> tuple[EnvironmentFactoryRejection, ...]:
+    """Verify resolver identity and every file reachable through the closure."""
+    try:
+        closure = AssetClosure.model_validate_json(
+            Path(artifacts.asset_closure.location).read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeError, ValueError) as error:
+        return (
+            EnvironmentFactoryRejection(
+                code=EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+                detail=f"asset closure metadata is invalid: {type(error).__name__}",
+            ),
+        )
+    if (
+        closure.schema_revision != artifacts.asset_closure_schema_revision
+        or closure.resolver_context_digest != artifacts.resolver_context_digest
+    ):
+        return (
+            EnvironmentFactoryRejection(
+                code=EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+                detail="asset closure schema or resolver context differs",
+            ),
+        )
+    rejections = (
+        _verify_file_artifact(
+            ArtifactReference(
+                artifact_id=entry.artifact_id,
+                location=entry.resolved_location,
+                sha256=entry.sha256,
+            ),
+            EnvironmentFactoryRejectionCode.ASSET_CLOSURE_MISMATCH,
+        )
+        for entry in closure.entries
+    )
+    return tuple(rejection for rejection in rejections if rejection is not None)

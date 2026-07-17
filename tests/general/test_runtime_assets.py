@@ -21,6 +21,7 @@ from robot_cleaner.simulation.openusd.assets import (
     compose_catalog_asset_reference,
     prepare_runtime_asset,
     runtime_profile_manifest,
+    write_runtime_asset_closure,
     write_tiny_project_owned_runtime_fixture,
 )
 
@@ -82,6 +83,40 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
     assert (
         stage.GetPrimAtPath("/Asset").GetCustomDataByKey("m8:runtime_glb_sha256")
         == first.runtime_glb_sha256
+    )
+
+
+def test_prepared_p4_fixture_writes_a_verified_complete_runtime_asset_closure(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source.glb"
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.textured-box",
+            source_glb=source,
+            source_sha256=_source_glb(source),
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/textured-box",
+            source_revision="fixture-v1",
+            target_triangles=12,
+            texture_max_px=1024,
+        ),
+        tmp_path / "prepared",
+    )
+
+    closure = write_runtime_asset_closure(prepared, tmp_path / "asset-closure.json")
+
+    assert {entry.authored_reference for entry in closure.entries} == {
+        f"runtime:{prepared.runtime_glb.name}",
+        f"usd:{prepared.usd_layer.name}",
+        *(
+            f"usd-texture:{component.base_colour_texture.texture_path.name}"
+            for component in prepared.components
+        ),
+    }
+    assert all(
+        sha256(Path(entry.resolved_location).read_bytes()).hexdigest() == entry.sha256
+        for entry in closure.entries
     )
 
 
