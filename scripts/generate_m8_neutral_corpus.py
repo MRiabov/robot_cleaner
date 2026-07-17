@@ -7,6 +7,8 @@ from robot_cleaner.domain.data_adequacy import DataSourceCatalog
 from robot_cleaner.domain.synthesis_corpus import SynthesisPlan
 from robot_cleaner.simulation.environment.data_supply import (
     synthesis_corpus_source_manifest,
+    synthesis_spatial_truth_source_manifest,
+    synthesis_terrain_truth_source_manifest,
 )
 from robot_cleaner.simulation.environment.synthesis import generate_synthesis_corpus
 
@@ -24,10 +26,13 @@ def main(arguments: list[str] | None = None) -> int:
         count=options.count,
     )
     if report.generated_count:
-        source = synthesis_corpus_source_manifest(report)
         catalog = DataSourceCatalog(
             catalog_revision=f"{report.report_revision}:{report.digest}",
-            sources=(source,),
+            sources=(
+                synthesis_corpus_source_manifest(report),
+                synthesis_spatial_truth_source_manifest(report),
+                synthesis_terrain_truth_source_manifest(report),
+            ),
         )
         (options.output_dir / "data-source-catalog.json").write_text(
             catalog.model_dump_json(indent=2) + "\n",

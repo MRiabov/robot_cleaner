@@ -11,6 +11,7 @@ from robot_cleaner.domain.data_adequacy import (
 )
 from robot_cleaner.domain.population import PopulationSplit
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.render_corpus import GenesisCaptureReport
 from robot_cleaner.domain.synthesis_corpus import (
     SynthesisCorpusReport,
     SynthesisSceneStatus,
@@ -108,6 +109,124 @@ def synthesis_corpus_source_manifest(
         repeatable_generation=True,
         generator_revision=generator_revision,
         view_isolation_verified=True,
+    )
+
+
+def genesis_render_source_manifest(
+    report: GenesisCaptureReport,
+    neutral: SynthesisCorpusReport,
+) -> DataSourceManifest:
+    """Describe successful calibrated render/truth pairs and retain partial runs."""
+    if report.neutral_report_digest != neutral.digest:
+        raise ValueError("DQA_RENDER_NEUTRAL_REPORT_DIGEST_MISMATCH")
+    captures = report.captures
+    if not captures:
+        raise ValueError("DQA_RENDER_SOURCE_EMPTY")
+    revisions = {
+        (capture.generator_revision, capture.renderer_revision) for capture in captures
+    }
+    if len(revisions) != 1:
+        raise ValueError("DQA_RENDER_SOURCE_REVISION_MIXED")
+    neutral_by_id = {result.unit_id: result for result in neutral.results}
+    unknown = {capture.unit_id for capture in captures} - set(neutral_by_id)
+    if unknown:
+        raise ValueError("DQA_RENDER_SOURCE_UNIT_UNKNOWN")
+    generator_revision, renderer_revision = next(iter(revisions))
+    unit_ids = frozenset(capture.unit_id for capture in captures)
+    strata: dict[str, set[str]] = {}
+    for capture in captures:
+        result = neutral_by_id[capture.unit_id]
+        for stratum in result.derived_strata:
+            strata.setdefault(stratum, set()).add(capture.unit_id)
+        labels = set(capture.visible_semantic_labels)
+        if "PANE" in labels:
+            strata.setdefault("window-pane", set()).add(capture.unit_id)
+        if "TERRAIN" in labels:
+            strata.setdefault("terrain-surface", set()).add(capture.unit_id)
+    return DataSourceManifest(
+        source_id="m8.render-truth-generator",
+        earliest_owner="M8-ENV-012",
+        source_revision=report.report_revision,
+        evidence_digest=report.digest,
+        maturity=DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
+        capabilities=frozenset(
+            {
+                DataCapability.PROVENANCE,
+                DataCapability.CALIBRATED_OBSERVATION,
+                DataCapability.TRUTH_SEPARATION,
+                DataCapability.SEMANTIC_LABELS,
+                DataCapability.SPATIAL_TRUTH,
+            }
+        ),
+        splits=frozenset({PopulationSplit.SYNTHESIS}),
+        views=frozenset({DataView.TRAINING}),
+        unit_ids=unit_ids,
+        stratum_unit_ids={
+            stratum: frozenset(ids) for stratum, ids in sorted(strata.items())
+        },
+        repeatable_generation=True,
+        generator_revision=f"{generator_revision}+{renderer_revision}",
+        view_isolation_verified=True,
+    )
+
+
+def synthesis_spatial_truth_source_manifest(
+    report: SynthesisCorpusReport,
+) -> DataSourceManifest:
+    """Expose exact manifest geometry under the DQA-14 source identity."""
+    source = synthesis_corpus_source_manifest(report)
+    return _retarget_source(
+        source,
+        "m8.spatial-truth-generator",
+        frozenset(
+            {
+                DataCapability.PROVENANCE,
+                DataCapability.SEMANTIC_LABELS,
+                DataCapability.SPATIAL_TRUTH,
+            }
+        ),
+    )
+
+
+def synthesis_terrain_truth_source_manifest(
+    report: SynthesisCorpusReport,
+) -> DataSourceManifest:
+    """Expose exact height/support truth under the DQA-16 source identity."""
+    source = synthesis_corpus_source_manifest(report)
+    return _retarget_source(
+        source,
+        "m8.terrain-truth-generator",
+        frozenset(
+            {
+                DataCapability.PROVENANCE,
+                DataCapability.SPATIAL_TRUTH,
+                DataCapability.TERRAIN_SUPPORT_TRUTH,
+            }
+        ),
+    )
+
+
+def _retarget_source(
+    source: DataSourceManifest,
+    source_id: str,
+    capabilities: frozenset[DataCapability],
+) -> DataSourceManifest:
+    return DataSourceManifest(
+        source_id=source_id,
+        earliest_owner=source.earliest_owner,
+        source_revision=source.source_revision,
+        evidence_digest=source.evidence_digest,
+        maturity=source.maturity,
+        capabilities=capabilities,
+        splits=source.splits,
+        views=source.views,
+        unit_ids=source.unit_ids,
+        stratum_unit_ids=source.stratum_unit_ids,
+        temporal_continuity=source.temporal_continuity,
+        repeatable_generation=source.repeatable_generation,
+        generator_revision=source.generator_revision,
+        view_isolation_verified=source.view_isolation_verified,
+        outcomes_sealed=source.outcomes_sealed,
     )
 
 
