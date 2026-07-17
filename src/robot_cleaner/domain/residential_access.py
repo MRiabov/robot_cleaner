@@ -31,6 +31,12 @@ class SpawnQualificationCheck(StrEnum):
     RETREAT = "RETREAT"
 
 
+class SpawnQualificationMethod(StrEnum):
+    """Evidence boundary used to prevent preflight from claiming rigid proof."""
+
+    DETERMINISTIC_SCENE_PREFLIGHT = "DETERMINISTIC_SCENE_PREFLIGHT"
+
+
 class SpawnRejectionReason(StrEnum):
     """Stable fail-closed reasons retained for non-default spawn alternatives."""
 
@@ -102,10 +108,12 @@ class SpawnQualificationEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     check: SpawnQualificationCheck
+    method: SpawnQualificationMethod
     passed: bool
     involved_ids: tuple[Annotated[str, Field(min_length=1)], ...]
     minimum_clearance_m: Annotated[float | None, Field(ge=0.0)] = None
     support_margin_m: Annotated[float | None, Field(ge=0.0)] = None
+    maximum_height_variation_m: Annotated[float | None, Field(ge=0.0)] = None
 
 
 class RobotSpawnCandidate(BaseModel):

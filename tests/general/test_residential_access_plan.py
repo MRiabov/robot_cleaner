@@ -8,9 +8,13 @@ from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
     SpawnQualificationCheck,
+    SpawnQualificationMethod,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.environment.site.residential.access_plan import (
+    compile_residential_access_plan,
 )
 
 
@@ -49,6 +53,22 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
     }
     assert {item.check for item in candidate.evidence} == set(SpawnQualificationCheck)
     assert all(item.passed for item in candidate.evidence)
+    assert {item.method for item in candidate.evidence} == {
+        SpawnQualificationMethod.DETERMINISTIC_SCENE_PREFLIGHT
+    }
+    stability = next(
+        item
+        for item in candidate.evidence
+        if item.check is SpawnQualificationCheck.STABILITY
+    )
+    assert stability.maximum_height_variation_m is not None
+    route = next(
+        item
+        for item in candidate.evidence
+        if item.check is SpawnQualificationCheck.ROUTE
+    )
+    assert route.minimum_clearance_m is not None
+    assert route.minimum_clearance_m >= 0.12
 
 
 def test_o5_nominal_route_starts_at_default_and_visits_two_approaches_and_safe_pose() -> (
@@ -117,3 +137,22 @@ def test_partial_reset_state_fails_closed() -> None:
 
     with pytest.raises(ValueError, match="O5_SPAWN_INITIAL_ACTUATORS_INCOMPLETE"):
         type(candidate.initial_state).model_validate(payload)
+
+
+def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed() -> (
+    None
+):
+    scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
+
+    with pytest.raises(
+        ValueError,
+        match="O5_DEFAULT_SPAWN_UNSTABLE_TERRAIN_VARIATION",
+    ):
+        compile_residential_access_plan(
+            scene.objects,
+            scene.stay_region,
+            scene.no_go_regions,
+            scene.safe_completion_pose,
+            scene.approach_poses,
+            terrain_height_at=lambda x_m, _y_m: x_m,
+        )
