@@ -7,14 +7,14 @@ records a criterion-by-criterion verdict in the delivery tracker.
 ## Current Implementation Portfolio
 
 The canonical visual portfolio is retained at
-`artifacts/milestone-8/o2-implementation-v2-20260717/structural-forms` in the
+`artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms` in the
 feature worktree. It contains five fixed forms:
 
-- `dublin-reference-01`, scene digest `e432d64c...`;
-- `dublin-reference-04`, scene digest `5a504358...`;
-- `dublin-reference-12`, scene digest `44084348...`;
-- `tralee-reference-01`, scene digest `efcff081...`; and
-- `tralee-reference-10`, scene digest `c4654337...`.
+- `dublin-reference-01`, scene digest `36516873...`;
+- `dublin-reference-04`, scene digest `cdfa2d8f...`;
+- `dublin-reference-12`, scene digest `36d85a82...`;
+- `tralee-reference-01`, scene digest `67a004a0...`; and
+- `tralee-reference-10`, scene digest `ecfb55e7...`.
 
 Each case contains 14 actual Genesis camera views at 960 x 720, shaded,
 semantic-ID, normal, edge, and world-bounds passes, the canonical overview,
@@ -24,24 +24,30 @@ index was produced by:
 
 ```bash
 just render-m8-o2-structural-forms \
-  artifacts/milestone-8/o2-implementation-v2-20260717/structural-forms
+  artifacts/milestone-8/o2-implementation-v4-20260717/structural-forms
 ```
 
 The separate full rigid review is retained under
-`artifacts/milestone-8/o2-implementation-v2-20260717/rigid-collision/dublin-reference-01`.
-It binds 252 collidable structural/site members to actual Genesis
-`RigidEntity` objects, leaves only declared visual context Kinematic, renders
-all 14 canonical collision views, and has the same `e432d64c...` scene digest
-as its visual pair. It completed in 33.08 seconds with 1,281,944 KiB peak RSS.
-The aggregate digest over 393 retained PNG, JSON, and USDA files is
-`8d200fc7fb090167b0c2d1640b3f29114fb3b2e8156ea7a21d5d4776977c7f6e`.
+`artifacts/milestone-8/o2-implementation-v4-20260717/rigid-collision/dublin-reference-01`.
+It binds 263 collidable structural/site members to actual Genesis
+`RigidEntity` objects, renders all 14 canonical collision views, and has the
+same `36516873...` scene digest as its visual pair. The aggregate digest over
+395 retained PNG, JSON, and USDA files is
+`108118863f94a5e542fdec51447c174c8691e6c648d9a489ddbbbd0f90113f38`.
+
+The prior v2 evidence is rejected and must not be used for acceptance. Its
+review scene used the planning terrain rather than the Genesis-materialized
+height field, retained free-standing reference glazing proxies, and included
+an underside camera occluded by terrain. V4 renders the materialized scene,
+removes those proxies, and replaces that view with `rear-foundation-low`.
 
 ## Implementer Inspection
 
-The implementer opened all five original-resolution overview/oblique forms,
-the robot-height and rear-extension views for every form, representative roof
-and drainage close-ups for gable, hip, and flat roofs, and original-resolution
-edge, normal, world-bounds, and rigid-collision diagnostics.
+The implementer opened all 70 shaded views at original resolution before the
+final camera correction, then reopened every affected robot-height and facade
+close-up after regeneration. Representative original-resolution edge, normal,
+semantic-ID, and world-bounds passes were inspected, as were all 14 rigid
+collision views.
 
 Observed implementation result:
 
@@ -49,8 +55,17 @@ Observed implementation result:
   distinct and recognisable;
 - front/rear apertures are visible as actual framed openings rather than
   painted rectangles on solid walls;
+- every facade aperture is authored as a 2D wall-local rectangle and validated
+  for wall containment and pairwise non-overlap before its frame, reveal, and
+  shallow pane layers are projected once into world coordinates;
+- the former independent `reference.extension.glazing.*` pane slabs are absent;
+- all five foundation corner sets agree with the rendered terrain height field
+  within 1 cm, including positive and negative lot translations;
 - main and extension roofs cover their owning footprints, extensions meet the
   rear wall, and named gutters/downpipes follow their roof/facade edges;
+- attached pitched volumes have front and rear gable-prism closures instead of
+  open triangular ends, and rear flat extensions have four physical perimeter
+  fascia members rather than a visually unbounded top slab;
 - the corrected bounds overlay leads with foundation, main shell, roof,
   gables, drainage, and extension joins, while the manifest retains every AABB;
 - the rigid review preserves the same structural silhouette and reports real
@@ -62,6 +77,10 @@ Observed implementation result:
 Robot-height views intentionally expose occluders and raised-access geometry
 from the robot's actual scale. They are not presentation renders and are judged
 together with unobstructed front, rear, oblique, and close-up views.
+Their camera height is now derived from terrain at the camera XY position;
+facade close-ups derive their target height from the emitted aperture bounds.
+This keeps the evidence usable on both translated two-storey forms and the
+single-storey bungalow.
 
 ## Machine Evidence
 
@@ -81,11 +100,12 @@ seconds to 20.60 seconds without changing qualification artifacts.
 
 Focused passing checks at this implementation revision include:
 
-- `tests/general/test_building_structure_stage.py` and
-  `tests/general/test_cli_o2_review.py`: 27 passed;
-- the isolated O2 visual Genesis smoke: 1 passed in 20.79 seconds; and
+- 45 focused building-structure, procedural-environment, CLI, and
+  qualification-command tests;
+- materialized terrain-datum, facade-camera, and terrain-aware robot-camera
+  checks: 3 passed;
+- `just check`; and
 - the complete visual portfolio index and full rigid collision materialization
   described above.
 
 Render success, this implementer review, and valid manifests do not accept O2.
-
