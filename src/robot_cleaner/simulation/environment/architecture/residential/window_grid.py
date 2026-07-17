@@ -39,21 +39,15 @@ def rectangular_window_grid(
     """Partition the clear opening without pane/member overlap or gaps."""
     columns = 4 if variant == "four-light" else 2
     rows = 3 if variant == "three-row" else 2
-    pane_width_m = (
-        clear_width_m - (columns - 1) * mullion_width_m
-    ) / columns
-    pane_height_m = (
-        clear_height_m - (rows - 1) * transom_height_m
-    ) / rows
+    pane_width_m = (clear_width_m - (columns - 1) * mullion_width_m) / columns
+    pane_height_m = (clear_height_m - (rows - 1) * transom_height_m) / rows
     if pane_width_m <= 0.0 or pane_height_m <= 0.0:
         raise ValueError("O3_WINDOW_GRID_CAPACITY_EXCEEDED")
 
     column_centers = _cell_centers(
         clear_width_m, pane_width_m, mullion_width_m, columns
     )
-    row_centers = _cell_centers(
-        clear_height_m, pane_height_m, transom_height_m, rows
-    )
+    row_centers = _cell_centers(clear_height_m, pane_height_m, transom_height_m, rows)
     return RectangularGrid(
         cells=tuple(
             GridCell(
@@ -76,9 +70,7 @@ def _cell_centers(
     clear_span_m: float, cell_span_m: float, member_span_m: float, count: int
 ) -> tuple[float, ...]:
     return tuple(
-        -clear_span_m / 2.0
-        + cell_span_m / 2.0
-        + index * (cell_span_m + member_span_m)
+        -clear_span_m / 2.0 + cell_span_m / 2.0 + index * (cell_span_m + member_span_m)
         for index in range(count)
     )
 

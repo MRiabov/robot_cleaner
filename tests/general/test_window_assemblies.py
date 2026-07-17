@@ -125,9 +125,7 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
     assert (
         tuple(
             item.semantic_id
-            for item in select_cleanable_panes(
-                changed.objects, changed.pane_surfaces
-            )
+            for item in select_cleanable_panes(changed.objects, changed.pane_surfaces)
         )
         == expected
     )

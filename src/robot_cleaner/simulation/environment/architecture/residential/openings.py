@@ -790,16 +790,16 @@ def _add_opening_geometry(
             )
         )
     for grid_member in grid.transoms:
-        identifier = "center" if grid_member.index == 0 else f"variant.{grid_member.index}"
+        identifier = (
+            "center" if grid_member.index == 0 else f"variant.{grid_member.index}"
+        )
         objects.append(
             member(
                 f"{opening.semantic_stem}.transom.{identifier}",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
                 frame_offset_m,
-                opening.bottom_v_m
-                + opening.height_m / 2.0
-                + grid_member.center_m,
+                opening.bottom_v_m + opening.height_m / 2.0 + grid_member.center_m,
                 clear_width_m,
                 frame_depth_m,
                 transom_height_m,

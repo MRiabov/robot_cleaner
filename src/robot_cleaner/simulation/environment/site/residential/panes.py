@@ -128,14 +128,10 @@ def _window_partition_matches(
     if actual_cells != expected_cells or len(panes) != len(grid.cells):
         return False
     mullions = tuple(
-        item
-        for item in objects
-        if item.semantic_id.startswith(f"{window_id}.mullion.")
+        item for item in objects if item.semantic_id.startswith(f"{window_id}.mullion.")
     )
     transoms = tuple(
-        item
-        for item in objects
-        if item.semantic_id.startswith(f"{window_id}.transom.")
+        item for item in objects if item.semantic_id.startswith(f"{window_id}.transom.")
     )
     return len(mullions) == len(grid.mullions) and len(transoms) == len(grid.transoms)
 
