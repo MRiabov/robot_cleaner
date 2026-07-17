@@ -193,10 +193,10 @@ Branch slug: `feature/p0-robot-simulation`
 
 Status: `M3-R1` implementation and measured R1-R6 reruns are complete. R3,
 R3E, R4, R5, and R5E are accepted; current-digest R1/R2 independent visual
-acceptance and the final integrated CI gate remain before M3 closes. The prior
-gate proved only a loader, command plumbing, fake localization, and final mast
-coordinates; the remediation now supplies the articulated moving robot. The
-complete, measurable execution record is
+acceptance remains before M3 closes, and the final integrated CI gate passes.
+The prior gate proved only a loader, command plumbing, fake localization, and
+final mast coordinates; the remediation now supplies the articulated moving
+robot. The complete, measurable execution record is
 [Model And Move The Genesis Robot](../development/tasks/p0-genesis-robot-mobility.md).
 
 Goal: instantiate a recognisable articulated window-cleaning robot whose
