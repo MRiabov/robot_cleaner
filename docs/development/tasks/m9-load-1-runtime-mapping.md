@@ -1,6 +1,6 @@
 # Agent Task: M9 LOAD-1 Fixture Runtime Mapping
 
-Status: In progress; fixture evidence only; not accepted
+Status: Fixture implementation complete; not accepted
 Owner: Maksym Riabov
 Branch: `feature/m9-load1-runtime-mapping`
 Base: `origin/feature/m9-envf1-complete-admission`
@@ -105,10 +105,10 @@ execution tracker. Do not check the LOAD-1 acceptance row.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration evidence is reproducible.
-- [ ] Structured rejection reasons are used.
-- [ ] Canonical documentation remains accurate.
-- [ ] No motion, spawn, or full-M8 acceptance claim is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration evidence is reproducible.
+- [x] Structured rejection reasons are used.
+- [x] Canonical documentation remains accurate.
+- [x] No motion, spawn, or full-M8 acceptance claim is included.
