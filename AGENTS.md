@@ -134,6 +134,15 @@ P0 still models the contracts and failure semantics needed to represent later ph
 
 ## CI And Genesis Performance Requirements
 
+- Development renders have a Lightning CPU offload path. Agents must invoke
+  existing `render-*` recipes through the `just render-dispatch` wrapper instead
+  of starting the render recipe directly on the laptop. The default `auto` policy
+  bounds local work and sends overflow to either of two isolated cloud
+  worktrees; use `remote` mode when the laptop is already busy. See
+  [the Lightning Studio development runner](docs/development/lightning-studio.md)
+  for configuration, cleanup, evidence boundaries, and examples. This applies
+  to development render artifacts, not focused local tests or canonical
+  qualification evidence.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
   not import or initialize Genesis, generate or mesh Genesis terrain, construct
   or build a scene, step simulation, render, or perform global Genesis teardown.
