@@ -72,7 +72,7 @@ from robot_cleaner.simulation.environment.site.residential.validation import (
     select_cleanable_panes,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v3"
+GENERATOR_REVISION = "p0-residential-grammar-v5"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
@@ -123,12 +123,24 @@ class ResidentialSceneGenerator:
             seed, expected_family, house_form
         )
         terrain_case = _terrain_case(seed)
+        # A fixed reference owns its observed site morphology.  Sampling a
+        # second, unrelated frontage grade can turn a level reference into a
+        # steep terrain problem (and previously put generic hillside stairs in
+        # front of the Reference 12 villa).  Explicit grade overrides remain
+        # available to exercise O1 terrain capability independently.
+        effective_frontage_grade_deg = (
+            frontage_grade_deg
+            if frontage_grade_deg is not None
+            else 0.0
+            if profile.source_reference is not None
+            else None
+        )
         terrain_profile = _terrain_profile(
             seed,
             profile.profile_id,
             profile.difficulty,
             terrain_case,
-            frontage_grade_deg=frontage_grade_deg,
+            frontage_grade_deg=effective_frontage_grade_deg,
         )
         topology, terrain_profile = _place_graded_frontage_on_terrain_grid(
             topology,
