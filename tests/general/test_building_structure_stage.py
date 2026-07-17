@@ -12,6 +12,7 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     _validate_window_assembly_clearance,
     build_front_openings,
     build_house_shell,
+    build_neighbour_shell,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -289,6 +290,8 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
         adjoining_front = objects["house.adjoining.west.front"].geometry.world_bounds
         assert {
             "house.party-wall.west",
+            "house.adjoining.west.gable.front",
+            "house.adjoining.west.gable.rear",
             "house.adjoining.west.roof.west",
         } <= semantic_ids
         party_wall_centre_x_m = (party_wall.minimum.x_m + party_wall.maximum.x_m) / 2.0
@@ -298,6 +301,19 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
     detached_ids = {item.semantic_id for item in detached.objects}
     assert "house.wall.west" in detached_ids
     assert "house.party-wall.west" not in detached_ids
+
+
+def test_o2_neighbour_context_roofs_have_closed_gable_ends() -> None:
+    semantic_ids = {
+        item.semantic_id for item in build_neighbour_shell("neighbour.test", 0.0, 0.0)
+    }
+
+    assert {
+        "neighbour.test.gable.front",
+        "neighbour.test.gable.rear",
+        "neighbour.test.roof.east",
+        "neighbour.test.roof.west",
+    } <= semantic_ids
 
 
 def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
@@ -519,6 +535,21 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     assert extension_roof.maximum.x_m >= extension.maximum.x_m
     assert extension_roof.minimum.y_m <= extension.minimum.y_m + 0.05
     assert extension_roof.maximum.y_m >= extension.maximum.y_m - 0.05
+    assert {
+        "rear.extension.roof.fascia.house-facing",
+        "rear.extension.roof.fascia.garden-facing",
+        "rear.extension.roof.fascia.west",
+        "rear.extension.roof.fascia.east",
+    } <= set(objects)
+    for semantic_id in (
+        "rear.extension.roof.fascia.house-facing",
+        "rear.extension.roof.fascia.garden-facing",
+        "rear.extension.roof.fascia.west",
+        "rear.extension.roof.fascia.east",
+    ):
+        fascia = objects[semantic_id].geometry.world_bounds
+        assert fascia.minimum.z_m < extension_roof.maximum.z_m
+        assert fascia.maximum.z_m > extension_roof.minimum.z_m
 
     rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_bounds
     rear_downpipe = objects["rear.extension.downpipe.rear.east"].geometry.world_bounds

@@ -789,6 +789,66 @@ class ResidentialSceneGenerator:
                 tags=("rear-extension", "bounded-flat-roof"),
             )
         )
+        extension_roof_width_m = rear_extension_width_m + 0.35
+        extension_roof_depth_m = rear_extension_depth_m + 0.25
+        extension_roof_z_m = extension_floor_z_m + 3.1
+        extension_fascia_depth_m = 0.10
+        for side, x_m, y_m, size_x_m, size_y_m in (
+            (
+                "house-facing",
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m
+                - extension_roof_depth_m / 2.0
+                + extension_fascia_depth_m / 2.0,
+                extension_roof_width_m,
+                extension_fascia_depth_m,
+            ),
+            (
+                "garden-facing",
+                rear_extension_centre_x_m,
+                rear_extension_centre_y_m
+                + extension_roof_depth_m / 2.0
+                - extension_fascia_depth_m / 2.0,
+                extension_roof_width_m,
+                extension_fascia_depth_m,
+            ),
+            (
+                "west",
+                rear_extension_centre_x_m
+                - extension_roof_width_m / 2.0
+                + extension_fascia_depth_m / 2.0,
+                rear_extension_centre_y_m,
+                extension_fascia_depth_m,
+                extension_roof_depth_m,
+            ),
+            (
+                "east",
+                rear_extension_centre_x_m
+                + extension_roof_width_m / 2.0
+                - extension_fascia_depth_m / 2.0,
+                rear_extension_centre_y_m,
+                extension_fascia_depth_m,
+                extension_roof_depth_m,
+            ),
+        ):
+            add(
+                _object(
+                    f"rear.extension.roof.fascia.{side}",
+                    SceneObjectKind.ROOF_FASCIA,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    x_m,
+                    y_m,
+                    extension_roof_z_m,
+                    size_x_m,
+                    size_y_m,
+                    0.26,
+                    SurfaceMaterial.METAL,
+                    "customer",
+                    parent_id="rear.extension",
+                    protected=True,
+                    tags=("rear-extension", "flat-roof-edge", side),
+                )
+            )
         add(
             _object(
                 "rear.extension.gutter.rear",
