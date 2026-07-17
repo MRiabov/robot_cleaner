@@ -154,10 +154,10 @@ def _add_raised_entry_extension(
             )
         )
         for side, direction in (("west", -1.0), ("east", 1.0)):
-            # The lower entrance occupies the east wall below the upper four
-            # treads.  Omitting those full-height wall bays creates a genuine
-            # opening rather than painting a door over solid geometry.
-            if side == "east" and number >= step_count - 3:
+            # The enclosed room owns the upper east wall as one aperture-aware
+            # assembly.  Stop the stepped cheek at that join instead of
+            # leaving skipped bays around a free-standing door slab.
+            if side == "east" and number >= step_count - 5:
                 continue
             wall_height_m = top_z_m + parapet_height_m
             objects.append(
@@ -265,12 +265,31 @@ def _add_raised_entry_extension(
     east_wall_x_m = door_centre_x_m + (stair_width_m + sidewall_thickness_m) / 2.0
     door_width_m = 0.90
     door_height_m = 2.10
-    door_y_m = profile.front_y_m - 0.68
+    sidewall_front_y_m = stair_front_y_m + 8.0 * run_m
+    door_y_m = profile.front_y_m - 0.90
+    door_front_y_m = door_y_m - door_width_m / 2.0
     door_rear_y_m = door_y_m + door_width_m / 2.0
     header_bottom_z_m = door_height_m
     header_top_z_m = entrance_z_m
     objects.extend(
         (
+            _object(
+                "house.entry.extension.lower-room.sidewall.east.front-pier",
+                SceneObjectKind.WALL,
+                east_wall_x_m,
+                (sidewall_front_y_m + door_front_y_m) / 2.0,
+                entrance_z_m / 2.0,
+                sidewall_thickness_m,
+                door_front_y_m - sidewall_front_y_m,
+                entrance_z_m,
+                SurfaceMaterial.BRICK,
+                parent_id="house.main",
+                tags=(
+                    "raised-entry-extension",
+                    "grounded-lower-room",
+                    "door-pier",
+                ),
+            ),
             _object(
                 "house.entry.extension.lower-room.sidewall.east.rear-pier",
                 SceneObjectKind.WALL,
