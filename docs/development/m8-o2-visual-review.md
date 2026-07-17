@@ -33,14 +33,31 @@ reviewed for acceptance.
 The complete v8 implementation portfolio was generated at
 `/tmp/m8-o2-v8-extension-clearance-20260717-1231`. Its five manifests each
 contain 71 artifact digests and the portfolio index validates all five fixed
-seeds and scene-spec digests. The implementer inspected all 70 shaded camera
-views at original 960 x 720 resolution, then inspected every extension-join
-edge, normal, semantic-ID, and exact-world-bounds pass. The two-storey roof
-edges now leave the specified masonry strip below the upper sills; the
-extension wall, roof, fascia, gutter, and downpipe remain a closed assembly;
-the bungalow control retains its taller extension; and the Dublin-04 side drive
-has no raised slab edge. No new visual defect was found in this implementation
-inspection. This is not independent acceptance: the portfolio remains
+seeds and scene-spec digests. A subsequent user review rejected that portfolio:
+the large adjoining two-storey volume had no visible windows or doors, ordinary
+extensions exposed only one side window, and `tralee-reference-10` exposed
+only one extension window. The v8 render must not be used for acceptance.
+
+The aperture-composition remediation advances the generator and integrated
+review contract to `m8-o2-runtime-review-v9`. Extension windows and a glazed
+garden door are now declared together as validated wall-local apertures rather
+than adding one hard-coded side window after the extension walls are built.
+Ordinary extensions contain three windows and one glazed door. Wide and
+multiple-glazed extensions contain five windows and one glazed door. The
+visible adjoining west house now contains four front windows, four rear
+windows, and one entrance door, all owned by the adjoining-house structural
+tree and included in the Genesis structural export.
+
+The complete v9 implementation portfolio was generated at
+`/tmp/m8-o2-v9-residential-openings-20260717`. The implementer inspected the
+front, rear, extension close-up, and both oblique shaded views across all five
+fixed profiles at original 960 x 720 resolution. The v9 portfolio visibly
+contains the declared opening compositions, including five extension windows
+and one door on `tralee-reference-10` and the adjoining-house apertures in both
+Dublin paired-house profiles. Representative edge and semantic-ID passes were
+also inspected to confirm distinct opening geometry and runtime ownership.
+No aperture collision, detached frame, occluded door, or newly blank visible
+facade was found. This is implementation evidence only: the portfolio remains
 `PENDING_VISUAL_INSPECTION`, and the fast Kinematic tier leaves collision,
 support, stability, and policy behavior `NOT_EVALUATED`.
 
@@ -144,12 +161,11 @@ seconds to 20.60 seconds without changing qualification artifacts.
 
 Focused passing checks at this implementation revision include:
 
-- 45 focused building-structure, procedural-environment, CLI, and
-  qualification-command tests;
+- 37 focused residential-profile, building-structure, OpenUSD export, and
+  qualification-input tests;
 - materialized terrain-datum, facade-camera, and terrain-aware robot-camera
   checks: 3 passed;
 - `just check`; and
-- the complete visual portfolio index and full rigid collision materialization
-  described above.
+- the complete five-profile v9 Kinematic visual portfolio described above.
 
 Render success, this implementer review, and valid manifests do not accept O2.
