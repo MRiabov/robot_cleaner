@@ -117,6 +117,10 @@ check-genesis-lifecycle:
 evaluate-procedural-environments output_dir="artifacts/milestone-8":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} evaluate-procedural-environments --output-dir {{output_dir}}
 
+# Generate the preregistered neutral stage of the ENV-012 synthesis corpus.
+synthesize-m8-neutral-corpus count="1000" output_dir="artifacts/milestone-8/synthesis":
+    uv run --locked python scripts/generate_m8_neutral_corpus.py --plan config/procedural-environments/m8-synthesis-plan-v1.json --count {{count}} --output-dir {{output_dir}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
