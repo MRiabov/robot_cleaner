@@ -366,7 +366,7 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
 def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define separated side windows and the side-access door aperture."""
     sill_v_m = 0.90
-    return (
+    windows = (
         _Opening(
             "house.window.side.east.front",
             profile.depth_m * (0.20 - 0.5),
@@ -374,15 +374,6 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             sill_v_m,
             1.25,
             reachable=False,
-            facade="east",
-        ),
-        _Opening(
-            "house.door.side.east",
-            profile.depth_m * (0.68 - 0.5),
-            1.0,
-            0.0,
-            2.05,
-            is_door=True,
             facade="east",
         ),
         _Opening(
@@ -394,6 +385,24 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             reachable=False,
             facade="east",
         ),
+    )
+    if profile.has_raised_entry:
+        # The raised terrace already owns a grounded lower-room side entrance.
+        # Projecting this generic door from the 2.8 m finished-floor datum
+        # creates a second entrance with no landing or stair beneath it.
+        return windows
+    return (
+        windows[0],
+        _Opening(
+            "house.door.side.east",
+            profile.depth_m * (0.68 - 0.5),
+            1.0,
+            0.0,
+            2.05,
+            is_door=True,
+            facade="east",
+        ),
+        windows[1],
     )
 
 
