@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from importlib.metadata import version
 from json import dumps
+from os import environ
 from pathlib import Path
 from typing import cast
 
@@ -13,6 +15,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
+from robot_cleaner.domain.scene_geometry import Bounds3D
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -33,13 +36,16 @@ from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
 
-O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v1"
+O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v2"
+O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v2"
 O3_RUNTIME_VIEW_IDS = (
     *O2_RUNTIME_VIEW_IDS,
     "window-closeup",
     "door-closeup",
     "rear-door-closeup",
     "side-door-closeup",
+    "rectangular-bay-closeup",
+    "porch-closeup",
 )
 
 
@@ -60,6 +66,19 @@ def render_o3_doors_windows_review(
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O3_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in specification.objects}
+    required_review_ids = {
+        "house.bay.front.pane",
+        "house.bay.front.pane.east",
+        "house.bay.front.frame.west",
+        "house.bay.front.sill",
+        "house.bay.roof-cap",
+        "house.porch.canopy",
+        "house.porch.column.west",
+        "house.porch.column.east",
+    }
+    if missing := required_review_ids - set(by_id):
+        raise ValueError(f"O3_RUNTIME_REVIEW_MISSING_FORMS:{','.join(sorted(missing))}")
     stage_dir = output_dir / "stage"
     sidecar = export_o3_doors_windows_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -90,6 +109,15 @@ def render_o3_doors_windows_review(
             (16.75, 11.55, 1.35),
             (10.9, 11.55, 1.15),
             (0.0, 0.0, 1.0),
+        ),
+        "rectangular-bay-closeup": _front_closeup_pose(
+            by_id["house.bay.front.pane"].geometry.world_bounds,
+            distance_m=3.4,
+        ),
+        "porch-closeup": _front_closeup_pose(
+            by_id["house.porch.canopy"].geometry.world_bounds,
+            distance_m=3.8,
+            target_z_m=1.35,
         ),
     }
     for pass_id, colours in passes.items():
@@ -190,6 +218,15 @@ def render_o3_doors_windows_review(
     )
     manifest = {
         "review_revision": O3_RUNTIME_REVIEW_REVISION,
+        "camera_revision": O3_CAMERA_REVISION,
+        "preview_mode": "FAST_KINEMATIC_VISUAL",
+        "claim_boundary": (
+            "Geometry, transforms, materials, visibility, composition and camera "
+            "framing only; collision colours are semantic diagnostics and do not "
+            "prove contact, support, dynamics, navigation or policy behavior."
+        ),
+        "genesis_version": version("genesis-world"),
+        "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _scene_spec_digest(specification),
@@ -198,6 +235,15 @@ def render_o3_doors_windows_review(
         "views": O3_RUNTIME_VIEW_IDS,
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
+        "pane_surface_count": len(specification.pane_surfaces),
+        "target_pane_count": len(specification.task_truth.target_pane_ids),
+        "target_window_ids": sorted(
+            {surface.window_id for surface in specification.pane_surfaces}
+        ),
+        "approach_window_ids": sorted(
+            {pose.window_id for pose in specification.approach_poses}
+        ),
+        "required_review_ids": sorted(required_review_ids),
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
@@ -207,6 +253,30 @@ def render_o3_doors_windows_review(
         dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return manifest_path
+
+
+def _front_closeup_pose(
+    bounds: Bounds3D,
+    *,
+    distance_m: float,
+    target_z_m: float | None = None,
+) -> tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]:
+    center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
+    center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
+    center_z_m = (
+        target_z_m
+        if target_z_m is not None
+        else (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
+    )
+    return (
+        (center_x_m, bounds.minimum.y_m - distance_m, center_z_m + 0.15),
+        (center_x_m, center_y_m, center_z_m),
+        (0.0, 0.0, 1.0),
+    )
 
 
 def _save_runtime_pass(

@@ -37,3 +37,24 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
         "house.window.front.left.reveal.west",
         "house.window.front.left.lintel",
     } <= semantic_ids
+
+
+def test_o3_review_profile_contains_rectangular_bay_front_and_porch(tmp_path: Path) -> None:
+    specification = ResidentialSceneGenerator().generate(
+        701, "dublin-zero-setback-bay"
+    )
+    sidecar = export_o3_doors_windows_stage(specification, tmp_path)
+    semantic_ids = {entry.semantic_id for entry in sidecar.entries}
+
+    assert {
+        "house.bay.front.pane",
+        "house.bay.front.pane.east",
+        "house.bay.front.frame.west",
+        "house.bay.front.frame.east",
+        "house.bay.front.sill",
+        "house.bay.roof-cap",
+        "house.bay.foundation",
+        "house.porch.canopy",
+        "house.porch.column.west",
+        "house.porch.column.east",
+    } <= semantic_ids

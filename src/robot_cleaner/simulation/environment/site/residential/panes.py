@@ -52,6 +52,8 @@ def invalid_o3_window_partitions(
             for item in objects
             if item.kind is SceneObjectKind.PANE
             and item.semantic_id.startswith("house.window.")
+            and "cleanable" in item.tags
+            and "complex-glazing" not in item.tags
         }
     )
     return tuple(
