@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.simulation.genesis.elastic_mast_review import (
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_review import (
     render_elastic_mast_review,
 )
 

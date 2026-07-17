@@ -7,7 +7,9 @@ import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
 from robot_cleaner.simulation.elastic_mast import ElasticMastLoadCase
-from robot_cleaner.simulation.genesis.elastic_mast import GenesisElasticMastEvaluator
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation import (
+    GenesisElasticMastEvaluator,
+)
 
 pytestmark = [pytest.mark.genesis, pytest.mark.xdist_group(name="genesis-r3e")]
 

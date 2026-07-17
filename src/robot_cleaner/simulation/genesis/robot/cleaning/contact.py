@@ -20,6 +20,9 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     rest_brush_front_x as _rest_brush_front_x,
 )
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import WHEEL_JOINT_NAMES
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
     move_towards,
@@ -34,9 +37,6 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
-)
-from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
-    GenesisRuntimeElasticMast,
 )
 
 

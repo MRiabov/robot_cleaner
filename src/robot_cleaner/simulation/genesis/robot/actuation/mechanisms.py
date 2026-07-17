@@ -14,13 +14,13 @@ from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     WHEEL_JOINT_NAMES,
     WheelDriveParameters,
 )
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
     AxisParameters,
     move_towards,
-)
-from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
-    GenesisRuntimeElasticMast,
 )
 
 MOBILITY_HOLD_TOLERANCES = {

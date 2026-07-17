@@ -7,6 +7,9 @@ from math import asin, atan2, copysign, isfinite, pi, sqrt
 from typing import Protocol, cast
 
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import WHEEL_JOINT_NAMES
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     _ArrayLike,
     _float_list,
@@ -18,9 +21,6 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
-)
-from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
-    GenesisRuntimeElasticMast,
 )
 
 EXTENSION_JOINT_NAMES = (

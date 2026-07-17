@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from math import asin, atan2, ceil, copysign, cos, isfinite, pi, sin, sqrt
 from typing import Protocol, cast
 
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
+    GenesisRuntimeElasticMast,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     _ArrayLike,
     _float_list,
@@ -17,9 +20,6 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     GENESIS_SOLVER_SUBSTEPS,
     build_genesis_scene,
     create_genesis_scene,
-)
-from robot_cleaner.simulation.genesis.runtime_elastic_mast import (
-    GenesisRuntimeElasticMast,
 )
 
 WHEEL_JOINT_NAMES = (

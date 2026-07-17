@@ -16,7 +16,7 @@ from robot_cleaner.simulation.elastic_mast import (
     runtime_condensed_damping_nms_rad,
     runtime_condensed_stiffnesses_nm_rad,
 )
-from robot_cleaner.simulation.genesis.elastic_mast import (
+from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation import (
     ElasticMastMechanicsError,
     GenesisElasticMastEvaluator,
     validate_load,
