@@ -988,7 +988,10 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary.
+boundary. Access contract `m8-o5-o6-access-v2` additionally sweeps the complete
+rear-access and retreat centerline against stay/no-go boundaries, combines that
+result with the physical side-passage clearance, and emits a stable blocked
+outcome when either envelope is invalid.
 
 ## O7 — Vegetation Objects
 
