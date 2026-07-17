@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.scene_geometry import Bounds3D
+from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -91,7 +91,7 @@ def render_o4_complex_glazing_review(
     gable = _optional_object_bounds(
         specification, "house.window.gable.front.pane.triangle"
     )
-    bay = _optional_first_object_bounds(specification, "house.bay", ".front.pane")
+    bay = _optional_prefix_bounds(specification, "house.bay.")
     conservatory = _optional_object_bounds(
         specification, "house.conservatory.rear.pane.2"
     )
@@ -158,11 +158,19 @@ def render_o4_complex_glazing_review(
         )
     if bay is not None:
         bay_center = _bounds_center(bay)
+        bay_height_m = bay.maximum.z_m - bay.minimum.z_m
+        # The close-up uses a 25-degree vertical field of view.  Keep the
+        # complete one- or two-storey bay inside it with useful cap/base margin.
+        bay_camera_distance_m = max(7.5, bay_height_m * 2.8)
         # The normal bay review is oblique so the diagnostic cleaning head
         # does not hide the physical strips.  The head-specific camera is a
         # separate interaction overlay and is absent for facades without bays.
         poses["bay-closeup"] = (
-            (bay_center[0] - 2.3, bay.minimum.y_m - 3.8, bay_center[2]),
+            (
+                bay_center[0] - bay_camera_distance_m * 0.25,
+                bay.minimum.y_m - bay_camera_distance_m,
+                bay_center[2],
+            ),
             bay_center,
             (0.0, 0.0, 1.0),
         )
@@ -415,6 +423,31 @@ def _optional_first_object_bounds(
         key=lambda item: item.semantic_id,
     )
     return matching[0].geometry.world_bounds if matching else None
+
+
+def _optional_prefix_bounds(
+    specification: ResidentialSceneSpec, prefix: str
+) -> Bounds3D | None:
+    """Return aggregate bounds for a complete emitted assembly."""
+    matching = tuple(
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith(prefix)
+    )
+    if not matching:
+        return None
+    return Bounds3D(
+        minimum=Vec3(
+            x_m=min(bounds.minimum.x_m for bounds in matching),
+            y_m=min(bounds.minimum.y_m for bounds in matching),
+            z_m=min(bounds.minimum.z_m for bounds in matching),
+        ),
+        maximum=Vec3(
+            x_m=max(bounds.maximum.x_m for bounds in matching),
+            y_m=max(bounds.maximum.y_m for bounds in matching),
+            z_m=max(bounds.maximum.z_m for bounds in matching),
+        ),
+    )
 
 
 def _bounds_center(bounds: Bounds3D) -> tuple[float, float, float]:
