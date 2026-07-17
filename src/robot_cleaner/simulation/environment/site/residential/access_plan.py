@@ -16,9 +16,16 @@ from robot_cleaner.domain.residential_access import (
     RobotSpawnCandidate,
     SpawnQualificationCheck,
     SpawnQualificationEvidence,
+    SpawnQualificationMethod,
 )
 from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.scene_geometry import Vec3
+from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+    point_in_polygon,
+    point_region_clearance,
+    route_centerline_is_valid,
+    route_region_clearance,
+)
 
 ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v1"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
@@ -26,11 +33,16 @@ _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
 _CHASSIS_CENTER_HEIGHT_M = 0.28
 _BOUNDARY_MARGIN_M = 0.12
+_MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.14
+_RESET_ENVELOPE_RADIUS_M = max(_CHASSIS_WIDTH_M, _CHASSIS_LENGTH_M) / 2.0
+_ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
+_SWEPT_BOUNDARY_CLEARANCE_M = _RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
 
 
 def compile_scene_access(
     objects: tuple[SceneObject, ...],
     stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
     approach_surfaces: tuple[ResidentialPaneSurface, ...],
     *,
     house_translation: Point2D,
@@ -39,17 +51,16 @@ def compile_scene_access(
     """Build scene poses and their robot-bound access plan as one contract."""
     safe_pose = Point2D(
         x_m=2.0 + house_translation.x_m,
-        y_m=2.0 + house_translation.y_m,
+        y_m=max(
+            2.0 + house_translation.y_m,
+            min(point.y_m for point in stay_region.vertices)
+            + _SWEPT_BOUNDARY_CLEARANCE_M,
+        ),
     )
     approaches = tuple(
         WindowApproachPose(
             window_id=surface.window_id,
-            position=Point2D(
-                x_m=surface.boundary.transform.translation.x_m
-                + 1.5 * surface.approach_vector.x_m,
-                y_m=surface.boundary.transform.translation.y_m
-                + 1.5 * surface.approach_vector.y_m,
-            ),
+            position=_bounded_approach_position(surface, stay_region),
             heading_rad=atan2(
                 -surface.approach_vector.y_m,
                 -surface.approach_vector.x_m,
@@ -63,6 +74,7 @@ def compile_scene_access(
         compile_residential_access_plan(
             objects,
             stay_region,
+            no_go_regions,
             safe_pose,
             approaches,
             terrain_height_at=terrain_height_at,
@@ -73,6 +85,7 @@ def compile_scene_access(
 def compile_residential_access_plan(
     objects: tuple[SceneObject, ...],
     stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
     safe_completion_pose: Point2D,
     approach_poses: tuple[WindowApproachPose, ...],
     *,
@@ -82,22 +95,61 @@ def compile_residential_access_plan(
     by_id = {item.semantic_id: item for item in objects}
     path = _box(by_id, "terrain.entrance-path")
     driveway = by_id.get("terrain.driveway")
-    support = _box_geometry(driveway) if driveway is not None else path
+    driveway_geometry = _box_geometry(driveway) if driveway is not None else None
+    stay_minimum_y_m = min(point.y_m for point in stay_region.vertices)
+    support = (
+        driveway_geometry
+        if driveway_geometry is not None
+        and driveway_geometry.world_bounds.maximum.y_m - stay_minimum_y_m
+        >= _CHASSIS_LENGTH_M + 2.0 * _BOUNDARY_MARGIN_M
+        else None
+    )
     spawn_xy = Point2D(
-        x_m=support.center_x_m,
-        y_m=max(
-            support.world_bounds.minimum.y_m + _CHASSIS_LENGTH_M / 2.0 + 0.15,
-            min(safe_completion_pose.y_m, support.world_bounds.maximum.y_m - 0.2),
+        x_m=(support.center_x_m if support is not None else safe_completion_pose.x_m),
+        y_m=(
+            max(
+                support.world_bounds.minimum.y_m + _SWEPT_BOUNDARY_CLEARANCE_M,
+                min(
+                    safe_completion_pose.y_m,
+                    support.world_bounds.maximum.y_m
+                    - _CHASSIS_LENGTH_M / 2.0
+                    - _BOUNDARY_MARGIN_M,
+                ),
+            )
+            if support is not None
+            else safe_completion_pose.y_m
         ),
     )
-    if not _point_in_polygon(spawn_xy, stay_region):
+    footprint = _spawn_footprint(spawn_xy)
+    if not all(point_in_polygon(point, stay_region) for point in footprint):
         raise ValueError("O5_DEFAULT_SPAWN_OUTSIDE_STAY_REGION")
-    support_width_m = support.size_x_m
-    support_margin_m = (support_width_m - _CHASSIS_WIDTH_M) / 2.0
-    if support_margin_m < _BOUNDARY_MARGIN_M:
+    if any(
+        any(point_in_polygon(point, region) for point in footprint)
+        for region in no_go_regions
+    ):
+        raise ValueError("O5_DEFAULT_SPAWN_INTERSECTS_NO_GO_REGION")
+    support_margin_m = (
+        min(
+            spawn_xy.x_m - support.world_bounds.minimum.x_m - _CHASSIS_WIDTH_M / 2.0,
+            support.world_bounds.maximum.x_m - spawn_xy.x_m - _CHASSIS_WIDTH_M / 2.0,
+            spawn_xy.y_m - support.world_bounds.minimum.y_m - _CHASSIS_LENGTH_M / 2.0,
+            support.world_bounds.maximum.y_m - spawn_xy.y_m - _CHASSIS_LENGTH_M / 2.0,
+        )
+        if support is not None
+        else point_region_clearance(spawn_xy, stay_region, no_go_regions)
+        - _RESET_ENVELOPE_RADIUS_M
+    )
+    if support_margin_m + 1.0e-9 < _BOUNDARY_MARGIN_M:
         raise ValueError("O5_DEFAULT_SPAWN_INSUFFICIENT_SUPPORT_MARGIN")
     height_at = terrain_height_at
-    surface_z_m = float(height_at(spawn_xy.x_m, spawn_xy.y_m))  # type: ignore[operator]
+    sampled_heights_m = tuple(
+        float(height_at(point.x_m, point.y_m))  # type: ignore[operator]
+        for point in (spawn_xy, *footprint)
+    )
+    height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
+    if height_variation_m > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M:
+        raise ValueError("O5_DEFAULT_SPAWN_UNSTABLE_TERRAIN_VARIATION")
+    surface_z_m = sampled_heights_m[0]
     state = RobotInitialState(
         robot_revision=ROBOT_REVISION,
         position_site_m=Vec3(
@@ -118,30 +170,50 @@ def compile_residential_access_plan(
         },
         mode=InitialRobotMode.CHASSIS_TRAVEL,
     )
-    support_id = "terrain.driveway" if driveway is not None else "terrain.entrance-path"
     candidate_id = "spawn.front.default"
+    front_route = _front_route(
+        candidate_id,
+        spawn_xy,
+        path,
+        approach_poses,
+        safe_completion_pose,
+        stay_region,
+        no_go_regions,
+    )
+    rear_route = _rear_route(
+        candidate_id,
+        spawn_xy,
+        by_id,
+        stay_region,
+        safe_completion_pose,
+    )
+    support_id = (
+        "terrain.driveway" if support is not None else "terrain.site.heightfield"
+    )
+    site_clearance_m = point_region_clearance(spawn_xy, stay_region, no_go_regions)
+    if site_clearance_m < _RESET_ENVELOPE_RADIUS_M:
+        raise ValueError("O5_DEFAULT_SPAWN_INSUFFICIENT_BOUNDARY_CLEARANCE")
     evidence = tuple(
         SpawnQualificationEvidence(
             check=check,
+            method=SpawnQualificationMethod.DETERMINISTIC_SCENE_PREFLIGHT,
             passed=True,
             involved_ids=_spawn_evidence_ids(check, support_id),
-            minimum_clearance_m=(
-                support_margin_m
-                if check
-                in {
-                    SpawnQualificationCheck.SUPPORT,
-                    SpawnQualificationCheck.SITE_BOUNDARY,
-                    SpawnQualificationCheck.UNINTENDED_CONTACT,
-                }
-                else None
+            minimum_clearance_m=_spawn_check_clearance(
+                check,
+                support_margin_m=support_margin_m,
+                site_clearance_m=site_clearance_m - _RESET_ENVELOPE_RADIUS_M,
+                route_clearance_m=front_route.minimum_clearance_m,
             ),
             support_margin_m=(
                 support_margin_m
                 if check
-                in {
-                    SpawnQualificationCheck.SUPPORT,
-                    SpawnQualificationCheck.STABILITY,
-                }
+                in {SpawnQualificationCheck.SUPPORT, SpawnQualificationCheck.STABILITY}
+                else None
+            ),
+            maximum_height_variation_m=(
+                height_variation_m
+                if check is SpawnQualificationCheck.STABILITY
                 else None
             ),
         )
@@ -152,22 +224,6 @@ def compile_residential_access_plan(
         initial_state=state,
         evidence=evidence,
         qualified=True,
-    )
-    front_route = _front_route(
-        candidate_id,
-        spawn_xy,
-        path,
-        approach_poses,
-        safe_completion_pose,
-        stay_region,
-        support_margin_m,
-    )
-    rear_route = _rear_route(
-        candidate_id,
-        spawn_xy,
-        by_id,
-        stay_region,
-        safe_completion_pose,
     )
     return ResidentialAccessPlan(
         contract_revision=ACCESS_CONTRACT_REVISION,
@@ -185,7 +241,7 @@ def _front_route(
     approaches: tuple[WindowApproachPose, ...],
     safe_pose: Point2D,
     stay_region: Polygon2D,
-    support_margin_m: float,
+    no_go_regions: tuple[Polygon2D, ...],
 ) -> ResidentialAccessRoute:
     selected = approaches[:2]
     if len(selected) != 2:
@@ -200,15 +256,21 @@ def _front_route(
     points = _deduplicate_points(
         (spawn, path_join, *(item.position for item in selected), safe_pose)
     )
-    if not all(_point_in_polygon(point, stay_region) for point in points):
+    if not route_centerline_is_valid(points, stay_region, no_go_regions):
         raise ValueError("O5_FRONT_ROUTE_OUTSIDE_STAY_REGION")
+    route_clearance_m = (
+        route_region_clearance(points, stay_region, no_go_regions)
+        - _ROUTE_ENVELOPE_RADIUS_M
+    )
+    if route_clearance_m + 1.0e-9 < _BOUNDARY_MARGIN_M:
+        raise ValueError("O5_FRONT_ROUTE_INSUFFICIENT_SWEPT_CLEARANCE")
     return ResidentialAccessRoute(
         route_id="route.front.nominal",
         start_spawn_candidate_id=candidate_id,
         points=points,
         approach_window_ids=tuple(item.window_id for item in selected),
         safe_completion_pose_included=True,
-        minimum_clearance_m=support_margin_m,
+        minimum_clearance_m=route_clearance_m,
         mode=AccessRouteMode.FORWARD,
         reason=AccessRouteReason.VALID,
         executable=True,
@@ -248,7 +310,7 @@ def _rear_route(
             safe_pose,
         )
     )
-    inside = all(_point_in_polygon(point, stay_region) for point in points)
+    inside = all(point_in_polygon(point, stay_region) for point in points)
     executable = (
         inside
         and not deliberate_blocker
@@ -285,16 +347,71 @@ def _rear_route(
 def _spawn_evidence_ids(
     check: SpawnQualificationCheck, support_id: str
 ) -> tuple[str, ...]:
+    support_ids = (
+        (support_id,)
+        if support_id == "terrain.site.heightfield"
+        else (support_id, "terrain.site.heightfield")
+    )
     return {
         SpawnQualificationCheck.ROBOT_REVISION: (ROBOT_REVISION,),
         SpawnQualificationCheck.RESET_STATE: ("spawn.front.default",),
-        SpawnQualificationCheck.SUPPORT: (support_id, "terrain.site.heightfield"),
+        SpawnQualificationCheck.SUPPORT: support_ids,
         SpawnQualificationCheck.STABILITY: (support_id, ROBOT_REVISION),
         SpawnQualificationCheck.UNINTENDED_CONTACT: (support_id, ROBOT_REVISION),
         SpawnQualificationCheck.SITE_BOUNDARY: ("customer.stay-region",),
         SpawnQualificationCheck.ROUTE: ("route.front.nominal",),
         SpawnQualificationCheck.RETREAT: ("route.front.nominal", "safe.completion"),
     }[check]
+
+
+def _bounded_approach_position(
+    surface: ResidentialPaneSurface,
+    stay_region: Polygon2D,
+) -> Point2D:
+    """Keep a chassis approach centre inside the customer route envelope."""
+    clearance_m = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
+    minimum_x_m = min(point.x_m for point in stay_region.vertices) + clearance_m
+    maximum_x_m = max(point.x_m for point in stay_region.vertices) - clearance_m
+    minimum_y_m = min(point.y_m for point in stay_region.vertices) + clearance_m
+    maximum_y_m = max(point.y_m for point in stay_region.vertices) - clearance_m
+    target_x_m = (
+        surface.boundary.transform.translation.x_m + 1.5 * surface.approach_vector.x_m
+    )
+    target_y_m = (
+        surface.boundary.transform.translation.y_m + 1.5 * surface.approach_vector.y_m
+    )
+    return Point2D(
+        x_m=min(maximum_x_m, max(minimum_x_m, target_x_m)),
+        y_m=min(maximum_y_m, max(minimum_y_m, target_y_m)),
+    )
+
+
+def _spawn_check_clearance(
+    check: SpawnQualificationCheck,
+    *,
+    support_margin_m: float,
+    site_clearance_m: float,
+    route_clearance_m: float,
+) -> float | None:
+    if check in {SpawnQualificationCheck.SUPPORT, SpawnQualificationCheck.STABILITY}:
+        return support_margin_m
+    if check in {
+        SpawnQualificationCheck.UNINTENDED_CONTACT,
+        SpawnQualificationCheck.SITE_BOUNDARY,
+    }:
+        return site_clearance_m
+    if check in {SpawnQualificationCheck.ROUTE, SpawnQualificationCheck.RETREAT}:
+        return route_clearance_m
+    return None
+
+
+def _spawn_footprint(center: Point2D) -> tuple[Point2D, ...]:
+    """Return the complete axis-aligned chassis footprint at neutral reset yaw."""
+    return tuple(
+        Point2D(x_m=center.x_m + x_offset, y_m=center.y_m + y_offset)
+        for x_offset in (-_CHASSIS_WIDTH_M / 2.0, _CHASSIS_WIDTH_M / 2.0)
+        for y_offset in (-_CHASSIS_LENGTH_M / 2.0, _CHASSIS_LENGTH_M / 2.0)
+    )
 
 
 def _box(by_id: dict[str, SceneObject], semantic_id: str) -> BoxGeometry:
@@ -313,16 +430,3 @@ def _deduplicate_points(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
         if not result or point != result[-1]:
             result.append(point)
     return tuple(result)
-
-
-def _point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
-    inside = False
-    vertices = polygon.vertices
-    for first, second in zip(vertices, (*vertices[1:], vertices[0])):
-        if (first.y_m > point.y_m) != (second.y_m > point.y_m):
-            crossing_x_m = (second.x_m - first.x_m) * (point.y_m - first.y_m) / (
-                second.y_m - first.y_m
-            ) + first.x_m
-            if point.x_m < crossing_x_m:
-                inside = not inside
-    return inside

@@ -867,6 +867,14 @@ Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
 implements the O5 assemblies, qualified-spawn/default contract, two-approach
 front route, retreat/safe-completion truth, full owner/support validation, and
 the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
+The access compiler now records each spawn check as
+`DETERMINISTIC_SCENE_PREFLIGHT`: it evaluates the complete neutral-reset chassis
+footprint, terrain-height variation, support margin, stay/no-go clearance, and
+the full front-route swept turning envelope. It fails closed when those inputs
+are mutated instead of emitting unconditional pass records. This preflight is
+not rigid-contact evidence; complete articulated-robot reset, support, contact,
+and stability proof remains an open acceptance requirement and must be produced
+by the motion-capable M3-R1 Genesis path.
 The review manifest is written to
 `artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`;
 the inspected seed-0 portfolio maps 357 collision-disabled kinematic visual

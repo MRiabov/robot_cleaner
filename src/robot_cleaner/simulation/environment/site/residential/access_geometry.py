@@ -1,0 +1,173 @@
+"""Simulator-neutral planar clearance queries for residential access truth."""
+
+from __future__ import annotations
+
+from math import hypot
+
+from robot_cleaner.domain.navigation import Point2D, Polygon2D
+
+
+def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
+    """Return whether a point is inside or on the polygon boundary."""
+    if _point_to_polygon_boundary_distance(point, polygon) <= 1.0e-9:
+        return True
+    inside = False
+    vertices = polygon.vertices
+    for first, second in zip(vertices, (*vertices[1:], vertices[0])):
+        if (first.y_m > point.y_m) != (second.y_m > point.y_m):
+            crossing_x_m = (second.x_m - first.x_m) * (point.y_m - first.y_m) / (
+                second.y_m - first.y_m
+            ) + first.x_m
+            if point.x_m < crossing_x_m:
+                inside = not inside
+    return inside
+
+
+def route_centerline_is_valid(
+    points: tuple[Point2D, ...],
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> bool:
+    """Reject centerlines that leave stay truth or cross no-go truth."""
+    if not all(point_in_polygon(point, stay_region) for point in points):
+        return False
+    if any(
+        point_in_polygon(point, region) for point in points for region in no_go_regions
+    ):
+        return False
+    for start, end in zip(points, points[1:]):
+        if _segment_intersects_polygon_boundary(start, end, stay_region):
+            return False
+        if any(
+            _segment_intersects_polygon_boundary(start, end, region)
+            for region in no_go_regions
+        ):
+            return False
+    return True
+
+
+def point_region_clearance(
+    point: Point2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> float:
+    """Measure from a point to the closest stay/no-go boundary."""
+    return min(
+        _point_to_polygon_boundary_distance(point, stay_region),
+        *(
+            _point_to_polygon_boundary_distance(point, region)
+            for region in no_go_regions
+        ),
+    )
+
+
+def route_region_clearance(
+    points: tuple[Point2D, ...],
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> float:
+    """Measure the complete polyline against every stay/no-go boundary."""
+    return min(
+        _segment_to_polygon_boundary_distance(start, end, region)
+        for start, end in zip(points, points[1:])
+        for region in (stay_region, *no_go_regions)
+    )
+
+
+def _point_to_polygon_boundary_distance(point: Point2D, polygon: Polygon2D) -> float:
+    return min(
+        _point_to_segment_distance(point, start, end)
+        for start, end in _polygon_edges(polygon)
+    )
+
+
+def _segment_intersects_polygon_boundary(
+    start: Point2D, end: Point2D, polygon: Polygon2D
+) -> bool:
+    return any(
+        _segments_intersect_or_touch(start, end, edge_start, edge_end)
+        for edge_start, edge_end in _polygon_edges(polygon)
+    )
+
+
+def _segment_to_polygon_boundary_distance(
+    start: Point2D, end: Point2D, polygon: Polygon2D
+) -> float:
+    return min(
+        _segment_to_segment_distance(start, end, edge_start, edge_end)
+        for edge_start, edge_end in _polygon_edges(polygon)
+    )
+
+
+def _polygon_edges(polygon: Polygon2D) -> tuple[tuple[Point2D, Point2D], ...]:
+    vertices = polygon.vertices
+    return tuple(
+        (vertices[index], vertices[(index + 1) % len(vertices)])
+        for index in range(len(vertices))
+    )
+
+
+def _point_to_segment_distance(point: Point2D, start: Point2D, end: Point2D) -> float:
+    delta_x = end.x_m - start.x_m
+    delta_y = end.y_m - start.y_m
+    length_squared = delta_x * delta_x + delta_y * delta_y
+    projection = (
+        (point.x_m - start.x_m) * delta_x + (point.y_m - start.y_m) * delta_y
+    ) / length_squared
+    ratio = min(1.0, max(0.0, projection))
+    return hypot(
+        point.x_m - (start.x_m + ratio * delta_x),
+        point.y_m - (start.y_m + ratio * delta_y),
+    )
+
+
+def _segment_to_segment_distance(
+    first_start: Point2D,
+    first_end: Point2D,
+    second_start: Point2D,
+    second_end: Point2D,
+) -> float:
+    if _segments_intersect_or_touch(first_start, first_end, second_start, second_end):
+        return 0.0
+    return min(
+        _point_to_segment_distance(first_start, second_start, second_end),
+        _point_to_segment_distance(first_end, second_start, second_end),
+        _point_to_segment_distance(second_start, first_start, first_end),
+        _point_to_segment_distance(second_end, first_start, first_end),
+    )
+
+
+def _segments_intersect_or_touch(
+    first_start: Point2D,
+    first_end: Point2D,
+    second_start: Point2D,
+    second_end: Point2D,
+) -> bool:
+    def orientation(origin: Point2D, first: Point2D, second: Point2D) -> float:
+        return (first.x_m - origin.x_m) * (second.y_m - origin.y_m) - (
+            first.y_m - origin.y_m
+        ) * (second.x_m - origin.x_m)
+
+    def on_segment(origin: Point2D, point: Point2D, end: Point2D) -> bool:
+        return min(origin.x_m, end.x_m) <= point.x_m <= max(
+            origin.x_m, end.x_m
+        ) and min(origin.y_m, end.y_m) <= point.y_m <= max(origin.y_m, end.y_m)
+
+    first = orientation(first_start, first_end, second_start)
+    second = orientation(first_start, first_end, second_end)
+    third = orientation(second_start, second_end, first_start)
+    fourth = orientation(second_start, second_end, first_end)
+    if first * second < 0.0 and third * fourth < 0.0:
+        return True
+    tolerance = 1.0e-9
+    return (
+        (abs(first) <= tolerance and on_segment(first_start, second_start, first_end))
+        or (abs(second) <= tolerance and on_segment(first_start, second_end, first_end))
+        or (
+            abs(third) <= tolerance
+            and on_segment(second_start, first_start, second_end)
+        )
+        or (
+            abs(fourth) <= tolerance and on_segment(second_start, first_end, second_end)
+        )
+    )
