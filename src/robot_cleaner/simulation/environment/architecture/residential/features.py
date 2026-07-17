@@ -58,7 +58,8 @@ def _add_raised_entry_extension(
     aperture-aware east wall provides the lower side entrance.
     """
     step_count = 14
-    rise_m = profile.floor_z_m / step_count
+    entrance_z_m = profile.entrance_floor_z_m
+    rise_m = entrance_z_m / step_count
     run_m = 0.30
     stair_width_m = 3.0
     tread_thickness_m = 0.12
@@ -189,7 +190,7 @@ def _add_raised_entry_extension(
             SceneObjectKind.STEP,
             door_centre_x_m,
             landing_y_m,
-            profile.floor_z_m - tread_thickness_m / 2.0,
+            entrance_z_m - tread_thickness_m / 2.0,
             stair_width_m,
             landing_depth_m,
             tread_thickness_m,
@@ -202,7 +203,7 @@ def _add_raised_entry_extension(
     first_tread_y_m = stair_front_y_m + run_m / 2.0
     last_tread_y_m = stair_front_y_m + (step_count - 0.5) * run_m
     first_tread_top_z_m = rise_m
-    last_tread_top_z_m = profile.floor_z_m
+    last_tread_top_z_m = entrance_z_m
     rail_run_m = last_tread_y_m - first_tread_y_m
     rail_rise_m = last_tread_top_z_m - first_tread_top_z_m
     rail_height_above_tread_m = 1.05
@@ -267,7 +268,7 @@ def _add_raised_entry_extension(
     door_y_m = profile.front_y_m - 0.68
     door_rear_y_m = door_y_m + door_width_m / 2.0
     header_bottom_z_m = door_height_m
-    header_top_z_m = profile.floor_z_m
+    header_top_z_m = entrance_z_m
     objects.extend(
         (
             _object(
@@ -275,10 +276,10 @@ def _add_raised_entry_extension(
                 SceneObjectKind.WALL,
                 east_wall_x_m,
                 (door_rear_y_m + profile.front_y_m) / 2.0,
-                profile.floor_z_m / 2.0,
+                entrance_z_m / 2.0,
                 sidewall_thickness_m,
                 profile.front_y_m - door_rear_y_m,
-                profile.floor_z_m,
+                entrance_z_m,
                 SurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=(
@@ -309,7 +310,7 @@ def _add_raised_entry_extension(
                 SceneObjectKind.WALL,
                 east_wall_x_m,
                 extension_front_y_m + extension_depth_m / 2.0,
-                profile.floor_z_m + parapet_height_m / 2.0,
+                entrance_z_m + parapet_height_m / 2.0,
                 sidewall_thickness_m,
                 extension_depth_m,
                 parapet_height_m,
@@ -355,7 +356,7 @@ def _add_porch(
                 SceneObjectKind.PORCH,
                 door_centre_x_m,
                 profile.front_y_m - 0.55,
-                profile.floor_z_m + 2.35,
+                profile.entrance_floor_z_m + 2.35,
                 1.25,
                 1.1,
                 0.14,
@@ -368,7 +369,7 @@ def _add_porch(
                 SceneObjectKind.PORCH,
                 door_centre_x_m - 0.47,
                 profile.front_y_m - 0.92,
-                profile.floor_z_m + 1.1,
+                profile.entrance_floor_z_m + 1.1,
                 0.16,
                 0.16,
                 2.2,
@@ -381,7 +382,7 @@ def _add_porch(
                 SceneObjectKind.PORCH,
                 door_centre_x_m + 0.47,
                 profile.front_y_m - 0.92,
-                profile.floor_z_m + 1.1,
+                profile.entrance_floor_z_m + 1.1,
                 0.16,
                 0.16,
                 2.2,
@@ -594,7 +595,7 @@ def _add_canted_bay(
     facade_right_x_m: float,
 ) -> None:
     """Model a contained shallow bay sized from its backing facade aperture."""
-    if profile.bay_storeys not in {1, 2} or profile.bay_storeys > profile.storeys:
+    if profile.bay_storeys not in {1, 2} or profile.bay_storeys > len(profile.levels):
         raise ValueError("CANTED_BAY_STOREYS_OUT_OF_RANGE")
     if backing_width_m <= 0.0:
         raise ValueError("CANTED_BAY_BACKING_WIDTH_NON_POSITIVE")
@@ -632,10 +633,10 @@ def _add_canted_bay(
                 SceneObjectKind.BAY,
                 bay_x_m,
                 profile.front_y_m - projection_m / 2.0,
-                profile.floor_z_m / 2.0,
+                profile.base_floor_z_m / 2.0,
                 2.0 * front_half_width_m,
                 projection_m,
-                profile.floor_z_m,
+                profile.base_floor_z_m,
                 SurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=("canted-bay", "foundation", "ground-supported"),
@@ -645,7 +646,7 @@ def _add_canted_bay(
                 SceneObjectKind.ROOF,
                 bay_x_m,
                 profile.front_y_m - projection_m / 2.0,
-                profile.floor_z_m + wall_top_m + 0.08,
+                profile.entrance_floor_z_m + wall_top_m + 0.08,
                 2.0 * front_half_width_m + 0.10,
                 projection_m + 0.10,
                 0.16,
@@ -678,7 +679,7 @@ def _add_canted_bay(
             False,
         ),
     )
-    roof_z_m = profile.floor_z_m + wall_top_m + 0.08
+    roof_z_m = profile.entrance_floor_z_m + wall_top_m + 0.08
     roof_edges = (
         (
             "rear",
@@ -728,7 +729,7 @@ def _add_canted_bay(
             start_xy_m=start_xy_m,
             end_xy_m=end_xy_m,
             outward_xy=outward_xy,
-            floor_z_m=profile.floor_z_m,
+            floor_z_m=profile.entrance_floor_z_m,
             window_rows=window_rows,
             add_centre_mullion=add_mullion,
             pier_width_m=pier_width_m,
@@ -766,7 +767,7 @@ def _add_canted_bay(
                 SceneObjectKind.BAY,
                 vertex_xy_m[0] + outward_xy[0] * 0.105,
                 vertex_xy_m[1] + outward_xy[1] * 0.105,
-                profile.floor_z_m + wall_top_m / 2.0,
+                profile.entrance_floor_z_m + wall_top_m / 2.0,
                 0.20,
                 0.20,
                 wall_top_m,
@@ -927,7 +928,7 @@ def _add_bow_bay(
     """Add a three-facet bow bay with separate divided-light panes and members."""
     bay_x_m = centre_x_m - profile.width_m * 0.29
     bay_y_m = profile.front_y_m - 0.78
-    bottom_z_m = profile.floor_z_m + 0.88
+    bottom_z_m = profile.entrance_floor_z_m + 0.88
     objects.append(
         _object(
             "house.bow-bay.foundation",
@@ -1000,7 +1001,7 @@ def _add_corner_oriel(
     """Add an upper-storey rear-corner oriel away from the front box bay."""
     right_x_m = centre_x_m + profile.width_m / 2.0
     side_y_m = profile.front_y_m + profile.depth_m * 0.62
-    centre_z_m = profile.floor_z_m + 3.05
+    centre_z_m = profile.entrance_floor_z_m + 3.05
     objects.extend(
         (
             _object(

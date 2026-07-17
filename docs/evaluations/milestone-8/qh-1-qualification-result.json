@@ -10,7 +10,7 @@
         "terrain.driveway"
       ],
       "seed": 0,
-      "generator_revision": "p0-residential-grammar-v7",
+      "generator_revision": "p0-residential-grammar-v8",
       "asset_catalog_revision": "p0-primitive-residential-v1",
       "capability_revision": "m8-qh-1-v1",
       "deferred_approval": null,

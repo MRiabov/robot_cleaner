@@ -213,18 +213,18 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         "house.entry.extension.door.lower-side",
         "house.entry.extension.handrail.west.rail",
         "house.entry.extension.handrail.east.rail",
-        "reference.window.basement.frame.west",
-        "reference.window.basement.frame.east",
-        "reference.window.basement.frame.top",
-        "reference.window.basement.frame.bottom",
-        "reference.window.basement.sill",
+        "house.window.front.lower-ground.frame.west",
+        "house.window.front.lower-ground.frame.east",
+        "house.window.front.lower-ground.frame.top",
+        "house.window.front.lower-ground.frame.bottom",
+        "house.window.front.lower-ground.sill",
     } <= by_id.keys()
     lower_door = by_id["house.entry.extension.door.lower-side"]
     upper_tread = by_id["house.entry.extension.tread.12"]
     lower_room_floor = by_id["house.entry.extension.lower-room.floor"]
     rear_door_pier = by_id["house.entry.extension.lower-room.sidewall.east.rear-pier"]
     door_header = by_id["house.entry.extension.lower-room.sidewall.east.door-header"]
-    basement_pane = by_id["reference.window.basement.pane"]
+    basement_pane = by_id["house.window.front.lower-ground.pane"]
     handrails = tuple(
         by_id[f"house.entry.extension.handrail.{side}.rail"]
         for side in ("west", "east")
@@ -240,19 +240,21 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     )
     assert basement_pane.geometry.world_bounds.minimum.z_m > 0.4
     assert (
-        by_id["reference.window.basement.sill"].geometry.world_bounds.minimum.z_m > 0.2
+        by_id["house.window.front.lower-ground.sill"].geometry.world_bounds.minimum.z_m
+        > 0.2
     )
     assert "enclosed-under-stair-room" in by_id["house.entry.extension.riser.08"].tags
     assert "house.door.side.east" not in by_id
-    for semantic_id in (
-        "house.party-wall.west",
-        "house.adjoining.west.outer-wall",
-        "house.adjoining.west.lower-ground.front",
-        "house.adjoining.west.lower-ground.rear",
-    ):
+    assert by_id["house.foundation.plinth"].geometry.world_bounds.maximum.z_m == (
+        pytest.approx(0.1)
+    )
+    for semantic_id in ("house.party-wall.west", "house.adjoining.west.outer-wall"):
         assert by_id[semantic_id].geometry.world_bounds.minimum.z_m == pytest.approx(
-            0.0
+            0.1
         )
+    assert not any(
+        "adjoining.west.lower-ground" in semantic_id for semantic_id in by_id
+    )
     assert all(handrail.geometry.roll_deg > 30.0 for handrail in handrails)
     assert all(handrail.geometry.size_y_m > 4.5 for handrail in handrails)
     assert all(

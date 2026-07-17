@@ -21,56 +21,77 @@ def build_front_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     side of the door, so a wider detached house grows in actual wall apertures
     rather than by stacking panes over a smaller facade.
     """
-    sill_v_m = 0.65 if profile.has_raised_entry else 0.9
-    pane_height_m = 1.65 if profile.eaves_z_m > 4.0 else 1.45
+    entrance_v_m = profile.level_bottom_v_m(profile.entrance_level)
+    sill_v_m = entrance_v_m + (0.65 if profile.has_raised_entrance else 0.9)
+    pane_height_m = 1.65 if profile.wall_height_m > 4.0 else 1.45
     door_centre_u_m = -0.25
     door_width_m = 1.05
     window_count = _front_window_count(profile)
     if window_count in {2, 3}:
-        return _patterned_front_openings(
-            profile,
-            window_count=window_count,
-            sill_v_m=sill_v_m,
-            pane_height_m=pane_height_m,
+        openings = list(
+            _patterned_front_openings(
+                profile,
+                window_count=window_count,
+                sill_v_m=sill_v_m,
+                pane_height_m=pane_height_m,
+                entrance_v_m=entrance_v_m,
+            )
         )
-    left_count = (window_count + 1) // 2
-    names = _front_window_names(window_count)
-    openings = [
-        *_front_window_slots(
-            profile,
-            door_centre_u_m,
-            door_width_m,
-            names[:left_count],
-            left_side=True,
-            sill_v_m=sill_v_m,
-            pane_height_m=pane_height_m,
-        ),
-        _Opening(
-            "house.door.front",
-            door_centre_u_m,
-            door_width_m,
-            0.0,
-            2.1,
-            is_door=True,
-        ),
-        *_front_window_slots(
-            profile,
-            door_centre_u_m,
-            door_width_m,
-            names[left_count:],
-            left_side=False,
-            sill_v_m=sill_v_m,
-            pane_height_m=pane_height_m,
-        ),
-    ]
-    if profile.storeys == 2:
+    else:
+        left_count = (window_count + 1) // 2
+        names = _front_window_names(window_count)
+        openings = [
+            *_front_window_slots(
+                profile,
+                door_centre_u_m,
+                door_width_m,
+                names[:left_count],
+                left_side=True,
+                sill_v_m=sill_v_m,
+                pane_height_m=pane_height_m,
+            ),
+            _Opening(
+                "house.door.front",
+                door_centre_u_m,
+                door_width_m,
+                entrance_v_m,
+                2.1,
+                is_door=True,
+            ),
+            *_front_window_slots(
+                profile,
+                door_centre_u_m,
+                door_width_m,
+                names[left_count:],
+                left_side=False,
+                sill_v_m=sill_v_m,
+                pane_height_m=pane_height_m,
+            ),
+        ]
+    primary_windows = tuple(opening for opening in openings if not opening.is_door)
+    upper_level = profile.level_above(profile.entrance_level)
+    if upper_level is not None:
         openings.extend(
-            _aligned_upper_elevation_windows(
-                tuple(opening for opening in openings if not opening.is_door),
+            _aligned_level_windows(
+                primary_windows,
                 facade="front",
                 names=_upper_window_names(window_count),
-                bottom_v_m=3.05,
+                level_name=upper_level.name,
+                bottom_v_m=profile.level_bottom_v_m(upper_level.name, 0.25),
                 height_m=1.35,
+            )
+        )
+    entrance_index = profile.levels.index(profile.level(profile.entrance_level))
+    if entrance_index:
+        lower_level = profile.levels[entrance_index - 1]
+        openings.append(
+            _Opening(
+                f"house.window.front.{lower_level.name}",
+                profile.width_m * 0.295,
+                1.15,
+                profile.level_bottom_v_m(lower_level.name, 0.35),
+                1.2,
+                reachable=False,
             )
         )
     return tuple(openings)
@@ -82,6 +103,7 @@ def _patterned_front_openings(
     window_count: int,
     sill_v_m: float,
     pane_height_m: float,
+    entrance_v_m: float,
 ) -> tuple[_Opening, ...]:
     """Build one deliberate two-storey elevation from named vertical bays.
 
@@ -132,21 +154,11 @@ def _patterned_front_openings(
             "house.door.front",
             door_centre_u_m,
             1.05,
-            0.0,
+            entrance_v_m,
             2.1,
             is_door=True,
         )
     )
-    if profile.storeys == 2:
-        openings.extend(
-            _aligned_upper_elevation_windows(
-                tuple(opening for opening in openings if not opening.is_door),
-                facade="front",
-                names=_upper_window_names(window_count),
-                bottom_v_m=3.05,
-                height_m=1.35,
-            )
-        )
     return tuple(openings)
 
 
@@ -246,45 +258,16 @@ def _upper_window_names(ground_window_count: int) -> tuple[str, ...]:
     )
 
 
-def _upper_elevation_windows(
-    profile: HouseShellProfile,
-    *,
-    facade: str,
-    names: tuple[str, ...],
-    bottom_v_m: float,
-    height_m: float,
-) -> tuple[_Opening, ...]:
-    """Place evenly spaced upper-storey apertures across one elevation."""
-    corner_clearance_m = 0.80
-    gap_m = 0.48
-    usable_width_m = profile.width_m - 2.0 * corner_clearance_m
-    width_m = min(1.70, (usable_width_m - gap_m * (len(names) - 1)) / len(names))
-    if width_m < 0.90:
-        raise ValueError("HOUSE_UPPER_FACADE_CAPACITY_EXCEEDED")
-    left_m = -profile.width_m / 2.0 + corner_clearance_m
-    return tuple(
-        _Opening(
-            f"house.window.{facade}.upper.{name}",
-            left_m + width_m / 2.0 + index * (width_m + gap_m),
-            width_m,
-            bottom_v_m,
-            height_m,
-            reachable=False,
-            facade=facade,
-        )
-        for index, name in enumerate(names)
-    )
-
-
-def _aligned_upper_elevation_windows(
+def _aligned_level_windows(
     lower_openings: tuple[_Opening, ...],
     *,
     facade: str,
     names: tuple[str, ...],
+    level_name: str,
     bottom_v_m: float,
     height_m: float,
 ) -> tuple[_Opening, ...]:
-    """Stack ordinary upper windows directly above their lower facade bays."""
+    """Stack one level's windows directly above an existing facade bay set."""
     if len(names) > len(lower_openings):
         raise ValueError("HOUSE_UPPER_ALIGNMENT_SOURCE_MISSING")
     if len(names) == len(lower_openings):
@@ -297,7 +280,7 @@ def _aligned_upper_elevation_windows(
         source_openings = tuple(lower_openings[index] for index in source_indices)
     return tuple(
         _Opening(
-            f"house.window.{facade}.upper.{name}",
+            f"house.window.{facade}.{level_name}.{name}",
             source.centre_u_m,
             source.width_m,
             bottom_v_m,
@@ -311,7 +294,9 @@ def _aligned_upper_elevation_windows(
 
 def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define a back elevation that mirrors the selected storey capacity."""
-    sill_v_m = 0.90
+    rear_level = profile.level(profile.rear_door_level)
+    rear_v_m = profile.level_bottom_v_m(rear_level.name)
+    sill_v_m = rear_v_m + (0.35 if profile.has_raised_entrance else 0.90)
     ground_window_count = min(3, _front_window_count(profile))
     left_count = (ground_window_count + 1) // 2
     names = ("west", "centre", "east")[:ground_window_count]
@@ -333,7 +318,7 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             "house.door.rear",
             door_centre_u_m,
             door_width_m,
-            0.0,
+            rear_v_m,
             2.1,
             is_door=True,
             facade="rear",
@@ -350,13 +335,20 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             facade="rear",
         ),
     ]
-    if profile.storeys == 2:
+    source_windows = tuple(opening for opening in openings if not opening.is_door)
+    for level in profile.levels:
+        if level.name == rear_level.name:
+            continue
         openings.extend(
-            _aligned_upper_elevation_windows(
-                tuple(opening for opening in openings if not opening.is_door),
+            _aligned_level_windows(
+                source_windows,
                 facade="rear",
                 names=("west", "centre", "east")[:ground_window_count],
-                bottom_v_m=3.05,
+                level_name=level.name,
+                bottom_v_m=profile.level_bottom_v_m(
+                    level.name,
+                    0.65 if level.name == profile.entrance_level else 0.25,
+                ),
                 height_m=1.35,
             )
         )
@@ -365,7 +357,8 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
 
 def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     """Define separated side windows and the side-access door aperture."""
-    sill_v_m = 0.90
+    entrance_v_m = profile.level_bottom_v_m(profile.entrance_level)
+    sill_v_m = entrance_v_m + (0.65 if profile.has_raised_entrance else 0.90)
     windows = (
         _Opening(
             "house.window.side.east.front",
@@ -386,18 +379,16 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             facade="east",
         ),
     )
-    if profile.has_raised_entry:
-        # The raised terrace already owns a grounded lower-room side entrance.
-        # Projecting this generic door from the 2.8 m finished-floor datum
-        # creates a second entrance with no landing or stair beneath it.
+    if profile.side_door_level is None:
         return windows
+    door_v_m = profile.level_bottom_v_m(profile.side_door_level)
     return (
         windows[0],
         _Opening(
             "house.door.side.east",
             profile.depth_m * (0.68 - 0.5),
             1.0,
-            0.0,
+            door_v_m,
             2.05,
             is_door=True,
             facade="east",
@@ -422,11 +413,11 @@ def _add_x_aperture_wall(
     Horizontal bands let upper-storey and ground-storey windows share an x
     range while preserving genuine holes in the structural facade.
     """
-    _validate_facade_openings_2d(plane, openings, profile.eaves_z_m)
+    _validate_facade_openings_2d(plane, openings, profile.wall_height_m)
     elevations = sorted(
         {
             0.0,
-            profile.eaves_z_m,
+            profile.wall_height_m,
             *(opening.bottom_v_m for opening in openings),
             *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
@@ -478,11 +469,11 @@ def _add_y_aperture_wall(
     wall_thickness_m: float,
 ) -> None:
     """Fill a y-aligned facade around side-access openings without overlays."""
-    _validate_facade_openings_2d(plane, openings, profile.eaves_z_m)
+    _validate_facade_openings_2d(plane, openings, profile.wall_height_m)
     elevations = sorted(
         {
             0.0,
-            profile.eaves_z_m,
+            profile.wall_height_m,
             *(opening.bottom_v_m for opening in openings),
             *(opening.bottom_v_m + opening.height_m for opening in openings),
         }
@@ -695,7 +686,7 @@ def _add_opening_geometry(
                     SceneObjectKind.STEP,
                     lateral_m,
                     0.22,
-                    0.06,
+                    opening.bottom_v_m + 0.06,
                     opening.width_m + 0.2,
                     0.34,
                     0.12,

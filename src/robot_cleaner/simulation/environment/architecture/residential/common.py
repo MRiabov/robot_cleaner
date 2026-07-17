@@ -14,23 +14,33 @@ from robot_cleaner.domain.procedural_environment import (
 
 
 @dataclass(frozen=True)
+class HouseLevel:
+    """One physical floor elevation in the shared terrain coordinate frame."""
+
+    name: str
+    floor_z_m: float
+
+
+@dataclass(frozen=True)
 class HouseShellProfile:
-    """Parameters defining a real building shell rather than a visual template."""
+    """Parameters defining a grounded, level-aware architectural shell."""
 
     width_m: float
     depth_m: float
-    floor_z_m: float
     eaves_z_m: float
     roof_pitch_deg: float
     front_y_m: float
-    storeys: int
+    levels: tuple[HouseLevel, ...]
+    entrance_level: str
     roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0
     bay_storeys: int = 1
     bay_window_style: Literal["punched", "full"] = "punched"
     has_porch: bool = False
-    has_raised_entry: bool = False
+    entry_extension_form: str | None = None
+    side_door_level: str | None = "entrance"
+    rear_door_level: str = "entrance"
     has_rear_conservatory: bool = False
     front_window_count: int = 0
     rear_extension_rear_y_m: float | None = None
@@ -40,15 +50,66 @@ class HouseShellProfile:
     front_elevation_pattern: int = 0
     front_elevation_mirrored: bool = False
 
+    def __post_init__(self) -> None:
+        names = tuple(level.name for level in self.levels)
+        elevations = tuple(level.floor_z_m for level in self.levels)
+        if not names or len(set(names)) != len(names):
+            raise ValueError("HOUSE_LEVEL_NAMES_INVALID")
+        if elevations != tuple(sorted(elevations)) or elevations[0] < 0.0:
+            raise ValueError("HOUSE_LEVEL_ELEVATIONS_INVALID")
+        if self.eaves_z_m <= elevations[-1]:
+            raise ValueError("HOUSE_EAVES_BELOW_TOP_LEVEL")
+        referenced_levels = {
+            self.entrance_level,
+            self.rear_door_level,
+            *(() if self.side_door_level is None else (self.side_door_level,)),
+        }
+        resolved = {
+            self.entrance_level if name == "entrance" else name
+            for name in referenced_levels
+        }
+        if not resolved <= set(names):
+            raise ValueError("HOUSE_LEVEL_REFERENCE_UNKNOWN")
+        raised_entrance = self.entrance_level != names[0]
+        if raised_entrance != (self.entry_extension_form == "enclosed-stair"):
+            raise ValueError("HOUSE_ENTRANCE_ACCESS_STRUCTURE_INVALID")
+
+    @property
+    def base_floor_z_m(self) -> float:
+        return self.levels[0].floor_z_m
+
+    @property
+    def wall_height_m(self) -> float:
+        return self.eaves_z_m - self.base_floor_z_m
+
+    @property
+    def entrance_floor_z_m(self) -> float:
+        return self.level(self.entrance_level).floor_z_m
+
+    @property
+    def has_raised_entrance(self) -> bool:
+        return self.entrance_level != self.levels[0].name
+
+    def level(self, name: str) -> HouseLevel:
+        resolved_name = self.entrance_level if name == "entrance" else name
+        return next(level for level in self.levels if level.name == resolved_name)
+
+    def level_bottom_v_m(self, name: str, sill_m: float = 0.0) -> float:
+        return self.level(name).floor_z_m - self.base_floor_z_m + sill_m
+
+    def level_above(self, name: str) -> HouseLevel | None:
+        resolved_name = self.entrance_level if name == "entrance" else name
+        index = next(
+            index
+            for index, level in enumerate(self.levels)
+            if level.name == resolved_name
+        )
+        return self.levels[index + 1] if index + 1 < len(self.levels) else None
+
 
 def _eaves_world_z_m(profile: HouseShellProfile) -> float:
-    """Return the eaves elevation above the shared terrain datum.
-
-    ``floor_z_m`` is the finished-floor elevation, not a window-only offset.
-    Keeping that datum explicit prevents walls and roof assemblies from being
-    compiled through the terrain while their apertures float above them.
-    """
-    return profile.floor_z_m + profile.eaves_z_m
+    """Return the absolute eaves elevation in the shared terrain frame."""
+    return profile.eaves_z_m
 
 
 def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:

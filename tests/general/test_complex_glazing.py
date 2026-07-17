@@ -11,6 +11,7 @@ from robot_cleaner.domain.procedural_environment import (
     SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.architecture.residential import (
+    HouseLevel,
     HouseShellProfile,
     build_front_openings,
 )
@@ -45,11 +46,11 @@ def test_o4_frontage_grammar_supports_six_independent_window_apertures() -> None
     profile = HouseShellProfile(
         width_m=18.2,
         depth_m=6.0,
-        floor_z_m=0.1,
-        eaves_z_m=3.35,
+        eaves_z_m=3.45,
         roof_pitch_deg=29.0,
         front_y_m=7.7,
-        storeys=1,
+        levels=(HouseLevel("ground", 0.1),),
+        entrance_level="ground",
         front_window_count=6,
     )
 

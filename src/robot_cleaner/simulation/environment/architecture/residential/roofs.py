@@ -151,7 +151,7 @@ def _add_supported_glazing_forms(
     cleaning policy has an exact supported local boundary implementation.
     """
     plane_y_m = profile.front_y_m - 0.05
-    base_z_m = profile.floor_z_m + 1.45
+    base_z_m = profile.entrance_floor_z_m + 1.45
     forms = (
         (
             "arch",
@@ -486,10 +486,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
                 profile.front_y_m - 0.17,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m,
+                profile.wall_height_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -500,10 +500,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 profile.front_y_m - 0.17,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m,
+                profile.wall_height_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -514,10 +514,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
                 rear_y_m + 0.17,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m,
+                profile.wall_height_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
@@ -528,10 +528,10 @@ def _add_eaves_and_chimney(
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
                 rear_y_m + 0.17,
-                profile.floor_z_m + profile.eaves_z_m / 2.0,
+                profile.base_floor_z_m + profile.wall_height_m / 2.0,
                 0.12,
                 0.12,
-                profile.eaves_z_m,
+                profile.wall_height_m,
                 SurfaceMaterial.METAL,
                 parent_id="house.main",
                 protected=True,
