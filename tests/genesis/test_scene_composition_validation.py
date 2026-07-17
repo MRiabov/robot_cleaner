@@ -45,6 +45,9 @@ def test_overview_box_batches_preserve_every_box_surface(
 ) -> None:
     specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
+    box_count = sum(
+        isinstance(item.geometry, BoxGeometry) for item in specification.objects
+    )
 
     batches, remaining = _render_box_batches(specification)
 
@@ -55,8 +58,8 @@ def test_overview_box_batches_preserve_every_box_surface(
         for path, _, _ in batches
         for line in path.read_text(encoding="utf-8").splitlines()
     ]
-    assert sum(line.startswith("v ") for line in lines) == 265 * 8
-    assert sum(line.startswith("f ") for line in lines) == 265 * 6
+    assert sum(line.startswith("v ") for line in lines) == box_count * 8
+    assert sum(line.startswith("f ") for line in lines) == box_count * 6
 
 
 class _FakeGenesis:
