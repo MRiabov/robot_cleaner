@@ -11,6 +11,7 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     _validate_window_assembly_clearance,
     build_front_openings,
+    build_house_shell,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -141,6 +142,136 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
 
     assert len({tuple(sorted(stage.items())) for stage in stages}) == len(profiles)
     assert all("house.roof.west" in stage for stage in stages)
+
+
+def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> None:
+    generator = ResidentialSceneGenerator()
+    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    assert baseline.topology is not None
+    topology = baseline.topology
+    baseline_objects = {item.semantic_id: item for item in baseline.objects}
+
+    width_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "lot_width_m": topology.lot_width_m + 0.4,
+                "neighbour_east_offset_m": topology.neighbour_east_offset_m + 0.4,
+            }
+        ),
+    )
+    width_objects = {item.semantic_id: item for item in width_scene.objects}
+    assert width_objects["site.road"].geometry.size_x_m == pytest.approx(
+        baseline_objects["site.road"].geometry.size_x_m + 0.4
+    )
+    assert (
+        width_objects["house.main"].geometry == baseline_objects["house.main"].geometry
+    )
+
+    depth_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={"lot_depth_m": topology.lot_depth_m + 1.0}
+        ),
+    )
+    depth_objects = {item.semantic_id: item for item in depth_scene.objects}
+    assert depth_objects["boundary.east.wall"].geometry.size_y_m == pytest.approx(
+        baseline_objects["boundary.east.wall"].geometry.size_y_m
+        + (0.65 if topology.corner_condition else 1.0)
+    )
+    assert (
+        depth_objects["house.main"].geometry == baseline_objects["house.main"].geometry
+    )
+
+    setback_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "front_setback_m": topology.front_setback_m + 0.4,
+                "house_translation": topology.house_translation.model_copy(
+                    update={"y_m": topology.house_translation.y_m + 0.4}
+                ),
+            }
+        ),
+    )
+    setback_house = next(
+        item for item in setback_scene.objects if item.semantic_id == "house.main"
+    )
+    assert setback_house.geometry.center_y_m == pytest.approx(
+        baseline_objects["house.main"].geometry.center_y_m + 0.4
+    )
+    assert (
+        setback_house.geometry.size_y_m
+        == baseline_objects["house.main"].geometry.size_y_m
+    )
+
+    placement_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "house_translation": topology.house_translation.model_copy(
+                    update={"x_m": topology.house_translation.x_m + 0.2}
+                )
+            }
+        ),
+    )
+    placement_house = next(
+        item for item in placement_scene.objects if item.semantic_id == "house.main"
+    )
+    assert placement_house.geometry.center_x_m == pytest.approx(
+        baseline_objects["house.main"].geometry.center_x_m + 0.2
+    )
+    assert placement_scene.active_lot == baseline.active_lot
+
+
+def test_o2_corner_axis_changes_the_physical_lot_return_not_the_house() -> None:
+    generator = ResidentialSceneGenerator()
+    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    assert baseline.topology is not None
+    toggled = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=baseline.topology.model_copy(
+            update={"corner_condition": not baseline.topology.corner_condition}
+        ),
+    )
+    baseline_objects = {item.semantic_id: item for item in baseline.objects}
+    toggled_objects = {item.semantic_id: item for item in toggled.objects}
+
+    assert toggled_objects["boundary.east.wall"].geometry.size_y_m != (
+        baseline_objects["boundary.east.wall"].geometry.size_y_m
+    )
+    assert (
+        toggled_objects["house.main"].geometry
+        == baseline_objects["house.main"].geometry
+    )
+
+
+def test_o2_house_form_axis_changes_structural_attachment_at_fixed_seed() -> None:
+    terrace = {
+        item.semantic_id: item
+        for item in build_house_shell("dublin-reference-01", 201, house_form="terrace")
+    }
+    detached = {
+        item.semantic_id: item
+        for item in build_house_shell(
+            "dublin-reference-01", 201, house_form="gabled-detached"
+        )
+    }
+
+    assert "house.party-wall.west" in terrace
+    assert "house.wall.west" not in terrace
+    assert "house.wall.west" in detached
+    assert "house.party-wall.west" not in detached
 
 
 def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
