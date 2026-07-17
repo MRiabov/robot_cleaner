@@ -15,8 +15,8 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -120,7 +120,7 @@ def render_o2_house_structural_review(
     if not view_ids or unknown_views:
         suffix = ",".join(sorted(unknown_views)) if view_ids else "empty"
         raise ValueError(f"O2_RUNTIME_REVIEW_VIEW_SET_INVALID:{suffix}")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -300,7 +300,7 @@ def render_o2_rigid_collision_review(
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O2_RIGID_COLLISION_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

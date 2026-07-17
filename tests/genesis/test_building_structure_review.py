@@ -11,6 +11,9 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     render_o2_house_structural_review,
     render_o2_rigid_collision_review,
 )
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     CI_TERRAIN_COLLISION_REPRESENTATION,
 )
@@ -19,6 +22,25 @@ pytestmark = [
     pytest.mark.genesis,
     pytest.mark.xdist_group(name="genesis"),
 ]
+
+
+def test_o2_structural_forms_share_the_materialized_terrain_datum() -> None:
+    """Every reviewed foundation corner must meet its rendered height field."""
+    for seed, profile_id in (
+        (201, "dublin-reference-01"),
+        (202, "dublin-reference-04"),
+        (203, "dublin-reference-12"),
+        (204, "tralee-reference-01"),
+        (205, "tralee-reference-10"),
+    ):
+        specification = materialize_o1_runtime_specification(seed, profile_id)
+        objects = {item.semantic_id: item for item in specification.objects}
+        foundation = objects["house.foundation.plinth"].geometry.world_bounds
+        for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
+            for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
+                assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
+                    foundation.minimum.z_m, abs=0.01
+                )
 
 
 @pytest.mark.genesis_case("o2-visual")
