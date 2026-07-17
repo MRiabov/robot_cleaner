@@ -12,10 +12,12 @@ from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     GenesisWheelMotionEvaluator,
     WheelMotionResult,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import GenesisSceneSession
 
 pytestmark = [
     pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="direct R2 requires the standalone unmerged robot topology"
+    ),
     pytest.mark.genesis_case("robot"),
     pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.xdist_group(name="genesis"),
@@ -30,54 +32,53 @@ class _R2Runs:
 
 
 @pytest.fixture(scope="module")
-def r2_runs(genesis_scene_session: GenesisSceneSession) -> _R2Runs:
-    with genesis_scene_session.lease(("robot",), seed=41):
-        evaluator = GenesisWheelMotionEvaluator()
-        commands = (
-            ("forward", 0.20, 0.0),
-            ("reverse", -0.20, 0.0),
-            ("left_curve", 0.15, 0.30),
-            ("right_curve", 0.15, -0.30),
+def r2_runs() -> _R2Runs:
+    evaluator = GenesisWheelMotionEvaluator()
+    commands = (
+        ("forward", 0.20, 0.0),
+        ("reverse", -0.20, 0.0),
+        ("left_curve", 0.15, 0.30),
+        ("right_curve", 0.15, -0.30),
+    )
+    try:
+        cases = {
+            name: evaluator.run_case(
+                name,
+                linear_velocity_mps=linear,
+                angular_velocity_rad_s=angular,
+            )
+            for name, linear, angular in commands
+        }
+        forbidden = (
+            "set_pos",
+            "set_quat",
+            "set_qpos",
+            "set_dofs_position",
+            "set_dofs_velocity",
         )
-        try:
-            cases = {
-                name: evaluator.run_case(
-                    name,
-                    linear_velocity_mps=linear,
-                    angular_velocity_rad_s=angular,
-                )
-                for name, linear, angular in commands
-            }
-            forbidden = (
-                "set_pos",
-                "set_quat",
-                "set_qpos",
-                "set_dofs_position",
-                "set_dofs_velocity",
-            )
-            with ExitStack() as guards:
-                for method_name in forbidden:
-                    guards.enter_context(
-                        patch.object(
-                            RigidEntity,
-                            method_name,
-                            side_effect=AssertionError(
-                                f"forbidden post-reset state write: {method_name}"
-                            ),
-                        )
+        with ExitStack() as guards:
+            for method_name in forbidden:
+                guards.enter_context(
+                    patch.object(
+                        RigidEntity,
+                        method_name,
+                        side_effect=AssertionError(
+                            f"forbidden post-reset state write: {method_name}"
+                        ),
                     )
-                repeated = evaluator.run_case(
-                    "forward_repeat",
-                    linear_velocity_mps=0.20,
-                    angular_velocity_rad_s=0.0,
                 )
-            return _R2Runs(
-                cases=cases,
-                repeated_forward=repeated,
-                forbidden_write_guard_exercised=True,
+            repeated = evaluator.run_case(
+                "forward_repeat",
+                linear_velocity_mps=0.20,
+                angular_velocity_rad_s=0.0,
             )
-        finally:
-            evaluator.close()
+        return _R2Runs(
+            cases=cases,
+            repeated_forward=repeated,
+            forbidden_write_guard_exercised=True,
+        )
+    finally:
+        evaluator.close()
 
 
 def test_wheels_physically_drive_forward_and_reverse(r2_runs: _R2Runs) -> None:

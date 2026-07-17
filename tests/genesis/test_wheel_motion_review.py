@@ -12,6 +12,9 @@ from robot_cleaner.simulation.genesis.robot.locomotion.review import (
 
 pytestmark = [
     pytest.mark.genesis,
+    pytest.mark.genesis_qualification(
+        reason="R2 review renders the standalone unmerged robot topology"
+    ),
     pytest.mark.genesis_case("robot"),
     pytest.mark.genesis_robot_mode("rigid"),
     pytest.mark.rendering,
