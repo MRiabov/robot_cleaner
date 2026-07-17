@@ -232,6 +232,19 @@ entities exist. The specification owns:
 - Seed, generator revision, asset-catalog revision, difficulty profile,
   generation decisions, and required coverage tags.
 
+Every serialized geometry union carries an explicit geometry discriminator.
+Round-tripping a neutral manifest must preserve the exact box, gable-prism,
+hip-roof, or polygon-pane type and its complete manifest digest; a loader may
+not infer a generic box merely because fields overlap.
+
+Each neutral scene also carries versioned task-source truth for its exact target
+pane denominator, expected manual-pane count, hose-connected or tank-reserve
+water mode, and any replayable simulation-time occupied-site change. Dynamic
+changes name the compiled affected objects, invalidated evidence classes, and
+expected safe response. These records supply later dataset generators but are
+not policy-visible observations and do not substitute for Genesis execution,
+task-oracle qualification, or motion-backed trace evidence.
+
 Coverage tags are requests and index keys, not proof. Qualification derives
 coverage from typed predicates over the compiled geometry, ownership and region
 relationships, materials, task state, and reviewed assets. Each passing item
