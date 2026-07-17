@@ -8,7 +8,7 @@ from PIL import Image
 
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_CI_COLLISION_SEMANTIC_IDS,
-    render_o2_house_structural,
+    render_o2_house_structural_review,
     render_o2_rigid_collision_review,
 )
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
@@ -23,10 +23,23 @@ pytestmark = [
 
 @pytest.mark.genesis_case("o2-visual")
 def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
-    image_path = render_o2_house_structural(
-        202, "dublin-raised-basement-terrace", tmp_path
+    render_o2_house_structural_review(
+        202,
+        "dublin-raised-basement-terrace",
+        tmp_path,
+        resolution=(480, 360),
+        view_ids=(
+            "front",
+            "rear",
+            "perspective-north-east",
+            "street-overview",
+            "robot-height-front",
+            "facade-aperture-close-up",
+            "extension-join-close-up",
+        ),
     )
-    assert Image.open(image_path).size == (960, 720)
+    image_path = tmp_path / "o2-house-structural.png"
+    assert Image.open(image_path).size == (480, 360)
     mapping = loads((tmp_path / "o2-house-structural-mapping.json").read_text())
     assert "house.roof.west" in mapping
     manifest = loads((tmp_path / "o2-runtime-review-manifest.json").read_text())
@@ -36,13 +49,20 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "semantic-id",
         "normal",
         "edge",
+        "world-bounds",
     }
     assert manifest["render_materialization"] == {
         "entity_kind": "KINEMATIC_VISUAL",
         "collision_enabled": False,
         "reason": "camera review does not create physics evidence",
     }
-    assert len(manifest["artifact_digests"]) == 33
+    assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 1
+    assert {
+        "street-overview",
+        "robot-height-front",
+        "facade-aperture-close-up",
+        "extension-join-close-up",
+    } <= set(manifest["views"])
     for view_id in manifest["views"]:
         for pass_id in manifest["passes"]:
             assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()
