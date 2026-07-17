@@ -11,6 +11,8 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     _validate_window_assembly_clearance,
     build_front_openings,
+    build_house_shell,
+    build_neighbour_shell,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -56,6 +58,68 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
     } <= semantic_ids
 
 
+@pytest.mark.parametrize(
+    ("semantic_id", "axis", "offset_m", "reason"),
+    (
+        (
+            "house.foundation.plinth",
+            "center_x_m",
+            2.0,
+            "O2_STRUCTURAL_FOUNDATION_JOIN_INVALID",
+        ),
+        (
+            "house.roof.west",
+            "center_x_m",
+            -20.0,
+            "O2_STRUCTURAL_ROOF_COVERAGE_INVALID",
+        ),
+        (
+            "rear.extension",
+            "center_y_m",
+            2.0,
+            "O2_STRUCTURAL_EXTENSION_JOIN_INVALID",
+        ),
+        (
+            "rear.extension.roof",
+            "center_x_m",
+            3.0,
+            "O2_STRUCTURAL_EXTENSION_ROOF_COVERAGE_INVALID",
+        ),
+        (
+            "house.downpipe.front.west",
+            "center_y_m",
+            -1.0,
+            "O2_STRUCTURAL_DRAINAGE_JOIN_INVALID",
+        ),
+    ),
+)
+def test_o2_structural_stage_rejects_incoherent_relationships_before_genesis(
+    tmp_path: Path,
+    semantic_id: str,
+    axis: str,
+    offset_m: float,
+    reason: str,
+) -> None:
+    specification = ResidentialSceneGenerator().generate(201, "dublin-reference-01")
+    moved_objects = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={axis: getattr(item.geometry, axis) + offset_m}
+                )
+            }
+        )
+        if item.semantic_id == semantic_id
+        else item
+        for item in specification.objects
+    )
+
+    with pytest.raises(ValueError, match=f"^{reason}$"):
+        export_o2_house_structural_stage(
+            specification.model_copy(update={"objects": moved_objects}), tmp_path
+        )
+
+
 def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     tmp_path: Path,
 ) -> None:
@@ -81,6 +145,136 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     assert all("house.roof.west" in stage for stage in stages)
 
 
+def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> None:
+    generator = ResidentialSceneGenerator()
+    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    assert baseline.topology is not None
+    topology = baseline.topology
+    baseline_objects = {item.semantic_id: item for item in baseline.objects}
+
+    width_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "lot_width_m": topology.lot_width_m + 0.4,
+                "neighbour_east_offset_m": topology.neighbour_east_offset_m + 0.4,
+            }
+        ),
+    )
+    width_objects = {item.semantic_id: item for item in width_scene.objects}
+    assert width_objects["site.road"].geometry.size_x_m == pytest.approx(
+        baseline_objects["site.road"].geometry.size_x_m + 0.4
+    )
+    assert (
+        width_objects["house.main"].geometry == baseline_objects["house.main"].geometry
+    )
+
+    depth_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={"lot_depth_m": topology.lot_depth_m + 1.0}
+        ),
+    )
+    depth_objects = {item.semantic_id: item for item in depth_scene.objects}
+    assert depth_objects["boundary.east.wall"].geometry.size_y_m == pytest.approx(
+        baseline_objects["boundary.east.wall"].geometry.size_y_m
+        + (0.65 if topology.corner_condition else 1.0)
+    )
+    assert (
+        depth_objects["house.main"].geometry == baseline_objects["house.main"].geometry
+    )
+
+    setback_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "front_setback_m": topology.front_setback_m + 0.4,
+                "house_translation": topology.house_translation.model_copy(
+                    update={"y_m": topology.house_translation.y_m + 0.4}
+                ),
+            }
+        ),
+    )
+    setback_house = next(
+        item for item in setback_scene.objects if item.semantic_id == "house.main"
+    )
+    assert setback_house.geometry.center_y_m == pytest.approx(
+        baseline_objects["house.main"].geometry.center_y_m + 0.4
+    )
+    assert (
+        setback_house.geometry.size_y_m
+        == baseline_objects["house.main"].geometry.size_y_m
+    )
+
+    placement_scene = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=topology.model_copy(
+            update={
+                "house_translation": topology.house_translation.model_copy(
+                    update={"x_m": topology.house_translation.x_m + 0.2}
+                )
+            }
+        ),
+    )
+    placement_house = next(
+        item for item in placement_scene.objects if item.semantic_id == "house.main"
+    )
+    assert placement_house.geometry.center_x_m == pytest.approx(
+        baseline_objects["house.main"].geometry.center_x_m + 0.2
+    )
+    assert placement_scene.active_lot == baseline.active_lot
+
+
+def test_o2_corner_axis_changes_the_physical_lot_return_not_the_house() -> None:
+    generator = ResidentialSceneGenerator()
+    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    assert baseline.topology is not None
+    toggled = generator.generate(
+        201,
+        "dublin-reference-01",
+        frontage_grade_deg=0.0,
+        topology_override=baseline.topology.model_copy(
+            update={"corner_condition": not baseline.topology.corner_condition}
+        ),
+    )
+    baseline_objects = {item.semantic_id: item for item in baseline.objects}
+    toggled_objects = {item.semantic_id: item for item in toggled.objects}
+
+    assert toggled_objects["boundary.east.wall"].geometry.size_y_m != (
+        baseline_objects["boundary.east.wall"].geometry.size_y_m
+    )
+    assert (
+        toggled_objects["house.main"].geometry
+        == baseline_objects["house.main"].geometry
+    )
+
+
+def test_o2_house_form_axis_changes_structural_attachment_at_fixed_seed() -> None:
+    terrace = {
+        item.semantic_id: item
+        for item in build_house_shell("dublin-reference-01", 201, house_form="terrace")
+    }
+    detached = {
+        item.semantic_id: item
+        for item in build_house_shell(
+            "dublin-reference-01", 201, house_form="gabled-detached"
+        )
+    }
+
+    assert "house.party-wall.west" in terrace
+    assert "house.wall.west" not in terrace
+    assert "house.wall.west" in detached
+    assert "house.party-wall.west" not in detached
+
+
 def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
     tmp_path: Path,
 ) -> None:
@@ -96,6 +290,8 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
         adjoining_front = objects["house.adjoining.west.front"].geometry.world_bounds
         assert {
             "house.party-wall.west",
+            "house.adjoining.west.gable.front",
+            "house.adjoining.west.gable.rear",
             "house.adjoining.west.roof.west",
         } <= semantic_ids
         party_wall_centre_x_m = (party_wall.minimum.x_m + party_wall.maximum.x_m) / 2.0
@@ -105,6 +301,19 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
     detached_ids = {item.semantic_id for item in detached.objects}
     assert "house.wall.west" in detached_ids
     assert "house.party-wall.west" not in detached_ids
+
+
+def test_o2_neighbour_context_roofs_have_closed_gable_ends() -> None:
+    semantic_ids = {
+        item.semantic_id for item in build_neighbour_shell("neighbour.test", 0.0, 0.0)
+    }
+
+    assert {
+        "neighbour.test.gable.front",
+        "neighbour.test.gable.rear",
+        "neighbour.test.roof.east",
+        "neighbour.test.roof.west",
+    } <= semantic_ids
 
 
 def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
@@ -232,8 +441,74 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
         .objects
     }
     assert "reference.extension.full-width" not in objects
+    assert not any(
+        semantic_id.startswith("reference.extension.glazing.")
+        for semantic_id in objects
+    )
     extension_bounds = objects["rear.extension"].geometry.world_bounds
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
+
+
+def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
+    """Extension glass must not become an unframed wall-depth pane slab."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    root = "rear.extension.wall.front-right.window.1"
+    pane = objects[f"{root}.pane.0.0"]
+    frame = objects[f"{root}.frame.start"]
+    sill = objects[f"{root}.sill"]
+    wall_outer_x_m = max(
+        item.geometry.world_bounds.maximum.x_m
+        for semantic_id, item in objects.items()
+        if semantic_id.startswith("rear.extension.wall.front-right.band.")
+    )
+
+    assert pane.geometry.size_x_m == pytest.approx(0.035)
+    assert frame.geometry.world_bounds.maximum.x_m < wall_outer_x_m
+    assert (
+        pane.geometry.world_bounds.maximum.x_m < frame.geometry.world_bounds.minimum.x_m
+    )
+    assert sill.geometry.world_bounds.maximum.x_m > wall_outer_x_m
+    assert {
+        f"{root}.frame.start",
+        f"{root}.frame.end",
+        f"{root}.frame.bottom",
+        f"{root}.frame.top",
+        f"{root}.transom.1",
+    } <= set(objects)
+    assert all(
+        objects[semantic_id].kind is SceneObjectKind.WINDOW_FRAME
+        for semantic_id in objects
+        if semantic_id.startswith(f"{root}.frame.")
+        or semantic_id.startswith(f"{root}.transom.")
+    )
+
+
+def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
+    """The cleaning target sits behind the masonry edge and sill obstruction."""
+    objects = {
+        item.semantic_id: item
+        for item in build_house_shell(
+            "dublin-reference-01", 201, house_form="gabled-detached"
+        )
+    }
+    root = "house.window.front.left"
+    outer_face_y_m = min(
+        item.geometry.world_bounds.minimum.y_m
+        for semantic_id, item in objects.items()
+        if semantic_id.startswith("house.facade.front.")
+    )
+    frame = objects[f"{root}.frame.west"].geometry.world_bounds
+    pane = objects[f"{root}.pane"].geometry.world_bounds
+    sill = objects[f"{root}.sill"].geometry.world_bounds
+
+    assert frame.minimum.y_m > outer_face_y_m
+    assert pane.minimum.y_m > frame.maximum.y_m
+    assert sill.minimum.y_m < outer_face_y_m
 
 
 def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:
@@ -295,6 +570,21 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     assert extension_roof.maximum.x_m >= extension.maximum.x_m
     assert extension_roof.minimum.y_m <= extension.minimum.y_m + 0.05
     assert extension_roof.maximum.y_m >= extension.maximum.y_m - 0.05
+    assert {
+        "rear.extension.roof.fascia.house-facing",
+        "rear.extension.roof.fascia.garden-facing",
+        "rear.extension.roof.fascia.west",
+        "rear.extension.roof.fascia.east",
+    } <= set(objects)
+    for semantic_id in (
+        "rear.extension.roof.fascia.house-facing",
+        "rear.extension.roof.fascia.garden-facing",
+        "rear.extension.roof.fascia.west",
+        "rear.extension.roof.fascia.east",
+    ):
+        fascia = objects[semantic_id].geometry.world_bounds
+        assert fascia.minimum.z_m < extension_roof.maximum.z_m
+        assert fascia.maximum.z_m > extension_roof.minimum.z_m
 
     rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_bounds
     rear_downpipe = objects["rear.extension.downpipe.rear.east"].geometry.world_bounds
@@ -438,8 +728,8 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
             front_elevation_mirrored=mirrored,
         )
         return tuple(
-            opening.centre_x_m
-            for opening in build_front_openings(profile, 6.0)
+            opening.centre_u_m
+            for opening in build_front_openings(profile)
             if opening.semantic_stem.startswith("house.window.front.")
             and ".upper." not in opening.semantic_stem
         )
@@ -448,7 +738,7 @@ def test_o2_two_by_two_and_two_by_three_elevations_have_three_mirrorable_pattern
         patterns = {centres(window_count, pattern, False) for pattern in range(3)}
         assert len(patterns) == 3
         assert centres(window_count, 1, True) == tuple(
-            12.0 - centre for centre in reversed(centres(window_count, 1, False))
+            -centre for centre in reversed(centres(window_count, 1, False))
         )
 
 

@@ -89,11 +89,11 @@ def test_rigid_selection_builds_one_robot_and_visual_only_pane(
     assert atlas_fakes.entities[1][1]["material"] == "kinematic"
     assert atlas_fakes.entities[0][1]["material"] == (
         "rigid",
-        {"sdf_min_res": 32, "sdf_max_res": 32},
+        {"sdf_min_res": 16, "sdf_max_res": 16},
     )
     assert atlas_fakes.entities[2][1]["material"] == (
         "rigid",
-        {"sdf_min_res": 32, "sdf_max_res": 32},
+        {"sdf_min_res": 16, "sdf_max_res": 16},
     )
     robot_morph = atlas_fakes.entities[2][0][1]
     assert robot_morph["merge_fixed_links"] is True

@@ -643,6 +643,11 @@ M8 batch, and it does not begin O2 work.
 
 ## O2 — House Structural Objects
 
+Current implementation evidence and its explicit non-acceptance boundary are
+recorded in [the O2 structural-house review](../m8-o2-visual-review.md). The
+checkboxes below remain authoritative and unchecked until fresh independent
+review of the merged current revision.
+
 Add these 3D objects:
 
 - foundation-connected front, side and rear walls with real apertures;

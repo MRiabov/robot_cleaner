@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     EnvironmentDifficulty,
     GablePrismGeometry,
     InteractionRole,
@@ -313,17 +314,35 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
     )
 
     # A pane must sit in a real opening: no structural front-wall component may
-    # overlap its facade-local footprint.
+    # overlap its facade-local X/Z footprint. Depth is deliberately excluded:
+    # recessed panes sit inside the wall-depth interval, while wall bands above
+    # and below the opening legitimately share their X span.
+    def overlaps_facade_footprint(
+        first_geometry: BoxGeometry, second_geometry: BoxGeometry
+    ) -> bool:
+        return (
+            abs(first_geometry.center_x_m - second_geometry.center_x_m)
+            < (first_geometry.size_x_m + second_geometry.size_x_m) / 2.0
+            and abs(first_geometry.center_z_m - second_geometry.center_z_m)
+            < (first_geometry.size_z_m + second_geometry.size_z_m) / 2.0
+        )
+
     assert not any(
         item.kind is SceneObjectKind.FACADE
         and "front-facade" in item.tags
-        and item.geometry.overlaps_xy(left_pane.geometry)
+        and "structural-wall" in item.tags
+        and isinstance(item.geometry, BoxGeometry)
+        and isinstance(left_pane.geometry, BoxGeometry)
+        and overlaps_facade_footprint(item.geometry, left_pane.geometry)
         for item in scene.objects
     )
     assert not any(
         item.kind is SceneObjectKind.FACADE
         and "front-facade" in item.tags
-        and item.geometry.overlaps_xy(upper_left_pane.geometry)
+        and "structural-wall" in item.tags
+        and isinstance(item.geometry, BoxGeometry)
+        and isinstance(upper_left_pane.geometry, BoxGeometry)
+        and overlaps_facade_footprint(item.geometry, upper_left_pane.geometry)
         for item in scene.objects
     )
 
