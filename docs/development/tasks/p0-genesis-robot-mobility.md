@@ -880,6 +880,18 @@ tolerance. Its accepted run took `53.30 s` wall time and `1.021 GB` peak RSS.
 Neither scenario writes the free base, assigns a final mast endpoint, or
 mutates fake localization.
 
+For local mechanism development, `just drive-genesis` opens the Genesis viewer
+and accepts incremental WASD velocity controls from the focused terminal.
+The tool dispatches fresh local `DriveVelocityCommand` instances through the
+same `RuntimeController` safety and authority gates as the application, then
+through the accepted wheel-joint controller. It never writes the free base or
+wheel state. `Space` or `X` stops, `C` straightens, and `Q`, Escape, Ctrl-C, or
+an error requests a zero-velocity command and applies the adapter halt before
+the scene closes. Structured runtime evidence is appended to the ignored local
+`logs/genesis-drive.jsonl` path. The wall-clock pacing exists only to make the
+developer viewer usable; Genesis steps remain the sole source of simulation
+progress.
+
 These results make the accepted robot/controller revision available to M8;
 they do not themselves execute or accept `M8-FINAL`, and they are deterministic
 robotics evidence rather than model-backed policy qualification. Formal R6

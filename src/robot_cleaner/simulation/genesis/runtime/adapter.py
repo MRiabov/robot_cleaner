@@ -325,7 +325,7 @@ def release_genesis_review_runtime() -> None:
 
 @dataclass
 class GenesisEnvironment:
-    """Headless CPU Genesis environment implementing runtime command contracts."""
+    """CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
     time_step_s: float = GENESIS_CONTROL_TIME_STEP_S
@@ -336,6 +336,7 @@ class GenesisEnvironment:
     brush_parameters: BrushParameters = field(default_factory=BrushParameters)
     include_r4_contact_fixture: bool = False
     render_review_frames: bool = False
+    show_viewer: bool = False
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _ground: GenesisEntityProtocol = field(init=False)
@@ -422,7 +423,7 @@ class GenesisEnvironment:
                 shadow=False,
                 plane_reflection=False,
             ),
-            show_viewer=False,
+            show_viewer=self.show_viewer,
         )
         self._ground = self._scene.add_entity(
             gs.morphs.Box(
