@@ -34,6 +34,7 @@ pytestmark = [
 def visual_environment(
     genesis_environment: GenesisEnvironment,
 ) -> Iterator[GenesisEnvironment]:
+    genesis_environment.reset(41)
     yield genesis_environment
 
 
