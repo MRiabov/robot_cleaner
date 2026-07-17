@@ -12,6 +12,9 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
     build_front_openings,
 )
+from robot_cleaner.simulation.environment.architecture.residential.features import (
+    _add_canted_bay,
+)
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -137,6 +140,27 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
     assert sum("upper" in item.tags for item in panes) == 3
     roof = next(item for item in scene.objects if item.semantic_id == "house.bay.roof")
     assert "2-storey" in roof.tags
+
+
+@pytest.mark.parametrize(("house_storeys", "bay_storeys"), ((2, 0), (2, 3), (1, 2)))
+def test_o4_canted_bay_rejects_an_invalid_storey_count(
+    house_storeys: int, bay_storeys: int
+) -> None:
+    profile = HouseShellProfile(
+        width_m=10.0,
+        depth_m=5.4,
+        floor_z_m=0.1,
+        eaves_z_m=5.5,
+        roof_pitch_deg=33.0,
+        front_y_m=7.8,
+        storeys=house_storeys,
+        has_bay=True,
+        bay_count=1,
+        bay_storeys=bay_storeys,
+    )
+
+    with pytest.raises(ValueError, match="CANTED_BAY_STOREYS_OUT_OF_RANGE"):
+        _add_canted_bay([], profile, 2.5)
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:

@@ -720,6 +720,13 @@ O5 will connect to access geometry. Each pane has exact pane-local geometry,
 site transform, outward normal, approach vector, facade/window ownership,
 stable identity and cleanability state.
 
+The canted-bay implementation now provides a profile-driven one- or two-storey
+front projection. Each level has a broad centre window, two windows on exact
+45-degree return walls, masonry bands, exterior frames and a flat cap. The bay
+is aligned to an existing facade aperture rather than placed over an unrelated
+solid wall. Current implementation evidence and its non-acceptance boundary are
+recorded in [the canted-bay task](m8-canted-bay-windows.md).
+
 Batch-specific acceptance:
 
 - [-] Actual close-up and in-scene renders visibly show apertures, frames,
@@ -750,6 +757,10 @@ Make them coherent with O2/O3 ownership and cleaning semantics. Exterior
 members are physical and split cleanable regions after cleaning-head clearance;
 internal/printed grids do not invent collision. Open-member envelopes are
 computed from supported transforms without assuming a Genesis sweep API.
+
+The canted-bay side panes retain their independent 45-degree transforms through
+the O4 OpenUSD/Genesis review path. This implementation evidence does not by
+itself accept O3 or O4.
 
 Batch-specific acceptance:
 
