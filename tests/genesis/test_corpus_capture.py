@@ -14,6 +14,7 @@ from robot_cleaner.simulation.environment.data_supply import (
 )
 from robot_cleaner.simulation.environment.synthesis import generate_synthesis_corpus
 from robot_cleaner.simulation.genesis.environment.corpus_capture import (
+    _normalize_semantic_ids,
     capture_genesis_scene_batch,
 )
 
@@ -23,6 +24,22 @@ pytestmark = [
     pytest.mark.genesis_qualification,
     pytest.mark.xdist_group(name="genesis"),
 ]
+
+
+def test_transient_genesis_ids_normalize_to_stable_semantic_classes() -> None:
+    first, first_index = _normalize_semantic_ids(
+        np.asarray([[0, 1, 2]], dtype=np.int64),
+        {10: "PANE", 20: "ROAD"},
+        {0: -1, 1: 10, 2: 20},
+    )
+    second, second_index = _normalize_semantic_ids(
+        np.asarray([[0, 9, 4]], dtype=np.int64),
+        {10: "PANE", 20: "ROAD"},
+        {0: -1, 9: 10, 4: 20},
+    )
+
+    np.testing.assert_array_equal(first, second)
+    assert first_index == second_index == {0: "PANE", 1: "ROAD"}
 
 
 def test_real_genesis_capture_writes_aligned_multichannel_frame(
