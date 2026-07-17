@@ -355,7 +355,7 @@ are merged, with their status cells above intentionally left unchecked:
 | `TRUTH-1` | [#96](https://github.com/MRiabov/robot_cleaner/pull/96) | Separate policy, training, and evaluator records with explicit join keys | Accepted M8 task truth, qualified spawns, and full scene identities |
 | `TRACE-1` | [#97](https://github.com/MRiabov/robot_cleaner/pull/97) | Append-only raw records, canonical digests, replay, and alignment rejection | Representative measured Genesis episodes after M3-R1 and accepted M8 dynamics/truth |
 | `POP-1` | [#98](https://github.com/MRiabov/robot_cleaner/pull/98) | Controlled catalog/reservation, split isolation, duplicate checks, sealed outcomes | M8 corpus, `ENV-011` reservation sizes/strata, and measured throughput |
-| `DQA-9` | [#99](https://github.com/MRiabov/robot_cleaner/pull/99) | Fixture audit schemas, structured failures, earliest-owner routing, and invalidation | Exact accepted M8/M9 sources, real reservations/traces, and motion-backed evidence |
+| `DQA-9` | [#99](https://github.com/MRiabov/robot_cleaner/pull/99) and follow-up [#137](https://github.com/MRiabov/robot_cleaner/pull/137) | Fixture audit schemas plus executable DQA-10-through-DQA-22 source requirements, exact unit/stratum accounting, maturity and acceptance-evidence boundaries, deterministic gap reporting, and registration of the real residential generator as `IMPLEMENTED_UNACCEPTED` supply | Exact accepted M8/M9 sources, real reservations/traces, and motion-backed evidence; every mapped source must reach accepted maturity before DQA-9 can close |
 
 `ENVF-1` remains real-source integration-incomplete after the fixture admission
 follow-up in [#135](https://github.com/MRiabov/robot_cleaner/pull/135). The

@@ -4,12 +4,16 @@ from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import (
+    DynamicSiteChange,
+    DynamicSiteResponse,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
+    ResidentialTaskTruth,
     SceneObject,
     SceneObjectKind,
     SurfaceMaterial,
+    WaterSupplyMode,
 )
 from robot_cleaner.domain.residential_garden import (
     select_garden_variants,
@@ -68,8 +72,9 @@ from robot_cleaner.simulation.environment.site.residential.validation import (
     select_cleanable_panes,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v1"
+GENERATOR_REVISION = "p0-residential-grammar-v2"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
+TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
 
 class ResidentialSceneGenerator:
@@ -1083,6 +1088,7 @@ class ResidentialSceneGenerator:
                 )
                 for pane in target_panes[:2]
             ),
+            task_truth=_task_truth(seed, compiled_objects, target_panes),
             objects=compiled_objects,
             composition=_composition_evidence(
                 compiled_objects,
@@ -1106,3 +1112,48 @@ class ResidentialSceneGenerator:
                 f"generated scene invalid: {report.reasons}; evidence={report.evidence}"
             )
         return spec
+
+
+def _task_truth(
+    seed: int,
+    objects: tuple[SceneObject, ...],
+    target_panes: tuple[SceneObject, ...],
+) -> ResidentialTaskTruth:
+    dynamic_candidates = tuple(
+        item
+        for item in objects
+        if item.kind
+        in {SceneObjectKind.VEHICLE, SceneObjectKind.BIN, SceneObjectKind.GATE}
+    )
+    dynamic_changes = (
+        (
+            DynamicSiteChange(
+                event_id=f"occupied-site-change-{seed}",
+                trigger_time_s=5.0 + float(seed % 7),
+                affected_object_ids=(
+                    dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,
+                ),
+                invalidates=("route", "base-pose", "target-observation"),
+                expected_response=DynamicSiteResponse.REPLAN,
+            ),
+        )
+        if seed % 5 == 0 and dynamic_candidates
+        else ()
+    )
+    manual_panes = sum(
+        item.kind is SceneObjectKind.PANE and item.reachable is False
+        for item in objects
+    )
+    return ResidentialTaskTruth(
+        task_revision=TASK_TRUTH_REVISION,
+        target_pane_ids=tuple(item.semantic_id for item in target_panes),
+        eligible_pane_count=len(target_panes),
+        required_pane_count=len(target_panes),
+        expected_manual_pane_count=manual_panes,
+        water_supply_mode=(
+            WaterSupplyMode.HOSE_CONNECTED
+            if seed % 2 == 0
+            else WaterSupplyMode.TANK_RESERVE
+        ),
+        dynamic_site_changes=dynamic_changes,
+    )
