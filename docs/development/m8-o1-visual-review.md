@@ -1,7 +1,10 @@
 # M8 O1 Terrain Visual Review
 
-This is a defect record for the in-progress O1 terrain/street-base batch. It
-does not accept O1 or change the delivery tracker.
+Status: accepted O1 evidence. A fresh independent reviewer accepted O1 on
+2026-07-17 at merged revision
+`2ca30a829313f3a2810b113ef2566e81574757b7`. The historical rows below remain
+the defect and remediation record; only the final independent-review section is
+acceptance authority, together with the delivery tracker.
 
 ## Superseded 30-Degree Review
 
@@ -86,3 +89,45 @@ The incomplete `/tmp/m8-o1-terrain-cases-v1-20260714` portfolio was terminated
 before completion and is not evidence. Render success, this record, manifest
 digests, and semantic colours do not substitute for the required independent
 visual acceptance.
+
+## Independent acceptance — 2026-07-17
+
+Verdict: `PASS` at merged revision
+`2ca30a829313f3a2810b113ef2566e81574757b7` from
+[PR #128](https://github.com/MRiabov/robot_cleaner/pull/128).
+
+A fresh reviewer used a separate acceptance worktree and independently rehashed
+all 1,105 manifest-bound visual and rigid images retained in the implementer's
+untouched `artifacts/milestone-8/o1-independent-20260717` portfolio. All 26
+manifests have the required 14 views, all 13 visual/rigid pairs share their
+scene-specification digest, and fresh materialization from the audited merged
+code reproduced every one of those 13 scene digests. The aggregate digest of
+the sorted retained visual/rigid artifact tree is
+`e9f2fe443a8b7cc105638592ccd3fd45f4046e8276cb5ba219a88af3b64e3153`.
+
+The reviewer opened the lossless original-resolution shaded, join-diagnostic
+and rigid-collision sheets for all seven terrain families and all signed
+`-30`, `-12`, `-3`, `3`, `12` and requested-`30-degree` cases. The two no-drive
+variants visibly omit the optional driveway/crossing without losing their road
+or customer entrance path. Across the portfolio, the one native terrain,
+foundation, public/customer joins, drains, kerbs, steps/supports, landings,
+terraces and retaining members remain coherent between shaded and collision
+views. Soil/dirt and compact/gravel regions remain visibly distinct. No new
+crack, false ramp, floating or detached member, unexplained overlap, missing
+collision member or collision-only obstruction was observed.
+
+The exact passing current-revision checks were:
+
+- `just check`;
+- `uv run --locked pytest tests/general/test_street_base_stage.py
+  tests/general/test_cli_o1_review.py -q` (`5 passed`);
+- `uv run --locked pytest tests/genesis/test_terrain_evidence.py -q`
+  (`20 passed`);
+- the canonical CI-configured `tests/genesis/test_street_base_review.py`
+  selection with `-n 0 -m genesis` (`5 passed`, `5 deselected`); and
+- the isolated
+  `test_o1_profile_terrain_without_the_compiled_field_fails_closed`
+  (`1 passed`).
+
+The authoritative tracker records the criterion-by-criterion acceptance. This
+review unblocks O2 only and does not accept or begin any later object batch.
