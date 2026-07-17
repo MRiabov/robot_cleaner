@@ -26,8 +26,8 @@ from robot_cleaner.simulation.environment.architecture.residential.features impo
     _add_box_bay,
     _add_corner_oriel,
     _add_dormer_and_clerestory_glazing,
-    _add_entry_steps,
     _add_porch,
+    _add_raised_entry_extension,
     _add_rear_conservatory,
 )
 from robot_cleaner.simulation.environment.architecture.residential.openings import (
@@ -170,7 +170,7 @@ def _shell_profile(
         return HouseShellProfile(
             width_m=9.8 + width_offset,
             depth_m=5.4,
-            floor_z_m=0.65 if "raised-basement" in profile_id else 0.1,
+            floor_z_m=2.8 if "raised-basement" in profile_id else 0.1,
             eaves_z_m=5.75,
             roof_pitch_deg=34.0,
             front_y_m=7.8,
@@ -230,7 +230,10 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
         return HouseShellProfile(
             width_m=9.5 + width_offset,
             depth_m=5.6,
-            floor_z_m=1.05,
+            # Reference 6 has its principal entrance roughly one storey above
+            # the lower-ground frontage.  This is a building level, not a
+            # sampled hillside grade.
+            floor_z_m=2.8,
             eaves_z_m=6.1,
             roof_pitch_deg=33.0,
             front_y_m=7.8,
@@ -465,7 +468,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_supported_glazing_forms(objects, profile, centre_x_m)
     _add_eaves_and_chimney(objects, profile, centre_x_m, left_x_m)
     if profile.has_raised_entry:
-        _add_entry_steps(objects, profile, centre_x_m)
+        _add_raised_entry_extension(objects, profile, centre_x_m)
     if profile.has_porch:
         door = next(item for item in objects if item.semantic_id == "house.door.front")
         _add_porch(objects, profile, door.geometry.center_x_m)
