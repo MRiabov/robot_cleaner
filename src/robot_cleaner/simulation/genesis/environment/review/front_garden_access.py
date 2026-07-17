@@ -15,12 +15,10 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
+    materialize_o1_runtime_specification,
     o1_camera_poses,
     o1_digest_file,
     o1_edge_rgb,
@@ -36,7 +34,7 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v1"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v2"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
@@ -61,7 +59,7 @@ def render_o5_front_garden_access_review(
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O5_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     started = perf_counter()
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_dir = output_dir / "stage"
     sidecar = export_o5_front_garden_access_stage(specification, stage_dir)

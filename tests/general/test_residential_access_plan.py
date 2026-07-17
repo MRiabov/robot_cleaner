@@ -15,6 +15,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
+    _terrain_aligned_reset,
     compile_residential_access_plan,
 )
 
@@ -41,7 +42,9 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
     )
     assert candidate.qualified
     assert candidate.initial_state.robot_revision == plan.robot_revision
-    assert candidate.initial_state.quaternion_xyzw == (0.0, 0.0, 0.0, 1.0)
+    assert sum(
+        value * value for value in candidate.initial_state.quaternion_xyzw
+    ) == pytest.approx(1.0)
     assert candidate.initial_state.base_linear_velocity_m_s == (0.0, 0.0, 0.0)
     assert candidate.initial_state.base_angular_velocity_rad_s == (0.0, 0.0, 0.0)
     assert set(candidate.initial_state.actuator_positions) == {
@@ -167,11 +170,35 @@ def test_spawn_reset_height_clears_highest_sample_with_articulated_robot_datum()
     centre = candidate.initial_state.position_site_m
     sampled_heights_m = tuple(
         scene.terrain.height_at_m(centre.x_m + x_offset, centre.y_m + y_offset)
-        for x_offset in (-0.37, 0.0, 0.37)
-        for y_offset in (-0.46, 0.0, 0.46)
+        for x_offset in (-0.46, 0.0, 0.46)
+        for y_offset in (-0.37, 0.0, 0.37)
     )
 
     assert centre.z_m == pytest.approx(max(sampled_heights_m) + 0.155)
+
+
+def test_sloped_support_aligns_complete_reset_instead_of_dropping_level_robot() -> None:
+    quaternion, center_z_m = _terrain_aligned_reset(
+        Point2D(x_m=2.0, y_m=3.0),
+        (0.5, 0.425, 0.575, 0.425, 0.575),
+    )
+
+    assert sum(value * value for value in quaternion) == pytest.approx(1.0)
+    assert quaternion[0] > 0.0
+    assert quaternion[1] == pytest.approx(0.0)
+    assert center_z_m > 0.655
+    assert center_z_m < 0.66
+
+
+def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    candidate = scene.access_plan.spawn_candidates[0]
+    center = candidate.initial_state.position_site_m
+    vehicle = next(
+        item for item in scene.objects if item.semantic_id == "vehicle.customer"
+    )
+
+    assert center.x_m + 0.46 + 0.12 <= vehicle.geometry.world_bounds.minimum.x_m
 
 
 def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
