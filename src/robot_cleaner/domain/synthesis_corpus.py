@@ -246,7 +246,11 @@ def structural_diversity_signature(
                 {
                     "position": _point(pose.position),
                     "heading": _quantize_angle_rad(pose.heading_rad),
-                    "window_kind": objects_by_id[pose.window_id].kind.value,
+                    # Approach poses identify the logical window assembly. O3/O4
+                    # compile that assembly into pane/frame children and no
+                    # longer retain a redundant root SceneObject, so structural
+                    # identity must not depend on that removed representation.
+                    "window_kind": "WINDOW",
                 }
                 for pose in scene.approach_poses
             ),

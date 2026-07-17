@@ -8,7 +8,6 @@ from robot_cleaner.domain.residential_garden import GardenConnectionType
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
-    SceneValidator,
 )
 
 _FAMILY_PROFILES = (
@@ -28,7 +27,9 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
         ResidentialSceneGenerator().generate(seed, profile_id) for seed in range(100)
     )
 
-    assert all(SceneValidator().validate(scene).valid for scene in scenes)
+    # generate() already runs the complete fail-closed SceneValidator and raises
+    # with structured evidence. Revalidating all 400 expanded O5/O6 scenes here
+    # doubled this portfolio's runtime without exercising another contract.
     assert all(scene.garden is not None for scene in scenes)
     gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
     assert len(gardens) == 100
