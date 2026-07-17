@@ -29,7 +29,11 @@ def robot() -> ElementTree.Element:
 def test_drive_wheels_are_collidable_inertial_continuous_joints(
     robot: ElementTree.Element,
 ) -> None:
-    """R1 exposes four actual wheel assemblies, not fixed visual cylinders."""
+    """R1 exposes four actual wheels outside the drawing-backed chassis shell."""
+    chassis = _named(robot, "link", "chassis")
+    chassis_size = _float_tuple(chassis.find("visual/geometry/box"), "size")
+    assert chassis_size == pytest.approx((0.75, 0.4, 0.15))
+
     for name in (
         "wheel_front_left",
         "wheel_front_right",
@@ -38,10 +42,35 @@ def test_drive_wheels_are_collidable_inertial_continuous_joints(
     ):
         link = _named(robot, "link", name)
         assert link.find("inertial") is not None
-        assert link.find("collision/geometry/cylinder") is not None
+        collision = link.find("collision/geometry/cylinder")
+        assert collision is not None
         joint = _named(robot, "joint", name)
         assert joint.get("type") == "continuous"
         assert _float_tuple(joint.find("axis"), "xyz") == pytest.approx((0, 1, 0))
+        wheel_width_m = float(_required(collision, "length"))
+        wheel_center_y_m = _float_tuple(joint.find("origin"), "xyz")[1]
+        assert abs(wheel_center_y_m) - wheel_width_m / 2 > chassis_size[1] / 2
+
+
+def test_mast_preserves_turntable_and_attachment_contracts(
+    robot: ElementTree.Element,
+) -> None:
+    """The articulated R1 mast retains its reviewed offset turntable assembly."""
+    yaw_joint = _named(robot, "joint", "mast_yaw")
+    assert _float_tuple(yaw_joint.find("origin"), "xyz")[0] == pytest.approx(-0.15)
+
+    yaw_base = _named(robot, "link", "mast_yaw_base")
+    for geometry_path in (
+        "visual/geometry/cylinder",
+        "collision/geometry/cylinder",
+    ):
+        radius_m = float(_required(yaw_base.find(geometry_path), "radius"))
+        assert radius_m == pytest.approx(0.19)
+
+    elevation_joint = _named(robot, "joint", "mast_elevation")
+    assert _required(elevation_joint.find("parent"), "link") == "mast_trunnion"
+    links = {item.get("name") for item in robot.findall("link")}
+    assert {"elevation_actuator_body", "elevation_actuator_rod"} <= links
 
 
 def test_r3_controller_limits_match_each_controlled_urdf_joint(
@@ -135,6 +164,29 @@ def test_articulation_and_camera_frames_keep_stable_semantic_names(
         "cleaning_head_camera",
     }.issubset(links)
 
+    expected_parents = {
+        "front_chassis_camera_fixed": "chassis",
+        "rear_chassis_camera_fixed": "chassis",
+        "elevated_camera_sleeve_fixed": "chassis",
+        "elevated_camera_extension": "elevated_camera_sleeve",
+        "elevated_camera_fixed": "elevated_camera_mast",
+        "cleaning_head_camera_fixed": "cleaning_head",
+    }
+    for joint_name, parent_name in expected_parents.items():
+        joint = _named(robot, "joint", joint_name)
+        assert _required(joint.find("parent"), "link") == parent_name
+
+    rear_joint = _named(robot, "joint", "rear_chassis_camera_fixed")
+    assert _float_tuple(rear_joint.find("origin"), "rpy")[2] == pytest.approx(3.1416)
+    elevated_joint = _named(robot, "joint", "elevated_camera_extension")
+    assert elevated_joint.get("type") == "prismatic"
+    sleeve_offset = _float_tuple(
+        _named(robot, "joint", "elevated_camera_sleeve_fixed").find("origin"),
+        "xyz",
+    )
+    assert sleeve_offset[0] != 0.0
+    assert sleeve_offset[1] != 0.0
+
 
 def test_hidden_servo_drives_the_exterior_yaw_plate(
     robot: ElementTree.Element,
@@ -194,12 +246,16 @@ def test_neutral_elevation_actuator_pieces_share_one_axis(
 
 
 def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -> None:
-    """The tuft face is visible but cannot pre-empt the R4 compliant volume."""
+    """The lateral brush remains facade-facing without pre-empting R4 compliance."""
     carrier = _named(robot, "link", "cleaning_head")
     brush = _named(robot, "link", "brush_tuft_face")
     assert len(carrier.findall("visual")) >= 2
     assert len(brush.findall("visual")) >= 8
     assert brush.find("collision") is None
+    head_size = _float_tuple(carrier.find("visual/geometry/box"), "size")
+    assert head_size[1] > head_size[0]
+    camera_joint = _named(robot, "joint", "cleaning_head_camera_fixed")
+    assert _float_tuple(camera_joint.find("origin"), "xyz")[0] > 0.0
 
 
 def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(
