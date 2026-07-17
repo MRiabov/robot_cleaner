@@ -129,8 +129,8 @@ def genesis_scene_blueprint(
             resolution=(320, 240),
         ),
         "o3-review": lambda: render_o3_doors_windows(
-            202,
-            "dublin-raised-basement-terrace",
+            701,
+            "dublin-zero-setback-bay",
             catalog_root / "o3-review",
         ),
         "o4-review": lambda: render_o4_complex_glazing_review(
