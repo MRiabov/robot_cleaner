@@ -13,6 +13,10 @@ from robot_cleaner.domain.procedural_environment import (
     SceneValidationReason,
     SceneValidationReport,
 )
+from robot_cleaner.domain.residential_openings import (
+    PaneCleanability,
+    ResidentialPaneSurface,
+)
 from robot_cleaner.domain.scene_anchors import (
     AnchorValidationError,
     validate_anchor_interfaces,
@@ -20,6 +24,10 @@ from robot_cleaner.domain.scene_anchors import (
 from robot_cleaner.domain.scene_geometry import Bounds3D, world_bounds
 from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
+from robot_cleaner.simulation.environment.site.residential.panes import (
+    compile_o3_pane_surfaces,
+    invalid_o3_window_partitions,
+)
 
 
 class SceneValidator:
@@ -78,21 +86,33 @@ class SceneValidator:
             reject(SceneValidationReason.COMPOSITION_CYCLE)
         if not scene.approach_poses:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
-        elif any(pose.window_id not in identifiers for pose in scene.approach_poses):
-            reject(SceneValidationReason.MISSING_REFERENCE)
-        selectable_panes = select_cleanable_panes(scene.objects)
-        if not selectable_panes:
-            reject(SceneValidationReason.MISSING_REACHABLE_PANE)
-        if any(
-            pose.window_id not in {pane.semantic_id for pane in selectable_panes}
+        elif any(
+            pose.window_id
+            not in {surface.window_id for surface in scene.pane_surfaces}
             for pose in scene.approach_poses
         ):
+            reject(SceneValidationReason.MISSING_REFERENCE)
+        selectable_panes = select_cleanable_panes(scene.objects, scene.pane_surfaces)
+        if not selectable_panes:
+            reject(SceneValidationReason.MISSING_REACHABLE_PANE)
+        if len({surface.window_id for surface in scene.pane_surfaces}) < 2 or len(
+            selectable_panes
+        ) < 4:
+            reject(SceneValidationReason.MISSING_REACHABLE_PANE)
+        if len({pose.window_id for pose in scene.approach_poses}) < 2:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         if not any(
             item.kind is SceneObjectKind.PANE and item not in selectable_panes
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
+        self._validate_pane_surfaces(scene, reject)
+        invalid_partitions = invalid_o3_window_partitions(scene.objects)
+        if invalid_partitions:
+            reject(
+                SceneValidationReason.INCOMPLETE_PANE_PARTITION,
+                invalid_partitions,
+            )
         self._validate_opening_joins(scene, reject)
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
@@ -101,6 +121,50 @@ class SceneValidator:
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_pane_surfaces(
+        self, scene: ResidentialSceneSpec, reject: object
+    ) -> None:
+        """Require pane truth to be a lossless derivation of O3 geometry."""
+        expected = {
+            surface.pane_id: surface
+            for surface in compile_o3_pane_surfaces(scene.objects)
+        }
+        actual = {surface.pane_id: surface for surface in scene.pane_surfaces}
+        if set(expected) != set(actual):
+            reject(  # type: ignore[operator]
+                SceneValidationReason.INVALID_PANE_OWNERSHIP,
+                tuple(sorted(set(expected) ^ set(actual))),
+            )
+        for pane_id in sorted(set(expected) & set(actual)):
+            expected_surface = expected[pane_id]
+            actual_surface = actual[pane_id]
+            if (
+                actual_surface.window_id != expected_surface.window_id
+                or actual_surface.facade_id != expected_surface.facade_id
+            ):
+                reject(  # type: ignore[operator]
+                    SceneValidationReason.INVALID_PANE_OWNERSHIP,
+                    (pane_id,),
+                )
+            if (
+                actual_surface.boundary != expected_surface.boundary
+                or actual_surface.approach_vector != expected_surface.approach_vector
+                or actual_surface.cleanability != expected_surface.cleanability
+            ):
+                reject(  # type: ignore[operator]
+                    SceneValidationReason.INVALID_PANE_GEOMETRY,
+                    (pane_id,),
+                )
+        selected_ids = {
+            pane.semantic_id
+            for pane in select_cleanable_panes(scene.objects, scene.pane_surfaces)
+        }
+        if selected_ids != set(scene.task_truth.target_pane_ids):
+            reject(  # type: ignore[operator]
+                SceneValidationReason.INVALID_PANE_GEOMETRY,
+                tuple(sorted(selected_ids ^ set(scene.task_truth.target_pane_ids))),
+            )
 
     def _validate_opening_joins(
         self, scene: ResidentialSceneSpec, reject: object
@@ -291,18 +355,21 @@ class SceneValidator:
 
 def select_cleanable_panes(
     objects: tuple[SceneObject, ...],
+    pane_surfaces: tuple[ResidentialPaneSurface, ...],
 ) -> tuple[SceneObject, ...]:
-    """Derive O3 target eligibility from compiled pane geometry, never its flag."""
+    """Select O3 targets from exact compiled pane truth, never legacy flags."""
+    cleanable_ids = {
+        surface.pane_id
+        for surface in pane_surfaces
+        if surface.cleanability is PaneCleanability.CLEANABLE
+    }
     return tuple(
         sorted(
             (
                 item
                 for item in objects
                 if item.kind is SceneObjectKind.PANE
-                and "cleanable" in item.tags
-                and item.geometry.size_x_m >= 0.20
-                and item.geometry.size_z_m >= 0.20
-                and item.geometry.world_bounds.minimum.z_m >= 0.0
+                and item.semantic_id in cleanable_ids
             ),
             key=lambda item: item.semantic_id,
         )

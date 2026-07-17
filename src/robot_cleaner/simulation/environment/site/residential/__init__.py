@@ -9,6 +9,9 @@ from robot_cleaner.simulation.environment.site.residential.generation import (
     GENERATOR_REVISION,
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.panes import (
+    compile_o3_pane_surfaces,
+)
 from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ExtensionDoorSpec,
@@ -35,5 +38,6 @@ __all__ = [
     "ResidentialSceneGenerator",
     "SceneValidator",
     "sample_frontage_grade_deg",
+    "compile_o3_pane_surfaces",
     "select_cleanable_panes",
 ]

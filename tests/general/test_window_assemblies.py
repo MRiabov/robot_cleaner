@@ -1,9 +1,15 @@
 """O3 rectangular window and entrance assembly invariants."""
 
-from robot_cleaner.domain.procedural_environment import BoxGeometry, SceneObjectKind
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    SceneObjectKind,
+    SceneValidationReason,
+)
+from robot_cleaner.domain.scene_geometry import Vec3
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
+    compile_o3_pane_surfaces,
     select_cleanable_panes,
 )
 
@@ -101,7 +107,10 @@ def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> No
 
 def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
-    expected = tuple(item.semantic_id for item in select_cleanable_panes(scene.objects))
+    expected = tuple(
+        item.semantic_id
+        for item in select_cleanable_panes(scene.objects, scene.pane_surfaces)
+    )
     changed = scene.model_copy(
         update={
             "objects": tuple(
@@ -114,10 +123,85 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
     )
 
     assert (
-        tuple(item.semantic_id for item in select_cleanable_panes(changed.objects))
+        tuple(
+            item.semantic_id
+            for item in select_cleanable_panes(
+                changed.objects, changed.pane_surfaces
+            )
+        )
         == expected
     )
     assert SceneValidator().validate(changed).valid
+
+
+def test_o3_pane_truth_owns_exact_site_geometry_and_two_window_approaches() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    surface = next(
+        item
+        for item in scene.pane_surfaces
+        if item.pane_id == "house.window.front.left.pane"
+    )
+    pane = next(item for item in scene.objects if item.semantic_id == surface.pane_id)
+
+    assert surface.window_id == "house.window.front.left"
+    assert surface.facade_id == "house.facade.front"
+    assert surface.boundary.transform.translation == Vec3(
+        x_m=pane.geometry.center_x_m,
+        y_m=pane.geometry.center_y_m,
+        z_m=pane.geometry.center_z_m,
+    )
+    assert surface.boundary.transform.roll_deg == 90.0
+    assert surface.boundary.outward_normal == Vec3(x_m=0.0, y_m=-1.0, z_m=0.0)
+    assert surface.approach_vector == surface.boundary.outward_normal
+    assert len(scene.task_truth.target_pane_ids) >= 4
+    assert len({item.window_id for item in scene.pane_surfaces}) >= 2
+    assert len({pose.window_id for pose in scene.approach_poses}) == 2
+
+
+def test_o3_rejects_ownerless_or_reversed_pane_truth() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    first = scene.pane_surfaces[0]
+    ownerless = first.model_copy(update={"window_id": "house.window.missing"})
+    reversed_surface = first.model_copy(
+        update={"approach_vector": Vec3(x_m=0.0, y_m=1.0, z_m=0.0)}
+    )
+
+    for changed_surface, reason in (
+        (ownerless, SceneValidationReason.INVALID_PANE_OWNERSHIP),
+        (reversed_surface, SceneValidationReason.INVALID_PANE_GEOMETRY),
+    ):
+        changed = scene.model_copy(
+            update={"pane_surfaces": (changed_surface, *scene.pane_surfaces[1:])}
+        )
+        assert reason in SceneValidator().validate(changed).reasons
+
+
+def test_o3_rejects_a_pane_partition_displaced_into_its_member_grid() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-12")
+    pane_id = "house.window.front.centre-west.pane"
+    displaced_objects = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={"center_x_m": item.geometry.center_x_m + 0.02}
+                )
+            }
+        )
+        if item.semantic_id == pane_id
+        else item
+        for item in scene.objects
+    )
+    changed = scene.model_copy(
+        update={
+            "objects": displaced_objects,
+            "pane_surfaces": compile_o3_pane_surfaces(displaced_objects),
+        }
+    )
+
+    assert (
+        SceneValidationReason.INCOMPLETE_PANE_PARTITION
+        in SceneValidator().validate(changed).reasons
+    )
 
 
 def test_o3_front_threshold_anchor_is_owned_by_the_actual_door_assembly() -> None:
