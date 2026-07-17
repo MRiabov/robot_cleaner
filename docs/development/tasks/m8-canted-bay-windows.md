@@ -25,6 +25,10 @@ reusable terrace morphology rather than a one-house exception.
   than hiding a redundant pane and frame inside the projection.
 - The front plane and both return planes have separate masonry bands, physical
   exterior frames and stable pane identities.
+- Brick aprons, heads, side piers and corner piers form the bay shell; white
+  framing is confined to the window openings rather than spanning the bay.
+- Profiles select either `punched` reference-faithful glazing or a taller
+  `full` glazing treatment without changing the one- or two-storey structure.
 - Return-wall and pane yaw is exactly 45 degrees in magnitude.
 - A one-storey bay contains three window faces; a two-storey bay repeats the
   three-face composition at the upper level for six panes total.
@@ -45,9 +49,11 @@ the six-pane two-storey variant.
 Fast Kinematic Genesis review portfolios were generated with seed `701`:
 
 - one storey: `dublin-zero-setback-bay` at
-  `/tmp/m8-o4-canted-bay-one-storey-v4-20260717`;
+  `/tmp/m8-o4-canted-bay-one-storey-v5-20260717`;
 - two storeys: `tralee-car-occluded-hardstanding` at
-  `/tmp/m8-o4-canted-bay-full-height-v4-20260717`.
+  `/tmp/m8-o4-canted-bay-full-height-v5-20260717`;
+- fuller glazing: `dublin-mixed-lawn-drive-row` at
+  `/tmp/m8-o4-canted-bay-fuller-glazing-v1-20260717`.
 
 The implementer inspected the front and opposing oblique shaded views plus the
 bay-closeup shaded, edge, semantic-ID and collision passes at original
@@ -62,6 +68,10 @@ complete bay inside the facade, and replace those rectangular shelves with a
 narrow central fill and canted perimeter cap members. They also retain a
 0.5–0.7 m corner reveal, close the vertical canted joints, and remove the
 ordinary facade window previously hidden behind the bay.
+The final user-review correction replaces the temporary white seam covers with
+a wider masonry bay shell and punched window apertures faithful to the Victoria
+Road reference. A separate profile-controlled fuller-glazing treatment retains
+the same masonry perimeter and 45-degree wall structure.
 
 These Kinematic previews prove visible geometry, transforms, composition,
 camera framing and runtime identity only. Physics, contact, support, collision

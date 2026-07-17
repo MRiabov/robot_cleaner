@@ -72,7 +72,7 @@ from robot_cleaner.simulation.environment.site.residential.validation import (
     select_cleanable_panes,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v6"
+GENERATOR_REVISION = "p0-residential-grammar-v7"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 

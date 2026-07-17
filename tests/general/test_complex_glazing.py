@@ -6,7 +6,9 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     GablePrismGeometry,
     PolygonPaneGeometry,
+    SceneObject,
     SceneObjectKind,
+    SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.architecture.residential import (
     HouseShellProfile,
@@ -117,18 +119,26 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
     ]
     assert side_walls
     assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
-    corner_posts = [
+    corner_piers = [
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.joint.")
     ]
-    assert {item.semantic_id for item in corner_posts} == {
+    assert {item.semantic_id for item in corner_piers} == {
         "house.bay.joint.rear.west",
         "house.bay.joint.front.west",
         "house.bay.joint.front.east",
         "house.bay.joint.rear.east",
     }
-    assert all("corner-post" in item.tags for item in corner_posts)
+    assert all(
+        item.material is SurfaceMaterial.BRICK and "corner-pier" in item.tags
+        for item in corner_piers
+    )
+    assert any(
+        item.material is SurfaceMaterial.BRICK and "masonry-pier" in item.tags
+        for item in scene.objects
+        if item.semantic_id.startswith("house.bay.")
+    )
     assert not any(
         item.semantic_id.startswith("house.window.front.right.")
         and not item.semantic_id.startswith("house.window.front.upper.right.")
@@ -196,6 +206,56 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
         item.geometry.world_bounds.maximum.x_m for item in bay_members
     )
     assert 0.5 <= corner_reveal_m <= 0.7
+
+
+def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
+    profile = HouseShellProfile(
+        width_m=10.0,
+        depth_m=5.4,
+        floor_z_m=0.1,
+        eaves_z_m=5.5,
+        roof_pitch_deg=33.0,
+        front_y_m=7.8,
+        storeys=2,
+        has_bay=True,
+        bay_count=1,
+        bay_window_style="full",
+    )
+    objects: list[SceneObject] = []
+
+    _add_canted_bay(
+        objects,
+        profile,
+        backing_width_m=1.4,
+        facade_left_x_m=-5.0,
+        facade_right_x_m=5.0,
+    )
+
+    lower_panes = [
+        item
+        for item in objects
+        if item.kind is SceneObjectKind.PANE and "lower" in item.tags
+    ]
+    assert len(lower_panes) == 3
+    assert all(item.geometry.size_z_m == pytest.approx(2.0) for item in lower_panes)
+    assert all(
+        item.material is SurfaceMaterial.BRICK
+        for item in objects
+        if "corner-pier" in item.tags
+    )
+
+    generated = ResidentialSceneGenerator().generate(701, "dublin-mixed-lawn-drive-row")
+    generated_lower_panes = [
+        item
+        for item in generated.objects
+        if item.semantic_id.startswith("house.bay.")
+        and item.kind is SceneObjectKind.PANE
+        and "lower" in item.tags
+    ]
+    assert len(generated_lower_panes) == 3
+    assert all(
+        item.geometry.size_z_m == pytest.approx(2.0) for item in generated_lower_panes
+    )
 
 
 @pytest.mark.parametrize(("house_storeys", "bay_storeys"), ((2, 0), (2, 3), (1, 2)))

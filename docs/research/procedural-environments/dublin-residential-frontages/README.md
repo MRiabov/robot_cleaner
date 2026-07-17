@@ -445,6 +445,8 @@ Implementation checklist:
   inside the owning facade rather than crossing a terrace corner.
 - [x] Retain the characteristic corner reveal, close the canted frame joints,
   and replace rather than conceal the backing facade window assembly.
+- [x] Model brick wall bands and piers around the three window openings, with
+  profile-controlled punched and fuller-height glazing proportions.
 - [ ] Implement or validate repeated terrace units in which adjoining dwellings
   independently select canted-bay and entrance treatments.
 - [ ] Represent the arched paired entrances and shallow planted frontage
