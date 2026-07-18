@@ -42,6 +42,13 @@ command, fault, or dynamic-event reference fails as unobservable. A trace still
 rejects reordered sequence/time or any identity change, including a runtime
 mapping change within one episode.
 
+The [physically separated episode storage](./m9-separated-episode-storage.md)
+writes raw records to a dedicated trace root. Each append exclusively locks the
+stream, validates the complete resulting `RawTrace`, and writes one canonical
+hash-chained JSONL envelope. Replay fails on schema, identity, sequence, time,
+partial-write, record-digest, or chain disagreement; it never repairs or drops
+a record.
+
 ## Acceptance Scenarios
 
 - Given consecutive residential observations, when raw records are appended,
@@ -69,8 +76,8 @@ just file-size
 - Record a representative measured Genesis episode with actual bounded M3
   commands/results, faults, and policy observations after the full-scene reset
   boundary is remediated.
-- Store policy, training, evaluator, and raw-trace payloads through physically
-  separate writers/readers and verify authorized joins.
+- Populate the physically separate stores with representative measured
+  policy/training/evaluator/trace records and exercise authorized joins.
 - Exercise dynamic-site events and safe incomplete/failure outcomes without
   dropping, repairing, or relabelling records.
 - Replay every accepted compatible M8 scene family and prove stable outcome
@@ -82,5 +89,7 @@ just file-size
 - [x] Command/result and observable-payload alignment fail closed.
 - [x] Mapping/frame/time/sequence changes are rejected.
 - [x] No evaluator truth or model-ready transform enters TRACE-1.
+- [x] Raw records have a physically separate locked, hash-chained append-only
+  writer and fail-closed replay reader.
 - [ ] Representative measured Genesis episodes are recorded and replayed.
 - [ ] Every accepted compatible M8 scene passes the trace contract.
