@@ -25,8 +25,10 @@ Door leaves now use the same assembly principle instead of placing decorative
 glass over one opaque timber cuboid. The fixed review portfolio contains a
 paired-upper-light entrance door, a broad full-light rear garden door and an
 asymmetric narrow-light side door. Glazed rear-extension doors reuse the
-full-light assembly. Solid rails, stiles and panels partition around the glass;
-there is no opaque leaf surface behind any glazing rectangle.
+full-light profile in either paired French-door or two-track sliding-patio
+arrangements, depending on the reference family. Solid rails, stiles and panels
+partition around the glass; there is no opaque leaf surface behind any glazing
+rectangle.
 
 ## Source Requirements
 
@@ -55,6 +57,8 @@ there is no opaque leaf surface behind any glazing rectangle.
   data, including mirrored narrow opening-light proportions.
 - Emit multiple door-leaf profiles whose solid and glazed regions are separate,
   non-overlapping geometry, including glazed rear-extension access.
+- Compose door profiles independently from opening arrangements so one hinged
+  leaf, paired French leaves and sliding patio panels retain distinct geometry.
 - Derive target selection and approach poses from that compiled pane truth.
 - Fail closed for missing, duplicate, displaced, reversed, ownerless,
   intersecting, or incompletely partitioned O3 assemblies.
@@ -141,6 +145,9 @@ there is no opaque leaf surface behind any glazing rectangle.
 - then the scene contains paired-upper-light, full-light and narrow-side-light
   profiles, and no opaque door-leaf member overlaps a glazing rectangle in the
   leaf plane.
+- and ordinary and multi-glazed rear-extension families respectively expose
+  paired French and two-track sliding-patio arrangements rather than stretching
+  one leaf to fill every opening.
 
 ## Model And Data Work
 

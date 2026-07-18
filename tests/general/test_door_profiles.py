@@ -6,6 +6,7 @@ from robot_cleaner.domain.procedural_environment import SceneObject, SurfaceMate
 from robot_cleaner.simulation.environment.architecture.residential.door_profiles import (
     DoorLeafPart,
     DoorLeafProfile,
+    extension_door_leaf_arrangement,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -46,16 +47,13 @@ def test_glazed_doors_have_no_opaque_leaf_backing(
         leaf_parts = tuple(
             item
             for item in scene.objects
-            if (
-                item.semantic_id == root or item.semantic_id.startswith(f"{root}.leaf.")
-            )
+            if (item.semantic_id == root or item.semantic_id.startswith(f"{root}."))
             and "door-leaf-member" in item.tags
         )
         glazing = tuple(
             item
             for item in scene.objects
-            if item.semantic_id.startswith(f"{root}.glazing")
-            and "door-glazing" in item.tags
+            if item.semantic_id.startswith(f"{root}.") and "door-glazing" in item.tags
         )
         assert leaf_parts
         assert glazing
@@ -64,6 +62,23 @@ def test_glazed_doors_have_no_opaque_leaf_backing(
             for member in leaf_parts
             for pane in glazing
         )
+
+
+def test_rear_extensions_include_french_and_sliding_patio_arrangements() -> None:
+    french = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
+    sliding = ResidentialSceneGenerator().generate(101, "tralee-reference-10")
+    root = "rear.extension.wall.garden-facing.door.1"
+
+    french_by_id = {item.semantic_id: item for item in french.objects}
+    sliding_by_id = {item.semantic_id: item for item in sliding.objects}
+    assert "door-arrangement:french-pair" in french_by_id[root].tags
+    assert f"{root}.leaf.east.glazing" in french_by_id
+    assert "door-arrangement:sliding-patio" in sliding_by_id[root].tags
+    assert f"{root}.panel.sliding.glazing" in sliding_by_id
+    assert (
+        sliding_by_id[f"{root}.glazing"].geometry.center_y_m
+        != sliding_by_id[f"{root}.panel.sliding.glazing"].geometry.center_y_m
+    )
 
 
 def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
@@ -79,6 +94,11 @@ def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
                 ),
             ),
         )
+
+
+def test_unknown_door_arrangement_fails_closed() -> None:
+    with pytest.raises(ValueError, match="DOOR_ARRANGEMENT_UNSUPPORTED"):
+        extension_door_leaf_arrangement("folding-wall")  # type: ignore[arg-type]
 
 
 def _overlaps_in_leaf_plane(first: SceneObject, second: SceneObject) -> bool:
