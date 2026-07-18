@@ -227,7 +227,6 @@ def compile_residential_access_plan(
                 stay_region,
                 no_go_regions,
                 height_at,
-                objects,
                 object_bounds,
             )
             if support is not None
@@ -239,7 +238,6 @@ def compile_residential_access_plan(
                 stay_region,
                 no_go_regions,
                 height_at,
-                objects,
                 object_bounds,
             )
             if alternative is not None:
@@ -381,7 +379,6 @@ def _stable_support_spawn(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     terrain_height_at: object,
-    objects: tuple[SceneObject, ...],
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
 ) -> tuple[Point2D, tuple[float, ...]] | None:
     """Choose the nearest deterministic stable pose on the declared support."""
@@ -406,26 +403,15 @@ def _stable_support_spawn(
         ),
     )
     for candidate in ordered:
-        footprint = _spawn_footprint(candidate)
-        if not all(point_in_polygon(point, stay_region) for point in footprint):
-            continue
-        if (
-            point_region_clearance(candidate, stay_region, no_go_regions)
-            - _RESET_ENVELOPE_RADIUS_M
-            < _BOUNDARY_MARGIN_M
-        ):
-            continue
-        if any(
-            any(point_in_polygon(point, region) for point in footprint)
-            for region in no_go_regions
-        ):
-            continue
-        heights = _spawn_support_heights(candidate, terrain_height_at)
-        if max(heights) - min(
-            heights
-        ) <= _MAXIMUM_SPAWN_HEIGHT_VARIATION_M and not _spawn_obstacle_ids(
-            candidate, object_bounds, support, max(heights)
-        ):
+        heights = _qualified_spawn_heights(
+            candidate,
+            stay_region,
+            no_go_regions,
+            terrain_height_at,
+            object_bounds,
+            support,
+        )
+        if heights is not None:
             return candidate, heights
     return None
 
@@ -443,7 +429,6 @@ def _stable_task_region_spawn(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     terrain_height_at: object,
-    objects: tuple[SceneObject, ...],
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
 ) -> tuple[Point2D, tuple[float, ...]] | None:
     """Find the nearest stable terrain-supported fallback outside fixed obstacles."""
@@ -461,28 +446,47 @@ def _stable_task_region_spawn(
         ),
     )
     for candidate in candidates:
-        footprint = _spawn_footprint(candidate)
-        if not all(point_in_polygon(point, stay_region) for point in footprint):
-            continue
-        if (
-            point_region_clearance(candidate, stay_region, no_go_regions)
-            - _RESET_ENVELOPE_RADIUS_M
-            < _BOUNDARY_MARGIN_M
-        ):
-            continue
-        if any(
-            any(point_in_polygon(point, region) for point in footprint)
-            for region in no_go_regions
-        ):
-            continue
-        heights = _spawn_support_heights(candidate, terrain_height_at)
-        if max(heights) - min(
-            heights
-        ) <= _MAXIMUM_SPAWN_HEIGHT_VARIATION_M and not _spawn_obstacle_ids(
-            candidate, object_bounds, None, max(heights)
-        ):
+        heights = _qualified_spawn_heights(
+            candidate,
+            stay_region,
+            no_go_regions,
+            terrain_height_at,
+            object_bounds,
+            None,
+        )
+        if heights is not None:
             return candidate, heights
     return None
+
+
+def _qualified_spawn_heights(
+    candidate: Point2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    terrain_height_at: object,
+    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    support: BoxGeometry | None,
+) -> tuple[float, ...] | None:
+    footprint = _spawn_footprint(candidate)
+    if not all(point_in_polygon(point, stay_region) for point in footprint):
+        return None
+    if (
+        point_region_clearance(candidate, stay_region, no_go_regions)
+        - _RESET_ENVELOPE_RADIUS_M
+        < _BOUNDARY_MARGIN_M
+    ):
+        return None
+    if any(
+        any(point_in_polygon(point, region) for point in footprint)
+        for region in no_go_regions
+    ):
+        return None
+    heights = _spawn_support_heights(candidate, terrain_height_at)
+    if max(heights) - min(heights) > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M:
+        return None
+    if _spawn_obstacle_ids(candidate, object_bounds, support, max(heights)):
+        return None
+    return heights
 
 
 def _spawn_support_heights(
