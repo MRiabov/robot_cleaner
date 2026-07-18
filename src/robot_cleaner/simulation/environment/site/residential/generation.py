@@ -1034,6 +1034,7 @@ class ResidentialSceneGenerator:
             stay,
             no_go,
             approach_surfaces,
+            scene_seed=seed,
             house_translation=topology.house_translation,
             terrain_height_at=terrain.height_at_m,
         )

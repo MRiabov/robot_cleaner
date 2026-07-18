@@ -136,7 +136,16 @@ class RobotSpawnCandidate(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     candidate_id: Annotated[str, Field(min_length=1)]
+    scene_seed: Annotated[int, Field(ge=0)]
+    sampling_seed: Annotated[int, Field(ge=0)]
+    sampler_revision: Annotated[str, Field(min_length=1)]
     initial_state: RobotInitialState
+    wheel_support_gaps_m: tuple[
+        Annotated[float, Field(ge=0.0, le=0.01)],
+        Annotated[float, Field(ge=0.0, le=0.01)],
+        Annotated[float, Field(ge=0.0, le=0.01)],
+        Annotated[float, Field(ge=0.0, le=0.01)],
+    ]
     evidence: tuple[SpawnQualificationEvidence, ...]
     qualified: bool
     rejection_reason: SpawnRejectionReason | None = None

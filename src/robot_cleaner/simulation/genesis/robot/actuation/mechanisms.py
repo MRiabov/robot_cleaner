@@ -108,8 +108,12 @@ class GenesisRuntimeMechanisms:
         ground: _Robot,
         *,
         time_step_s: float,
+        mobility_hold_velocity_gain: float = 50.0,
     ) -> None:
-        self.wheel_parameters = WheelDriveParameters(timestep_s=time_step_s)
+        self.wheel_parameters = WheelDriveParameters(
+            timestep_s=time_step_s,
+            hold_velocity_gain=mobility_hold_velocity_gain,
+        )
         self.articulation_parameters = ArticulationParameters(timestep_s=time_step_s)
         self._robot = robot
         self._joints = {joint.name: joint for joint in robot.joints}

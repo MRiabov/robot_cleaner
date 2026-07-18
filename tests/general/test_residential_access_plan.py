@@ -72,6 +72,10 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         if item.candidate_id == plan.default_spawn_candidate_id
     )
     assert candidate.qualified
+    assert candidate.scene_seed == 3012
+    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v1"
+    assert len(candidate.wheel_support_gaps_m) == 4
+    assert max(candidate.wheel_support_gaps_m) <= 0.01
     assert candidate.initial_state.robot_revision == plan.robot_revision
     assert sum(
         value * value for value in candidate.initial_state.quaternion_xyzw
@@ -85,6 +89,14 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         "stabilizer.left",
         "stabilizer.right",
         "camera.elevated.extension",
+    }
+    assert candidate.initial_state.actuator_positions == {
+        "mast.yaw": 0.0,
+        "mast.elevation": 0.26,
+        "mast.extension": 0.0,
+        "stabilizer.left": 0.0,
+        "stabilizer.right": 0.0,
+        "camera.elevated.extension": 0.0,
     }
     assert {item.check for item in candidate.evidence} == set(SpawnQualificationCheck)
     assert all(item.passed for item in candidate.evidence)
@@ -182,7 +194,7 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
 
     with pytest.raises(
         ValueError,
-        match="O5_DEFAULT_SPAWN_UNSTABLE_TERRAIN_VARIATION",
+        match="O5_FRONTAGE_SPAWN_SAMPLE_EXHAUSTED",
     ):
         compile_residential_access_plan(
             scene.objects,
@@ -190,36 +202,54 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
             scene.no_go_regions,
             scene.safe_completion_pose,
             scene.approach_poses,
+            scene_seed=scene.seed,
             terrain_height_at=lambda x_m, _y_m: x_m,
         )
 
 
-def test_spawn_reset_height_clears_highest_sample_with_articulated_robot_datum() -> (
-    None
-):
+def test_spawn_records_four_wheel_support_gaps_without_requiring_verticality() -> None:
     scene = ResidentialSceneGenerator().generate(72, "dublin-mixed-lawn-drive-row")
     candidate = scene.access_plan.spawn_candidates[0]
-    centre = candidate.initial_state.position_site_m
-    sampled_heights_m = tuple(
-        scene.terrain.height_at_m(centre.x_m + x_offset, centre.y_m + y_offset)
-        for x_offset in (-0.46, 0.0, 0.46)
-        for y_offset in (-0.37, 0.0, 0.37)
+
+    assert len(candidate.wheel_support_gaps_m) == 4
+    assert all(0.0 <= gap_m <= 0.01 for gap_m in candidate.wheel_support_gaps_m)
+
+
+def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None:
+    first = (
+        ResidentialSceneGenerator()
+        .generate(101, "dublin-raised-basement-terrace")
+        .access_plan.spawn_candidates[0]
+    )
+    replay = (
+        ResidentialSceneGenerator()
+        .generate(101, "dublin-raised-basement-terrace")
+        .access_plan.spawn_candidates[0]
+    )
+    different = (
+        ResidentialSceneGenerator()
+        .generate(102, "dublin-raised-basement-terrace")
+        .access_plan.spawn_candidates[0]
     )
 
-    assert centre.z_m == pytest.approx(max(sampled_heights_m) + 0.155)
+    assert replay == first
+    assert different.sampling_seed != first.sampling_seed
+    assert (
+        different.initial_state.position_site_m != first.initial_state.position_site_m
+    )
 
 
 def test_sloped_support_aligns_complete_reset_instead_of_dropping_level_robot() -> None:
-    quaternion, center_z_m = _terrain_aligned_reset(
-        Point2D(x_m=2.0, y_m=3.0),
-        (0.5, 0.425, 0.575, 0.425, 0.575),
+    quaternion, center_z_m, wheel_gaps_m = _terrain_aligned_reset(
+        (0.425, 0.575, 0.425, 0.575)
     )
 
     assert sum(value * value for value in quaternion) == pytest.approx(1.0)
     assert quaternion[0] > 0.0
     assert quaternion[1] == pytest.approx(0.0)
     assert center_z_m > 0.655
-    assert center_z_m < 0.66
+    assert center_z_m < 0.662
+    assert wheel_gaps_m == pytest.approx((0.0, 0.0, 0.0, 0.0))
 
 
 def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
@@ -292,6 +322,7 @@ def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
         scene.no_go_regions,
         scene.safe_completion_pose,
         scene.approach_poses,
+        scene_seed=scene.seed,
         terrain_height_at=scene.terrain.height_at_m,
     )
     route = next(
@@ -302,7 +333,21 @@ def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
     assert route.mode is AccessRouteMode.BLOCKED
     assert route.reason is AccessRouteReason.OBSTACLE_BLOCKED
     assert route.minimum_clearance_m == 0.0
-    assert route.points[-1] == scene.safe_completion_pose
+
+
+def test_o5_seeded_frontage_spawn_fails_when_site_has_no_qualified_route() -> None:
+    scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
+    with pytest.raises(ValueError, match="O5_FRONTAGE_SPAWN_SAMPLE_EXHAUSTED"):
+        compile_residential_access_plan(
+            scene.objects,
+            scene.stay_region,
+            scene.no_go_regions,
+            scene.safe_completion_pose,
+            scene.approach_poses,
+            scene_seed=scene.seed,
+            terrain_height_at=scene.terrain.height_at_m,
+            require_executable_front_route=True,
+        )
 
 
 def test_atlas_reference_seed_retains_two_bounded_front_approaches() -> None:
@@ -338,6 +383,7 @@ def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> No
         (*scene.no_go_regions, blocker),
         scene.safe_completion_pose,
         scene.approach_poses,
+        scene_seed=scene.seed,
         terrain_height_at=scene.terrain.height_at_m,
     )
     blocked = next(

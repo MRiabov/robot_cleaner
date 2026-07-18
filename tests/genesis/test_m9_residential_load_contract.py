@@ -100,11 +100,19 @@ class FakeScene:
         self.robot = FakeRobot()
         self.robot_morph: object | None = None
         self.destroyed = False
+        self.registered_states: list[object] = []
 
     def add_entity(self, morph: object, *, name: str) -> FakeRobot:
         assert name == "p0_robot"
         self.robot_morph = morph
         return self.robot
+
+    def get_state(self) -> object:
+        return tuple(self.robot.position_calls)
+
+    def reset(self, state: object | None = None) -> None:
+        assert state is not None
+        self.registered_states.append(state)
 
     def destroy(self) -> None:
         self.destroyed = True
@@ -260,7 +268,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert build_count == 1
     assert cast(dict[str, Any], captured["kwargs"])["build"] is False
     assert cast(dict[str, Any], captured["kwargs"])["seed"] == specification.seed
-    assert cast(dict[str, Any], captured["kwargs"])["solver_substeps"] == 2
+    assert cast(dict[str, Any], captured["kwargs"])["solver_substeps"] == 3
     assert (
         cast(dict[str, Any], captured["kwargs"])["accepted_runtime_rigid_options"]
         is True
@@ -279,7 +287,9 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     )
     assert scene.robot.position_calls
     assert scene.robot.position_calls[0][2]
+    assert scene.robot.position_calls[0][0][1] == 0.26
     assert scene.robot.velocity_calls == [([0.0] * 20, list(range(20)))]
+    assert scene.registered_states == [tuple(scene.robot.position_calls)]
     assert all(
         item.runtime_entity_kind
         == (
@@ -372,7 +382,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert assembly.ground is result.terrain
     assert assembly.robot is result.robot
     assert assembly.time_step_s == 0.01
-    assert assembly.solver_substeps == 2
+    assert assembly.solver_substeps == 3
     assert assembly.reset_settle_time_s == 1.5
 
 
@@ -413,6 +423,7 @@ def test_reset_ablation_materializes_only_explicit_static_members(
     )
     assert selected_semantic_ids == frozenset((*terrain_ids, *selected_ids))
     assert len(cast(Any, scene.robot).position_calls) == 1
+    assert scene.registered_states == [tuple(scene.robot.position_calls)]
 
 
 def test_reset_ablation_selection_preserves_source_order_and_prefix() -> None:
