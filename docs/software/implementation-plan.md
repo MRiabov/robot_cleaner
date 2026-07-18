@@ -689,6 +689,14 @@ Acceptance gate:
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.
+- Window panes include deterministic policy-visible appearance variants from
+  clean/ordinary soiling through multiple abnormal-soiling severities,
+  including localized adhered contamination such as bird-dropping-like
+  deposits. Versioned truth records pane identity, pane-frame regions, severity
+  and expected ordinary-reclean versus `extra_scrub_required` intent. Actual
+  Genesis camera comparisons must prove the variants are visually expressed;
+  tags alone do not count. This supplies later model/evaluation data and does
+  not claim detailed dirt-removal physics or real cleaning quality.
 - Representative neighbourhood seeds place the active property inside a
   coherent street and adjacent-lot context while labeling public roads,
   footpaths, neighbouring property, and non-target buildings outside the
@@ -833,6 +841,12 @@ Implement:
 - Append-only raw episode records aligning observations, bounded commands,
   command results, faults, environment revisions, events, and evaluator truth,
   with deterministic replay.
+- Abnormal-soiling handoff that preserves the rendered appearance in policy RGB
+  with synchronized supported channels while keeping class, severity,
+  pane-local boxes and expected treatment in physically separate training/
+  evaluator truth. Traces align that evidence with bounded reclean requests,
+  deterministic acceptance/rejection and localized-execution/resource/terminal
+  outcomes.
 - A population catalog covering the M8 synthesis, development, validation,
   future-qualification and challenge reservations, including duplicate and
   near-duplicate detection without exposing sealed outcomes.
@@ -1260,8 +1274,11 @@ paper's completion, wind, water, and hose claims.
 Data adequacy gate: `DQA-17` separately validates completion sequences,
 wind/load/contact time series, and hose/water state-transition data, including
 failure examples, temporal alignment, denominators, and downstream policy
-effects. Failure routes to M4/M5/M6, M8, or the corresponding collection/export
-source; one adequate estimator dataset cannot mask another inadequate one.
+effects. Completion data spans clean controls and multiple abnormal-soiling
+severities, including localized adhered contamination, occlusion and relevant
+lighting/viewpoint variation. Failure routes to M4/M5/M6, M8, M9, or the
+corresponding collection/export source; one adequate estimator dataset cannot
+mask another inadequate one.
 
 Implement:
 
@@ -1550,6 +1567,10 @@ Acceptance gate:
   executed critical safety failures across completion and challenge suites.
 - Every attempt reconciles to the task oracle, event stream, active provider
   ownership, terminal reason, and exactly one success/failure denominator entry.
+- Reliability reports preserve abnormal-soiling severity/treatment slices and
+  separately report missed/false reclean requests, invalid or inaccurate boxes,
+  repeat-count and extra-scrub-intent errors, two-pass budget exhaustion and
+  their downstream autonomous-completion effects.
 - Every remaining failure has an explicit owner and disposition. No critical or
   repeated failure cluster is hidden under `unknown`, model uncertainty, or a
   generic timeout category.
@@ -1620,6 +1641,10 @@ Acceptance gate:
 - The published report includes raw numerators/denominators and 95% confidence
   intervals. It describes an observed >=90% suite result unless the chosen
   statistical interval independently supports a broader population claim.
+- Where abnormal-soiling cases are present in the frozen operating slice, the
+  published results retain the preregistered severity/treatment slices and
+  bounded-reclean failure metrics; they are not filtered or collapsed into
+  nominal cleaning outcomes after result inspection.
 - Re-running the published aggregation reproduces all tables from immutable
   per-attempt records; no result is filtered, relabeled, or supplied by oracle.
 - The paper reports all listed metrics and makes no physical-readiness, real
