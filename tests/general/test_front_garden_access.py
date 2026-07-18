@@ -275,8 +275,17 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
         gate_patterns.update(
             tag for tag in gate.tags if tag.startswith("gate-leaf-pattern:")
         )
-        railing_heights.add(
-            by_id["boundary.front-wall.railing.bar.01"].geometry.size_z_m
+        railing = by_id["boundary.front-wall.railing.bar.01"].geometry
+        railing_heights.add(railing.size_z_m)
+        gate_height_m = float(
+            next(
+                tag.removeprefix("gate-leaf-height-m:")
+                for tag in gate.tags
+                if tag.startswith("gate-leaf-height-m:")
+            )
+        )
+        assert railing.world_bounds.maximum.z_m == pytest.approx(
+            gate.geometry.world_bounds.minimum.z_m + gate_height_m
         )
         side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
         assert "boundary-family:low-masonry-iron" in by_id["boundary.front-wall"].tags
@@ -288,7 +297,7 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
         "gate-leaf-pattern:plain-vertical",
         "gate-leaf-pattern:diamond-braced",
     }
-    assert railing_heights == {0.56, 0.62, 0.70}
+    assert len(railing_heights) >= 4
     assert len(side_gate_heights) >= 4
 
 
