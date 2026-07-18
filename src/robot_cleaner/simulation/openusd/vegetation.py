@@ -1,17 +1,36 @@
 """O7 vegetation stage export over the complete O6 property context."""
 
+from hashlib import sha256
+from json import dumps
 from pathlib import Path
 
+from pxr import Usd, UsdGeom
+
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
     SceneObjectKind,
 )
+from robot_cleaner.simulation.artifact_contracts import UsdSidecarEntry
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
+    stage_inventory_digest,
+    validate_fixture_stage,
+)
+from robot_cleaner.simulation.openusd.vegetation_assets import (
+    FoliagePlacement,
+    O7VegetationAssetFamily,
+    O7VegetationCatalog,
+    O7VegetationCatalogAsset,
+    foliage_placements,
+    load_o7_vegetation_catalog,
+    source_origin_position,
 )
 
 _VEGETATION_KINDS = frozenset(
@@ -30,6 +49,7 @@ _VEGETATION_KINDS = frozenset(
 # surface empty so stacked exporters remain compatible without reintroducing
 # the retired stylized vegetation pack.
 O7_ASSET_MANIFESTS: dict[str, str] = {}
+O7_IMPORTED_VEGETATION_REVISION = "m8-o7-imported-vegetation-v1"
 _REQUIRED_IDS = frozenset(
     {
         "tree.front.root",
@@ -51,7 +71,6 @@ def export_o7_vegetation_stage(
     asset_root: Path | None = None,
 ) -> UsdStageSidecar:
     """Export every vegetation member as its exact shared runtime geometry."""
-    del asset_root
     o6 = export_o6_backyard_access_stage(specification, output_dir / "o6-context")
     by_id = {item.semantic_id: item for item in specification.objects}
     if missing := _REQUIRED_IDS - set(by_id):
@@ -64,11 +83,14 @@ def export_o7_vegetation_stage(
         for item in specification.objects
         if item.kind in _VEGETATION_KINDS
     )
-    return export_geometry_stage(
+    imported_catalog = (
+        load_o7_vegetation_catalog(asset_root) if asset_root is not None else None
+    )
+    sidecar = export_geometry_stage(
         output_dir,
         "o7-vegetation.usda",
         {
-            semantic_id: by_id[semantic_id].geometry.shared_geometry
+            semantic_id: _collision_geometry(by_id[semantic_id], imported_catalog)
             for semantic_id in sorted(selected_ids)
         },
         {
@@ -76,6 +98,196 @@ def export_o7_vegetation_stage(
             for semantic_id in sorted(selected_ids)
         },
     )
+    if imported_catalog is None:
+        return sidecar
+    return _compose_imported_foliage(
+        specification,
+        output_dir / "o7-vegetation.usda",
+        output_dir / "o7-vegetation.sidecar.json",
+        sidecar,
+        imported_catalog,
+    )
+
+
+def load_o7_runtime_meshes(asset_root: Path) -> dict[str, Path]:
+    """Return verified prepared GLBs indexed by their sidecar geometry digest."""
+    catalog = load_o7_vegetation_catalog(asset_root)
+    return {
+        asset.prepared.runtime_glb_sha256: asset.prepared.runtime_glb
+        for asset in catalog.assets
+    }
+
+
+def o7_proxy_semantic_ids(specification: ResidentialSceneSpec) -> frozenset[str]:
+    """Return bush/hedge IDs whose boxes are collision-only in imported reviews."""
+    return frozenset(
+        item.semantic_id
+        for item in specification.objects
+        if item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+    )
+
+
+def o7_visual_semantic_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
+    """Return derived imported visual members, including wall-attached vines."""
+    return frozenset(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.semantic_id.startswith("visual.")
+    )
+
+
+def _collision_geometry(
+    item: SceneObject, imported_catalog: O7VegetationCatalog | None
+) -> object:
+    if imported_catalog is None or item.kind not in {
+        SceneObjectKind.HEDGE,
+        SceneObjectKind.SHRUB,
+    }:
+        return item.geometry.shared_geometry
+    box = item.geometry
+    return BoxGeometry(
+        center_x_m=box.center_x_m,
+        center_y_m=box.center_y_m,
+        center_z_m=box.center_z_m,
+        size_x_m=box.size_x_m,
+        size_y_m=box.size_y_m,
+        size_z_m=box.size_z_m,
+        roll_deg=box.roll_deg,
+        pitch_deg=box.pitch_deg,
+        yaw_deg=box.yaw_deg,
+    ).shared_geometry
+
+
+def _compose_imported_foliage(
+    specification: ResidentialSceneSpec,
+    stage_path: Path,
+    sidecar_path: Path,
+    base_sidecar: UsdStageSidecar,
+    catalog: O7VegetationCatalog,
+) -> UsdStageSidecar:
+    stage = Usd.Stage.Open(str(stage_path))
+    if stage is None:
+        raise RuntimeError("O7_IMPORTED_VEGETATION_STAGE_OPEN_FAILED")
+    entries = list(base_sidecar.entries)
+    variants = {asset.variant_id: asset for asset in catalog.assets}
+    for item in specification.objects:
+        if item.kind not in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
+            continue
+        family = (
+            O7VegetationAssetFamily.HEDGE
+            if item.kind is SceneObjectKind.HEDGE
+            else O7VegetationAssetFamily.BUSH
+        )
+        placements = foliage_placements(
+            item.geometry,
+            catalog.variants(family),
+            hedge=item.kind is SceneObjectKind.HEDGE,
+            variation_seed=item.geometry.variation_seed,
+        )
+        for index, placement in enumerate(placements, start=1):
+            entries.append(
+                _add_visual_instance(
+                    stage,
+                    f"visual.{item.semantic_id}.foliage.{index}",
+                    variants[placement.variant_id],
+                    placement,
+                    source_semantic_id=item.semantic_id,
+                )
+            )
+    east_wall = next(
+        (
+            item
+            for item in specification.objects
+            if item.semantic_id == "boundary.east.wall"
+        ),
+        None,
+    )
+    vine_variants = catalog.variants(O7VegetationAssetFamily.VINE)
+    if east_wall is not None:
+        wall = east_wall.geometry
+        for index, y_offset_m in enumerate((-2.6, 2.4), start=1):
+            target = BoxGeometry(
+                center_x_m=wall.world_bounds.maximum.x_m + 0.08,
+                center_y_m=wall.center_y_m + y_offset_m,
+                center_z_m=1.15,
+                size_x_m=2.2,
+                size_y_m=0.12,
+                size_z_m=1.6,
+                yaw_deg=90.0,
+            )
+            placement = foliage_placements(
+                target,
+                vine_variants,
+                hedge=False,
+                variation_seed=specification.seed + index * 19,
+            )[0]
+            entries.append(
+                _add_visual_instance(
+                    stage,
+                    f"visual.boundary.east.wall.vine.{index}",
+                    variants[placement.variant_id],
+                    placement,
+                    source_semantic_id=east_wall.semantic_id,
+                )
+            )
+    stage.GetRootLayer().Save()
+    entries.sort(key=lambda entry: entry.semantic_id)
+    result = UsdStageSidecar(
+        export_revision=O7_IMPORTED_VEGETATION_REVISION,
+        inventory_digest=_entry_digest(entries),
+        stage_inventory_digest=stage_inventory_digest(stage),
+        entries=tuple(entries),
+    )
+    sidecar_path.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    validate_fixture_stage(stage_path, result)
+    return result
+
+
+def _add_visual_instance(
+    stage: Usd.Stage,
+    semantic_id: str,
+    asset: O7VegetationCatalogAsset,
+    placement: FoliagePlacement,
+    *,
+    source_semantic_id: str,
+) -> UsdSidecarEntry:
+    prepared = asset.prepared
+    root_path = f"/M8/s_{semantic_id.encode().hex()}"
+    instance = UsdGeom.Xform.Define(stage, root_path)
+    instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
+    instance.AddTranslateOp().Set(source_origin_position(placement, prepared))
+    instance.AddRotateXYZOp().Set((0.0, 0.0, placement.yaw_deg))
+    instance.AddScaleOp().Set(placement.scale)
+    root = instance.GetPrim()
+    root.SetCustomDataByKey("m8:runtime_glb_sha256", prepared.runtime_glb_sha256)
+    root.SetCustomDataByKey("m8:usd_layer_sha256", prepared.usd_layer_sha256)
+    root.SetCustomDataByKey("m8:asset_id", prepared.asset_id)
+    root.SetCustomDataByKey("m8:license_id", prepared.license_id)
+    root.SetCustomDataByKey("m8:source_uri", prepared.source_uri)
+    root.SetCustomDataByKey("m8:source_semantic_id", source_semantic_id)
+    root.SetCustomDataByKey("m8:collision_representation", "none")
+    geometry_name = "mesh" if len(prepared.components) == 1 else "mesh_000"
+    return UsdSidecarEntry(
+        semantic_id=semantic_id,
+        prim_path=root_path,
+        geometry_prim_path=f"{root_path}/{geometry_name}",
+        geometry_digest=prepared.runtime_glb_sha256,
+        interaction_role=InteractionRole.KINEMATIC_VISUAL,
+        geometry_form="mesh",
+        collision_enabled=False,
+        genesis_entity_name=semantic_id,
+        genesis_locator=f"genesis.entity:{semantic_id}",
+    )
+
+
+def _entry_digest(entries: list[UsdSidecarEntry]) -> str:
+    return sha256(
+        dumps(
+            [entry.model_dump(mode="json") for entry in entries],
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    ).hexdigest()
 
 
 def export_o7_tree_model_stage(

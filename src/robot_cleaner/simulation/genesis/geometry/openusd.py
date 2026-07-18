@@ -514,6 +514,7 @@ def build_usd_fixture_scene(
                         file=str(mesh_path),
                         pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
                         euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                        scale=tuple(values.get("scale", (1.0, 1.0, 1.0))),
                         fixed=fixed,
                         collision=collision,
                     ),
