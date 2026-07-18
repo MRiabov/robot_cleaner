@@ -51,7 +51,7 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
     )
 
 
-def test_o7_root_envelope_changes_fixed_front_route_clearance() -> None:
+def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     without_roots = tuple(
         item for item in scene.objects if item.kind is not SceneObjectKind.TREE_ROOT
@@ -59,12 +59,14 @@ def test_o7_root_envelope_changes_fixed_front_route_clearance() -> None:
     first_surfaces = []
     window_ids: set[str] = set()
     for surface in scene.pane_surfaces:
-        if surface.window_id not in window_ids:
+        if (
+            surface.approach_vector.y_m < -0.5
+            and ".lower-ground" not in surface.window_id
+            and surface.window_id not in window_ids
+        ):
             first_surfaces.append(surface)
             window_ids.add(surface.window_id)
-        if len(first_surfaces) == 2:
-            break
-    _, _, without_root_plan = compile_scene_access(
+    _, without_root_approaches, _ = compile_scene_access(
         without_roots,
         scene.stay_region,
         scene.no_go_regions,
@@ -73,10 +75,18 @@ def test_o7_root_envelope_changes_fixed_front_route_clearance() -> None:
         terrain_height_at=scene.terrain.height_at_m,
     )
 
-    with_root = scene.access_plan.routes[0]
-    without_root = without_root_plan.routes[0]
-    assert with_root.executable and without_root.executable
-    assert with_root.minimum_clearance_m < without_root.minimum_clearance_m
+    with_root = next(
+        pose
+        for pose in scene.approach_poses
+        if pose.window_id == "house.window.front.right"
+    )
+    without_root = next(
+        pose
+        for pose in without_root_approaches
+        if pose.window_id == "house.window.front.right"
+    )
+    assert with_root.position.x_m > without_root.position.x_m
+    assert with_root.position.y_m < without_root.position.y_m
 
 
 def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() -> None:

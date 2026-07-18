@@ -10,7 +10,6 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     point_in_polygon,
     polygon_bounds,
     route_centerline_is_valid,
-    route_region_clearance,
 )
 
 _CORNER_EPSILON_M = 0.01
@@ -25,15 +24,6 @@ def plan_clear_route(
     center_clearance_m: float,
 ) -> tuple[Point2D, ...] | None:
     """Join required points with the shortest deterministic collision-clear route."""
-    for start, end in zip(required_points, required_points[1:]):
-        segment = (start, end)
-        if not route_centerline_is_valid(segment, stay_region, no_go_regions):
-            return None
-        if (
-            route_region_clearance(segment, stay_region, no_go_regions) + 1.0e-9
-            < center_clearance_m - 0.12
-        ):
-            return None
     planning_stay_region = _offset_bounds_polygon(stay_region, -center_clearance_m)
     planning_no_go_regions = tuple(
         _expand_bounds_octagon(region, center_clearance_m) for region in no_go_regions
@@ -41,6 +31,16 @@ def plan_clear_route(
     bounded_regions = tuple(
         (region, *polygon_bounds(region)) for region in planning_no_go_regions
     )
+    if any(
+        not _edge_is_clear(
+            point,
+            point,
+            planning_stay_region,
+            bounded_regions,
+        )
+        for point in dict.fromkeys(required_points)
+    ):
+        return None
     result = [required_points[0]]
     for start, end in zip(required_points, required_points[1:]):
         support_nodes: tuple[Point2D, ...] | None = None

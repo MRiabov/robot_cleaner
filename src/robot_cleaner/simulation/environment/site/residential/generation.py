@@ -1077,7 +1077,12 @@ class ResidentialSceneGenerator:
         garden = _garden_composition(topology, compiled_objects, garden_materials)
         pane_surfaces = compile_o3_pane_surfaces(compiled_objects)
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
-        approach_surfaces = _first_surface_per_window(pane_surfaces)[:2]
+        approach_surfaces = tuple(
+            surface
+            for surface in _first_surface_per_window(pane_surfaces)
+            if surface.approach_vector.y_m < -0.5
+            and ".lower-ground" not in surface.window_id
+        )
         safe_completion_pose, approach_poses, access_plan = compile_scene_access(
             compiled_objects,
             stay,
