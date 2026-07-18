@@ -1,364 +1,364 @@
-# M10 Policy Contracts And Evidence Foundation Delivery Tracker
+# M10 Policy Contracts And Evidence Foundation — Implementation Guide
 
-Status: Not started; blocked on accepted `DQA-9`; 0 of 5 batches accepted
+Status: implementation groundwork may begin; none of the five M10 batches is
+accepted because `DQA-9` has not passed
 Owner: Maksym Riabov
-Scope owner: [Milestone 10 in the software implementation plan](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation)
-Audited revisions: `origin/main` at `eb4eb0a`; reusable unmerged branch
+Milestone definition: [Milestone 10 in the software implementation plan](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation)
+Authoritative batch status: [robotic policy execution tracker](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation)
+Audited revisions: `origin/main` at `00b0c65`; reusable unmerged branch
 `feature/p0-model-integration` at `963f619`
 
-## Outcome
+## What M10 Is For
 
-M10 establishes the simulator-neutral contracts that let oracle,
-deterministic, replay, stub, model-backed, and hybrid policy providers consume
-revisioned state and produce bounded, attributable proposals and evidence.
-It also runs deliberately small real-model probes before those contracts are
-frozen, so later 2D, 3D/reconstruction, slow-reasoning, and fast-action work is
-not forced through interfaces designed only around fixtures or one pane demo.
+M10 defines the interfaces used by later model experiments. Before M13--M20
+train or integrate substantial models, the repository needs clear answers to
+five practical questions:
 
-M10 is complete when one evidence vocabulary distinguishes provider kind,
-provenance, artifact identity, result status, capability quality, downstream
-policy effect, authorization, and job outcome; one revisioned policy kernel
-defines the state seen by providers; and one proposal protocol supports the
-four architecture-owned proposal families without granting motion authority.
+1. What exactly do we record when a model or baseline runs?
+2. Are the images, state, labels, timestamps, and episode traces suitable for
+   the experiment we want to run?
+3. What input, output, history, latency, and compute constraints do real models
+   impose?
+4. How do we identify the exact robot and world state seen by a model?
+5. What forms of output may a model return without directly commanding the
+   robot?
 
-M10 does not deliver a qualified perception model, reconstruction system,
-reasoning policy, VLA, autonomous job, or paper result. Real-model probe success
-is risk-reduction evidence only. Schema-valid output, deterministic replay,
-oracle agreement, transport success, or a passing stub cannot satisfy a later
-model-backed capability gate.
+Those questions correspond to `EVID-1`, `DQA-10`, `MLP-10`, `KRN-1`, and
+`PROP-1` respectively.
 
-This document owns M10 delivery order, detailed state, blocker routing, probe
-evidence, and acceptance evidence. The broader [robotic policy execution
-tracker](./robotic-policy-execution-tracker.md) remains authoritative for the
-M9--M22 dependency route, remediation policy, milestone state, and the sole
-paper-capability closure matrix.
+M10 is infrastructure for experiments. It does not prove that a detector,
+reconstruction model, VLM, or VLA works well. It does not prove autonomous job
+completion. A real-model probe in M10 is deliberately small: its purpose is to
+find interface and data constraints before we commit to interfaces that only
+work for test fixtures.
 
-## Source Requirements
+## How To Read The Results
 
-- Product requirements: [AI, perception, and autonomy](../../product/prd.md#116-ai-perception-and-autonomy), especially `AUT-003`, `AUT-006`, `AUT-009`, and `AUT-010`, plus [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance).
-- Implementation milestone: [Milestone 10](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation).
-- Policy architecture: [learned responsibility](../../software/robot-policy/architecture.md#21-learned-responsibility-must-be-material), [policy information model](../../software/robot-policy/architecture.md#5-policy-information-model), [proposal representation](../../software/robot-policy/architecture.md#8-proposal-representation), and [oracle-to-model substitution](../../software/robot-policy/architecture.md#13-oracle-to-model-substitution).
-- AI/ML architecture: [required model work-package record](../../software/ai-ml/architecture.md#13-required-model-work-package-record), [real-model probes](../../software/ai-ml/architecture.md#14-real-model-probes-start-with-contract-work), and [model and data strategy](../../software/ai-ml/architecture.md#8-model-and-data-strategy).
-- Runtime authority: [semantic site boundary](../../software/robot-runtime/architecture.md#73-semantic-site-boundary) and [Python AI/ML integration](../../software/robot-runtime/architecture.md#python-aiml-integration).
+A single model call can succeed at one level and fail at another. M10 keeps the
+following observations separate because they answer different engineering
+questions:
 
-## Status Convention
+| Question | Example |
+| --- | --- |
+| Did the inference call run? | The provider returned valid JSON in 420 ms. |
+| Was the model output correct? | It selected the wrong pane despite returning valid JSON. |
+| Did the output change policy behaviour? | The selected pane differed from the deterministic baseline, so the planner considered a different base pose. |
+| Did deterministic safety permit the proposed motion? | The boundary checker rejected the resulting path. |
+| Did the autonomous job finish? | The robot stopped safely, leaving one required pane incomplete. |
 
-Status is tri-state:
+These are not different names for success. In the example above, transport
+succeeded, model quality failed, safety worked correctly, and the job failed.
+Collapsing that into `success: false` would hide whether we need to repair the
+provider, model, planner, safety integration, or data.
 
-- `[x]` means the complete batch and its evidence are merged and independently
-  accepted against the exact prerequisite revisions.
-- `[-]` means significant implementation exists, but required integration,
-  evidence, verification, or independent acceptance is still open.
-- `[ ]` means less than half implemented or not started.
+A representative stored result might say:
 
-A `[-]` marker is progress visibility only. It does not satisfy a dependency
-or acceptance gate. Implementing agents do not promote their own batches to
-`[x]`; acceptance follows merged implementation and an independent review of
-the evidence.
+```yaml
+provider_kind: model
+inference_status: completed
+output_quality: wrong_target
+changed_policy_decision: true
+authorization_result: rejected
+authorization_reason: site_boundary
+job_outcome: autonomous_incomplete
+```
 
-Use `BLOCKED(<owner or decision>)` when a batch cannot proceed because a named
-dependency or consequential decision is unresolved. Use
-`REOPENED(data:<DQA-ID>)` when later error analysis invalidates a previously
-accepted source or contract. Preserve the prior evidence and add a named
-remediation batch rather than rewriting history.
+The exact field names belong to `EVID-1`; this example explains the information
+that must survive.
 
-## Non-Negotiable Boundaries
+## Small Glossary
 
-1. `DQA-9` must pass on accepted M8/M9 sources before `EVID-1` or `DQA-10` can
-   be accepted. Fixtures may inform contract development, but cannot stand in
-   for the accepted source boundary.
-2. Oracle, deterministic, replay, stub, model-backed, and hybrid providers are
-   distinct evidence kinds. No conversion, default, or missing field may let
-   one kind satisfy another kind's requirement.
-3. M10 uses the paper-capability closure matrix in the robotic policy execution
-   tracker. It does not create a second human-maintained capability checklist,
-   a placeholder qualification runner, or a second source of milestone truth.
-4. Every real-model probe runs actual weights or a hosted model response. A
-   replay, recorded response, deterministic fake, subprocess stub, or
-   schema-valid fixture can test plumbing only.
-5. A failed, unavailable, unsupported, timed-out, malformed, or deferred result
-   remains explicit. Probe failure is valid investigation evidence but is not a
-   capability pass.
-6. Provider output never supplies authoritative simulation time, job truth,
-   safety state, authorization, or evaluator outcome and never authorizes its
-   own execution.
-7. Policy and model code remain simulator-neutral. Genesis owns reset,
-   stepping, and simulation time; wall-clock inference latency is recorded as
-   performance evidence only.
-8. Missing, stale, future, frame-incompatible, low-confidence, or
-   safety-relevant uncertain evidence fails closed with stable reason codes.
-9. Raw images, credentials, and unstructured model reasoning are absent from
-   persistent proposal, evidence, evaluation, event, and log records. Records
-   retain references and digests needed for authorized retrieval and replay.
-10. The four proposal families remain semantically distinct. A semantic goal
-    is not executable, a spatial goal does not authorize an unknown path, and a
-    trajectory or action chunk cannot grant open-ended actuation.
-11. The minimum model-backed operating slice and responsibility map are frozen
-    before downstream capability qualification. Observed failures cannot
-    silently narrow them.
-12. Data defects route to the earliest owning M1--M9 or unmerged-M10 source.
-    M10 does not filter failures, inject oracle truth, hard-code examples, or
-    weaken contracts to keep a consumer moving.
+- **Provider:** the code path that supplies an output. Examples are a real
+  model, an oracle reading simulator truth, a deterministic algorithm, a saved
+  replay, or a stub used to test failure handling.
+- **Evidence:** a machine-readable result used to support a specific claim.
+  For example, a latency measurement supports a runtime-cost claim; it does not
+  support an accuracy claim.
+- **Revision:** a stable identifier for an exact input or configuration
+  snapshot, such as observation 184, belief 52, model weights v3, or prompt v7.
+- **Proposal:** a bounded suggestion from policy code or a model. It is not an
+  actuator command and cannot approve itself for execution.
+- **Operating slice:** the tasks and conditions for which we commit to giving
+  the model real responsibility. M10 freezes this before later results are
+  inspected so failures cannot be removed from scope after the fact.
 
-## Delivery Map
+## Current M9 Input And Its Limits
 
-| Order | Batch | Delivered boundary | Required closure | Status |
+The newly merged M9 work gives M10 a useful development input:
+
+- an exact O1--O6 residential bundle can be admitted;
+- Genesis can materialize its terrain, environment geometry, and robot;
+- policy-visible runtime state can be bound to the admitted scene;
+- evaluator truth can be joined without putting it in the policy record;
+- trace contracts can bind observations, commands, and evaluator references;
+  and
+- the scene has a reviewed visual-only preview.
+
+This is enough to exercise M10 schemas and expose missing fields. It is not yet
+accepted experiment data:
+
+- the source covers O1--O6 rather than the final accepted O1--O9 corpus;
+- the rigid scene does not pass its stationary-reset threshold;
+- final synchronized robot-camera RGB, depth, semantic, and normal observations
+  have not been captured;
+- training and evaluator data have logical separation, but their physically
+  separate storage paths are not yet proven;
+- representative motion-qualified episode traces do not exist; and
+- final population reservations and `DQA-9` acceptance do not exist.
+
+Consequently, M10 contract implementations can be developed against current
+data, but no M10 batch can be accepted on the strength of that data.
+
+## Delivery Tracker
+
+Status notation follows the authoritative execution tracker: `[ ]` is not
+accepted, `[-]` is substantially implemented but not accepted, and `[x]` is
+merged and independently accepted. The execution tracker owns status changes;
+this table is a readable view of the same five batches.
+
+| Order | Batch | Plain-language question | Concrete output | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `EVID-1` | Versioned provider-kind, provenance, artifact-identity, evidence-reference, capability-result, and evaluation-result contracts | Distinguish source kind and every explicit result state; separate transport, capability, downstream decision, authorization, and job effects; prove deterministic serialization and oracle/model non-substitutability | `[ ]` |
-| 2 | `DQA-10` | Consumer-specific audit result and invalidation contract for M10 inputs | Audit accepted M9 sources plus current fixtures, event/proposal plumbing, revisions, provenance, and reusable branch examples; route every failure to the earliest owner and pass after remediation | `[ ]` |
-| 3 | `MLP-10` | Four real-model probe work packages and frozen minimum model-ownership/operating-slice map | Execute 2D perception, model-backed 3D/reconstruction, slow VLM/omnimodal reasoning, and fast embodied-action probes; record provenance, license, I/O, data, latency, failures, baselines, ablations, contract conclusions, and downstream responsibility | `[ ]` |
-| 4 | `KRN-1` | Revisioned observation, belief, job, mission, policy, and proposal information model informed by probe results | Define simulation-time validity, frames, provenance, uncertainty, evidence references, derivation, expiry, and invalidation; reject stale/future/frame-incompatible state and prove deterministic replay | `[ ]` |
-| 5 | `PROP-1` | One provider protocol and discriminated semantic-goal, spatial-goal, trajectory, and bounded-action-chunk envelope | Audit/migrate or reject reusable unmerged work; round-trip every family; reject cross-family/unsafe shapes; preserve bounded horizons and deterministic authority; remove competing protocols | `[ ]` |
+| 1 | `EVID-1` | What happened during this provider or model run? | Versioned result schemas and fixed example records | `[ ]` |
+| 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[ ]` |
+| 3 | `MLP-10` | What do real 2D, 3D, slow-reasoning, and fast-action models require from our interfaces and data? | Four small real-model experiment reports and a frozen model-responsibility map | `[ ]` |
+| 4 | `KRN-1` | Which exact observation, world estimate, job state, and instructions produced an output? | Immutable state snapshots, revision IDs, and invalidation rules | `[ ]` |
+| 5 | `PROP-1` | What may a provider suggest, and what information must accompany the suggestion? | One typed provider API covering four bounded proposal forms | `[ ]` |
 
-The order is dependency order. Schema sketches and branch audits may be used to
-discover risks early, but a later batch cannot be accepted before every prior
-batch is accepted. `KRN-1` deliberately follows `MLP-10`: actual model I/O,
-latency, uncertainty, and history constraints must shape the kernel rather than
-being retrofitted after fixture-only contracts have hardened.
+## EVID-1 — Record What Actually Happened
 
-## Batch Execution Contracts
+### Goal
 
-### EVID-1 — Provider And Evidence Vocabulary
+Make experiment results comparable without confusing a working API call with a
+good model or a safe stop with a completed job.
 
-Deliver one versioned vocabulary for:
+### Build
 
-- provider kind and provider/model/prompt/policy revisions;
-- artifact identity, digest, source revision, authorized reference, and
-  derivation relationships;
-- evidence availability and execution state, including missing, unsupported,
-  not run, failed, deferred, and successful outcomes;
-- capability metrics and declared operating slice;
-- downstream target, route, policy-decision, authorization, job, and safety
-  effects; and
-- model work-package records required by the AI/ML architecture and task
-  template.
+Define versioned records for:
 
-Acceptance requires byte-stable fixed fixtures, strict unknown-field and
-unknown-enum handling, mutation tests proving oracle evidence cannot satisfy a
-model requirement, and explicit failure records that remain queryable without
-raw images, secrets, or free-form reasoning. A generic `success: true`, a
-provider-specific result model, or a duplicate paper checklist cannot accept
-this batch.
+- what produced the output: oracle, deterministic code, replay, stub, real
+  model, or an explicitly described hybrid;
+- the exact provider, model weights, prompt, policy, data, and configuration;
+- whether inference completed, timed out, failed, or did not support the
+  requested operation;
+- the model-quality measurements appropriate to that experiment;
+- whether the output changed the selected target, route, plan, or action;
+- whether deterministic runtime checks accepted or rejected it; and
+- the resulting task and job outcome.
 
-### DQA-10 — M10 Consumer Data Audit
+Store references and digests for large inputs. Do not put raw camera images,
+credentials, or hidden model reasoning into routine event or evaluation
+records.
 
-Audit the exact revisions that will shape M10 contracts:
+### Done When
 
-- accepted M9 observation, training/evaluator separation, trace, population,
-  and `DQA-9` outputs;
-- existing runtime event, command/result, job, safety, and proposal fixtures;
-- identities, units, frames, timestamps, calibration, revisions, missingness,
-  provenance, visibility, action/observation alignment, and leakage barriers;
-- real-input availability for all four `MLP-10` probes; and
-- reusable examples from `feature/p0-model-integration` without granting that
-  branch implicit acceptance.
+Fixed examples serialize identically on repeated runs; missing and failed
+results remain explicit; and tests demonstrate that an oracle result cannot be
+reported as evidence that a model performed the same task.
 
-Every finding is `PASS` or a structured failure with the earliest owner,
-affected artifact digests, invalidated dependents, and required rerun. The
-audit is not accepted until the owning source is repaired and the exact audit
-passes. A waiver, consumer-side normalization, oracle fill-in, or a fixture-only
-audit cannot close the batch.
+### What This Does Not Prove
 
-### MLP-10 — Real-Model Probes And Responsibility Freeze
+It proves that results can be recorded and compared. It proves nothing about
+model accuracy or autonomous performance.
 
-Run one bounded probe for each required path:
+## DQA-10 — Check Whether The Inputs Are Usable
 
-1. image-space 2D perception;
-2. model-backed 3D grounding or reconstruction;
-3. slow VLM/omnimodal reasoning; and
-4. fast embodied action generation.
+### Goal
 
-Each probe records the business hypothesis, material model responsibility,
-model/provider and exact weight revision, provenance and license, data and
-splits, prompting/adaptation/checkpoint status, input/history and output/action
-representation, inference hardware, memory, cadence/horizon, latency and cost,
-deterministic baseline, oracle upper bound, ablations, capability metrics,
-downstream policy effects, failures, and concrete contract/data-plan
-conclusions. Hosted and local candidates are both allowed, but choosing a
-long-term provider, major framework, or representation remains a documented
-decision gate rather than an incidental probe choice.
+Fail before model conclusions are drawn from broken or incomplete inputs.
 
-The frozen map must retain actual image-space perception, a model-backed
-3D/reconstruction path, persistent update, slow reasoning, and fast embodied
-action for at least one navigation and one alignment/cleaning responsibility.
-A probe may fail honestly; M10 then records the constraint and remediation or
-escalation. It may not relabel the failed path as unnecessary or replace it
-with a deterministic implementation.
+### Build
 
-### KRN-1 — Revisioned Policy Information Kernel
+Create an executable audit that checks the exact data used by M10 for:
 
-Define immutable, composable revisions for observation, belief, deterministic
-job state, mission constraints, policy history/context, and proposals. Every
-derived field identifies its source revisions and evidence references. Time is
-simulation time; frame, calibration, provider/model, uncertainty, confidence,
-visibility, validity horizon, expiry, and invalidation semantics are explicit.
+- observation and label availability;
+- stable scene, job, window, and pane identities;
+- coordinate frames, units, calibration, and timestamps;
+- alignment between observations, actions, and outcomes;
+- explicit missing, stale, unsupported, and occluded values;
+- separation of policy inputs from training labels and evaluator-only truth;
+- source, software, generator, and schema versions; and
+- enough examples of the conditions each probe is expected to handle.
 
-Acceptance includes deterministic serialization/replay and adversarial cases
-for stale, future, missing, expired, frame-incompatible, superseded, and
-partially invalidated evidence. A new belief revision invalidates only the
-dependent evidence and proposals it actually affects. Model context remains a
-derived view; conversational or hidden state is never authoritative job,
-mission, safety, or recovery memory.
+Also audit reusable examples from `feature/p0-model-integration`. That branch
+contains useful pane-selection and provider code, but its older contracts must
+not determine M10 merely because they already exist.
 
-### PROP-1 — Bounded Proposal And Provider Protocol
+### Failure Example
 
-Implement one discriminated envelope for:
+If the 3D probe requires synchronized RGB, depth, calibration, and robot pose,
+but current traces contain only RGB plus an exact evaluator pose, the audit must
+fail. It should report that the sensor capture is incomplete and that using the
+evaluator pose would leak privileged truth. The repair belongs in M9 sensor or
+trace production, not in a special-case M10 data loader.
 
-- semantic subgoals that require later grounding;
-- spatial goals whose path remains separately planned and authorized;
-- time-parameterized trajectories with frame, start state/time, horizon,
-  tolerances, contacts, and termination;
-- bounded action chunks with explicit action semantics, rate, source
-  observation, horizon, limits, and expected outcome; and
-- provider success/failure through one simulator-neutral protocol.
+### Done When
 
-Every family carries provider and proposal identities, model/prompt/policy or
-planner revision, source observation/belief/job/mission revisions, source and
-expiry times, semantic IDs and frames, uncertainty, assumptions, evidence,
-predicted progress/outcome, required runtime mode, preconditions, termination,
-and fallback. Cross-family fields and unbounded motion reject at validation.
-Authorization records both proposed and executed bounds; it may shorten a
-defined limit but cannot silently change the task or predicted outcome.
+Every required input either passes or produces a specific failure naming the
+source that must change and the derived artifacts invalidated by that change.
+After repair, the audit is rerun against the new source revisions.
 
-The unmerged pane-selection implementation is audited field by field. Reusable
-provider, worker, failure, and gating ideas are migrated only where they match
-the accepted M10 contracts. Its pane-specific schema and protocol do not remain
-as a competing policy boundary.
+## MLP-10 — Probe Real Models Before Freezing Interfaces
 
-## Current Baseline And Reusable Inventory
+### Goal
 
-At audited `origin/main` revision `eb4eb0a`:
+Learn what real models require while interface changes are still inexpensive.
 
-- M9 includes simulator-neutral source-supply and common `DQA-10` through
-  `DQA-22` preflight contracts, but `DQA-9` is not accepted against final M8/M9
-  sources;
-- the robotic policy architecture defines the information model, proposal
-  families, authority boundaries, provider substitution sequence, and minimum
-  model-backed operating slice;
-- existing deterministic runtime, job, safety, boundary, and event contracts
-  are inputs to `DQA-10`, not evidence that M10 is implemented; and
-- no merged general M10 evidence vocabulary, real four-path probe portfolio,
-  revisioned policy kernel, or four-family proposal protocol exists.
+### Required Probes
 
-The unmerged `feature/p0-model-integration` revision `963f619` contains:
+Run one small experiment for each path:
 
-- a pane-selection request/envelope and provider protocol;
-- oracle, replay, stub-worker, and hosted OpenRouter-oriented provider paths;
-- typed provider failures and deterministic pane-proposal authorization;
-- a narrow proposal evaluation record; and
-- credential-free fixtures and a demo path.
+1. image-space detection, segmentation, or pointing;
+2. learned depth, 3D grounding, or reconstruction;
+3. slower VLM or omnimodal reasoning; and
+4. fast embodied target, trajectory, or action generation.
 
-That branch is prototype inventory only. Its task and proposed decision predate
-the current M9--M22 decomposition, describe the work as an older M9 boundary,
-and cover one pane-selection shape rather than the accepted M10 evidence,
-kernel, responsibility, and four-family proposal contracts. Nothing from it is
-accepted by reference or merged wholesale.
+Each experiment must run real weights or a hosted model. A replay or stub may
+test the harness, but it is not one of the four probes.
 
-## Active Blocker Ledger
+### Record For Each Probe
 
-| Priority | Owner | Blocking evidence | Required remediation | Invalidates or prevents |
-| --- | --- | --- | --- | --- |
-| 1 | M8/M9 and `DQA-9` | M9's tracker and global execution ledger do not accept the final source supply, populations, traces, or common-source audit | Complete accepted M8/M9 sources and pass `DQA-9` on their exact revisions | Acceptance of `EVID-1`, `DQA-10`, and every later M10 batch |
-| 2 | `EVID-1` | No merged general provider/evidence/result vocabulary exists | Implement and independently accept the versioned contracts and mutation evidence | `DQA-10` |
-| 3 | `DQA-10` | Current fixtures and unmerged examples have not been audited against accepted real M9 inputs | Run the consumer audit, repair earliest sources, regenerate, and pass the rerun | `MLP-10` and every probe-derived conclusion |
-| 4 | `MLP-10` | No recorded real-model portfolio covers all four required paths and no minimum responsibility map is frozen | Run actual models/providers, publish complete work packages and contract conclusions, then freeze the map | `KRN-1`, `PROP-1`, and later capability scope |
-| 5 | `KRN-1` / `PROP-1` | Current policy contracts do not form the required revision graph or four-family protocol | Implement from accepted probe findings and audit/migrate reusable branch work | M11 and every downstream provider integration |
+- the robotics responsibility being tested and why it matters to job success;
+- model/provider, exact weights, provenance, and license;
+- input observations and history;
+- output representation;
+- dataset, labels, split, and preprocessing revisions;
+- frozen, prompted, adapted, fine-tuned, or trained status;
+- compute, memory, inference latency, cadence, horizon, and cost;
+- the actual deterministic baseline and oracle upper bound;
+- relevant ablations;
+- model-quality measurements; and
+- the effect of errors on target selection, planning, authorization, and job
+  completion.
 
-## Evidence Ledger
+Probe failure is useful if it reveals, for example, that a VLA needs four frames
+of history rather than one image, or that a reconstruction model's uncertainty
+cannot be converted into collision margins. It is not a capability pass.
 
-| Batch | Current evidence | Claim boundary | Required acceptance artifact |
-| --- | --- | --- | --- |
-| `EVID-1` | Architecture and execution-ledger requirements only | Requirements are not an implemented schema | Versioned schema fixtures, deterministic serialization, kind-isolation and explicit-result-state mutation tests |
-| `DQA-10` | M9 common-source requirement machinery and unaccepted fixtures | Common preflight is not the M10 consumer audit | Exact source inventory, structured findings, owner routing, invalidation set, remediation evidence, and passing rerun |
-| `MLP-10` | No accepted probe portfolio | Stub/replay/provider plumbing is not real-model evidence | Four model work packages, raw-reference manifests, measured results/failures, conclusions, and frozen ownership/slice map |
-| `KRN-1` | Conceptual policy information model in architecture | Conceptual types and existing isolated domain contracts are not the kernel | Versioned schemas, derivation/invalidation graph, adversarial validity tests, and deterministic replay artifact |
-| `PROP-1` | Unmerged pane-selection prototype at `963f619` | One pane proposal cannot establish the general protocol | Migration audit, four-family fixtures, rejection corpus, provider failure fixtures, bounded authorization evidence, and competing-protocol removal |
+### Done When
 
-Evidence records use repository-relative references and immutable digests where
-practical. Large/raw model inputs remain in the authorized artifact boundary,
-not Git. Every stochastic or provider result records software, data, scenario,
-parameter, provider, model, prompt, and policy revisions plus fixed seeds where
-the source is seedable.
+The four reports produce concrete interface and data decisions, and the project
+freezes which navigation and alignment/cleaning responsibilities must be
+produced or selected by models in later evaluation, rather than being computed
+first by deterministic code and merely approved by a model. That commitment includes real
+image-space perception, a model-backed 3D/reconstruction path, persistent world
+updates, slow reasoning, and fast embodied action.
 
-## Next Execution Order
+## KRN-1 — Identify The Exact State Behind Every Output
 
-1. Complete the accepted M8/M9 source boundary and pass `DQA-9`; do not accept
-   fixture-only M10 work while that dependency is open.
-2. Implement `EVID-1` without adding another paper-capability ledger or
-   qualification runner.
-3. Run `DQA-10` over accepted M9 sources, current runtime/job/proposal fixtures,
-   and the unmerged branch inventory. Repair every failure at its earliest
-   owner and rerun the audit.
-4. Preregister and execute the four `MLP-10` real-model probes. Record failed
-   probes as failures, not omissions, and freeze the minimum model-backed
-   operating slice and responsibility map.
-5. Implement `KRN-1` from accepted probe findings, including simulation-time,
-   revision, frame, evidence, uncertainty, and invalidation semantics.
-6. Implement `PROP-1`; audit and selectively migrate reusable pane/provider
-   work, add all four proposal families, and remove competing protocols.
-7. Run `just check`, focused success/failure tests, deterministic fixture
-   regeneration, secret/raw-image scans, and the required probe/evidence
-   commands on one coherent revision set.
-8. Request independent M10 acceptance only after every acceptance check below
-   passes and all five batches are merged.
+### Goal
 
-Bounded schema exploration and probe harness design may proceed before final
-M9 acceptance, but cannot claim accepted input adequacy, provider capability,
-or stable M10 contracts. If a consequential provider, framework, action
-representation, world representation, or scope choice is required, collect the
-named probe evidence and request the owning decision instead of assuming it.
+Make stale or mismatched model output detectable and make experiments
+replayable.
 
-## Acceptance Gate
+### Build
 
-M10 is accepted only when all of the following hold:
+Define immutable snapshots and revision IDs for:
 
-- [ ] `DQA-9` passes against the exact accepted M8/M9 source revisions consumed
-  by M10.
-- [ ] `EVID-1` distinguishes every provider kind and explicit result state;
-  oracle, replay, deterministic, stub, and hybrid evidence cannot satisfy a
-  model-backed requirement.
-- [ ] Capability, downstream policy decision, deterministic authorization,
-  integrated job outcome, and transport/provider health are separate fields
-  and can disagree without information loss.
-- [ ] `DQA-10` audits exact source revisions, returns structured earliest-owner
-  failures, invalidates dependents, and passes after every required remediation.
-- [ ] All four `MLP-10` probes execute real weights or hosted model responses
-  and publish complete model work-package records plus concrete contract and
-  data-plan conclusions.
-- [ ] The minimum model-backed operating slice and material responsibility map
-  are frozen with image-space perception, model-backed 3D/reconstruction,
-  persistent update, slow reasoning, and fast embodied action covering at least
-  one navigation and one alignment/cleaning responsibility.
-- [ ] Observation, belief, job, mission, policy, and proposal revisions have
-  deterministic serialization, source derivation, simulation-time validity,
-  frames, uncertainty, expiry, and targeted invalidation semantics.
-- [ ] Stale, future, missing, unsupported, low-confidence, uncertain,
-  frame-incompatible, and superseded evidence fails closed with stable reasons.
-- [ ] Semantic goals, spatial goals, trajectories, and bounded action chunks
-  round-trip through one discriminated protocol and reject invalid or
-  cross-family fields.
-- [ ] No proposal grants open-ended motion or bypasses deterministic workflow,
-  physical-mode, boundary, collision, stability, contact, freshness, or control-
-  authority gates.
-- [ ] The reusable unmerged branch has a recorded migration disposition and no
-  competing pane/provider proposal protocol remains.
-- [ ] Raw images, credentials, secrets, and unstructured model reasoning are
-  absent from persistent proposals, evidence, evaluation records, events, logs,
-  committed fixtures, and generated review artifacts.
-- [ ] Fixed fixtures regenerate byte-for-byte; stochastic/provider evidence
-  records every required revision and fixed seed where applicable.
-- [ ] `just check` and focused success, explicit-failure, mutation, replay, and
-  provider-boundary tests pass on the final revision.
-- [ ] An independent reviewer accepts the complete evidence set and changes all
-  five delivery-map statuses to `[x]`.
+- observations;
+- the current world estimate;
+- deterministic job progress;
+- mission instructions and constraints;
+- policy history and slow-model context; and
+- proposals.
 
-Passing M10 establishes contracts and an evidence-backed implementation scope.
-It does not accept M11, any later model capability, integrated autonomy, the
-90% qualification gate, or the paper claim.
+For example, a proposal might state that it was produced from observation 184,
+world estimate 52, job state 19, and mission constraints 7, and that it expires
+at simulation time 31.5 seconds. If a moving car changes world estimate 52 to
+53 and invalidates the proposed path, the old proposal must no longer be used.
+A change to an unrelated battery estimate should not automatically invalidate a
+pane-detection result.
 
-## Final Decision
+### Done When
 
-M10 is currently `BLOCKED(DQA-9)`. The next acceptance-eligible batch is
-`EVID-1` after `DQA-9` passes. The pane-selection/provider work at `963f619` is
-retained as audit input for `DQA-10` and `PROP-1`; it is not a base branch,
-accepted batch, or reason to bypass the dependency order.
+Tests cover stale, future-dated, missing, wrong-frame, expired, superseded, and
+partly invalidated inputs. Replaying the same accepted input stream recreates
+the same policy-visible revisions.
+
+## PROP-1 — Define What A Model May Suggest
+
+### Goal
+
+Support different model output styles without allowing any provider to send an
+open-ended actuator command.
+
+### Four Proposal Forms
+
+1. **Semantic subgoal:** “inspect rear window 3” or “clean pane 12 next.” It
+   still needs geometric grounding.
+2. **Spatial goal:** a target chassis or cleaning-head pose. A planner must
+   still produce and validate the path.
+3. **Trajectory:** a time-parameterized chassis, mast, or cleaning-head path
+   with a start state, duration, tolerances, and termination condition.
+4. **Bounded action chunk:** a short sequence of velocity, pose-increment, or
+   tokenized actions tied to a specific observation and maximum duration.
+
+Every proposal identifies the state revisions used to produce it, its reference
+frame, validity window, assumptions, uncertainty, expected outcome, required
+robot mode, termination condition, and safe failure behaviour.
+
+The runtime remains authoritative. It checks freshness, physical mode, site
+boundary, collision, stability, contact, and actuator constraints before any
+motion. Accepting a spatial goal does not implicitly accept an unknown path,
+and accepting one short action chunk does not grant continuing control.
+
+### Existing Branch Audit
+
+`feature/p0-model-integration` implements a narrower image-backed pane
+selection. Keep compatible provider, worker, timeout, failure, and deterministic
+gate behaviour. Replace or migrate pane-specific contracts that would otherwise
+compete with the four-form M10 API.
+
+### Done When
+
+All four proposal forms round-trip through one provider API, invalid mixtures
+are rejected, every motion-producing form is bounded, and the repository has no
+second pane-only provider protocol.
+
+## What Can Be Implemented Now
+
+The current M9 development source is sufficient for the following work:
+
+1. Implement `EVID-1` schemas, examples, and tests. They may merge as a
+   development foundation, but the batch remains unaccepted until its declared
+   data dependency passes.
+2. Implement `DQA-10` and run it against current M9 data. The honest initial
+   result should be a structured failure identifying the missing accepted
+   camera, trace, population, and source evidence.
+3. Audit `feature/p0-model-integration` and preregister the four `MLP-10`
+   experiments, including candidate models, required inputs, metrics, compute,
+   and stopping conditions.
+
+Do not freeze the model-responsibility map from inadequate data. Do not finalize
+`KRN-1` before real-model probe findings exist, and do not finalize `PROP-1`
+before the policy kernel defines the state and validity information proposals
+must reference.
+
+## Acceptance Checklist
+
+M10 is accepted only when:
+
+- [ ] `DQA-9` has passed against the M9 sources consumed by M10.
+- [ ] A result record can distinguish inference failure, wrong model output,
+  changed policy behaviour, safety rejection, and incomplete job outcome.
+- [ ] Oracle, deterministic, replay, stub, model, and hybrid results retain
+  their true origin.
+- [ ] `DQA-10` passes on the exact data revisions used by the four probes.
+- [ ] All four probes run real models and publish the required experiment
+  information and findings.
+- [ ] The minimum model-owned navigation and alignment/cleaning responsibilities
+  are frozen before later capability results are inspected.
+- [ ] Every proposal names the exact state revisions and simulation-time window
+  from which it was produced.
+- [ ] Stale, missing, uncertain, expired, or wrong-frame inputs fail closed.
+- [ ] All four proposal forms are supported without granting open-ended motion
+  or bypassing deterministic safety.
+- [ ] Raw images, credentials, and hidden model reasoning are absent from
+  persistent experiment and proposal records.
+- [ ] Fixed examples serialize identically and focused success/failure tests
+  plus `just development-dispatch 'just check'` pass.
+- [ ] An independent reviewer accepts the evidence and updates the five batch
+  statuses in the robotic policy execution tracker.
+
+Completing M10 means later experiments have trustworthy inputs, records, state
+references, and output boundaries. It does not mean any later model capability
+or autonomous-completion target has passed.
