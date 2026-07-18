@@ -327,7 +327,6 @@ def compile_residential_access_plan(
         stay_region,
         no_go_regions,
         safe_completion_pose,
-        obstacle_regions,
     )
     support_id = (
         "terrain.driveway" if support is not None else "terrain.site.heightfield"
@@ -772,7 +771,6 @@ def _rear_route(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     safe_pose: Point2D,
-    obstacle_regions: tuple[tuple[str, Polygon2D], ...],
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
     rear_ground = _box(by_id, "garden.rear-ground")
@@ -787,31 +785,26 @@ def _rear_route(
         passage_width_m = max(passage_width_m - protrusion_geometry.size_x_m, 0.0)
         deliberate_blocker = "deliberate-blocker" in protrusion.tags
     clearance_m = max((passage_width_m - _CHASSIS_WIDTH_M) / 2.0, 0.0)
+    passage_front = Point2D(x_m=passage_x_m, y_m=spawn.y_m)
+    passage_rear = Point2D(x_m=passage_x_m, y_m=house.world_bounds.maximum.y_m + 0.7)
+    rear_bypass = _rear_region_bypass(no_go_regions, stay_region)
     points = _deduplicate_points(
         (
             spawn,
-            Point2D(x_m=passage_x_m, y_m=spawn.y_m),
-            Point2D(x_m=passage_x_m, y_m=house.world_bounds.maximum.y_m + 0.7),
+            passage_front,
+            passage_rear,
+            *rear_bypass,
             Point2D(
                 x_m=rear_ground.center_x_m,
                 y_m=rear_ground.world_bounds.minimum.y_m + 0.8,
             ),
-            Point2D(x_m=passage_x_m, y_m=spawn.y_m),
+            *reversed(rear_bypass),
+            passage_rear,
+            passage_front,
             safe_pose,
         )
     )
-    excluded_ids = {
-        "access.side-passage.protrusion",
-        "access.side-passage.split-level-step",
-    }
-    combined_no_go = (
-        *no_go_regions,
-        *(
-            region
-            for semantic_id, region in obstacle_regions
-            if semantic_id not in excluded_ids
-        ),
-    )
+    combined_no_go = no_go_regions
     region_valid = route_centerline_is_valid(points, stay_region, combined_no_go)
     region_clearance_m = max(
         route_region_clearance(points, stay_region, combined_no_go)
@@ -850,6 +843,35 @@ def _rear_route(
         mode=mode,
         reason=reason,
         executable=executable,
+    )
+
+
+def _rear_region_bypass(
+    no_go_regions: tuple[Polygon2D, ...], stay_region: Polygon2D
+) -> tuple[Point2D, ...]:
+    stay_minimum_y_m = min(point.y_m for point in stay_region.vertices)
+    interior = tuple(
+        region
+        for region in no_go_regions
+        if min(point.y_m for point in region.vertices) > stay_minimum_y_m
+    )
+    if not interior:
+        return ()
+    region = interior[-1]
+    bypass_y_m = (
+        min(point.y_m for point in region.vertices) - _ROUTE_OBSTACLE_CLEARANCE_M
+    )
+    return (
+        Point2D(
+            x_m=max(point.x_m for point in region.vertices)
+            + _ROUTE_OBSTACLE_CLEARANCE_M,
+            y_m=bypass_y_m,
+        ),
+        Point2D(
+            x_m=min(point.x_m for point in region.vertices)
+            - _ROUTE_OBSTACLE_CLEARANCE_M,
+            y_m=bypass_y_m,
+        ),
     )
 
 
