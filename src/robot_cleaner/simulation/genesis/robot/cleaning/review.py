@@ -83,7 +83,7 @@ def render_m5_residential_cleaning_review(
     pane_id: str = _DEFAULT_PANE_ID,
     resolution: tuple[int, int] = (1200, 720),
     frames_per_second: int = 10,
-    capture_stride_steps: int = 20,
+    capture_stride_steps: int = 50,
 ) -> Path:
     """Record the real M5 workflow against one exact generated M8 pane."""
     review = build_m5_residential_review_scene(seed, profile_id, pane_id)
