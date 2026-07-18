@@ -7,8 +7,8 @@ from math import dist, isfinite
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
-from robot_cleaner.simulation.contracts import MeasuredToolPose
+from robot_cleaner.domain.scene_geometry import Bounds3D
+from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
 
 
 class MountedClearanceReason(StrEnum):
@@ -18,6 +18,11 @@ class MountedClearanceReason(StrEnum):
     TOOL_POSE_MISSING = "MOUNTED_TOOL_POSE_MISSING"
     TOOL_POSE_INVALID = "MOUNTED_TOOL_POSE_INVALID"
     TOOL_POSE_STALE = "MOUNTED_TOOL_POSE_STALE"
+    MAST_GEOMETRY_MISSING = "MOUNTED_MAST_GEOMETRY_MISSING"
+    MAST_GEOMETRY_INVALID = "MOUNTED_MAST_GEOMETRY_INVALID"
+    MAST_GEOMETRY_STALE = "MOUNTED_MAST_GEOMETRY_STALE"
+    MAST_GEOMETRY_INCONSISTENT = "MOUNTED_MAST_GEOMETRY_INCONSISTENT"
+    MOTION_STEP_TOO_LARGE = "MOUNTED_MOTION_STEP_TOO_LARGE"
     TRACKING_ERROR = "MOUNTED_TOOL_TRACKING_ERROR"
     OBSTACLE_CLEARANCE = "MOUNTED_OBSTACLE_CLEARANCE"
 
@@ -57,8 +62,9 @@ class MountedClearanceParameters:
     base_pose_error_bound_m: float = 0.02
     target_error_bound_m: float = 0.02
     geometry_error_bound_m: float = 0.01
-    elastic_wind_error_bound_m: float = 0.02
+    future_flex_error_bound_m: float = 0.03
     maximum_tracking_error_m: float = 0.03
+    maximum_head_step_m: float = 0.25
     maximum_pose_age_s: float = 0.10
 
     def __post_init__(self) -> None:
@@ -70,8 +76,9 @@ class MountedClearanceParameters:
             self.base_pose_error_bound_m,
             self.target_error_bound_m,
             self.geometry_error_bound_m,
-            self.elastic_wind_error_bound_m,
+            self.future_flex_error_bound_m,
             self.maximum_tracking_error_m,
+            self.maximum_head_step_m,
             self.maximum_pose_age_s,
         )
         if (
@@ -88,7 +95,6 @@ class MountedClearanceParameters:
             self.base_pose_error_bound_m
             + self.target_error_bound_m
             + self.geometry_error_bound_m
-            + self.elastic_wind_error_bound_m
             + self.safety_margin_m
         )
 
@@ -110,6 +116,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
     """Reject uncertainty-inflated tool/mast sweeps before physical contact."""
 
     pose_provider: Callable[[], MeasuredToolPose | None]
+    mast_geometry_provider: Callable[[], MeasuredMastGeometry | None]
     mast_pivot_m: tuple[float, float, float]
     obstacles: tuple[MountedObstacle, ...]
     parameters: MountedClearanceParameters = field(
@@ -129,6 +136,11 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         if not self.geometry_complete:
             return self._rejected(MountedClearanceReason.GEOMETRY_INCOMPLETE, pose)
         assert pose is not None and pose.position_m is not None
+        mast_geometry, rejected = self._current_mast_geometry(at_s, pose)
+        if rejected is not None:
+            return rejected
+        assert mast_geometry is not None
+        assert mast_geometry.centerline_positions_m is not None
         tracking_error = self._tracking_error(pose.position_m)
         if (
             tracking_error is not None
@@ -140,29 +152,49 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 pose,
                 tracking_error_m=tracking_error,
             )
+        head_step_m = dist(pose.position_m, target_head_position_m)
+        if (
+            head_step_m
+            > self.parameters.maximum_head_step_m + pose.position_error_bound_m
+        ):
+            return self._rejected(
+                MountedClearanceReason.MOTION_STEP_TOO_LARGE,
+                pose,
+                tracking_error_m=head_step_m,
+            )
         inflation = self.parameters.static_uncertainty_m + pose.position_error_bound_m
-        tool_bounds = _swept_bounds(
-            (pose.position_m, target_head_position_m),
-            self.parameters.tool_radius_m + inflation,
-        )
-        mast_bounds = _swept_bounds(
-            (self.mast_pivot_m, pose.position_m, target_head_position_m),
-            self.parameters.mast_radius_m
-            + self.parameters.hose_allowance_m
-            + inflation,
-        )
+        tool_path = (pose.position_m, target_head_position_m)
+        centerline = mast_geometry.centerline_positions_m
+        mast_paths = tuple(zip(centerline, centerline[1:], strict=False))
+        target_axis = (centerline[0], target_head_position_m)
         minimum_clearance: float | None = None
         for obstacle in self.obstacles:
-            clearance = min(
-                _bounds_distance(tool_bounds, obstacle.bounds),
-                _bounds_distance(mast_bounds, obstacle.bounds),
+            tool_blocked = _segment_intersects_inflated_bounds(
+                tool_path[0],
+                tool_path[1],
+                obstacle.bounds,
+                self.parameters.tool_radius_m
+                + inflation
+                + self.parameters.future_flex_error_bound_m,
             )
-            minimum_clearance = (
-                clearance
-                if minimum_clearance is None
-                else min(minimum_clearance, clearance)
+            mast_inflation = (
+                self.parameters.mast_radius_m
+                + self.parameters.hose_allowance_m
+                + inflation
             )
-            if clearance == 0.0:
+            current_mast_blocked = any(
+                _segment_intersects_inflated_bounds(
+                    start, end, obstacle.bounds, mast_inflation
+                )
+                for start, end in mast_paths
+            )
+            predicted_mast_blocked = _segment_intersects_inflated_bounds(
+                target_axis[0],
+                target_axis[1],
+                obstacle.bounds,
+                mast_inflation + self.parameters.future_flex_error_bound_m,
+            )
+            if tool_blocked or current_mast_blocked or predicted_mast_blocked:
                 return MountedClearanceAssessment(
                     parameter_revision=self.parameters.revision,
                     safe=False,
@@ -220,6 +252,34 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             return pose, self._rejected(MountedClearanceReason.TOOL_POSE_STALE, pose)
         return pose, None
 
+    def _current_mast_geometry(
+        self, at_s: float, pose: MeasuredToolPose
+    ) -> tuple[MeasuredMastGeometry | None, MountedClearanceAssessment | None]:
+        geometry = self.mast_geometry_provider()
+        if geometry is None:
+            return None, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_MISSING, pose
+            )
+        centerline = geometry.centerline_positions_m
+        if not geometry.state_valid or centerline is None or len(centerline) < 2:
+            return geometry, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INVALID, pose
+            )
+        age_s = at_s - geometry.observed_at_s
+        if age_s < 0.0 or age_s > self.parameters.maximum_pose_age_s:
+            return geometry, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_STALE, pose
+            )
+        if (
+            pose.position_m is None
+            or dist(centerline[-1], pose.position_m)
+            > geometry.position_error_bound_m + pose.position_error_bound_m + 1.0e-3
+        ):
+            return geometry, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT, pose
+            )
+        return geometry, None
+
     def _tracking_error(self, measured_m: tuple[float, float, float]) -> float | None:
         return (
             None
@@ -272,39 +332,38 @@ class FakeMountedClearanceGate(MountedClearanceGate):
         )
 
 
-def _swept_bounds(
-    points: tuple[tuple[float, float, float], ...], inflation_m: float
-) -> Bounds3D:
-    return Bounds3D(
-        minimum=Vec3(
-            x_m=min(point[0] for point in points) - inflation_m,
-            y_m=min(point[1] for point in points) - inflation_m,
-            z_m=min(point[2] for point in points) - inflation_m,
-        ),
-        maximum=Vec3(
-            x_m=max(point[0] for point in points) + inflation_m,
-            y_m=max(point[1] for point in points) + inflation_m,
-            z_m=max(point[2] for point in points) + inflation_m,
-        ),
+def _segment_intersects_inflated_bounds(
+    start: tuple[float, float, float],
+    end: tuple[float, float, float],
+    bounds: Bounds3D,
+    inflation_m: float,
+) -> bool:
+    """Return whether a capsule center segment enters an inflated obstacle AABB."""
+    lower = (
+        bounds.minimum.x_m - inflation_m,
+        bounds.minimum.y_m - inflation_m,
+        bounds.minimum.z_m - inflation_m,
     )
-
-
-def _bounds_distance(first: Bounds3D, second: Bounds3D) -> float:
-    deltas = (
-        max(
-            0.0,
-            first.minimum.x_m - second.maximum.x_m,
-            second.minimum.x_m - first.maximum.x_m,
-        ),
-        max(
-            0.0,
-            first.minimum.y_m - second.maximum.y_m,
-            second.minimum.y_m - first.maximum.y_m,
-        ),
-        max(
-            0.0,
-            first.minimum.z_m - second.maximum.z_m,
-            second.minimum.z_m - first.maximum.z_m,
-        ),
+    upper = (
+        bounds.maximum.x_m + inflation_m,
+        bounds.maximum.y_m + inflation_m,
+        bounds.maximum.z_m + inflation_m,
     )
-    return sum(value * value for value in deltas) ** 0.5
+    entry, exit_ = 0.0, 1.0
+    for origin, destination, minimum, maximum in zip(
+        start, end, lower, upper, strict=True
+    ):
+        delta = destination - origin
+        if abs(delta) <= 1.0e-12:
+            if origin < minimum or origin > maximum:
+                return False
+            continue
+        first = (minimum - origin) / delta
+        second = (maximum - origin) / delta
+        if first > second:
+            first, second = second, first
+        entry = max(entry, first)
+        exit_ = min(exit_, second)
+        if entry > exit_:
+            return False
+    return True
