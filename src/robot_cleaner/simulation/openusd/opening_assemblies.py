@@ -30,7 +30,7 @@ def export_o3_doors_windows_stage(
         "house.door.front",
         "house.door.front.threshold",
         "house.window.front.left.pane",
-        "house.window.front.left.pane.upper.right",
+        "house.window.front.left.pane.column.1",
         "house.window.front.left.mullion.center",
         "house.window.front.left.reveal.west",
     }

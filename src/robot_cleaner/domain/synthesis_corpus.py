@@ -10,7 +10,10 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.population import PopulationSplit
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+    SceneObject,
+)
 
 STRUCTURAL_SIGNATURE_REVISION = "m8-structural-diversity-v1"
 HORIZONTAL_QUANTIZATION_M = 0.10
@@ -211,6 +214,7 @@ def structural_diversity_signature(
 ) -> StructuralDiversitySignature:
     """Hash compiled task-relevant structure after coarse fixed quantization."""
     objects_by_id = {item.semantic_id: item for item in scene.objects}
+    approach_window_kinds = _approach_window_kinds(scene, objects_by_id)
     object_records = []
     for item in scene.objects:
         parent = objects_by_id.get(item.parent_id or "")
@@ -246,7 +250,7 @@ def structural_diversity_signature(
                 {
                     "position": _point(pose.position),
                     "heading": _quantize_angle_rad(pose.heading_rad),
-                    "window_kind": objects_by_id[pose.window_id].kind.value,
+                    "window_kind": approach_window_kinds[pose.window_id],
                 }
                 for pose in scene.approach_poses
             ),
@@ -285,6 +289,29 @@ def structural_diversity_signature(
         "objects": sorted(object_records, key=_canonical),
     }
     return StructuralDiversitySignature(digest=_digest(structure))
+
+
+def _approach_window_kinds(
+    scene: ResidentialSceneSpec,
+    objects_by_id: dict[str, SceneObject],
+) -> dict[str, str]:
+    """Resolve concrete or assembly-level approach references to object kinds."""
+    kinds: dict[str, str] = {}
+    for pose in scene.approach_poses:
+        if item := objects_by_id.get(pose.window_id):
+            kinds[pose.window_id] = item.kind.value
+            continue
+        owned_pane_kinds = {
+            objects_by_id[surface.pane_id].kind.value
+            for surface in scene.pane_surfaces
+            if surface.window_id == pose.window_id and surface.pane_id in objects_by_id
+        }
+        if len(owned_pane_kinds) != 1:
+            raise ValueError(
+                f"STRUCTURAL_SIGNATURE_APPROACH_WINDOW_UNRESOLVED:{pose.window_id}"
+            )
+        kinds[pose.window_id] = owned_pane_kinds.pop()
+    return kinds
 
 
 def scene_manifest_digest(scene: ResidentialSceneSpec) -> str:
