@@ -165,6 +165,7 @@ def _render_o8_portfolio(
         for item in specification.objects
         if item.semantic_id == "vehicle.customer"
         or item.semantic_id.startswith("clutter.")
+        or item.semantic_id.startswith("front.clutter.")
     )
     return render_outdoor_portfolio(
         specification,
@@ -230,7 +231,7 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
     clutter = tuple(
         item.geometry.world_bounds
         for item in specification.objects
-        if item.semantic_id.startswith("clutter.")
+        if item.semantic_id.startswith(("clutter.", "front.clutter."))
     )
     centre = (
         sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in clutter)

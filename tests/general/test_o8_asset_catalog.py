@@ -92,6 +92,12 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
 
     assert set(entries) == {"asset.vehicle.customer"} | {
         f"asset.clutter.{index}" for index in range(1, 9)
+    } | {
+        "asset.front.clutter.bicycle",
+        "asset.front.clutter.planter-pot",
+        "asset.front.clutter.toy-ball",
+        "asset.front.clutter.watering-can",
+        "asset.front.clutter.wheelie-bin",
     }
     assert {
         entries[f"asset.clutter.{index}"].interaction_role.value
@@ -175,6 +181,7 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
     assert by_id["clutter.2"].kind.value == "BIN"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
     assert by_id["clutter.3"].kind.value == "BICYCLE"
+    assert by_id["clutter.3"].interaction_role.value == "DYNAMIC_RIGID"
     assert all(
         by_id[f"clutter.{index}"].interaction_role.value == "DYNAMIC_RIGID"
         for index in range(5, 9)
@@ -186,6 +193,62 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
     )
     assert rear_route.executable
     assert rear_route.minimum_clearance_m <= 0.10
+
+
+def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> None:
+    for seed, profile_id in (
+        (0, "dublin-raised-basement-terrace"),
+        (3, "dublin-mixed-lawn-drive-row"),
+        (4, "dublin-mixed-lawn-drive-row"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+        front_objects = tuple(
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith("front.clutter.")
+        )
+
+        assert {
+            "front.clutter.bicycle",
+            "front.clutter.planter-pot",
+            "front.clutter.wheelie-bin",
+        } <= {item.semantic_id for item in front_objects}
+        assert all(
+            item.interaction_role.value == "DYNAMIC_RIGID" for item in front_objects
+        )
+        assert all(
+            any(tag.startswith("asset-family:") for tag in item.tags)
+            for item in front_objects
+        )
+        lawn = by_id["garden.lawn.front"].geometry.world_bounds
+        access_surfaces = tuple(
+            item
+            for semantic_id in (
+                "terrain.driveway",
+                "terrain.front-gate-path",
+                "terrain.entrance-path",
+            )
+            if (item := by_id.get(semantic_id)) is not None
+        )
+        for item in front_objects:
+            bounds = item.geometry.world_bounds
+            assert (
+                lawn.minimum.x_m
+                <= bounds.minimum.x_m
+                <= bounds.maximum.x_m
+                <= lawn.maximum.x_m
+            )
+            assert (
+                lawn.minimum.y_m
+                <= bounds.minimum.y_m
+                <= bounds.maximum.y_m
+                <= lawn.maximum.y_m
+            )
+            assert all(
+                not item.geometry.overlaps_xy(surface.geometry)
+                for surface in access_surfaces
+            )
 
 
 def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:

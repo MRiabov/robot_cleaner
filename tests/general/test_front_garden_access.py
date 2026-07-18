@@ -56,9 +56,7 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         side_passage = by_id["access.side-passage"]
         signatures.add((scene.topology.gate_variant, front_gate.geometry.size_x_m))
 
-        assert {"front-pedestrian-gate", "operable-hinged"} <= set(
-            front_gate.tags
-        )
+        assert {"front-pedestrian-gate", "operable-hinged"} <= set(front_gate.tags)
         assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
         assert front_gate.geometry.size_y_m == pytest.approx(0.12)
         assert side_gate.geometry.size_y_m == pytest.approx(0.12)

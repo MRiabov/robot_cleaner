@@ -426,6 +426,11 @@ def _garden_composition(
             placement(
                 "tree.front.trunk", "garden.lawn", GardenContentCategory.VEGETATION
             ),
+            *placements_for_prefixes(
+                ("front.clutter.",),
+                "garden.lawn",
+                GardenContentCategory.CLUTTER,
+            ),
             placement(
                 "rear.shed", "garden.rear-ground", GardenContentCategory.STRUCTURE
             ),

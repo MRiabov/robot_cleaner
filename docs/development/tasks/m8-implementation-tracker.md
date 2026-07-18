@@ -1006,6 +1006,18 @@ independent owner review, and the visual renderer explicitly leaves collision,
 contact, support, stability, navigation, dynamics, and policy behavior
 `NOT_EVALUATED`.
 
+Corrective frontage contract (2026-07-18): a front pedestrian gate and a side-
+passage gate are separate stable-ID hinged assemblies. The front gate owns a
+pedestrian path beside, never inside, the driveway; the side gate spans the
+usable passage with fixed infill rather than being reused as the front entrance.
+Long side-boundary members join without a longitudinal gap and extend down to
+the scene datum below their terrain-supported visible height, so graded sites
+cannot expose a floating lower edge. Review revision v5 adds distinct front-
+and side-gate close-ups. Imported wheelie-bin, bicycle and pot families now
+provide baseline front-lawn obstacles through O8; their CI geometry remains the
+lightweight catalog proxy, while imported-catalog review composes the prepared
+runtime meshes. Loose front objects are `DYNAMIC_RIGID`, not fixed scenery.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:
