@@ -404,6 +404,13 @@ class GenesisRuntimeMechanisms:
                 (self.articulation_parameters.yaw, yaw_rad),
                 (self.articulation_parameters.elevation, elevation_rad),
                 (self.articulation_parameters.extension, extension_m),
+                # Mast loading can displace a support after its initial deploy.
+                # Re-settle both physical feet at the final mast pose rather than
+                # accepting only the pre-load deployment measurement.
+                (
+                    self.articulation_parameters.stabilizers,
+                    self.articulation_parameters.stabilizer_support_target_m,
+                ),
             )
         for axis, target in requests:
             outcome = self._execute_axis(axis, target, step_once)
