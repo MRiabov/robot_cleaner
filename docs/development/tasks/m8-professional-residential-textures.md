@@ -1,0 +1,147 @@
+# Agent Task: Add Professional Residential Textures To M8 Environments
+
+Status: In progress
+Owner: Maksym Riabov
+Branch: `feature/m8-environment-textures`
+Base: `origin/feature/m8-o8-ordinary-assets-completion` (PR #153)
+
+## Outcome
+
+Fixed-seed M8 residential environments render their procedural architecture and
+site surfaces with hash-pinned, correctly scaled Poly Haven CC0 texture sets
+instead of flat debug colours. The same neutral scene retains separate physical
+material, collision, interaction-role, and cleanability truth.
+
+## Source Requirements
+
+- Product requirement: PRD realistic-rendering requirement and `ENV-005`,
+  `ENV-009`, and `ENV-010`.
+- Implementation milestone: software implementation plan Milestone 8 realistic
+  rendering pipeline.
+- Owning architecture: simulation architecture section 5.1.6.
+- Related decisions: Decisions 0004 and 0005.
+
+## Dependencies
+
+- PR #143 (O3), PR #147 (O4), PR #151 (O5/O6), PR #152 (O7), and PR #153
+  (O8 catalog boundary), in that merge order.
+
+## In Scope
+
+- A curated 16-family Poly Haven catalog covering concrete, tarmac, paving,
+  stone, compact and loose gravel, dirt, mud-risk ground, grass, soil, decking,
+  brick, render, slate, timber, and metal.
+- Exact upstream channel hashes, author/license/source metadata, and physical
+  texture dimensions.
+- Selective acquisition and deterministic `review`/`ci_fast` preparation of
+  diffuse, roughness, and OpenGL-normal channels.
+- Simulator-neutral, seeded visual bindings for every visible procedural object
+  and the canonical terrain.
+- Physical-scale UV generation and Genesis PBR surface construction for an
+  actual fixed-seed environment render.
+- Offline tests and an executable review artifact.
+
+## Out Of Scope
+
+- Publishing the derived pack to the owner-controlled Hugging Face namespace.
+- Ray-traced HDRI lighting, wet-weather simulation, decals, displacement, or
+  calibrated sim-to-real appearance.
+- Re-authoring imported O8 GLB materials; imported assets keep their authored
+  material slots and texture payloads.
+- M8 final acceptance or any model-backed policy qualification claim.
+
+## Contracts And Invariants
+
+- Poly Haven downloads are limited to the 16 manifest-named 1K texture sets and
+  the diffuse, roughness, and OpenGL-normal JPG channels.
+- Every upstream response and derived file is verified before it can enter a
+  render profile. Missing, changed, unsupported, duplicate, or unlicensed
+  entries fail with stable `M8_TEXTURE_*` reasons.
+- Diffuse is sRGB; roughness and normal are linear. Review derivatives are at
+  most 1024 px and `ci_fast` derivatives are at most 512 px.
+- UV scale comes from the source texture's declared real-world dimensions.
+  Seeded quarter-turn/offset variation may change appearance but never geometry,
+  task truth, physical material, collision, or cleanability.
+- Glass and uPVC use dedicated Genesis surface parameters because an image
+  texture is not an appropriate substitute for those material responses.
+- Downloaded and derived texture binaries remain under ignored `data/` or
+  `artifacts/` paths and are not committed to Git.
+
+## Acceptance Scenarios
+
+### Scenario: Render a professionally textured fixed scene
+
+- Given: the checked-in 16-family catalog and fixed seed/profile.
+- When: the explicit preparation and textured-environment render commands run.
+- Then: Genesis renders actual runtime geometry with Poly Haven diffuse,
+  roughness, and normal channels; the manifest records bindings and hashes; and
+  the scene's physical/collision truth is unchanged.
+
+### Scenario: Reject changed upstream content
+
+- Given: a channel descriptor or downloaded file whose MD5 differs from the
+  checked-in pin.
+- When: preparation validates the source.
+- Then: it fails before producing a prepared catalog with
+  `M8_TEXTURE_SOURCE_PIN_MISMATCH` or `M8_TEXTURE_DOWNLOAD_HASH_MISMATCH`.
+
+### Scenario: Reject incomplete visual bindings
+
+- Given: a visible semantic object without exactly one compatible visual
+  binding.
+- When: the neutral scene or Genesis adapter validates it.
+- Then: it fails closed with a stable `M8_TEXTURE_BINDING_*` reason.
+
+## Model And Data Work
+
+Not applicable. This task adds deterministic visual assets and rendering
+contracts; no model is trained, prompted, evaluated, or given policy authority.
+
+## Required Verification
+
+```bash
+just check
+just file-size
+just check-genesis-lifecycle
+uv run --locked pytest -q tests/general/test_residential_texture_catalog.py
+just prepare-m8-residential-textures
+just render-m8-textured-environment
+```
+
+The affected general and Genesis suites must also pass before the branch is
+published. The inherited PR #153 qualification-result digest failure is updated
+only if this branch's neutral visual contract changes that digest.
+
+## Demonstration Or Evaluation Artifacts
+
+`just render-m8-textured-environment` writes a fixed-seed actual-Genesis RGB
+portfolio and a digest-bound manifest under
+`artifacts/milestone-8/residential-textures/`. The implementing agent inspects
+the full-resolution output for texture scale, orientation, seams, stretching,
+missing bindings, and physically incoherent assignments. Its verdict remains
+pending independent visual acceptance.
+
+## Documentation Impact
+
+- This task records its delivery boundary here.
+- The M8 tracker gains an implementation-progress entry but no acceptance claim.
+- The simulation architecture records the concrete catalog/profile revisions
+  only if implementation changes the currently documented contract.
+
+## Open Decisions And Escalation Points
+
+- Hugging Face dataset namespace/revision remains an owner-authority blocker and
+  is not guessed in this branch.
+- A texture requiring displacement or a resolution above the Decision 0005
+  ceiling needs measured visual evidence and a separate decision.
+
+## Completion Checklist
+
+- [ ] Observable outcome is implemented.
+- [ ] Success and meaningful failure paths are tested.
+- [ ] `just check` passes.
+- [ ] Required demonstration or evaluation evidence is reproducible.
+- [ ] Structured faults and rejection reasons are used where applicable.
+- [ ] Canonical documentation remains accurate.
+- [ ] No unrelated refactoring or deferred P2 work is included.
+- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
