@@ -63,6 +63,8 @@ def test_pxr_import_is_confined_to_openusd_boundary() -> None:
     allowed = {
         *(root / "simulation" / "openusd").rglob("*.py"),
         root / "simulation" / "genesis" / "geometry" / "openusd.py",
+        root / "simulation" / "genesis" / "geometry" / "static_aggregate.py",
+        root / "simulation" / "genesis" / "geometry" / "usd_meshes.py",
     }
     offenders = [
         path
