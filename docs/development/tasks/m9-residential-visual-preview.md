@@ -45,11 +45,11 @@ their intended subject in frame and show no missing or obviously displaced
 admitted geometry. Flat procedural materials, hard shadows, and simplified
 visual detail remain expected development-preview limitations.
 
-The inspected seed-0 run records 423 semantic bindings over 421 unique
+The inspected rebased seed-0 run records 496 semantic bindings over 494 unique
 environment `KinematicEntity` objects, one kinematic robot, zero rigid
 entities, and collision disabled. The final cache-available run measured
-1.27 seconds for `Scene.build()`, 1.04 seconds for all five renders, and
-78.55 seconds total including Genesis initialization and materialization.
+1.95 seconds for `Scene.build()`, 1.30 seconds for all five renders, and
+94.08 seconds total including Genesis initialization and materialization.
 
 ## Reproduction And Verification
 
@@ -69,4 +69,3 @@ The development images remain untracked under
 `artifacts/milestone-9/residential-preview/`. The implementation fails closed
 if an admitted artifact changes, a nonzero actuator state would be silently
 lost, RGB is unavailable, or any rigid entity enters this visual-only scene.
-

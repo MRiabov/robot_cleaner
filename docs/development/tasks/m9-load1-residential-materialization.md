@@ -115,19 +115,22 @@ just load-m9-residential-source
 
 The untracked development `load-report.json` records exact source, stage,
 mapping, terrain, spawn, initial-state and entity-count digests plus build
-duration and explicit non-evaluated claims. The initial all-entity O1--O6
-development run produced 425
+duration and explicit non-evaluated claims. The pre-integration all-entity
+O1--O6 development run produced 425
 semantic bindings, 425 unique rigid environment entities, one terrain, one
 robot, and a 193.45-second first build. Inspection proved that the admitted
 asset closure was empty and the stage contained 422 native boxes and only three
 procedural meshes; imported O7/O8 assets were not loaded.
 
-Static batching now retains all 425 bindings and 424 non-terrain static rigid
-geometries while reducing the environment to two unique runtime entities: one
-native terrain and one fixed static aggregate. Cache-available development runs
-measured 51.35--75.19 seconds. A deliberately isolated-cache benchmark
-measured 205.08 seconds; that cold benchmark is recorded separately and is not
-judged against the ordinary 180-second cache-available atlas deadline.
+On the source merged through PR #164, the same exact aggregate contract now
+compiles 497 non-terrain static collidables: 491 native boxes and six procedural
+meshes. Its current full rigid build/reset timing has not been rerun. The prior
+source reduced its 425 bindings and 424 non-terrain static rigid geometries to
+two unique runtime entities: one native terrain and one fixed static aggregate.
+Its cache-available development runs measured 51.35--75.19 seconds. A
+deliberately isolated-cache benchmark measured 205.08 seconds; that cold
+benchmark is recorded separately and is not judged against the ordinary
+180-second cache-available atlas deadline.
 
 ## Documentation Impact
 
