@@ -32,7 +32,6 @@ from robot_cleaner.policy.residential_frontages import (
 )
 from robot_cleaner.simulation.environment.architecture.residential import (
     build_house_shell,
-    build_neighbour_shell,
     house_rear_structural_boundary_y_m,
 )
 from robot_cleaner.simulation.environment.architecture.residential.decorative_window_grids import (
@@ -73,7 +72,7 @@ from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
 )
 from robot_cleaner.simulation.environment.site.residential.neighbourhood import (
-    build_neighbourhood_context,
+    build_site_neighbourhood_context,
 )
 from robot_cleaner.simulation.environment.site.residential.objects import (
     _object,
@@ -962,47 +961,11 @@ class ResidentialSceneGenerator:
         )
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
-        if profile.street_context is None:
-            objects.extend(
-                build_neighbour_shell(
-                    "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
-                )
-            )
-            objects.extend(
-                build_neighbour_shell(
-                    "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
-                )
-            )
-            add(
-                _object(
-                    "street.utility-pole",
-                    SceneObjectKind.UTILITY,
-                    InteractionRole.KINEMATIC_VISUAL,
-                    -2.0,
-                    topology.lot_origin.y_m
-                    - topology.kerb_width_m
-                    - topology.verge_width_m
-                    - topology.footpath_width_m
-                    - topology.road_width_m / 2.0,
-                    3.0,
-                    0.3,
-                    0.3,
-                    6.0,
-                    None,
-                    "public",
-                    tags=("street", "overhead"),
-                )
-            )
-            neighbourhood_decisions = ("street_context:legacy-lightweight",)
-        else:
-            neighbourhood = build_neighbourhood_context(
-                topology,
-                seed,
-                profile.profile_id,
-                profile.street_context,
-            )
-            objects.extend(neighbourhood.objects)
-            neighbourhood_decisions = neighbourhood.decisions
+        neighbourhood = build_site_neighbourhood_context(
+            topology, seed, profile.profile_id, profile.street_context
+        )
+        objects.extend(neighbourhood.objects)
+        neighbourhood_decisions = neighbourhood.decisions
         objects = _translate_customer_objects(objects, topology.house_translation)
         if terrain_profile.frontage_grade_deg != 0.0:
             terrain_profile = _bind_frontage_datums(terrain_profile, objects)
