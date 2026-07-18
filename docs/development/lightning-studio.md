@@ -150,11 +150,13 @@ gh api repos/MRiabov/robot_cleaner/actions/runners \
 Each listener owns a four-vCPU Studio, but ordinary jobs use two xdist workers
 on every runner. The remaining CPU headroom keeps the CPU-heavy residential
 generator tests within their 30-second per-test budget. Each listener keeps its
-own persistent `uv` cache and project environment beneath its Actions tool
-directory. Lightning jobs disable setup-uv's GitHub dependency cache: packages
-stay at the edge, and later jobs reuse the prepared environment without a cache
-upload, restore, or download. The machine boundary and separate paths prevent
-concurrent mutation of large package archives. The manual development
+own persistent `uv` cache and lockfile-keyed project environment beneath its
+Actions tool directory. A changed `uv.lock` creates a new environment instead
+of destructively replacing the active edge environment in place. Lightning
+jobs disable setup-uv's GitHub dependency cache: packages stay at the edge, and
+later jobs with the same lock reuse the prepared environment without a cache
+upload, restore, or download. The machine boundary, lockfile key, and separate
+paths prevent concurrent mutation of large package archives. The manual development
 dispatcher and GitHub Actions listeners do not share one cross-system capacity
 lock; do not intentionally submit development renders on a Studio whose CI
 listener is busy. If Lightning is offline, required jobs remain queued for a

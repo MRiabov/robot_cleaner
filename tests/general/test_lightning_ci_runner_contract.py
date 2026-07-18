@@ -53,9 +53,10 @@ def test_ci_workflow_keeps_genesis_on_ovh_and_uses_machine_local_cache() -> None
     assert workflow.count("Select Lightning edge dependency environment") == 2
     assert workflow.count("if: startsWith(runner.name, 'lightning-ci-')") == 2
     assert workflow.count('echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache"') == 2
+    assert workflow.count("lock_digest=\"$(sha256sum uv.lock | cut -d' ' -f1)\"") == 2
     assert (
         workflow.count(
-            'echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv"'
+            'echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest"'
         )
         == 2
     )
