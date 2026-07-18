@@ -180,7 +180,9 @@ def interior_background_summary(objects: Iterable[SceneObject]) -> dict[str, obj
 def _add_room_closures(members: list[SceneObject], profile: HouseShellProfile) -> None:
     centre_x_m = 6.0
     centre_y_m = profile.front_y_m + profile.depth_m / 2.0
-    inset_m = 0.28
+    # The current shell uses 300 mm aperture-wall members. Keep every visual
+    # closure beyond their inner face, including the floor/ceiling half-depth.
+    inset_m = 0.38
     wall_thickness_m = 0.06
     interior_width_m = profile.width_m - 2.0 * inset_m
     interior_depth_m = profile.depth_m - 2.0 * inset_m
@@ -244,8 +246,8 @@ def _add_room_closures(members: list[SceneObject], profile: HouseShellProfile) -
                     centre_x_m,
                     centre_y_m,
                     floor_z_m + 0.02,
-                    profile.width_m - 0.52,
-                    profile.depth_m - 0.52,
+                    interior_width_m,
+                    interior_depth_m,
                     0.04,
                     SurfaceMaterial.TIMBER,
                     (*common_tags, "room-floor"),
@@ -256,8 +258,8 @@ def _add_room_closures(members: list[SceneObject], profile: HouseShellProfile) -
                     centre_x_m,
                     centre_y_m,
                     ceiling_z_m - 0.04,
-                    profile.width_m - 0.52,
-                    profile.depth_m - 0.52,
+                    interior_width_m,
+                    interior_depth_m,
                     0.08,
                     SurfaceMaterial.INTERIOR_PAINT,
                     (*common_tags, "storey-separation", "ceiling"),
@@ -297,9 +299,9 @@ def _add_curtain(
             plane,
             opening,
             opening.centre_u_m,
-            -0.27,
+            -0.38,
             opening.bottom_v_m + opening.height_m - 0.06,
-            opening.width_m - 0.05,
+            opening.width_m - 0.16,
             0.04,
             0.04,
             SurfaceMaterial.METAL,
@@ -313,8 +315,9 @@ def _add_curtain(
         "tied": (0.13, 0.62),
     }[state]
     panel_width_m = opening.width_m * panel_fraction
-    panel_height_m = opening.height_m * panel_height_fraction
-    lateral_offset_m = opening.width_m / 2.0 - panel_width_m / 2.0
+    sill_clearance_m = 0.08
+    panel_height_m = opening.height_m * panel_height_fraction - sill_clearance_m
+    lateral_offset_m = opening.width_m / 2.0 - 0.08 - panel_width_m / 2.0
     for side, direction in (("west", -1.0), ("east", 1.0)):
         members.append(
             _kinematic_facade_member(
@@ -323,8 +326,8 @@ def _add_curtain(
                 plane,
                 opening,
                 opening.centre_u_m + direction * lateral_offset_m,
-                -0.30,
-                opening.bottom_v_m + panel_height_m / 2.0,
+                -0.40,
+                opening.bottom_v_m + sill_clearance_m + panel_height_m / 2.0,
                 panel_width_m,
                 0.025,
                 panel_height_m,
@@ -522,7 +525,7 @@ def _add_lamp_and_decor(
                 f"{root}.radiator",
                 SceneObjectKind.INTERIOR_DECOR,
                 3.35,
-                plane.world_center(0.0, 0.0, -0.34)[1],
+                plane.world_center(0.0, 0.0, -0.48)[1],
                 floor_z_m + 0.48,
                 0.88,
                 0.12,
@@ -605,11 +608,11 @@ def _interior_object(
 
 
 def _storey_for_opening(opening: _Opening, profile: HouseShellProfile) -> int:
-    absolute_bottom_m = profile.base_floor_z_m + opening.bottom_v_m
+    absolute_bottom_z_m = profile.base_floor_z_m + opening.bottom_v_m
     return max(
         index
         for index, level in enumerate(profile.levels)
-        if level.floor_z_m <= absolute_bottom_m + 1.0e-9
+        if level.floor_z_m <= absolute_bottom_z_m + 1.0e-6
     )
 
 

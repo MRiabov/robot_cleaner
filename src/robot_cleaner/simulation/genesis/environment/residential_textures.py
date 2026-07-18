@@ -135,10 +135,15 @@ def genesis_review_uv_resolver(
     def resolve(semantic_id: str) -> ReviewUvMapping | None:
         item = objects[semantic_id]
         material = item.material
-        if material is None or material in (
-            SurfaceMaterial.GLASS,
-            SurfaceMaterial.UPVC,
-        ) or material in _PARAMETER_ONLY_MATERIALS:
+        if (
+            material is None
+            or material
+            in (
+                SurfaceMaterial.GLASS,
+                SurfaceMaterial.UPVC,
+            )
+            or material in _PARAMETER_ONLY_MATERIALS
+        ):
             return None
         texture_set = catalog.for_material(material)
         if (
@@ -265,6 +270,10 @@ def _parameter_surface(gs: Any, material: SurfaceMaterial | None) -> Any:
         SurfaceMaterial.SLATE: (0.18, 0.20, 0.22),
         SurfaceMaterial.TIMBER: (0.32, 0.22, 0.14),
         SurfaceMaterial.METAL: (0.35, 0.37, 0.39),
+        SurfaceMaterial.INTERIOR_PAINT: (0.73, 0.69, 0.62),
+        SurfaceMaterial.TEXTILE: (0.44, 0.16, 0.24),
+        SurfaceMaterial.CERAMIC: (0.38, 0.57, 0.58),
+        SurfaceMaterial.WARM_LIGHT: (1.0, 0.72, 0.28),
     }
     return gs.surfaces.Rough(color=colours.get(material, (0.48, 0.48, 0.46)))
 

@@ -1007,6 +1007,7 @@ class ResidentialSceneGenerator:
                 f"frontage_grade_deg:{terrain_profile.frontage_grade_deg:.3f}",
                 f"frontage_transition:{terrain_profile.frontage_transition}",
                 "visual_context:outside_task_envelope",
+                "interior_background:m8-interior-background-v1",
             )
             + (
                 (f"source_reference:{recipe.source_reference}",)
