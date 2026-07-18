@@ -255,11 +255,28 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert scene.robot.position_calls
     assert scene.robot.position_calls[0][2]
     assert scene.robot.velocity_calls == [([0.0] * 20, list(range(20)))]
-    assert {item.runtime_entity_kind for item in result.bindings} == {"RigidEntity"}
-    assert {item.runtime_entity_name for item in result.bindings} == {
+    assert {item.runtime_entity_kind for item in result.bindings} == {
+        "KinematicEntity",
+        "RigidEntity",
+    }
+    assert all(
+        item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        for item in result.bindings
+        if item.runtime_entity_kind == "KinematicEntity"
+    )
+    assert {
+        item.runtime_entity_name
+        for item in result.bindings
+        if item.runtime_entity_kind == "RigidEntity"
+    } == {
         specification.terrain.semantic_id,
         STATIC_COLLIDABLE_AGGREGATE_NAME,
     }
+    assert all(
+        item.runtime_entity_name == item.semantic_id
+        for item in result.bindings
+        if item.runtime_entity_kind == "KinematicEntity"
+    )
     terrain_aliases = tuple(
         item
         for item in result.bindings
