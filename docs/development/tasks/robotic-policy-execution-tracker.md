@@ -406,6 +406,14 @@ canonical denominator. `TRUTH-1` remains `[-]`: training-only robot-mounted
 sensor transforms/labels, richer accepted outcome artifacts, physical-store
 evidence, and every-accepted-scene coverage remain open.
 
+The dependent [residential trace binding](m9-trace1-residential-binding.md)
+starts `TRACE-1` real-source integration. Raw records inherit the complete OBS
+source/mapping/sensor identity, require aligned command/result references, and
+reject unobservable records or an identity change inside an episode. `TRACE-1`
+remains `[-]`: representative motion-qualified Genesis episodes, physical
+writers/readers, dynamic-event failure traces, and every-accepted-scene replay
+remain open.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
