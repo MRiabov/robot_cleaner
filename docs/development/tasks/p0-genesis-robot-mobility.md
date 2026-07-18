@@ -1017,6 +1017,25 @@ the limit, offset the pane, or relabel this failure as visual acceptance. M5
 and the combined R6 gate remain open until the earliest geometry-to-contact
 binding is repaired and a new hash-bound recording passes human review.
 
+The corrected exterior recording contains 44 frames at `1200 x 720` and
+`10 fps`; its SHA-256 is
+`4f830ec961b587a722388c8db35daf19e119605481feb248a20212fbd8c4addb`.
+The implementing visual review opened seven evenly distributed frames at
+original resolution. The house facade, complete target window assembly, robot,
+mast, rigid head, and green compliant particles are visible without clipping
+or occlusion. The head remains in a narrow central band rather than visibly
+traversing the `0.81124 x 1.43 m` pane. The current provider spans only
+`0.18 rad` yaw and `0.20 m` extension, so the abstract planner's coverage value
+is not physical swept-coverage evidence for this pane. Both the compression
+failure and missing physical coverage must be repaired before rerunning M5.
+This is also the evidence separation required by the deterministic mounted-
+cleaning contract proposed in [PR #172](https://github.com/MRiabov/robot_cleaner/pull/172):
+planned coverage, measured executed coverage, and visual completion are
+different claims. The current workflow commands only `cleaning_pass.end` and
+then increments `completed_passes`; it does not execute each vertical pass from
+`start` to `end`. A completed-pass counter therefore cannot close R6 until the
+measured brush path demonstrates the planned sweep on the accepted pane.
+
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
 motion. Its point controller rotates in place before translation so physical

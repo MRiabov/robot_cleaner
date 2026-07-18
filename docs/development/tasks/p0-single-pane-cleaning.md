@@ -118,6 +118,15 @@ scene digest, pane semantic ID and exact geometry digest, robot/controller and
 brush revisions, camera, video hash, and measured result. The first such run on
 2026-07-18 fails at `0.033434 m` brush compression versus the `0.020 m`
 maximum. This is evidence that M5 remains open, not a completed demonstration.
+The inspected 44-frame exterior recording also shows that the current
+`0.18 rad` yaw and `0.20 m` extension mapping keeps the head near the pane's
+centre instead of visibly sweeping its full `0.81124 x 1.43 m` surface. The
+planner's abstract clipped-swath result must not substitute for measured
+physical head coverage.
+[PR #172](https://github.com/MRiabov/robot_cleaner/pull/172) makes this evidence
+boundary explicit for deterministic mounted cleaning. The current workflow
+commands only each `cleaning_pass.end` before incrementing its completed-pass
+counter, so it does not yet execute or measure the planned start-to-end stroke.
 
 ## Documentation Impact
 
