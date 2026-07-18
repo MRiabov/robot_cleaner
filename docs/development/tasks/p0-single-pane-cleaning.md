@@ -95,23 +95,29 @@ Additional verification:
 
 ```bash
 PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner genesis-single-pane-demo --seed 17 --events-path /tmp/single-pane-events.jsonl
+just render-dispatch render-m5-residential-cleaning \
+  artifacts/milestone-5/residential-cleaning-review \
+  '701 dublin-zero-setback-bay house.window.front.left.pane artifacts/milestone-5/residential-cleaning-review' \
+  remote
 ```
 
-The Genesis scenario mounts the static pane asset, calls M4's real evaluator
-for every cleaning-stage authorization, and writes its fixed manifest. The
-current adapter assigns mast joint positions directly and steps once, and its
-head has no qualified compliant contact, so the scenario remains policy,
-safety-integration, endpoint, and artifact evidence; it does not qualify
-actuator or cleaning-contact execution until the `M3-R1/R6` rerun passes.
+The original Genesis scenario mounts the standalone static pane asset and calls
+M4's real evaluator for every cleaning-stage authorization. Its repaired
+adapter now uses bounded controller motion and the compliant brush, but the
+standalone pane does not represent current M8 window geometry and produces no
+reviewable video. The residential render command instead resolves an exact M8
+pane and its window/facade context, records the full-physics runtime episode,
+and retains a failed episode with `NOT_ACCEPTABLE` status rather than dropping
+or relabelling it.
 
 ## Demonstration Or Evaluation Artifacts
 
-The executable demonstration writes a JSONL event stream. Its scenario manifest
-records seed, pane geometry revision, planner configuration, and M4 parameter
-revision. The Genesis command is the current M5 policy/endpoint integration
-evidence. It becomes final Genesis execution evidence only when rerun through
-the accepted M3 controller with measured per-step joint trajectories and the
-accepted compliant brush in `soft_contact` mode.
+The executable demonstration writes a JSONL event stream. The residential
+review additionally writes an MP4 and manifest binding the M8 generator and
+scene digest, pane semantic ID and exact geometry digest, robot/controller and
+brush revisions, camera, video hash, and measured result. The first such run on
+2026-07-18 fails at `0.033434 m` brush compression versus the `0.020 m`
+maximum. This is evidence that M5 remains open, not a completed demonstration.
 
 ## Documentation Impact
 
