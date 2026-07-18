@@ -23,7 +23,11 @@ from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResultStatus
 from robot_cleaner.domain.state import PhysicalMode
 from robot_cleaner.runtime.controller import RuntimeController
-from robot_cleaner.runtime.manual_control import DriveTarget, MastTarget
+from robot_cleaner.runtime.manual_control import (
+    DriveTarget,
+    ManualInputEvent,
+    MastTarget,
+)
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.telemetry.logger import configure_logging
 
@@ -33,6 +37,8 @@ SIMULATED_SUPPORT_LOAD_N = 60.0
 
 class RawTerminal:
     """Temporarily expose individual key presses from a terminal stream."""
+
+    continuous = False
 
     def __init__(self, stream: TextIO) -> None:
         self._stream = stream
@@ -54,30 +60,33 @@ class RawTerminal:
         if self._settings is not None:
             termios.tcsetattr(self._stream.fileno(), termios.TCSADRAIN, self._settings)
 
-    def read_available(self) -> str:
+    def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Return every key currently buffered without blocking physics."""
         if not select.select([self._stream], [], [], 0.0)[0]:
-            return ""
-        return os.read(self._stream.fileno(), 1024).decode(errors="ignore")
+            return ()
+        buffered = os.read(self._stream.fileno(), 1024).decode(errors="ignore")
+        return tuple(ManualInputEvent(key, True) for key in buffered)
 
 
 class ViewerControlEnvironment(Protocol):
     """The viewer callback surface required by the input queue."""
 
     def register_manual_viewer_controls(
-        self, on_key: Callable[[str], None]
+        self, on_event: Callable[[ManualInputEvent], None]
     ) -> None: ...
 
 
 class ViewerKeys:
     """Receive robot commands from the focused Genesis viewer window."""
 
+    continuous = True
+
     def __init__(self, environment: ViewerControlEnvironment) -> None:
         self._environment = environment
-        self._keys: queue.SimpleQueue[str] = queue.SimpleQueue()
+        self._events: queue.SimpleQueue[ManualInputEvent] = queue.SimpleQueue()
 
     def __enter__(self) -> ViewerKeys:
-        self._environment.register_manual_viewer_controls(self._keys.put)
+        self._environment.register_manual_viewer_controls(self._events.put)
         return self
 
     def __exit__(
@@ -88,14 +97,14 @@ class ViewerKeys:
     ) -> None:
         return None
 
-    def read_available(self) -> str:
+    def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Drain viewer-thread callbacks without blocking the physics loop."""
-        buffered: list[str] = []
+        buffered: list[ManualInputEvent] = []
         while True:
             try:
-                buffered.append(self._keys.get_nowait())
+                buffered.append(self._events.get_nowait())
             except queue.Empty:
-                return "".join(buffered)
+                return tuple(buffered)
 
 
 def main() -> None:
@@ -112,6 +121,7 @@ def main() -> None:
     sequence_id = 0
     drive_target = DriveTarget()
     mast_target = MastTarget()
+    pressed_keys: set[str] = set()
     exit_requested = False
     try:
         runtime = _mobility_runtime(environment, arguments.seed)
@@ -122,28 +132,53 @@ def main() -> None:
         with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
-                for key in controls.read_available():
+                for event in controls.read_available():
+                    key = event.key
                     normalized = key.lower()
+                    if controls.continuous:
+                        if event.pressed:
+                            pressed_keys.add(normalized)
+                        else:
+                            pressed_keys.discard(normalized)
+                    if not event.pressed:
+                        continue
                     if normalized in {"q", "\x1b"}:
                         exit_requested = True
                         break
+                    if key == " " or normalized == "x":
+                        pressed_keys.clear()
+                        drive_target = DriveTarget()
+                        environment.halt_motion()
+                        continue
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         if normalized == "m":
+                            pressed_keys.clear()
                             sequence_id, mast_target = _enter_mast_mode(
                                 runtime, environment, sequence_id
                             )
                             drive_target = DriveTarget()
                             continue
-                        drive_target, _ = drive_target.apply(key)
+                        if controls.continuous:
+                            if normalized == "c":
+                                pressed_keys.difference_update({"a", "d"})
+                        else:
+                            drive_target, _ = drive_target.apply(key)
                         continue
                     if normalized == "v":
+                        pressed_keys.clear()
                         sequence_id = _enter_mobility_mode(
                             runtime, environment, sequence_id
                         )
                         drive_target = DriveTarget()
                         continue
-                    if key == " " or normalized == "x":
-                        environment.halt_motion()
+                    if controls.continuous:
+                        if normalized == "0":
+                            pressed_keys.clear()
+                            mast_target = MastTarget()
+                            sequence_id += 1
+                            _require_mast(
+                                runtime, environment, sequence_id, mast_target
+                            )
                         continue
                     updated_target = mast_target.apply(key)
                     if updated_target != mast_target:
@@ -152,6 +187,17 @@ def main() -> None:
                         _require_mast(runtime, environment, sequence_id, mast_target)
                 if exit_requested:
                     break
+                if controls.continuous:
+                    if runtime.physical_mode is PhysicalMode.MOBILITY:
+                        drive_target = DriveTarget.from_pressed(pressed_keys)
+                    else:
+                        updated_target = mast_target.apply_pressed(pressed_keys)
+                        if updated_target != mast_target:
+                            mast_target = updated_target
+                            sequence_id += 1
+                            _require_mast(
+                                runtime, environment, sequence_id, mast_target
+                            )
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
                     sequence_id += 1
                     _require_drive(runtime, environment, sequence_id, drive_target)
@@ -331,13 +377,13 @@ def _print_status(
 def _print_controls(*, viewer_controls: bool) -> None:
     control_focus = "Genesis viewer window" if viewer_controls else "terminal"
     mast_controls = (
-        "Left/Right yaw, Up/Down raise/lower, PageUp/PageDown extend/retract"
+        "hold Left/Right yaw, Up/Down raise/lower, PageUp/PageDown extend/retract"
         if viewer_controls
         else "J/L yaw left/right, I/K raise/lower, U/O extend/retract"
     )
     print(
         f"Controls (focus the {control_focus}):\n"
-        "  MOBILITY  W/S throttle, A/D steering, C straighten, M mast mode\n"
+        "  MOBILITY  hold W/S drive, hold A/D steer, C straighten, M mast mode\n"
         f"  MAST      {mast_controls}\n"
         "            0 operating home, V park mast and return to mobility\n"
         "  GLOBAL    Space/X stop or hold, Q/Esc stop and quit"

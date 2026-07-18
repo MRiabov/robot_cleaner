@@ -606,10 +606,13 @@ just control-genesis
 The focused Genesis viewer owns the controls. The manual session disables
 Genesis's conflicting keyboard/help plugin before installing the robot
 bindings; mouse camera navigation remains available. In `MOBILITY`, `W/S`
-change bounded forward/reverse speed, `A/D` change steering, `C` straightens
-and `M` stops the chassis before entering mast operation. In
-`MAST_OPERATION`, Left/Right yaw, Up/Down raise and lower, Page Up/Page Down
-extend and retract, and `0` returns to the
+apply full bounded forward/reverse speed only while held, `A/D` apply bounded
+left/right steering only while held, `C` straightens and `M` stops the chassis
+before entering mast operation. Releasing every drive key commands zero on
+the next control cycle; opposed keys fail closed to zero. In `MAST_OPERATION`,
+holding Left/Right repeatedly advances yaw, holding Up/Down repeatedly raises
+or lowers, holding Page Up/Page Down repeatedly extends or retracts, and
+releasing the key stops issuing new setpoints. `0` returns to the
 supported operating home, and `V` contracts and parks the mast, retracts the
 supports and returns to mobility. `Space` or `X` stops/holds; `Q`, Escape,
 Ctrl-C and errors use the common halt boundary before closing Genesis.
