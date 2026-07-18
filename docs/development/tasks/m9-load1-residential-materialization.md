@@ -152,4 +152,4 @@ and acceptance criteria are unchanged.
 - [x] Structured fail-closed mapping and spawn errors are used.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated M8 or observation/trace work is included.
-- [-] PR records dependency order, cold/warm evidence, and claim boundary.
+- [x] PR records dependency order, cold/warm evidence, and claim boundary.
