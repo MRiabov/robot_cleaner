@@ -1206,6 +1206,84 @@ neighbourhood, vegetation, parking, utility and distant-context axes; it does
 not reconstruct a photographed street or infer dimensions and ownership from
 the screenshots.
 
+The first implementation slice is `p0-residential-grammar-v9`. It adds eight
+mostly-fixed review profiles; each retains one source reference and permits
+only profile-compatible variation through stable per-property child seeds.
+Profiles and their primary reviewed axes are:
+
+| Profile | Source anchor | Primary street axes |
+| --- | --- | --- |
+| `dublin-street-close` | `dublin-street-02` | inward-facing close, mature verge trees |
+| `dublin-bus-corridor` | `dublin-street-04` | marked distributor road, utilities |
+| `dublin-inner-urban-terrace` | `dublin-street-07` | tight terrace frontage, overhead wires |
+| `dublin-public-green-edge` | `dublin-street-09` | housing opposite an open green |
+| `tralee-estate-court` | `tralee-street-02` | estate court and traffic calming |
+| `tralee-curved-green-edge` | `tralee-street-07` | curved continuation and open green |
+| `tralee-bungalow-estate` | `tralee-street-06` | wide bungalow plots and raised table |
+| `tralee-mature-tree-avenue` | `tralee-street-10` | mature tree avenue beside public green |
+
+### O9 Production Neighbourhood Contract
+
+An O9 production scene uses one bounded row topology, rather than recursively
+generating an unbounded neighbourhood:
+
+- the customer-property side contains five independently seeded neighbour
+  properties to the left and five independently seeded neighbour properties to
+  the right;
+- the opposite side contains either one bounded public lawn/green or one more
+  independently seeded house row, as selected by the reviewed street profile;
+- the street assembly continues the road, kerbs, verges and footpaths through
+  the complete bounded context, then adds the profile-selected markings,
+  traffic calming, parked context, drainage, trees, lights and utilities; and
+- no context property recursively emits another neighbourhood.
+
+Each neighbour property derives a stable child seed from the scene seed and its
+semantic property ID. That child seed is passed through the existing exterior
+residential grammar and controls the profile-bounded house form, dimensions,
+facade/material assignment, roof, window/door rhythm, porch/bay treatment and
+simplified lot treatment. Context generation must not introduce a separate
+neighbourhood-wide house-style sampler or translate one identical house model
+across the row. A Dublin terrace-compatible row cannot sample an unrelated
+Tralee bungalow, and a bungalow row remains bungalow-compatible.
+
+Context is a deliberate LOD of an existing seeded residential property. Retain
+the recognisable exterior house, a simple lot/drive/boundary treatment and only
+the vegetation or parked occupancy needed by the street profile. Exclude
+interiors, cleaning/task detail, dense grass instances, detailed backyard
+clutter and other active-property contents that do not materially change the
+street view. All retained panes become non-target context glazing and all
+retained objects are neighbour-owned `KINEMATIC_VISUAL` geometry.
+
+Every row uses one shared ground datum: houses are positioned on the same lane
+elevation even when the active customer property has local terrain detail. Each
+profile also owns one lane-compatible height family. Deterministically 70--90%
+of houses in a row use the canonical height/form band; the bounded remainder
+may use a compatible height variant. Variation may change the building height,
+but it must not create arbitrary per-house ground offsets or incoherent storey
+families.
+
+Seeds select only reviewed variation that exists. Geometry and semantic
+material variation already present in the residential grammar may be reused.
+Photographic texture variation requires a small reviewed shared texture
+catalog; seeds select and transform catalog entries but never allocate or load
+one unique texture asset per house. If only one reviewed texture exists, the
+manifest must not claim that a new seed created another texture.
+
+Every object contributed by this slice is neutral
+`KINEMATIC_VISUAL` context owned by `public` or `neighbour`; context glazing is
+explicitly non-target glazing and context vehicles are excluded from task
+dynamic-change selection. The validator classifies context using complete
+world bounds, including oriented geometry: touching or crossing the current
+task envelope fails closed. The collision-enabled Genesis materializer compiles
+supported visual context geometry into one disconnected mesh aggregate with
+`gs.materials.Kinematic()` and `collision=False`, while physical site objects
+remain on their existing rigid path. Material-sensitive review rendering uses
+a bounded number of material-grouped aggregates rather than one entity and
+mesh parse per semantic object. These implementation facts do not accept O9:
+actual-3D review, exact
+runtime-type/solver evidence, mutation evidence, tiered/all-rigid comparison,
+ray behavior and final independent review remain open below.
+
 Add these 3D objects:
 
 - west/east adjacent lots and houses with coherent frontages;

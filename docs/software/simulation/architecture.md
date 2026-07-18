@@ -452,6 +452,44 @@ reproducible variations. The checked-in
 `config/procedural-environments/suburban-mixed-v1.json` is a representative
 external profile input.
 
+Neighbourhood generation is mostly fixed by reviewed layout variant. A seed may
+select bounded appearance, spacing and occupancy choices, but it does not grow
+an unbounded procedural city. All generated public and neighbour context is
+neutral `KINEMATIC_VISUAL` geometry outside the task interaction envelope;
+complete world bounds, rather than object centres, own that classification.
+Context that touches or crosses the envelope is invalid until its owning
+profile promotes it to an appropriate physical interaction role. Parked visual
+context is never eligible for task dynamic-change events. Supported box, roof
+and vegetation geometry is compiled into one collision-free kinematic aggregate
+for simulation materialization, or a small number of material-grouped
+aggregates for visual review. The neutral manifest retains every semantic
+object; repeated context does not trigger one mesh parse and one Genesis entity
+per semantic object.
+
+The production O9 topology places five seeded neighbour properties on each side
+of the customer property along its row. The opposite street edge is either a
+bounded public green or another seeded house row. One continued street assembly
+owns road, kerb, verge, footpath, markings, drainage, traffic-calming and utility
+context across that bounded span. Context properties do not recursively create
+their own neighbourhoods.
+
+A context property reuses the existing residential exterior grammar with a
+stable child seed derived from `(scene_seed, semantic_property_id)`. It is then
+compiled to a context LOD: exterior house geometry plus simple lot, drive and
+boundary cues are retained; interiors, target/task state, dense grass, detailed
+backyard clutter and unnecessary active-property contents are removed. Pane
+objects become non-target glazing, ownership becomes `neighbour`, reachability
+is cleared and every retained object becomes `KINEMATIC_VISUAL`. Genesis
+aggregation happens after this neutral semantic variation and therefore cannot
+make the source properties identical.
+
+All properties in one row share one ground datum. A street profile constrains
+house forms to a coherent height/storey family and deterministically assigns
+the canonical height band to 70--90% of the row; only the bounded remainder may
+use compatible height variants. Seeded material/texture selection is limited to
+reviewed shared catalog entries. A seed never implies texture diversity that is
+absent from that catalog, and per-house texture allocations are forbidden.
+
 #### 5.1.2 Residential Composition
 
 M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):
