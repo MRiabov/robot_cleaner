@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
@@ -38,7 +39,7 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v9"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v10"
 O5_RUNTIME_VIEW_IDS = (
     *(
         view_id
@@ -235,23 +236,13 @@ def _poses(
     poses.pop("side-grade-elevation", None)
     objects = {item.semantic_id: item for item in specification.objects}
     path = objects["terrain.entrance-path"].geometry.world_bounds
-    front_gate = objects["access.front-gate"].geometry.world_bounds
-    side_gate = objects["access.side-gate"].geometry.world_bounds
     path_center = (
         (path.minimum.x_m + path.maximum.x_m) / 2.0,
         (path.minimum.y_m + path.maximum.y_m) / 2.0,
         (path.minimum.z_m + path.maximum.z_m) / 2.0,
     )
-    front_gate_center = (
-        (front_gate.minimum.x_m + front_gate.maximum.x_m) / 2.0,
-        (front_gate.minimum.y_m + front_gate.maximum.y_m) / 2.0,
-        (front_gate.minimum.z_m + front_gate.maximum.z_m) / 2.0,
-    )
-    side_gate_center = (
-        (side_gate.minimum.x_m + side_gate.maximum.x_m) / 2.0,
-        (side_gate.minimum.y_m + side_gate.maximum.y_m) / 2.0,
-        (side_gate.minimum.z_m + side_gate.maximum.z_m) / 2.0,
-    )
+    front_gate_center = _assembly_center(objects, "access.front-gate")
+    side_gate_center = _assembly_center(objects, "access.side-gate")
     stair_toe = objects.get("house.entry.extension.tread.01")
     stair_toe_bounds = (
         stair_toe.geometry.world_bounds if stair_toe is not None else path
@@ -306,6 +297,35 @@ def _poses(
         (0.0, 0.0, 1.0),
     )
     return poses
+
+
+def _assembly_center(
+    objects: dict[str, SceneObject], prefix: str
+) -> tuple[float, float, float]:
+    members = [
+        item.geometry.world_bounds
+        for semantic_id, item in objects.items()
+        if semantic_id == prefix or semantic_id.startswith(f"{prefix}.")
+    ]
+    if not members:
+        raise ValueError(f"O5_RUNTIME_REVIEW_MISSING_ASSEMBLY:{prefix}")
+    return (
+        (
+            min(item.minimum.x_m for item in members)
+            + max(item.maximum.x_m for item in members)
+        )
+        / 2.0,
+        (
+            min(item.minimum.y_m for item in members)
+            + max(item.maximum.y_m for item in members)
+        )
+        / 2.0,
+        (
+            min(item.minimum.z_m for item in members)
+            + max(item.maximum.z_m for item in members)
+        )
+        / 2.0,
+    )
 
 
 def _save(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:

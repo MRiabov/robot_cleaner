@@ -27,6 +27,7 @@ from robot_cleaner.domain.residential_topology import (
 )
 from robot_cleaner.domain.scene_geometry import Vec3
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine
+from robot_cleaner.policy.frontage_topology import constrain_frontage_topology
 from robot_cleaner.policy.residential_frontages import (
     build_frontage_context,
     sample_frontage,
@@ -159,6 +160,14 @@ class ResidentialSceneGenerator:
         topology = topology_override or sample_residential_topology(
             seed, expected_family, house_form
         )
+        if topology_override is None:
+            topology = constrain_frontage_topology(
+                topology,
+                profile_id=profile.profile_id,
+                features=(
+                    recipe.features if recipe is not None else profile.coverage_tags
+                ),
+            )
         terrain_case = _terrain_case(seed)
         # A fixed reference owns its observed site morphology.  Sampling a
         # second, unrelated frontage grade can turn a level reference into a
@@ -556,6 +565,7 @@ class ResidentialSceneGenerator:
         frontage_layout = build_front_boundary_layout(
             seed=seed,
             profile_id=profile.profile_id,
+            features=(recipe.features if recipe is not None else profile.coverage_tags),
             topology=topology,
             foundation=foundation,
             front_door=front_door,
@@ -863,7 +873,11 @@ class ResidentialSceneGenerator:
             if side_gate_on_west
             else gate_opening_min_x_m + side_gate_width_m / 2.0
         )
-        side_gate_y_m = side_passage_bounds.minimum.y_m + 0.45
+        side_gate_random = Random(f"m8-o5-side-gate:{seed}:{profile.profile_id}")
+        side_gate_y_m = side_passage_bounds.minimum.y_m + side_gate_random.uniform(
+            0.35, 0.85
+        )
+        side_gate_height_m = round(side_gate_random.uniform(1.78, 2.05), 2)
         add(
             _object(
                 "access.side-gate",
@@ -871,15 +885,18 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 side_gate_x_m,
                 side_gate_y_m,
-                0.975,
+                side_gate_height_m / 2.0,
                 side_gate_width_m,
                 0.12,
-                1.95,
+                side_gate_height_m,
                 SurfaceMaterial.TIMBER,
                 "customer",
                 tags=(
                     "customer-access",
                     "side-passage-gate",
+                    "recessed-timber-side-door",
+                    "gate-leaf-pattern:timber-boarded",
+                    "gate-family:timber-boarded-side",
                     "operable-hinged",
                     "gate-state:closed",
                     "hinge:house-side",
@@ -905,13 +922,13 @@ class ResidentialSceneGenerator:
                     InteractionRole.STATIC_COLLIDABLE,
                     (infill_min_x_m + infill_max_x_m) / 2.0,
                     side_gate_y_m,
-                    0.975,
+                    side_gate_height_m / 2.0,
                     infill_max_x_m - infill_min_x_m,
                     0.12,
-                    1.95,
-                    SurfaceMaterial.METAL,
+                    side_gate_height_m,
+                    SurfaceMaterial.TIMBER,
                     "customer",
-                    tags=("side-passage-gate", "fixed-infill"),
+                    tags=("side-passage-gate", "fixed-infill", "timber-infill"),
                 )
             )
         objects.extend(
