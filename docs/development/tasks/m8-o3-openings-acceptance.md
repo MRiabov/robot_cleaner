@@ -190,6 +190,26 @@ Door-profile follow-up review — 2026-07-18:
   `NOT_EVALUATED` by this independent-main review. Collision colours remain
   semantic diagnostics and do not prove contact or dynamics.
 
+Door-arrangement follow-up review — 2026-07-18:
+
+- source revision: `0eef6e90db9a472841cd19b6e2a9d0a850bc665e`;
+- French-pair dispatcher run: `20260718T083406Z-c76cab8e`, remote Lightning
+  CPU slot 1, 58.26 seconds total and 36.69 seconds in the render recipe;
+- French-pair artifact: `artifacts/milestone-8/o3-door-arrangements-french-v2`,
+  4,970,562 bytes;
+- sliding-patio dispatcher run: `20260718T083406Z-92a725ec`, remote Lightning
+  CPU slot 0, 106.96 seconds total and 92.36 seconds in the render recipe;
+- sliding-patio artifact:
+  `artifacts/milestone-8/o3-door-arrangements-sliding-v2`, 4,235,740 bytes;
+- preview mode: `FAST_KINEMATIC_VISUAL`;
+- inspected at original detail: both extension-join close-up shaded and edge
+  views, plus the sliding-patio rear shaded view; and
+- visual verdict: `PASS` for separately framed French leaves with paired
+  handles and for overlapping patio panels with a single sliding handle on
+  distinct inner/outer tracks. Actual glass alpha blending remains
+  `NOT_EVALUATED` on this independent-main branch. These renders establish
+  geometry and attachment only, not operability, contact or dynamics.
+
 ## Documentation Impact
 
 - This task records implementation evidence in a new O3 visual-review document.
