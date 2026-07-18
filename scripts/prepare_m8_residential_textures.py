@@ -1,0 +1,40 @@
+"""Prepare the curated professional M8 residential texture catalog."""
+
+from argparse import ArgumentParser
+from pathlib import Path
+
+from robot_cleaner.domain.visual_rendering import RuntimeRenderProfile
+from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    prepare_polyhaven_residential_textures,
+)
+
+
+def main() -> int:
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path(
+            "config/procedural-environments/m8-polyhaven-residential-textures-v1.json"
+        ),
+    )
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--profile",
+        type=RuntimeRenderProfile,
+        choices=tuple(RuntimeRenderProfile),
+        default=RuntimeRenderProfile.REVIEW,
+    )
+    arguments = parser.parse_args()
+    catalog = prepare_polyhaven_residential_textures(
+        arguments.manifest, arguments.output_dir, arguments.profile
+    )
+    print(
+        f"prepared {len(catalog.textures)} Poly Haven texture sets for "
+        f"{catalog.renderer_profile.value} at {arguments.output_dir}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
