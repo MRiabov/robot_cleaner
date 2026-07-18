@@ -242,7 +242,7 @@ visual acceptance reviews.
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
 | `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Not accepted |
-| `BG-1` | Through-glass interior background dressing: curtains, storey separation, lamps and sparse decor | `P4`, `O3`, `O4`, professional textures | Proposed; separate visual-quality subtask |
+| `BG-1` | Camera-visible basic rooms: curtains, floors/ceilings, partitions, lamps and furniture | `P4`, `O3`, `O4`, professional textures | Implemented; evidence delta and independent review pending |
 | `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Not accepted |
 
 Task truth, collision roles, materials, placement validation, and performance
@@ -1087,23 +1087,25 @@ independent visual review.
 
 ## BG-1 — Interior Background Dressing Behind Transparent Glazing
 
-Add a small amount of actual runtime 3D visual context behind transparent
-exterior glazing so robot-height, cleaning-head, facade and oblique cameras do
+Add actual runtime 3D basic rooms behind transparent exterior glazing so the
+close-to-pane cleaning-head camera, robot-height, facade and oblique cameras do
 not see an empty multi-storey shell, sky, unrelated exterior context or the
 opposite facade through ordinary house windows. The bounded minimum is:
 
 - curtains with a few seeded open/partly drawn/closed/tied arrangements;
-- storey-aware floor/ceiling separation plus an interior wall or equivalent
-  room backdrop where required to terminate the sightline;
+- storey-aware floors and ceilings plus internal/opposite walls across the
+  complete visible room depth;
 - at least one hanging or ceiling-lamp family; and
-- sparse ordinary decor, such as an interior plant, shelf or table silhouette.
+- basic furniture including tables, chairs, sofas, shelving/bookcases,
+  radiators, and interior plants.
 
 This is the separate
 [M8 interior-background task](./m8-interior-background-dressing.md). It follows
 the transparent-glazing and professional-texture work in PR #159, completes
 before `M8-FINAL`, and is not a tenth object batch or a deferred final-rendering
 phase. The task owns only the minimum context needed for credible through-glass
-views; it does not create complete interiors or indoor task/navigation truth.
+views; it does not create detailed fitted interiors or indoor task/navigation
+truth.
 
 Batch-specific acceptance:
 
@@ -1123,6 +1125,17 @@ Batch-specific acceptance:
   remain within checked-in profile budgets.
 - [ ] The complete portfolio receives independent visual review before this
   subtask is accepted; implementation alone changes no `O3`-`O9` status.
+
+Implementation progress (2026-07-18): revision
+`m8-interior-background-v1` generates full-depth front and rear room volumes per
+storey with the required curtain, lamp, furniture, and decor families. The
+fixed multi-storey scene contains 78 interior entities/936 triangles; the fixed
+single-storey scene contains 48/576. Both actual-Genesis manifests report only
+exact `KinematicEntity` runtime types, collision disabled, and unchanged
+exterior task truth. Original-resolution inspection covers a closed-curtain
+reachable-pane case and a bare-pane view of the room closure and ceiling lamp.
+The controlled before/after profile-cost delta and independent visual review
+remain open, so BG-1 and all object-batch acceptance states remain unchanged.
 
 ## O9 — Neighbourhood And External Context Objects
 

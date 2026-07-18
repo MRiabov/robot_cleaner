@@ -556,9 +556,11 @@ Implement:
   versioned residential surface/texture catalog, glass and reflective
   appearance, seeded weathering and lighting variation, and distinct fast-CI,
   review, and perception-evaluation profiles. Transparent exterior glazing has
-  bounded through-glass context—curtains, storey-aware floor/ceiling separation,
-  lamps, and sparse decor—rather than exposing an empty house shell or unrelated
-  exterior context. This background remains visual-only and cannot change pane
+  bounded through-glass rooms—curtains, storey-aware floors/ceilings, internal
+  walls, lamps, tables, chairs, sofas, shelving, radiators, and plants—rather
+  than exposing an empty house shell or unrelated exterior context to the
+  close-range cleaning-head camera. Every interior member remains fixed-pose
+  kinematic visual geometry and cannot change pane
   cleanability, exterior collision, route, support, or task truth. The detailed
   minimum is the [M8
   realistic rendering pipeline

@@ -132,6 +132,29 @@ def test_o2_cleaning_head_view_selects_the_least_obscured_reachable_pane(
     assert chosen.geometry.world_bounds.minimum.y_m - position[1] >= 1.5
 
 
+def test_o2_cleaning_head_view_falls_back_when_no_front_pane_is_reachable() -> None:
+    specification = materialize_o1_runtime_specification(
+        202, "dublin-raised-basement-terrace"
+    )
+    specification = specification.model_copy(
+        update={
+            "objects": tuple(
+                item.model_copy(update={"reachable": False})
+                if item.semantic_id.startswith("house.window.front.")
+                and item.semantic_id.endswith(".pane")
+                else item
+                for item in specification.objects
+            )
+        }
+    )
+
+    position, target, _up = house_camera_poses(specification)[
+        "cleaning-head-window-close-up"
+    ]
+
+    assert position[1] < target[1]
+
+
 @pytest.mark.genesis_case("o2-visual")
 def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
     render_o2_house_structural_review(
@@ -146,6 +169,7 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
             "street-overview",
             "robot-height-front",
             "facade-aperture-close-up",
+            "cleaning-head-window-close-up",
             "extension-join-close-up",
         ),
     )

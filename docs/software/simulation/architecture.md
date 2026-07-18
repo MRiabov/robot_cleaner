@@ -917,15 +917,18 @@ channels. Advanced surface features require an explicit supported profile;
 unsupported channels have recorded fallbacks rather than silently changing
 appearance. Fixed-seed manifests record the complete visual selection.
 
-Transparent exterior glazing uses bounded, storey-aware interior background
-geometry so ordinary robot-camera and review sightlines terminate plausibly
-inside the house. The minimum visual grammar covers curtains, floor/ceiling
-separation, a room backdrop where needed, lamps, and sparse decor; it does not
-model complete interiors or indoor tasks. Background state is deterministic and
+Transparent exterior glazing uses bounded, storey-aware basic room geometry so
+ordinary robot-camera, close-to-pane cleaning-head-camera, and review sightlines
+show the complete visible room depth. The minimum visual grammar covers
+curtains, floors, ceilings, internal/opposite walls, lamps, tables, chairs,
+sofas, shelving/bookcases, radiators, and plants; it does not model detailed
+fitted interiors or indoor tasks. Interior state is deterministic and
 may vary declared visual observations, but it remains separate from pane
 geometry, glazing class, exterior cleanability, collision, route, support, and
 task truth. Every member must be proven outside the exterior task interaction
 region before it can use the visual-only materialization tier described below.
+All interior members remain at fixed poses and must materialize as exact
+kinematic-solver-owned `KinematicEntity` objects, never `RigidEntity` objects.
 
 Collision and render contracts remain separately declared even when one
 decimated runtime mesh realizes both. Texture or normal-map detail may replace

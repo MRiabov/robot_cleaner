@@ -221,13 +221,14 @@ derived-pack ceiling.
   interior sightline, except declared conservatory or other deliberate exterior-
   to-exterior glazing. Ordinary glazing must not expose an empty house volume,
   the sky, unrelated context, or the opposite facade.
-- [ ] Add storey-aware floor/ceiling separation and a wall or equivalent room
-  backdrop where needed. Use actual runtime 3D geometry behind the pane rather
-  than an opaque image pasted onto glass or separately reconstructed review art.
-- [ ] Provide a deliberately small seeded catalog covering curtains, at least
-  one hanging or ceiling-lamp family, and sparse decor such as an interior plant,
-  shelf or table silhouette. Fixed scenes need not contain every asset family,
-  but the review portfolio exercises all required families.
+- [ ] Add storey-aware floors, ceilings, and internal/opposite walls across the
+  complete room depth visible to a close-to-pane cleaning-head camera. Use
+  actual runtime 3D geometry behind the pane rather than an opaque image pasted
+  onto glass or separately reconstructed review art.
+- [ ] Provide a bounded seeded catalog covering curtains, at least one hanging
+  or ceiling-lamp family, tables, chairs, sofas, shelving/bookcases, radiators,
+  and interior plants. The review portfolio exercises all required families
+  from the cleaning-head camera distance.
 - [ ] Validate positive pane-to-background separation, attachment, scale, depth
   ordering, storey ownership, sidedness, and non-intersection with glass,
   frames, reveals, walls, floors, roofs, and other background members.

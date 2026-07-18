@@ -51,7 +51,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v11"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v12"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -228,7 +228,7 @@ def render_o2_house_structural_review(
                     pos=pose[0],
                     lookat=pose[1],
                     up=pose[2],
-                    fov=42.0,
+                    fov=(62.0 if view_id == "cleaning-head-window-close-up" else 42.0),
                     GUI=False,
                     far=120.0,
                 )
@@ -782,23 +782,23 @@ def _cleaning_head_window_camera(
         rank = min((curtain_rank[state] for state in states), default=0)
         return (rank, item.semantic_id)
 
-    pane = min(
-        (
-            item
-            for item in specification.objects
-            if item.semantic_id.startswith("house.window.front.")
-            and item.semantic_id.endswith(".pane")
-            and item.reachable is True
-        ),
-        key=visibility_rank,
+    front_panes = tuple(
+        item
+        for item in specification.objects
+        if item.semantic_id.startswith("house.window.front.")
+        and item.semantic_id.endswith(".pane")
     )
+    if not front_panes:
+        raise ValueError("M8_CLEANING_HEAD_CAMERA_FRONT_PANE_MISSING")
+    reachable_panes = tuple(item for item in front_panes if item.reachable is True)
+    pane = min(reachable_panes or front_panes, key=visibility_rank)
     bounds = pane.geometry.world_bounds
     center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
     center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
     center_z_m = (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
     return (
         (center_x_m, bounds.minimum.y_m - 1.8, center_z_m),
-        (center_x_m, center_y_m + 2.8, center_z_m - 0.08),
+        (center_x_m, center_y_m + 2.8, bounds.minimum.z_m + 0.65),
         (0.0, 0.0, 1.0),
     )
 

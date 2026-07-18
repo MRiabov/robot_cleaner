@@ -1,18 +1,20 @@
 # Agent Task: Add Interior Background Dressing Behind M8 Glazing
 
-Status: Proposed
+Status: Implemented; independent review pending
 Owner: Maksym Riabov
-Branch: `feature/m8-interior-background-dressing`
+Branch: `agent/m8-interior-background-dressing`
 Base: `feature/m8-environment-textures` (PR #159)
 
 ## Outcome
 
 Transparent exterior windows in representative M8 residential scenes reveal a
-small, plausible, performance-bounded interior background instead of an empty
-house volume, the sky, or unrelated geometry beyond the building. The minimum
-background includes curtains, floor/ceiling separation, lamps, and a small set
-of ordinary decor. It improves robot-camera and review imagery without turning
-M8 into an interior-layout simulator or changing exterior task truth.
+plausible, performance-bounded basic room instead of an empty house volume, the
+sky, or unrelated geometry beyond the building. The complete visible room depth
+includes curtains, floors, ceilings, partition/back walls, lamps, and ordinary
+furniture. This is required because a cleaning-head camera can look through a
+pane from close range and see the room beyond it. The implementation improves
+robot-camera and review imagery without turning M8 into an indoor-navigation
+simulator or changing exterior task truth.
 
 In this task, "background noise" means seeded visual background detail. It does
 not mean acoustic simulation or sensor-noise modelling.
@@ -42,14 +44,15 @@ until a final rendering pass.
 
 - A simulator-neutral, seeded interior-background grammar associated with a
   house, storey, room-facing facade zone, and visible exterior opening.
-- Opaque interior closure geometry that terminates through-glass sightlines at a
-  plausible bounded depth, including floor/ceiling separation between storeys
-  and a wall or equivalent room backdrop where required.
+- Opaque room-shell geometry across the complete camera-visible depth, including
+  floors, ceilings, floor/ceiling separation between storeys, and internal or
+  opposite walls that terminate front, rear, and side sightlines.
 - Low-resolution curtain variants such as open, partly drawn, closed, and tied
   arrangements, with believable attachment and clearance behind the pane.
-- At least one hanging or ceiling-lamp family and a small decor set such as an
-  interior plant, shelf, table, or similarly readable silhouette. A fixed scene
-  need not contain every family, but the review portfolio must exercise them.
+- At least one hanging or ceiling-lamp family and a bounded basic furniture set:
+  tables, chairs, sofas, shelving/bookcases, radiators, and interior plants. A
+  fixed room may vary arrangement, but the review portfolio exercises every
+  required family from the cleaning-head camera distance.
 - Appropriate low-resolution interior wall, ceiling, textile, lamp, and decor
   materials, with bounded lit/dark appearance variation supported by the active
   renderer profile.
@@ -60,8 +63,8 @@ until a final rendering pass.
 
 ## Out Of Scope
 
-- Complete rooms, floor plans, staircases, kitchens, bedrooms, occupants, or
-  traversable indoor environments.
+- Detailed floor-plan variation, staircases, fitted kitchens/bedrooms, occupants,
+  traversable indoor environments, or interaction-ready interior physics.
 - Interior-window cleaning, indoor robot navigation, interior collision truth,
   acoustic background noise, or camera/sensor-noise models.
 - Calibrated indoor lighting, ray-traced global illumination, photorealism, or a
@@ -87,10 +90,11 @@ until a final rendering pass.
   state and interior light state may affect RGB, depth, occlusion, and semantic
   observations only as declared by the renderer/sensor profile; pane geometry,
   physical glazing class, exterior cleaning state, and task truth stay stable.
-- Every background member lies entirely outside the conservative exterior
-  `task_interaction_region` and uses `KINEMATIC_VISUAL`. If validation cannot
-  prove that separation, materialization fails closed rather than silently
-  omitting collision from reachable geometry.
+- Every background member is enclosed behind the exterior shell, lies outside
+  the conservative exterior `task_interaction_region`, remains at a fixed pose,
+  and materializes as an exact kinematic-solver-owned `KinematicEntity`. If
+  validation cannot prove that separation, materialization fails closed rather
+  than silently omitting collision from reachable geometry.
 - Fixed seeds reproduce the same presence, variant, transform, material, light,
   LOD, and semantic selections. Unsupported assets, invalid depth ordering,
   unclosed ordinary-house sightlines, task-region overlap, or profile-budget
@@ -109,10 +113,10 @@ until a final rendering pass.
 - Given: a fixed multi-storey residential scene with clear exterior glazing.
 - When: the `review` profile renders facade-normal, oblique, robot-height, and
   cleaning-head views through the actual Genesis scene path.
-- Then: inspected panes reveal correctly scaled curtains, storey-aware
-  floor/ceiling separation, at least one lamp, and sparse decor across the
-  portfolio; ordinary sightlines terminate inside the house; and glass remains
-  visibly transparent rather than becoming an opaque backdrop.
+- Then: inspected panes reveal correctly scaled curtains, a complete visible
+  room volume, storey-aware floors/ceilings, lamps, and basic furniture across
+  the portfolio; ordinary sightlines terminate inside the house; and glass
+  remains visibly transparent rather than becoming an opaque backdrop.
 
 ### Scenario: Background variation preserves exterior task truth
 
@@ -163,17 +167,48 @@ Additional verification:
 ## Demonstration Or Evaluation Artifacts
 
 Produce one fixed single-storey and one fixed multi-storey actual-Genesis review
-portfolio. Each includes facade-normal, opposing oblique, robot-height, and
-cleaning-head RGB views plus semantic/member-ID, depth, normal, edge, and world-
-bounds passes where supported. Include a controlled before/after comparison
-with transparent glazing and identical exterior geometry, and a profile-cost
-delta report for `ci_fast` and `review`.
+portfolio. Each includes facade-normal, opposing oblique, robot-height, and a
+close-to-pane cleaning-head RGB view plus semantic/member-ID, depth, normal,
+edge, and world-bounds passes where supported. Include a controlled before/after
+comparison with transparent glazing and identical exterior geometry, and a
+profile-cost delta report for `ci_fast` and `review`.
 
 The implementing agent inspects every required image at original resolution for
 glass transparency, depth ordering, sightline closure, curtain attachment,
 floor/ceiling coherence, scale, z-fighting, light leaks, repeated placement,
 and unintended exterior/task changes. Independent review remains required
 before the subtask can be accepted.
+
+## Implementation Progress (2026-07-18)
+
+Revision `m8-interior-background-v1` now generates complete front and rear room
+volumes per storey, curtain variants, ceiling lamps, tables, chairs, sofas,
+bookcases, radiators, and plants. The neutral validator owns enclosure,
+required-family, sightline-closure, parent, interaction-role, and exterior-shell
+separation checks with stable `M8_INTERIOR_BACKGROUND_*` failures. OpenUSD
+exports every member with collision disabled, and the actual Genesis review
+fails unless every interior runtime object has the exact type
+`KinematicEntity`.
+
+The reproducible development portfolios are:
+
+- `artifacts/milestone-8/interior-background/multi-storey/`, seed `202`, profile
+  `dublin-raised-basement-terrace`, scene digest
+  `5a219cf988a0ffc75f310a3adbb09a0683780b224faa220d35d82e49a802d08c`;
+  78 interior entities, 936 triangles, 1,167.471 ms scene build and first step,
+  36,612.127 ms camera rendering, and 994,996 KiB peak RSS. Its reachable pane
+  demonstrates the seeded closed-curtain occlusion case.
+- `artifacts/milestone-8/interior-background/single-storey/`, seed `205`, profile
+  `tralee-reference-10`, scene digest
+  `9390763d1ca750a21ee314d5a829db446a13c5403202413d5826a37e636f1746`;
+  48 interior entities, 576 triangles, 2,165.741 ms scene build and first step,
+  33,723.859 ms camera rendering, and 993,796 KiB peak RSS. Its bare reachable
+  pane shows the room closure and ceiling lamp through transparent glass.
+
+Both manifests report only `KinematicEntity`, collision disabled, and unchanged
+exterior task truth. These are development-render observations, not acceptance
+or physics evidence. The controlled before/after cost delta and independent
+visual review remain open before BG-1 can be accepted.
 
 ## Documentation Impact
 
@@ -196,11 +231,11 @@ before the subtask can be accepted.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
