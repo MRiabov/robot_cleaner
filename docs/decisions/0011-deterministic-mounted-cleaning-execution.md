@@ -165,6 +165,11 @@ on the deterministic executor.
 - Add the pane-local box request with a 25% area ceiling and one-or-two repeat
   count, plus deterministic localized-coverage planning, single-active-request
   arbitration, duplicate coalescing, and retry/resource budgets.
+- Make M8 generate seeded, visibly distinct ordinary and abnormal-soiling pane
+  appearances across multiple severity bands, including localized adhered
+  contamination, with pane-local evaluator truth; make M9 preserve the pixels
+  while physically separating severity/box/treatment labels and recording the
+  proposal-through-execution trace used by M17, M19 and evaluation.
 
 ## Validation And Revisit Trigger
 
