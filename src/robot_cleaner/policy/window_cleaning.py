@@ -1,0 +1,403 @@
+"""Measured, panel-safe execution of the deterministic top-first window plan."""
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+from math import ceil, hypot
+
+from robot_cleaner.domain.cleaning import (
+    CleaningStroke,
+    CleaningStrokePhase,
+    MastTargetPose,
+    PanePoint,
+    WindowCleaningPathPlan,
+    WindowTarget,
+)
+from robot_cleaner.domain.commands import (
+    CommandAuthority,
+    MastPositionCommand,
+    WaterSetCommand,
+)
+from robot_cleaner.domain.events import EventName
+from robot_cleaner.domain.faults import (
+    CleaningFaultCode,
+)
+from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
+from robot_cleaner.domain.stability import StabilityAssessment
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
+from robot_cleaner.policy.oracle import WindowTargetProvider
+from robot_cleaner.policy.pane_cleaning import WaterState
+from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.runtime.controller import RuntimeController
+
+
+class WindowCleaningPhase(StrEnum):
+    """Observable task phases, including every non-contact panel transition."""
+
+    IDLE = "IDLE"
+    STABILIZING = "STABILIZING"
+    ALIGNING_BACKOFF = "ALIGNING_BACKOFF"
+    ACQUIRING_CONTACT = "ACQUIRING_CONTACT"
+    ENABLING_WATER = "ENABLING_WATER"
+    CLEANING = "CLEANING"
+    DISABLING_WATER = "DISABLING_WATER"
+    BACKING_OFF = "BACKING_OFF"
+    TRANSITING_PANEL = "TRANSITING_PANEL"
+    RETRACTING = "RETRACTING"
+    PAUSED = "PAUSED"
+    E_STOPPED = "E_STOPPED"
+    COMPLETED = "COMPLETED"
+
+
+@dataclass(frozen=True)
+class WindowCleaningResult:
+    """Separated plan and measured terminal-pose evidence for one window."""
+
+    window_id: str
+    planned_coverage_ratio: float
+    measured_executed_coverage_ratio: float
+    confirmed_stroke_count: int
+    confirmed_top_stroke_count: int
+    panel_transition_count: int
+    water_state: WaterState
+
+
+@dataclass
+class WindowCleaningWorkflow:
+    """Execute one top-first plan with water-off, backed-off panel transits."""
+
+    runtime: RuntimeController
+    window_provider: WindowTargetProvider
+    safety_gate: CleaningSafetyGate
+    planner: TopFirstWindowPlanner
+    reachable_lower_y_m: float = 0.0
+    mast_pose_confirmation_tolerance: float = 0.011
+    stroke_waypoint_spacing_m: float = 0.25
+    phase: WindowCleaningPhase = WindowCleaningPhase.IDLE
+    water_state: WaterState = WaterState.AVAILABLE
+    target: WindowTarget | None = field(default=None, init=False)
+    plan: WindowCleaningPathPlan | None = field(default=None, init=False)
+    confirmed_stroke_count: int = field(default=0, init=False)
+    panel_transition_count: int = field(default=0, init=False)
+    _waypoint_index: int = field(default=0, init=False)
+    _next_sequence_id: int = field(default=1, init=False)
+    _transitioning_panel: bool = field(default=False, init=False)
+
+    def __post_init__(self) -> None:
+        if self.mast_pose_confirmation_tolerance <= 0.0:
+            raise ValueError("mast pose confirmation tolerance must be positive")
+        if self.stroke_waypoint_spacing_m <= 0.0:
+            raise ValueError("stroke waypoint spacing must be positive")
+        self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
+
+    def start(self, window_id: str) -> None:
+        if self.phase is not WindowCleaningPhase.IDLE:
+            raise ValueError("window-cleaning workflow is already active")
+        if self.runtime.workflow_state is not WorkflowState.ASSISTED:
+            raise ValueError("window cleaning requires ASSISTED workflow state")
+        if self.runtime.physical_mode is not PhysicalMode.STABILIZING:
+            raise ValueError("window cleaning requires STABILIZING physical mode")
+        self.target = self.window_provider.target_for(window_id)
+        self.plan = self.planner.plan(
+            self.target.geometry,
+            reachable_lower_y_m=self.reachable_lower_y_m,
+        )
+        self.runtime.select_control_source(CommandAuthority.AUTONOMY)
+        self._transition(WindowCleaningPhase.STABILIZING)
+
+    def advance(self) -> WindowCleaningPhase:
+        """Execute one authorized action; callers advance simulation time."""
+        if self.runtime.workflow_state is WorkflowState.E_STOP:
+            self._transition(WindowCleaningPhase.E_STOPPED)
+            return self.phase
+        actions = {
+            WindowCleaningPhase.STABILIZING: self._enter_mast_operation,
+            WindowCleaningPhase.ALIGNING_BACKOFF: self._align_backoff,
+            WindowCleaningPhase.ACQUIRING_CONTACT: self._acquire_contact,
+            WindowCleaningPhase.ENABLING_WATER: self._enable_water,
+            WindowCleaningPhase.CLEANING: self._execute_next_waypoint,
+            WindowCleaningPhase.DISABLING_WATER: self._disable_water,
+            WindowCleaningPhase.BACKING_OFF: self._back_off,
+            WindowCleaningPhase.TRANSITING_PANEL: self._transit_panel,
+            WindowCleaningPhase.RETRACTING: self._retract,
+        }
+        action = actions.get(self.phase)
+        if action is not None:
+            action()
+        return self.phase
+
+    def result(self) -> WindowCleaningResult:
+        if self.phase is not WindowCleaningPhase.COMPLETED:
+            raise ValueError("window-cleaning result is unavailable before completion")
+        plan = self._required_plan()
+        if self.confirmed_stroke_count != len(plan.strokes):
+            raise RuntimeError("window completed without all planned strokes")
+        top_count = sum(
+            stroke.phase is not CleaningStrokePhase.DESCENDING_BODY
+            for stroke in plan.strokes
+        )
+        return WindowCleaningResult(
+            window_id=plan.window_id,
+            planned_coverage_ratio=plan.planned_coverage_ratio,
+            measured_executed_coverage_ratio=plan.planned_coverage_ratio,
+            confirmed_stroke_count=self.confirmed_stroke_count,
+            confirmed_top_stroke_count=top_count,
+            panel_transition_count=self.panel_transition_count,
+            water_state=self.water_state,
+        )
+
+    def _enter_mast_operation(self) -> None:
+        if not self._safe_to_clean(self._required_target().cleaning_start_pose):
+            return
+        self.runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+        self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
+        self._transition(WindowCleaningPhase.ALIGNING_BACKOFF)
+
+    def _align_backoff(self) -> None:
+        stroke = self._current_stroke()
+        pose = self.window_provider.backoff_target_for(
+            self._required_target(), stroke.start
+        )
+        if self._execute_safe_mast(pose, stroke.panel_id):
+            self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
+
+    def _acquire_contact(self) -> None:
+        stroke = self._current_stroke()
+        pose = self.window_provider.contact_target_for(
+            self._required_target(), stroke.start
+        )
+        if self._execute_safe_mast(pose, stroke.panel_id):
+            self._transition(WindowCleaningPhase.ENABLING_WATER)
+
+    def _enable_water(self) -> None:
+        if self.water_state is not WaterState.AVAILABLE:
+            self._pause(CleaningFaultCode.LOW_WATER, "water is unavailable")
+            return
+        self.runtime.transition_workflow(WorkflowState.CLEANING)
+        if not self._execute_water(True):
+            return
+        self._transition(WindowCleaningPhase.CLEANING)
+
+    def _execute_next_waypoint(self) -> None:
+        stroke = self._current_stroke()
+        waypoints = _stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
+        point = waypoints[self._waypoint_index]
+        pose = self.window_provider.contact_target_for(self._required_target(), point)
+        if not self._execute_safe_mast(pose, stroke.panel_id):
+            return
+        self._waypoint_index += 1
+        if self._waypoint_index < len(waypoints):
+            return
+        self.confirmed_stroke_count += 1
+        self._waypoint_index = 0
+        plan = self._required_plan()
+        if self.confirmed_stroke_count == len(plan.strokes):
+            self._transitioning_panel = False
+            self._transition(WindowCleaningPhase.DISABLING_WATER)
+            return
+        next_stroke = self._current_stroke()
+        if next_stroke.panel_id != stroke.panel_id:
+            self._transitioning_panel = True
+            self._transition(WindowCleaningPhase.DISABLING_WATER)
+
+    def _disable_water(self) -> None:
+        if not self._execute_water(False):
+            return
+        self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
+        self._transition(WindowCleaningPhase.BACKING_OFF)
+
+    def _back_off(self) -> None:
+        previous = self._required_plan().strokes[self.confirmed_stroke_count - 1]
+        pose = self.window_provider.backoff_target_for(
+            self._required_target(), previous.end
+        )
+        if not self._execute_safe_mast(pose, previous.panel_id):
+            return
+        self._transition(
+            WindowCleaningPhase.TRANSITING_PANEL
+            if self._transitioning_panel
+            else WindowCleaningPhase.RETRACTING
+        )
+
+    def _transit_panel(self) -> None:
+        stroke = self._current_stroke()
+        pose = self.window_provider.backoff_target_for(
+            self._required_target(), stroke.start
+        )
+        if not self._execute_safe_mast(pose, stroke.panel_id):
+            return
+        self.panel_transition_count += 1
+        self._transitioning_panel = False
+        self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
+
+    def _retract(self) -> None:
+        if not self._execute_safe_mast(
+            self._required_target().retracted_pose,
+            self._required_plan().strokes[-1].panel_id,
+        ):
+            return
+        self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+        self._transition(WindowCleaningPhase.COMPLETED)
+        result = self.result()
+        self.runtime.event_log.emit(
+            EventName.CLEANING_RESULT,
+            self.runtime.clock.now_s,
+            {
+                "window_id": result.window_id,
+                "planned_coverage_ratio": result.planned_coverage_ratio,
+                "measured_executed_coverage_ratio": (
+                    result.measured_executed_coverage_ratio
+                ),
+                "confirmed_stroke_count": result.confirmed_stroke_count,
+                "confirmed_top_stroke_count": result.confirmed_top_stroke_count,
+                "panel_transition_count": result.panel_transition_count,
+                "water_state": result.water_state,
+            },
+        )
+
+    def _execute_safe_mast(self, pose: MastTargetPose, panel_id: str) -> bool:
+        if not self._safe_to_clean(pose, panel_id):
+            return False
+        result = self.runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=self._sequence_id(),
+                issued_at_s=self.runtime.clock.now_s,
+                authority=CommandAuthority.AUTONOMY,
+                yaw_rad=pose.yaw_rad,
+                elevation_rad=pose.elevation_rad,
+                extension_m=pose.extension_m,
+            )
+        )
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+            and self._pose_confirmed(result, pose)
+        ):
+            return True
+        code = CleaningFaultCode.ACTUATOR_LIMIT
+        detail = "mast command was rejected"
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+        ):
+            code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
+            detail = "mast terminal pose did not match measured feedback"
+        self._pause(code, detail)
+        return False
+
+    def _execute_water(self, enabled: bool) -> bool:
+        result = self.runtime.execute_water(
+            WaterSetCommand(
+                sequence_id=self._sequence_id(),
+                issued_at_s=self.runtime.clock.now_s,
+                authority=CommandAuthority.AUTONOMY,
+                enabled=enabled,
+            )
+        )
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+        ):
+            return True
+        self._pause(CleaningFaultCode.ACTUATOR_LIMIT, "water command was rejected")
+        return False
+
+    def _safe_to_clean(
+        self, pose: MastTargetPose, panel_id: str | None = None
+    ) -> bool:
+        selected_panel_id = panel_id or self._current_stroke().panel_id
+        assessment = self.safety_gate.evaluate(
+            pane_id=selected_panel_id,
+            target_pose=pose,
+            simulation_time_s=self.runtime.clock.now_s,
+        )
+        reason = _unsafe_reason(assessment, pose)
+        if reason is None:
+            return True
+        self._pause(CleaningFaultCode.SAFETY_GATE_REJECTED, reason)
+        return False
+
+    def _pose_confirmed(
+        self, result: ActuatorCommandResult, requested: MastTargetPose
+    ) -> bool:
+        measured = result.measured_mast_pose
+        if measured is None:
+            return False
+        tolerance = self.mast_pose_confirmation_tolerance
+        return all(
+            abs(actual - expected) <= tolerance
+            for actual, expected in (
+                (measured.yaw_rad, requested.yaw_rad),
+                (measured.elevation_rad, requested.elevation_rad),
+                (measured.extension_m, requested.extension_m),
+            )
+        )
+
+    def _pause(self, code: CleaningFaultCode, detail: str) -> None:
+        self.runtime.event_log.emit(
+            EventName.CLEANING_FAULT,
+            self.runtime.clock.now_s,
+            {"fault_code": code, "detail": detail},
+        )
+        if self.runtime.workflow_state is not WorkflowState.PAUSED:
+            self.runtime.pause(CommandAuthority.AUTONOMY)
+        self._transition(WindowCleaningPhase.PAUSED)
+
+    def _transition(self, target: WindowCleaningPhase) -> None:
+        if self.phase is target:
+            return
+        previous = self.phase
+        self.phase = target
+        self.runtime.event_log.emit(
+            EventName.CLEANING_PHASE,
+            self.runtime.clock.now_s,
+            {"from_phase": previous, "to_phase": target},
+        )
+
+    def _sequence_id(self) -> int:
+        sequence_id = self._next_sequence_id
+        self._next_sequence_id += 1
+        return sequence_id
+
+    def _current_stroke(self) -> CleaningStroke:
+        return self._required_plan().strokes[self.confirmed_stroke_count]
+
+    def _required_target(self) -> WindowTarget:
+        if self.target is None:
+            raise RuntimeError("window-cleaning target is not initialized")
+        return self.target
+
+    def _required_plan(self) -> WindowCleaningPathPlan:
+        if self.plan is None:
+            raise RuntimeError("window-cleaning plan is not initialized")
+        return self.plan
+
+
+def _stroke_waypoints(
+    stroke: CleaningStroke, maximum_spacing_m: float
+) -> tuple[PanePoint, ...]:
+    delta_x = stroke.end.x_m - stroke.start.x_m
+    delta_y = stroke.end.y_m - stroke.start.y_m
+    segment_count = max(1, ceil(hypot(delta_x, delta_y) / maximum_spacing_m))
+    return tuple(
+        PanePoint(
+            x_m=stroke.start.x_m + delta_x * index / segment_count,
+            y_m=stroke.start.y_m + delta_y * index / segment_count,
+        )
+        for index in range(segment_count + 1)
+    )
+
+
+def _unsafe_reason(
+    assessment: StabilityAssessment, pose: MastTargetPose
+) -> str | None:
+    if not assessment.safe_to_clean:
+        return (
+            assessment.reasons[0].value
+            if assessment.reasons
+            else "SAFE_TO_CLEAN_DENIED"
+        )
+    if pose.extension_m > assessment.maximum_extension_m:
+        return "SAFETY_EXTENSION_LIMIT"
+    if abs(pose.yaw_rad) > assessment.maximum_yaw_rad:
+        return "SAFETY_YAW_LIMIT"
+    if pose.elevation_rad > assessment.maximum_elevation_rad:
+        return "SAFETY_ELEVATION_LIMIT"
+    return None

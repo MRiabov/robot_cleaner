@@ -1,0 +1,175 @@
+"""Measured execution tests for the top-first multi-panel window workflow."""
+
+from dataclasses import dataclass
+
+from robot_cleaner.domain.cleaning import (
+    ExteriorMemberInterval,
+    MastTargetPose,
+    PanePoint,
+    WindowGeometry,
+    WindowPanelGeometry,
+    WindowTarget,
+)
+from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
+from robot_cleaner.policy.window_cleaning import (
+    WindowCleaningPhase,
+    WindowCleaningWorkflow,
+)
+from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.fake import FakeEnvironment
+
+
+@dataclass(frozen=True)
+class LinearWindowProvider:
+    target: WindowTarget
+
+    def target_for(self, window_id: str) -> WindowTarget:
+        if window_id != self.target.geometry.window_id:
+            raise KeyError(window_id)
+        return self.target
+
+    def contact_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose:
+        del target
+        return MastTargetPose(
+            yaw_rad=(point.x_m - 0.6) * 0.1,
+            elevation_rad=0.45 + point.y_m * 0.1,
+            extension_m=0.7,
+        )
+
+    def backoff_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose:
+        contact = self.contact_target_for(target, point)
+        return contact.model_copy(update={"extension_m": 0.62})
+
+
+def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
+    clock = FakeSimulationClock()
+    environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
+    runtime = RuntimeController(
+        environment=environment,
+        clock=clock,
+        safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
+    )
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.update_safety_inputs(
+        SafetyInputs(
+            observed_at_s=clock.now_s,
+            mast_head_mobility_safe=False,
+            stabilizers_retracted=False,
+            chassis_stationary=True,
+            drive_hold_engaged=True,
+            front_stabilizers_deployed=True,
+            left_support_load_n=60.0,
+            right_support_load_n=60.0,
+        )
+    )
+    runtime.transition_workflow(WorkflowState.ASSISTED)
+    geometry = WindowGeometry(
+        window_id="house.window.front.left",
+        frame_id="house.window.front.left.frame",
+        width_m=1.268,
+        height_m=1.43,
+        panels=(
+            WindowPanelGeometry(
+                panel_id="left", lower_x_m=0.0, upper_x_m=0.81124, upper_y_m=1.43
+            ),
+            WindowPanelGeometry(
+                panel_id="right",
+                lower_x_m=0.88624,
+                upper_x_m=1.268,
+                upper_y_m=1.43,
+            ),
+        ),
+        exterior_members=(
+            ExteriorMemberInterval(
+                member_id="mullion", lower_x_m=0.81124, upper_x_m=0.88624
+            ),
+        ),
+    )
+    target = WindowTarget(
+        geometry=geometry,
+        cleaning_start_pose=MastTargetPose(
+            yaw_rad=0.0, elevation_rad=0.5, extension_m=0.62
+        ),
+        retracted_pose=MastTargetPose(
+            yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0
+        ),
+    )
+    workflow = WindowCleaningWorkflow(
+        runtime=runtime,
+        window_provider=LinearWindowProvider(target),
+        safety_gate=FakeCleaningSafetyGate(),
+        planner=TopFirstWindowPlanner(brush_width_m=0.38, brush_height_m=0.12),
+    )
+    workflow.start(geometry.window_id)
+    return workflow, environment
+
+
+def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> None:
+    workflow, environment = make_workflow()
+    mast_water_states: list[tuple[float, bool]] = []
+    execute_mast = environment.execute_mast
+
+    def record_water_state(command: object):  # type: ignore[no-untyped-def]
+        extension_m = getattr(command, "extension_m")
+        mast_water_states.append((extension_m, environment.water_enabled))
+        return execute_mast(command)  # type: ignore[arg-type]
+
+    environment.execute_mast = record_water_state  # type: ignore[method-assign]
+    for _ in range(800):
+        if workflow.phase is WindowCleaningPhase.COMPLETED:
+            break
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.COMPLETED
+    result = workflow.result()
+    assert result.measured_executed_coverage_ratio == 1.0
+    assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
+    assert result.confirmed_top_stroke_count > 0
+    assert result.panel_transition_count > 0
+    assert environment.water_enabled is False
+    assert all(
+        water_enabled is False
+        for extension_m, water_enabled in mast_water_states
+        if extension_m == 0.62
+    )
+    assert [command.enabled for command in environment.received_water_commands].count(
+        True
+    ) == result.panel_transition_count + 1
+
+
+def test_missing_measured_pose_pauses_before_water_is_enabled() -> None:
+    workflow, environment = make_workflow()
+
+    def acknowledge_without_measurement(command: object):  # type: ignore[no-untyped-def]
+        from robot_cleaner.domain.results import ActuatorCommandResult
+
+        return ActuatorCommandResult(
+            command_sequence_id=getattr(command, "sequence_id"),
+            completed_at_s=workflow.runtime.clock.now_s,
+            command_type="mast_position",
+        )
+
+    environment.execute_mast = acknowledge_without_measurement  # type: ignore[method-assign]
+
+    workflow.advance()
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.PAUSED
+    assert environment.water_enabled is False
+    assert environment.received_water_commands == []
