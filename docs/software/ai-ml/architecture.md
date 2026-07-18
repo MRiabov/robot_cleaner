@@ -8,6 +8,7 @@ Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
 Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
+Mounted-cleaning decision: [Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
 
 ## 1. Purpose
 
@@ -18,6 +19,19 @@ The software document defines the robot runtime and safety integration. This AI/
 The central design principle is:
 
 AI/ML may propose actions, targets, interpretations, and plans. Deterministic robot software and firmware decide whether those outputs are safe, current, authorized, and executable.
+
+During mounted cleaning, the model boundary is narrower: AI/ML may propose pane
+geometry, an alignment target, anomaly or accident evidence, visibility/contact
+evidence, completion, or a stop/reobserve/additional-cleaning outcome. A VLA/VLM
+may identify one axis-aligned pane-local box covering at most 25% of the current
+cleanable pane and request one or two additional passes. For localized adhered
+contamination such as bird droppings, it may attach the bounded
+`extra_scrub_required` treatment intent.
+Deterministic software chooses the safe interruption checkpoint and the
+versioned extra-scrub pattern, then generates and executes alignment, contact,
+brush-coverage, water, and retraction motion. AI/ML does not stream the physical
+cleaning trajectory or choose scrub force, speed, internal scrub cycles, or
+water timing; it chooses only the bounded one-or-two-pass `repeat_count`.
 
 The [robotic policy architecture](../robot-policy/architecture.md) defines how
 these model outputs participate in a persistent closed loop, including the
@@ -102,7 +116,9 @@ compatibility, but not for capability acceptance.
 
 At minimum, early probes exercise a 2D perception candidate, a model-backed
 3D/reconstruction candidate, a slow VLM/omnimodal decision, and a fast embodied
-action candidate. Probe failures are expected evidence. They should cause
+navigation or local-obstacle-response candidate. Mounted-cleaning probes end at
+target and supervision evidence rather than actuator action. Probe failures are
+expected evidence. They should cause
 contract or data-plan revision before generalized infrastructure makes the
 wrong assumptions expensive.
 
@@ -124,8 +140,11 @@ The AI/ML system should help the robot:
 
 - Understand where it can drive.
 - Understand where windows and panes are.
-- Align the water-fed pole to a selected pane.
-- Execute or supervise cleaning actions.
+- Propose and refine alignment targets for a selected pane.
+- Supervise deterministic cleaning through anomaly, visibility, contact, and
+  completion evidence, including a single at-most-25% pane-local box and one-or-
+  two repeat request for abnormal dirt, with `extra_scrub_required` for localized
+  adhered contamination.
 - Estimate completion.
 - Avoid damaging customer property.
 - Respect human instructions.
@@ -136,7 +155,7 @@ The AI/ML system should help the robot:
 
 ### In Scope
 
-- Vision-Language-Action (VLA) control experiments.
+- Vision-Language-Action (VLA) mobility and local-obstacle-response experiments.
 - Pointing/action models for target selection.
 - 3D reconstruction and spatial world modeling.
 - Semantic understanding of terrain, objects, windows, and obstacles.
@@ -209,9 +228,11 @@ Before AI/ML controls anything, collect baseline data from manual operation:
 
 This baseline is essential. It defines what skilled human behavior looks like and gives data for later VLA, pointing, reconstruction, and verification work, but it does not satisfy the autonomous software-only reference target.
 
-### Level 1: Direct VLA Action Streaming
+### Level 1: Bounded VLA Mobility Action Streaming
 
-The ideal implementation is that a VLA model can observe robot video and context, then stream useful robot actions.
+One candidate implementation is that a VLA model observes robot video and
+context, then streams useful bounded chassis-navigation actions outside mast
+operation.
 
 VLA means Vision-Language-Action: a model that can interpret visual input, language instructions, and robot state, then propose actions.
 
@@ -220,18 +241,21 @@ Potential VLA action outputs:
 - Drive forward slowly.
 - Stop.
 - Rotate chassis left/right.
-- Align toward the selected window.
-- Raise pole.
-- Extend pole.
-- Move cleaning head toward target.
-- Start cleaning pass.
-- Pause and ask for confirmation.
+- Respond to a local obstacle.
+- Request reobservation, route replanning, or intervention.
 
-These are proposals within the current physical motion mode. A model cannot make chassis driving and mast operation valid simultaneously, bypass the mast travel-state checks, or declare a stabilizer safe merely from an image. Mode transitions and support-load requirements remain deterministic firmware decisions.
+These are proposals within `MOBILITY`. A model cannot make chassis driving and
+mast operation valid simultaneously, bypass mast travel-state checks, or
+declare a stabilizer safe merely from an image. Mode transitions and support-
+load requirements remain deterministic firmware decisions. In
+`MAST_OPERATION`, a model may propose target or supervision evidence but never
+yaw, elevation, extension, contact, water, or brush-coverage actions.
 
 Important constraint:
 
-Even if VLA action streaming appears good enough, the VLA should produce bounded action proposals, not unchecked raw motor commands. The robot software and firmware still enforce:
+Even if VLA mobility action streaming appears good enough, the VLA should
+produce bounded action proposals, not unchecked raw motor commands. The robot
+software and firmware still enforce:
 
 - Speed limits.
 - State-machine validity.
@@ -241,11 +265,15 @@ Even if VLA action streaming appears good enough, the VLA should produce bounded
 - Human approval policy.
 - Emergency stop.
 
-This path should be tested first because it may reduce engineering complexity. If it works reliably enough for supervised operation, it may avoid building a full custom perception and planning stack immediately.
+This path is evaluated for mobility only. It cannot replace the deterministic
+mounted-cleaning executor even if its navigation results are strong.
 
 ### Level 2: Pointing / Goal Proposal Models
 
-If direct VLA action streaming is insufficient, use models that point to targets or propose structured goals. Candidate examples include systems in the style of Perceptron MK1 or Gemini Robotics 1.6 if they can provide useful action pointing or goal selection.
+If bounded VLA mobility action streaming is insufficient, use models that point
+to targets or propose structured goals. Candidate examples include systems in
+the style of Perceptron MK1 or Gemini Robotics 1.6 if they can provide useful
+action pointing or goal selection.
 
 The model's job becomes:
 
@@ -741,10 +769,12 @@ after remediation, the next qualification uses a fresh held-out suite.
 ### Phase A1: VLA Experiment
 
 - Stream selected camera feed and robot state to a VLA-style model.
-- Ask it to propose bounded actions.
+- Ask it to propose bounded mobility or local-obstacle-response actions.
 - Route actions through software safety gate.
 - Compare proposals to human operator actions.
-- Decide whether direct VLA action streaming is viable.
+- Decide whether bounded VLA mobility action streaming is viable.
+- Keep mounted alignment and cleaning actuator execution outside this
+  experiment.
 
 ### Phase A2: Pointing / Goal Proposal Experiment
 
@@ -798,7 +828,8 @@ after remediation, the next qualification uses a fresh held-out suite.
 
 ## 11. Open Questions
 
-1. Is direct VLA action streaming good enough for supervised cleaning, or is pointing/reconstruction required?
+1. Is bounded VLA action streaming useful enough for supervised mobility and
+   local obstacle response, or should navigation remain geometric/model-hybrid?
 2. Which VLA or pointing model should be tested first?
 3. What is the minimum acceptable confidence for autonomous alignment suggestions?
 4. What latency budget is acceptable for VLA proposals?

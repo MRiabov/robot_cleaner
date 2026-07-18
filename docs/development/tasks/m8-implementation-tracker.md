@@ -712,6 +712,9 @@ Add these 3D objects:
 - entrance and side/rear doors, frames, thresholds and door glazing;
 - rectangular facade openings;
 - outer frames, mullions, transoms and rectangular panes;
+- deterministic pane-surface appearance variants spanning ordinary soiling and
+  multiple abnormal-soiling severity bands, including localized adhered
+  contamination such as bird-dropping-like deposits;
 - weighted unequal vertical subdivisions with physically off-centre mullions;
 - reveals, sills and lintels;
 - rectangular bay windows; and
@@ -721,6 +724,18 @@ Make them coherent with O2 apertures and expose threshold/approach anchors that
 O5 will connect to access geometry. Each pane has exact pane-local geometry,
 site transform, outward normal, approach vector, facade/window ownership,
 stable identity and cleanability state.
+
+Soiling is policy-visible scene appearance and versioned task/evaluator truth,
+not a dirt-removal physics claim. Each variant records the generation seed,
+soiling class and severity, affected pane, pane-local region boxes, and whether
+the authored case expects ordinary recleaning or permits
+`extra_scrub_required`. The visual material or overlay must remain attached to
+the correct pane through OpenUSD and Genesis rendering and must be visible from
+the relevant robot cameras under the declared lighting/viewpoint cases. Labels,
+severity and expected treatment remain outside policy-visible observations.
+M8 may author multiple deposits on a pane, but it does not pre-authorize a
+model request: the later policy may activate only one wholly cleanable box of
+at most 25% pane area at a time under Decision 0011.
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
 front projection. Each level has a broad centre window, two windows on exact
@@ -755,6 +770,14 @@ Batch-specific acceptance:
 - [-] At least two target windows and four cleanable panes can be selected from
   a nominal integrated house without using hand-authored reachability booleans
   as authority.
+- [ ] Controlled actual-Genesis comparisons visibly distinguish ordinary,
+  moderate and heavy abnormal-soiling cases, including a localized adhered
+  case, while unchanged pane geometry, camera calibration and unrelated scene
+  truth remain stable.
+- [ ] Soiling truth round-trips with stable pane identity, pane-frame boxes,
+  severity and expected treatment; mutations reject off-pane/non-finite boxes,
+  policy-visible records do not receive those privileged fields, and the
+  evidence makes no real dirt-removal or cleaning-quality claim.
 
 ## O4 — Complex Window And Glazing Objects
 
@@ -1428,6 +1451,15 @@ The gate requires:
 - [-] Nominal jobs contain at least two target windows, four cleanable panes,
   two justified bases/approaches, a complete in-region route and multiple target
   height bands except declared bungalows.
+- [ ] The corpus contains declared, seeded abnormal-soiling coverage across
+  multiple severity bands, pane sizes/heights, window families, lighting and
+  viewpoints, with localized adhered-contamination cases and clean controls;
+  the synthesis report counts materially rendered variants rather than tags.
+- [ ] Validation, future-qualification and challenge reservations preserve
+  disjoint abnormal-soiling cases and their pane-local truth so M9 and later
+  completion/supervision evaluation can measure missed/false reclean requests,
+  box localization, repeat count and extra-scrub intent without policy access
+  to evaluator labels.
 - [-] At least 12 immutable business handoff scenes collectively cover every
   named house, window, garden, terrain, access, vegetation, asset,
   neighbourhood, water and occupied-site family.

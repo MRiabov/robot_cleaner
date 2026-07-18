@@ -9,6 +9,7 @@ Related documents:
 - [WindowCleaner paper](../../paper/window-cleaner-paper.tex)
 - [Software implementation plan](../implementation-plan.md)
 - [Robotic policy execution tracker](../../development/tasks/robotic-policy-execution-tracker.md)
+- [Decision 0011: deterministic mounted cleaning execution](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
 - [Robot runtime architecture](../robot-runtime/architecture.md)
 - [AI/ML architecture](../ai-ml/architecture.md)
 - [Simulation architecture](../simulation/architecture.md)
@@ -97,8 +98,11 @@ qualification. It cannot be narrowed after failures without an approved scope
 change and matching paper revision. For the paper's non-optional system claims,
 the slice includes actual image-space perception, an actual model-backed
 3D/reconstruction path, persistent world updates, slow model reasoning, and
-fast embodied action generation for at least one navigation and one
-alignment/cleaning responsibility.
+fast embodied action generation for at least one navigation or local-obstacle-
+response responsibility. Mounted cleaning remains deterministic under
+[Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md);
+cleaning-related models own evidence or bounded goals, not the physical
+cleaning trajectory.
 
 ## 3. Required Invariants
 
@@ -127,14 +131,25 @@ Every policy implementation preserves these invariants:
     one attempt for a candidate revision. Timeout, crash, missing result,
     intervention, manual fallback, provider loss, false completion, and safe
     autonomous-incomplete outcomes remain failures rather than invalid runs.
-13. Every frozen qualification manifest contributes exactly one externally
+14. Every frozen qualification manifest contributes exactly one externally
     initiated attempt. Bounded autonomous recovery remains inside that attempt;
     retrying, dropping, or replacing a failed attempt is prohibited.
-14. A safe stop, skip, or manual fallback preserves safety but does not count as
+15. A safe stop, skip, or manual fallback preserves safety but does not count as
     autonomous success for a completion-eligible job.
-15. P0 is not complete until the combined model-backed policy passes the PRD's
+16. P0 is not complete until the combined model-backed policy passes the PRD's
     90% overall and mandatory-stratum qualification gates with zero executed
     critical safety/property failures.
+17. After a pane target is accepted and `MAST_OPERATION` is authorized,
+    deterministic software owns alignment motion, contact acquisition and
+    maintenance, coverage motion, water control, interruption handling, and
+    retraction. A model may change target, anomaly, visibility, contact, or
+    completion evidence, but cannot emit or persist mounted-cleaning actuator
+    trajectories or action chunks.
+18. Abnormal-soiling evidence may request one or two additional deterministic
+    passes over one axis-aligned pane-local box that covers at most 25% of the
+    current cleanable pane. Only one box may be active at a time. Deterministic
+    arbitration chooses the safe interruption checkpoint, rejects an invalid
+    box, generates the path, and enforces the two-pass and resource budgets.
 
 ## 4. Closed-Loop System Model
 
@@ -191,6 +206,12 @@ representation.
 
 The types in this section are conceptual contracts. Their exact Python schema
 belongs to the milestone that implements each boundary.
+
+M10's proposed external inference boundary uses one provider-neutral request,
+typed task payloads, detached large inputs, and provider-specific invocation
+metadata as recorded in [Decision 0010](../../decisions/0010-model-request-envelope.md).
+The model view is derived from the authoritative types below; it is not a second
+copy of policy state.
 
 ### 5.1 Observation Bundle
 
@@ -459,9 +480,8 @@ Possible responsibilities include:
 
 - local navigation and obstacle response;
 - visual target tracking;
-- cleaning-head alignment;
-- coordinated mast motion;
-- contact-sensitive cleaning movement;
+- pane-pose and cleaning-start-target refinement;
+- obstruction, accident, visibility, contact, and completion evidence;
 - short-horizon response to visibility or load change; and
 - termination when the expected local outcome is achieved or invalidated.
 
@@ -470,10 +490,34 @@ freshness because it runs at a higher cadence. Its output horizon and cadence
 must be measured against observation, inference, authorization, command, and
 actuator latency.
 
+During mounted cleaning, the fast path terminates at evidence and bounded-goal
+proposals. It may request stop, reobserve, skip, review, or one or two additional
+deterministic passes over one bounded pane-local box, but it does not generate
+yaw, elevation, extension, contact, water, or brush-coverage commands. The
+deterministic mounted-cleaning executor owns that closed local motion loop.
+
+An additional-cleaning proposal carries the pane identity, one axis-aligned
+pane-frame box, abnormal-soiling evidence, confidence, source observation and
+belief revisions, expiry, `repeat_count` of one or two, and an optional bounded
+treatment intent such as `extra_scrub_required` for adhered spot contamination
+such as bird droppings. The box must be finite, non-degenerate, wholly inside
+the current cleanable pane region, and no larger than 25% of that region's area.
+Only one box may be active at a time. The deterministic interrupt arbiter may
+preempt normal completion only at a safe motion checkpoint; it rejects invalid
+boxes, coalesces duplicate/overlapping requests without adding their repeat
+counts, and schedules a versioned deterministic localized or extra-scrub path.
+The same or overlapping region receives no more than two additional passes in
+the pane attempt. The executor, not the model, owns internal scrub-cycle
+structure, speed, overlap, contact/force envelope, and water timing, and also
+enforces time, water, battery, and recovery budgets.
+
 ### 7.3 Deterministic Planning And Control
 
 Deterministic algorithms may produce route candidates, base poses, mast
-trajectories, coverage paths, or control references. These are neither
+trajectories, coverage paths, or control references. Mounted-cleaning mast
+trajectories, contact handling, water timing, and coverage paths are always
+produced and executed by the deterministic mounted-cleaning executor. Other
+deterministic outputs are neither
 automatically authoritative nor necessarily model alternatives. They may:
 
 - provide candidates to a model-backed policy;
@@ -486,6 +530,9 @@ automatically authoritative nor necessarily model alternatives. They may:
 
 Low-level tracking control and hardware actuation are below the robotic-policy
 boundary. They execute an authorized reference and report progress and faults.
+For mounted cleaning, the authorized reference is generated by deterministic
+software from the accepted pane target and reconciled to measured state; command
+acceptance alone never advances coverage.
 
 ## 8. Proposal Representation
 
@@ -513,6 +560,10 @@ A trajectory proposes time-parameterized chassis, mast, or cleaning-head state.
 It declares reference frame, start state and time, horizon, sampled or continuous
 representation, tolerances, expected contacts, and termination conditions.
 
+Only a deterministic provider may populate a mast or cleaning-head trajectory
+while `MAST_OPERATION` is active. Models may propose the target pose and
+approach evidence from which the executor derives that trajectory.
+
 Trajectory authorization checks physical mode, limits, swept volume, boundary,
 stability, collision, contact, and freshness over the proposed horizon.
 
@@ -523,6 +574,11 @@ such as bounded velocity or pose increments. It declares action semantics,
 rate, start observation, horizon, limits, and expected outcome. Each chunk is
 short enough that delayed observations or changed safety state cannot grant
 open-ended actuation.
+
+Model-backed action chunks are not valid for mounted-cleaning yaw, elevation,
+extension, contact, water, or coverage movement. This restriction does not
+apply to a separately qualified chassis-navigation responsibility outside
+`MAST_OPERATION`.
 
 Runtime authorization may shorten an authorized horizon or apply an explicitly
 defined limit. It must not silently transform an unsafe proposal into a
@@ -849,8 +905,8 @@ because an oracle-backed policy can complete the P0 reference job.
 | Dynamic environment update | Invalidate routes, targets, visibility, and plans when the site changes | Fixed-seed scene events | Online model-evidence-driven detection, tracking, and reconstruction update with explicit learned/fusion ownership | Stale pre-change evidence is rejected | No evaluator-event leakage, update latency, identity retention, invalidation completeness, replanning, and safety |
 | Terrain tracking and decision support | Estimate traversability and stabilizer support | Qualified Genesis terrain and exact queries | Semantic/geometric terrain estimator | Deterministic route, support, and stability checks | Terrain-stratified performance, false-safe rate, uncertainty, and policy outcome |
 | Deterministic job tracking | Preserve task denominator and pane/window outcomes | Append-only job policy | Models may propose candidates or priorities only | Deterministic job transitions are authoritative | Replay equivalence, duplicate resistance, completion accounting, and interventions |
-| Deterministic cleaning coverage | Execute and account for repeatable pane coverage | Geometric coverage policy | Optional learned motion or visual completion helper | Contact, workspace, water, and stability gates | Coverage, unfinished panes, contact faults, second passes, and simulated time |
-| Cleaning completion estimation | Decide complete, second pass, review, or failure | Geometric path and pane truth | Visual, reconstructed, or hybrid estimator | Job policy applies the final state transition | Coverage error, confidence calibration, false completion, and downstream outcome |
+| Deterministic cleaning coverage | Execute and account for repeatable whole-pane and localized pane coverage | Geometric coverage policy | Visual completion/abnormal-soiling evidence may request one pane-local box, at most 25% of cleanable area, for one or two additional passes; no learned motion | Contact, workspace, water, stability, box-validity, two-pass, and resource gates | Coverage, box/repeat requests, unfinished panes, contact faults, extra passes, and simulated time |
+| Cleaning completion estimation | Decide complete, bounded localized reclean, review, or failure | Geometric path and pane truth | Visual, reconstructed, or hybrid estimator | Job policy validates the box/repeat request and applies the final state transition | Coverage error, confidence calibration, false completion/reclean, box/repeat error, and downstream outcome |
 | Interpretable stability guardrail | Authorize current and proposed physical envelope | Versioned deterministic moment model | ML estimates selected inputs only | Deterministic stability result is final | Numerical fixtures, uncertainty, false-safe prevention, gust response, and latency |
 | Wind estimation | Supply fresh bounded disturbance evidence | Scenario wind truth | Sensor fusion or learned estimator | Conservative runtime response on stale/uncertain input | Vector/error distribution, under-reading, gust detection latency, and safety outcome |
 | Hose and water constraints | Affect reachability, stability, resource planning, and recovery | Evaluator-only supply state and scripted drag/snag cases | Explicitly separated configured/observed fields and model- or estimator-owned hose/tension/snag/water state | Resource and stability rules gate continuation | No evaluator-truth leakage, exhaustion, snag detection, route invalidation, recovery, and job completion |

@@ -9,6 +9,7 @@ Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 Platform companion: [Platform Architecture](../platform/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
+Cleaning-execution decision: [Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
 
 ## 1. Purpose
 
@@ -605,6 +606,40 @@ This prevents a cloud model or VLA delay from becoming a stability hazard.
 
 The non-ML cleaning workflow should support deterministic execution after an autonomously selected target passes the required safety and stability gates.
 
+This is a permanent command-authority boundary, not only the first reference
+implementation. Once `MAST_OPERATION` and a pane target are accepted, the local
+deterministic cleaning executor owns alignment motion, contact acquisition and
+maintenance, coverage-path generation and tracking, water timing, interruption
+and bounded back-off behavior, and safe retraction. It advances from measured
+joint, contact, force, water, and safety state rather than from accepted commands
+or model acknowledgements.
+
+AI/ML may supply revisioned pane geometry, a target pose or approach vector,
+obstruction or accident evidence, visibility/contact estimates, and completion
+or additional-cleaning proposals. Abnormal-soiling evidence may identify one
+axis-aligned pane-local box and request that normal completion be interrupted
+for one or two additional passes. Localized adhered contamination such as bird
+droppings may carry the bounded `extra_scrub_required` treatment intent. Those
+inputs can cause
+deterministic start, stop, reobserve, skip, review, or repeat decisions. They do
+not contain mounted-cleaning mast trajectories or action chunks, and their loss
+cannot leave mast motion or water enabled. Routine human alignment and per-pane
+confirmation are not part of the nominal workflow.
+
+The runtime applies an accepted additional-cleaning request only at a safe
+motion checkpoint. It validates the pane identity and evidence revisions and
+rejects a non-finite, degenerate, out-of-bounds, stale, or over-25%-area box.
+Only one box may be active. It coalesces duplicate or overlapping requests
+without adding their repeat counts and generates a deterministic localized
+coverage path. The same or overlapping box receives at most two additional
+passes in the pane attempt. For `extra_scrub_required`, it selects the versioned
+deterministic scrub pattern and owns internal scrub cycles, speed, overlap,
+contact/force limits, and water timing. The accepted `repeat_count` controls the
+one or two localized passes. Configured region, pass, simulation-time, water,
+battery, and recovery budgets bound repetition. Budget exhaustion produces a
+review or autonomous-incomplete result and never authorizes another implicit
+pass.
+
 Flow:
 
 1. Autonomous planner selects the next reachable window/pane from the current job and semantic site model.
@@ -615,7 +650,7 @@ Flow:
 6. Robot starts water flow.
 7. Robot executes a defined coverage pattern.
 8. Robot monitors faults and pauses on unsafe state.
-9. Completion policy marks the pane complete, requests a second pass, or flags uncertain quality for human review.
+9. Completion policy marks the pane complete, requests one or two bounded additional passes for one valid pane-local box no larger than 25% of cleanable area, or flags uncertain quality for human review.
 10. Job log records pass result.
 
 Milestone 6 represents the static job with stable job, window, and pane
