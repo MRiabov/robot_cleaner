@@ -67,6 +67,7 @@ logger = structlog.get_logger(__name__)
 T = TypeVar("T")
 REMOTE_READY_ATTEMPTS = 4
 REMOTE_READY_RETRY_DELAY_SECONDS = 2.0
+MAX_REMOTE_SLOTS = 3
 
 
 class DispatchMode(StrEnum):
@@ -110,7 +111,7 @@ class ValidationDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=2, ge=1, le=2)
-    remote_slots: int = Field(default=2, ge=1, le=2)
+    remote_slots: int = Field(default=MAX_REMOTE_SLOTS, ge=1, le=MAX_REMOTE_SLOTS)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
@@ -244,15 +245,18 @@ def stop_remote_when_idle(
     timings: dict[str, float],
     lock_dir: Path,
 ) -> None:
-    """Stop a Studio only while this process exclusively holds both remote slots."""
-    second_remote_lease = measure(
+    """Stop a Studio only while this process exclusively holds all remote slots."""
+    remaining_remote_leases = measure(
         timings,
         "studio_stop_capacity_wait",
-        lambda: acquire_slot(lock_dir, "remote", 2, wait=True),
+        lambda: [
+            acquire_slot(lock_dir, "remote", MAX_REMOTE_SLOTS, wait=True)
+            for _ in range(MAX_REMOTE_SLOTS - 1)
+        ],
     )
-    if second_remote_lease is None:
-        raise AssertionError("blocking second remote slot returned no lease")
-    with second_remote_lease:
+    if any(lease is None for lease in remaining_remote_leases):
+        raise AssertionError("blocking remote slot returned no lease")
+    try:
         lifecycle_lease = acquire_slot(lock_dir, "remote-lifecycle", 1, wait=True)
         if lifecycle_lease is None:
             raise AssertionError("blocking Studio lifecycle lock returned no lease")
@@ -266,6 +270,10 @@ def stop_remote_when_idle(
                     env=lifecycle_environment(authentication),
                 ),
             )
+    finally:
+        for lease in reversed(remaining_remote_leases):
+            if lease is not None:
+                lease.__exit__()
 
 
 def git_output(root: Path, *arguments: str) -> str:
@@ -635,7 +643,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2), default=None)
+    parser.add_argument(
+        "--remote-slots",
+        type=int,
+        choices=tuple(range(1, MAX_REMOTE_SLOTS + 1)),
+        default=None,
+    )
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
