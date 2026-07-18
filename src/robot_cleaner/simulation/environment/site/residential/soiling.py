@@ -73,7 +73,7 @@ def compile_window_soiling(
                 for pane in panes_by_window[window_id]
             ),
             reverse=True,
-        )[: len(_SOILING_CLASSES) + 1]
+        )[: len(_SOILING_CLASSES)]
     )
     selected_windows = tuple(
         sorted(

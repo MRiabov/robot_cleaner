@@ -45,9 +45,9 @@ def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() ->
                 if surface.window_id == window_id
             ),
             reverse=True,
-        )[:5]
+        )[:4]
     )
-    assert dirty_windows < elevated_windows
+    assert dirty_windows == elevated_windows
     assert {frozenset(value) for value in classes_by_window.values()} == {
         frozenset({PaneSoilingClass.LIGHT_FILM}),
         frozenset({PaneSoilingClass.MODERATE_FILM}),
