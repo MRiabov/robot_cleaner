@@ -123,7 +123,12 @@ def run_window_cleaning_genesis_scenario(
             ),
             planner=planner,
             clearance_gate=PredictiveMountedClearanceGate(
-                pose_provider=lambda: environment.observe().measured_cleaning_head_pose,
+                pose_provider=(
+                    lambda: environment.observe().measured_cleaning_head_pose
+                ),
+                mast_geometry_provider=(
+                    lambda: environment.observe().measured_mast_geometry
+                ),
                 mast_pivot_m=mast_pivot_m,
                 obstacles=mounted_obstacles,
                 parameters=clearance_parameters,

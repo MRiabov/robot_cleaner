@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from math import ceil, hypot
+from math import ceil, dist, hypot
 
 from robot_cleaner.domain.cleaning import (
     CleaningStroke,
@@ -75,6 +75,7 @@ class WindowCleaningWorkflow:
     reachable_lower_y_m: float = 0.0
     mast_pose_confirmation_tolerance: float = 0.011
     stroke_waypoint_spacing_m: float = 0.25
+    mounted_motion_waypoint_spacing_m: float = 0.20
     phase: WindowCleaningPhase = WindowCleaningPhase.IDLE
     water_state: WaterState = WaterState.AVAILABLE
     target: WindowTarget | None = field(default=None, init=False)
@@ -84,12 +85,15 @@ class WindowCleaningWorkflow:
     _waypoint_index: int = field(default=0, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _transitioning_panel: bool = field(default=False, init=False)
+    _last_commanded_pose: MastTargetPose | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
             raise ValueError("mast pose confirmation tolerance must be positive")
         if self.stroke_waypoint_spacing_m <= 0.0:
             raise ValueError("stroke waypoint spacing must be positive")
+        if self.mounted_motion_waypoint_spacing_m <= 0.0:
+            raise ValueError("mounted motion waypoint spacing must be positive")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, window_id: str) -> None:
@@ -100,6 +104,7 @@ class WindowCleaningWorkflow:
         if self.runtime.physical_mode is not PhysicalMode.STABILIZING:
             raise ValueError("window cleaning requires STABILIZING physical mode")
         self.target = self.window_provider.target_for(window_id)
+        self._last_commanded_pose = self.target.retracted_pose
         self.plan = self.planner.plan(
             self.target.geometry,
             reachable_lower_y_m=self.reachable_lower_y_m,
@@ -280,6 +285,36 @@ class WindowCleaningWorkflow:
         panel_id: str,
         head_target_m: tuple[float, float, float],
     ) -> bool:
+        start_pose = self._last_commanded_pose
+        if start_pose is None:
+            raise RuntimeError("window-cleaning commanded mast pose is unavailable")
+        start_head_m = self.window_provider.head_target_for_pose(start_pose)
+        step_count = max(
+            1,
+            ceil(
+                dist(start_head_m, head_target_m)
+                / self.mounted_motion_waypoint_spacing_m
+            ),
+        )
+        for step_index in range(1, step_count + 1):
+            fraction = step_index / step_count
+            intermediate_pose = _interpolate_mast_pose(start_pose, pose, fraction)
+            intermediate_head_m = self.window_provider.head_target_for_pose(
+                intermediate_pose
+            )
+            if not self._execute_safe_mast_step(
+                intermediate_pose, panel_id, intermediate_head_m
+            ):
+                return False
+            self._last_commanded_pose = intermediate_pose
+        return True
+
+    def _execute_safe_mast_step(
+        self,
+        pose: MastTargetPose,
+        panel_id: str,
+        head_target_m: tuple[float, float, float],
+    ) -> bool:
         if not self._safe_to_clean(pose, panel_id):
             return False
         clearance = self.clearance_gate.authorize(
@@ -422,6 +457,20 @@ def _stroke_waypoints(
             y_m=stroke.start.y_m + delta_y * index / segment_count,
         )
         for index in range(segment_count + 1)
+    )
+
+
+def _interpolate_mast_pose(
+    start: MastTargetPose, target: MastTargetPose, fraction: float
+) -> MastTargetPose:
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("mast interpolation fraction must lie in (0, 1]")
+    return MastTargetPose(
+        yaw_rad=start.yaw_rad + (target.yaw_rad - start.yaw_rad) * fraction,
+        elevation_rad=start.elevation_rad
+        + (target.elevation_rad - start.elevation_rad) * fraction,
+        extension_m=start.extension_m
+        + (target.extension_m - start.extension_m) * fraction,
     )
 
 

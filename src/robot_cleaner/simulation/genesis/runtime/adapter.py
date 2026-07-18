@@ -24,6 +24,8 @@ from robot_cleaner.contracts.control.stability import WindProfile
 from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
+    MastGeometryFaultCode,
+    MeasuredMastGeometry,
     MeasuredToolPose,
     ReplayResult,
     SensorId,
@@ -160,6 +162,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     _bindings: dict[ActuatorId, JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
     _cleaning_head_link: _GenesisLink = field(init=False)
+    _mast_centerline_links: tuple[_GenesisLink, ...] = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
     _elastic_faults_seen: set[ElasticMastFaultCode] = field(
         default_factory=set, init=False
@@ -302,6 +305,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._bindings = resolve_joint_bindings(self._robot)
         self._link_indices = resolve_contact_link_indices(self._robot)
         self._cleaning_head_link = self._resolve_cleaning_head_link()
+        self._mast_centerline_links = self._resolve_mast_centerline_links()
         self._settle_reset_fixture()
         self._record_brush_rest_depth()
         logger.info(
@@ -481,6 +485,9 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             },
             water_enabled=self._water_enabled,
             measured_cleaning_head_pose=self._measure_cleaning_head_pose(),
+            measured_mast_geometry=self._measure_mast_geometry(
+                elastic_state_valid=elastic_mast.state_valid
+            ),
             brush_capability_mode=self.brush_capability_mode,
             brush_revision=self.brush_parameters.revision,
             brush_compression_m=self._brush_compression_m(dof_position),
@@ -819,6 +826,15 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             raise ValueError("Genesis model contract missing cleaning_head link")
         return cleaning_head
 
+    def _resolve_mast_centerline_links(self) -> tuple[_GenesisLink, ...]:
+        """Resolve ordered physical bend stations plus the descendant tool link."""
+        links = {link.name: link for link in self._robot.links}
+        names = tuple(f"mast_elastic_y_{index}" for index in range(5))
+        resolved = tuple(links.get(name) for name in names)
+        if any(link is None for link in resolved):
+            raise ValueError("Genesis model contract missing mast centerline link")
+        return (*cast(tuple[_GenesisLink, ...], resolved), self._cleaning_head_link)
+
     def _measure_cleaning_head_pose(self) -> MeasuredToolPose:
         position = tuple(_float_list(self._cleaning_head_link.get_pos()))
         quaternion = tuple(_float_list(self._cleaning_head_link.get_quat()))
@@ -867,6 +883,35 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             position_error_bound_m=self.tool_pose_position_error_bound_m,
             orientation_error_bound_rad=self.tool_pose_orientation_error_bound_rad,
             state_valid=True,
+        )
+
+    def _measure_mast_geometry(
+        self, *, elastic_state_valid: bool
+    ) -> MeasuredMastGeometry:
+        """Measure the wind-deflected centerline from physical Genesis links."""
+        centerline = tuple(
+            tuple(_float_list(link.get_pos())) for link in self._mast_centerline_links
+        )
+        finite = all(
+            len(position) == 3 and all(isfinite(value) for value in position)
+            for position in centerline
+        )
+        faults: list[MastGeometryFaultCode] = []
+        if not finite:
+            faults.append(MastGeometryFaultCode.NON_FINITE)
+        if not elastic_state_valid:
+            faults.append(MastGeometryFaultCode.ELASTIC_STATE_INVALID)
+        return MeasuredMastGeometry(
+            reference_frame="simulation.world",
+            observed_at_s=self.clock.now_s,
+            centerline_positions_m=(
+                cast(tuple[tuple[float, float, float], ...], centerline)
+                if finite
+                else None
+            ),
+            position_error_bound_m=self.tool_pose_position_error_bound_m,
+            state_valid=finite and elastic_state_valid,
+            faults=tuple(faults),
         )
 
     def _first_limit_failure(
