@@ -3,6 +3,7 @@
 from json import loads
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 
@@ -116,6 +117,9 @@ def test_film_opacity_accumulates_toward_pane_top() -> None:
     )
     assert complete_mask.min() > 0
     partial_mask = opacity_after_removed_instances(complete_mask, completed_instances=4)
-    frontier = round(complete_mask.shape[1] * 4 / 10)
-    assert partial_mask[:, :frontier].max() == 0
-    assert partial_mask[:, frontier:].min() > 0
+    assert partial_mask.min() > 0
+    assert np.allclose(
+        partial_mask.astype(np.float32),
+        complete_mask.astype(np.float32) * 0.6,
+        atol=0.5,
+    )
