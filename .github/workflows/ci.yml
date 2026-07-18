@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 env:
-  # OVH retains two workers because its ordinary and Genesis services share one
-  # host. Independent Lightning ordinary machines override this below.
+  # General tests include CPU-heavy residential generators. Keep two workers on
+  # every ordinary runner so each test retains headroom under the 30-second cap.
   PYTEST_XDIST_AUTO_NUM_WORKERS: "2"
 
 concurrency:
@@ -207,10 +207,6 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
-
-      - name: Use every Lightning vCPU for general tests
-        if: startsWith(runner.name, 'lightning-ci-')
-        run: echo "PYTEST_XDIST_AUTO_NUM_WORKERS=4" >> "$GITHUB_ENV"
 
       - name: Restore general affected-test data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
