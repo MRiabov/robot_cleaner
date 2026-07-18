@@ -449,14 +449,29 @@ class WindowCleaningWorkflow:
         *,
         correction_attempt: int,
     ) -> None:
+        evidence: dict[str, object] = {
+            "correction_attempt": correction_attempt,
+        }
+        if assessment.tracking_error_m is not None:
+            evidence["tracking_error_m"] = assessment.tracking_error_m
+        if assessment.blocking_geometry_id is not None:
+            evidence["blocking_geometry_id"] = assessment.blocking_geometry_id
+        for prefix, position in (
+            ("target_head", assessment.target_head_position_m),
+            ("measured_head", assessment.measured_head_position_m),
+        ):
+            if position is not None:
+                evidence.update(
+                    {
+                        f"{prefix}_x_m": position[0],
+                        f"{prefix}_y_m": position[1],
+                        f"{prefix}_z_m": position[2],
+                    }
+                )
         self._pause(
             code,
             assessment.reason or fallback_detail,
-            correction_attempt=correction_attempt,
-            tracking_error_m=assessment.tracking_error_m,
-            target_head_position_m=assessment.target_head_position_m,
-            measured_head_position_m=assessment.measured_head_position_m,
-            blocking_geometry_id=assessment.blocking_geometry_id,
+            **evidence,
         )
 
     def _execute_water(self, enabled: bool) -> bool:
