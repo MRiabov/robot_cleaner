@@ -90,7 +90,42 @@ Retrieve only the required repository-relative output:
 just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ```
 
-## Render Dispatch Experiment
+## Development Job Dispatcher
+
+Focused local validation and render offload share one process-safe development
+job dispatcher. Run fast quality checks or a specific pytest file/node through
+the local validation profile:
+
+```bash
+just development-dispatch 'just check'
+just development-dispatch \
+  'uv run --locked pytest -q tests/general/test_render_dispatch.py'
+just development-dispatch 'just test-general'
+```
+
+The validation profile accepts the fast quality recipes, complete test/CI
+recipes, and pytest commands naming at least one specific `tests/**/*.py` file
+or node. In `auto` mode, focused pytest and fast checks use one of at most two
+shared local slots. Complete recipes such as `test-general`, `test-genesis`, and
+`ci` always use an isolated Lightning worktree, even if `local` was requested;
+they never consume laptop test capacity. The remote `ci` profile skips its
+redundant dependency-setup prerequisite because the isolated worker has already
+synchronized `uv.lock` with `--no-install-project`. Arbitrary shell commands and
+broad direct pytest directories remain rejected.
+
+Local validation sets `PYTHONPATH` plus `UV_NO_SYNC=1`, so concurrent worktrees
+use their own source without repeatedly replacing the shared environment's
+editable project. Set `DEVELOPMENT_DISPATCH_MODE=remote` to offload focused
+checks too; the default is `auto` with two local and two remote slots.
+
+Both profiles write per-job JSON and append-only `structlog` lifecycle events to
+the primary checkout's `artifacts/development/job-dispatch/` directory. Local
+validation emits `development.validation_dispatch.*`; rendering emits
+`development.render_dispatch.*`.
+Historical render-only records are not migrated from the former
+`artifacts/development/render-dispatch/` directory.
+
+### Render Dispatch Experiment
 
 The reusable render dispatcher bounds laptop rendering to one or two concurrent
 workers and sends overflow to at most two isolated workers in the CPU Studio.
@@ -160,7 +195,7 @@ request, expired files remain until its next activation instead of a daemon
 keeping billable compute awake.
 
 Every attempt, including a failure, writes a JSON record beneath the primary
-checkout's `artifacts/development/render-dispatch/` directory. The dispatcher
+checkout's `artifacts/development/job-dispatch/` directory. The dispatcher
 resolves Git's common directory, so invocations from every linked development
 worktree converge on this one ignored local directory. An append-only
 `invocations.jsonl` in the same directory mirrors `started` and `finished`

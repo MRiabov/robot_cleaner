@@ -142,7 +142,7 @@ P0 still models the contracts and failure semantics needed to represent later ph
   [the Lightning Studio development runner](docs/development/lightning-studio.md)
   for configuration, cleanup, evidence boundaries, and examples. Invocation
   records from every worktree are centralized beneath the primary checkout's
-  `artifacts/development/render-dispatch/` directory. This applies to
+  `artifacts/development/job-dispatch/` directory. This applies to
   development render artifacts, not focused local tests or canonical
   qualification evidence.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
@@ -204,25 +204,32 @@ P0 still models the contracts and failure semantics needed to represent later ph
   180-second hard deadline and stable `GENESIS_CI_ATLAS_TIMEOUT` reason. Do not
   charge atlas construction to the first test or raise either budget to hide
   expensive setup. CI reports every phase above 60 seconds.
-- Before pushing a Genesis/CI change, run `just check`, the lifecycle AST gate,
-  focused affected tests, and `just ci-genesis` when the local machine can run
-  Genesis. Report scene setup/build time, total duration, and peak RSS when the
-  change alters entity materialization or solver participation.
+- Before pushing a Genesis/CI change, run the lifecycle AST gate and focused
+  affected tests through `just development-dispatch`. If a complete pre-push
+  Genesis tier is justified, request its Just recipe through the same wrapper so
+  it runs in Lightning; canonical server CI remains the merge authority. Report
+  scene setup/build time, total duration, and peak RSS when a focused measurement
+  alters entity materialization or solver participation.
 
 ## Verification
 
 Before committing a completed batch, run:
 
 ```bash
-just check
+just development-dispatch 'just check'
 ```
 
 Do not run the complete `just test-general` or `just ci` suite on a developer
-laptop during ordinary agent work. Run only focused affected tests locally, then
-push and let the server CI execute the full approximately 550-test validation.
-Run a complete local suite only when the user explicitly requests it for a
-specific diagnosis. Add narrower recipes only when the relevant test category
-exists.
+laptop during ordinary agent work. Run focused affected tests through
+`just development-dispatch 'uv run --locked pytest -q <test-file-or-node>'`,
+and request any justified pre-push complete tier through
+`just development-dispatch 'just <test-recipe>'`; complete recipes route to
+Lightning automatically. Pushes still let canonical server CI execute the full
+approximately 550-test validation.
+The dispatcher shares the laptop's one-or-two-slot capacity with local renders,
+uses the current worktree through `PYTHONPATH` without changing the shared
+editable install, and writes centralized invocation telemetry. It rejects broad
+direct pytest directories and never executes complete CI tiers on the laptop.
 
 Every implementation PR must include:
 

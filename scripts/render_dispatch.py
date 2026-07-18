@@ -3,36 +3,40 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
-import hashlib
-import os
 import shlex
 import subprocess
 import sys
-import tempfile
 import time
 import uuid
-from collections.abc import Callable, Sequence
-from contextlib import AbstractContextManager
+from collections.abc import Sequence
 from datetime import UTC, datetime
-from enum import StrEnum
 from pathlib import Path
-from typing import IO, Any, TypeVar
+from typing import Any
 
-import structlog
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from robot_cleaner.telemetry.logger import configure_logging
+from scripts.development_dispatch import (
+    DEFAULT_LOCK_DIR,
+    DEFAULT_RECORD_DIR,
+    DispatchMode,
+    DispatchRecord,
+    SlotLease,
+    acquire_slot,
+    configure_dispatch_logging,
+    ensure_remote_ready,
+    log_dispatch_event,
+    measure,
+    record_directory,
+    source_state,
+    write_record,
+)
 from scripts.lightning_studio import (
     LightningAuthentication,
     LightningStudioSettings,
-    git_visible_paths,
     lifecycle_environment,
-    lightning_start_command,
     lightning_stop_command,
     local_env_file,
-    remote_bootstrap_command,
     repository_root,
     ssh_command,
     validate_recipe,
@@ -45,18 +49,6 @@ from scripts.lightning_worktrees import (
     pull_remote_job_artifact,
     remote_job_recipe_command,
 )
-
-T = TypeVar("T")
-logger = structlog.get_logger(__name__)
-INVOCATION_LOG_NAME = "invocations.jsonl"
-
-
-class DispatchMode(StrEnum):
-    """Supported render routing policies."""
-
-    AUTO = "auto"
-    LOCAL = "local"
-    REMOTE = "remote"
 
 
 class RenderDispatchSettings(BaseSettings):
@@ -71,12 +63,8 @@ class RenderDispatchSettings(BaseSettings):
     local_slots: int = Field(default=1, ge=1, le=2)
     remote_slots: int = Field(default=2, ge=1, le=2)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
-    lock_dir: Path = Field(
-        default_factory=lambda: (
-            Path(tempfile.gettempdir()) / f"robot-cleaner-render-dispatch-{os.getuid()}"
-        )
-    )
-    record_dir: Path = Path("artifacts/development/render-dispatch")
+    lock_dir: Path = DEFAULT_LOCK_DIR
+    record_dir: Path = DEFAULT_RECORD_DIR
     start_remote: bool = True
     stop_remote_after: bool = False
 
@@ -88,45 +76,20 @@ class RenderDispatchSettings(BaseSettings):
         return self
 
 
-class RenderDispatchRecord(BaseModel):
+class RenderDispatchRecord(DispatchRecord):
     """Machine-readable evidence for one development render dispatch."""
 
     schema_version: str = "render-dispatch-v1"
-    run_id: str
     requested_mode: DispatchMode
     route: DispatchMode
     recipe: str
     recipe_arguments: list[str]
     artifact_path: str
-    worktree_path: str
-    source_revision: str
-    source_dirty: bool
-    source_digest: str
     studio_name: str | None = None
     studio_machine: str | None = None
     remote_job_id: str | None = None
     remote_slot_index: int | None = None
-    started_at: datetime
-    finished_at: datetime | None = None
-    timings_seconds: dict[str, float] = Field(default_factory=dict)
     artifact_bytes: int | None = None
-    status: str = "running"
-    failure: str | None = None
-
-
-class SlotLease(AbstractContextManager["SlotLease"]):
-    """Hold one advisory file-lock slot until the render completes."""
-
-    def __init__(self, path: Path, stream: IO[str]) -> None:
-        self.path = path
-        self._stream = stream
-
-    def __enter__(self) -> SlotLease:
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        fcntl.flock(self._stream.fileno(), fcntl.LOCK_UN)
-        self._stream.close()
 
 
 def validate_render_recipe(value: str) -> str:
@@ -135,34 +98,6 @@ def validate_render_recipe(value: str) -> str:
     if not recipe.startswith("render-"):
         raise ValueError(f"render dispatcher requires a render-* recipe: {value!r}")
     return recipe
-
-
-def acquire_slot(
-    lock_dir: Path,
-    namespace: str,
-    count: int,
-    *,
-    wait: bool,
-) -> SlotLease | None:
-    """Acquire one process-shared worker slot, optionally waiting for capacity."""
-    lock_dir.mkdir(parents=True, exist_ok=True)
-    while True:
-        for index in range(count):
-            path = lock_dir / f"{namespace}-{index}.lock"
-            stream = path.open("a+", encoding="utf-8")
-            try:
-                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                stream.close()
-                continue
-            stream.seek(0)
-            stream.truncate()
-            stream.write(f"pid={os.getpid()}\n")
-            stream.flush()
-            return SlotLease(path, stream)
-        if not wait:
-            return None
-        time.sleep(0.25)
 
 
 def acquire_auto_slot(
@@ -197,67 +132,6 @@ def local_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ..
     )
 
 
-def git_output(root: Path, *arguments: str) -> str:
-    """Return one stable Git query without shell interpretation."""
-    result = subprocess.run(
-        ("git", *arguments),
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return result.stdout.strip()
-
-
-def source_state(root: Path) -> tuple[str, bool, str]:
-    """Describe the exact Git-visible source selected for local or remote use."""
-    revision = git_output(root, "rev-parse", "HEAD")
-    tracked_dirty = subprocess.run(
-        ("git", "diff-index", "--quiet", "HEAD", "--"),
-        cwd=root,
-        check=False,
-    ).returncode
-    if tracked_dirty not in {0, 1}:
-        raise subprocess.CalledProcessError(
-            tracked_dirty, ("git", "diff-index", "--quiet", "HEAD", "--")
-        )
-    untracked = subprocess.run(
-        ("git", "ls-files", "--others", "--exclude-standard", "-z"),
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.split(b"\0")
-    visible_paths = git_visible_paths(root)
-    visible_names = {path.as_posix() for path in visible_paths}
-    untracked_dirty = any(
-        os.fsdecode(path) in visible_names for path in untracked if path
-    )
-    digest = hashlib.sha256()
-    digest.update(revision.encode("ascii"))
-    digest.update(b"\0")
-    for relative_path in visible_paths:
-        path = root / relative_path
-        digest.update(relative_path.as_posix().encode())
-        digest.update(b"\0")
-        if path.is_symlink():
-            digest.update(os.readlink(path).encode())
-        else:
-            with path.open("rb") as source:
-                for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                    digest.update(chunk)
-        digest.update(b"\0")
-    return revision, tracked_dirty == 1 or untracked_dirty, digest.hexdigest()
-
-
-def measure(timings: dict[str, float], name: str, operation: Callable[[], T]) -> T:
-    """Measure one dispatch stage even when it raises."""
-    started = time.monotonic()
-    try:
-        return operation()
-    finally:
-        timings[name] = round(time.monotonic() - started, 6)
-
-
 def artifact_size(root: Path, relative_path: str) -> int | None:
     """Return total local bytes for a produced artifact path."""
     path = root / Path(relative_path)
@@ -285,34 +159,6 @@ def run_local(
         lambda: subprocess.run(
             local_recipe_command(recipe, arguments), cwd=root, check=True
         ),
-    )
-
-
-def ensure_remote_ready(
-    studio: LightningStudioSettings,
-    authentication: LightningAuthentication,
-    timings: dict[str, float],
-) -> None:
-    """Reuse a running Studio, starting it only when its bootstrap probe fails."""
-    ready_command = ssh_command(studio, remote_bootstrap_command(studio))
-    ready_started = time.monotonic()
-    ready = subprocess.run(ready_command, check=False)
-    timings["studio_ready_check"] = round(time.monotonic() - ready_started, 6)
-    if ready.returncode == 0:
-        return
-    measure(
-        timings,
-        "studio_start",
-        lambda: subprocess.run(
-            lightning_start_command(studio),
-            check=True,
-            env=lifecycle_environment(authentication),
-        ),
-    )
-    measure(
-        timings,
-        "bootstrap_after_start",
-        lambda: subprocess.run(ready_command, check=True),
     )
 
 
@@ -404,54 +250,6 @@ def run_remote(
                 )
 
 
-def repository_common_root(root: Path) -> Path:
-    """Resolve the primary checkout root shared by every linked worktree."""
-    common_git_directory = subprocess.run(
-        ("git", "rev-parse", "--path-format=absolute", "--git-common-dir"),
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    return Path(common_git_directory).resolve().parent
-
-
-def record_directory(root: Path, settings: RenderDispatchSettings) -> Path:
-    """Resolve one common record directory unless explicitly overridden."""
-    directory = settings.record_dir
-    if not directory.is_absolute():
-        directory = repository_common_root(root) / directory
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory
-
-
-def log_dispatch_event(
-    settings: RenderDispatchSettings,
-    record: RenderDispatchRecord,
-    event_name: str,
-) -> None:
-    """Append one invocation event without interleaving concurrent writers."""
-    lease = acquire_slot(settings.lock_dir, "invocation-log", 1, wait=True)
-    if lease is None:
-        raise AssertionError(
-            "blocking invocation-log lock acquisition returned no lease"
-        )
-    with lease:
-        logger.info(
-            event_name,
-            **record.model_dump(mode="json", exclude_none=True),
-        )
-
-
-def write_record(directory: Path, record: RenderDispatchRecord) -> Path:
-    """Atomically persist one dispatch result in the common record directory."""
-    destination = directory / f"{record.run_id}.json"
-    temporary = destination.with_suffix(".json.tmp")
-    temporary.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    temporary.replace(destination)
-    return destination
-
-
 def dispatch_render(
     root: Path,
     recipe: str,
@@ -466,6 +264,7 @@ def dispatch_render(
     revision, dirty, digest = source_state(root)
     record = RenderDispatchRecord(
         run_id=f"{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}",
+        job_kind="render",
         requested_mode=settings.mode,
         route=settings.mode,
         recipe=checked_recipe,
@@ -478,7 +277,7 @@ def dispatch_render(
         started_at=dispatch_started,
     )
     directory = record_directory(root, settings)
-    configure_logging(directory / INVOCATION_LOG_NAME)
+    configure_dispatch_logging(directory)
     log_dispatch_event(settings, record, "development.render_dispatch.started")
 
     worker_lease: SlotLease | None = None
