@@ -61,7 +61,9 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
 
 def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
     scenes = tuple(
-        ResidentialSceneGenerator().generate(seed, "dublin-mixed-lawn-drive-row")
+        ResidentialSceneGenerator().generate(
+            seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
+        )
         for seed in range(30)
     )
     signatures: set[tuple[str, float]] = set()
@@ -89,6 +91,35 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
 
     assert {variant for variant, _ in signatures} == {"SIDE", "FRONT", "WIDE"}
     assert {width for _, width in signatures} == {0.95, 1.05, 1.1}
+
+
+def test_o5_boundary_heights_vary_deterministically_within_physical_ranges() -> None:
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(
+            seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
+        )
+        for seed in range(30)
+    )
+    heights_by_variant: dict[str, set[float]] = {}
+    side_heights: set[float] = set()
+    ranges = {
+        "LOW_WALL": (0.85, 1.20),
+        "HEDGE": (1.25, 1.80),
+        "MIXED": (1.10, 1.65),
+    }
+    for scene in scenes:
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        variant = scene.topology.boundary_variant
+        height_m = by_id["boundary.front-wall"].geometry.size_z_m
+        minimum_m, maximum_m = ranges[variant]
+        assert minimum_m <= height_m <= maximum_m
+        heights_by_variant.setdefault(variant, set()).add(height_m)
+        side_heights.add(by_id["boundary.west.front-wall"].geometry.size_z_m)
+
+    assert all(len(heights) > 1 for heights in heights_by_variant.values())
+    assert len(side_heights) > 1
+    assert all(1.45 <= height_m <= 1.90 for height_m in side_heights)
 
 
 def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:

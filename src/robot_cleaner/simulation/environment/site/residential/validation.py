@@ -492,6 +492,24 @@ class SceneValidator:
                     distance_m=result.distance_m,
                     minimum_clearance_m=requirement.minimum_clearance_m,
                 )  # type: ignore[operator]
+        for requirement in composition.adjacency_expectations:
+            if (
+                requirement.object_id not in objects
+                or requirement.support_object_id not in objects
+            ):
+                reject(
+                    SceneValidationReason.MISSING_REFERENCE,
+                    (requirement.object_id, requirement.support_object_id),
+                )  # type: ignore[operator]
+                continue
+            result = index.query(requirement.object_id, requirement.support_object_id)
+            if result.distance_m > requirement.maximum_standoff_m:
+                reject(
+                    SceneValidationReason.INVALID_OBJECT_ADJACENCY,
+                    (requirement.object_id, requirement.support_object_id),
+                    distance_m=result.distance_m,
+                    maximum_standoff_m=requirement.maximum_standoff_m,
+                )  # type: ignore[operator]
 
 
 def select_cleanable_panes(
