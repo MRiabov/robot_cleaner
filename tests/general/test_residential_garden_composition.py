@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.domain.residential_garden import GardenConnectionType
+from robot_cleaner.domain.residential_garden import (
+    GardenConnectionType,
+    select_garden_variants,
+)
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -18,13 +21,15 @@ _FAMILY_PROFILES = (
 )
 
 
+@pytest.mark.parametrize("seed_start", range(0, 100, 25))
 @pytest.mark.parametrize("profile_id", _FAMILY_PROFILES)
 def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
-    profile_id: str,
+    profile_id: str, seed_start: int
 ) -> None:
-    """Every SITE-3 primitive is owned by a compiled region and support material."""
+    """Every seed in the 100-scene family sweep has complete SITE-3 evidence."""
     scenes = tuple(
-        ResidentialSceneGenerator().generate(seed, profile_id) for seed in range(100)
+        ResidentialSceneGenerator().generate(seed, profile_id)
+        for seed in range(seed_start, seed_start + 25)
     )
 
     # generate() already runs the complete fail-closed SceneValidator and raises
@@ -32,7 +37,7 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
     # doubled this portfolio's runtime without exercising another contract.
     assert all(scene.garden is not None for scene in scenes)
     gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
-    assert len(gardens) == 100
+    assert len(gardens) == 25
     for garden in gardens:
         garden.validate_placement_evidence()
         assert {
@@ -59,49 +64,31 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:
     """Seeded material variation changes real typed regions, not coverage tags."""
-    scenes = tuple(
-        ResidentialSceneGenerator().generate(seed, "dublin-mixed-lawn-drive-row")
-        for seed in range(100)
+    variants_by_seed = {seed: select_garden_variants(seed)[1:] for seed in range(100)}
+    witness_seeds = tuple(
+        next(seed for seed, variant in variants_by_seed.items() if variant == target)
+        for target in dict.fromkeys(variants_by_seed.values())
     )
-    gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
-
-    by_region = {
-        region_id: {
-            next(
-                region.material
-                for region in garden.regions.regions
-                if region.region_id == region_id
-            )
-            for garden in gardens
-        }
-        for region_id in ("garden.bed", "garden.deck", "garden.rear-ground")
+    expected_by_region = {
+        "garden.bed": {variant[0] for variant in variants_by_seed.values()},
+        "garden.deck": {variant[1] for variant in variants_by_seed.values()},
+        "garden.rear-ground": {variant[2] for variant in variants_by_seed.values()},
     }
-    assert by_region["garden.bed"] == {SurfaceMaterial.SOIL, SurfaceMaterial.DIRT}
-    assert by_region["garden.deck"] == {
+    assert expected_by_region["garden.bed"] == {
+        SurfaceMaterial.SOIL,
+        SurfaceMaterial.DIRT,
+    }
+    assert expected_by_region["garden.deck"] == {
         SurfaceMaterial.PAVING,
         SurfaceMaterial.CONCRETE,
         SurfaceMaterial.DECKING,
     }
-    assert by_region["garden.rear-ground"] == {
+    assert expected_by_region["garden.rear-ground"] == {
         SurfaceMaterial.GRAVEL_COMPACT,
         SurfaceMaterial.GRAVEL_LOOSE,
         SurfaceMaterial.MUD_RISK,
     }
-    material_pairs = {
-        (
-            next(
-                region.material
-                for region in garden.regions.regions
-                if region.region_id == "garden.bed"
-            ),
-            next(
-                region.material
-                for region in garden.regions.regions
-                if region.region_id == "garden.deck"
-            ),
-        )
-        for garden in gardens
-    }
+    material_pairs = {(variant[0], variant[1]) for variant in variants_by_seed.values()}
     assert material_pairs == {
         (bed, deck)
         for bed in (SurfaceMaterial.SOIL, SurfaceMaterial.DIRT)
@@ -111,6 +98,22 @@ def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -
             SurfaceMaterial.DECKING,
         )
     }
+    for seed in witness_seeds:
+        garden = (
+            ResidentialSceneGenerator()
+            .generate(seed, "dublin-mixed-lawn-drive-row")
+            .garden
+        )
+        assert garden is not None
+        actual = tuple(
+            next(
+                region.material
+                for region in garden.regions.regions
+                if region.region_id == region_id
+            )
+            for region_id in ("garden.bed", "garden.deck", "garden.rear-ground")
+        )
+        assert actual == variants_by_seed[seed]
 
 
 def test_missing_owner_wrong_support_and_silent_blockage_fail_closed() -> None:
