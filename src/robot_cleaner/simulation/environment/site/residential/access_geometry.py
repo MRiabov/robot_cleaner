@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from math import hypot
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 
 
+@lru_cache(maxsize=4096)
 def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
     """Return minimum x, maximum x, minimum y, and maximum y."""
     x_coordinates = tuple(vertex.x_m for vertex in polygon.vertices)
@@ -153,6 +155,7 @@ def _segment_to_polygon_boundary_distance(
     )
 
 
+@lru_cache(maxsize=4096)
 def _polygon_edges(polygon: Polygon2D) -> tuple[tuple[Point2D, Point2D], ...]:
     vertices = polygon.vertices
     return tuple(
