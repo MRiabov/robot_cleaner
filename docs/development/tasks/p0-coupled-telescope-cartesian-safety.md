@@ -65,6 +65,11 @@ vegetation, or another obstacle before valid brush-on-glass contact.
 - Only the leader DOF receives controller gains, force range, or target commands.
   Followers move through Genesis equality constraints. All stages remain
   measured, finite, and independently limit-checked.
+- The v3 leader retains the `200 N` simulation force ceiling. Its `150 kN/m`
+  position gain is derived from the measured `142.3 N` full-reach hold load,
+  four-stage semantic error multiplication, `5 mm` upper target inset, and
+  `10 mm` terminal tolerance; it is controller stiffness, not a physical
+  actuator rating. Revisit it with a selected actuator/transmission model.
 - Semantic `elevation_rad` is mast tilt from the vertical home axis (`0` upright,
   `pi/2` horizontal), matching the Genesis joint. Stability and wind transforms
   may not reinterpret it as elevation above the ground plane.
