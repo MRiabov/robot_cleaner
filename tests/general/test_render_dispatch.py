@@ -21,6 +21,7 @@ from scripts.render_dispatch import (
     DispatchMode,
     RenderDispatchSettings,
     acquire_auto_slot,
+    artifact_lock_namespace,
     dispatch_render,
     ensure_remote_ready,
     local_recipe_command,
@@ -144,6 +145,7 @@ def test_slot_pool_exposes_exact_configured_capacity(tmp_path: Path) -> None:
 
 
 def test_running_studio_skips_redundant_provider_start(
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     commands: list[tuple[str, ...]] = []
@@ -166,6 +168,7 @@ def test_running_studio_skips_redundant_provider_start(
         ),
         render_dispatch.LightningAuthentication(),
         timings,
+        tmp_path / "locks",
     )
 
     assert len(commands) == 1
@@ -174,6 +177,7 @@ def test_running_studio_skips_redundant_provider_start(
 
 
 def test_stopped_studio_is_started_and_bootstrapped(
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     commands: list[tuple[str, ...]] = []
@@ -196,11 +200,20 @@ def test_stopped_studio_is_started_and_bootstrapped(
         ),
         render_dispatch.LightningAuthentication(),
         timings,
+        tmp_path / "locks",
     )
 
     assert [command[0] for command in commands] == ["ssh", "lightning", "ssh"]
     assert "studio_start" in timings
     assert "bootstrap_after_start" in timings
+
+
+def test_artifact_locks_match_only_the_same_checkout_target(tmp_path: Path) -> None:
+    target = artifact_lock_namespace(tmp_path, "artifacts/render")
+
+    assert target == artifact_lock_namespace(tmp_path, "artifacts/render")
+    assert target != artifact_lock_namespace(tmp_path, "artifacts/other")
+    assert target != artifact_lock_namespace(tmp_path / "other", "artifacts/render")
 
 
 def test_auto_mode_uses_local_capacity_before_cloud(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import shlex
 import subprocess
 import sys
@@ -27,15 +28,15 @@ from scripts.development_dispatch import (
     ensure_remote_ready,
     log_dispatch_event,
     measure,
+    prepare_consistent_remote_job,
     record_directory,
     source_state,
+    stop_remote_when_idle,
     write_record,
 )
 from scripts.lightning_studio import (
     LightningAuthentication,
     LightningStudioSettings,
-    lifecycle_environment,
-    lightning_stop_command,
     local_env_file,
     repository_root,
     ssh_command,
@@ -45,7 +46,6 @@ from scripts.lightning_studio import (
 from scripts.lightning_worktrees import (
     RemoteJobWorkspace,
     finish_remote_job,
-    prepare_remote_job,
     pull_remote_job_artifact,
     remote_job_recipe_command,
 )
@@ -146,6 +146,12 @@ def artifact_size(root: Path, relative_path: str) -> int | None:
     return None
 
 
+def artifact_lock_namespace(root: Path, relative_path: str) -> str:
+    """Return a stable lock namespace for one checkout-local artifact target."""
+    identity = f"{root.resolve()}\0{relative_path}".encode()
+    return f"artifact-{hashlib.sha256(identity).hexdigest()[:16]}"
+
+
 def run_local(
     root: Path,
     recipe: str,
@@ -189,7 +195,12 @@ def run_remote(
         slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
         record.remote_slot_index = slot_index
         if dispatch_settings.start_remote:
-            ensure_remote_ready(studio, authentication, record.timings_seconds)
+            ensure_remote_ready(
+                studio,
+                authentication,
+                record.timings_seconds,
+                dispatch_settings.lock_dir,
+            )
         workspace: RemoteJobWorkspace | None = None
         try:
             repository_lease = acquire_slot(
@@ -203,10 +214,10 @@ def run_remote(
                 workspace = measure(
                     record.timings_seconds,
                     "workspace_prepare",
-                    lambda: prepare_remote_job(
+                    lambda: prepare_consistent_remote_job(
                         studio,
                         root,
-                        record.run_id,
+                        record,
                         dispatch_settings.remote_job_ttl_seconds,
                     ),
                 )
@@ -224,13 +235,22 @@ def run_remote(
                     check=True,
                 ),
             )
-            measure(
-                record.timings_seconds,
-                "artifact_pull",
-                lambda: pull_remote_job_artifact(
-                    studio, workspace, root, artifact_path
-                ),
+            artifact_lease = acquire_slot(
+                dispatch_settings.lock_dir,
+                artifact_lock_namespace(root, artifact_path),
+                1,
+                wait=True,
             )
+            if artifact_lease is None:
+                raise AssertionError("blocking artifact lock returned no lease")
+            with artifact_lease:
+                measure(
+                    record.timings_seconds,
+                    "artifact_pull",
+                    lambda: pull_remote_job_artifact(
+                        studio, workspace, root, artifact_path
+                    ),
+                )
         finally:
             if workspace is not None:
                 measure(
@@ -239,14 +259,11 @@ def run_remote(
                     lambda: finish_remote_job(studio, workspace),
                 )
             if dispatch_settings.stop_remote_after:
-                measure(
+                stop_remote_when_idle(
+                    studio,
+                    authentication,
                     record.timings_seconds,
-                    "studio_stop",
-                    lambda: subprocess.run(
-                        lightning_stop_command(studio),
-                        check=True,
-                        env=lifecycle_environment(authentication),
-                    ),
+                    dispatch_settings.lock_dir,
                 )
 
 
@@ -294,7 +311,21 @@ def dispatch_render(
             if worker_lease is None:
                 raise AssertionError("local route selected without a slot lease")
             with worker_lease:
-                run_local(root, checked_recipe, arguments, record.timings_seconds)
+                artifact_lease = acquire_slot(
+                    settings.lock_dir,
+                    artifact_lock_namespace(root, checked_artifact),
+                    1,
+                    wait=True,
+                )
+                if artifact_lease is None:
+                    raise AssertionError("blocking artifact lock returned no lease")
+                with artifact_lease:
+                    run_local(
+                        root,
+                        checked_recipe,
+                        arguments,
+                        record.timings_seconds,
+                    )
         else:
             run_remote(
                 root,
