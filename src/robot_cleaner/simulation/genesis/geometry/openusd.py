@@ -665,7 +665,7 @@ def _review_uv_box_path(
 ) -> Path:
     """Cache an exact visual-only box with independent per-face UVs."""
     digest = sha256(
-        f"m8-review-metric-uv-v1:{size!r}:{mapping!r}".encode()
+        f"m8-review-metric-uv-v2:{size!r}:{mapping!r}".encode()
     ).hexdigest()[:20]
     path = Path(gettempdir()) / "robot-cleaner" / "review-uv-boxes" / f"{digest}.obj"
     if path.is_file():
@@ -698,15 +698,16 @@ def _review_uv_box_path(
         (size[0], size[1]),
     )
     texture_coordinates: list[tuple[float, float]] = []
-    for width_m, height_m in face_dimensions_m:
+    for face_index, (width_m, height_m) in enumerate(face_dimensions_m):
+        width_uv = width_m / mapping.physical_size_m[0]
+        height_uv = height_m / mapping.physical_size_m[1]
+        # The vertex winding alternates between horizontal-first and
+        # vertical-first faces. Preserve U as the horizontal world axis and V
+        # as elevation instead of rotating three box faces by 90 degrees.
         face_uv = (
-            (0.0, 0.0),
-            (width_m / mapping.physical_size_m[0], 0.0),
-            (
-                width_m / mapping.physical_size_m[0],
-                height_m / mapping.physical_size_m[1],
-            ),
-            (0.0, height_m / mapping.physical_size_m[1]),
+            ((0.0, 0.0), (0.0, height_uv), (width_uv, height_uv), (width_uv, 0.0))
+            if face_index in {1, 2, 5}
+            else ((0.0, 0.0), (width_uv, 0.0), (width_uv, height_uv), (0.0, height_uv))
         )
         for _ in range(mapping.rotation_quadrants):
             face_uv = tuple((v, -u) for u, v in face_uv)

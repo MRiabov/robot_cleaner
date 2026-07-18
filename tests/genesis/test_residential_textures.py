@@ -40,6 +40,9 @@ def test_review_uv_box_preserves_dimensions_and_metric_face_scales() -> None:
     assert np.isclose(uv[:, 0].max(), 3.25)
     assert np.isclose(uv[:, 1].min(), 0.5)
     assert np.isclose(uv[:, 1].max(), 4.5)
+    # The front face is authored vertical-first; U must still run along world X
+    # and V along world Z rather than rotating directional materials 90 degrees.
+    assert np.allclose(uv[8:12], ((0.25, 0.5), (0.25, 4.5), (2.25, 4.5), (2.25, 0.5)))
 
 
 def test_displacement_strengthens_prepared_normal_without_geometry(
