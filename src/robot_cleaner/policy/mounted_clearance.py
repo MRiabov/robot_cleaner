@@ -50,6 +50,8 @@ class MountedClearanceAssessment(BaseModel):
     tracking_error_m: float | None = Field(default=None, ge=0.0)
     target_head_position_m: tuple[float, float, float] | None = None
     measured_head_position_m: tuple[float, float, float] | None = None
+    geometry_consistency_component: str | None = None
+    geometry_consistency_error_m: float | None = Field(default=None, ge=0.0)
 
 
 @dataclass(frozen=True)
@@ -329,13 +331,21 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             return geometry, self._rejected(
                 MountedClearanceReason.MAST_GEOMETRY_STALE, pose
             )
-        if (
-            pose.position_m is None
-            or dist(centerline[-1], pose.position_m)
-            > geometry.position_error_bound_m + pose.position_error_bound_m + 1.0e-3
+        if pose.position_m is None:
+            return geometry, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                pose,
+                geometry_consistency_component="endpoint",
+            )
+        endpoint_error_m = dist(centerline[-1], pose.position_m)
+        if endpoint_error_m > (
+            geometry.position_error_bound_m + pose.position_error_bound_m + 1.0e-3
         ):
             return geometry, self._rejected(
-                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT, pose
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                pose,
+                geometry_consistency_component="endpoint",
+                geometry_consistency_error_m=endpoint_error_m,
             )
         pivot_error_m = dist(centerline[0], self.mast_pivot_m)
         if (
@@ -345,7 +355,10 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             + 1.0e-3
         ):
             return geometry, self._rejected(
-                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT, pose
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                pose,
+                geometry_consistency_component="pivot",
+                geometry_consistency_error_m=pivot_error_m,
             )
         return geometry, None
 
@@ -363,6 +376,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         *,
         tracking_error_m: float | None = None,
         target_head_position_m: tuple[float, float, float] | None = None,
+        geometry_consistency_component: str | None = None,
+        geometry_consistency_error_m: float | None = None,
     ) -> MountedClearanceAssessment:
         pose_error = 0.0 if pose is None else pose.position_error_bound_m
         return MountedClearanceAssessment(
@@ -373,6 +388,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             tracking_error_m=tracking_error_m,
             target_head_position_m=target_head_position_m,
             measured_head_position_m=(None if pose is None else pose.position_m),
+            geometry_consistency_component=geometry_consistency_component,
+            geometry_consistency_error_m=geometry_consistency_error_m,
         )
 
 

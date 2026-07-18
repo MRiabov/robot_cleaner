@@ -456,6 +456,14 @@ class WindowCleaningWorkflow:
             evidence["tracking_error_m"] = assessment.tracking_error_m
         if assessment.blocking_geometry_id is not None:
             evidence["blocking_geometry_id"] = assessment.blocking_geometry_id
+        if assessment.geometry_consistency_component is not None:
+            evidence["geometry_consistency_component"] = (
+                assessment.geometry_consistency_component
+            )
+        if assessment.geometry_consistency_error_m is not None:
+            evidence["geometry_consistency_error_m"] = (
+                assessment.geometry_consistency_error_m
+            )
         for prefix, position in (
             ("target_head", assessment.target_head_position_m),
             ("measured_head", assessment.measured_head_position_m),
