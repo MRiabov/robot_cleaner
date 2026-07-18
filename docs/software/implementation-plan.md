@@ -456,8 +456,9 @@ Implement:
 - The CC0 acquisition and pinned distribution boundary from [Decision
   0005](../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective
   Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,
-  deterministic low-resolution GLB/texture preparation, and a small
-  project-owned Hugging Face dataset locked to an immutable revision and hashes.
+  deterministic low-resolution GLB/texture preparation, and a small private
+  project-owned R2 pack locked by Git-tracked content-addressed manifests and
+  hashes.
   The same preparation deterministically derives referenced USD asset layers
   from the normalized GLB, with geometry, transform, bounds, UV/material-slot,
   and hash parity rather than a separately authored USD copy. Every accepted

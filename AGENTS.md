@@ -148,6 +148,20 @@ P0 still models the contracts and failure semantics needed to represent later ph
   `artifacts/development/job-dispatch/` directory. This applies to
   development render artifacts, not focused local tests or canonical
   qualification evidence.
+- Large imported source packages and reviewed decimated GLB/texture/USD outputs
+  belong in the private R2 development asset store, not Git history and not
+  ad-hoc worktree-to-worktree copies. Follow
+  [the R2 asset-store guide](docs/development/r2-asset-store.md): publish through
+  a Git-tracked content-addressed lock manifest and fetch explicitly into ignored
+  `data/`. Runtime and ordinary tests must never fetch R2 implicitly.
+- Only publish license/provenance-reviewed asset families. Poly Haven and
+  individually verified CC0 BlendKit assets retain their provider ID, source
+  URI/revision, license, source hash, and deterministic derivation revision.
+  Never publish provider catalog mirrors, rejected review outputs, signed URLs,
+  credentials, or caches. R2 credentials remain in ignored `.env.r2`; the Git
+  source archive must not contain that file. The runner's separate narrowed
+  SSH-stdin provisioning path may send only the three required S3 variables to
+  the persistent Studio.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
   not import or initialize Genesis, generate or mesh Genesis terrain, construct
   or build a scene, step simulation, render, or perform global Genesis teardown.

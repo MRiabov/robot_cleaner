@@ -178,6 +178,13 @@ including annotation and lint checks, file-size enforcement, and all test tiers.
 Do not run it on an ordinary development laptop; push focused changes and let the
 server execute it.
 
+Large prepared simulation assets use the private, hash-locked
+[R2 development asset store](./docs/development/r2-asset-store.md). Fetching is
+always explicit; ordinary setup, tests, and runtime commands do not perform
+network asset downloads. Asset-owning development render recipes may make the
+tracked lock an explicit required argument, materialize it into the shared
+verified cache, and then render without rerunning preparation or decimation.
+
 Run a specific local test file or node with `just development-dispatch`; see the
 [development job dispatcher](./docs/development/lightning-studio.md).
 When a complete pre-push tier is justified, the same wrapper routes it to the
