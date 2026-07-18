@@ -98,6 +98,7 @@ def test_o5_nominal_route_starts_at_default_and_visits_two_approaches_and_safe_p
     assert route.mode is AccessRouteMode.FORWARD
     assert route.reason is AccessRouteReason.VALID
     assert len(route.approach_window_ids) == 2
+    assert "house.window.front.lower-ground" not in route.approach_window_ids
     assert route.safe_completion_pose_included
     assert route.points[-1] == scene.safe_completion_pose
 
@@ -213,7 +214,7 @@ def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
 
 
 def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
     route = next(
         item
         for item in scene.access_plan.routes

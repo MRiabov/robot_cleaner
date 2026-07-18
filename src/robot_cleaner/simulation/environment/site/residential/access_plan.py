@@ -164,22 +164,49 @@ def compile_scene_access(
     approach_route_origin = _path_staging_position(
         entrance_path, stay_region, approach_no_go_regions
     )
-    approaches = tuple(
-        WindowApproachPose(
-            window_id=surface.window_id,
-            position=_bounded_approach_position(
+    east_entry_access = any(
+        item.semantic_id == "house.entry.extension.lower-room.sidewall.east.door-header"
+        for item in objects
+    )
+    ordered_surfaces = (
+        tuple(
+            sorted(
+                approach_surfaces,
+                key=lambda surface: (
+                    -surface.boundary.transform.translation.x_m,
+                    surface.window_id,
+                ),
+            )
+        )
+        if east_entry_access
+        else approach_surfaces
+    )
+    approaches: list[WindowApproachPose] = []
+    for surface in ordered_surfaces:
+        try:
+            position = _bounded_approach_position(
                 surface,
                 stay_region,
                 approach_no_go_regions,
                 approach_route_origin,
-            ),
-            heading_rad=atan2(
-                -surface.approach_vector.y_m,
-                -surface.approach_vector.x_m,
-            ),
+            )
+        except ValueError:
+            continue
+        approaches.append(
+            WindowApproachPose(
+                window_id=surface.window_id,
+                position=position,
+                heading_rad=atan2(
+                    -surface.approach_vector.y_m,
+                    -surface.approach_vector.x_m,
+                ),
+            )
         )
-        for surface in approach_surfaces
-    )
+        if len(approaches) == 2:
+            break
+    approaches = tuple(approaches)
+    if len(approaches) != 2:
+        raise ValueError("O5_FRONT_ROUTE_REQUIRES_TWO_APPROACHES")
     plan = compile_residential_access_plan(
         objects,
         stay_region,
