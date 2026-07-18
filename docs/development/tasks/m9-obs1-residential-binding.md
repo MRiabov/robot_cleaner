@@ -102,11 +102,24 @@ accepted sensor rig.
 ## Channel And Time Semantics
 
 RGB, depth, semantic, and normal channels remain independently typed as
-`AVAILABLE`, `MISSING`, `OCCLUDED`, `UNSUPPORTED`, or `STALE`. A configured
-sensor with no capture is reported as `MISSING`; review renders are not
-substituted as policy frames. Every available channel must carry a reference
-and must be captured at the observation's simulation timestamp, so mixed-time
-payloads cannot masquerade as one synchronized bundle.
+`AVAILABLE`, `MISSING`, `OCCLUDED`, `UNSUPPORTED`, `STALE`, or `FAILED`. A
+configured sensor with no capture is reported as `MISSING`; an adapter failure
+is `FAILED` with a required bounded policy-safe reason code; raw adapter
+exceptions cannot enter the observation. Review renders are not substituted as
+policy frames. Every available capture must carry a reference and timestamp. A
+past capture is converted to `STALE` without retaining its payload reference,
+while a future capture rejects rather than being repaired.
+
+`PolicySensorFrame` now binds those resolved channel states to the complete
+environment, stage, sidecar, runtime mapping, rig, scene, sensor calibration,
+sequence, and simulation-time identity. It can join measured runtime state only
+when that entire identity and calibration exactly match the runtime binding
+context. The envelope and resulting observation explicitly identify
+`m9-policy-sensor-frame-v1` and `m9-policy-observation-v1`. The joined
+`PolicyObservation` retains measured velocity, joints, and contacts while
+continuing to omit exact chassis pose and other simulator truth. The current
+fast visual-only capture manifest cannot pass this boundary because it
+deliberately contains no measured runtime state.
 
 ## Acceptance Scenarios
 
@@ -116,7 +129,14 @@ payloads cannot masquerade as one synchronized bundle.
 - Given missing capture, when the observation is serialized, then all four
   channel states remain explicitly `MISSING` with no payload reference.
 - Given an available channel from a different simulation time, when the record
-  is validated, then it fails as unsynchronized.
+  is resolved, then an older capture becomes reference-free `STALE` and a
+  future capture rejects.
+- Given missing, occluded, unsupported, and failed adapter outcomes, when the
+  sensor frame is produced, then all four states remain distinguishable and a
+  failed state retains its structured reason without a payload reference.
+- Given a sensor frame whose source identity, sequence, time, or calibration
+  differs from measured runtime, when binding is attempted, then it fails
+  before a policy observation exists.
 - Given localization in another frame or from the future, when the record is
   validated, then it fails closed.
 
@@ -140,8 +160,9 @@ just file-size
 ## Remaining OBS-1 Gates
 
 - Repair the rear-camera mount through M3 and repeat robot-view visual review.
-- Bind synchronized policy-safe capture references to measured runtime state;
-  retain exact semantic/normal simulator rasters only as training truth.
+- Emit synchronized policy-safe capture frames from the measured Genesis
+  runtime path; retain exact semantic/normal simulator rasters only as training
+  truth.
 - Prove calibration, semantic-ID, visibility, occlusion, staleness, and
   initial-localization behavior against every accepted compatible M8 scene.
 - Preserve zero policy access to exact simulator pose and task/evaluator truth
@@ -155,6 +176,8 @@ just file-size
 - [x] No Genesis import or lifecycle work enters the neutral binder.
 - [x] Complete robot-mounted development capture and calibrated instantiated
       extrinsics are delivered with policy/training storage separation.
+- [x] Missing, occluded, unsupported, stale, and failed capture outcomes bind
+      through an exact-identity sensor-frame contract without pose leakage.
 - [ ] Rear-camera visibility passes the reversing-context requirement.
 - [ ] Captures are bound to measured runtime observations with explicit channel
       failure states.

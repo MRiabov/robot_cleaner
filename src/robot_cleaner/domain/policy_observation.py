@@ -6,6 +6,7 @@ stable policy boundary only.
 """
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -18,6 +19,38 @@ class ChannelState(StrEnum):
     OCCLUDED = "OCCLUDED"
     UNSUPPORTED = "UNSUPPORTED"
     STALE = "STALE"
+    FAILED = "FAILED"
+
+
+class SensorCaptureStatus(StrEnum):
+    """Raw adapter outcome before timestamp freshness is resolved."""
+
+    AVAILABLE = "AVAILABLE"
+    MISSING = "MISSING"
+    OCCLUDED = "OCCLUDED"
+    UNSUPPORTED = "UNSUPPORTED"
+    FAILED = "FAILED"
+
+
+class ObservationChannelReason(StrEnum):
+    """Bounded policy-safe reason codes; raw adapter exceptions stay private."""
+
+    CAPTURE_FAILED = "OBS_CAPTURE_FAILED"
+    CAPTURE_TIMEOUT = "OBS_CAPTURE_TIMEOUT"
+    INVALID_PAYLOAD = "OBS_INVALID_PAYLOAD"
+    VIEW_OCCLUDED = "OBS_VIEW_OCCLUDED"
+    SENSOR_UNSUPPORTED = "OBS_SENSOR_UNSUPPORTED"
+    PAYLOAD_MISSING = "OBS_PAYLOAD_MISSING"
+    CAPTURE_STALE = "OBS_CAPTURE_STALE"
+
+
+_FAILURE_REASONS = frozenset(
+    {
+        ObservationChannelReason.CAPTURE_FAILED,
+        ObservationChannelReason.CAPTURE_TIMEOUT,
+        ObservationChannelReason.INVALID_PAYLOAD,
+    }
+)
 
 
 class ObservationIdentity(BaseModel):
@@ -56,14 +89,53 @@ class ObservationChannel(BaseModel):
     state: ChannelState
     reference: str | None = Field(default=None, min_length=1)
     captured_at_s: float | None = Field(default=None, ge=0.0)
+    reason_code: ObservationChannelReason | None = None
 
     @model_validator(mode="after")
     def require_reference_only_for_available(self) -> "ObservationChannel":
         if self.state is ChannelState.AVAILABLE:
             if self.reference is None or self.captured_at_s is None:
                 raise ValueError("available channel requires reference and timestamp")
+            if self.reason_code is not None:
+                raise ValueError("available channel must not retain a failure reason")
         elif self.reference is not None or self.captured_at_s is not None:
             raise ValueError("unavailable channel must not retain payload reference")
+        if self.state is ChannelState.FAILED and self.reason_code is None:
+            raise ValueError("failed channel requires a structured reason")
+        if (
+            self.state is ChannelState.FAILED
+            and self.reason_code not in _FAILURE_REASONS
+        ):
+            raise ValueError("failed channel requires a failure reason code")
+        return self
+
+
+class SensorChannelCapture(BaseModel):
+    """One raw channel result emitted by a simulator-neutral sensor adapter."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    status: SensorCaptureStatus
+    reference: str | None = Field(default=None, min_length=1)
+    captured_at_s: float | None = Field(default=None, ge=0.0)
+    reason_code: ObservationChannelReason | None = None
+
+    @model_validator(mode="after")
+    def validate_capture_result(self) -> "SensorChannelCapture":
+        if self.status is SensorCaptureStatus.AVAILABLE:
+            if self.reference is None or self.captured_at_s is None:
+                raise ValueError("available capture requires reference and timestamp")
+            if self.reason_code is not None:
+                raise ValueError("available capture must not retain a failure reason")
+        elif self.reference is not None or self.captured_at_s is not None:
+            raise ValueError("unavailable capture must not retain payload reference")
+        if self.status is SensorCaptureStatus.FAILED and self.reason_code is None:
+            raise ValueError("failed capture requires a structured reason")
+        if (
+            self.status is SensorCaptureStatus.FAILED
+            and self.reason_code not in _FAILURE_REASONS
+        ):
+            raise ValueError("failed capture requires a failure reason code")
         return self
 
 
@@ -83,6 +155,7 @@ class PolicyObservation(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    schema_revision: Literal["m9-policy-observation-v1"] = "m9-policy-observation-v1"
     identity: ObservationIdentity
     calibration: CameraCalibration
     localization: LocalizationEstimate

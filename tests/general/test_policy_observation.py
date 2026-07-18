@@ -11,6 +11,8 @@ from robot_cleaner.domain.policy_observation import (
     ObservationChannel,
     ObservationIdentity,
     PolicyObservation,
+    SensorCaptureStatus,
+    SensorChannelCapture,
 )
 
 
@@ -63,11 +65,13 @@ def _observation() -> PolicyObservation:
 
 def test_policy_observation_serializes_calibrated_fixture_channels_only() -> None:
     payload = _observation().model_dump(mode="json")
+    assert payload["schema_revision"] == "m9-policy-observation-v1"
     assert payload["rgb"]["reference"] == "fixture://rgb/3"
     assert payload["depth"] == {
         "state": "UNSUPPORTED",
         "reference": None,
         "captured_at_s": None,
+        "reason_code": None,
     }
     forbidden = {
         "chassis_position_m",
@@ -90,6 +94,10 @@ def test_policy_observation_rejects_truth_injection_and_invalid_channel_payload(
         PolicyObservation.model_validate(payload)
     with pytest.raises(ValidationError, match="unavailable channel"):
         ObservationChannel(state=ChannelState.OCCLUDED, reference="forbidden")
+    with pytest.raises(ValidationError, match="structured reason"):
+        ObservationChannel(state=ChannelState.FAILED)
+    with pytest.raises(ValidationError, match="structured reason"):
+        SensorChannelCapture(status=SensorCaptureStatus.FAILED)
 
 
 def test_policy_observation_rejects_cross_frame_or_future_localization() -> None:
