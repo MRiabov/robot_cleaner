@@ -237,7 +237,7 @@ visual acceptance reviews.
 | `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Accepted by product owner (2026-07-17) at corrected terrain-material review v9 |
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Accepted by product owner (2026-07-17) at integrated structural review v9 |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted; canted-bay feature accepted by product owner (2026-07-17) |
-| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted; canted-bay feature accepted by product owner (2026-07-17) |
+| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted; canted-bay feature and operable-window corrective slice accepted by product owner (2026-07-17) |
 | `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Not accepted |
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
@@ -803,6 +803,90 @@ The implementation and reviewed Kinematic Genesis evidence are recorded in
 accept O3 or O4 as complete batches: their remaining door, window-form,
 articulation, cleaning-clearance, negative-path and integrated acceptance gates
 remain open. O1 and O2 remain accepted as recorded above.
+
+### O4 operable-window corrective-slice acceptance — 2026-07-17
+
+Status: `SLICE_ACCEPTED_BY_PRODUCT_OWNER`. The product owner explicitly accepted
+the operable-window corrective work after reviewing its implementation and
+evidence. This narrow verdict does not accept the complete O4 batch or satisfy
+its O3 dependency.
+
+Draft [PR #147](https://github.com/MRiabov/robot_cleaner/pull/147) at
+`706c4cf430a68456bd6c0bcf502c2adf4f6c67a5` is stacked on the still-unaccepted
+O3 [PR #143](https://github.com/MRiabov/robot_cleaner/pull/143). Merge order is
+O3 first, then rebase and retarget PR #147 to `main` before O4 review. The slice
+implements a dedicated `dublin-operable-windows` profile with:
+
+- one side-hung casement, one top-hung awning section and one vertically
+  sliding sash;
+- stable-ID substitution of each open pane, with no closed flat pane retained
+  underneath the open leaf;
+- paired restrictor stays on hinged leaves, paired balance channels on the
+  vertical sash, a hard 90-degree hinged ceiling and smaller declared mechanism
+  limits where applicable;
+- complete moving sash frames on an outward Y track wholly ahead of the fixed
+  frame, plus a fixed four-sided rebate/channel showing where each hinged sash
+  seats when closed; and
+- `do-not-clean` treatment and removal from pane/task truth for every assembly
+  containing an open section.
+
+The reviewed clipping correction is enforced on geometry bounds, not hidden by
+camera placement: sampled closed-to-open pane and sash-frame bounds remain
+strictly in front of the fixed-frame front plane. The deterministic motion path
+updates only selected kinematic visual vertices in one built Genesis scene;
+the fixed frame and rebate remain stationary while the sash and restrictor
+geometry follow their derived intermediate transforms.
+
+Local development evidence was regenerated after that correction:
+
+- `just render-m8-o4-complex-glazing 801 dublin-operable-windows
+  /tmp/m8-o4-operable-review-rebate-20260717` produced 85 diagnostic images plus
+  the overview at 960 by 720 in 60.04 seconds with 924,620 KiB peak RSS. Every
+  shaded, semantic-ID, collision-colour, normal and edge image was inspected at
+  native resolution.
+- `just render-m8-o4-operable-motion 801 dublin-operable-windows
+  /tmp/m8-o4-operable-motion-20260717` produced three 48-frame, 960-by-720 MP4s
+  and three closed/mid/open frame strips in 24.84 seconds with 1,205,124 KiB
+  peak RSS. All strips and eight evenly spaced decoded frames per video were
+  inspected; no clipping, stale closed pane or detached moving support was
+  observed.
+
+Validation at the recorded head includes `just check`, the Genesis lifecycle
+boundary (`init=1`, `scene=1`, `build=1`), 25 focused general tests, and one
+focused Genesis review test. The render and motion manifests label this evidence
+`FAST_KINEMATIC_VISUAL`: it establishes geometry, transforms, composition and
+attachment visibility only. It does not prove physical joints, forces,
+friction, collision, contact, dynamics, navigation, cleaning or policy
+behavior.
+
+Product-owner verdict: `PASS` for the operable-window corrective slice at
+`706c4cf430a68456bd6c0bcf502c2adf4f6c67a5`, including stable-ID open-leaf
+substitution, outward-track/rebate geometry, attached restrictor/balance
+hardware, the 90-degree ceiling, vertical-sash motion and the reviewed static
+and MP4 evidence.
+
+This acceptance does not complete shaped-window breadth, every subdivision and
+projected-glazing family, conservatory/decorative-member acceptance, or the full
+required O4 review matrix. O4 therefore remains `[-]` and unaccepted overall.
+
+Post-acceptance reference follow-up — 2026-07-18: the side-hung leaf now uses
+the narrow light of an uneven 68/32 subdivision and hinges at that light's outer
+edge; the wider neighbouring light carries the top-hung example. The vertical
+sash moved to the lower section of a structurally stacked sash window. Tralee
+reference 07's visible Georgian-style inner grids are compiled into the fixed
+picture-and-sidelight window in both that reference profile and the dedicated
+O4 review profile. Their bars are stable-ID, between-glass,
+`KINEMATIC_VISUAL`, non-colliding members and do not split pane surfaces or task
+truth. The O4 Genesis portfolio adds a front-on decorative-grid close-up. This
+extends the accepted corrective slice but does not change the broader O4
+`[-]` verdict.
+
+The dedicated O4 review scene deliberately emits four ground-level window
+positions plus the normal rear/side assemblies. Its visible portfolio therefore
+includes unequal 68/32, picture-with-sidelights, three-light and four-light
+groups without shrinking openings below the facade-capacity limit. This is
+review coverage, not a claim that one photographed house contains every Irish
+window family.
 
 ## O5 — Front-Garden And Access Objects
 

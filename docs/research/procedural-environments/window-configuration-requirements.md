@@ -53,6 +53,14 @@ are derived from one general positive row/column-weight grid, which also retains
 two-over-two and three-row examples. Offset junctions and nested frames remain
 open below.
 
+Implemented O4 reference detail: Tralee reference 07 visibly uses Georgian-style
+internal grids within its broader structural lights. The reference profile and
+the O4 operable-window review profile now carry stable-ID UPVC bars inside the
+glazing volume. They are explicitly `between-glass-grid` and
+`KINEMATIC_VISUAL`: they remain visible to perception without becoming
+colliders, protected obstacles, pane partitions, or breaks in cleanable/task
+truth. Exterior astragals and true divided lights remain separate open work.
+
 - [ ] Support one-pane, two-pane, three-pane, four-pane, and arbitrary bounded
   multi-pane assemblies.
 - [ ] Support regular row/column grids and irregular subdivisions with unequal

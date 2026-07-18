@@ -43,6 +43,10 @@ class RuntimeEntityProtocol(Protocol):
 
     def get_vAABB(self) -> Any: ...
 
+    def get_vverts(self) -> Any: ...
+
+    def set_vverts(self, vertices: Any) -> Any: ...
+
 
 def _terrain_surface(
     gs: Any,
@@ -88,6 +92,7 @@ def build_usd_fixture_scene(
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
     selected_semantic_ids: frozenset[str] | None = None,
+    custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
@@ -102,13 +107,28 @@ def build_usd_fixture_scene(
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
+    available_ids = {entry.semantic_id for entry in sidecar.entries}
     if selected_semantic_ids is not None:
-        available_ids = {entry.semantic_id for entry in sidecar.entries}
         if unknown_ids := selected_semantic_ids.difference(available_ids):
             raise ValueError(
                 "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
             )
-    available_ids = {entry.semantic_id for entry in sidecar.entries}
+    if custom_vertex_semantic_ids and not visual_only:
+        raise ValueError("GENESIS_CUSTOM_VISUAL_VERTICES_REQUIRE_VISUAL_ONLY")
+    if unknown_custom_ids := custom_vertex_semantic_ids.difference(available_ids):
+        raise ValueError(
+            "GENESIS_CUSTOM_VISUAL_VERTEX_IDS_UNKNOWN:"
+            + ",".join(sorted(unknown_custom_ids))
+        )
+    if selected_semantic_ids is not None and (
+        unselected_custom_ids := custom_vertex_semantic_ids.difference(
+            selected_semantic_ids
+        )
+    ):
+        raise ValueError(
+            "GENESIS_CUSTOM_VISUAL_VERTEX_IDS_NOT_SELECTED:"
+            + ",".join(sorted(unselected_custom_ids))
+        )
     if unknown_terrain_ids := terrain_bound_semantic_ids.difference(available_ids):
         raise ValueError(
             "GENESIS_TERRAIN_BOUND_SEMANTIC_IDS_UNKNOWN:"
@@ -293,6 +313,9 @@ def build_usd_fixture_scene(
                         pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
                         size=tuple(value * 2.0 for value in scale),
                         euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                        enable_custom_vverts=(
+                            entry.semantic_id in custom_vertex_semantic_ids
+                        ),
                         fixed=fixed,
                         collision=collision,
                     ),
@@ -301,6 +324,11 @@ def build_usd_fixture_scene(
                     name=entry.semantic_id,
                 )
             else:
+                if entry.semantic_id in custom_vertex_semantic_ids:
+                    raise ValueError(
+                        "GENESIS_CUSTOM_VISUAL_VERTICES_REQUIRE_BOX:"
+                        f"{entry.semantic_id}"
+                    )
                 values = {
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
