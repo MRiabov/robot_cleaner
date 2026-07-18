@@ -1,5 +1,7 @@
 """Deterministic semantic and spatial validation for generated scenes."""
 
+from weakref import ReferenceType, ref
+
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
@@ -29,11 +31,31 @@ from robot_cleaner.simulation.environment.site.residential.panes import (
     invalid_o3_window_partitions,
 )
 
+_VALIDATION_CACHE: dict[
+    int, tuple[ReferenceType[ResidentialSceneSpec], SceneValidationReport]
+] = {}
+
 
 class SceneValidator:
     """Reject invalid scene semantics before materialization or policy evaluation."""
 
     def validate(self, scene: ResidentialSceneSpec) -> SceneValidationReport:
+        """Reuse validation only for the same live immutable scene instance."""
+        scene_id = id(scene)
+        cached = _VALIDATION_CACHE.get(scene_id)
+        if cached is not None and cached[0]() is scene:
+            return cached[1]
+        report = self._validate_uncached(scene)
+
+        def discard(reference: ReferenceType[ResidentialSceneSpec]) -> None:
+            current = _VALIDATION_CACHE.get(scene_id)
+            if current is not None and current[0] is reference:
+                _VALIDATION_CACHE.pop(scene_id, None)
+
+        _VALIDATION_CACHE[scene_id] = (ref(scene, discard), report)
+        return report
+
+    def _validate_uncached(self, scene: ResidentialSceneSpec) -> SceneValidationReport:
         """Return stable failures for references, pane ownership, task, and visual roles."""
         identifiers = {item.semantic_id for item in scene.objects}
         reasons: list[SceneValidationReason] = []
@@ -385,7 +407,7 @@ class SceneValidator:
             reject(SceneValidationReason.INCOHERENT_JOIN, error.involved_ids)  # type: ignore[operator]
         objects = {item.semantic_id: item for item in scene.objects}
         entries = tuple(
-            SpatialEntry(
+            SpatialEntry.model_construct(
                 geometry_id=item.semantic_id, geometry=item.geometry.shared_geometry
             )
             for item in scene.objects

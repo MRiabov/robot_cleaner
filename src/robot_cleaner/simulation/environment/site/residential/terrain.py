@@ -687,6 +687,12 @@ def _mount_customer_components_to_frontage(
             / local_run_m
         )
 
+    from robot_cleaner.simulation.environment.site.residential.vegetation import (
+        tree_assembly_id,
+        tree_assembly_lifts,
+    )
+
+    tree_lifts = tree_assembly_lifts(objects, lambda _x_m, y_m: support_height_m(y_m))
     mounted: list[SceneObject] = []
     for item in objects:
         if (
@@ -699,7 +705,12 @@ def _mount_customer_components_to_frontage(
             mounted.append(item)
             continue
         bounds = item.geometry.world_bounds
-        if item.kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
+        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
+        if tree_id is not None:
+            geometry = item.geometry.model_copy(
+                update={"center_z_m": item.geometry.center_z_m + tree_lifts[tree_id]}
+            )
+        elif item.kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
             start_height_m = support_height_m(bounds.minimum.y_m)
             end_height_m = support_height_m(bounds.maximum.y_m)
             plan_run_m = bounds.maximum.y_m - bounds.minimum.y_m
