@@ -334,6 +334,11 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         return self._mechanisms.articulation_revision
 
     @property
+    def articulation_settle_time_s(self) -> float:
+        """Expose the controller's measured-state settling interval."""
+        return self._mechanisms.articulation_parameters.settle_time_s
+
+    @property
     def elastic_mast_revision(self) -> str:
         return self._mechanisms.elastic_mast_revision
 
