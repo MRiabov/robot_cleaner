@@ -199,6 +199,7 @@ def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
 
     for family in (
         O8AssetFamily.BICYCLE,
+        O8AssetFamily.WHEELIE_BIN,
         O8AssetFamily.SHOVEL,
         O8AssetFamily.TYRE,
         O8AssetFamily.PATIO_CHAIR,
