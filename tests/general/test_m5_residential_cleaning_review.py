@@ -6,8 +6,6 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.domain.procedural_environment import BoxGeometry
-from robot_cleaner.simulation.brush import BrushParameters
-from robot_cleaner.simulation.genesis.robot.cleaning.geometry import pane_front_x
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
     build_m5_residential_review_scene,
     render_m5_residential_cleaning_review,
@@ -30,9 +28,10 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     colliders = tuple(asset for asset in review.assets if asset.collision)
     assert len(colliders) == 1
     assert colliders[0].name.endswith("house.window.front.left.pane")
-    assert colliders[0].center_m[0] - source.size_y_m / 2.0 == pytest.approx(
-        pane_front_x(BrushParameters(seed=701))
-    )
+    assert colliders[0].center_m[0] - source.size_y_m / 2.0 == pytest.approx(0.60)
+    assert colliders[0].center_m[2] == pytest.approx(2.50)
+    assert review.pane_provider.mapping.pane_front_x_m == pytest.approx(0.60)
+    assert review.target.cleaning_start_pose.extension_m > 0.0
 
 
 def test_review_scene_fails_when_requested_pane_is_not_cleanable() -> None:

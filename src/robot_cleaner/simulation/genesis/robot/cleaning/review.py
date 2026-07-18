@@ -10,13 +10,23 @@ from os import environ
 from pathlib import Path
 from time import perf_counter
 
-from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
+from robot_cleaner.domain.cleaning import (
+    MastTargetPose,
+    PaneGeometry,
+    PanePoint,
+    PaneTarget,
+)
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ResidentialSceneSpec,
     SceneObject,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.policy.cleaning import VerticalPassPlanner
+from robot_cleaner.policy.oracle import (
+    CartesianPaneMapping,
+    DeterministicCartesianPaneProvider,
+)
 from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.environment.site.residential import (
     GENERATOR_REVISION,
@@ -26,7 +36,10 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_surface_colour,
 )
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
-    head_origin,
+    brush_front_x_at_pose,
+    brush_normal_offset,
+    mast_pivot,
+    minimum_brush_axis_length,
     pane_front_x,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import robot_description_path
@@ -41,6 +54,8 @@ from robot_cleaner.simulation.scenarios.single_pane import (
 
 M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-motion-review-v1"
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
+_REVIEW_PANE_FRONT_X_M = 0.60
+_REVIEW_PANE_CENTER_Z_M = 2.50
 
 
 @dataclass(frozen=True)
@@ -49,6 +64,7 @@ class M5ResidentialReviewScene:
 
     specification: ResidentialSceneSpec
     target: PaneTarget
+    pane_provider: DeterministicCartesianPaneProvider
     assets: tuple[GenesisStaticBoxAsset, ...]
     source_pane: SceneObject
     context_semantic_ids: tuple[str, ...]
@@ -72,9 +88,9 @@ def render_m5_residential_cleaning_review(
     video_path = output_dir / "m5-residential-cleaning.mp4"
     camera = GenesisCameraSpec(
         resolution=resolution,
-        position_m=(-4.80, -2.80, 3.00),
-        lookat_m=(1.45, 0.0, 1.75),
-        field_of_view_deg=44.0,
+        position_m=(-4.80, -3.20, 3.75),
+        lookat_m=(1.45, 0.0, 2.55),
+        field_of_view_deg=48.0,
     )
     started_at = perf_counter()
     try:
@@ -86,6 +102,12 @@ def render_m5_residential_cleaning_review(
             video_path=video_path,
             video_fps=frames_per_second,
             recording_capture_stride_steps=capture_stride_steps,
+            pane_provider_override=review.pane_provider,
+            planner_override=VerticalPassPlanner(
+                brush_width_m=0.3,
+                overlap_ratio=0.2,
+                include_edge_or_rinse_pass=False,
+            ),
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -138,10 +160,34 @@ def build_m5_residential_review_scene(
         raise ValueError(f"M5_REVIEW_RECTANGULAR_PANE_REQUIRED:{pane_id}")
     source_geometry = source_pane.geometry
     parameters = BrushParameters(seed=seed)
+    geometry = PaneGeometry(
+        pane_id=pane_id,
+        frame_id=pane_id.split(".pane", maxsplit=1)[0],
+        width_m=source_geometry.size_x_m,
+        height_m=source_geometry.size_z_m,
+    )
+    fixture_front_x_m = pane_front_x(parameters)
+    contact_depth_m = (
+        brush_front_x_at_pose(
+            parameters,
+            elevation_rad=parameters.contact_elevation_rad,
+            extension_m=0.0,
+        )
+        - fixture_front_x_m
+    )
+    mapping = CartesianPaneMapping(
+        pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
+        pane_center_y_m=0.0,
+        pane_center_z_m=_REVIEW_PANE_CENTER_Z_M,
+        mast_pivot_m=mast_pivot(),
+        minimum_axis_length_m=minimum_brush_axis_length(parameters),
+        brush_normal_offset_m=brush_normal_offset(parameters),
+        contact_depth_m=contact_depth_m,
+    )
     target_center = (
-        pane_front_x(parameters) + source_geometry.size_y_m / 2.0,
+        _REVIEW_PANE_FRONT_X_M + source_geometry.size_y_m / 2.0,
         0.0,
-        head_origin(parameters.rest_elevation_rad)[1],
+        _REVIEW_PANE_CENTER_Z_M,
     )
     context = tuple(
         item
@@ -160,16 +206,10 @@ def build_m5_residential_review_scene(
         for item in context
     )
     target = PaneTarget(
-        geometry=PaneGeometry(
-            pane_id=pane_id,
-            frame_id=pane_id.split(".pane", maxsplit=1)[0],
-            width_m=source_geometry.size_x_m,
-            height_m=source_geometry.size_z_m,
-        ),
-        cleaning_start_pose=MastTargetPose(
-            yaw_rad=0.0,
-            elevation_rad=parameters.contact_elevation_rad,
-            extension_m=0.10,
+        geometry=geometry,
+        cleaning_start_pose=mapping.mast_target_for(
+            geometry,
+            PanePoint(x_m=geometry.width_m / 2.0, y_m=geometry.height_m / 2.0),
         ),
         retracted_pose=MastTargetPose(
             yaw_rad=0.0,
@@ -180,6 +220,7 @@ def build_m5_residential_review_scene(
     return M5ResidentialReviewScene(
         specification=specification,
         target=target,
+        pane_provider=DeterministicCartesianPaneProvider(target, mapping),
         assets=assets,
         source_pane=source_pane,
         context_semantic_ids=tuple(item.semantic_id for item in context),
