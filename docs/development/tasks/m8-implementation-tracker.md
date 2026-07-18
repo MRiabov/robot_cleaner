@@ -1051,6 +1051,16 @@ subsequent manifests record peak RSS before teardown. RGB rendering, not robot
 motion or stepping, is the immediate throughput bottleneck. This result blocks
 any production-scene 30 FPS claim and is retained as the optimization baseline.
 
+An exclusive-worker A/B run then repeated the same camera, resolution, warm-up,
+120-frame loop, robot motion, textures, and O1--O8 content while omitting only
+the 24 modeled grass placements. P95 frame time fell from 458.07 ms to
+228.70 ms (50.1%), doubling p95 throughput from 2.18 FPS to 4.37 FPS. Median
+RGB render time fell from 337.85 ms to 193.17 ms (42.8%), while scene build
+changed only from 9.21 seconds to 8.88 seconds (3.6%). The no-grass process still
+peaked at 11.46 GiB RSS. Modeled grass therefore contributes roughly half the
+p95 raster cost in this view, but removing it neither approaches 30 FPS nor fits
+the eight-GB CI envelope; the wider scene renderer remains the owning blocker.
+
 This is implementation evidence only and does not change O5's unaccepted
 status.
 
