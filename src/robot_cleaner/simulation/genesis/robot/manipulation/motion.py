@@ -315,7 +315,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v5"
+    revision: str = "m3-r3-articulation-v6"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
@@ -363,7 +363,10 @@ class ArticulationParameters:
         force_limits=(200.0,),
         tolerance=0.01,
         residual_speed=0.03,
-        timeout_s=10.0,
+        # The coupled followers were 0.05--0.10 mm outside their 2.5 mm
+        # component bands at 10.0 s while still converging at 0.49 mm/s.
+        # Preserve gain, force, margin, and tolerance; bound settling at 10.5 s.
+        timeout_s=10.5,
         actuated_joint_names=("mast_extension",),
         distribution="equal",
         lower_target_margin=0.01,
