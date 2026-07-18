@@ -12,6 +12,9 @@ from robot_cleaner.runtime.manual_control import (
     MAST_EXTENSION_MIN_M,
     MAST_YAW_MAX_RAD,
     MAST_YAW_MIN_RAD,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
     MOBILITY_HOLD_ELEVATION_RAD,
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,
@@ -48,6 +51,9 @@ def test_manual_control_bounds_match_the_accepted_robot_contract() -> None:
     assert MOBILITY_HOLD_EXTENSION_M == sum(
         mobility[name] for name in parameters.extension.joint_names
     )
+    assert MAXIMUM_MAST_YAW_RADPS == parameters.yaw.maximum_velocity
+    assert MAXIMUM_MAST_ELEVATION_RADPS == parameters.elevation.maximum_velocity
+    assert MAXIMUM_MAST_EXTENSION_MPS == parameters.extension.maximum_velocity
 
 
 def test_extension_coordinate_is_distributed_across_four_nested_stages() -> None:

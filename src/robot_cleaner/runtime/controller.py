@@ -6,6 +6,7 @@ from robot_cleaner.domain.commands import (
     CommandAuthority,
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     WaterSetCommand,
 )
 from robot_cleaner.domain.events import EventName
@@ -329,6 +330,32 @@ class RuntimeController:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "mast")
         result = self.environment.execute_mast(command)
+        self.motion_active = False
+        self.last_motion_keepalive_s = None
+        self._reconcile_adapter_result(result, result.command_type)
+        return result
+
+    def execute_mast_velocity(
+        self, command: MastVelocityCommand
+    ) -> ActuatorCommandResult | CommandRejectionReason:
+        """Authorize and install a persistent manual mast velocity target."""
+        self._apply_local_precedence(command.authority)
+        rejection = self.safety_gate.authorize_mast(
+            command, self.observation(), self.safety_inputs, self.active_authority
+        )
+        if rejection is not None:
+            return self._reject_with_safe_outcome(command.sequence_id, rejection)
+        self._accept(command.sequence_id, "mast_velocity")
+        result = self.environment.execute_mast_velocity(command)
+        self.motion_active = result.status is CommandResultStatus.SUCCEEDED and any(
+            velocity != 0.0
+            for velocity in (
+                command.yaw_velocity_radps,
+                command.elevation_velocity_radps,
+                command.extension_velocity_mps,
+            )
+        )
+        self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None
         self._reconcile_adapter_result(result, result.command_type)
         return result
 

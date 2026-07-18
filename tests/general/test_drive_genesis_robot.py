@@ -7,6 +7,7 @@ from robot_cleaner.runtime.manual_control import (
     DriveTarget,
     ManualInputEvent,
     MastTarget,
+    MastVelocityTarget,
 )
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
@@ -15,6 +16,7 @@ from scripts.drive_genesis_robot import (
     _enter_mast_mode,
     _enter_mobility_mode,
     _mobility_runtime,
+    _require_mast_velocity,
 )
 
 
@@ -105,14 +107,17 @@ def test_mast_keys_move_every_axis_in_both_directions() -> None:
     )
 
 
-def test_held_mast_keys_advance_together_and_stop_on_release() -> None:
-    target = MastTarget()
-
-    moving = target.apply_pressed({"j", "i", "u"})
-
-    assert moving == MastTarget(yaw_rad=0.1, elevation_rad=0.13, extension_m=0.25)
-    assert moving.apply_pressed(set()) == moving
-    assert moving.apply_pressed({"j", "l", "i", "k", "u", "o"}) == moving
+def test_held_mast_keys_command_velocity_and_release_holds() -> None:
+    assert MastVelocityTarget.from_pressed({"j", "i", "u"}) == MastVelocityTarget(
+        yaw_radps=0.3,
+        elevation_radps=0.2,
+        extension_mps=0.6,
+    )
+    assert MastVelocityTarget.from_pressed(set()) == MastVelocityTarget()
+    assert (
+        MastVelocityTarget.from_pressed({"j", "l", "i", "k", "u", "o"})
+        == MastVelocityTarget()
+    )
 
 
 def test_mast_keys_remain_inside_accepted_articulation_limits() -> None:
@@ -154,11 +159,19 @@ def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
     assert environment.received_commands[-1].linear_velocity_mps == 0.0
     assert environment.received_mast_commands[-1].elevation_rad == 0.08
 
+    _require_mast_velocity(
+        runtime,
+        environment,  # type: ignore[arg-type]
+        sequence_id=3,
+        target=MastVelocityTarget(yaw_radps=-0.3),
+    )
+    assert environment.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
+
     sequence_id = _enter_mobility_mode(  # type: ignore[arg-type]
-        runtime, environment, sequence_id
+        runtime, environment, sequence_id=3
     )
 
-    assert sequence_id == 3
+    assert sequence_id == 4
     assert runtime.physical_mode is PhysicalMode.MOBILITY
     parked = environment.received_mast_commands[-1]
     assert (parked.yaw_rad, parked.elevation_rad, parked.extension_m) == (
