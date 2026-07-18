@@ -1034,6 +1034,18 @@ sedan is inset from the raised stair, and two-window facade patterns retain
 balanced corner reveals so neither the vehicle nor window assemblies intersect
 the entrance flight.
 
+Revision v9 adds bounded placement dependencies for objects whose ordinary use
+requires a nearby support. Each bicycle, wheelie bin and hose reel declares a
+stable `adjacent-support` semantic ID; composition compiles that declaration
+into typed `AdjacencyExpectation` evidence, and validation rejects a missing
+support or more than 0.25 m standoff. The front bicycle is yawed parallel to
+and placed beside the front boundary instead of standing in the lawn route;
+rear stored objects use the garden-facing extension as their support. Boundary
+height is also seed-variable within physical family ranges: 0.85–1.20 m for
+low walls, 1.10–1.65 m for mixed timber fences, 1.25–1.80 m for hedges, and
+1.45–1.90 m for side masonry. Joined side segments still share one sampled
+height and one terrain-aware top datum.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

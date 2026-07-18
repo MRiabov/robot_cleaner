@@ -2,6 +2,7 @@
 
 from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
+    AdjacencyExpectation,
     ClearanceExpectation,
     SceneCompositionEvidence,
     SceneObject,
@@ -313,6 +314,16 @@ def _composition_evidence(
                 second_object_id="rear.shed",
                 minimum_clearance_m=2.0,
             ),
+        ),
+        adjacency_expectations=tuple(
+            AdjacencyExpectation(
+                object_id=item.semantic_id,
+                support_object_id=tag.removeprefix("adjacent-support:"),
+                maximum_standoff_m=0.25,
+            )
+            for item in objects
+            for tag in item.tags
+            if tag.startswith("adjacent-support:")
         ),
         context_object_ids=("rear.extension",),
     )

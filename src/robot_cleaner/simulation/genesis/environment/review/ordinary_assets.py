@@ -30,7 +30,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
-O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v1"
+O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v2"
 _LOCAL_FIXTURE_CLAIM = (
     "NON-ACCEPTANCE PIPELINE EVIDENCE. Project-authored lightweight fixtures prove "
     "catalog, preparation, hash, OpenUSD, material and Genesis render plumbing only. "

@@ -550,11 +550,14 @@ class ResidentialSceneGenerator:
                 tags=("garden-region", "water-exclusion"),
             )
         )
-        boundary_kind, boundary_material, boundary_height_m = {
-            "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, 1.1),
-            "HEDGE": (SceneObjectKind.HEDGE, SurfaceMaterial.GRASS, 1.45),
-            "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, 1.3),
+        boundary_random = Random(f"m8-o5-boundary-height:{seed}:{profile.profile_id}")
+        boundary_kind, boundary_material, boundary_height_range_m = {
+            "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, (0.85, 1.20)),
+            "HEDGE": (SceneObjectKind.HEDGE, SurfaceMaterial.GRASS, (1.25, 1.80)),
+            "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, (1.10, 1.65)),
         }[topology.boundary_variant]
+        boundary_height_m = round(boundary_random.uniform(*boundary_height_range_m), 2)
+        side_boundary_height_m = round(boundary_random.uniform(1.45, 1.90), 2)
         lot_right_local_x_m = (
             topology.lot_origin.x_m
             + topology.lot_width_m
@@ -616,10 +619,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 0.45,
                 (west_boundary_start_y_m + west_boundary_split_y_m) / 2.0,
-                0.8,
+                side_boundary_height_m / 2.0,
                 0.18,
                 west_boundary_split_y_m - west_boundary_start_y_m,
-                1.6,
+                side_boundary_height_m,
                 SurfaceMaterial.STONE,
                 "customer",
                 tags=("boundary", "west", "side-wall"),
@@ -632,10 +635,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 0.45,
                 (west_boundary_split_y_m + west_boundary_end_y_m) / 2.0,
-                0.8,
+                side_boundary_height_m / 2.0,
                 0.18,
                 west_boundary_end_y_m - west_boundary_split_y_m,
-                1.6,
+                side_boundary_height_m,
                 SurfaceMaterial.STONE,
                 "customer",
                 tags=("boundary", "west", "side-wall"),
@@ -659,10 +662,10 @@ class ResidentialSceneGenerator:
                 + topology.lot_width_m
                 - topology.house_translation.x_m,
                 east_boundary_center_y_m,
-                0.8,
+                side_boundary_height_m / 2.0,
                 0.18,
                 east_boundary_length_m,
-                1.6,
+                side_boundary_height_m,
                 SurfaceMaterial.STONE,
                 "customer",
                 tags=(

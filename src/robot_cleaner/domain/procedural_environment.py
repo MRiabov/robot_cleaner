@@ -745,6 +745,7 @@ class SceneValidationReason(StrEnum):
     INVALID_ACCESS_PLAN = "INVALID_ACCESS_PLAN"
     INVALID_VEGETATION_ASSEMBLY = "INVALID_VEGETATION_ASSEMBLY"
     INVALID_INTERIOR_BACKGROUND = "INVALID_INTERIOR_BACKGROUND"
+    INVALID_OBJECT_ADJACENCY = "INVALID_OBJECT_ADJACENCY"
 
 
 class SupportExpectation(BaseModel):
@@ -768,6 +769,16 @@ class ClearanceExpectation(BaseModel):
     minimum_clearance_m: Annotated[float, Field(ge=0.0)]
 
 
+class AdjacencyExpectation(BaseModel):
+    """Require an object to remain beside a named wall or storage support."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    object_id: Annotated[str, Field(min_length=1)]
+    support_object_id: Annotated[str, Field(min_length=1)]
+    maximum_standoff_m: Annotated[float, Field(ge=0.0)]
+
+
 class SceneCompositionEvidence(BaseModel):
     """Immutable aggregate and interface evidence validated before any consumer runs."""
 
@@ -779,6 +790,7 @@ class SceneCompositionEvidence(BaseModel):
     support_expectations: tuple[SupportExpectation, ...] = ()
     exclusive_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
     clearance_expectations: tuple[ClearanceExpectation, ...] = ()
+    adjacency_expectations: tuple[AdjacencyExpectation, ...] = ()
     context_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
 
 

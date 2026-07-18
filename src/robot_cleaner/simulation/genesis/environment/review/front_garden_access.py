@@ -38,7 +38,7 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v8"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v9"
 O5_RUNTIME_VIEW_IDS = (
     *(
         view_id

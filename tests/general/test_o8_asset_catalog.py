@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 from pxr import Usd, UsdGeom
 
+from robot_cleaner.domain.procedural_environment import SceneValidationReason
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
+    SceneValidator,
 )
 from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_catalog_stage,
@@ -177,7 +179,11 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     by_id = {item.semantic_id: item for item in scene.objects}
 
-    assert by_id["clutter.1"].tags == ("hose", "asset-family:hose-reel")
+    assert by_id["clutter.1"].tags == (
+        "hose",
+        "asset-family:hose-reel",
+        "adjacent-support:rear.extension",
+    )
     assert by_id["clutter.2"].kind.value == "BIN"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
     assert by_id["clutter.3"].kind.value == "BICYCLE"
@@ -231,6 +237,14 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
             )
             if (item := by_id.get(semantic_id)) is not None
         )
+        bicycle = by_id["front.clutter.bicycle"]
+        front_boundary = by_id["boundary.front-wall"].geometry.world_bounds
+        assert "adjacent-support:boundary.front-wall" in bicycle.tags
+        assert bicycle.geometry.yaw_deg == pytest.approx(90.0)
+        assert (
+            bicycle.geometry.world_bounds.minimum.y_m - front_boundary.maximum.y_m
+            <= 0.20
+        )
         for item in front_objects:
             bounds = item.geometry.world_bounds
             assert (
@@ -249,6 +263,38 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
                 not item.geometry.overlaps_xy(surface.geometry)
                 for surface in access_surfaces
             )
+
+
+def test_o8_wall_dependent_objects_require_their_named_adjacent_support() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    assert scene.composition is not None
+    expectations = {
+        item.object_id: item for item in scene.composition.adjacency_expectations
+    }
+    assert expectations["front.clutter.bicycle"].support_object_id == (
+        "boundary.front-wall"
+    )
+    assert expectations["front.clutter.wheelie-bin"].support_object_id == (
+        "boundary.front-wall"
+    )
+    assert expectations["clutter.1"].support_object_id == "rear.extension"
+    assert expectations["clutter.2"].support_object_id == "rear.extension"
+
+    displaced = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={"center_y_m": item.geometry.center_y_m + 1.0}
+                )
+            }
+        )
+        if item.semantic_id == "front.clutter.bicycle"
+        else item
+        for item in scene.objects
+    )
+    report = SceneValidator().validate(scene.model_copy(update={"objects": displaced}))
+
+    assert SceneValidationReason.INVALID_OBJECT_ADJACENCY in report.reasons
 
 
 def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
