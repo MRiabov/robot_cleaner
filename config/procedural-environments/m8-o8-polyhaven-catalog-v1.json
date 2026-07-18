@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "catalog_revision": "m8-o8-polyhaven-catalog-v1",
+  "source_resolution": "1k",
+  "assets": [
+    {
+      "family": "sedan",
+      "polyhaven_id": "covered_car",
+      "gltf_md5": "c38cd2ddf3fe2abe7ed8df2fd6020b84",
+      "include_md5": {
+        "covered_car.bin": "38f16c2c092dff1191ac5383acaf2ca0",
+        "textures/covered_car_arm_1k.jpg": "62f9a8c8719ce46ee5464462ec6ed6fc",
+        "textures/covered_car_diff_1k.jpg": "61c107225ca1cbd523d6d6e9c1775f22",
+        "textures/covered_car_nor_gl_1k.jpg": "afc43e8dd74213483a454cdb00f0f541"
+      }
+    },
+    {
+      "family": "shovel",
+      "polyhaven_id": "rusted_spade_01",
+      "gltf_md5": "491c4e090b3e836c79a3c954ba3ee213",
+      "include_md5": {
+        "rusted_spade_01.bin": "711dd23b96e5083ab06623eb7660dacd",
+        "textures/rusted_spade_01_arm_1k.jpg": "7f044d6fe73243259de3d3e2a9f32f26",
+        "textures/rusted_spade_01_diff_1k.jpg": "f45b63ecdafaf0b2a9ba11af71d499d4",
+        "textures/rusted_spade_01_nor_gl_1k.jpg": "e74e88df7540d62a922a682c69cc7065"
+      }
+    },
+    {
+      "family": "tyre",
+      "polyhaven_id": "old_tyre",
+      "gltf_md5": "e29d7aee130a850f2224ac0dd103617b",
+      "include_md5": {
+        "old_tyre.bin": "e29bd9703ad64da8883d8389b0cfb797",
+        "textures/old_tyre_arm_1k.jpg": "c9256d0d7cac005512cba4744ab29ab4",
+        "textures/old_tyre_diff_1k.jpg": "f52b712b8373b1d1a7c46702613f76cb",
+        "textures/old_tyre_nor_gl_1k.jpg": "e5eb6dd2cf7a8e80813bbc1bc21a6d3d"
+      }
+    },
+    {
+      "family": "bench",
+      "polyhaven_id": "painted_wooden_bench",
+      "gltf_md5": "784a49250144aa5299a93c1f3b6968d7",
+      "include_md5": {
+        "painted_wooden_bench.bin": "ed331b50f955852f007313c1a75c2e2d",
+        "textures/painted_wooden_bench_arm_1k.jpg": "754ecc7f47b1e5d032e45e22334954f1",
+        "textures/painted_wooden_bench_diff_1k.jpg": "60c7d0f34f52b1003345d318e35f468d",
+        "textures/painted_wooden_bench_nor_gl_1k.jpg": "08b74bebcff262c14beae35a4f7b3405"
+      }
+    },
+    {
+      "family": "patio-table",
+      "polyhaven_id": "outdoor_table_chair_set_01",
+      "source_node_name": "outdoor_table_chair_set_01_table",
+      "gltf_md5": "e5f81fc86b52135f5a5897a51b859b07",
+      "include_md5": {
+        "outdoor_table_chair_set_01.bin": "8596ca40855bc417ac5248a54bd85990",
+        "textures/outdoor_table_chair_set_01_chair_arm_1k.jpg": "52352847c3ce824803a9d500eec5614d",
+        "textures/outdoor_table_chair_set_01_chair_diff_1k.jpg": "cb6d4004ad957a6b89aabe4c8dddd6fd",
+        "textures/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg": "ac08f5c3335c94e1dca986383265c23a",
+        "textures/outdoor_table_chair_set_01_table_arm_1k.jpg": "cf5aa95ce8b83991eaf5048eacea0611",
+        "textures/outdoor_table_chair_set_01_table_diff_1k.jpg": "afd8871dffcad88170a27b5fce6e3c7d",
+        "textures/outdoor_table_chair_set_01_table_nor_gl_1k.jpg": "d284647b39e4ecda93b3ea85f40dc2d7"
+      }
+    },
+    {
+      "family": "patio-chair",
+      "polyhaven_id": "plastic_monobloc_chair_01",
+      "gltf_md5": "b0ac94e52b406e1815af47d9d84eadb4",
+      "include_md5": {
+        "plastic_monobloc_chair_01.bin": "cff97136a9c4bb57c62937cbb7d33a79",
+        "textures/plastic_monobloc_chair_01_arm_1k.jpg": "ce9271797fd8893a6c84f639f952d0b9",
+        "textures/plastic_monobloc_chair_01_diff_1k.jpg": "c36dfe0f38d6ca1632ba426c598e6764",
+        "textures/plastic_monobloc_chair_01_nor_gl_1k.jpg": "387f81f09c0754416298398277fb2a6d"
+      }
+    },
+    {
+      "family": "toy-ball",
+      "polyhaven_id": "dirty_football",
+      "gltf_md5": "a41294aa1a89eabf78007e2b167dab77",
+      "include_md5": {
+        "dirty_football.bin": "5e3fa176632006e753506c3fc163cb5a",
+        "textures/dirty_football_arm_1k.jpg": "cb2cfd84269e853068f43574fb193a15",
+        "textures/dirty_football_diff_1k.jpg": "b0155c115acc43c77759ac9812d40710",
+        "textures/dirty_football_nor_gl_1k.jpg": "41b10064ca63a7715b5402dca871b796"
+      }
+    },
+    {
+      "family": "hose-reel",
+      "polyhaven_id": "garden_hose_wall_mounted_01",
+      "gltf_md5": "0dc02c9d34e11ab0a00562894264d9e7",
+      "include_md5": {
+        "garden_hose_wall_mounted_01.bin": "ad482237273f1d551176350f324ea8e7",
+        "textures/garden_hose_wall_mounted_01_arm_1k.jpg": "dc51c6e0a6ed39a3168ca81f54265456",
+        "textures/garden_hose_wall_mounted_01_diff_1k.jpg": "a874ce98e7fe2e726a52001a25f78d5c",
+        "textures/garden_hose_wall_mounted_01_nor_gl_1k.jpg": "8de7b001a5e4a3a86effd35d802dde1c"
+      }
+    },
+    {
+      "family": "storage-crate",
+      "polyhaven_id": "plastic_crate_01",
+      "gltf_md5": "af44f97630da80a640c5e6d70e72c56b",
+      "include_md5": {
+        "plastic_crate_01.bin": "68c6e126a29ad4b72c21aa85f89a48c1",
+        "textures/plastic_crate_01_arm_1k.jpg": "a0c021fba58dc9fb16df94b1fdda2308",
+        "textures/plastic_crate_01_diff_1k.jpg": "0250b2750da634e95ef44b6ffb11681e",
+        "textures/plastic_crate_01_nor_gl_1k.jpg": "95f73143467ebbf4c55fb599269edc7b"
+      }
+    },
+    {
+      "family": "watering-can",
+      "polyhaven_id": "watering_can_metal_01",
+      "gltf_md5": "38a69c7bdf66a2a9e3348b4c766c8d64",
+      "include_md5": {
+        "textures/watering_can_metal_01_arm_1k.jpg": "ccc868c2394c1d085f1f76997626ccac",
+        "textures/watering_can_metal_01_diff_1k.jpg": "ea49aa546a86f15b6401b1a1bdc8cac2",
+        "textures/watering_can_metal_01_nor_gl_1k.jpg": "a94eebe05e42b53dd3b8f75a9a341598",
+        "watering_can_metal_01.bin": "26a41806730e420dc894a685d9a80fe3"
+      }
+    },
+    {
+      "family": "planter-pot",
+      "polyhaven_id": "planter_pot_clay",
+      "gltf_md5": "1c78fcfd6144747c97e2b822a6229c0d",
+      "include_md5": {
+        "planter_pot_clay.bin": "93aa55f6378a47c3e2d03eb5b98da8b0",
+        "textures/planter_pot_clay_arm_1k.jpg": "ec397ae29f1f52292cbc9482037c11c4",
+        "textures/planter_pot_clay_diff_1k.jpg": "6823eb18ca73c8cdcb3cbc04704c443b",
+        "textures/planter_pot_clay_nor_gl_1k.jpg": "269b48d6a5038e97acf9d670b7381b3a"
+      }
+    },
+    {
+      "family": "garden-gloves",
+      "polyhaven_id": "garden_gloves_01",
+      "gltf_md5": "45015bb690b0b6d1ebf7a84f4ab9f8b9",
+      "include_md5": {
+        "garden_gloves_01.bin": "1aed230a16b1b27887d9771bd51ee6ab",
+        "textures/garden_gloves_01_arm_1k.jpg": "18f0ea0ab0f29af115581d7ad377b756",
+        "textures/garden_gloves_01_diff_1k.jpg": "23ae081e2e1375d7f73a7925bdacc92e",
+        "textures/garden_gloves_01_nor_gl_1k.jpg": "396d3c1fb391e00dbd222e55d1257c9e"
+      }
+    }
+  ]
+}

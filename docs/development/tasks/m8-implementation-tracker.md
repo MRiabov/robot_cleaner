@@ -1098,6 +1098,62 @@ Batch-specific acceptance:
 - [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
   requirements pass; missing owner publication authority remains explicit.
 
+Corrective implementation note (2026-07-18): the project-authored 15-family
+catalog is retained only as lightweight CI, pipeline-diagnostic and
+explicitly labelled synthetic-training fixture data. It is not an O8 visual
+candidate. Catalog entries now carry an origin and every consumer names an
+explicit profile: `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and
+`SYNTHETIC_TRAINING` may select local fixtures, while `M8_RUNTIME`, `M8_REVIEW`,
+`PERCEPTION_EVAL`, and `ENV_012` fail closed unless every selected entry is an
+imported, hash-pinned CC0 asset. `just render-m8-o8-local-fixtures` regenerates
+the former portfolio with an explicit non-acceptance claim boundary. O8 remains
+**Not accepted** while the Poly Haven-first catalog, verified CC0 gap assets,
+imported review portfolio, immutable distribution lock and independent review
+are pending.
+
+Acquisition progress (2026-07-18): the first curated Poly Haven preparation
+manifest covers twelve of fifteen ordinary families. The Shed collection is a
+coherent backyard source for garden tools, furniture and small clutter; other
+Poly Haven collections are used when their object identity is a better match.
+Van, bicycle and wheelie-bin remain explicit CC0 gap families. Poly Haven's
+realistically proportioned `covered_car` supplies the first sedan-family
+obstacle; its cover makes it a valid stored/parked-car variant rather than the
+eventual complete sedan variation set.
+Development preparation overlays local fixtures for those four, while accepted
+profiles continue to fail closed. General props are capped at `900` runtime
+triangles. The topologically simple tiny ball, planter-pot and glove families
+use the stronger `300`-triangle, `128 px` tier. Fewer than twenty percent of the
+fifteen families may use a measured complex/large-mesh exception of at most
+`1,500` triangles; the bicycle is the first such exception after the `900`-face
+attempt failed visual recognition and its thin material regions reached their
+topology floor. The prepared GLB count, not Blender's transient edit-mesh count,
+enforces the ceiling.
+Verified upstream download bundles are retained in an ignored,
+provider-scoped review cache after the derived runtime GLB, USD layer and
+acquisition lock are complete. The lock names that cache, and deletion requires
+explicit reviewer approval of the corresponding simplified meshes. A failed
+preparation likewise retains its scoped temporary workspace for another pass.
+
+The curated BlenderKit overlay pins a CC0 city bicycle by public asset/version
+identifier, file identifier, byte size and SHA-256. `just
+prepare-m8-o8-imported-catalog` reads `BLENDKIT_API_KEY` only from the process or
+an ignored env file and invokes a separately installed Blender executable for
+headless `.blend` to GLB conversion. Blender is not a project or CI Python
+dependency. The lock records the Blender version but never the credential or
+temporary signed URL; successful preparation retains both `.blend` and
+converted source GLB in the ignored review cache until the decimated mesh is
+explicitly approved. Sedan, van
+and wheelie-bin remain the external-source gaps after this bicycle overlay is
+materialized and visually reviewed.
+
+Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
+bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,
+watering can, planter pot and garden gloves therefore remain physically
+pushable inside the interaction region. Furniture and mounted objects remain
+static colliders. O8 is still **Not accepted** pending the four gap imports,
+imported isolated/integrated renders, Genesis dynamics evidence, distribution
+publication and independent review.
+
 ## O9 — Neighbourhood And External Context Objects
 
 Add these 3D objects:

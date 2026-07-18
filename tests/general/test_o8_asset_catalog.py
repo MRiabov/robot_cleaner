@@ -1,0 +1,212 @@
+"""O8 catalog provenance, coverage and generic composition contracts."""
+
+from hashlib import sha256
+from pathlib import Path
+
+import pytest
+from pxr import Usd, UsdGeom
+
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.openusd.imported_assets import (
+    export_o8_catalog_stage,
+    export_o8_imported_assets_stage,
+    load_o8_runtime_meshes,
+)
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8_ASSET_SPECS,
+    O8_PROJECT_ASSET_REVISION,
+    O8AssetFamily,
+    O8AssetOrigin,
+    O8CatalogProfile,
+    load_o8_asset_catalog,
+    prepare_o8_imported_asset_catalog,
+    prepare_o8_local_fixture_catalog,
+)
+
+
+def test_o8_local_fixture_catalog_covers_required_real_scale_families(
+    tmp_path: Path,
+) -> None:
+    catalog = prepare_o8_local_fixture_catalog(tmp_path / "catalog")
+
+    assert set(catalog) == set(O8AssetFamily)
+    assert len(catalog) == 15
+    assert not (tmp_path / "catalog" / "source").exists()
+    for family, asset in catalog.items():
+        prepared = asset.prepared
+        assert asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE
+        assert prepared.license_id == "PROJECT-OWNED"
+        assert prepared.source_uri == f"project://m8/o8/{family.value}"
+        assert prepared.source_revision == O8_PROJECT_ASSET_REVISION
+        assert prepared.units == "m"
+        assert prepared.up_axis == "Y"
+        assert prepared.triangle_count <= asset.specification.triangle_ceiling
+        assert (
+            max(
+                component.base_colour_texture.width_px
+                for component in prepared.components
+            )
+            <= asset.specification.texture_max_px
+        )
+        assert sha256(prepared.runtime_glb.read_bytes()).hexdigest() == (
+            prepared.runtime_glb_sha256
+        )
+        assert sha256(prepared.usd_layer.read_bytes()).hexdigest() == (
+            prepared.usd_layer_sha256
+        )
+        assert not {"kenney", "quaternius"} & set(
+            prepared.source_uri.lower().split("/")
+        )
+
+
+def test_o8_complex_mesh_exception_is_bounded_below_twenty_percent() -> None:
+    exceptions = [
+        specification
+        for specification in O8_ASSET_SPECS.values()
+        if specification.triangle_ceiling > 900
+    ]
+
+    assert len(exceptions) <= 2
+    assert all(specification.triangle_ceiling <= 1_500 for specification in exceptions)
+
+
+def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
+    tmp_path: Path,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    stage_dir = tmp_path / "stage"
+
+    sidecar = export_o8_imported_assets_stage(
+        scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    runtime_meshes = load_o8_runtime_meshes(
+        stage_dir / "catalog", catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    entries = {
+        entry.semantic_id: entry
+        for entry in sidecar.entries
+        if entry.semantic_id.startswith("asset.")
+    }
+
+    assert set(entries) == {"asset.vehicle.customer"} | {
+        f"asset.clutter.{index}" for index in range(1, 9)
+    }
+    assert {
+        entries[f"asset.clutter.{index}"].interaction_role.value
+        for index in range(5, 9)
+    } == {"DYNAMIC_RIGID"}
+    stage = Usd.Stage.Open(str(stage_dir / "o8-imported-assets.usda"))
+    assert stage is not None
+    for entry in entries.values():
+        assert UsdGeom.Mesh(stage.GetPrimAtPath(entry.geometry_prim_path))
+        assert entry.geometry_digest in runtime_meshes
+        root = stage.GetPrimAtPath(entry.prim_path)
+        assert root.GetCustomDataByKey("m8:runtime_glb_sha256") == entry.geometry_digest
+        assert root.GetCustomDataByKey("m8:license_id") == "PROJECT-OWNED"
+        assert root.GetCustomDataByKey("m8:asset_origin") == (
+            O8AssetOrigin.PROJECT_AUTHORED_FIXTURE.value
+        )
+        assert root.GetCustomDataByKey("m8:catalog_profile") == (
+            O8CatalogProfile.CI_FIXTURE.value
+        )
+
+
+def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    index = next(
+        index
+        for index, item in enumerate(scene.objects)
+        if item.semantic_id == "clutter.1"
+    )
+    item = scene.objects[index]
+    invalid = scene.model_copy(
+        update={
+            "objects": (
+                *scene.objects[:index],
+                item.model_copy(update={"tags": ("asset-family:unknown",)}),
+                *scene.objects[index + 1 :],
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="O8_ASSET_FAMILY_UNKNOWN:clutter.1"):
+        export_o8_imported_assets_stage(
+            invalid,
+            tmp_path / "stage",
+            catalog_profile=O8CatalogProfile.CI_FIXTURE,
+        )
+
+
+def test_o8_accepted_runtime_selector_rejects_local_fixture_catalog(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "catalog"
+    prepare_o8_local_fixture_catalog(root)
+
+    with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_RUNTIME"):
+        load_o8_asset_catalog(root, profile=O8CatalogProfile.M8_RUNTIME)
+
+
+def test_o8_imported_catalog_requires_every_family_before_preparation(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ValueError, match="O8_IMPORTED_SOURCE_FAMILY_MISSING"):
+        prepare_o8_imported_asset_catalog((), tmp_path / "catalog")
+
+
+def test_o8_accepted_review_never_auto_generates_local_fixtures(tmp_path: Path) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+
+    with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_REVIEW"):
+        export_o8_imported_assets_stage(
+            scene,
+            tmp_path / "stage",
+            catalog_profile=O8CatalogProfile.M8_REVIEW,
+        )
+
+
+def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    assert by_id["clutter.1"].tags == ("hose", "asset-family:hose-reel")
+    assert by_id["clutter.2"].kind.value == "BIN"
+    assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
+    assert by_id["clutter.3"].kind.value == "BICYCLE"
+    assert all(
+        by_id[f"clutter.{index}"].interaction_role.value == "DYNAMIC_RIGID"
+        for index in range(5, 9)
+    )
+    rear_route = next(
+        route
+        for route in scene.access_plan.routes
+        if route.route_id == "route.rear.access"
+    )
+    assert rear_route.executable
+    assert rear_route.minimum_clearance_m <= 0.10
+
+
+def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
+    sidecar = export_o8_catalog_stage(
+        tmp_path / "review", catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    roles = {
+        entry.semantic_id.removeprefix("catalog."): entry.interaction_role.value
+        for entry in sidecar.entries
+    }
+
+    for family in (
+        O8AssetFamily.BICYCLE,
+        O8AssetFamily.WHEELIE_BIN,
+        O8AssetFamily.SHOVEL,
+        O8AssetFamily.TYRE,
+        O8AssetFamily.PATIO_CHAIR,
+        O8AssetFamily.TOY_BALL,
+        O8AssetFamily.STORAGE_CRATE,
+        O8AssetFamily.WATERING_CAN,
+        O8AssetFamily.PLANTER_POT,
+        O8AssetFamily.GARDEN_GLOVES,
+    ):
+        assert roles[family.value] == "DYNAMIC_RIGID"

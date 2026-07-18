@@ -16,6 +16,12 @@ first-failure cap per pytest tier. At 14:00 Dublin time, daily CI executes every
 test tier without that cap when `main` has advanced since its last completed
 daily attempt.
 
+Checked-in derived qualification evidence is deliberately excluded from the
+ordinary pull-request gate. A separate scheduled and manually dispatchable
+`Qualification evidence` workflow verifies that evidence against current inputs
+at 15:00 Dublin time, so digest drift remains visible without blocking feature
+integration on a generated hash mismatch.
+
 ## Source Requirements
 
 - Product requirement: Not applicable; CI execution does not change product behavior.

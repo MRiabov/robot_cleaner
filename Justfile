@@ -164,6 +164,22 @@ render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
 render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --output-dir {{output_dir}}
 
+# Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
+render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --output-dir {{output_dir}}
+
+# Selectively fetch, decimate and prepare the Poly Haven-first O8 development catalog.
+prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-catalog":
+    uv run --locked python scripts/prepare_m8_o8_polyhaven_catalog.py --output-dir {{output_dir}}
+
+# Prepare the Poly Haven catalog plus authenticated BlenderKit gap overlays.
+prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-catalog" env_file=".env" blender="blender" polyhaven_review_source_root="" blenderkit_review_source_root="":
+    uv run --locked python scripts/prepare_m8_o8_imported_catalog.py --env-file {{quote(env_file)}} --blender {{quote(blender)}} --output-dir {{quote(output_dir)}} {{if polyhaven_review_source_root != "" { "--polyhaven-review-source-root " + quote(polyhaven_review_source_root) } else { "" }}} {{if blenderkit_review_source_root != "" { "--blenderkit-review-source-root " + quote(blenderkit_review_source_root) } else { "" }}}
+
+# Render the mixed-provider O8 development catalog in kinematic Genesis.
+render-m8-o8-imported-development asset_root="artifacts/milestone-8/o8-imported-catalog" output_dir="artifacts/milestone-8/o8-imported-development":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-imported-development --asset-root {{quote(asset_root)}} --output-dir {{quote(output_dir)}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}

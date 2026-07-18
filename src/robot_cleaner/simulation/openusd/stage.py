@@ -80,7 +80,12 @@ def validate_fixture_stage(stage_path: Path, sidecar: UsdStageSidecar) -> None:
         path
         for path in actual_paths - expected_paths
         if not any(
-            path == f"{root}/Materials" or path.startswith(f"{root}/Materials/")
+            path == f"{root}/Materials"
+            or path.startswith(f"{root}/Materials/")
+            or (
+                path.startswith(f"{root}/")
+                and stage.GetPrimAtPath(path).IsA(UsdGeom.Mesh)
+            )
             for root in referenced_asset_roots
         )
     }
@@ -142,9 +147,13 @@ def stage_geometry_bounds(
         str, tuple[tuple[float, float, float], tuple[float, float, float]]
     ] = {}
     for entry in sidecar.entries:
-        bounds = cache.ComputeWorldBound(
-            stage.GetPrimAtPath(entry.geometry_prim_path)
-        ).ComputeAlignedRange()
+        root = stage.GetPrimAtPath(entry.prim_path)
+        target = (
+            root
+            if root.GetCustomDataByKey("m8:runtime_glb_sha256") is not None
+            else stage.GetPrimAtPath(entry.geometry_prim_path)
+        )
+        bounds = cache.ComputeWorldBound(target).ComputeAlignedRange()
         minimum, maximum = bounds.GetMin(), bounds.GetMax()
         result[entry.semantic_id] = (
             (float(minimum[0]), float(minimum[1]), float(minimum[2])),
