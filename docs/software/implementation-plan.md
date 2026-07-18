@@ -925,6 +925,11 @@ Implement:
 - One typed API supporting semantic subgoals, spatial goals, trajectories, and
   bounded action chunks without forcing every model to use the same output
   representation.
+- The provider-neutral request and provider-specific invocation boundary from
+  [Decision 0010](../decisions/0010-model-request-envelope.md): exact source-state
+  revisions, simulation-time validity, strict task-specific input payloads,
+  detached large sensor inputs, allowed output limits, and separate request and
+  invocation digests for paired model/baseline evaluation.
 - A common provider interface for oracle, recorded/replay, stub-worker,
   deterministic, model-backed, and hybrid providers.
 - Versioned experiment records that answer five separate questions: did the
