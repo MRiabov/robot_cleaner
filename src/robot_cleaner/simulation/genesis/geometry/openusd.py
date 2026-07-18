@@ -33,6 +33,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
     genesis_ci_terrain_grid_size,
 )
+from robot_cleaner.simulation.openusd.runtime_mesh_instances import (
+    runtime_mesh_instances,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
@@ -109,6 +112,7 @@ def build_usd_fixture_scene(
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     runtime_meshes: Mapping[str, Path] | None = None,
+    runtime_mesh_instance_batches: tuple[frozenset[str], ...] = (),
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
@@ -291,6 +295,17 @@ def build_usd_fixture_scene(
                 name="m8.review.cleaning-head-clearance",
             )
         mapping: dict[str, str] = {}
+        batch_by_semantic_id: dict[str, frozenset[str]] = {}
+        for batch in runtime_mesh_instance_batches:
+            if len(batch) < 2:
+                raise ValueError("RUNTIME_ASSET_BATCH_REQUIRES_MULTIPLE_INSTANCES")
+            overlap = set(batch_by_semantic_id).intersection(batch)
+            if overlap:
+                raise ValueError(
+                    "RUNTIME_ASSET_BATCH_SEMANTIC_OVERLAP:" + ",".join(sorted(overlap))
+                )
+            batch_by_semantic_id.update((semantic_id, batch) for semantic_id in batch)
+        materialized_batches: dict[frozenset[str], RuntimeEntityProtocol] = {}
         aggregate_entries = tuple(
             entry
             for entry in sidecar.entries
@@ -455,18 +470,85 @@ def build_usd_fixture_scene(
                         fallback_mesh=fallback_mesh,
                     )
                 )
-                entity = scene.add_entity(
-                    gs.morphs.Mesh(
-                        file=str(mesh_path),
-                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
-                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
-                        fixed=fixed,
-                        collision=collision,
-                    ),
-                    material=material,
-                    surface=surface,
-                    name=entry.semantic_id,
-                )
+                batch = batch_by_semantic_id.get(entry.semantic_id)
+                if batch is None:
+                    entity = scene.add_entity(
+                        gs.morphs.Mesh(
+                            file=str(mesh_path),
+                            pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
+                            euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                            fixed=fixed,
+                            collision=collision,
+                        ),
+                        material=material,
+                        surface=surface,
+                        name=entry.semantic_id,
+                    )
+                elif batch in materialized_batches:
+                    entity = materialized_batches[batch]
+                else:
+                    batch_entries = tuple(
+                        candidate
+                        for candidate in sidecar.entries
+                        if candidate.semantic_id in batch
+                    )
+                    if {candidate.semantic_id for candidate in batch_entries} != set(
+                        batch
+                    ):
+                        raise ValueError("RUNTIME_ASSET_BATCH_SEMANTIC_MISSING")
+                    poses: list[
+                        tuple[tuple[float, float, float], tuple[float, float, float]]
+                    ] = []
+                    for candidate in batch_entries:
+                        candidate_root = stage.GetPrimAtPath(candidate.prim_path)
+                        candidate_prim = stage.GetPrimAtPath(
+                            candidate.geometry_prim_path
+                        )
+                        if not candidate_prim.IsA(UsdGeom.Mesh):
+                            raise ValueError(
+                                "RUNTIME_ASSET_BATCH_REQUIRES_MESH:"
+                                f"{candidate.semantic_id}"
+                            )
+                        if (
+                            candidate.geometry_digest != entry.geometry_digest
+                            or candidate_root.GetCustomDataByKey(
+                                "m8:runtime_glb_sha256"
+                            )
+                            != entry.geometry_digest
+                        ):
+                            raise ValueError("RUNTIME_ASSET_BATCH_PATH_MISMATCH")
+                        candidate_values = {
+                            op.GetOpName().split(":")[-1]: op.Get()
+                            for op in UsdGeom.Xformable(
+                                candidate_root
+                            ).GetOrderedXformOps()
+                        }
+                        poses.append(
+                            (
+                                tuple(
+                                    candidate_values.get("translate", (0.0, 0.0, 0.0))
+                                ),
+                                tuple(
+                                    candidate_values.get("rotateXYZ", (0.0, 0.0, 0.0))
+                                ),
+                            )
+                        )
+                    if collision or not fixed:
+                        raise ValueError(
+                            "RUNTIME_ASSET_BATCH_REQUIRES_FIXED_VISUAL_ONLY"
+                        )
+                    entity = scene.add_entity(
+                        gs.morphs.MeshSet(
+                            files=runtime_mesh_instances(mesh_path, tuple(poses)),
+                            fixed=True,
+                            collision=False,
+                        ),
+                        material=material,
+                        surface=surface,
+                        name="runtime-mesh-batch-"
+                        + sha256("\n".join(sorted(batch)).encode()).hexdigest()[:12],
+                    )
+                    materialized_batches[batch] = cast(RuntimeEntityProtocol, entity)
             if runtime_entities is not None:
                 runtime_entities[entry.semantic_id] = cast(
                     RuntimeEntityProtocol, entity

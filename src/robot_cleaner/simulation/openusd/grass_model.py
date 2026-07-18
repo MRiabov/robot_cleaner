@@ -51,8 +51,10 @@ class GrassModelSelection(BaseModel):
     alpha_md5: str = Field(pattern=r"^[0-9a-f]{32}$")
     source_node_names: tuple[str, ...] = Field(min_length=1)
     tile_size_m: float = Field(gt=0.5, le=2.0)
-    tile_tuft_count: int = Field(ge=25, le=400)
-    target_triangles: int = Field(ge=1000, le=50000)
+    tile_tuft_count: int = Field(ge=25, le=1600)
+    instance_scale_min: float = Field(gt=0.0, le=3.0)
+    instance_scale_max: float = Field(gt=0.0, le=3.0)
+    target_triangles: int = Field(ge=1000, le=100000)
     texture_max_px: int = Field(ge=256, le=1024)
 
     @model_validator(mode="after")
@@ -65,6 +67,8 @@ class GrassModelSelection(BaseModel):
             raise ValueError("M8_GRASS_MODEL_INCLUDE_INVENTORY_EMPTY")
         if len(self.source_node_names) != len(set(self.source_node_names)):
             raise ValueError("M8_GRASS_MODEL_SOURCE_NODE_DUPLICATE")
+        if self.instance_scale_min > self.instance_scale_max:
+            raise ValueError("M8_GRASS_MODEL_INSTANCE_SCALE_INVALID")
         return self
 
 
@@ -83,6 +87,8 @@ class PreparedGrassModel(BaseModel):
     source_node_names: tuple[str, ...]
     tile_size_m: float
     tile_tuft_count: int
+    instance_scale_min: float
+    instance_scale_max: float
     scatter_seed: int
     asset: PreparedRuntimeAsset
 
@@ -185,6 +191,8 @@ def prepare_polyhaven_grass_model(
             source_node_names=selection.source_node_names,
             tile_size_m=selection.tile_size_m,
             tile_tuft_count=selection.tile_tuft_count,
+            instance_scale_min=selection.instance_scale_min,
+            instance_scale_max=selection.instance_scale_max,
             scatter_seed=_PREPARATION_SEED,
             asset=asset,
         )
@@ -235,7 +243,9 @@ def _derive_imported_tile(
                 (row * grid_size + column + random.randrange(len(templates)))
                 % len(templates)
             ].copy()
-            scale = random.uniform(0.84, 1.16)
+            scale = random.uniform(
+                selection.instance_scale_min, selection.instance_scale_max
+            )
             mesh.apply_scale(scale)
             mesh.apply_transform(
                 trimesh.transformations.rotation_matrix(

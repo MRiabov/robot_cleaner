@@ -53,7 +53,7 @@ from robot_cleaner.simulation.openusd.grass_model import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v4"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v7"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
@@ -90,6 +90,16 @@ def render_o5_front_garden_access_review(
     semantic_colours = _semantic_colours(
         tuple(entry.semantic_id for entry in sidecar.entries)
     )
+    grass_ids = frozenset(
+        item.semantic_id
+        for item in specification.objects
+        if GRASS_MODEL_TAG in item.tags
+    )
+    if grass_ids:
+        grass_semantic_colour = semantic_colours[min(grass_ids)]
+        semantic_colours.update(
+            (semantic_id, grass_semantic_colour) for semantic_id in grass_ids
+        )
     materials = {item.semantic_id: item.material for item in specification.objects}
     passes = {
         "shaded": {
@@ -106,6 +116,8 @@ def render_o5_front_garden_access_review(
     digests: dict[str, str] = {}
     mapping: dict[str, str] = {}
     shaded_runtime_types: dict[str, str] = {}
+    shaded_unique_runtime_entity_count = 0
+    grass_unique_runtime_entity_count = 0
     build_duration_s = 0.0
     render_duration_s = 0.0
     release_genesis_review_runtime()
@@ -122,6 +134,9 @@ def render_o5_front_garden_access_review(
                 if grass_model is not None
                 else None
             ),
+            runtime_mesh_instance_batches=(grass_ids,)
+            if grass_model is not None
+            else (),
             surface_colours=colours,
             surface_resolver=(
                 genesis_review_surface_resolver(specification, active_texture_catalog)
@@ -185,6 +200,12 @@ def render_o5_front_garden_access_review(
                     semantic_id: type(entity).__name__
                     for semantic_id, entity in sorted(runtime_entities.items())
                 }
+                shaded_unique_runtime_entity_count = len(
+                    {id(entity) for entity in runtime_entities.values()}
+                )
+                grass_unique_runtime_entity_count = len(
+                    {id(runtime_entities[semantic_id]) for semantic_id in grass_ids}
+                )
                 _validate_grass_model_runtime(
                     specification, grass_model, shaded_runtime_types
                 )
@@ -242,13 +263,17 @@ def render_o5_front_garden_access_review(
             "entity_kind": "KINEMATIC_VISUAL",
             "collision_enabled": False,
             "mapped_entity_count": len(mapping),
+            "unique_runtime_entity_count": shaded_unique_runtime_entity_count,
             "rigid_entity_count_from_context": 0,
         },
         "professional_grass_texture": _grass_texture_record(
             specification, texture_catalog
         ),
         "professional_grass_model": _grass_model_record(
-            specification, grass_model, shaded_runtime_types
+            specification,
+            grass_model,
+            shaded_runtime_types,
+            grass_unique_runtime_entity_count,
         ),
         "timings_s": {
             "build_all_passes": build_duration_s,
@@ -291,6 +316,7 @@ def _grass_model_record(
     specification: ResidentialSceneSpec,
     grass_model: PreparedGrassModel | None,
     runtime_types: dict[str, str],
+    unique_runtime_entity_count: int,
 ) -> dict[str, object] | None:
     if grass_model is None:
         return None
@@ -310,8 +336,14 @@ def _grass_model_record(
         "source_node_names": grass_model.source_node_names,
         "scatter_seed": grass_model.scatter_seed,
         "imported_tufts_per_tile": grass_model.tile_tuft_count,
+        "instance_scale_range": (
+            grass_model.instance_scale_min,
+            grass_model.instance_scale_max,
+        ),
         "tile_triangle_count": grass_model.asset.triangle_count,
         "lawn_model_instance_count": len(grass_ids),
+        "genesis_instance_strategy": "MeshSet",
+        "unique_runtime_entity_count": unique_runtime_entity_count,
         "runtime_glb_sha256": grass_model.asset.runtime_glb_sha256,
         "usd_layer_sha256": grass_model.asset.usd_layer_sha256,
         "interaction_role": InteractionRole.KINEMATIC_VISUAL.value,

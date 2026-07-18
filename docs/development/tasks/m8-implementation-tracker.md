@@ -1015,7 +1015,10 @@ reusable visual tile. The static lawn remains the only collision/support
 surface; every grass tile is `KINEMATIC_VISUAL`, collision-disabled and excluded
 from route obstacles. Semantic and collision passes remain diagnostic; the
 manifest records the source pins, prepared hashes, triangle budget and observed
-runtime entity type for every model instance.
+runtime entity type for every model instance. Repeated lawn tiles are decoded
+once per prepared GLB revision and passed to Genesis 1.2.2 through one
+collision-disabled `gs.morphs.MeshSet`; the semantic IDs alias that single
+runtime entity instead of reparsing the same GLB into 20 separate entities.
 This is implementation evidence only and does not change O5's unaccepted
 status.
 

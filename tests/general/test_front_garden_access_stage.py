@@ -111,6 +111,8 @@ def test_o5_stage_references_imported_grass_meshes_as_visual_only(
         source_node_names=("grass_medium_01_small_a_LOD0",),
         tile_size_m=1.15,
         tile_tuft_count=121,
+        instance_scale_min=1.0,
+        instance_scale_max=1.0,
         scatter_seed=20260718,
         asset=asset,
     )

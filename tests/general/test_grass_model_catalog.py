@@ -20,7 +20,9 @@ def test_grass_model_catalog_pins_real_polyhaven_geometry_and_textures() -> None
     assert selection.gltf_md5 == "28dd8247f3faa749bf87a0b84be01e7e"
     assert "grass_medium_01.bin" in selection.include_md5
     assert selection.alpha_md5 == "6b5b251ef1ca9a69ab9f49def66d758a"
-    assert any(name.endswith("_small_a_LOD0") for name in selection.source_node_names)
-    assert any(name.endswith("_large_a_LOD0") for name in selection.source_node_names)
-    assert selection.tile_tuft_count == 225
-    assert selection.target_triangles == 40_000
+    assert len(selection.source_node_names) == 4
+    assert all("_tiny_" in name for name in selection.source_node_names)
+    assert selection.tile_tuft_count == 1_600
+    assert selection.instance_scale_min == 1.5
+    assert selection.instance_scale_max == 1.9
+    assert selection.target_triangles == 100_000
