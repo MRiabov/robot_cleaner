@@ -37,7 +37,8 @@ wall remains the collision authority for vines.
 - Standalone bushes use three slightly offset authored crowns so the alpha
   cutout surface remains leafy without exposing the wall or terrain behind it
   as an apparent internal block.
-- Shaded review uses collision-free overlapping, irregular lobed foliage cores beneath
+- Shaded review aggregates collision-free, irregular lobed foliage cores per
+  hedge or shrub beneath
   the imported leaf shell. This makes bushes and clipped hedges continuous
   without exposing rectangular proxy faces; the conservative box remains
   visible only in the collision pass.

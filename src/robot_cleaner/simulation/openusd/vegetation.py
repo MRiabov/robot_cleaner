@@ -202,16 +202,16 @@ def _compose_imported_foliage(
             placements,
             hedge=item.kind is SceneObjectKind.HEDGE,
         )
-        for index, placement in enumerate(placements, start=1):
-            entries.append(
-                _add_visual_core(
-                    stage,
-                    f"visual.{item.semantic_id}.foliage-core.{index}",
-                    placement,
-                    core_size,
-                    source_semantic_id=item.semantic_id,
-                )
+        entries.append(
+            _add_visual_core(
+                stage,
+                f"visual.{item.semantic_id}.foliage-core",
+                placements,
+                core_size,
+                source_semantic_id=item.semantic_id,
             )
+        )
+        for index, placement in enumerate(placements, start=1):
             entries.append(
                 _add_visual_instance(
                     stage,
@@ -297,7 +297,7 @@ def _foliage_core_size(
 def _add_visual_core(
     stage: Usd.Stage,
     semantic_id: str,
-    placement: FoliagePlacement,
+    placements: tuple[FoliagePlacement, ...],
     size_m: tuple[float, float, float],
     *,
     source_semantic_id: str,
@@ -307,27 +307,34 @@ def _add_visual_core(
     long_axis = 0 if along_x else 1
     cross_axis = 1 if along_x else 0
     lobe_offsets = (-0.30, -0.20, -0.10, 0.0, 0.11, 0.21, 0.30)
-    lobes: list[trimesh.Trimesh] = []
-    for index, along_offset in enumerate(lobe_offsets):
-        lobe = trimesh.creation.icosphere(subdivisions=1, radius=0.5)
-        lobe_scale = np.asarray(size_m, dtype=np.float64)
-        lobe_scale[long_axis] *= 0.43 + 0.04 * (index % 3)
-        lobe_scale[cross_axis] *= 0.76 + 0.08 * ((index + 1) % 3)
-        lobe_scale[2] *= 0.58 + 0.06 * ((index + 2) % 3)
-        lobe.apply_scale(lobe_scale)
-        offset = np.zeros(3, dtype=np.float64)
-        offset[long_axis] = along_offset * size_m[long_axis]
-        offset[cross_axis] = (0.07 if index % 2 else -0.07) * size_m[cross_axis]
-        offset[2] = (-0.08 + 0.04 * (index % 4)) * size_m[2]
-        lobe.apply_translation(offset)
-        lobes.append(lobe)
-    cluster = trimesh.util.concatenate(lobes)
+    clusters: list[trimesh.Trimesh] = []
+    for placement in placements:
+        lobes: list[trimesh.Trimesh] = []
+        for index, along_offset in enumerate(lobe_offsets):
+            lobe = trimesh.creation.icosphere(subdivisions=1, radius=0.5)
+            lobe_scale = np.asarray(size_m, dtype=np.float64)
+            lobe_scale[long_axis] *= 0.43 + 0.04 * (index % 3)
+            lobe_scale[cross_axis] *= 0.76 + 0.08 * ((index + 1) % 3)
+            lobe_scale[2] *= 0.58 + 0.06 * ((index + 2) % 3)
+            lobe.apply_scale(lobe_scale)
+            offset = np.zeros(3, dtype=np.float64)
+            offset[long_axis] = along_offset * size_m[long_axis]
+            offset[cross_axis] = (0.07 if index % 2 else -0.07) * size_m[cross_axis]
+            offset[2] = (-0.08 + 0.04 * (index % 4)) * size_m[2]
+            lobe.apply_translation(offset)
+            lobes.append(lobe)
+        cluster = trimesh.util.concatenate(lobes)
+        transform = trimesh.transformations.rotation_matrix(
+            np.deg2rad(placement.yaw_deg), (0.0, 0.0, 1.0)
+        )
+        transform[:3, 3] = placement.center_m
+        cluster.apply_transform(transform)
+        clusters.append(cluster)
+    cluster = trimesh.util.concatenate(clusters)
     vertices = np.asarray(cluster.vertices, dtype=np.float64)
     faces = np.asarray(cluster.faces, dtype=np.int64)
     root_path = f"/M8/s_{semantic_id.encode().hex()}"
     root = UsdGeom.Xform.Define(stage, root_path)
-    root.AddTranslateOp().Set(placement.center_m)
-    root.AddRotateXYZOp().Set((0.0, 0.0, placement.yaw_deg))
     mesh = UsdGeom.Mesh.Define(stage, f"{root_path}/mesh")
     mesh.CreatePointsAttr([tuple(point) for point in vertices])
     mesh.CreateFaceVertexCountsAttr([3] * len(faces))
