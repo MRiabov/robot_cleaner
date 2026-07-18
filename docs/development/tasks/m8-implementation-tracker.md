@@ -1188,6 +1188,14 @@ publication and independent review.
 
 ## O9 — Neighbourhood And External Context Objects
 
+The qualitative coverage basis is the owner-supplied
+[Dublin residential street](../../research/procedural-environments/dublin-residential-streets/README.md)
+and [Tralee residential street](../../research/procedural-environments/tralee-residential-streets/README.md)
+reference sets. O9 implements their recurring, composable street-section,
+neighbourhood, vegetation, parking, utility and distant-context axes; it does
+not reconstruct a photographed street or infer dimensions and ownership from
+the screenshots.
+
 Add these 3D objects:
 
 - west/east adjacent lots and houses with coherent frontages;
@@ -1228,6 +1236,10 @@ Batch-specific acceptance:
   geometries.
 - [ ] Fixed gate/door, vehicle/bin and vegetation/clutter events use simulation
   time and produce deterministic evidence invalidation and recovery outcomes.
+- [ ] Fixed Dublin and Tralee neighbourhood profiles collectively realize the
+  required street-reference axes, and every reference checklist item maps to a
+  compiled capability, deterministic test and independently reviewed actual-3D
+  artifact or to an approved scope decision.
 
 ## Incremental Visual Quality
 
@@ -1403,9 +1415,9 @@ The gate requires:
 - [-] At least 12 immutable business handoff scenes collectively cover every
   named house, window, garden, terrain, access, vegetation, asset,
   neighbourhood, water and occupied-site family.
-- [ ] Every Dublin, Tralee, backyard, window, terrain and rendering checklist
-  item links to a capability, test, integrated actual-3D artifact and scene ID,
-  or an approved scope decision.
+- [ ] Every Dublin and Tralee frontage/street, backyard, window, terrain and
+  rendering checklist item links to a capability, test, integrated actual-3D
+  artifact and scene ID, or an approved scope decision.
 - [-] Validation and future-qualification reservations meet `ENV-011`; model or
   policy results did not select, remove or relabel manifests.
 - [-] Coverage derives from compiled geometry, relationships, materials, task
