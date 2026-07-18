@@ -440,6 +440,10 @@ remain open.
 
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
+Detailed M10 state, blocker routing, probe evidence, and acceptance are owned by
+the [M10 delivery tracker](./m10-implementation-tracker.md). This table remains
+the cross-milestone dependency ledger and paper-capability source of truth.
+
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [ ] | `EVID-1` | M | PR #40, `DQA-9` | Versioned provider-kind, provenance, artifact-identity, evidence-reference, and capability/evaluation-result schemas. The existing closure matrix remains the sole paper-capability ledger; this batch does not create a second checklist or a placeholder qualification runner. | Oracle, deterministic, replay, stub, model, and hybrid evidence remain distinguishable; oracle evidence cannot satisfy a model requirement; fixtures serialize byte-stably; missing/unsupported/failed evidence remains explicit; `just check`. |

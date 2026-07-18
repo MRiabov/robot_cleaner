@@ -891,6 +891,9 @@ models, learned policies or policy-quality claims.
 
 Branch slug: `feature/p0-policy-foundation`
 
+Detailed delivery order, current state, blocker routing, probe evidence, and
+acceptance are owned by the [M10 delivery tracker](../development/tasks/m10-implementation-tracker.md).
+
 Goal: establish the common state, evidence, proposal, provider, and result
 contracts required by every oracle-backed and model-backed policy experiment.
 The paper-capability closure matrix in the execution tracker remains the sole
