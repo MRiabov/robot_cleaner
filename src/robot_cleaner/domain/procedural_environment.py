@@ -27,6 +27,7 @@ from robot_cleaner.domain.scene_geometry import (
     world_bounds,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.domain.visual_rendering import ResidentialVisualSpecification
 
 
 class InteractionRole(StrEnum):
@@ -636,6 +637,7 @@ class ResidentialSceneSpec(BaseModel):
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
     operable_window_states: tuple[OperableWindowState, ...] = ()
     objects: tuple[SceneObject, ...]
+    visual: ResidentialVisualSpecification
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
     coverage_tags: tuple[str, ...]
@@ -649,6 +651,10 @@ class ResidentialSceneSpec(BaseModel):
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
         known_ids = set(identifiers)
+        visual_ids = {binding.semantic_id for binding in self.visual.bindings}
+        expected_visual_ids = known_ids | {self.terrain.semantic_id}
+        if visual_ids != expected_visual_ids:
+            raise ValueError("M8_TEXTURE_BINDING_COVERAGE_MISMATCH")
         pane_surface_ids = [surface.pane_id for surface in self.pane_surfaces]
         if len(pane_surface_ids) != len(set(pane_surface_ids)):
             raise ValueError("O3_PANE_SURFACE_DUPLICATE")

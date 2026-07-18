@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "catalog_revision": "m8-residential-polyhaven-textures-v1",
+  "source_resolution": "1k",
+  "textures": [
+    {
+      "surface_material": "CONCRETE",
+      "texture_set_id": "polyhaven.concrete-floor-02",
+      "polyhaven_id": "concrete_floor_02",
+      "name": "Concrete Floor 02",
+      "source_page": "https://polyhaven.com/a/concrete_floor_02",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "1cfee53d2f82fa59726ab7ae6a2e8c09", "size_bytes": 776097},
+        "roughness": {"md5": "653d60d0db1872a49138455cf31c8326", "size_bytes": 318550},
+        "normal": {"md5": "c2065fd81f571f4e39163ea5661128fb", "size_bytes": 192757}
+      }
+    },
+    {
+      "surface_material": "TARMAC",
+      "texture_set_id": "polyhaven.asphalt-02",
+      "polyhaven_id": "asphalt_02",
+      "name": "Asphalt 02",
+      "source_page": "https://polyhaven.com/a/asphalt_02",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [3.0, 3.0],
+      "channels": {
+        "diffuse": {"md5": "fa19772d4817754c3efab708c651f5a8", "size_bytes": 731707},
+        "roughness": {"md5": "ec80a2929797c1b3ffc121c4f665585a", "size_bytes": 544032},
+        "normal": {"md5": "338da8de636ea36133170578cac82e8e", "size_bytes": 1240122}
+      }
+    },
+    {
+      "surface_material": "PAVING",
+      "texture_set_id": "polyhaven.concrete-pavers-02",
+      "polyhaven_id": "concrete_pavers_02",
+      "name": "Concrete Pavers 02",
+      "source_page": "https://polyhaven.com/a/concrete_pavers_02",
+      "authors": ["Amal Kumar"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "a0669d6bb1ef8db865b7c05795761c5b", "size_bytes": 699805},
+        "roughness": {"md5": "8534baafe6b4c0697a21ef2020be347a", "size_bytes": 332936},
+        "normal": {"md5": "4af20fb7e056987a7441d365d9d3fc80", "size_bytes": 704346}
+      }
+    },
+    {
+      "surface_material": "STONE",
+      "texture_set_id": "polyhaven.rustic-stone-wall-02",
+      "polyhaven_id": "rustic_stone_wall_02",
+      "name": "Rustic Stone Wall 02",
+      "source_page": "https://polyhaven.com/a/rustic_stone_wall_02",
+      "authors": ["Amal Kumar"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [1.5, 1.5],
+      "channels": {
+        "diffuse": {"md5": "9ca81a5ea589ea55a547bccc43c9df85", "size_bytes": 794327},
+        "roughness": {"md5": "d5fad1c25c7bc87dd697d8491e43f9fc", "size_bytes": 517126},
+        "normal": {"md5": "9612e01f923facfdd420fd7b811269b0", "size_bytes": 1191033}
+      }
+    },
+    {
+      "surface_material": "GRAVEL_COMPACT",
+      "texture_set_id": "polyhaven.gravel-road",
+      "polyhaven_id": "gravel_road",
+      "name": "Gravel Road",
+      "source_page": "https://polyhaven.com/a/gravel_road",
+      "authors": ["Amal Kumar"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "d259491a6cb5ca0e96d3941758f8bb47", "size_bytes": 684038},
+        "roughness": {"md5": "2666aa6329169e7a8a24b892a977c2b1", "size_bytes": 361584},
+        "normal": {"md5": "6be4a6d4c869c9714c0224619d587837", "size_bytes": 983723}
+      }
+    },
+    {
+      "surface_material": "GRAVEL_LOOSE",
+      "texture_set_id": "polyhaven.gravel-floor-02",
+      "polyhaven_id": "gravel_floor_02",
+      "name": "Gravel Floor 02",
+      "source_page": "https://polyhaven.com/a/gravel_floor_02",
+      "authors": ["Dimitrios Savva", "Jenelle van Heerden"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "9e420814367b8ee7a25bcfea10ff4b08", "size_bytes": 1240441},
+        "roughness": {"md5": "f6d14a303ac3555e5f10b3aa22dbdc3d", "size_bytes": 680926},
+        "normal": {"md5": "ed3da750848a3e05faff98bc5b08c491", "size_bytes": 1545680}
+      }
+    },
+    {
+      "surface_material": "DIRT",
+      "texture_set_id": "polyhaven.dirt-floor",
+      "polyhaven_id": "dirt_floor",
+      "name": "Dirt Floor",
+      "source_page": "https://polyhaven.com/a/dirt_floor",
+      "authors": ["eye-candy.xyz"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.07, 2.07],
+      "channels": {
+        "diffuse": {"md5": "8cc8bfdfb74fd7761c6d518d13dc4e45", "size_bytes": 903417},
+        "roughness": {"md5": "b227b1c9150be1e4303d6a45f757a990", "size_bytes": 389725},
+        "normal": {"md5": "c0af23552b3c47498bec6ee9ff9fe194", "size_bytes": 1167485}
+      }
+    },
+    {
+      "surface_material": "MUD_RISK",
+      "texture_set_id": "polyhaven.muddy-tracks",
+      "polyhaven_id": "muddy_tracks",
+      "name": "Muddy Tracks",
+      "source_page": "https://polyhaven.com/a/muddy_tracks",
+      "authors": ["Amal Kumar"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.25, 2.25],
+      "channels": {
+        "diffuse": {"md5": "a0d904939720504810f60377c6463deb", "size_bytes": 717431},
+        "roughness": {"md5": "cb1f5d65864892760bf6c8668d2427fc", "size_bytes": 741337},
+        "normal": {"md5": "73598ec70cab540080a0521ac839435d", "size_bytes": 1311155}
+      }
+    },
+    {
+      "surface_material": "GRASS",
+      "texture_set_id": "polyhaven.leafy-grass",
+      "polyhaven_id": "leafy_grass",
+      "name": "Leafy Grass",
+      "source_page": "https://polyhaven.com/a/leafy_grass",
+      "authors": ["Charlotte Baglioni"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "0dbc071e91d6905edfcfbe8eb785a1ab", "size_bytes": 1195394},
+        "roughness": {"md5": "05f6bb1383e12b327727d313c5899cf2", "size_bytes": 511385},
+        "normal": {"md5": "8279e096e204ea326d57a318869f99df", "size_bytes": 1466049}
+      }
+    },
+    {
+      "surface_material": "SOIL",
+      "texture_set_id": "polyhaven.brown-mud",
+      "polyhaven_id": "brown_mud",
+      "name": "Brown Mud",
+      "source_page": "https://polyhaven.com/a/brown_mud",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [1.3, 1.3],
+      "channels": {
+        "diffuse": {"md5": "b141af27b413db140818d0a4998c394c", "size_bytes": 501955},
+        "roughness": {"md5": "fb4d5d8ef98ebee6a402955b99103a3a", "size_bytes": 340815},
+        "normal": {"md5": "62df05266fa5a0adc7733a7184a15dea", "size_bytes": 1011780}
+      }
+    },
+    {
+      "surface_material": "DECKING",
+      "texture_set_id": "polyhaven.wood-planks-grey",
+      "polyhaven_id": "wood_planks_grey",
+      "name": "Wood Planks Grey",
+      "source_page": "https://polyhaven.com/a/wood_planks_grey",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [1.5, 1.5],
+      "channels": {
+        "diffuse": {"md5": "f2b4a70fed329c13850917c5f2d1498c", "size_bytes": 228279},
+        "roughness": {"md5": "eb620bf4c075153d9272de00f1bf7633", "size_bytes": 186804},
+        "normal": {"md5": "fe633ea606ac22b732d4204a7fa52b03", "size_bytes": 157419}
+      }
+    },
+    {
+      "surface_material": "BRICK",
+      "texture_set_id": "polyhaven.red-brick-03",
+      "polyhaven_id": "red_brick_03",
+      "name": "Red Brick 03",
+      "source_page": "https://polyhaven.com/a/red_brick_03",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [1.0, 1.0],
+      "channels": {
+        "diffuse": {"md5": "d157c6d6dd774762b4269927a87fe9b5", "size_bytes": 694500},
+        "roughness": {"md5": "8f16439361c5fe27f9df03be279ce8c9", "size_bytes": 286623},
+        "normal": {"md5": "e89ce432d9160edb7c902f901756865f", "size_bytes": 955430}
+      }
+    },
+    {
+      "surface_material": "RENDER",
+      "texture_set_id": "polyhaven.beige-wall-001",
+      "polyhaven_id": "beige_wall_001",
+      "name": "Beige Wall 001",
+      "source_page": "https://polyhaven.com/a/beige_wall_001",
+      "authors": ["Dimitrios Savva", "Rico Cilliers"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [3.0, 3.0],
+      "channels": {
+        "diffuse": {"md5": "a99610d7d72ec6fb20ae991ad69b3eb7", "size_bytes": 33074},
+        "roughness": {"md5": "40d8616d65055c4c984a2807ce933287", "size_bytes": 151256},
+        "normal": {"md5": "2f5fc5b63c425b359089468f4d719ef5", "size_bytes": 153434}
+      }
+    },
+    {
+      "surface_material": "SLATE",
+      "texture_set_id": "polyhaven.roof-slates-02",
+      "polyhaven_id": "roof_slates_02",
+      "name": "Roof Slates 02",
+      "source_page": "https://polyhaven.com/a/roof_slates_02",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [3.0, 3.0],
+      "channels": {
+        "diffuse": {"md5": "d7683ac63f6d46159790186f2e19919f", "size_bytes": 515626},
+        "roughness": {"md5": "90922aa9a6fe1bd6b6fc59548e476705", "size_bytes": 307076},
+        "normal": {"md5": "e661093ac3305df7de9159ad07ef5f75", "size_bytes": 763206}
+      }
+    },
+    {
+      "surface_material": "TIMBER",
+      "texture_set_id": "polyhaven.wood-plank-wall",
+      "polyhaven_id": "wood_plank_wall",
+      "name": "Wood Plank Wall",
+      "source_page": "https://polyhaven.com/a/wood_plank_wall",
+      "authors": ["Dimitrios Savva"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [1.0, 1.0],
+      "channels": {
+        "diffuse": {"md5": "7ecc889d40023f64b311dd5868a296d5", "size_bytes": 498698},
+        "roughness": {"md5": "3257d0accf11735c74be50ef5897f86e", "size_bytes": 384348},
+        "normal": {"md5": "3507c59155dbbf14f47eb8ab4b66e999", "size_bytes": 683480}
+      }
+    },
+    {
+      "surface_material": "METAL",
+      "texture_set_id": "polyhaven.metal-plate-02",
+      "polyhaven_id": "metal_plate_02",
+      "name": "Metal Plate 02",
+      "source_page": "https://polyhaven.com/a/metal_plate_02",
+      "authors": ["Rob Tuytel"],
+      "license_id": "CC0-1.0",
+      "physical_size_m": [2.0, 2.0],
+      "channels": {
+        "diffuse": {"md5": "531b7e067dc537e0b3c7962175e04ffd", "size_bytes": 625917},
+        "roughness": {"md5": "1fa97d5031aa575656a316bfd404ca4d", "size_bytes": 911772},
+        "normal": {"md5": "ce8198004fd9409f592a7f024be0c01e", "size_bytes": 183264}
+      }
+    }
+  ]
+}
