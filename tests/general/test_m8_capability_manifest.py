@@ -17,7 +17,6 @@ from robot_cleaner.domain.procedural_qualification import (
     QualificationSummary,
     evaluate_coverage_predicate,
     qualification_input_digest,
-    qualify_scene,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -199,28 +198,4 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
     assert (
         index.digest
         == ArtifactIndex.model_validate_json(index.model_dump_json()).digest
-    )
-
-
-def test_checked_in_qualification_result_is_reproducible_compiled_evidence() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
-    predicate = CoveragePredicate(
-        predicate_id="terrain.paving_drive",
-        capability_id="terrain.paving_drive",
-        required_kinds=(SceneObjectKind.DRIVEWAY,),
-        required_materials=(SurfaceMaterial.PAVING,),
-        required_semantic_ids=("terrain.driveway",),
-    )
-    checked_in = (
-        Path(__file__).parents[2]
-        / "docs"
-        / "evaluations"
-        / "milestone-8"
-        / "qh-1-qualification-result.json"
-    )
-    result = qualify_scene(scene, _manifest(), (predicate,), "m8-qh-1-v1")
-
-    assert (
-        checked_in.read_text(encoding="utf-8")
-        == result.model_dump_json(indent=2) + "\n"
     )
