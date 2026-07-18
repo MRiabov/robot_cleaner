@@ -94,6 +94,7 @@ class CartesianPaneMapping:
     pane_center_z_m: float
     mast_pivot_m: tuple[float, float, float]
     minimum_axis_length_m: float
+    minimum_head_axis_length_m: float
     brush_normal_offset_m: float
     contact_depth_m: float
     pane_x_to_world_y_sign: float = -1.0
@@ -105,6 +106,7 @@ class CartesianPaneMapping:
             self.pane_center_z_m,
             *self.mast_pivot_m,
             self.minimum_axis_length_m,
+            self.minimum_head_axis_length_m,
             self.brush_normal_offset_m,
             self.contact_depth_m,
             self.pane_x_to_world_y_sign,
@@ -113,6 +115,8 @@ class CartesianPaneMapping:
             raise ValueError("cartesian pane mapping must be finite")
         if (
             self.minimum_axis_length_m <= 0.0
+            or self.minimum_head_axis_length_m <= 0.0
+            or self.minimum_head_axis_length_m > self.minimum_axis_length_m
             or self.brush_normal_offset_m < 0.0
             or self.contact_depth_m < 0.0
             or abs(self.pane_x_to_world_y_sign) != 1.0
@@ -173,8 +177,8 @@ class CartesianPaneMapping:
     def cleaning_head_target_for_pose(
         self, pose: MastTargetPose
     ) -> tuple[float, float, float]:
-        """Return nominal rigid head origin for one mast target."""
-        axis_length = self.minimum_axis_length_m + pose.extension_m
+        """Return the nominal rigid cleaning-head link origin for one mast target."""
+        axis_length = self.minimum_head_axis_length_m + pose.extension_m
         horizontal = sin(pose.elevation_rad)
         pivot_x, pivot_y, pivot_z = self.mast_pivot_m
         return (

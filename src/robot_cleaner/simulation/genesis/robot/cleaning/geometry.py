@@ -48,6 +48,11 @@ def minimum_brush_axis_length(parameters: BrushParameters) -> float:
     return 0.05 + 1.45 + parameters.brush_size_m[2] / 2.0
 
 
+def minimum_head_axis_length() -> float:
+    """Distance from the mast pivot to the cleaning-head link at home."""
+    return 0.05 + 1.45
+
+
 def brush_normal_offset(parameters: BrushParameters) -> float:
     """Rigid head-to-front offset perpendicular to the mast axis."""
     return parameters.brush_center_in_head_m[0] + parameters.brush_size_m[0] / 2.0
