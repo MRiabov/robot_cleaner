@@ -665,7 +665,7 @@ def _review_uv_box_path(
 ) -> Path:
     """Cache an exact visual-only box with independent per-face UVs."""
     digest = sha256(
-        f"m8-review-metric-uv-v2:{size!r}:{mapping!r}".encode()
+        f"m8-review-metric-uv-v3:{size!r}:{mapping!r}".encode()
     ).hexdigest()[:20]
     path = Path(gettempdir()) / "robot-cleaner" / "review-uv-boxes" / f"{digest}.obj"
     if path.is_file():
@@ -681,33 +681,33 @@ def _review_uv_box_path(
         (half_x, half_y, -half_z),
         (half_x, half_y, half_z),
     )
+    # Wind every face outwards.  Genesis shades these review meshes with PBR
+    # normal maps; inward faces force the visible facade through the
+    # double-sided backface path and expose each aperture-wall block as a
+    # differently lit strip.
     source_faces = (
-        (0, 2, 3, 1),
-        (4, 5, 7, 6),
-        (0, 1, 5, 4),
-        (2, 6, 7, 3),
-        (0, 4, 6, 2),
-        (1, 3, 7, 5),
-    )
-    face_dimensions_m = (
-        (size[1], size[2]),
-        (size[1], size[2]),
-        (size[0], size[2]),
-        (size[0], size[2]),
-        (size[0], size[1]),
-        (size[0], size[1]),
+        (0, 1, 3, 2),
+        (4, 6, 7, 5),
+        (0, 4, 5, 1),
+        (2, 3, 7, 6),
+        (0, 2, 6, 4),
+        (1, 5, 7, 3),
     )
     texture_coordinates: list[tuple[float, float]] = []
-    for face_index, (width_m, height_m) in enumerate(face_dimensions_m):
-        width_uv = width_m / mapping.physical_size_m[0]
-        height_uv = height_m / mapping.physical_size_m[1]
-        # The vertex winding alternates between horizontal-first and
-        # vertical-first faces. Preserve U as the horizontal world axis and V
-        # as elevation instead of rotating three box faces by 90 degrees.
-        face_uv = (
-            ((0.0, 0.0), (0.0, height_uv), (width_uv, height_uv), (width_uv, 0.0))
-            if face_index in {1, 2, 5}
-            else ((0.0, 0.0), (width_uv, 0.0), (width_uv, height_uv), (0.0, height_uv))
+    for source_face in source_faces:
+        face_points = np.asarray([corners[index] for index in source_face])
+        constant_axis = int(np.argmin(np.ptp(face_points, axis=0)))
+        projection_axes = (
+            (1, 2) if constant_axis == 0 else (0, 2) if constant_axis == 1 else (0, 1)
+        )
+        projected = face_points[:, projection_axes]
+        projected -= projected.min(axis=0)
+        face_uv = tuple(
+            (
+                float(point[0] / mapping.physical_size_m[0]),
+                float(point[1] / mapping.physical_size_m[1]),
+            )
+            for point in projected
         )
         for _ in range(mapping.rotation_quadrants):
             face_uv = tuple((v, -u) for u, v in face_uv)

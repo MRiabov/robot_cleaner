@@ -173,8 +173,17 @@ def _joined_facade_uv_mapping(
     bounds = item.geometry.world_bounds
     width_x_m = bounds.maximum.x_m - bounds.minimum.x_m
     width_y_m = bounds.maximum.y_m - bounds.minimum.y_m
+    # Aperture walls are assembled from bands and piers.  A narrow front pier
+    # can be thinner in X than the wall is deep in Y, so dimensions alone
+    # cannot identify the facade's horizontal texture axis.
     horizontal_origin_m = (
-        bounds.minimum.x_m if width_x_m >= width_y_m else bounds.minimum.y_m
+        bounds.minimum.x_m
+        if "front-facade" in item.tags or "rear-facade" in item.tags
+        else bounds.minimum.y_m
+        if "east-facade" in item.tags or "west-facade" in item.tags
+        else bounds.minimum.x_m
+        if width_x_m >= width_y_m
+        else bounds.minimum.y_m
     )
     phase = _seeded_uv_transform(
         seed, f"joined-facade:{item.material}", half_turn_only=True

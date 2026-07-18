@@ -1,6 +1,7 @@
 """Offline contracts for professional materials on existing review geometry."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import trimesh
@@ -12,7 +13,11 @@ from robot_cleaner.simulation.environment.residential_texture_catalog import (
     PreparedResidentialTextureCatalog,
     _enhance_normal_map,
 )
+from robot_cleaner.simulation.environment.site.residential.generation import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
+    _joined_facade_uv_mapping,
     _seeded_uv_transform,
     genesis_surface_for_material,
 )
@@ -42,7 +47,33 @@ def test_review_uv_box_preserves_dimensions_and_metric_face_scales() -> None:
     assert np.isclose(uv[:, 1].max(), 4.5)
     # The front face is authored vertical-first; U must still run along world X
     # and V along world Z rather than rotating directional materials 90 degrees.
-    assert np.allclose(uv[8:12], ((0.25, 0.5), (0.25, 4.5), (2.25, 4.5), (2.25, 0.5)))
+    assert np.allclose(uv[8:12], ((0.25, 0.5), (2.25, 0.5), (2.25, 4.5), (0.25, 4.5)))
+    centres = np.asarray(mesh.triangles_center)
+    assert np.all(np.einsum("ij,ij->i", centres, mesh.face_normals) > 0.0)
+
+
+def test_narrow_front_pier_keeps_facade_world_x_texture_phase() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    pier = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "house.facade.front.band.4.pier.final"
+    )
+    bounds = pier.geometry.world_bounds
+    assert bounds.maximum.x_m - bounds.minimum.x_m < (
+        bounds.maximum.y_m - bounds.minimum.y_m
+    )
+
+    mapping = _joined_facade_uv_mapping(
+        scene.seed,
+        pier,
+        SimpleNamespace(visual_size_m=(3.0, 3.0)),  # type: ignore[arg-type]
+    )
+    phase = _seeded_uv_transform(
+        scene.seed, f"joined-facade:{pier.material}", half_turn_only=True
+    )
+
+    assert np.isclose(mapping.offset_u, bounds.minimum.x_m / 3.0 + phase[1])
 
 
 def test_displacement_strengthens_prepared_normal_without_geometry(
