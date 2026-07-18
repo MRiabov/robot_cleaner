@@ -15,7 +15,11 @@ from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import ActuatorCommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
-from robot_cleaner.policy.mounted_clearance import FakeMountedClearanceGate
+from robot_cleaner.policy.mounted_clearance import (
+    FakeMountedClearanceGate,
+    MountedClearanceAssessment,
+    MountedClearanceReason,
+)
 from robot_cleaner.policy.window_cleaning import (
     WindowCleaningPhase,
     WindowCleaningWorkflow,
@@ -65,6 +69,85 @@ class LinearWindowProvider:
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
+
+    def compensated_pose_for_head_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        nominal = self.head_target_for_pose(pose)
+        compensated = tuple(
+            predicted + desired - measured
+            for predicted, desired, measured in zip(
+                nominal,
+                desired_head_position_m,
+                measured_head_position_m,
+                strict=True,
+            )
+        )
+        return MastTargetPose(
+            extension_m=compensated[0],
+            yaw_rad=compensated[1],
+            elevation_rad=compensated[2],
+        )
+
+
+@dataclass
+class OneCorrectionClearanceGate:
+    arrival_count: int = 0
+    correction_calls: int = 0
+
+    def authorize(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        return self._safe(target_head_position_m)
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        del desired_head_position_m, at_s
+        self.correction_calls += 1
+        return self._safe(target_head_position_m)
+
+    def confirm_arrival(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        self.arrival_count += 1
+        if self.arrival_count == 1:
+            measured = (
+                target_head_position_m[0] - 0.05,
+                target_head_position_m[1],
+                target_head_position_m[2],
+            )
+            return MountedClearanceAssessment(
+                parameter_revision="test-correction",
+                safe=False,
+                reason=MountedClearanceReason.TRACKING_ERROR,
+                uncertainty_inflation_m=0.0,
+                tracking_error_m=0.05,
+                target_head_position_m=target_head_position_m,
+                measured_head_position_m=measured,
+            )
+        return self._safe(target_head_position_m)
+
+    @staticmethod
+    def _safe(
+        target_head_position_m: tuple[float, float, float],
+    ) -> MountedClearanceAssessment:
+        return MountedClearanceAssessment(
+            parameter_revision="test-correction",
+            safe=True,
+            uncertainty_inflation_m=0.0,
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=target_head_position_m,
+        )
 
 
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
@@ -168,6 +251,26 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
     assert [command.enabled for command in environment.received_water_commands].count(
         True
     ) == result.panel_transition_count + 1
+
+
+def test_window_applies_one_bounded_cartesian_feedback_correction() -> None:
+    workflow, environment = make_workflow()
+    gate = OneCorrectionClearanceGate()
+    workflow.clearance_gate = gate
+
+    for _ in range(800):
+        if workflow.phase is WindowCleaningPhase.COMPLETED:
+            break
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.COMPLETED
+    assert gate.correction_calls == 1
+    assert len(environment.received_mast_commands) > len(workflow.plan.strokes)  # type: ignore[union-attr]
 
 
 def test_missing_measured_pose_pauses_before_water_is_enabled() -> None:

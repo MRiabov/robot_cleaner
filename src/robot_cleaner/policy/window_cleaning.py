@@ -25,7 +25,11 @@ from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultSta
 from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
-from robot_cleaner.policy.mounted_clearance import MountedClearanceGate
+from robot_cleaner.policy.mounted_clearance import (
+    MountedClearanceAssessment,
+    MountedClearanceGate,
+    MountedClearanceReason,
+)
 from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
@@ -76,6 +80,7 @@ class WindowCleaningWorkflow:
     mast_pose_confirmation_tolerance: float = 0.011
     stroke_waypoint_spacing_m: float = 0.25
     mounted_motion_waypoint_spacing_m: float = 0.20
+    maximum_cartesian_correction_attempts: int = 3
     phase: WindowCleaningPhase = WindowCleaningPhase.IDLE
     water_state: WaterState = WaterState.AVAILABLE
     target: WindowTarget | None = field(default=None, init=False)
@@ -94,6 +99,8 @@ class WindowCleaningWorkflow:
             raise ValueError("stroke waypoint spacing must be positive")
         if self.mounted_motion_waypoint_spacing_m <= 0.0:
             raise ValueError("mounted motion waypoint spacing must be positive")
+        if self.maximum_cartesian_correction_attempts < 0:
+            raise ValueError("Cartesian correction attempts must be non-negative")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, window_id: str) -> None:
@@ -306,7 +313,6 @@ class WindowCleaningWorkflow:
                 intermediate_pose, panel_id, intermediate_head_m
             ):
                 return False
-            self._last_commanded_pose = intermediate_pose
         return True
 
     def _execute_safe_mast_step(
@@ -315,50 +321,118 @@ class WindowCleaningWorkflow:
         panel_id: str,
         head_target_m: tuple[float, float, float],
     ) -> bool:
-        if not self._safe_to_clean(pose, panel_id):
+        commanded_pose = pose
+        clearance_target_m = head_target_m
+        correction_attempt = 0
+        while True:
+            if not self._safe_to_clean(commanded_pose, panel_id):
+                return False
+            clearance = (
+                self.clearance_gate.authorize(
+                    clearance_target_m, at_s=self.runtime.clock.now_s
+                )
+                if correction_attempt == 0
+                else self.clearance_gate.authorize_correction(
+                    clearance_target_m,
+                    head_target_m,
+                    at_s=self.runtime.clock.now_s,
+                )
+            )
+            if not clearance.safe:
+                self._pause_for_clearance(
+                    CleaningFaultCode.SAFETY_GATE_REJECTED,
+                    clearance,
+                    "MOUNTED_CLEARANCE_DENIED",
+                    correction_attempt=correction_attempt,
+                )
+                return False
+            result = self.runtime.execute_mast(
+                MastPositionCommand(
+                    sequence_id=self._sequence_id(),
+                    issued_at_s=self.runtime.clock.now_s,
+                    authority=CommandAuthority.AUTONOMY,
+                    yaw_rad=commanded_pose.yaw_rad,
+                    elevation_rad=commanded_pose.elevation_rad,
+                    extension_m=commanded_pose.extension_m,
+                )
+            )
+            if isinstance(result, ActuatorCommandResult) and (
+                result.status is CommandResultStatus.SUCCEEDED
+                and self._pose_confirmed(result, commanded_pose)
+            ):
+                arrival = self.clearance_gate.confirm_arrival(
+                    head_target_m, at_s=self.runtime.clock.now_s
+                )
+                if arrival.safe:
+                    self._last_commanded_pose = commanded_pose
+                    return True
+                if not self._can_correct_arrival(arrival, correction_attempt):
+                    self._pause_for_clearance(
+                        CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                        arrival,
+                        "MOUNTED_TOOL_ARRIVAL_INVALID",
+                        correction_attempt=correction_attempt,
+                    )
+                    return False
+                assert arrival.measured_head_position_m is not None
+                try:
+                    commanded_pose = (
+                        self.window_provider.compensated_pose_for_head_error(
+                            commanded_pose,
+                            head_target_m,
+                            arrival.measured_head_position_m,
+                        )
+                    )
+                except ValueError as error:
+                    self._pause(
+                        CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                        str(error),
+                        correction_attempt=correction_attempt,
+                    )
+                    return False
+                clearance_target_m = self.window_provider.head_target_for_pose(
+                    commanded_pose
+                )
+                correction_attempt += 1
+                continue
+            code = CleaningFaultCode.ACTUATOR_LIMIT
+            detail = "mast command was rejected"
+            if isinstance(result, ActuatorCommandResult) and (
+                result.status is CommandResultStatus.SUCCEEDED
+            ):
+                code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
+                detail = "mast terminal pose did not match measured feedback"
+            self._pause(code, detail, correction_attempt=correction_attempt)
             return False
-        clearance = self.clearance_gate.authorize(
-            head_target_m, at_s=self.runtime.clock.now_s
+
+    def _can_correct_arrival(
+        self,
+        arrival: MountedClearanceAssessment,
+        correction_attempt: int,
+    ) -> bool:
+        return (
+            arrival.reason is MountedClearanceReason.TRACKING_ERROR
+            and arrival.measured_head_position_m is not None
+            and correction_attempt < self.maximum_cartesian_correction_attempts
         )
-        if not clearance.safe:
-            self._pause(
-                CleaningFaultCode.SAFETY_GATE_REJECTED,
-                clearance.reason or "MOUNTED_CLEARANCE_DENIED",
-            )
-            return False
-        result = self.runtime.execute_mast(
-            MastPositionCommand(
-                sequence_id=self._sequence_id(),
-                issued_at_s=self.runtime.clock.now_s,
-                authority=CommandAuthority.AUTONOMY,
-                yaw_rad=pose.yaw_rad,
-                elevation_rad=pose.elevation_rad,
-                extension_m=pose.extension_m,
-            )
+
+    def _pause_for_clearance(
+        self,
+        code: CleaningFaultCode,
+        assessment: MountedClearanceAssessment,
+        fallback_detail: str,
+        *,
+        correction_attempt: int,
+    ) -> None:
+        self._pause(
+            code,
+            assessment.reason or fallback_detail,
+            correction_attempt=correction_attempt,
+            tracking_error_m=assessment.tracking_error_m,
+            target_head_position_m=assessment.target_head_position_m,
+            measured_head_position_m=assessment.measured_head_position_m,
+            blocking_geometry_id=assessment.blocking_geometry_id,
         )
-        if isinstance(result, ActuatorCommandResult) and (
-            result.status is CommandResultStatus.SUCCEEDED
-            and self._pose_confirmed(result, pose)
-        ):
-            arrival = self.clearance_gate.confirm_arrival(
-                head_target_m, at_s=self.runtime.clock.now_s
-            )
-            if arrival.safe:
-                return True
-            self._pause(
-                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                arrival.reason or "MOUNTED_TOOL_ARRIVAL_INVALID",
-            )
-            return False
-        code = CleaningFaultCode.ACTUATOR_LIMIT
-        detail = "mast command was rejected"
-        if isinstance(result, ActuatorCommandResult) and (
-            result.status is CommandResultStatus.SUCCEEDED
-        ):
-            code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
-            detail = "mast terminal pose did not match measured feedback"
-        self._pause(code, detail)
-        return False
 
     def _execute_water(self, enabled: bool) -> bool:
         result = self.runtime.execute_water(
@@ -405,11 +479,11 @@ class WindowCleaningWorkflow:
             )
         )
 
-    def _pause(self, code: CleaningFaultCode, detail: str) -> None:
+    def _pause(self, code: CleaningFaultCode, detail: str, **evidence: object) -> None:
         self.runtime.event_log.emit(
             EventName.CLEANING_FAULT,
             self.runtime.clock.now_s,
-            {"fault_code": code, "detail": detail},
+            {"fault_code": code, "detail": detail, **evidence},
         )
         if self.runtime.workflow_state is not WorkflowState.PAUSED:
             self.runtime.pause(CommandAuthority.AUTONOMY)

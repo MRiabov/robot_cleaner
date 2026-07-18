@@ -88,6 +88,13 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
     )
     assert measured_axis_length_m == pytest.approx(rigid_axis_length_m)
 
+    measured_head = (head[0] - 0.04, head[1] + 0.02, head[2] - 0.03)
+    corrected = mapping.compensated_pose_for_head_error(lower_left, head, measured_head)
+    corrected_head = mapping.cleaning_head_target_for_pose(corrected)
+    assert corrected_head == pytest.approx(
+        (head[0] + 0.04, head[1] - 0.02, head[2] + 0.03)
+    )
+
 
 def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
     mapping = CartesianPaneMapping(
