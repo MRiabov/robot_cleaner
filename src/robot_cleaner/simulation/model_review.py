@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
@@ -37,23 +38,31 @@ OVERLAYS = (
     "scale-reference",
 )
 FIXTURE_MODEL_IDS = ("box", "sloped-gable", "imported-mesh-proxy", "complete-scene")
+_DEBUG_VIEW_RESOLUTION = (640, 480)
 
 
-def render_m8_model_review(model_id: str, output_dir: Path) -> ReviewUnit:
+def render_m8_model_review(
+    model_id: str,
+    output_dir: Path,
+    scene: ResidentialSceneSpec | None = None,
+) -> ReviewUnit:
     """Render an optional geometry-debug diagram, explicitly excluded from review gates."""
     if model_id not in FIXTURE_MODEL_IDS:
         raise ValueError(f"unknown M8 review model ID: {model_id}")
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    if scene is None:
+        scene = _default_review_scene()
     views = SCENE_VIEW_IDS if model_id == "complete-scene" else ISOLATED_VIEW_IDS
     output_dir.mkdir(parents=True, exist_ok=True)
     digester = sha256()
     for view_id in views:
         image = _draw_review_view(model_id, view_id, scene)
         target = output_dir / f"{view_id}.png"
-        image.save(target)
+        image.resize(_DEBUG_VIEW_RESOLUTION, Image.Resampling.LANCZOS).save(
+            target, compress_level=1
+        )
         digester.update(target.read_bytes())
     contact_sheet = _contact_sheet(output_dir, views)
-    contact_sheet.save(output_dir / "contact-sheet.png")
+    contact_sheet.save(output_dir / "contact-sheet.png", compress_level=1)
     digester.update((output_dir / "contact-sheet.png").read_bytes())
     camera = CameraManifest(
         camera_revision=CAMERA_REVISION,
@@ -87,6 +96,12 @@ def render_m8_model_review(model_id: str, output_dir: Path) -> ReviewUnit:
             else (f"fixture.{model_id}",)
         ),
     )
+
+
+@lru_cache(maxsize=1)
+def _default_review_scene() -> ResidentialSceneSpec:
+    """Reuse immutable debug input within one process without hiding file determinism."""
+    return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
 
 
 def write_fixture_review_record(
@@ -285,11 +300,11 @@ def _oriented_bounds(view_id: str) -> tuple[int, int, int, int]:
 
 
 def _contact_sheet(output_dir: Path, views: tuple[str, ...]) -> Image.Image:
-    sheet = Image.new("RGB", (1280, 960), "#ffffff")
+    sheet = Image.new("RGB", _DEBUG_VIEW_RESOLUTION, "#ffffff")
     for index, view_id in enumerate(views):
         with Image.open(output_dir / f"{view_id}.png") as source:
-            thumbnail = source.resize((320, 240))
-        sheet.paste(thumbnail, ((index % 4) * 320, (index // 4) * 240))
+            thumbnail = source.resize((160, 120))
+        sheet.paste(thumbnail, ((index % 4) * 160, (index // 4) * 120))
     return sheet
 
 

@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from robot_cleaner.domain.visual_review import (
     ISOLATED_VIEW_IDS,
@@ -61,11 +62,15 @@ def test_fixture_units_render_all_canonical_views_and_stable_camera_manifests(
     for unit in first:
         path = tmp_path / "first" / unit.review_unit_id.removeprefix("fixture.")
         assert (path / "contact-sheet.png").is_file()
+        with Image.open(path / "contact-sheet.png") as contact_sheet:
+            assert contact_sheet.size == (640, 480)
         assert set(unit.camera_manifest.overlays) == set(OVERLAYS)
         assert all(
             (path / f"{view_id}.png").is_file()
             for view_id in unit.camera_manifest.view_ids
         )
+        with Image.open(path / f"{unit.camera_manifest.view_ids[0]}.png") as view:
+            assert view.size == (640, 480)
 
 
 def test_missing_view_or_any_non_passing_defect_cannot_receive_a_complete_record(
