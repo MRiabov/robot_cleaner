@@ -7,9 +7,7 @@ from math import atan, atan2, ceil, cos, sin
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
-    InteractionRole,
     SceneObject,
-    SceneObjectKind,
 )
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
@@ -31,6 +29,9 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     polygon_bounds,
     route_centerline_is_valid,
     route_region_clearance,
+)
+from robot_cleaner.simulation.environment.site.residential.route_obstacles import (
+    project_route_obstacles,
 )
 from robot_cleaner.simulation.environment.site.residential.route_planning import (
     plan_clear_route,
@@ -72,49 +73,6 @@ _APPROACH_LATERAL_OFFSETS_M = (
     -1.75,
     1.75,
 )
-_TRAVERSABLE_ROUTE_KINDS = frozenset(
-    {
-        SceneObjectKind.TERRAIN,
-        SceneObjectKind.DRIVEWAY,
-        SceneObjectKind.PATH,
-        SceneObjectKind.LAWN,
-        SceneObjectKind.SOIL_BED,
-        SceneObjectKind.PATIO,
-        SceneObjectKind.GRAVEL,
-        SceneObjectKind.ROAD,
-        SceneObjectKind.FOOTPATH,
-        SceneObjectKind.DRAIN,
-    }
-)
-_CHASSIS_ROUTE_OBSTACLE_KINDS = frozenset(
-    {
-        SceneObjectKind.HOUSE,
-        SceneObjectKind.BAY,
-        SceneObjectKind.PORCH,
-        SceneObjectKind.EXTENSION,
-        SceneObjectKind.WALL,
-        SceneObjectKind.FENCE,
-        SceneObjectKind.GATE,
-        SceneObjectKind.STEP,
-        SceneObjectKind.TREE_TRUNK,
-        SceneObjectKind.TREE_ROOT,
-        SceneObjectKind.VEHICLE,
-        SceneObjectKind.SHED,
-        SceneObjectKind.GREENHOUSE,
-        SceneObjectKind.UTILITY,
-        SceneObjectKind.RAILING,
-        SceneObjectKind.HEDGE,
-        SceneObjectKind.SHRUB,
-        SceneObjectKind.PLANTER,
-        SceneObjectKind.BICYCLE,
-        SceneObjectKind.BIN,
-        SceneObjectKind.CLUTTER,
-        SceneObjectKind.WATER_EXCLUSION,
-        SceneObjectKind.RAISED_BED,
-        SceneObjectKind.STORAGE,
-        SceneObjectKind.COMPOST,
-    }
-)
 
 
 def compile_scene_access(
@@ -140,7 +98,7 @@ def compile_scene_access(
         max(surface.boundary.transform.translation.y_m for surface in approach_surfaces)
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
-    obstacle_regions = _route_obstacle_regions(
+    obstacle_regions = project_route_obstacles(
         object_bounds, maximum_y_m=approach_limit_y_m
     )
     stay_minimum_y_m = min(point.y_m for point in stay_region.vertices)
@@ -359,7 +317,7 @@ def compile_residential_access_plan(
         )
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
-    obstacle_regions = _route_obstacle_regions(
+    obstacle_regions = project_route_obstacles(
         object_bounds, maximum_y_m=front_limit_y_m
     )
     front_route = _front_route(
@@ -637,46 +595,6 @@ def _terrain_aligned_reset(
     support_intercept_m = max(support_intercept_m, center_height_m)
     vertical_root_offset_m = _CHASSIS_CENTER_HEIGHT_M / (cos(roll_rad) * cos(pitch_rad))
     return quaternion_xyzw, support_intercept_m + vertical_root_offset_m
-
-
-def _route_obstacle_regions(
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
-    *,
-    maximum_y_m: float,
-) -> tuple[tuple[str, Polygon2D], ...]:
-    """Project collidable non-support geometry into conservative route obstacles."""
-    root_hosts = {
-        item.parent_id
-        for item, _ in object_bounds
-        if item.kind is SceneObjectKind.TREE_ROOT and item.parent_id is not None
-    }
-    return tuple(
-        (item.semantic_id, _bounds_polygon(bounds))
-        for item, bounds in object_bounds
-        if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-        and item.kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
-        and item.kind not in _TRAVERSABLE_ROUTE_KINDS
-        and "traversable" not in item.tags
-        and bounds.minimum.y_m <= maximum_y_m
-        # A root envelope contains its trunk in plan and therefore owns the
-        # tree's single route obstacle. Keeping both polygons adds redundant
-        # visibility-graph nodes without changing collision truth.
-        and not (
-            item.kind is SceneObjectKind.TREE_TRUNK and item.semantic_id in root_hosts
-        )
-    )
-
-
-def _bounds_polygon(source: SceneObject | Bounds3D) -> Polygon2D:
-    bounds = source.geometry.world_bounds if isinstance(source, SceneObject) else source
-    return Polygon2D(
-        vertices=(
-            Point2D(x_m=bounds.minimum.x_m, y_m=bounds.minimum.y_m),
-            Point2D(x_m=bounds.maximum.x_m, y_m=bounds.minimum.y_m),
-            Point2D(x_m=bounds.maximum.x_m, y_m=bounds.maximum.y_m),
-            Point2D(x_m=bounds.minimum.x_m, y_m=bounds.maximum.y_m),
-        )
-    )
 
 
 def _front_route(
