@@ -160,6 +160,26 @@ kinematic. House-relative geometry is unchanged, and nominal brush contact
 depth remains derived from the accepted R4 contact pose rather than from the
 M8 failure result.
 
+The guarded executor additionally subdivides nominal mounted-head motion at
+`0.20 m`, below the clearance gate's `0.25 m` hard increment bound. Genesis now
+publishes the actual six-point flexible centerline (five elastic bend stations
+plus cleaning head) in the world frame. Authorization rejects stale, invalid,
+elastically faulted, endpoint-inconsistent, or pivot-inconsistent centerline
+state before checking uncertainty-inflated tool and mast capsules against the
+M8 facade and obstacle bounds. The error budget sums base, target, geometry,
+measured-state, future-flex, hose/tool, and safety allowances conservatively;
+a regression proves that a metre-scale target-registration bound refuses motion
+beside the facade, and a bent-centerline regression proves that a tree can block
+the mast even when the nominal pivot-to-head axis is clear.
+
+The residential review includes the selected M8 house/window geometry and the
+source M8 front-tree, planter, and front-boundary vegetation bounds. Vegetation
+is represented by its conservative generated bound in this renderer; a bound
+that enters the mounted operating envelope becomes a rigid collision
+participant, while distant context remains kinematic. This is predictive-
+clearance evidence, not a claim that P0 models deformable branches or calibrated
+real-world localization, wind, or mast uncertainty.
+
 ## Documentation Impact
 
 This task document records the M4 provider dependency and pane-local coordinate
