@@ -95,7 +95,9 @@ are never stored in repository configuration.
 Lightning listeners use
 `scripts/provision_lightning_github_runners.sh`, persist repository-scoped
 runner credentials inside the Studio, and restart through its managed on-start
-hook. They are an accepted execution environment only for static quality and
+hook. Each listener has a persistent runner-local `uv` cache and a runner-named
+GitHub cache suffix so concurrent package preparation cannot corrupt a shared
+archive. They are an accepted execution environment only for static quality and
 simulator-neutral general tests. Manual development dispatch and GitHub Actions
 do not share a cross-system CPU lock; do not intentionally saturate both
 three-wide pools at once. If Lightning is offline, GitHub retains required jobs

@@ -50,3 +50,7 @@ def test_ci_workflow_keeps_genesis_on_ovh_and_bounds_lightning_xdist() -> None:
     assert "runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]" in workflow
     assert 'if [[ "$RUNNER_NAME" == lightning-ci-* ]]' in workflow
     assert 'echo "PYTEST_XDIST_AUTO_NUM_WORKERS=1" >> "$GITHUB_ENV"' in workflow
+    assert (
+        workflow.count("cache-local-path: ${{ runner.tool_cache }}/setup-uv-cache") == 3
+    )
+    assert workflow.count("cache-suffix: ${{ runner.name }}") == 3
