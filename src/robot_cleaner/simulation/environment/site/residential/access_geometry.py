@@ -7,6 +7,18 @@ from math import hypot
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 
 
+def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
+    """Return minimum x, maximum x, minimum y, and maximum y."""
+    x_coordinates = tuple(vertex.x_m for vertex in polygon.vertices)
+    y_coordinates = tuple(vertex.y_m for vertex in polygon.vertices)
+    return (
+        min(x_coordinates),
+        max(x_coordinates),
+        min(y_coordinates),
+        max(y_coordinates),
+    )
+
+
 def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
     """Return whether a point is inside or on the polygon boundary."""
     if (
