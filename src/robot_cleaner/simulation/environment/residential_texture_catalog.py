@@ -11,23 +11,40 @@ from tempfile import mkdtemp
 from typing import Any, Literal
 from urllib.request import Request, urlopen
 
+import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.domain.visual_rendering import RuntimeRenderProfile
-from robot_cleaner.simulation.environment.residential_visuals import (
-    POLYHAVEN_TEXTURE_SET_IDS,
-    TEXTURE_CATALOG_REVISION,
-)
 
 _API_ROOT = "https://api.polyhaven.com/files"
 _DOWNLOAD_ROOT = "https://dl.polyhaven.org/"
 _USER_AGENT = "robot-cleaner-m8-selective-acquisition/1"
+TEXTURE_CATALOG_REVISION = "m8-residential-polyhaven-textures-v1"
+POLYHAVEN_TEXTURE_SET_IDS: dict[SurfaceMaterial, str] = {
+    SurfaceMaterial.CONCRETE: "polyhaven.concrete-floor-02",
+    SurfaceMaterial.TARMAC: "polyhaven.asphalt-02",
+    SurfaceMaterial.PAVING: "polyhaven.concrete-pavers-02",
+    SurfaceMaterial.STONE: "polyhaven.rustic-stone-wall-02",
+    SurfaceMaterial.GRAVEL_COMPACT: "polyhaven.gravel-road",
+    SurfaceMaterial.GRAVEL_LOOSE: "polyhaven.gravel-floor-02",
+    SurfaceMaterial.DIRT: "polyhaven.dirt-floor",
+    SurfaceMaterial.MUD_RISK: "polyhaven.muddy-tracks",
+    SurfaceMaterial.GRASS: "polyhaven.leafy-grass",
+    SurfaceMaterial.SOIL: "polyhaven.brown-mud",
+    SurfaceMaterial.DECKING: "polyhaven.wood-planks-grey",
+    SurfaceMaterial.BRICK: "polyhaven.red-brick-03",
+    SurfaceMaterial.RENDER: "polyhaven.beige-wall-001",
+    SurfaceMaterial.SLATE: "polyhaven.roof-slates-02",
+    SurfaceMaterial.TIMBER: "polyhaven.wood-plank-wall",
+    SurfaceMaterial.METAL: "polyhaven.metal-plate-02",
+}
 _CHANNEL_API_KEYS = {
     "diffuse": "Diffuse",
     "roughness": "Rough",
     "normal": "nor_gl",
+    "displacement": "Displacement",
 }
 
 
@@ -37,6 +54,7 @@ class TextureChannel(StrEnum):
     DIFFUSE = "diffuse"
     ROUGHNESS = "roughness"
     NORMAL = "normal"
+    DISPLACEMENT = "displacement"
 
 
 class TextureChannelPin(BaseModel):
@@ -59,6 +77,7 @@ class PolyHavenTextureSelection(BaseModel):
     authors: tuple[str, ...] = Field(min_length=1)
     license_id: Literal["CC0-1.0"]
     physical_size_m: tuple[float, float]
+    height_scale_m: float = Field(gt=0.0, le=0.1)
     channels: dict[TextureChannel, TextureChannelPin]
 
     @model_validator(mode="after")
@@ -129,6 +148,7 @@ class PreparedTextureSet(BaseModel):
     authors: tuple[str, ...]
     license_id: Literal["CC0-1.0"]
     physical_size_m: tuple[float, float]
+    height_scale_m: float = Field(gt=0.0, le=0.1)
     channels: tuple[PreparedTextureChannel, ...]
 
     @model_validator(mode="after")
@@ -190,13 +210,24 @@ def load_prepared_texture_catalog(path: Path) -> PreparedResidentialTextureCatal
     catalog = PreparedResidentialTextureCatalog.model_validate_json(
         path.read_text(encoding="utf-8")
     )
+    resolved_sets: list[PreparedTextureSet] = []
     for texture_set in catalog.textures:
+        resolved_channels: list[PreparedTextureChannel] = []
         for channel in texture_set.channels:
-            if not channel.path.is_file():
-                raise ValueError(f"M8_TEXTURE_PREPARED_FILE_MISSING:{channel.path}")
-            if _sha256(channel.path) != channel.sha256:
-                raise ValueError(f"M8_TEXTURE_PREPARED_HASH_MISMATCH:{channel.path}")
-    return catalog
+            resolved = (
+                channel.path
+                if channel.path.is_absolute()
+                else path.parent / channel.path
+            )
+            if not resolved.is_file():
+                raise ValueError(f"M8_TEXTURE_PREPARED_FILE_MISSING:{resolved}")
+            if _sha256(resolved) != channel.sha256:
+                raise ValueError(f"M8_TEXTURE_PREPARED_HASH_MISMATCH:{resolved}")
+            resolved_channels.append(channel.model_copy(update={"path": resolved}))
+        resolved_sets.append(
+            texture_set.model_copy(update={"channels": tuple(resolved_channels)})
+        )
+    return catalog.model_copy(update={"textures": tuple(resolved_sets)})
 
 
 def prepare_polyhaven_residential_textures(
@@ -264,7 +295,7 @@ def _prepare_texture_set(
         channels.append(
             PreparedTextureChannel(
                 channel=channel,
-                path=target.resolve(),
+                path=target.relative_to(output_dir),
                 sha256=_sha256(target),
                 source_md5=pin.md5,
                 source_url=source_url,
@@ -273,6 +304,19 @@ def _prepare_texture_set(
                 encoding="srgb" if channel is TextureChannel.DIFFUSE else "linear",
             )
         )
+    normal_path = target_dir / f"{TextureChannel.NORMAL.value}.png"
+    _enhance_normal_map(
+        normal_path,
+        target_dir / f"{TextureChannel.DISPLACEMENT.value}.png",
+        selection.physical_size_m,
+        selection.height_scale_m,
+    )
+    channels = [
+        channel.model_copy(update={"sha256": _sha256(normal_path)})
+        if channel.channel is TextureChannel.NORMAL
+        else channel
+        for channel in channels
+    ]
     return PreparedTextureSet(
         surface_material=selection.surface_material,
         texture_set_id=selection.texture_set_id,
@@ -281,6 +325,7 @@ def _prepare_texture_set(
         authors=selection.authors,
         license_id=selection.license_id,
         physical_size_m=selection.physical_size_m,
+        height_scale_m=selection.height_scale_m,
         channels=tuple(channels),
     )
 
@@ -344,11 +389,54 @@ def _prepare_channel(source: Path, target: Path, texture_max_px: int) -> None:
         image.save(target, format="PNG", compress_level=9, optimize=False)
 
 
+def _enhance_normal_map(
+    normal_path: Path,
+    displacement_path: Path,
+    physical_size_m: tuple[float, float],
+    height_scale_m: float,
+) -> None:
+    """Bake metric displacement gradients into the authored OpenGL normal."""
+    with Image.open(normal_path) as image:
+        authored = np.asarray(image.convert("RGB"), dtype=np.float32)
+    with Image.open(displacement_path) as image:
+        height = np.asarray(image.convert("L"), dtype=np.float32) / 255.0
+    gradient_y, gradient_x = np.gradient(height)
+    pixel_size_m = min(
+        physical_size_m[0] / height.shape[1],
+        physical_size_m[1] / height.shape[0],
+    )
+    strength = height_scale_m / max(pixel_size_m, 1e-6)
+    height_normal = np.stack(
+        (-gradient_x * strength, -gradient_y * strength, np.ones_like(height)), axis=2
+    )
+    height_normal /= np.linalg.norm(height_normal, axis=2, keepdims=True)
+    authored_normal = authored / 127.5 - 1.0
+    combined = np.stack(
+        (
+            authored_normal[..., 0] + height_normal[..., 0],
+            authored_normal[..., 1] + height_normal[..., 1],
+            authored_normal[..., 2] * height_normal[..., 2],
+        ),
+        axis=2,
+    )
+    combined /= np.linalg.norm(combined, axis=2, keepdims=True).clip(min=1e-6)
+    enhanced = np.clip((combined + 1.0) * 127.5, 0, 255).astype(np.uint8)
+    Image.fromarray(enhanced).save(
+        normal_path, format="PNG", compress_level=9, optimize=False
+    )
+
+
 def prepared_catalog_digest(catalog: PreparedResidentialTextureCatalog) -> str:
     """Hash the portable catalog record without incidental JSON whitespace."""
+    payload = catalog.model_dump(mode="json")
+    for texture_set in payload["textures"]:
+        for channel in texture_set["channels"]:
+            channel["path"] = (
+                f"{texture_set['texture_set_id']}/{channel['channel']}.png"
+            )
     return sha256(
         dumps(
-            catalog.model_dump(mode="json"),
+            payload,
             sort_keys=True,
             separators=(",", ":"),
         ).encode()

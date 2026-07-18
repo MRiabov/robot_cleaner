@@ -34,18 +34,18 @@ material, collision, interaction-role, and cleanability truth.
 - Exact upstream channel hashes, author/license/source metadata, and physical
   texture dimensions.
 - Selective acquisition and deterministic `review`/`ci_fast` preparation of
-  diffuse, roughness, and OpenGL-normal channels.
-- Simulator-neutral, seeded visual bindings for every visible procedural object
-  and the canonical terrain.
-- Physical-scale UV generation and Genesis PBR surface construction for an
-  actual fixed-seed environment render.
+  diffuse, roughness, OpenGL-normal, and displacement channels.
+- Per-face metric tiled UVs and shared Genesis PBR surfaces applied to the existing
+  O2 review scene, without a parallel scene renderer.
+- Bounded material-specific visual relief derived from Poly Haven displacement
+  because Genesis 1.2.2 cannot consume a height channel directly.
 - Offline tests and an executable review artifact.
 
 ## Out Of Scope
 
 - Publishing the derived pack to the owner-controlled Hugging Face namespace.
-- Ray-traced HDRI lighting, wet-weather simulation, decals, displacement, or
-  calibrated sim-to-real appearance.
+- Ray-traced HDRI lighting, wet-weather simulation, decals, geometry
+  displacement, or calibrated sim-to-real appearance.
 - Re-authoring imported O8 GLB materials; imported assets keep their authored
   material slots and texture payloads.
 - M8 final acceptance or any model-backed policy qualification claim.
@@ -53,13 +53,16 @@ material, collision, interaction-role, and cleanability truth.
 ## Contracts And Invariants
 
 - Poly Haven downloads are limited to the 16 manifest-named 1K texture sets and
-  the diffuse, roughness, and OpenGL-normal JPG channels.
+  the diffuse, roughness, OpenGL-normal, and displacement JPG channels.
 - Every upstream response and derived file is verified before it can enter a
   render profile. Missing, changed, unsupported, duplicate, or unlicensed
   entries fail with stable `M8_TEXTURE_*` reasons.
-- Diffuse is sRGB; roughness and normal are linear. Review derivatives are at
+- Diffuse is sRGB; roughness, normal, and displacement are linear. Review derivatives are at
   most 1024 px and `ci_fast` derivatives are at most 512 px.
-- UV scale comes from the source texture's declared real-world dimensions.
+- UV scale is computed independently for every box face from the source
+  texture's declared real-world dimensions. Independent face vertices carry
+  those six scales through the existing review-scene geometry without baking a
+  per-object texture copy.
   Seeded quarter-turn/offset variation may change appearance but never geometry,
   task truth, physical material, collision, or cleanability.
 - Glass and uPVC use dedicated Genesis surface parameters because an image
@@ -73,8 +76,9 @@ material, collision, interaction-role, and cleanability truth.
 
 - Given: the checked-in 16-family catalog and fixed seed/profile.
 - When: the explicit preparation and textured-environment render commands run.
-- Then: Genesis renders actual runtime geometry with Poly Haven diffuse,
-  roughness, and normal channels; the manifest records bindings and hashes; and
+- Then: Genesis renders the established O2 review geometry with Poly Haven
+  diffuse, roughness, normal, and displacement-derived relief; the prepared
+  manifest records hashes and metric relief scale; and
   the scene's physical/collision truth is unchanged.
 
 ### Scenario: Reject changed upstream content
@@ -85,12 +89,13 @@ material, collision, interaction-role, and cleanability truth.
 - Then: it fails before producing a prepared catalog with
   `M8_TEXTURE_SOURCE_PIN_MISMATCH` or `M8_TEXTURE_DOWNLOAD_HASH_MISMATCH`.
 
-### Scenario: Reject incomplete visual bindings
+### Scenario: Preserve the accepted review scene
 
-- Given: a visible semantic object without exactly one compatible visual
-  binding.
-- When: the neutral scene or Genesis adapter validates it.
-- Then: it fails closed with a stable `M8_TEXTURE_BINDING_*` reason.
+- Given: the fixed O2 review USD stage and camera/pass portfolio.
+- When: professional materials are enabled.
+- Then: only visual-only cube materialization changes to an equivalent UV box;
+  rigid entities, scene geometry, cameras, diagnostic passes, and task truth do
+  not change.
 
 ## Model And Data Work
 
@@ -105,7 +110,7 @@ just file-size
 just check-genesis-lifecycle
 uv run --locked pytest -q tests/general/test_residential_texture_catalog.py
 just prepare-m8-residential-textures
-just render-m8-textured-environment
+just render-dispatch render-m8-textured-environment artifacts/milestone-8/residential-textures
 ```
 
 The affected general and Genesis suites must also pass before the branch is
@@ -114,11 +119,11 @@ only if this branch's neutral visual contract changes that digest.
 
 ## Demonstration Or Evaluation Artifacts
 
-`just render-m8-textured-environment` writes a fixed-seed actual-Genesis RGB
-portfolio and a digest-bound manifest under
+`just render-dispatch render-m8-textured-environment ...` writes the fixed-seed
+existing O2 actual-Genesis RGB portfolio and its digest-bound manifest under
 `artifacts/milestone-8/residential-textures/`. The implementing agent inspects
 the full-resolution output for texture scale, orientation, seams, stretching,
-missing bindings, and physically incoherent assignments. Its verdict remains
+missing materials, and physically incoherent assignments. Its verdict remains
 pending independent visual acceptance.
 
 ## Documentation Impact
@@ -132,16 +137,17 @@ pending independent visual acceptance.
 
 - Hugging Face dataset namespace/revision remains an owner-authority blocker and
   is not guessed in this branch.
-- A texture requiring displacement or a resolution above the Decision 0005
-  ceiling needs measured visual evidence and a separate decision.
+- Geometry displacement or a resolution above the Decision 0005 ceiling needs
+  measured visual evidence and a separate decision. The checked-in height scale
+  affects the visual normal only and never collision or support truth.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
