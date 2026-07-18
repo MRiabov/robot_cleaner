@@ -278,6 +278,16 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             return geometry, self._rejected(
                 MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT, pose
             )
+        pivot_error_m = dist(centerline[0], self.mast_pivot_m)
+        if (
+            pivot_error_m
+            > geometry.position_error_bound_m
+            + self.parameters.base_pose_error_bound_m
+            + 1.0e-3
+        ):
+            return geometry, self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT, pose
+            )
         return geometry, None
 
     def _tracking_error(self, measured_m: tuple[float, float, float]) -> float | None:

@@ -109,6 +109,23 @@ def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> Non
     assert result.uncertainty_inflation_m == 0.13
 
 
+def test_metre_scale_window_registration_uncertainty_refuses_facade_motion() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(error_m=0.0),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            _obstacle("facade.next.to.window", (0.8, 0.8, 1.0), (1.2, 1.2, 3.0)),
+        ),
+        parameters=_parameters(target_error_bound_m=1.0),
+    )
+
+    result = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
+    assert result.blocking_geometry_id == "facade.next.to.window"
+
+
 def test_tree_blocks_mast_corridor_even_when_tool_path_is_clear() -> None:
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: _pose((0.0, 0.0, 2.0)),
