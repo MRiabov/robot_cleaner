@@ -1,5 +1,8 @@
 """Contracts for binding M5 review evidence to exact M8 window geometry."""
 
+from json import loads
+from pathlib import Path
+
 import pytest
 
 from robot_cleaner.domain.procedural_environment import BoxGeometry
@@ -7,6 +10,7 @@ from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import pane_front_x
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
     build_m5_residential_review_scene,
+    render_m5_residential_cleaning_review,
 )
 
 
@@ -43,3 +47,30 @@ def test_review_scene_fails_when_requested_pane_does_not_exist() -> None:
         build_m5_residential_review_scene(
             701, "dublin-zero-setback-bay", "house.window.missing.pane"
         )
+
+
+def test_renderer_retains_video_when_physics_episode_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def fail_with_recording(*_args: object, **kwargs: object) -> None:
+        video_path = kwargs["video_path"]
+        assert isinstance(video_path, Path)
+        video_path.write_bytes(b"retained-failure-video")
+        raise RuntimeError("GENESIS_SINGLE_PANE_COMPRESSION_OUT_OF_BOUNDS:0.033")
+
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.genesis.robot.cleaning.review."
+        "run_single_pane_genesis_scenario",
+        fail_with_recording,
+    )
+
+    manifest_path = render_m5_residential_cleaning_review(
+        701, "dublin-zero-setback-bay", tmp_path
+    )
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert manifest["scenario_status"] == "FAIL"
+    assert manifest["review_status"] == "NOT_ACCEPTABLE"
+    assert manifest["target_pane_source_geometry"]["size_y_m"] == 0.035
+    assert "COMPRESSION_OUT_OF_BOUNDS" in manifest["failure"]
+    assert (tmp_path / "m5-residential-cleaning.mp4").is_file()
