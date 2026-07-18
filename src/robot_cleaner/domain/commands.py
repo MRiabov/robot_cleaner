@@ -39,6 +39,14 @@ class MastPositionCommand(SemanticCommand):
     extension_m: Annotated[float, Field(ge=0.0, le=6.0)]
 
 
+class MastVelocityCommand(SemanticCommand):
+    """Bounded manual mast velocity request, including an explicit hold at zero."""
+
+    yaw_velocity_radps: Annotated[float, Field(ge=-0.30, le=0.30)]
+    elevation_velocity_radps: Annotated[float, Field(ge=-0.20, le=0.20)]
+    extension_velocity_mps: Annotated[float, Field(ge=-0.60, le=0.60)]
+
+
 class WaterSetCommand(SemanticCommand):
     """Explicit water-flow request, valid only during mast operation."""
 

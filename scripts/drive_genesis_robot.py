@@ -17,7 +17,11 @@ from pathlib import Path
 from types import TracebackType
 from typing import Protocol, TextIO
 
-from robot_cleaner.domain.commands import DriveVelocityCommand, MastPositionCommand
+from robot_cleaner.domain.commands import (
+    DriveVelocityCommand,
+    MastPositionCommand,
+    MastVelocityCommand,
+)
 from robot_cleaner.domain.faults import CommandRejectionReason
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResultStatus
@@ -27,7 +31,9 @@ from robot_cleaner.runtime.manual_control import (
     DriveTarget,
     ManualInputEvent,
     MastTarget,
+    MastVelocityTarget,
 )
+from robot_cleaner.simulation.contracts import ActuatorId
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.telemetry.logger import configure_logging
 
@@ -121,6 +127,7 @@ def main() -> None:
     sequence_id = 0
     drive_target = DriveTarget()
     mast_target = MastTarget()
+    mast_velocity_target = MastVelocityTarget()
     pressed_keys: set[str] = set()
     exit_requested = False
     try:
@@ -148,6 +155,7 @@ def main() -> None:
                     if key == " " or normalized == "x":
                         pressed_keys.clear()
                         drive_target = DriveTarget()
+                        mast_velocity_target = MastVelocityTarget()
                         environment.halt_motion()
                         continue
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
@@ -157,6 +165,7 @@ def main() -> None:
                                 runtime, environment, sequence_id
                             )
                             drive_target = DriveTarget()
+                            mast_velocity_target = MastVelocityTarget()
                             continue
                         if controls.continuous:
                             if normalized == "c":
@@ -170,6 +179,7 @@ def main() -> None:
                             runtime, environment, sequence_id
                         )
                         drive_target = DriveTarget()
+                        mast_velocity_target = MastVelocityTarget()
                         continue
                     if controls.continuous:
                         if normalized == "0":
@@ -191,25 +201,33 @@ def main() -> None:
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         drive_target = DriveTarget.from_pressed(pressed_keys)
                     else:
-                        updated_target = mast_target.apply_pressed(pressed_keys)
-                        if updated_target != mast_target:
-                            mast_target = updated_target
-                            sequence_id += 1
-                            _require_mast(
-                                runtime, environment, sequence_id, mast_target
-                            )
+                        mast_velocity_target = MastVelocityTarget.from_pressed(
+                            pressed_keys
+                        )
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
                     sequence_id += 1
                     _require_drive(runtime, environment, sequence_id, drive_target)
-                    remaining_steps = max(
-                        0, round(CONTROL_PERIOD_S / environment.time_step_s) - 1
+                    steps_already_advanced = 1
+                elif controls.continuous:
+                    sequence_id += 1
+                    _require_mast_velocity(
+                        runtime, environment, sequence_id, mast_velocity_target
                     )
-                    if remaining_steps:
-                        environment.step(remaining_steps)
+                    steps_already_advanced = 1
                 else:
-                    environment.step()
+                    steps_already_advanced = 0
+                remaining_steps = max(
+                    0,
+                    round(CONTROL_PERIOD_S / environment.time_step_s)
+                    - steps_already_advanced,
+                )
+                if remaining_steps:
+                    environment.step(remaining_steps)
                 _print_status(
-                    environment, runtime.physical_mode, drive_target, mast_target
+                    environment,
+                    runtime.physical_mode,
+                    drive_target,
+                    mast_velocity_target,
                 )
                 remaining_wall_s = CONTROL_PERIOD_S - (time.monotonic() - started_at)
                 if remaining_wall_s > 0.0:
@@ -282,6 +300,28 @@ def _require_mast(
         raise RuntimeError(f"Genesis rejected mast command: {result.failure_reason}")
 
 
+def _require_mast_velocity(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+    target: MastVelocityTarget,
+) -> None:
+    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    result = runtime.execute_mast_velocity(
+        MastVelocityCommand(
+            sequence_id=sequence_id,
+            issued_at_s=environment.clock.now_s,
+            yaw_velocity_radps=target.yaw_radps,
+            elevation_velocity_radps=target.elevation_radps,
+            extension_velocity_mps=target.extension_mps,
+        )
+    )
+    if isinstance(result, CommandRejectionReason):
+        raise RuntimeError(f"runtime rejected mast velocity: {result.value}")
+    if result.status is not CommandResultStatus.SUCCEEDED:
+        raise RuntimeError(f"Genesis rejected mast velocity: {result.failure_reason}")
+
+
 def _enter_mast_mode(
     runtime: RuntimeController,
     environment: GenesisEnvironment,
@@ -336,6 +376,10 @@ def _stop(
     try:
         if runtime.physical_mode is PhysicalMode.MOBILITY:
             _require_drive(runtime, environment, sequence_id, DriveTarget())
+        elif runtime.physical_mode is PhysicalMode.MAST_OPERATION:
+            _require_mast_velocity(
+                runtime, environment, sequence_id, MastVelocityTarget()
+            )
     except Exception as error:  # the adapter halt remains the final fail-safe
         print(
             f"\nRuntime stop failed ({error}); applying adapter halt.", file=sys.stderr
@@ -348,7 +392,7 @@ def _print_status(
     environment: GenesisEnvironment,
     mode: PhysicalMode,
     drive_target: DriveTarget,
-    mast_target: MastTarget,
+    mast_velocity_target: MastVelocityTarget,
 ) -> None:
     observation = environment.observe()
     w, x, y, z = observation.chassis_quaternion_wxyz
@@ -360,10 +404,14 @@ def _print_status(
             f"w={drive_target.angular_radps:+.2f} rad/s"
         )
     else:
+        joints = observation.joint_positions
         target_status = (
-            f"mast yaw={mast_target.yaw_rad:+.2f} "
-            f"elev={mast_target.elevation_rad:+.2f} "
-            f"ext={mast_target.extension_m:.2f} m"
+            f"mast yaw={joints[ActuatorId.MAST_YAW]:+.2f} "
+            f"elev={joints[ActuatorId.MAST_ELEVATION]:+.2f} "
+            f"ext={joints[ActuatorId.MAST_EXTENSION]:.2f} m | "
+            f"jog={mast_velocity_target.yaw_radps:+.2f}/"
+            f"{mast_velocity_target.elevation_radps:+.2f}/"
+            f"{mast_velocity_target.extension_mps:+.2f}"
         )
     print(
         "\r"

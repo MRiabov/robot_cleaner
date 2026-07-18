@@ -11,6 +11,7 @@ import structlog
 from robot_cleaner.domain.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     WaterSetCommand,
 )
 from robot_cleaner.domain.results import (
@@ -778,6 +779,38 @@ class GenesisEnvironment:
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,
             command_type="mast_position",
+        )
+
+    def execute_mast_velocity(
+        self, command: MastVelocityCommand
+    ) -> ActuatorCommandResult:
+        """Install a bounded persistent mast velocity and advance one step."""
+        try:
+            self._mechanisms.set_mast_velocity_target(
+                yaw_velocity_rad_s=command.yaw_velocity_radps,
+                elevation_velocity_rad_s=command.elevation_velocity_radps,
+                extension_velocity_m_s=command.extension_velocity_mps,
+            )
+        except ValueError as error:
+            self._mechanisms.halt()
+            failure = SimulationFault(
+                code=SimulationFaultCode.ACTUATOR_LIMIT,
+                simulation_time_s=self.clock.now_s,
+                detail=str(error),
+            )
+            self._faults.append(failure)
+            return ActuatorCommandResult(
+                command_sequence_id=command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                command_type="mast_velocity",
+                status=CommandResultStatus.REJECTED,
+                failure_reason=failure.code,
+            )
+        self.step()
+        return ActuatorCommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            command_type="mast_velocity",
         )
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:

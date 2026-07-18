@@ -8,6 +8,9 @@ LINEAR_STEP_MPS = 0.05
 ANGULAR_STEP_RADPS = 0.10
 MAXIMUM_LINEAR_MPS = 0.20
 MAXIMUM_ANGULAR_RADPS = 0.30
+MAXIMUM_MAST_YAW_RADPS = 0.30
+MAXIMUM_MAST_ELEVATION_RADPS = 0.20
+MAXIMUM_MAST_EXTENSION_MPS = 0.60
 YAW_STEP_RAD = 0.10
 ELEVATION_STEP_RAD = 0.05
 EXTENSION_STEP_M = 0.25
@@ -142,15 +145,6 @@ class MastTarget:
             return self._replace_extension(-EXTENSION_STEP_M)
         return self
 
-    def apply_pressed(self, pressed_keys: set[str]) -> MastTarget:
-        """Advance every unopposed mast axis whose viewer key is held."""
-        updated = self
-        for positive, negative in (("j", "l"), ("i", "k"), ("u", "o")):
-            if (positive in pressed_keys) == (negative in pressed_keys):
-                continue
-            updated = updated.apply(positive if positive in pressed_keys else negative)
-        return updated
-
     def _replace_yaw(self, delta: float) -> MastTarget:
         return MastTarget(
             yaw_rad=_bounded_increment(
@@ -185,9 +179,41 @@ class MastTarget:
         )
 
 
+@dataclass(frozen=True)
+class MastVelocityTarget:
+    """Dead-man mast velocity target derived from held viewer keys."""
+
+    yaw_radps: float = 0.0
+    elevation_radps: float = 0.0
+    extension_mps: float = 0.0
+
+    @classmethod
+    def from_pressed(cls, pressed_keys: set[str]) -> MastVelocityTarget:
+        """Return full bounded velocities for every unopposed held axis."""
+        return cls(
+            yaw_radps=_opposed_velocity(pressed_keys, "j", "l", MAXIMUM_MAST_YAW_RADPS),
+            elevation_radps=_opposed_velocity(
+                pressed_keys, "i", "k", MAXIMUM_MAST_ELEVATION_RADPS
+            ),
+            extension_mps=_opposed_velocity(
+                pressed_keys, "u", "o", MAXIMUM_MAST_EXTENSION_MPS
+            ),
+        )
+
+
 def _symmetric_increment(value: float, delta: float, limit: float) -> float:
     return round(max(-limit, min(limit, value + delta)), 10)
 
 
 def _bounded_increment(value: float, delta: float, lower: float, upper: float) -> float:
     return round(max(lower, min(upper, value + delta)), 10)
+
+
+def _opposed_velocity(
+    pressed_keys: set[str], positive: str, negative: str, magnitude: float
+) -> float:
+    positive_held = positive in pressed_keys
+    negative_held = negative in pressed_keys
+    if positive_held == negative_held:
+        return 0.0
+    return magnitude if positive_held else -magnitude

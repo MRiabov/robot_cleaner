@@ -14,6 +14,7 @@ from robot_cleaner.domain.commands import (
     CommandAuthority,
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     WaterSetCommand,
 )
 from robot_cleaner.domain.faults import (
@@ -92,6 +93,45 @@ def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:
         controller.execute_drive(drive) is CommandRejectionReason.INVALID_PHYSICAL_MODE
     )
     assert environment.received_commands == []
+
+
+def test_mast_velocity_uses_the_same_loaded_support_authority_gate() -> None:
+    controller, environment, clock = runtime()
+    command = MastVelocityCommand(
+        sequence_id=1,
+        issued_at_s=clock.now_s,
+        yaw_velocity_radps=-0.3,
+        elevation_velocity_radps=0.0,
+        extension_velocity_mps=0.0,
+    )
+
+    assert (
+        controller.execute_mast_velocity(command)
+        is CommandRejectionReason.INVALID_PHYSICAL_MODE
+    )
+    assert environment.received_mast_velocity_commands == []
+
+    mast_ready(controller, clock)
+    result = controller.execute_mast_velocity(command)
+
+    assert result.command_type == "mast_velocity"
+    assert environment.received_mast_velocity_commands == [command]
+    assert controller.motion_active
+
+    hold = command.model_copy(
+        update={
+            "sequence_id": 2,
+            "issued_at_s": clock.now_s,
+            "yaw_velocity_radps": 0.0,
+        }
+    )
+    assert controller.safety_inputs is not None
+    controller.update_safety_inputs(
+        controller.safety_inputs.model_copy(update={"observed_at_s": clock.now_s})
+    )
+    controller.execute_mast_velocity(hold)
+    assert not controller.motion_active
+    assert controller.last_motion_keepalive_s is None
 
 
 def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() -> None:

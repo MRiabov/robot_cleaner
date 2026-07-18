@@ -612,7 +612,12 @@ before entering mast operation. Releasing every drive key commands zero on
 the next control cycle; opposed keys fail closed to zero. In `MAST_OPERATION`,
 holding Left/Right repeatedly advances yaw, holding Up/Down repeatedly raises
 or lowers, holding Page Up/Page Down repeatedly extends or retracts, and
-releasing the key stops issuing new setpoints. `0` returns to the
+releasing the key installs a zero-velocity hold on the next control cycle.
+Viewer mast motion uses a runtime-authorized simulator-neutral velocity command
+whose accepted axis bounds match the R3 controller; it does not chain
+synchronous settle-at-every-waypoint position commands. Mobility and mast modes
+both advance five `0.01 s` Genesis steps per `0.05 s` viewer control cycle.
+`0` returns to the
 supported operating home, and `V` contracts and parks the mast, retracts the
 supports and returns to mobility. `Space` or `X` stops/holds; `Q`, Escape,
 Ctrl-C and errors use the common halt boundary before closing Genesis.
@@ -637,6 +642,18 @@ for `W`, `A`, `M`, `J`, `L`, `I`, Space, and `Q` produced exactly the queued
 robot actions, including the formerly protected Genesis `I` shortcut. This
 proves viewer input ownership and callback delivery, not the outstanding human
 visual/manual acceptance.
+
+The initial hold-driven mast implementation incorrectly translated a held key
+into consecutive synchronous position commands, each of which required the
+axis to settle below its terminal residual-speed bound. A product-owner run
+reached `-0.798700 rad` but timed out at `0.023540 rad/s` while requesting the
+next `-0.8 rad` waypoint. The corrected viewer path uses a persistent bounded
+mast-velocity command and a zero-velocity release hold; the terminal position
+command and its unchanged residual-speed requirement remain reserved for
+operating-home and mobility-park completion. A full-physics seed-`41`
+regression crossed the former failure point, released at `-0.900048 rad`, held
+in `MAST_OPERATION`, and recorded zero Genesis faults. The same correction
+removed the mast-mode one-step-per-cycle pacing error described above.
 
 ## R4 — Low-Resolution Compliant Brush
 
