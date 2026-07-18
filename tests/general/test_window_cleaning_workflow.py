@@ -15,6 +15,7 @@ from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import ActuatorCommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
+from robot_cleaner.policy.mounted_clearance import FakeMountedClearanceGate
 from robot_cleaner.policy.window_cleaning import (
     WindowCleaningPhase,
     WindowCleaningWorkflow,
@@ -49,6 +50,21 @@ class LinearWindowProvider:
     ) -> MastTargetPose:
         contact = self.contact_target_for(target, point)
         return contact.model_copy(update={"extension_m": 0.62})
+
+    def contact_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        pose = self.contact_target_for(target, point)
+        return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
+
+    def backoff_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        pose = self.backoff_target_for(target, point)
+        return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
+
+    def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
+        return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
 
 
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
@@ -110,6 +126,7 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
         window_provider=LinearWindowProvider(target),
         safety_gate=FakeCleaningSafetyGate(),
         planner=TopFirstWindowPlanner(brush_width_m=0.38, brush_height_m=0.12),
+        clearance_gate=FakeMountedClearanceGate(),
     )
     workflow.start(geometry.window_id)
     return workflow, environment
