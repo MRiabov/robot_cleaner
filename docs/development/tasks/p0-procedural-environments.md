@@ -38,6 +38,8 @@ close this task.
 - Asset acquisition/distribution decision: [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
 - Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
+- Real-world O9 research input: [Dublin residential street references](../../research/procedural-environments/dublin-residential-streets/README.md).
+- Real-world O9 research input: [Tralee residential street references](../../research/procedural-environments/tralee-residential-streets/README.md).
 - Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
 - Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
 - OpenUSD implementation boundary: [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the official [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
