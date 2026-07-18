@@ -19,6 +19,9 @@ from robot_cleaner.simulation.environment.site.residential.profiles import (
     ExtensionWindowSpec,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    compile_window_soiling,
+)
 from robot_cleaner.simulation.environment.site.residential.terrain import (
     sample_frontage_grade_deg,
 )
@@ -39,5 +42,6 @@ __all__ = [
     "SceneValidator",
     "sample_frontage_grade_deg",
     "compile_o3_pane_surfaces",
+    "compile_window_soiling",
     "select_cleanable_panes",
 ]

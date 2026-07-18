@@ -83,6 +83,9 @@ from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    compile_window_soiling,
+)
 from robot_cleaner.simulation.environment.site.residential.terrain import (
     _apply_frontage_grade,
     _bind_frontage_datums,
@@ -99,7 +102,7 @@ from robot_cleaner.simulation.environment.site.residential.vegetation import (
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v8"
+GENERATOR_REVISION = "p0-residential-grammar-v9"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
@@ -1031,6 +1034,7 @@ class ResidentialSceneGenerator:
         objects, operable_window_states = compile_operable_window_examples(
             objects, profile.profile_id
         )
+        objects, pane_soiling = compile_window_soiling(objects, seed)
         compiled_objects = _compile_generated_objects(objects)
         no_go = (*no_go, water_exclusion_no_go(compiled_objects))
         driveway = next(
@@ -1098,6 +1102,7 @@ class ResidentialSceneGenerator:
             approach_poses=approach_poses,
             task_truth=_task_truth(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
+            pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
             objects=compiled_objects,
             composition=_composition_evidence(

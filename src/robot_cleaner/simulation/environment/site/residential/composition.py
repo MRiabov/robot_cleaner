@@ -60,8 +60,8 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
             house_aggregate_id=house.aggregate_id,
             host_member_id=house.root_member_id,
             # A subdivided operable assembly owns the fixed opening members,
-            # moving sash, paired stays, and closed-seat rebate. Keep a finite
-            # graph budget while allowing that complete physical assembly.
+            # moving sash, paired stays, closed-seat rebate, and one visual
+            # film mesh per dirty pane. Keep the graph finitely bounded.
             maximum_members=40,
             members=tuple(
                 WindowMember(

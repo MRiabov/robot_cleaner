@@ -7,18 +7,24 @@ from importlib.metadata import version
 from json import dumps
 from os import environ
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     ResidentialSceneSpec,
+    SceneObject,
 )
+from robot_cleaner.domain.residential_openings import PaneSoilingClass
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    FILM_INSTANCE_COUNT,
 )
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_RUNTIME_VIEW_IDS,
@@ -30,14 +36,28 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_review_reference_position,
     house_surface_colour,
 )
-from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    FILM_BOTTOM_OPACITY_FRACTION,
+    FILM_OPACITY_BY_CLASS,
+    FILM_PATTERN_CONTRAST,
+    FILM_TEXTURE_SCALE,
+    FILM_TOP_ACCUMULATION_POWER,
+    FILM_UNIFORM_FLOOR,
+    SOILING_OPACITY_PATH,
+    film_opacity_textures,
+    opacity_after_removed_instances,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
 
-O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v2"
-O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v2"
+O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v3"
+O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v3"
 O3_RUNTIME_VIEW_IDS = (
     *O2_RUNTIME_VIEW_IDS,
     "window-closeup",
@@ -46,7 +66,15 @@ O3_RUNTIME_VIEW_IDS = (
     "side-door-closeup",
     "integrated-bay-closeup",
     "porch-closeup",
+    "soiling-light-film",
+    "soiling-moderate-film",
+    "soiling-heavy-film",
+    "soiling-adhered-spot",
 )
+_PARTIAL_COMPLETED_PASSES = 2
+_TOTAL_CLEANING_PASSES = 5
+_PARTIAL_REMOVED_INSTANCES = 4
+_HIDDEN_ENTITY_POSITION = (1000.0, 1000.0, -50.0)
 
 
 def render_o3_doors_windows(seed: int, profile_id: str, output_dir: Path) -> Path:
@@ -89,7 +117,7 @@ def render_o3_doors_windows_review(
         "shaded": {
             entry.semantic_id: _o3_surface_colour(
                 next(
-                    item.material
+                    item
                     for item in specification.objects
                     if item.semantic_id == entry.semantic_id
                 )
@@ -103,6 +131,8 @@ def render_o3_doors_windows_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
+    opacity_textures = film_opacity_textures(specification)
+    opacity_variants = _film_opacity_variants(opacity_textures)
     poses = {
         **house_camera_poses(specification),
         "window-closeup": _facade_closeup_pose(
@@ -152,13 +182,22 @@ def render_o3_doors_windows_review(
             distance_m=6.2,
             target_z_m=1.35,
         ),
+        **_soiling_camera_poses(specification, by_id),
     }
     for pass_id, colours in passes.items():
+        runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o3-doors-windows.usda",
             sidecar,
             build=False,
             surface_colours=colours,
+            surface_opacity_textures=(
+                opacity_textures if pass_id == "shaded" else None
+            ),
+            surface_opacity_texture_variants=(
+                opacity_variants if pass_id == "shaded" else None
+            ),
+            runtime_entities=runtime_entities,
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -245,6 +284,16 @@ def render_o3_doors_windows_review(
                         mapping,
                     )
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
+            if pass_id == "shaded":
+                _render_soiling_progress_views(
+                    typed,
+                    cameras,
+                    specification,
+                    runtime_entities,
+                    mapping,
+                    output_dir,
+                    artifact_digests,
+                )
         finally:
             typed.destroy()
     overview = output_dir / "o3-doors-windows.png"
@@ -284,6 +333,36 @@ def render_o3_doors_windows_review(
             {pose.window_id for pose in specification.approach_poses}
         ),
         "required_review_ids": sorted(required_review_ids),
+        "pane_soiling": [
+            item.model_dump(mode="json") for item in specification.pane_soiling
+        ],
+        "soiling_texture": {
+            "asset_id": "ambientcg-fingerprints009",
+            "source": "https://ambientcg.com/view?id=Fingerprints009",
+            "license": "CC0-1.0",
+            "sha256": _digest_file(SOILING_OPACITY_PATH),
+            "film_opacity_by_class": {
+                key.value: value for key, value in FILM_OPACITY_BY_CLASS.items()
+            },
+            "vertical_accumulation": {
+                "top_fraction": 1.0,
+                "bottom_fraction": FILM_BOTTOM_OPACITY_FRACTION,
+                "falloff_power": FILM_TOP_ACCUMULATION_POWER,
+                "direction": "PANE_LOCAL_TOP_TO_BOTTOM",
+            },
+            "texture_instances_per_pane": FILM_INSTANCE_COUNT,
+            "source_scale_divisor": FILM_TEXTURE_SCALE,
+            "uniform_floor": FILM_UNIFORM_FLOOR,
+            "pattern_contrast": FILM_PATTERN_CONTRAST,
+        },
+        "soiling_progress_views": {
+            "partial_completed_passes": _PARTIAL_COMPLETED_PASSES,
+            "total_passes": _TOTAL_CLEANING_PASSES,
+            "partial_removed_instances": _PARTIAL_REMOVED_INSTANCES,
+            "instances_per_pane": FILM_INSTANCE_COUNT,
+            "removal_granularity": "INDIVIDUAL_TEXTURE_INSTANCE",
+            "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_TEXTURE_INSTANCES",
+        },
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
@@ -341,6 +420,135 @@ def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
     )
 
 
+def _film_opacity_variants(
+    opacity_textures: dict[str, tuple[np.ndarray, float]],
+) -> dict[str, tuple[tuple[str, np.ndarray, float], ...]]:
+    """Prepare one continuous partial-clean mask for each film entity."""
+    return {
+        visual_id: (
+            (
+                _partial_variant_id(visual_id),
+                opacity_after_removed_instances(
+                    mask, completed_instances=_PARTIAL_REMOVED_INSTANCES
+                ),
+                opacity,
+            ),
+        )
+        for visual_id, (mask, opacity) in opacity_textures.items()
+    }
+
+
+def _render_soiling_progress_views(
+    scene: HouseReviewScene,
+    cameras: dict[str, Any],
+    specification: ResidentialSceneSpec,
+    runtime_entities: dict[str, RuntimeEntityProtocol],
+    mapping: dict[str, str],
+    output_dir: Path,
+    artifact_digests: dict[str, str],
+) -> None:
+    """Show deterministic film removal after partial and complete pass sets."""
+    for soiling_class in FILM_OPACITY_BY_CLASS:
+        view_id = f"soiling-{soiling_class.value.lower().replace('_', '-')}"
+        assignments = tuple(
+            item
+            for item in specification.pane_soiling
+            if item.soiling_class is soiling_class
+        )
+        for label, completed_passes in (
+            ("partial", _PARTIAL_COMPLETED_PASSES),
+            ("complete", _TOTAL_CLEANING_PASSES),
+        ):
+            objects_by_id = {item.semantic_id: item for item in specification.objects}
+            for assignment in assignments:
+                visual_id = assignment.visual_object_ids[0]
+                geometry = objects_by_id[visual_id].geometry
+                if not isinstance(geometry, BoxGeometry):
+                    raise ValueError(f"O3_SOILING_FILM_BOX_REQUIRED:{visual_id}")
+                variant = runtime_entities[_partial_variant_id(visual_id)]
+                if completed_passes == _PARTIAL_COMPLETED_PASSES:
+                    runtime_entities[visual_id].set_pos(
+                        _HIDDEN_ENTITY_POSITION, zero_velocity=True, relative=False
+                    )
+                    variant.set_pos(
+                        (
+                            geometry.center_x_m,
+                            geometry.center_y_m,
+                            geometry.center_z_m,
+                        ),
+                        zero_velocity=True,
+                        relative=False,
+                    )
+                else:
+                    variant.set_pos(
+                        _HIDDEN_ENTITY_POSITION, zero_velocity=True, relative=False
+                    )
+            scene.step()
+            rgb, _, _, _ = cameras[view_id].render(rgb=True, force_render=True)
+            if rgb is None:
+                raise RuntimeError("O3_SOILING_PROGRESS_REVIEW_NO_RGB")
+            path = output_dir / f"{view_id}-{label}-shaded.png"
+            _save_runtime_pass(
+                np.asarray(rgb), path, f"{view_id}-{label}", "shaded", mapping
+            )
+            artifact_digests[path.name] = _digest_file(path)
+
+
+def _partial_variant_id(visual_id: str) -> str:
+    return f"{visual_id}.opacity-variant.partial"
+
+
+def _soiling_camera_poses(
+    specification: ResidentialSceneSpec, by_id: dict[str, SceneObject]
+) -> dict[
+    str,
+    tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+]:
+    """Frame one complete dirty window for each generated supervision stratum."""
+    poses = {}
+    for soiling_class in PaneSoilingClass:
+        assignments = tuple(
+            item
+            for item in specification.pane_soiling
+            if item.soiling_class is soiling_class
+        )
+        window_ids = {item.window_id for item in assignments}
+        if len(window_ids) != 1:
+            raise ValueError(f"O3_SOILING_WINDOW_STRATUM_INVALID:{soiling_class.value}")
+        window_id = window_ids.pop()
+        bounds = _combined_bounds(
+            tuple(
+                by_id[visual_id].geometry.world_bounds
+                for item in assignments
+                for visual_id in item.visual_object_ids
+            )
+        )
+        poses[f"soiling-{soiling_class.value.lower().replace('_', '-')}"] = (
+            _facade_closeup_pose(
+                bounds,
+                outward_xy=_window_outward_xy(window_id),
+                distance_m=4.0,
+            )
+        )
+    return poses
+
+
+def _window_outward_xy(window_id: str) -> tuple[float, float]:
+    if ".front." in f"{window_id}.":
+        return (0.0, -1.0)
+    if ".rear." in f"{window_id}.":
+        return (0.0, 1.0)
+    if ".side.east." in f"{window_id}.":
+        return (1.0, 0.0)
+    if ".side.west." in f"{window_id}.":
+        return (-1.0, 0.0)
+    raise ValueError(f"O3_SOILING_WINDOW_FACADE_INVALID:{window_id}")
+
+
 def _save_runtime_pass(
     image: np.ndarray, path: Path, view_id: str, pass_id: str, mapping: dict[str, str]
 ) -> None:
@@ -374,8 +582,18 @@ def _save_runtime_pass(
     rendered.save(path, compress_level=1)
 
 
-def _o3_surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+def _o3_surface_colour(item: SceneObject) -> tuple[float, float, float]:
     """Use readable low-resolution glass and frame materials for O3 inspection."""
+    soiling_colours = {
+        "pane-soiling-light_film": (0.55, 0.50, 0.36),
+        "pane-soiling-moderate_film": (0.44, 0.36, 0.22),
+        "pane-soiling-heavy_film": (0.31, 0.24, 0.13),
+        "pane-soiling-adhered_spot": (0.20, 0.16, 0.09),
+    }
+    for tag, colour in soiling_colours.items():
+        if tag in item.tags:
+            return colour
+    material = item.material
     if material is SurfaceMaterial.GLASS:
         return (0.16, 0.42, 0.58)
     if material is SurfaceMaterial.UPVC:

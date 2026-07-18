@@ -15,10 +15,14 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     PolygonPaneGeometry,
     ResidentialSceneSpec,
+    SceneObject,
     SurfaceMaterial,
 )
 from robot_cleaner.domain.scene_geometry import world_vertices
 from robot_cleaner.simulation.environment.site.residential import SceneValidator
+from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    film_opacity_textures,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -210,6 +214,7 @@ def render_procedural_scene(
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
         )
+        opacity_textures = film_opacity_textures(specification)
         box_batches, remaining_items = _render_box_batches(specification)
         for index, (mesh_path, colour, opacity) in enumerate(box_batches):
             scene.add_entity(
@@ -220,6 +225,8 @@ def render_procedural_scene(
             )
         for item in remaining_items:
             geometry = item.geometry
+            colour, opacity = _render_appearance(item)
+            opacity_texture = opacity_textures.get(item.semantic_id)
             scene.add_entity(
                 _morph_for_geometry(
                     gs,
@@ -229,10 +236,18 @@ def render_procedural_scene(
                 ),
                 material=gs.materials.Kinematic(),
                 surface=gs.surfaces.Default(
-                    color=_color(item.material),
-                    opacity=0.55
-                    if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-                    else None,
+                    color=colour,
+                    opacity=(opacity if opacity_texture is None else None),
+                    opacity_texture=(
+                        gs.textures.ImageTexture(
+                            image_array=opacity_texture[0],
+                            image_color=opacity_texture[1],
+                            encoding="linear",
+                        )
+                        if opacity_texture is not None
+                        else None
+                    ),
+                    double_sided=True,
                 ),
                 name=item.semantic_id,
             )
@@ -257,25 +272,45 @@ def _render_box_batches(
     tuple[object, ...],
 ]:
     """Group overview-only boxes by appearance without changing their geometry."""
-    groups: dict[tuple[tuple[float, float, float], bool], list[BoxGeometry]] = {}
-    remaining: list[object] = []
+    groups: dict[
+        tuple[tuple[float, float, float], float | None], list[BoxGeometry]
+    ] = {}
+    remaining: list[SceneObject] = []
     for item in specification.objects:
-        if not _is_box_primitive(item.geometry):
+        if not _is_box_primitive(item.geometry) or (
+            "pane-soiling-textured-film" in item.tags
+        ):
             remaining.append(item)
             continue
-        translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-        groups.setdefault((_color(item.material), translucent), []).append(
-            item.geometry
-        )
+        groups.setdefault(_render_appearance(item), []).append(item.geometry)
     batches = tuple(
         (
             _box_batch_mesh_path(tuple(boxes)),
             colour,
-            0.55 if translucent else None,
+            opacity,
         )
-        for (colour, translucent), boxes in groups.items()
+        for (colour, opacity), boxes in groups.items()
     )
     return batches, tuple(remaining)
+
+
+def _render_appearance(
+    item: SceneObject,
+) -> tuple[tuple[float, float, float], float | None]:
+    """Map explicit visual-soiling classes without changing physical material truth."""
+    soiling_appearances = {
+        "pane-soiling-light_film": ((0.47, 0.43, 0.32), 0.28),
+        "pane-soiling-moderate_film": ((0.40, 0.34, 0.22), 0.43),
+        "pane-soiling-heavy_film": ((0.31, 0.25, 0.15), 0.62),
+        "pane-soiling-adhered_spot": ((0.24, 0.20, 0.12), 0.82),
+    }
+    for tag, appearance in soiling_appearances.items():
+        if tag in item.tags:
+            return appearance
+    return (
+        _color(item.material),
+        0.55 if item.interaction_role is InteractionRole.KINEMATIC_VISUAL else None,
+    )
 
 
 def _is_box_primitive(geometry: object) -> TypeGuard[BoxGeometry]:

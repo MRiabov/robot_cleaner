@@ -255,8 +255,31 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert scene.robot.position_calls
     assert scene.robot.position_calls[0][2]
     assert scene.robot.velocity_calls == [([0.0] * 20, list(range(20)))]
-    assert {item.runtime_entity_kind for item in result.bindings} == {"RigidEntity"}
-    assert {item.runtime_entity_name for item in result.bindings} == {
+    assert all(
+        item.runtime_entity_kind
+        == (
+            "RigidEntity"
+            if item.runtime_geometry_locator == specification.terrain.semantic_id
+            else "KinematicEntity"
+            if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            else "RigidEntity"
+        )
+        for item in result.bindings
+    )
+    kinematic_bindings = tuple(
+        item
+        for item in result.bindings
+        if item.runtime_entity_kind == "KinematicEntity"
+    )
+    assert kinematic_bindings
+    assert all(
+        item.runtime_entity_name == item.semantic_id for item in kinematic_bindings
+    )
+    assert {
+        item.runtime_entity_name
+        for item in result.bindings
+        if item.runtime_entity_kind == "RigidEntity"
+    } == {
         specification.terrain.semantic_id,
         STATIC_COLLIDABLE_AGGREGATE_NAME,
     }
