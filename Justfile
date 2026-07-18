@@ -289,7 +289,7 @@ render-m8-o5-front-garden-access seed="0" profile="dublin-raised-basement-terrac
 render-m8-o5-front-garden-access-remote seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-front-garden-access":
     uv run --locked python scripts/prepare_m8_residential_textures.py --profile review --output-dir data/m8-residential-textures/review
     uv run --locked python scripts/prepare_m8_grass_model.py --output-dir data/m8-grass-model/review
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o5-front-garden-access --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --output-dir {{quote(output_dir)}}
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o5-front-garden-access --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --grass-closeup-only --output-dir {{quote(output_dir)}}
 
 # Repeated full articulated-robot resets on the exact O1 collision heightfield.
 qualify-m8-o5-rigid-spawn seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-rigid-spawn":

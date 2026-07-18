@@ -22,7 +22,7 @@ def test_grass_model_catalog_pins_real_polyhaven_geometry_and_textures() -> None
     assert selection.alpha_md5 == "6b5b251ef1ca9a69ab9f49def66d758a"
     assert len(selection.source_node_names) == 4
     assert all("_tiny_" in name for name in selection.source_node_names)
-    assert selection.tile_tuft_count == 1_600
+    assert selection.tile_tuft_count == 900
     assert selection.instance_scale_min == 1.5
     assert selection.instance_scale_max == 1.9
-    assert selection.target_triangles == 100_000
+    assert selection.target_triangles == 20_000

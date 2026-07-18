@@ -1019,6 +1019,9 @@ runtime entity type for every model instance. Repeated lawn tiles are decoded
 once per prepared GLB revision and passed to Genesis 1.2.2 through one
 collision-disabled `gs.morphs.MeshSet`; the semantic IDs alias that single
 runtime entity instead of reparsing the same GLB into 20 separate entities.
+The dense review tile uses 900 imported tufts with a 20,000-triangle prepared
+ceiling; iterative visual review renders one shaded grass close-up, while the
+full diagnostic portfolio is deferred until the appearance is accepted.
 This is implementation evidence only and does not change O5's unaccepted
 status.
 

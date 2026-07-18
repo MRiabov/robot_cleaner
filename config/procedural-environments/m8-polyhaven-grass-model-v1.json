@@ -23,9 +23,9 @@
     "grass_medium_01_tiny_f_LOD0"
   ],
   "tile_size_m": 1.15,
-  "tile_tuft_count": 1600,
+  "tile_tuft_count": 900,
   "instance_scale_min": 1.5,
   "instance_scale_max": 1.9,
-  "target_triangles": 100000,
+  "target_triangles": 20000,
   "texture_max_px": 1024
 }

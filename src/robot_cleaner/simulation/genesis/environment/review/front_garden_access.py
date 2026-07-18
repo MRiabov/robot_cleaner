@@ -53,7 +53,7 @@ from robot_cleaner.simulation.openusd.grass_model import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v7"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v8"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
@@ -70,6 +70,7 @@ def render_o5_front_garden_access_review(
     resolution: tuple[int, int] = (960, 720),
     texture_catalog: PreparedResidentialTextureCatalog | None = None,
     grass_model: PreparedGrassModel | None = None,
+    grass_closeup_only: bool = False,
 ) -> Path:
     """Camera-render O5's real USD meshes in their complete street/house scene.
 
@@ -113,6 +114,9 @@ def render_o5_front_garden_access_review(
         },
     }
     poses = _poses(specification)
+    if grass_closeup_only:
+        passes = {"shaded": passes["shaded"]}
+        poses = {"grass-model-closeup": poses["grass-model-closeup"]}
     digests: dict[str, str] = {}
     mapping: dict[str, str] = {}
     shaded_runtime_types: dict[str, str] = {}
@@ -236,7 +240,12 @@ def render_o5_front_garden_access_review(
             typed.destroy()
             release_genesis_review_runtime()
     overview = output_dir / "o5-front-garden-access.png"
-    overview.write_bytes((output_dir / "street-overview-shaded.png").read_bytes())
+    overview_source = (
+        output_dir / "grass-model-closeup-shaded.png"
+        if grass_closeup_only
+        else output_dir / "street-overview-shaded.png"
+    )
+    overview.write_bytes(overview_source.read_bytes())
     digests[overview.name] = o1_digest_file(overview)
     manifest = {
         "review_revision": O5_RUNTIME_REVIEW_REVISION,
@@ -249,13 +258,18 @@ def render_o5_front_garden_access_review(
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": tuple(poses),
         "passes": (
-            "shaded",
-            "semantic-id",
-            "collision",
-            "normal",
-            "edge",
-            "world-bounds",
+            ("shaded", "normal", "edge", "world-bounds")
+            if grass_closeup_only
+            else (
+                "shaded",
+                "semantic-id",
+                "collision",
+                "normal",
+                "edge",
+                "world-bounds",
+            )
         ),
+        "focused_grass_closeup_only": grass_closeup_only,
         "runtime_mapping": mapping,
         "semantic_colours": semantic_colours,
         "artifact_digests": digests,

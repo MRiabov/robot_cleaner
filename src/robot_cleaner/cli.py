@@ -846,6 +846,11 @@ def render_m8_o5_front_garden_access(
         readable=True,
         help="Prepared Poly Haven 3D grass-model manifest for lawn instances.",
     ),
+    grass_closeup_only: bool = typer.Option(
+        False,
+        "--grass-closeup-only",
+        help="Render one shaded grass close-up instead of the full O5 portfolio.",
+    ),
 ) -> None:
     """Render O5 front-garden and access assemblies through actual Genesis."""
     prepared = (
@@ -863,6 +868,7 @@ def render_m8_o5_front_garden_access(
             output_dir,
             texture_catalog=prepared,
             grass_model=prepared_grass_model,
+            grass_closeup_only=grass_closeup_only,
         )
     )
 
