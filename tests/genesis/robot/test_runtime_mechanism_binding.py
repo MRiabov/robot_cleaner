@@ -174,7 +174,10 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
             )
         )
         mobility_hold = visual_environment.observe()
-        runtime.pause()
+        assert isinstance(returned, ActuatorCommandResult)
+        assert returned.status is CommandResultStatus.SUCCEEDED
+        if runtime.workflow_state is not WorkflowState.PAUSED:
+            runtime.pause()
         _step_for_duration(visual_environment, 0.5)
     held = visual_environment.observe()
 
@@ -196,8 +199,6 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
     assert observation.joint_positions[ActuatorId.STABILIZER_RIGHT] == pytest.approx(
         0.285, abs=0.005
     )
-    assert isinstance(returned, ActuatorCommandResult)
-    assert returned.status is CommandResultStatus.SUCCEEDED
     assert mobility_hold.joint_positions[ActuatorId.MAST_YAW] == pytest.approx(
         0.0, abs=0.01
     )
