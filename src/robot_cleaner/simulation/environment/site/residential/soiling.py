@@ -24,13 +24,19 @@ _SOILING_CLASSES = (
     PaneSoilingClass.ADHERED_SPOT,
 )
 _REGION_SIZES = {
-    PaneSoilingClass.LIGHT_FILM: (0.18, 0.18),
-    PaneSoilingClass.MODERATE_FILM: (0.26, 0.28),
-    PaneSoilingClass.HEAVY_FILM: (0.42, 0.48),
-    PaneSoilingClass.ADHERED_SPOT: (0.18, 0.22),
+    PaneSoilingClass.LIGHT_FILM: ((0.18, 0.18),),
+    PaneSoilingClass.MODERATE_FILM: ((0.26, 0.28),),
+    PaneSoilingClass.HEAVY_FILM: ((0.30, 0.32), (0.18, 0.20)),
+    PaneSoilingClass.ADHERED_SPOT: ((0.18, 0.22),),
+}
+_SEVERITIES = {
+    PaneSoilingClass.LIGHT_FILM: 0.25,
+    PaneSoilingClass.MODERATE_FILM: 0.50,
+    PaneSoilingClass.HEAVY_FILM: 0.80,
+    PaneSoilingClass.ADHERED_SPOT: 0.95,
 }
 _EXTRA_PASSES = {
-    PaneSoilingClass.LIGHT_FILM: 0,
+    PaneSoilingClass.LIGHT_FILM: 1,
     PaneSoilingClass.MODERATE_FILM: 1,
     PaneSoilingClass.HEAVY_FILM: 2,
     PaneSoilingClass.ADHERED_SPOT: 2,
@@ -72,31 +78,40 @@ def compile_window_soiling(
         for pane in sorted(
             panes_by_window[window_id], key=lambda item: item.semantic_id
         ):
-            region = _region(seed, pane.semantic_id, soiling_class)
-            visual = _visual_object(pane, region, soiling_class)
-            generated_objects.append(visual)
+            regions = tuple(
+                _region(seed, pane.semantic_id, width, height, index)
+                for index, (width, height) in enumerate(_REGION_SIZES[soiling_class])
+            )
+            visuals = tuple(
+                _visual_object(pane, region, soiling_class, index)
+                for index, region in enumerate(regions)
+            )
+            generated_objects.extend(visuals)
             assignments.append(
                 ResidentialPaneSoiling(
+                    generation_seed=seed,
                     pane_id=pane.semantic_id,
                     window_id=window_id,
                     soiling_class=soiling_class,
-                    region=region,
+                    severity=_SEVERITIES[soiling_class],
+                    regions=regions,
                     extra_pass_count=_EXTRA_PASSES[soiling_class],
                     extra_scrub_required=(
                         soiling_class is PaneSoilingClass.ADHERED_SPOT
                     ),
-                    visual_object_id=visual.semantic_id,
+                    visual_object_ids=tuple(visual.semantic_id for visual in visuals),
                 )
             )
     return generated_objects, tuple(sorted(assignments, key=lambda item: item.pane_id))
 
 
 def _region(
-    seed: int, pane_id: str, soiling_class: PaneSoilingClass
+    seed: int, pane_id: str, width: float, height: float, region_index: int
 ) -> PaneSoilingRegion:
-    width, height = _REGION_SIZES[soiling_class]
-    digest = _digest(seed, pane_id)
-    center_u = width / 2.0 + (digest[0] / 255.0) * (1.0 - width)
+    digest = _digest(seed, f"{pane_id}:{region_index}")
+    half_start = 0.0 if region_index % 2 == 0 else 0.5
+    half_width = 0.5
+    center_u = half_start + width / 2.0 + (digest[0] / 255.0) * (half_width - width)
     center_v = height / 2.0 + (digest[1] / 255.0) * (1.0 - height)
     return PaneSoilingRegion(
         u_min=center_u - width / 2.0,
@@ -110,6 +125,7 @@ def _visual_object(
     pane: SceneObject,
     region: PaneSoilingRegion,
     soiling_class: PaneSoilingClass,
+    region_index: int,
 ) -> SceneObject:
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
@@ -144,7 +160,7 @@ def _visual_object(
             size_z_m=geometry.size_z_m * height_fraction,
         )
     return SceneObject(
-        semantic_id=f"{pane.semantic_id}.soiling",
+        semantic_id=f"{pane.semantic_id}.soiling.{region_index}",
         kind=SceneObjectKind.PANE_SOILING,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
         geometry=visual_geometry,

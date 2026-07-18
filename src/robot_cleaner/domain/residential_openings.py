@@ -58,13 +58,15 @@ class ResidentialPaneSoiling(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    generation_seed: Annotated[int, Field(ge=0)]
     pane_id: Annotated[str, Field(min_length=1)]
     window_id: Annotated[str, Field(min_length=1)]
     soiling_class: PaneSoilingClass
-    region: PaneSoilingRegion
-    extra_pass_count: Annotated[int, Field(ge=0, le=2)]
+    severity: Annotated[float, Field(gt=0.0, le=1.0)]
+    regions: Annotated[tuple[PaneSoilingRegion, ...], Field(min_length=1)]
+    extra_pass_count: Annotated[int, Field(ge=1, le=2)]
     extra_scrub_required: bool = False
-    visual_object_id: Annotated[str, Field(min_length=1)]
+    visual_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
     def validate_treatment_label(self) -> "ResidentialPaneSoiling":
@@ -72,8 +74,10 @@ class ResidentialPaneSoiling(BaseModel):
         adhered = self.soiling_class is PaneSoilingClass.ADHERED_SPOT
         if self.extra_scrub_required is not adhered:
             raise ValueError("PANE_SOILING_SCRUB_LABEL_MISMATCH")
-        if adhered and self.extra_pass_count == 0:
-            raise ValueError("PANE_SOILING_ADHERED_PASS_MISSING")
+        if len(self.visual_object_ids) != len(self.regions):
+            raise ValueError("PANE_SOILING_REGION_VISUAL_COUNT_MISMATCH")
+        if len(self.visual_object_ids) != len(set(self.visual_object_ids)):
+            raise ValueError("PANE_SOILING_DUPLICATE_VISUAL")
         return self
 
 

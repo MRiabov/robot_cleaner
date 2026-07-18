@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from robot_cleaner.domain.residential_openings import ResidentialPaneSoiling
+
 
 class ObservationJoinKey(BaseModel):
     """The only identity authorized to join separately stored M9 views."""
@@ -35,6 +37,17 @@ class TrainingTruthRecord(BaseModel):
     exact_sensor_from_site_translation_m: tuple[float, float, float]
     exact_sensor_from_site_quaternion_wxyz: tuple[float, float, float, float]
     semantic_labels_reference: str = Field(min_length=1)
+    pane_soiling_labels: tuple[ResidentialPaneSoiling, ...] = ()
+
+    @model_validator(mode="after")
+    def require_canonical_soiling_labels(self) -> "TrainingTruthRecord":
+        """Keep privileged pane labels unambiguous within one captured scene."""
+        pane_ids = [item.pane_id for item in self.pane_soiling_labels]
+        if len(pane_ids) != len(set(pane_ids)):
+            raise ValueError("TRAINING_PANE_SOILING_DUPLICATE")
+        if len({item.generation_seed for item in self.pane_soiling_labels}) > 1:
+            raise ValueError("TRAINING_PANE_SOILING_SEED_MISMATCH")
+        return self
 
 
 class EvaluatorTruthRecord(BaseModel):

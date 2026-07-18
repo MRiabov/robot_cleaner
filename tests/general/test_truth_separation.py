@@ -9,6 +9,9 @@ from robot_cleaner.domain.truth import (
     PolicyObservationRecord,
     TrainingTruthRecord,
 )
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 
 
 def _key(sequence_id: int = 2) -> ObservationJoinKey:
@@ -30,6 +33,7 @@ def test_policy_view_rejects_simulator_and_evaluator_truth_injection() -> None:
         "spawn_qualified": True,
         "exact_sensor_from_site_translation_m": [0.0, 0.0, 0.0],
         "completion_denominator_id": "forbidden",
+        "pane_soiling_labels": [],
     }
     with pytest.raises(ValidationError):
         PolicyObservationRecord.model_validate(payload)
@@ -53,3 +57,28 @@ def test_training_join_requires_scene_frame_time_and_sequence_identity() -> None
             policy=policy,
             truth=truth.model_copy(update={"join_key": _key(sequence_id=3)}),
         )
+
+
+def test_training_truth_retains_soiling_labels_outside_policy_serialization() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    policy = PolicyObservationRecord(
+        join_key=_key(),
+        policy_payload_reference="fixture://observation/2",
+        localization_reference="fixture://localization/2",
+    )
+    truth = TrainingTruthRecord(
+        join_key=_key(),
+        exact_sensor_from_site_translation_m=(0.0, 0.0, 0.0),
+        exact_sensor_from_site_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        semantic_labels_reference="fixture://labels/2",
+        pane_soiling_labels=scene.pane_soiling,
+    )
+
+    assert truth.pane_soiling_labels == scene.pane_soiling
+    assert "pane_soiling_labels" not in policy.model_dump(mode="json")
+    assert {item.soiling_class.value for item in truth.pane_soiling_labels} == {
+        "LIGHT_FILM",
+        "MODERATE_FILM",
+        "HEAVY_FILM",
+        "ADHERED_SPOT",
+    }
