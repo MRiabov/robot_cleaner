@@ -109,6 +109,52 @@ def test_house_facade_finish_is_seeded_catalog_variation_not_profile_hardcoding(
     assert observed == expected
 
 
+def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> None:
+    private_door_count = 0
+    door_count = 0
+    private_bathroom_count = 0
+    seed_count = 48
+    for seed in range(seed_count):
+        objects = build_house_shell("dublin-raised-basement-terrace", seed)
+        repeated = build_house_shell("dublin-raised-basement-terrace", seed)
+        privacy_ids = {
+            item.semantic_id for item in objects if "privacy-glazing" in item.tags
+        }
+        assert privacy_ids == {
+            item.semantic_id for item in repeated if "privacy-glazing" in item.tags
+        }
+
+        door_panes = tuple(item for item in objects if "door-glazing" in item.tags)
+        door_count += len(door_panes)
+        private_door_count += sum("privacy-glazing" in item.tags for item in door_panes)
+
+        bathroom_panes = tuple(
+            item for item in objects if "room-use:bathroom" in item.tags
+        )
+        assert bathroom_panes
+        assert all(item.material is SurfaceMaterial.GLASS for item in bathroom_panes)
+        assert all(
+            "rear-glazing" in item.tags or "east-glazing" in item.tags
+            for item in bathroom_panes
+        )
+        bathroom_openings = {
+            item.semantic_id.split(".pane", maxsplit=1)[0] for item in bathroom_panes
+        }
+        assert len(bathroom_openings) == 1
+        bathroom_is_private = "privacy-glazing" in bathroom_panes[0].tags
+        assert all(
+            ("privacy-glazing" in item.tags) is bathroom_is_private
+            for item in bathroom_panes
+        )
+        private_bathroom_count += bathroom_is_private
+        assert not any(
+            f"opening:{next(iter(bathroom_openings))}" in item.tags for item in objects
+        )
+
+    assert 0.65 < private_door_count / door_count < 1.0
+    assert 0.65 < private_bathroom_count / seed_count < 1.0
+
+
 @pytest.mark.parametrize(
     ("semantic_id", "axis", "offset_m", "reason"),
     (

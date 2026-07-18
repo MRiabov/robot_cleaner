@@ -1177,9 +1177,12 @@ has no displacement surface input, so bounded catalogued height amplitudes
 strengthen the visual normal only. Seeded weighted selection independently
 samples brick, roughcast, smooth render, clean painted plaster, or weathered
 painted masonry for customer and adjoining houses. Collision, support,
-cleanability and task truth remain unchanged. This is implementation progress,
-not O1/O2/O8 acceptance; the generated portfolio still requires independent
-visual review.
+cleanability and task truth remain unchanged. Seeded opening semantics select
+one plausible rear/side bathroom aperture and usually obscure both its panes
+and exterior-door glazing with a milkier semi-transparent review surface.
+Those panes remain `GLASS`; the privacy treatment changes neither reachability
+nor cleaning truth. This is implementation progress, not O1/O2/O8 acceptance;
+the generated portfolio still requires independent visual review.
 
 ## O9 — Neighbourhood And External Context Objects
 
