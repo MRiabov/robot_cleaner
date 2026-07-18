@@ -15,10 +15,11 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v2"
+BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v3"
+MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
 SYNC_EXCLUDED_ROOTS = frozenset({".git", ".venv", "artifacts", "logs"})
@@ -93,6 +94,49 @@ class LightningAuthentication(BaseSettings):
 
     user_id: str | None = None
     api_key: SecretStr | None = None
+
+
+class LightningCIStudio(BaseModel):
+    """One independently billed Studio assigned one CI listener."""
+
+    name: str
+    ssh: str
+
+    @field_validator("name")
+    @classmethod
+    def reject_blank_name(cls, value: str) -> str:
+        """Reject an interactive or ambiguous Studio selection."""
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
+
+    @field_validator("ssh")
+    @classmethod
+    def require_ssh_target(cls, value: str) -> str:
+        """Reuse the strict non-shell SSH target contract."""
+        return LightningStudioSettings.require_ssh_target(value)
+
+
+class LightningCIFleetSettings(BaseSettings):
+    """Local-only coordinates for one to three independent CI Studios."""
+
+    model_config = SettingsConfigDict(env_prefix="LIGHTNING_CI_", extra="ignore")
+
+    studios: tuple[LightningCIStudio, ...]
+
+    @field_validator("studios")
+    @classmethod
+    def require_independent_unique_studios(
+        cls, value: tuple[LightningCIStudio, ...]
+    ) -> tuple[LightningCIStudio, ...]:
+        """Require one distinct Studio per requested listener."""
+        if not 1 <= len(value) <= MAX_LIGHTNING_CI_RUNNERS:
+            raise ValueError("must contain between 1 and 3 Studios")
+        if len({studio.name for studio in value}) != len(value) or len(
+            {studio.ssh for studio in value}
+        ) != len(value):
+            raise ValueError("must contain unique Studio names and SSH targets")
+        return value
 
 
 def repository_root(start: Path | None = None) -> Path:
@@ -386,7 +430,7 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "    done",
             "  }",
             "  apt_with_retry update",
-            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git",
+            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git util-linux",
             "  if ! command -v uv >/dev/null 2>&1; then",
             "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
             "  fi",
@@ -396,6 +440,47 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "if ! command -v python3.12 >/dev/null 2>&1; then",
             "  uv python install 3.12",
             "fi",
+        )
+    )
+
+
+def remote_ci_provision_command(
+    settings: LightningStudioSettings,
+    repository_url: str,
+    runner_version: str,
+    runner_sha256: str,
+    runner_name: str,
+) -> str:
+    """Build the remote command without embedding its registration token."""
+    if not repository_url.startswith("https://github.com/"):
+        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
+    repository_path = repository_url.removeprefix("https://github.com/")
+    if repository_path.count("/") != 1 or not all(repository_path.split("/")):
+        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
+    version_parts = runner_version.split(".")
+    if len(version_parts) != 3 or not all(part.isdigit() for part in version_parts):
+        raise ValueError("runner version must contain a semantic version")
+    if len(runner_sha256) != 64 or any(
+        character not in "0123456789abcdef" for character in runner_sha256
+    ):
+        raise ValueError(
+            "runner SHA-256 must contain 64 lowercase hexadecimal characters"
+        )
+    if runner_name not in {"lightning-ci-1", "lightning-ci-2", "lightning-ci-3"}:
+        raise ValueError("invalid Lightning CI runner name")
+    script = settings.repo_dir / "scripts/provision_lightning_github_runners.sh"
+    return shlex.join(
+        (
+            "bash",
+            str(script),
+            "--repository-url",
+            repository_url,
+            "--runner-version",
+            runner_version,
+            "--runner-sha256",
+            runner_sha256,
+            "--runner-name",
+            runner_name,
         )
     )
 
@@ -622,6 +707,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     pull = subparsers.add_parser("pull", help="download one artifact path")
     pull.add_argument("path")
+
+    provision_ci = subparsers.add_parser(
+        "provision-ci", help="install persistent ordinary GitHub runners"
+    )
+    provision_ci.add_argument("--repository-url", required=True)
+    provision_ci.add_argument("--runner-version", required=True)
+    provision_ci.add_argument("--runner-sha256", required=True)
     return parser
 
 
@@ -677,6 +769,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if arguments.action == "pull":
         pull_path(settings, root, arguments.path)
+        return 0
+    if arguments.action == "provision-ci":
+        fleet = LightningCIFleetSettings(_env_file=env_file)
+        registration_token = sys.stdin.readline().strip()
+        if not registration_token:
+            raise ValueError("a GitHub runner registration token is required on stdin")
+        for runner_number, studio in enumerate(fleet.studios, start=1):
+            studio_settings = settings.model_copy(
+                update={"name": studio.name, "ssh": studio.ssh}
+            )
+            subprocess.run(
+                lightning_start_command(studio_settings),
+                check=True,
+                env=lifecycle_environment(authentication),
+            )
+            subprocess.run(
+                ssh_command(studio_settings, remote_bootstrap_command(studio_settings)),
+                check=True,
+            )
+            sync_source(studio_settings, root)
+            subprocess.run(
+                ssh_command(
+                    studio_settings,
+                    remote_ci_provision_command(
+                        studio_settings,
+                        arguments.repository_url,
+                        arguments.runner_version,
+                        arguments.runner_sha256,
+                        f"lightning-ci-{runner_number}",
+                    ),
+                ),
+                check=True,
+                input=f"{registration_token}\n",
+                text=True,
+            )
         return 0
     raise AssertionError(f"unsupported action: {arguments.action}")
 

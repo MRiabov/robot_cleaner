@@ -10,18 +10,20 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 
-Repository CI executes on two persistent, repository-scoped Linux x86_64
-runners sharing one four-vCPU, 8 GB host. Both runners carry the `robot-ci`
-label and may therefore execute two ordinary jobs concurrently. Exactly one
-runner also carries `robot-ci-genesis`; both Genesis integration and rendering
-jobs require that label, limiting the host to one Genesis-initializing job at a
-time. The other runner carries `robot-ci-ordinary`. When Genesis work is
-selected, static quality and general tests require the ordinary label so they
-cannot occupy the Genesis runner. The Genesis job also depends on completion of
-the general job: the two runner services share the host's CPU and memory, so
-their compute-heavy test phases must not overlap. Without Genesis work, both
-runners remain eligible for ordinary jobs. Ordinary jobs receive two xdist
-workers. Genesis jobs receive one because
+Repository CI executes across two persistent, repository-scoped Linux x86_64
+runners sharing one four-vCPU, 8 GB OVH host and up to three ordinary-only
+listeners, each on an independent four-vCPU Lightning Studio. Every listener carries the
+`robot-ci` label. The OVH ordinary listener and all Lightning listeners carry
+`robot-ci-ordinary`; Lightning additionally carries `robot-ci-lightning`.
+Exactly one OVH listener carries `robot-ci-genesis`; both Genesis integration
+and rendering jobs require that label, so Lightning cannot accept them and the
+repository runs at most one Genesis-initializing job at a time. When Genesis
+work is selected, static quality and general tests require the ordinary label
+so they cannot occupy the Genesis runner. The Genesis job also depends on
+completion of its workflow's general job: the two OVH services share one host,
+so those compute-heavy phases must not overlap there. OVH ordinary jobs receive
+two xdist workers. Each independent Lightning ordinary machine receives four,
+one for each vCPU. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
 
@@ -75,11 +77,12 @@ with the same content identity; a shared live scene does not justify repeated
 Python terrain generation, stage export, or asset preparation before its sole
 build.
 
-The services do not receive independent CPU or memory cgroup ceilings. A lone
-job may use all four host vCPUs and the RAM not required by the operating
+The OVH services do not receive independent CPU or memory cgroup ceilings. A
+lone job may use all four OVH vCPUs and the RAM not required by the operating
 system; when both services are active, Linux schedules them against the shared
-machine. Pytest worker limits still bound duplicate interpreter and dependency
-state rather than reserving CPU cores. The dedicated host's 8 GB RAM and
+machine. Each Lightning listener owns its Studio machine allocation; listeners
+must not be co-located to simulate independent overflow capacity. The
+dedicated OVH host's 8 GB RAM and
 host-level swap form one shared pool, so the serialized Genesis job may use the
 memory that the concurrently running ordinary job does not need. The host must
 provide Ubuntu 24.04, `git`, `curl`, `jq`, and the headless `libegl1`, `libgl1`,
@@ -88,6 +91,19 @@ passwordless `sudo`. Use
 `scripts/provision_github_actions_host.sh` to reproduce this host contract.
 Registration tokens are short-lived secrets supplied over standard input and
 are never stored in repository configuration.
+
+Lightning listeners use
+`scripts/provision_lightning_github_runners.sh`, persist repository-scoped
+runner credentials inside its Studio, and restart through its managed on-start
+hook. Each listener has a persistent runner-local `uv` cache and project
+environment beneath its Actions tool directory. Lightning dependency state
+stays at the edge instead of passing through GitHub's cache service, and
+concurrent package preparation cannot corrupt a shared archive. They are an
+accepted execution environment only for static quality and
+simulator-neutral general tests. Manual development dispatch and GitHub Actions
+do not share a cross-system CPU lock; do not dispatch development work onto a
+Studio whose CI listener is busy. If Lightning is offline, GitHub retains required jobs
+in its queue for another matching ordinary listener.
 
 Change-triggered CI targets five minutes with a warm affected-test cache.
 `pytest-testmon` records executed-code dependencies separately for the general
