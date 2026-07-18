@@ -134,6 +134,22 @@ def test_structural_signature_excludes_identity_order_and_subthreshold_change() 
     )
 
 
+def test_structural_signature_rejects_unresolved_approach_assembly() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    invalid_pose = scene.approach_poses[0].model_copy(
+        update={"window_id": "house.window.missing"}
+    )
+    invalid = scene.model_copy(
+        update={"approach_poses": (invalid_pose, *scene.approach_poses[1:])}
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="STRUCTURAL_SIGNATURE_APPROACH_WINDOW_UNRESOLVED:house.window.missing",
+    ):
+        structural_diversity_signature(invalid)
+
+
 def test_scene_manifest_round_trip_preserves_exact_geometry_types_and_digest() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     restored = ResidentialSceneSpec.model_validate_json(scene.model_dump_json(indent=2))
