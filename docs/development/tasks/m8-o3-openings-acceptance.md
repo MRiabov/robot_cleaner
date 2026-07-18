@@ -167,6 +167,22 @@ mapping, camera, pass, and image digests for the fixed O3 portfolio. The
 implementer opens every required image at original resolution and records the
 visual verdict separately from the later independent acceptance verdict.
 
+Door-profile follow-up review — 2026-07-18:
+
+- source revision: `f4d45ad3dd4435b043867dd3ccceaad0d2a2cc86`;
+- dispatcher run: `20260718T081303Z-8668fa14`, remote Lightning CPU slot 0,
+  57.12 seconds total and 31.91 seconds in the render recipe;
+- artifact: `artifacts/milestone-8/o3-door-profile-transparency`, containing
+  101 digest-bound images and 320 runtime mappings;
+- preview mode: `FAST_KINEMATIC_VISUAL`;
+- inspected at original detail: front, rear, side and rear-extension door
+  shaded views plus applicable edge, semantic and collision diagnostics; and
+- visual verdict: `PASS` for distinct profile form, attachment, closed leaf
+  partitions and absence of an opaque coplanar backing member. Actual alpha
+  blending from the separate `feature/m8-environment-textures` branch is
+  `NOT_EVALUATED` by this independent-main review. Collision colours remain
+  semantic diagnostics and do not prove contact or dynamics.
+
 ## Documentation Impact
 
 - This task records implementation evidence in a new O3 visual-review document.
