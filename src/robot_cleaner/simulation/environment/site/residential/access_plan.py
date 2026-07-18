@@ -97,6 +97,7 @@ _CHASSIS_ROUTE_OBSTACLE_KINDS = frozenset(
         SceneObjectKind.GATE,
         SceneObjectKind.STEP,
         SceneObjectKind.TREE_TRUNK,
+        SceneObjectKind.TREE_ROOT,
         SceneObjectKind.VEHICLE,
         SceneObjectKind.SHED,
         SceneObjectKind.GREENHOUSE,

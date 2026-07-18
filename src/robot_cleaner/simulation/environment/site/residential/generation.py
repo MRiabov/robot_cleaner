@@ -91,6 +91,10 @@ from robot_cleaner.simulation.environment.site.residential.validation import (
     SceneValidator,
     select_cleanable_panes,
 )
+from robot_cleaner.simulation.environment.site.residential.vegetation import (
+    build_vegetation_objects,
+    ground_vegetation,
+)
 
 GENERATOR_REVISION = "p0-residential-grammar-v8"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
@@ -668,40 +672,6 @@ class ResidentialSceneGenerator:
                 tags=("vehicle",),
             )
         )
-        add(
-            _object(
-                "tree.front.trunk",
-                SceneObjectKind.TREE_TRUNK,
-                InteractionRole.STATIC_COLLIDABLE,
-                10.4,
-                5.4,
-                2.0,
-                0.5,
-                0.5,
-                4.0,
-                None,
-                "customer",
-                protected=True,
-                tags=("tree", "root-exclusion"),
-            )
-        )
-        add(
-            _object(
-                "tree.front.canopy",
-                SceneObjectKind.TREE_CANOPY,
-                InteractionRole.STATIC_COLLIDABLE,
-                10.4,
-                5.4,
-                5.0,
-                4.0,
-                4.0,
-                2.0,
-                None,
-                "customer",
-                protected=True,
-                tags=("canopy", "mast-exclusion"),
-            )
-        )
         extension_floor_z_m = _house_finished_floor_z_m(objects)
         extension_wall_height_m = _rear_extension_wall_height_m(
             objects,
@@ -996,6 +966,7 @@ class ResidentialSceneGenerator:
             )
         )
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
+        objects = list(build_vegetation_objects(objects, topology, seed=seed))
         objects.extend(
             build_neighbour_shell(
                 "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
@@ -1066,6 +1037,7 @@ class ResidentialSceneGenerator:
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
         objects = _apply_frontage_grade(objects, terrain_profile)
+        objects = ground_vegetation(objects, terrain)
         objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(
             objects, profile.profile_id
