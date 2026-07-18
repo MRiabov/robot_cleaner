@@ -96,8 +96,7 @@ def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
 
     assert accepted.planned_coverage_ratio == pytest.approx(0.80)
     assert all(
-        min(stroke.start.y_m, stroke.end.y_m) >= 0.286
-        for stroke in accepted.strokes
+        min(stroke.start.y_m, stroke.end.y_m) >= 0.286 for stroke in accepted.strokes
     )
 
     with pytest.raises(ValueError, match="below 80 percent"):
