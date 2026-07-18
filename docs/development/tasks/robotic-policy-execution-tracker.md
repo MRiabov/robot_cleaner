@@ -359,7 +359,7 @@ accepted:
 | --- | --- | --- | --- |
 | `ENVF-1` | [#63](https://github.com/MRiabov/robot_cleaner/pull/63), [#68](https://github.com/MRiabov/robot_cleaner/pull/68), and follow-up [#135](https://github.com/MRiabov/robot_cleaner/pull/135) | Immutable request/lifecycle foundation plus structural P2 sidecar and P4 asset-closure admission, canonical digest recomputation, exact closure-member verification, and pre-builder structured rejection | Register and admit every exact accepted M8 bundle and its accepted qualified/default spawn source |
 | `LOAD-1` | [#94](https://github.com/MRiabov/robot_cleaner/pull/94) and follow-up [#136](https://github.com/MRiabov/robot_cleaner/pull/136) | P2-stage inventory/exporter checks; exact semantic/runtime entity sets, root-prim/runtime-locator/name bindings, role-specific Genesis entity families, and post-build cleanup on disagreement | Accepted M8 qualified spawns, M3-R1 measured motion, and complete M8 sources |
-| `OBS-1` | [#95](https://github.com/MRiabov/robot_cleaner/pull/95) | Policy-visible channel/calibration/frame/time/revision schemas and no simulator-pose serialization | Final M8 sensor visibility/calibration and instantiated M3-R1 robot transforms |
+| `OBS-1` | [#95](https://github.com/MRiabov/robot_cleaner/pull/95) | Policy-visible channel/calibration/frame/time/revision schemas and no simulator-pose serialization; the later active residential batch adds a complete four-role development capture and physically separated simulator truth | Rear-camera mount remediation, measured observation emission, failure-state evidence, and every accepted M8 scene |
 | `TRUTH-1` | [#96](https://github.com/MRiabov/robot_cleaner/pull/96) | Separate policy, training, and evaluator records with explicit join keys | Accepted M8 task truth, qualified spawns, and full scene identities |
 | `TRACE-1` | [#97](https://github.com/MRiabov/robot_cleaner/pull/97) | Append-only raw records, canonical digests, replay, and alignment rejection | Representative measured Genesis episodes after M3-R1 and accepted M8 dynamics/truth |
 | `POP-1` | [#98](https://github.com/MRiabov/robot_cleaner/pull/98) | Controlled catalog/reservation, split isolation, duplicate checks, sealed outcomes | M8 corpus, `ENV-011` reservation sizes/strata, and measured throughput |
@@ -413,9 +413,14 @@ The dependent [residential observation binding](m9-obs1-residential-binding.md)
 starts `OBS-1` real-source integration. It carries the admitted environment,
 stage, sidecar, runtime-mapping and sensor-rig identities into a policy-safe
 record, maps measured velocity/joints/contacts, drops exact Genesis pose, and
-fails mixed-time available channels. `OBS-1` remains `[-]`: robot-mounted
-Genesis capture, calibrated instantiated transforms, semantic visibility, and
-every-accepted-scene evidence are still open.
+fails mixed-time available channels. It now also binds a complete four-role
+development rig to instantiated M3 links, captures synchronized RGB/depth and
+separately stored semantic/normal truth, normalizes transient Genesis semantic
+IDs, and records calibrated optical extrinsics. Visual review passes the front,
+elevated, and cleaning-head views but finds the rear view terrain-only, routing
+the physical mount defect back to M3. `OBS-1` remains `[-]`: rear-camera
+remediation, measured observation emission, failure-state evidence, and
+every-accepted-scene coverage are still open.
 
 The dependent [residential truth binding](m9-truth1-residential-binding.md)
 starts `TRUTH-1` real-source integration. Policy records derive only from the

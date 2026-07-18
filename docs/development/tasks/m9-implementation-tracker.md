@@ -72,7 +72,7 @@ review.
 | --- | --- | --- | --- | --- |
 | 1 | `ENVF-1` | Immutable request/configuration identities; neutral manifest, OpenUSD stage, canonical inventory, sidecar, asset closure and resolver-context admission; exact O1--O6 development registration and manifest-owned spawn verification | Register and admit every exact accepted M8 bundle, including accepted O7--O9 referenced assets and qualified/default spawn sources | `[-]` |
 | 2 | `LOAD-1` | Exact stage, native terrain, static aggregate, articulated robot and initial-state assembly; semantic/prim/runtime mapping; prebuilt scene transfer to accepted controllers; visual-only canonical preview | Pass stationary reset, bounded drive/stop/mast smoke, and mapping/runtime-kind checks for every accepted compatible M8 bundle | `[-]` |
-| 3 | `OBS-1` | Versioned policy-safe observation contracts and binding of admitted source, mapping, time, localization estimate, measured robot state and channel availability | Capture and calibrate the complete robot-mounted Genesis sensor rig across every accepted scene, including semantic visibility, occlusion, missingness and staleness | `[-]` |
+| 3 | `OBS-1` | Versioned policy-safe observation contracts and binding of admitted source, mapping, time, localization estimate and measured robot state; complete four-role robot-mounted development rig; synchronized RGB/depth capture plus physically separate semantic/normal training truth; instantiated optical extrinsics and stable semantic normalization | Repair the rear-camera visibility defect, bind measured runtime state into synchronized observations, represent occlusion/missingness/staleness, and pass every accepted scene | `[-]` |
 | 4 | `TRUTH-1` | Independent evaluator binding for exact source, scene, spawn, task reference and canonical denominator; policy serialization excludes evaluator truth | Add training-only sensor transforms/labels, richer accepted outcomes where needed, physical storage separation, authorized joins and dynamic-scene coverage | `[-]` |
 | 5 | `TRACE-1` | Append-only aligned observation, command/result, identity and evaluator-reference contracts with deterministic replay and mixed-identity rejection | Record representative motion-qualified Genesis episodes, dynamic events, failures and safe-incomplete outcomes through physically separate writers/readers for every accepted scene family | `[-]` |
 | 6 | `POP-1` | Fixture population catalog, split isolation, duplicate checks, sealed outcomes and reservation contracts | Populate the accepted M8 synthesis/development/validation/future-qualification/challenge reservations with required sizes, strata, near-duplicate audits and measured throughput | `[-]` |
@@ -107,6 +107,20 @@ Current source evidence:
   seconds for all views, and 94.08 seconds total including initialization and
   materialization.
 
+`OBS-1` now also has robot-mounted development rig revision
+`m9-sensor-rig-development-v1`. It binds the `front_drive`, `rear_drive`,
+`elevated_context`, and `cleaning_head` optical frames to instantiated M3 robot
+links and captures all four roles at one visual-only simulation step. RGB and
+depth are stored as policy payload candidates; exact Genesis semantic and
+normal rasters are stored only beneath `training-truth`. The inspected seed-0
+run built in 1.98 seconds and completed in 85.27 seconds. Front, elevated, and
+cleaning-head views were unobstructed after placing each optical origin at the
+modeled lens face. The rear view contained only `site.driveway.crossing`, so it
+fails the intended supervised-reversing visibility requirement and routes back
+to the M3 camera-mount geometry/calibration owner. The run remains visual-only:
+it emits no `PolicyObservation` and evaluates no measured robot state,
+collision, support, contact, dynamics, navigation, or policy behavior.
+
 That preview establishes geometry, transforms, scale, materials, visibility,
 composition, spawn placement, and camera framing only. Collision, contact,
 support, reset stability, dynamics, navigation, sensor observations, and
@@ -118,7 +132,7 @@ policy behavior are `NOT_EVALUATED`.
 | --- | --- | --- | --- | --- |
 | 1 | M8/M3 full-scene collision-reset boundary | The exact seed-0 full O1--O6 rigid scene measures `0.204673161 m/s` planar speed after the accepted 1.5-second settle; maximum is `0.02 m/s` | Ablate the complete static aggregate against the accepted O5 reset neighbourhood and identify the first participating collider or loader/materialization disagreement; do not relocate spawn, drop colliders, mutate state directly, or loosen thresholds | `LOAD-1B`, measured `TRACE-1` episodes and downstream motion-derived evidence |
 | 2 | M8 accepted-source program | O1--O6 development input is not the final accepted O1--O9, 1,000-environment corpus | Complete and independently accept the M8 object batches, populations, qualified spawns, task truth and `M8-FINAL` | Every M9 batch's final acceptance |
-| 3 | `OBS-1` | No final robot-mounted synchronized RGB/depth/semantic/normal capture across accepted sources | Bind the versioned sensor rig to instantiated M3 transforms and record calibration, visibility, occlusion, missingness and staleness evidence | `TRUTH-1`, `TRACE-1`, `POP-1`, `DQA-9` |
+| 3 | M3 camera mount / `OBS-1` | The complete development rig captures synchronized channels and calibrated instantiated extrinsics, but the inspected rear view sees only the driveway surface; measured-state observation binding, missingness, staleness, and accepted-source coverage also remain open | Raise or reorient the rear physical camera frame through the M3 robot-description owner, then recapture; bind captures to measured runtime observations and repeat across every accepted source | `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DQA-9` |
 | 4 | `TRUTH-1` / `TRACE-1` storage | Current logical separation is not yet proven through physically separate writers/readers | Implement and verify authorized joins without policy access to exact pose, labels, task oracle, outcomes or sealed denominators | Dataset derivation and `DQA-9` |
 | 5 | `POP-1` / `DQA-9` | Fixture catalogs and an `IMPLEMENTED_UNACCEPTED` generator cannot establish adequate accepted supply | Materialize real reservations/traces, audit exact units/strata/splits/sealing/throughput, and route every gap to its earliest owner | M10 and every later consumer-specific DQA gate |
 
@@ -134,7 +148,7 @@ deliberately isolated cold cache.
 | --- | --- | --- | --- |
 | `ENVF-1` | PRs #63, #68 and #135; [artifact-admission task](./m9-envf-1.md) | [Residential source admission](./m9-envf1-residential-source.md) | Artifact, revision and spawn admission only |
 | `LOAD-1` | PRs #94 and #136; [fixture runtime mapping](./m9-load-1-runtime-mapping.md) | [Residential materialization](./m9-load1-residential-materialization.md), [controller smoke](./m9-load1b-controller-smoke.md), and [visual preview](./m9-residential-visual-preview.md) | Assembly/mapping and visual review are not motion/contact acceptance |
-| `OBS-1` | PR #95 | [Residential runtime binding](./m9-obs1-residential-binding.md) | Policy-safe identity/state binding; final Genesis sensor capture remains open |
+| `OBS-1` | PR #95 | [Residential runtime and robot-mounted capture binding](./m9-obs1-residential-binding.md) | Complete development rig/capture exists; rear visibility, measured observation emission, failure-state evidence, and accepted-source closure remain open |
 | `TRUTH-1` | PR #96 | [Residential policy/evaluator binding](./m9-truth1-residential-binding.md) | Evaluator join and leakage prevention; final training truth/storage remain open |
 | `TRACE-1` | PR #97 | [Residential trace binding](./m9-trace1-residential-binding.md) | Raw contract/replay only; representative measured episodes remain open |
 | `POP-1` | PR #98 | No accepted real population materialization yet | Fixture catalog and reservation mechanics only |
@@ -151,8 +165,9 @@ workarounds for upstream defects.
    the accepted thresholds pass without weakening geometry or safety.
 2. Run the bounded controller-backed drive, measured stop, and mast smoke in
    that exact admitted scene. Preserve one initialization, scene, and build.
-3. Bind the final robot-mounted sensor rig and capture synchronized supported
-   channels with explicit unsupported/missing states.
+3. Route the rear-camera visibility failure to the M3 mount owner, recapture
+   the complete robot-mounted rig, then bind supported channels to measured
+   runtime observations with explicit unsupported/missing states.
 4. Complete training/evaluator physical separation and record a representative
    measured episode containing commands, results, faults, observations,
    dynamic events, evaluator truth, and safe failure/incomplete outcomes.
@@ -210,4 +225,3 @@ M9 is accepted only when all of the following hold:
 Final acceptance requires `M8-FINAL` and its recorded 1,000-environment corpus.
 No partial source portfolio, visual-only preview, fixture, or deterministic
 oracle demonstration can substitute for that dependency.
-
