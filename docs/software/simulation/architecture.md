@@ -74,6 +74,16 @@ actuator depiction, nested mast stages, cleaning head, camera, and their active
 collision shapes remain connected and coherent through minimum, intermediate,
 and maximum poses. Direct joint assignment is permitted only for reset fixtures.
 
+The Genesis adapter exposes mounted geometry without leaking simulator link
+indexes. In addition to the measured cleaning-head pose, it publishes an ordered
+world-frame centerline sampled at the five physical elastic bend stations and
+the descendant cleaning head, with simulation timestamp, validity, structured
+faults, and a bounded position error. This observation is taken after the
+current Genesis step, so gravity, contact, hose/reference load, and deterministic
+wind deflection are present. Policy clearance must use this measured curve; a
+nominal rigid axis or inverse-kinematics endpoint is planning input only and
+cannot establish flexible-mast clearance.
+
 The cleaning head separates its rigid articulated backing from its brush
 medium. A low-polygon tufted surface makes the brush visible without rendering
 individual filaments. Cleaning-capable scenes add one coarse
