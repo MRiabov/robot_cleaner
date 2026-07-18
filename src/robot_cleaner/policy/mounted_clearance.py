@@ -27,6 +27,14 @@ class MountedClearanceReason(StrEnum):
     OBSTACLE_CLEARANCE = "MOUNTED_OBSTACLE_CLEARANCE"
 
 
+class MountedBlockingComponent(StrEnum):
+    """Physical envelope that caused an obstacle-clearance refusal."""
+
+    TOOL_SWEEP = "tool_sweep"
+    MEASURED_MAST = "measured_mast"
+    PREDICTED_MAST = "predicted_mast"
+
+
 class MountedObstacle(BaseModel):
     """One collision-relevant facade, vegetation, or protected-object bound."""
 
@@ -45,6 +53,7 @@ class MountedClearanceAssessment(BaseModel):
     safe: bool
     reason: MountedClearanceReason | None = None
     blocking_geometry_id: str | None = None
+    blocking_components: tuple[MountedBlockingComponent, ...] = ()
     minimum_clearance_m: float | None = Field(default=None, ge=0.0)
     uncertainty_inflation_m: float = Field(ge=0.0)
     tracking_error_m: float | None = Field(default=None, ge=0.0)
@@ -268,11 +277,21 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 mast_inflation + self.parameters.future_flex_error_bound_m,
             )
             if tool_blocked or current_mast_blocked or predicted_mast_blocked:
+                blocking_components = tuple(
+                    component
+                    for blocked, component in (
+                        (tool_blocked, MountedBlockingComponent.TOOL_SWEEP),
+                        (current_mast_blocked, MountedBlockingComponent.MEASURED_MAST),
+                        (predicted_mast_blocked, MountedBlockingComponent.PREDICTED_MAST),
+                    )
+                    if blocked
+                )
                 return MountedClearanceAssessment(
                     parameter_revision=self.parameters.revision,
                     safe=False,
                     reason=MountedClearanceReason.OBSTACLE_CLEARANCE,
                     blocking_geometry_id=obstacle.geometry_id,
+                    blocking_components=blocking_components,
                     minimum_clearance_m=0.0,
                     uncertainty_inflation_m=inflation,
                     tracking_error_m=tracking_error,

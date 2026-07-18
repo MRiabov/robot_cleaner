@@ -456,6 +456,10 @@ class WindowCleaningWorkflow:
             evidence["tracking_error_m"] = assessment.tracking_error_m
         if assessment.blocking_geometry_id is not None:
             evidence["blocking_geometry_id"] = assessment.blocking_geometry_id
+        if assessment.blocking_components:
+            evidence["blocking_components"] = ",".join(
+                component.value for component in assessment.blocking_components
+            )
         if assessment.geometry_consistency_component is not None:
             evidence["geometry_consistency_component"] = (
                 assessment.geometry_consistency_component
