@@ -11,17 +11,19 @@ import structlog
 from pydantic import ValidationError
 
 from scripts import render_dispatch
+from scripts.development_dispatch import (
+    acquire_slot,
+    record_directory,
+    repository_common_root,
+    source_state,
+)
 from scripts.render_dispatch import (
     DispatchMode,
     RenderDispatchSettings,
     acquire_auto_slot,
-    acquire_slot,
     dispatch_render,
     ensure_remote_ready,
     local_recipe_command,
-    record_directory,
-    repository_common_root,
-    source_state,
     validate_render_recipe,
 )
 
@@ -75,12 +77,12 @@ def test_relative_records_converge_on_primary_checkout_from_linked_worktree(
     )
     configured = RenderDispatchSettings(
         lock_dir=tmp_path / "locks",
-        record_dir=Path("artifacts/development/render-dispatch"),
+        record_dir=Path("artifacts/development/job-dispatch"),
     )
 
     assert repository_common_root(linked) == primary
     assert record_directory(linked, configured) == (
-        primary / "artifacts/development/render-dispatch"
+        primary / "artifacts/development/job-dispatch"
     )
 
 

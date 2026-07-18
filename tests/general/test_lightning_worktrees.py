@@ -16,6 +16,7 @@ from scripts.lightning_worktrees import (
     remote_cleanup_script,
     remote_finish_job_command,
     remote_git_state_command,
+    remote_job_command,
     remote_job_recipe_command,
     remote_prepare_job_command,
     remote_workspace,
@@ -153,6 +154,43 @@ def test_commit_bundle_bootstraps_and_then_imports_incremental_commit(
     assert imported == second_revision
     assert second_bundle.stat().st_size < first_bundle.stat().st_size
 
+    subprocess.run(
+        ["git", "checkout", "--quiet", "-b", "divergent", first_revision],
+        cwd=source,
+        check=True,
+    )
+    (source / "kept.py").write_text("value = 4\n", encoding="utf-8")
+    subprocess.run(["git", "add", "kept.py"], cwd=source, check=True)
+    subprocess.run(
+        ["git", "commit", "--quiet", "-m", "divergent"], cwd=source, check=True
+    )
+    divergent_revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=source,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    divergent_bundle = tmp_path / "divergent.bundle"
+    build_commit_bundle(source, divergent_bundle, divergent_revision, second_revision)
+    subprocess.run(
+        [
+            "git",
+            f"--git-dir={bare}",
+            "fetch",
+            str(divergent_bundle),
+            "+HEAD:refs/render-dispatch/latest",
+        ],
+        check=True,
+    )
+    replaced = subprocess.run(
+        ["git", f"--git-dir={bare}", "rev-parse", "refs/render-dispatch/latest"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert replaced == divergent_revision
+
 
 def test_remote_git_state_probe_executes_against_existing_object_store(
     tmp_path: Path,
@@ -222,14 +260,21 @@ def test_remote_commands_isolate_jobs_share_locked_dependencies_and_expire() -> 
         ("artifacts/job-123",),
         1,
     )
+    validation = remote_job_command(
+        workspace,
+        ("uv", "run", "--locked", "pytest", "tests/general/test_example.py"),
+        0,
+    )
     finish = remote_finish_job_command(workspace)
 
     assert "cat-file" in state
     assert '"head_exists"' in state
     assert "time.time() - 86400" in cleanup
     assert 'worktree", "remove", "--force' in cleanup
+    assert 'candidate.name.startswith(("overlay-", "snapshot-"))' in cleanup
     assert str(workspace.jobs_dir) in cleanup
     assert "flock" in prepare
+    assert "+HEAD:refs/render-dispatch/latest" in prepare
     assert "worktree add --detach" in prepare
     assert "unsafe overlay deletion" in prepare
     assert "test ! -e" in prepare
@@ -239,5 +284,8 @@ def test_remote_commands_isolate_jobs_share_locked_dependencies_and_expire() -> 
     assert "UV_NO_SYNC=1" in recipe
     assert str(workspace.path / "src") in recipe
     assert ".robot-cleaner-genesis-cpu-cache-1" in recipe
+    assert "pytest tests/general/test_example.py" in validation
+    assert ".robot-cleaner-genesis-cpu-cache-0" in validation
+    assert "--no-install-project" in validation
     assert ".render-job-finished" in finish
     assert ".render-job-active" in finish
