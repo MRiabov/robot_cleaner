@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
-from math import dist, isfinite
+from math import dist, hypot, isfinite
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -367,7 +367,10 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 )
             self._reference_pivot_m = centerline[0]
         else:
-            pivot_drift_m = dist(centerline[0], self._reference_pivot_m)
+            pivot_drift_m = hypot(
+                centerline[0][0] - self._reference_pivot_m[0],
+                centerline[0][1] - self._reference_pivot_m[1],
+            )
             if pivot_drift_m > (
                 self.parameters.maximum_base_drift_m
                 + 2.0 * geometry.position_error_bound_m
