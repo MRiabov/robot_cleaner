@@ -113,8 +113,8 @@ challenge populations.
 - A selective CC0 source pack for the non-commercial M8 PoC: Poly Haven as the
   primary model/material/HDRI source, ambientCG for residential PBR surfaces,
   individually verified CC0 gap assets or project-authored generic models, and
-  a small processed project-owned Hugging Face dataset pinned by immutable
-  revision and hashes for convenient reproducible fetching.
+  a small private project-owned R2 pack pinned by content-addressed Git lock
+  manifests and hashes for convenient reproducible fetching.
 - Deterministically derived reusable USD asset layers for the selected
   normalized/decimated GLB meshes. Bounds, transforms, topology counts, UVs,
   material slots, and source/derived hashes must agree; the USD layer is not a

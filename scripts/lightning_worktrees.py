@@ -20,6 +20,7 @@ from scripts.lightning_studio import (
     is_likely_credential_path,
     safe_extract,
     ssh_command,
+    sync_r2_credentials,
     upload_archive,
     validate_relative_path,
 )
@@ -400,6 +401,7 @@ def prepare_remote_job(
     ttl_seconds: int,
 ) -> RemoteJobWorkspace:
     """Materialize one exact committed snapshot plus dirty overlay in the Studio."""
+    sync_r2_credentials(settings, root)
     workspace = remote_workspace(settings, job_id)
     revision = local_revision(root)
     state = read_remote_git_state(settings, workspace, revision)

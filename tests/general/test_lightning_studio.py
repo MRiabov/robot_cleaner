@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from scripts.lightning_studio import (
+    R2_CREDENTIAL_KEYS,
     SYNC_MANIFEST,
     LightningAuthentication,
     LightningCIFleetSettings,
@@ -20,12 +21,14 @@ from scripts.lightning_studio import (
     lifecycle_environment,
     lightning_start_command,
     push_path,
+    r2_credential_payload,
     remote_apply_archive_command,
     remote_bootstrap_command,
     remote_ci_provision_command,
     remote_recipe_command,
     remote_source_manifest_command,
     safe_extract,
+    sync_r2_credentials,
     validate_recipe,
     validate_relative_path,
 )
@@ -128,6 +131,55 @@ def test_lifecycle_credentials_are_passed_through_environment_not_commands() -> 
     assert environment["LIGHTNING_USER_ID"] == "user-id"
     assert environment["LIGHTNING_API_KEY"] == "private-api-key"
     assert "private-api-key" not in lightning_start_command(settings())
+
+
+def test_r2_payload_excludes_cloudflare_management_credentials(tmp_path: Path) -> None:
+    source = tmp_path / ".env.r2"
+    source.write_text(
+        "CLOUDFLARE_ACCOUNT_ID=account\n"
+        "CLOUDFLARE_API_TOKEN=management-secret\n"
+        "CLOUDFLARE_R2_ACCESS_KEY_ID=access-key\n"
+        "CLOUDFLARE_SECRET_ACCESS_KEY=s3-secret\n"
+        "CLOUDFLARE_S3_API_ENDPOINT=https://account.r2.example\n",
+        encoding="utf-8",
+    )
+
+    payload = r2_credential_payload(source).decode()
+
+    assert tuple(line.partition("=")[0] for line in payload.splitlines()) == (
+        R2_CREDENTIAL_KEYS
+    )
+    assert "CLOUDFLARE_ACCOUNT_ID" not in payload
+    assert "management-secret" not in payload
+
+
+def test_r2_provisioning_streams_secrets_over_stdin_not_ssh_argv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / ".env.r2"
+    source.write_text(
+        "CLOUDFLARE_R2_ACCESS_KEY_ID=access-key\n"
+        "CLOUDFLARE_SECRET_ACCESS_KEY=s3-secret\n"
+        "CLOUDFLARE_S3_API_ENDPOINT=https://account.r2.example\n",
+        encoding="utf-8",
+    )
+    calls: list[tuple[tuple[str, ...], dict[str, object]]] = []
+
+    def run(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0, stdout="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+
+    assert sync_r2_credentials(settings(), tmp_path)
+    assert len(calls) == 2
+    commands = "\n".join(" ".join(command) for command, _ in calls)
+    assert "access-key" not in commands
+    assert "s3-secret" not in commands
+    assert calls[1][1]["input"] == r2_credential_payload(source)
+    assert "chmod 600" in calls[1][0][-1]
 
 
 @pytest.mark.parametrize("value", ["", ".", "../secret", "/tmp/output"])

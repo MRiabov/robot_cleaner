@@ -508,10 +508,12 @@ stylized/toy-like packs are excluded even from `ci_fast` and distant context.
 They may be used only by isolated non-evidence loader/unit fixtures that the M8
 generator and render profiles cannot select. The acquisition pipeline does not
 mirror an upstream catalog. The processed, visually reviewed GLB/texture/HDRI
-pack is distributed through a project-owned public Hugging Face dataset pinned
-by immutable revision and file hashes. Runtime and always-on tests never query
-marketplace APIs; tiny fixtures remain local and the complete pack is fetched
-only by an explicit setup or evaluation command.
+pack is distributed through a private project-owned Cloudflare R2 bucket.
+Git-tracked lock manifests bind logical paths to immutable content-addressed
+object keys, byte sizes, hashes, provenance, licenses, and preparation revisions.
+Runtime and always-on tests never query marketplace APIs or R2; tiny fixtures
+remain local and a complete pack is fetched and hash-verified only by an
+explicit setup or evaluation command.
 
 The explicit O8 preparation command may authenticate to BlenderKit for a
 manifest-pinned CC0 gap asset. It resolves the signed source URL in memory,

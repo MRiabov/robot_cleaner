@@ -1127,8 +1127,8 @@ Batch-specific acceptance:
   isolated actual-3D review and at least one integrated site review.
 - [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-bin cases change
   clearance/task outcomes without making every nominal route invalid.
-- [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
-  requirements pass; missing owner publication authority remains explicit.
+- [-] Decision 0005 triangle/texture budgets and immutable R2 asset-lock
+  requirements pass; missing reviewed family manifests remain explicit.
 
 Corrective implementation note (2026-07-18): the project-authored 15-family
 catalog is retained only as lightweight CI, pipeline-diagnostic and

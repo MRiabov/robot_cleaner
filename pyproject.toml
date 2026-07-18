@@ -37,6 +37,7 @@ explicit = true
 
 [dependency-groups]
 dev = [
+    "boto3>=1.42.0",
     "hypothesis>=6.156.5",
     "lightning-sdk==2026.7.9.post0",
     "pre-commit>=4.6.0",
