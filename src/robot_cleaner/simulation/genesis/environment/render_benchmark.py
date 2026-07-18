@@ -45,6 +45,7 @@ from robot_cleaner.simulation.openusd.grass_model import (
 from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
+    without_modeled_grass,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.openusd.street_base import (
@@ -77,7 +78,7 @@ def benchmark_integrated_m8_rendering(
     output_dir: Path,
     *,
     texture_catalog: PreparedResidentialTextureCatalog,
-    grass_model: PreparedGrassModel,
+    grass_model: PreparedGrassModel | None,
     frame_count: int = 120,
     warmup_frame_count: int = 5,
     target_fps: float = 30.0,
@@ -90,6 +91,8 @@ def benchmark_integrated_m8_rendering(
     if frame_count < 20 or warmup_frame_count < 1 or target_fps <= 0.0:
         raise ValueError("M8_RENDER_BENCHMARK_CONFIGURATION_INVALID")
     specification = materialize_o1_runtime_specification(seed, profile_id)
+    if grass_model is None:
+        specification = without_modeled_grass(specification)
     output_dir.mkdir(parents=True, exist_ok=True)
     asset_root = output_dir / "o8-catalog"
     stage_dir = output_dir / "stage"
@@ -128,7 +131,10 @@ def benchmark_integrated_m8_rendering(
     runtime_meshes = load_o8_runtime_meshes(
         asset_root, catalog_profile=O8CatalogProfile.CI_FIXTURE
     )
-    runtime_meshes[grass_model.asset.runtime_glb_sha256] = grass_model.asset.runtime_glb
+    if grass_model is not None:
+        runtime_meshes[grass_model.asset.runtime_glb_sha256] = (
+            grass_model.asset.runtime_glb
+        )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     release_genesis_review_runtime()
     gs = get_genesis_module(seed)
@@ -139,7 +145,7 @@ def benchmark_integrated_m8_rendering(
         build=False,
         runtime_entities=runtime_entities,
         runtime_meshes=runtime_meshes,
-        runtime_mesh_instance_batches=(grass_ids,),
+        runtime_mesh_instance_batches=(grass_ids,) if grass_ids else (),
         surface_resolver=_benchmark_surface_resolver(specification, texture_catalog),
         review_uv_resolver=_benchmark_uv_resolver(specification, texture_catalog),
         terrain_height_field=np.asarray(
@@ -266,7 +272,12 @@ def benchmark_integrated_m8_rendering(
                     {id(entity) for entity in runtime_entities.values()}
                 ),
                 "grass_instance_count": len(grass_ids),
-                "grass_tile_triangle_count": grass_model.asset.triangle_count,
+                "grass_tile_triangle_count": (
+                    grass_model.asset.triangle_count
+                    if grass_model is not None
+                    else None
+                ),
+                "modeled_grass_enabled": grass_model is not None,
                 "o8_catalog_profile": O8CatalogProfile.CI_FIXTURE.value,
                 "robot_entity_kind": type(robot).__name__,
                 "robot_motion_amplitude_m": 0.35,

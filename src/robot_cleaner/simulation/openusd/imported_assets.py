@@ -45,6 +45,22 @@ O8_ASSET_MANIFESTS = {
     family.value: f"{family.value}.catalog.json" for family in O8AssetFamily
 }
 
+
+def without_modeled_grass(
+    specification: ResidentialSceneSpec,
+) -> ResidentialSceneSpec:
+    """Return the same scene specification with blade-model placements omitted."""
+    return specification.model_copy(
+        update={
+            "objects": tuple(
+                item
+                for item in specification.objects
+                if GRASS_MODEL_TAG not in item.tags
+            )
+        }
+    )
+
+
 _LOOSE_DYNAMIC_FAMILIES = frozenset(
     {
         O8AssetFamily.BICYCLE,

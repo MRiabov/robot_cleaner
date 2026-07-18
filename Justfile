@@ -303,6 +303,11 @@ render-m8-production-benchmark output_dir="artifacts/benchmarks/m8-production-re
     uv run --locked python scripts/prepare_m8_grass_model.py --output-dir data/m8-grass-model/review
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/benchmark_m8_production_render.py --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --frames 120 --target-fps 30 --report-only --output-dir {{quote(output_dir)}}
 
+# Collect the production benchmark with modeled grass omitted for an A/B comparison.
+render-m8-production-benchmark-without-grass output_dir="artifacts/benchmarks/m8-production-render-without-grass":
+    uv run --locked python scripts/prepare_m8_residential_textures.py --profile review --output-dir data/m8-residential-textures/review
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/benchmark_m8_production_render.py --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --without-modeled-grass --frames 120 --target-fps 30 --report-only --output-dir {{quote(output_dir)}}
+
 # Repeated full articulated-robot resets on the exact O1 collision heightfield.
 qualify-m8-o5-rigid-spawn seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-rigid-spawn":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} qualify-m8-o5-rigid-spawn --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

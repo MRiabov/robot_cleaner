@@ -16,10 +16,12 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
 )
 from robot_cleaner.simulation.openusd.grass_model import (
     GRASS_MODEL_CATALOG_REVISION,
+    GRASS_MODEL_TAG,
     PreparedGrassModel,
 )
 from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
+    without_modeled_grass,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -158,3 +160,20 @@ def test_o5_stage_references_imported_grass_meshes_as_visual_only(
     }
     assert integrated_ids == expected_ids
     assert {entry.semantic_id for entry in grass_entries} <= integrated_ids
+
+
+def test_complete_context_can_omit_only_modeled_grass() -> None:
+    specification = ResidentialSceneGenerator().generate(
+        0, "dublin-raised-basement-terrace"
+    )
+    grass_ids = {
+        item.semantic_id
+        for item in specification.objects
+        if GRASS_MODEL_TAG in item.tags
+    }
+
+    filtered = without_modeled_grass(specification)
+
+    assert grass_ids
+    assert len(filtered.objects) == len(specification.objects) - len(grass_ids)
+    assert grass_ids.isdisjoint(item.semantic_id for item in filtered.objects)
