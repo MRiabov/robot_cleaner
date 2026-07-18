@@ -83,6 +83,12 @@ caches. The remote source manifest removes files that disappeared locally while
 preserving the Studio's `.venv`, Genesis/Quadrants caches, and generated
 artifacts.
 
+Bootstrap revision v3 installs both EGL and the OpenGL dispatch library. EGL
+is used by Genesis headless rendering; `libopengl0` lets the locked PyMeshLab
+decimator load its CPU mesh filters during remote imported-asset preparation.
+Blender itself remains a separately installed external executable, as recorded
+by the M8 asset-preparation contract.
+
 If a recipe needs intentionally ignored M8 assets, upload only the required
 path explicitly:
 
