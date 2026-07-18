@@ -13,7 +13,7 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
-from robot_cleaner.simulation.openusd.o8_asset_catalog import (
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8_PROJECT_ASSET_REVISION,
     O8AssetFamily,
     prepare_o8_asset_catalog,
