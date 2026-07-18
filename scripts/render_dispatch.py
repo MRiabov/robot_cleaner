@@ -19,9 +19,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, Any, TypeVar
 
+import structlog
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from robot_cleaner.telemetry.logger import configure_logging
 from scripts.lightning_studio import (
     LightningAuthentication,
     LightningStudioSettings,
@@ -45,6 +47,8 @@ from scripts.lightning_worktrees import (
 )
 
 T = TypeVar("T")
+logger = structlog.get_logger(__name__)
+INVOCATION_LOG_NAME = "invocations.jsonl"
 
 
 class DispatchMode(StrEnum):
@@ -94,6 +98,7 @@ class RenderDispatchRecord(BaseModel):
     recipe: str
     recipe_arguments: list[str]
     artifact_path: str
+    worktree_path: str
     source_revision: str
     source_dirty: bool
     source_digest: str
@@ -399,14 +404,47 @@ def run_remote(
                 )
 
 
-def write_record(
-    root: Path, settings: RenderDispatchSettings, record: RenderDispatchRecord
-) -> Path:
-    """Atomically persist one dispatch result beneath ignored artifacts."""
+def repository_common_root(root: Path) -> Path:
+    """Resolve the primary checkout root shared by every linked worktree."""
+    common_git_directory = subprocess.run(
+        ("git", "rev-parse", "--path-format=absolute", "--git-common-dir"),
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return Path(common_git_directory).resolve().parent
+
+
+def record_directory(root: Path, settings: RenderDispatchSettings) -> Path:
+    """Resolve one common record directory unless explicitly overridden."""
     directory = settings.record_dir
     if not directory.is_absolute():
-        directory = root / directory
+        directory = repository_common_root(root) / directory
     directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def log_dispatch_event(
+    settings: RenderDispatchSettings,
+    record: RenderDispatchRecord,
+    event_name: str,
+) -> None:
+    """Append one invocation event without interleaving concurrent writers."""
+    lease = acquire_slot(settings.lock_dir, "invocation-log", 1, wait=True)
+    if lease is None:
+        raise AssertionError(
+            "blocking invocation-log lock acquisition returned no lease"
+        )
+    with lease:
+        logger.info(
+            event_name,
+            **record.model_dump(mode="json", exclude_none=True),
+        )
+
+
+def write_record(directory: Path, record: RenderDispatchRecord) -> Path:
+    """Atomically persist one dispatch result in the common record directory."""
     destination = directory / f"{record.run_id}.json"
     temporary = destination.with_suffix(".json.tmp")
     temporary.write_text(record.model_dump_json(indent=2) + "\n", encoding="utf-8")
@@ -433,11 +471,15 @@ def dispatch_render(
         recipe=checked_recipe,
         recipe_arguments=list(arguments),
         artifact_path=checked_artifact,
+        worktree_path=str(root.resolve()),
         source_revision=revision,
         source_dirty=dirty,
         source_digest=digest,
         started_at=dispatch_started,
     )
+    directory = record_directory(root, settings)
+    configure_logging(directory / INVOCATION_LOG_NAME)
+    log_dispatch_event(settings, record, "development.render_dispatch.started")
 
     worker_lease: SlotLease | None = None
     if settings.mode is DispatchMode.LOCAL:
@@ -475,7 +517,8 @@ def dispatch_render(
             (record.finished_at - record.started_at).total_seconds(), 6
         )
         record.artifact_bytes = artifact_size(root, checked_artifact)
-        path = write_record(root, settings, record)
+        path = write_record(directory, record)
+        log_dispatch_event(settings, record, "development.render_dispatch.finished")
         print(f"Render dispatch record: {path}")
     return record
 
