@@ -36,6 +36,21 @@ O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v2"
 O8_ASSET_MANIFESTS = {
     family.value: f"{family.value}.catalog.json" for family in O8AssetFamily
 }
+
+_LOOSE_DYNAMIC_FAMILIES = frozenset(
+    {
+        O8AssetFamily.BICYCLE,
+        O8AssetFamily.WHEELIE_BIN,
+        O8AssetFamily.SHOVEL,
+        O8AssetFamily.TYRE,
+        O8AssetFamily.PATIO_CHAIR,
+        O8AssetFamily.TOY_BALL,
+        O8AssetFamily.STORAGE_CRATE,
+        O8AssetFamily.WATERING_CAN,
+        O8AssetFamily.PLANTER_POT,
+        O8AssetFamily.GARDEN_GLOVES,
+    }
+)
 _O8_KINDS = frozenset(
     {
         SceneObjectKind.VEHICLE,
@@ -100,7 +115,7 @@ def export_o8_catalog_stage(
         column, row = index % 4, index // 4
         role = (
             InteractionRole.DYNAMIC_RIGID
-            if family is O8AssetFamily.WHEELIE_BIN
+            if family in _LOOSE_DYNAMIC_FAMILIES
             else InteractionRole.STATIC_COLLIDABLE
         )
         entries.append(

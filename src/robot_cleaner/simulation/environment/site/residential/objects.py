@@ -59,7 +59,7 @@ _O8_CLUTTER = (
         "hose-reel",
         SceneObjectKind.CLUTTER,
         InteractionRole.STATIC_COLLIDABLE,
-        (0.56, 0.51, 0.56),
+        (0.52, 0.38, 0.56),
         (4.7, 15.0),
     ),
     (
@@ -80,10 +80,40 @@ _O8_CLUTTER = (
         "bench",
         SceneObjectKind.CLUTTER,
         InteractionRole.STATIC_COLLIDABLE,
-        (1.62, 0.66, 0.92),
+        (1.16, 0.50, 0.89),
         (8.1, 16.2),
     ),
+    (
+        "toy-ball",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.DYNAMIC_RIGID,
+        (0.22, 0.22, 0.22),
+        (9.4, 15.0),
+    ),
+    (
+        "watering-can",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.DYNAMIC_RIGID,
+        (0.19, 0.45, 0.20),
+        (4.3, 16.2),
+    ),
+    (
+        "planter-pot",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.DYNAMIC_RIGID,
+        (0.27, 0.27, 0.22),
+        (9.5, 16.4),
+    ),
+    (
+        "garden-gloves",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.DYNAMIC_RIGID,
+        (0.23, 0.30, 0.08),
+        (7.3, 15.8),
+    ),
 )
+
+_O8_CLUTTER_COUNTS = (1, 2, 4, 8)
 
 
 def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
@@ -106,6 +136,6 @@ def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
             ),
         )
         for index, (family, kind, role, size, (x_m, y_m)) in enumerate(
-            _O8_CLUTTER[: 1 + clutter_level]
+            _O8_CLUTTER[: _O8_CLUTTER_COUNTS[clutter_level]]
         )
     )

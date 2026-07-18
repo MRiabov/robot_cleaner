@@ -10,6 +10,7 @@ from typing import Literal
 
 import fast_simplification
 import numpy as np
+import pymeshlab
 import trimesh
 from PIL import Image
 from pxr import Sdf, Usd, UsdGeom, UsdShade
@@ -692,13 +693,38 @@ def _decimate_component_mesh(
     # incompatible filter registries across local and CI wheels, so it could
     # not reliably prepare a runtime asset. UVs are transferred below from the
     # exact authored source mesh onto this decimated geometry.
+    source_vertices = np.asarray(source.vertices, dtype=np.float64)
+    source_faces = np.asarray(source.faces, dtype=np.int32)
     simplified = fast_simplification.simplify(
-        np.asarray(source.vertices, dtype=np.float64),
-        np.asarray(source.faces, dtype=np.int32),
+        source_vertices,
+        source_faces,
         target_count=target_triangles,
     )
     vertices = np.asarray(simplified[0], dtype=np.float64)
     faces = np.asarray(simplified[1], dtype=np.int64)
+    if not len(faces) or len(faces) > target_triangles:
+        # Seam-heavy or open-grid sources may stop well above small prop
+        # budgets. The pinned Genesis MeshLab binding is the exact fallback.
+        mesh_set = pymeshlab.MeshSet()
+        mesh_set.add_mesh(
+            pymeshlab.Mesh(
+                vertex_matrix=source_vertices,
+                face_matrix=source_faces,
+            )
+        )
+        mesh_set.meshing_decimation_quadric_edge_collapse(
+            targetfacenum=target_triangles,
+            preserveboundary=False,
+            preservenormal=False,
+            preservetopology=False,
+            optimalplacement=True,
+            autoclean=True,
+        )
+        mesh = mesh_set.current_mesh()
+        vertices = np.asarray(mesh.vertex_matrix(), dtype=np.float64)
+        faces = np.asarray(mesh.face_matrix(), dtype=np.int64)
+    if not len(faces) or len(faces) > target_triangles:
+        raise ValueError("ASSET_TRIANGLE_BUDGET_EXCEEDED")
     runtime = trimesh.Trimesh(
         vertices=vertices,
         faces=faces,
@@ -706,7 +732,7 @@ def _decimate_component_mesh(
     )
     runtime.visual = trimesh.visual.TextureVisuals(
         uv=_nearest_vertex_uv(
-            np.asarray(source.vertices, dtype=np.float64),
+            source_vertices,
             source_uv_array,
             runtime.vertices,
         ),

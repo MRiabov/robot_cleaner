@@ -152,6 +152,10 @@ render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
 render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --output-dir {{output_dir}}
 
+# Selectively fetch, decimate and prepare the Poly Haven-first O8 development catalog.
+prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-catalog":
+    uv run --locked python scripts/prepare_m8_o8_polyhaven_catalog.py --output-dir {{output_dir}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
