@@ -4,6 +4,7 @@ import pytest
 
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.policy.mounted_clearance import (
+    MountedBlockingComponent,
     MountedClearanceParameters,
     MountedClearanceReason,
     MountedObstacle,
@@ -108,6 +109,10 @@ def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> Non
     assert not result.safe
     assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
     assert result.blocking_geometry_id == "facade.beside.window"
+    assert result.blocking_components == (
+        MountedBlockingComponent.TOOL_SWEEP,
+        MountedBlockingComponent.PREDICTED_MAST,
+    )
     assert result.uncertainty_inflation_m == 0.13
 
 
@@ -143,6 +148,10 @@ def test_tree_blocks_mast_corridor_even_when_tool_path_is_clear() -> None:
 
     assert not result.safe
     assert result.blocking_geometry_id == "tree.front.canopy"
+    assert result.blocking_components == (
+        MountedBlockingComponent.MEASURED_MAST,
+        MountedBlockingComponent.PREDICTED_MAST,
+    )
 
 
 def test_measured_wind_bent_centerline_blocks_tree_off_nominal_axis() -> None:
@@ -165,6 +174,7 @@ def test_measured_wind_bent_centerline_blocks_tree_off_nominal_axis() -> None:
 
     assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
     assert result.blocking_geometry_id == "tree.branch"
+    assert result.blocking_components == (MountedBlockingComponent.MEASURED_MAST,)
 
 
 def test_invalid_elastic_geometry_and_unbounded_motion_step_fail_closed() -> None:
