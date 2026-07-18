@@ -55,6 +55,13 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
         assert initial.measured_cleaning_head_pose.observed_at_s == pytest.approx(
             initial.simulation_time_s
         )
+        assert initial.measured_mast_geometry is not None
+        assert initial.measured_mast_geometry.state_valid
+        assert initial.measured_mast_geometry.centerline_positions_m is not None
+        assert len(initial.measured_mast_geometry.centerline_positions_m) == 6
+        assert initial.measured_mast_geometry.centerline_positions_m[-1] == (
+            pytest.approx(initial.measured_cleaning_head_pose.position_m)
+        )
         with ExitStack() as guards:
             for method_name in forbidden:
                 guards.enter_context(
@@ -110,6 +117,10 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 assert gravity.measured_cleaning_head_pose.position_m is not None
                 assert loaded.measured_cleaning_head_pose.position_m is not None
                 assert loaded.measured_cleaning_head_pose.state_valid
+                assert gravity.measured_mast_geometry is not None
+                assert loaded.measured_mast_geometry is not None
+                assert gravity.measured_mast_geometry.centerline_positions_m is not None
+                assert loaded.measured_mast_geometry.centerline_positions_m is not None
                 if extension_m >= 2.5:
                     assert (
                         abs(
@@ -117,6 +128,14 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                             - gravity.measured_cleaning_head_pose.position_m[1]
                         )
                         > 0.001
+                    )
+                    assert any(
+                        dist(before, after) > 0.001
+                        for before, after in zip(
+                            gravity.measured_mast_geometry.centerline_positions_m,
+                            loaded.measured_mast_geometry.centerline_positions_m,
+                            strict=True,
+                        )
                     )
                 assert gravity.elastic_mast_deflection_m is not None
                 assert loaded.elastic_mast_deflection_m is not None
