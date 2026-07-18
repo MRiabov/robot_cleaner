@@ -29,6 +29,9 @@ from robot_cleaner.runtime.stability import (
     load_stability_parameters,
 )
 from robot_cleaner.simulation.clock import FakeSimulationClock
+from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    load_prepared_texture_catalog,
+)
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -743,9 +746,23 @@ def render_m8_o2_house_structural(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/o2-house-structural"), "--output-dir"
     ),
+    texture_catalog: Path | None = typer.Option(
+        None,
+        "--texture-catalog",
+        exists=True,
+        readable=True,
+        help="Prepared Poly Haven catalog for the existing shaded review pass.",
+    ),
 ) -> None:
     """Render O2's compiled structural house through the Genesis review path."""
-    typer.echo(render_o2_house_structural(seed, profile, output_dir))
+    prepared = (
+        load_prepared_texture_catalog(texture_catalog)
+        if texture_catalog is not None
+        else None
+    )
+    typer.echo(
+        render_o2_house_structural(seed, profile, output_dir, texture_catalog=prepared)
+    )
 
 
 @app.command("render-m8-o2-rigid-collision")
