@@ -31,6 +31,7 @@ def test_o4_runtime_review_proves_operable_sections_and_hardware(
         "side-hung-closeup",
         "top-hung-closeup",
         "vertical-sash-closeup",
+        "decorative-grid-closeup",
     } <= set(manifest["views"])
     assert not {
         "gable-closeup",

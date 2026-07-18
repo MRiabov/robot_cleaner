@@ -8,7 +8,10 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.domain.residential_operable_windows import WindowOperatingStyle
+from robot_cleaner.domain.residential_operable_windows import (
+    WindowHingeEdge,
+    WindowOperatingStyle,
+)
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
     operable_motion_frame_geometries,
@@ -31,6 +34,23 @@ def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(
 
     assert {state.style for state in states} == set(WindowOperatingStyle)
     assert len(states) == 3
+    side_hung = next(
+        state
+        for state in states
+        if state.style is WindowOperatingStyle.SIDE_HUNG_CASEMENT
+    )
+    top_hung = next(
+        state for state in states if state.style is WindowOperatingStyle.TOP_HUNG_AWNING
+    )
+    vertical_sash = next(
+        state
+        for state in states
+        if state.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH
+    )
+    assert side_hung.pane_id == "house.window.front.left.pane.column.1"
+    assert side_hung.hinge_edge is WindowHingeEdge.RIGHT
+    assert top_hung.pane_id == "house.window.front.left.pane"
+    assert vertical_sash.pane_id == "house.window.front.upper.centre.pane"
     for state in states:
         assert (
             sum(item.semantic_id == state.pane_id for item in operable_scene.objects)

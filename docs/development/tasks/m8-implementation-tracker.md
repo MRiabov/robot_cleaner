@@ -869,6 +869,18 @@ This acceptance does not complete shaped-window breadth, every subdivision and
 projected-glazing family, conservatory/decorative-member acceptance, or the full
 required O4 review matrix. O4 therefore remains `[-]` and unaccepted overall.
 
+Post-acceptance reference follow-up — 2026-07-18: the side-hung leaf now uses
+the narrow light of an uneven 68/32 subdivision and hinges at that light's outer
+edge; the wider neighbouring light carries the top-hung example. The vertical
+sash moved to the lower section of a structurally stacked sash window. Tralee
+reference 07's visible Georgian-style inner grids are compiled into the fixed
+picture-and-sidelight window in both that reference profile and the dedicated
+O4 review profile. Their bars are stable-ID, between-glass,
+`KINEMATIC_VISUAL`, non-colliding members and do not split pane surfaces or task
+truth. The O4 Genesis portfolio adds a front-on decorative-grid close-up. This
+extends the accepted corrective slice but does not change the broader O4
+`[-]` verdict.
+
 ## O5 — Front-Garden And Access Objects
 
 Add these 3D objects:
