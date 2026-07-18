@@ -11,6 +11,9 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
     _object,
     _Opening,
 )
+from robot_cleaner.simulation.environment.architecture.residential.door_profiles import (
+    door_leaf_profile,
+)
 from robot_cleaner.simulation.environment.architecture.residential.window_grid import (
     GridCell,
     rectangular_window_grid,
@@ -642,20 +645,50 @@ def _add_opening_geometry(
         )
 
     if opening.is_door:
-        objects.append(
-            member(
-                opening.semantic_stem,
-                SceneObjectKind.DOOR,
-                lateral_m,
-                0.03,
-                opening.bottom_v_m + opening.height_m / 2.0,
-                opening.width_m - 0.08,
-                0.08,
-                opening.height_m - 0.08,
-                SurfaceMaterial.TIMBER,
-                tags=(f"{opening.facade}-door",),
-            )
+        leaf_width_m = opening.width_m - 0.08
+        leaf_height_m = opening.height_m - 0.08
+        leaf_bottom_v_m = opening.bottom_v_m + 0.04
+        door_profile = door_leaf_profile(
+            opening.facade, architecture_style=window_subdivision_style
         )
+        for part in door_profile.parts:
+            semantic_id = (
+                opening.semantic_stem
+                if not part.suffix
+                else f"{opening.semantic_stem}.{part.suffix}"
+            )
+            is_glazing = part.role == "glazing"
+            objects.append(
+                member(
+                    semantic_id,
+                    SceneObjectKind.PANE
+                    if is_glazing
+                    else (
+                        SceneObjectKind.DOOR
+                        if not part.suffix
+                        else SceneObjectKind.WINDOW_FRAME
+                    ),
+                    lateral_m + part.centre_u_fraction * leaf_width_m,
+                    0.10 if is_glazing else 0.03,
+                    leaf_bottom_v_m
+                    + (part.bottom_v_fraction + part.height_fraction / 2.0)
+                    * leaf_height_m,
+                    part.width_fraction * leaf_width_m,
+                    0.025 if is_glazing else 0.08,
+                    part.height_fraction * leaf_height_m,
+                    part.material,
+                    protected=bool(part.suffix),
+                    reachable=False if is_glazing else None,
+                    tags=(
+                        "door-glazing" if is_glazing else "door-leaf-member",
+                        "non-target" if is_glazing else "protected-door-leaf",
+                        f"door-profile:{door_profile.profile_id}",
+                        f"{opening.facade}-glazing"
+                        if is_glazing
+                        else f"{opening.facade}-door",
+                    ),
+                )
+            )
         for side, direction in (("west", -1.0), ("east", 1.0)):
             objects.append(
                 member(
@@ -699,19 +732,6 @@ def _add_opening_geometry(
                     SurfaceMaterial.STONE,
                     protected=True,
                     tags=("door-threshold", "facade-connection", opening.facade),
-                ),
-                member(
-                    f"{opening.semantic_stem}.glazing",
-                    SceneObjectKind.PANE,
-                    lateral_m + opening.width_m * 0.18,
-                    0.1,
-                    opening.bottom_v_m + opening.height_m * 0.68,
-                    opening.width_m * 0.34,
-                    0.025,
-                    opening.height_m * 0.42,
-                    SurfaceMaterial.GLASS,
-                    reachable=False,
-                    tags=("door-glazing", "non-target", opening.facade),
                 ),
             )
         )

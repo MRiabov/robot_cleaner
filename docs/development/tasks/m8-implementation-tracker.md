@@ -734,6 +734,13 @@ derive their 500 mm horizontal depth from that wall thickness, spanning the
 complete recessed lower frame instead of exposing a wall strip in oblique
 views.
 
+Door-profile and transparency correction — 2026-07-18: main-house front, rear
+and side doors now use distinct paired-upper-light, full-light and asymmetric
+narrow-light leaf assemblies. Glazed rear-extension access uses the full-light
+form. Solid leaf panels/rails and glass are separately authored, non-overlapping
+regions, so transparent glass no longer reveals an opaque timber slab directly
+behind it. Existing door, threshold and first-glazing stable IDs are retained.
+
 Batch-specific acceptance:
 
 - [-] Actual close-up and in-scene renders visibly show apertures, frames,

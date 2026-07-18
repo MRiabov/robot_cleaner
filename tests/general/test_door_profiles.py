@@ -1,0 +1,102 @@
+"""Door profile variety and transparent-glazing partition regressions."""
+
+import pytest
+
+from robot_cleaner.domain.procedural_environment import SceneObject, SurfaceMaterial
+from robot_cleaner.simulation.environment.architecture.residential.door_profiles import (
+    DoorLeafPart,
+    DoorLeafProfile,
+)
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+
+
+def test_main_house_uses_distinct_front_rear_and_side_door_profiles() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    assert "door-profile:paired-upper-lights" in by_id["house.door.front"].tags
+    assert "door-profile:full-light" in by_id["house.door.rear"].tags
+    assert "door-profile:narrow-side-light" in by_id["house.door.side.east"].tags
+    assert "house.door.front.glazing.east" in by_id
+
+
+@pytest.mark.parametrize(
+    ("seed", "profile_id", "door_roots"),
+    (
+        (
+            202,
+            "dublin-zero-setback-bay",
+            ("house.door.front", "house.door.rear", "house.door.side.east"),
+        ),
+        (
+            101,
+            "tralee-multi-glazed-bungalow",
+            ("rear.extension.wall.garden-facing.door.1",),
+        ),
+    ),
+)
+def test_glazed_doors_have_no_opaque_leaf_backing(
+    seed: int, profile_id: str, door_roots: tuple[str, ...]
+) -> None:
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+
+    for root in door_roots:
+        leaf_parts = tuple(
+            item
+            for item in scene.objects
+            if (
+                item.semantic_id == root or item.semantic_id.startswith(f"{root}.leaf.")
+            )
+            and "door-leaf-member" in item.tags
+        )
+        glazing = tuple(
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(f"{root}.glazing")
+            and "door-glazing" in item.tags
+        )
+        assert leaf_parts
+        assert glazing
+        assert not any(
+            _overlaps_in_leaf_plane(member, pane)
+            for member in leaf_parts
+            for pane in glazing
+        )
+
+
+def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
+    with pytest.raises(
+        ValueError, match="DOOR_PROFILE_OPAQUE_BACKING_OVERLAPS_GLAZING"
+    ):
+        DoorLeafProfile(
+            "full-light",
+            (
+                DoorLeafPart("", "solid", 0.0, 0.0, 1.0, 1.0, SurfaceMaterial.TIMBER),
+                DoorLeafPart(
+                    "glazing", "glazing", 0.0, 0.2, 0.5, 0.6, SurfaceMaterial.GLASS
+                ),
+            ),
+        )
+
+
+def _overlaps_in_leaf_plane(first: SceneObject, second: SceneObject) -> bool:
+    """Ignore depth and detect the opaque backing pattern seen through glass."""
+    first_bounds = first.geometry.world_bounds
+    second_bounds = second.geometry.world_bounds
+    lateral_overlap = (
+        min(first_bounds.maximum.x_m, second_bounds.maximum.x_m)
+        - max(first_bounds.minimum.x_m, second_bounds.minimum.x_m)
+        > 1.0e-9
+        if second.geometry.size_x_m > second.geometry.size_y_m
+        else min(first_bounds.maximum.y_m, second_bounds.maximum.y_m)
+        - max(first_bounds.minimum.y_m, second_bounds.minimum.y_m)
+        > 1.0e-9
+    )
+    vertical_overlap = (
+        min(first_bounds.maximum.z_m, second_bounds.maximum.z_m)
+        - max(first_bounds.minimum.z_m, second_bounds.minimum.z_m)
+        > 1.0e-9
+    )
+    return lateral_overlap and vertical_overlap
