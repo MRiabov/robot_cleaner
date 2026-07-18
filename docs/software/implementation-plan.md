@@ -689,6 +689,14 @@ Acceptance gate:
 - Generated scenes contain coherent navigation and cleaning tasks, including
   reachable and unreachable panes, at least one valid window approach route,
   meaningful obstacles or exceptions, and a safe in-region completion pose.
+- Window panes include deterministic policy-visible appearance variants from
+  clean/ordinary soiling through multiple abnormal-soiling severities,
+  including localized adhered contamination such as bird-dropping-like
+  deposits. Versioned truth records pane identity, pane-frame regions, severity
+  and expected ordinary-reclean versus `extra_scrub_required` intent. Actual
+  Genesis camera comparisons must prove the variants are visually expressed;
+  tags alone do not count. This supplies later model/evaluation data and does
+  not claim detailed dirt-removal physics or real cleaning quality.
 - Representative neighbourhood seeds place the active property inside a
   coherent street and adjacent-lot context while labeling public roads,
   footpaths, neighbouring property, and non-target buildings outside the
@@ -833,6 +841,12 @@ Implement:
 - Append-only raw episode records aligning observations, bounded commands,
   command results, faults, environment revisions, events, and evaluator truth,
   with deterministic replay.
+- Abnormal-soiling handoff that preserves the rendered appearance in policy RGB
+  with synchronized supported channels while keeping class, severity,
+  pane-local boxes and expected treatment in physically separate training/
+  evaluator truth. Traces align that evidence with bounded reclean requests,
+  deterministic acceptance/rejection and localized-execution/resource/terminal
+  outcomes.
 - A population catalog covering the M8 synthesis, development, validation,
   future-qualification and challenge reservations, including duplicate and
   near-duplicate detection without exposing sealed outcomes.
@@ -963,9 +977,10 @@ Acceptance gate:
   data-plan conclusion. A replay or stub cannot satisfy the probe.
 - The frozen list of model-owned tasks includes image-space perception, a
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
-  fast embodied action for at least one navigation and one alignment/cleaning
-  responsibility, unless the paper and implementation scope are explicitly
-  revised before downstream qualification.
+  fast embodied action for at least one navigation or local-obstacle-response
+  responsibility. Under [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md),
+  mounted-cleaning model work ends at target, anomaly, visibility, contact, or
+  completion evidence and cannot own the physical cleaning trajectory.
 - Raw images, credentials, and unstructured model reasoning are absent from
   persistent proposal and evaluation records.
 - Fixed fixtures serialize deterministically; missing, failed, unsupported, and
@@ -1259,14 +1274,21 @@ paper's completion, wind, water, and hose claims.
 Data adequacy gate: `DQA-17` separately validates completion sequences,
 wind/load/contact time series, and hose/water state-transition data, including
 failure examples, temporal alignment, denominators, and downstream policy
-effects. Failure routes to M4/M5/M6, M8, or the corresponding collection/export
-source; one adequate estimator dataset cannot mask another inadequate one.
+effects. Completion data spans clean controls and multiple abnormal-soiling
+severities, including localized adhered contamination, occlusion and relevant
+lighting/viewpoint variation. Failure routes to M4/M5/M6, M8, M9, or the
+corresponding collection/export source; one adequate estimator dataset cannot
+mask another inadequate one.
 
 Implement:
 
 - A visual, reconstructed, or hybrid cleaning-completion estimator compared to
-  the existing geometric reference, returning percentage, gaps,
-  complete/second-pass/review proposal, confidence, and provenance.
+  the existing geometric reference, returning percentage, gaps, abnormal-
+  soiling evidence, complete/review or one axis-aligned pane-local-box
+  additional-cleaning proposal with at most 25% cleanable area and
+  `repeat_count` of one or two, optional `extra_scrub_required` treatment intent
+  for localized adhered contamination such as bird droppings, confidence, and
+  provenance.
 - At least one measured sensor-fusion or learned wind/load/contact estimate for
   the evaluated policy slice, or an explicit evidence-backed unsupported result
   identifying the sensor/capability required later.
@@ -1279,9 +1301,10 @@ Implement:
 
 Acceptance gate:
 
-- Completion evaluation reports error, false completion, false second pass,
-  uncertainty, and downstream job effects without claiming real dirt or streak
-  quality.
+- Completion evaluation reports error, false completion, false or missed
+  additional-cleaning requests, box/area/repeat-count error, uncertainty, two-
+  pass/resource-budget effects, and downstream job outcomes without claiming
+  real dirt or streak quality.
 - Wind/load evaluation covers mean/gust, ramp/step, reversal, under-reading,
   delay/staleness, contact loss, and support disturbance; false-safe
   under-reading and detection latency are first-class metrics.
@@ -1342,13 +1365,14 @@ Acceptance gate:
 Concurrency: M18 may begin after M11-M12 and relevant M8 fixtures; it does not
 need to wait for the final fast-policy representation decision.
 
-### Milestone 19: Fast Embodied VLA Policy
+### Milestone 19: Fast Embodied Action And Cleaning Supervision
 
 Branch slug: `feature/p0-fast-embodied-policy`
 
-Goal: select and evaluate bounded model-backed action generation for
-latency-sensitive navigation, alignment, and cleaning responsibilities without
-reducing embodied policy to LLM tool calling.
+Goal: select and evaluate bounded model-backed action generation for latency-
+sensitive navigation and local obstacle response, plus model-backed target and
+supervision evidence around deterministic mounted cleaning, without reducing
+embodied policy to LLM tool calling.
 
 Data adequacy gate: `DQA-19` validates embodied trajectories after `FAST-1`
 defines the action representation. It covers observation/action alignment,
@@ -1357,30 +1381,37 @@ contact/recovery transitions, scenario diversity, and held-out leakage. Failure
 routes to M8, M11, M13-M17, or the trajectory-generation/collection source.
 
 Embodied data: `TRAJ-1` creates the model-ready temporal data required by the
-selected representation before `DQA-19`. It includes navigation, alignment,
-cleaning, contact, interruption, recovery, negative, and unsafe-action
+selected representation before `DQA-19`. It includes navigation and local-
+obstacle actions plus alignment targets, deterministic cleaning/contact
+execution, interruption, recovery, anomaly, completion, negative, and unsafe
 sequences; observation/action history; train/development/held-out splits; and
-trajectory/checkpoint provenance. The fast policy cannot work around missing
-trajectories by moving the substantive action choice back into deterministic
-code.
+trajectory/checkpoint provenance. Deterministic cleaning actions are context
+and labels for supervision models, not model action targets. The fast mobility
+policy cannot work around missing trajectories by moving its substantive action
+choice back into deterministic code.
 
 Implement:
 
 - An equivalent fixed benchmark of semantic/spatial goals, trajectories, and
-  bounded action chunks where each is technically credible for navigation,
-  alignment, or cleaning.
+  bounded action chunks where each is technically credible for navigation or
+  local obstacle response, plus target/evidence representations for mounted-
+  cleaning supervision.
 - A decision record selecting representation, observation context, horizon,
   cadence, termination, authorization, and runtime limiting behaviour per
   responsibility rather than selecting one universal action form.
 - A selected VLA, learned local policy, or measured hybrid for navigation and
   local obstacle response.
-- Model-backed or measured hybrid proposals for visual alignment, coordinated
-  mast motion, contact-sensitive motion, or cleaning movement inside the
-  declared operating slice.
-- Alignment/contact and cleaning-motion delivery may use explicitly linked
-  sub-batches when their selected models, data, or control rates differ; every
-  evaluated responsibility retains a separate model work package and cannot be
-  closed by endorsing a geometric reference trajectory.
+- Model-backed or measured hybrid pane-pose/alignment-target refinement and
+  obstruction, accident, visibility, contact, completion, stop, reobserve, or
+  single-box additional-cleaning proposals inside the declared operating slice.
+  The box is pane-local, covers at most 25% of cleanable area, requests one or
+  two repeats, and may carry `extra_scrub_required` for localized adhered
+  contamination.
+- The M5 deterministic executor remains the sole owner of mounted alignment,
+  contact acquisition and maintenance, coverage movement, water control,
+  interruption handling, and retraction. Model work cannot emit mast or
+  cleaning-head trajectories/action chunks or claim motion ownership by
+  endorsing the geometric reference trajectory.
 - Observation/action history, slow-context input, expected progress, visibility
   loss, contact, latency, interruption, and deterministic fallback behaviour.
 - A complete model work-package record covering model/weights/license,
@@ -1395,13 +1426,21 @@ Acceptance gate:
   deterministic runtime authority; unsupported candidates remain explicit.
 - Held-out navigation covers route, narrow access, obstacle, boundary, terrain,
   latency, and dynamic response.
-- Held-out alignment/cleaning covers target error, coverage progress, contact,
-  frame/obstruction, visibility, force, latency, and action limits.
+- Held-out mounted-cleaning supervision covers target error, anomaly and
+  obstruction detection, visibility/contact evidence, coverage/completion
+  error, abnormal-soiling region error, false or missed
+  stop/continue/complete/additional-cleaning outcomes, latency, budget
+  exhaustion, box-area and repeat-count rejection, and downstream effect on the
+  deterministic executor.
 - Unsafe-proposal rejection, false-safe acceptance, policy failure, and physical
   safety violation remain separate metrics.
-- For each evaluated responsibility, changing the model output can change the
-  proposed/executed action. A model that only approves or paraphrases a
-  deterministic action does not satisfy the fast-policy gate.
+- For mobility responsibilities, changing the model output can change the
+  proposed/executed action. For mounted-cleaning supervision, changing the
+  model evidence can change the accepted target or deterministic
+  start/stop/reobserve/skip/review/additional-cleaning decision, including the
+  bounded pane-local box and one-or-two repeat count, but never the physical
+  cleaning trajectory. A model that only paraphrases deterministic evidence or
+  decisions does not satisfy the fast-policy gate.
 - Timeout or low-confidence output cannot leave persistent actuation, and all
   M1-M7 safety invariants remain independent of the model. M3/M5/M7
   Genesis-motion acceptance must be current; a model policy cannot qualify
@@ -1528,6 +1567,10 @@ Acceptance gate:
   executed critical safety failures across completion and challenge suites.
 - Every attempt reconciles to the task oracle, event stream, active provider
   ownership, terminal reason, and exactly one success/failure denominator entry.
+- Reliability reports preserve abnormal-soiling severity/treatment slices and
+  separately report missed/false reclean requests, invalid or inaccurate boxes,
+  repeat-count and extra-scrub-intent errors, two-pass budget exhaustion and
+  their downstream autonomous-completion effects.
 - Every remaining failure has an explicit owner and disposition. No critical or
   repeated failure cluster is hidden under `unknown`, model uncertainty, or a
   generic timeout category.
@@ -1598,6 +1641,10 @@ Acceptance gate:
 - The published report includes raw numerators/denominators and 95% confidence
   intervals. It describes an observed >=90% suite result unless the chosen
   statistical interval independently supports a broader population claim.
+- Where abnormal-soiling cases are present in the frozen operating slice, the
+  published results retain the preregistered severity/treatment slices and
+  bounded-reclean failure metrics; they are not filtered or collapsed into
+  nominal cleaning outcomes after result inspection.
 - Re-running the published aggregation reproduces all tables from immutable
   per-attempt records; no result is filtered, relabeled, or supplied by oracle.
 - The paper reports all listed metrics and makes no physical-readiness, real
@@ -1670,6 +1717,12 @@ Represent alignment as a bounded target pose and approach vector. The alignment 
 - Contact-speed and force limits.
 - Abort and back-off behavior.
 
+After the target pose and approach vector are accepted, the deterministic
+mounted-cleaning executor converts them into yaw, elevation, and extension
+references, reconciles progress to measured state, acquires contact, and backs
+off or stops on invalidation. A model may refine the target evidence but does
+not generate the mounted alignment trajectory.
+
 ### 6.4 Cleaning
 
 P0 cleaning quality means geometric coverage and correct workflow, not
@@ -1678,6 +1731,23 @@ use it to determine coverage gaps and second-pass decisions. M3 supplies only a
 coarse, compute-bounded compliant brush for contact execution. Detailed water
 flow, dirt, streak, calibrated bristle/force behaviour, and real glass quality
 remain physical validation work.
+
+The cleaning executor is deterministic by architecture, not merely as an M5
+baseline. It owns contact maintenance, coverage-path generation and tracking,
+water timing, interruption handling, bounded back-off, and retraction after
+`MAST_OPERATION` and the target are authorized. Model-derived anomaly,
+visibility, contact, completion, and abnormal-soiling evidence may stop,
+reobserve, skip, review, or request more deterministic cleaning for one pane-
+local box no larger than 25% of cleanable area and a repeat count of one or two.
+The executor chooses the safe interruption checkpoint, rejects an invalid box,
+generates the extra coverage path, coalesces duplicate/overlapping requests
+without increasing their repeat count, allows only one active box, and enforces
+the two-pass and resource budgets. For `extra_scrub_required`, the executor
+selects the versioned scrub pattern and owns internal scrub cycles, speed,
+overlap, contact/force envelope, and water timing. The model chooses only the
+bounded one-or-two-pass `repeat_count`; it cannot command brush strokes or mast
+action chunks. See
+[Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
 
 ### 6.5 Stability And Wind
 

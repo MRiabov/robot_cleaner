@@ -378,6 +378,7 @@ Acceptance criteria:
 - Given the autonomous planner has selected a pane and the target passes deterministic safety and stability gates, when cleaning starts, then the robot executes a defined coverage pattern without routine human confirmation.
 - Given water supply is available, then the robot applies water according to the selected cleaning mode.
 - Given the pass completes successfully, then the window is marked complete or flagged for review according to the configured completion-confidence policy.
+- Given visual evidence identifies abnormal dirt—including adhered contamination such as bird droppings—then the VLA/VLM may interrupt normal completion and request additional cleaning or `extra_scrub_required` for one pane-local rectangular box with one or two repeats; the box must be wholly cleanable and no larger than 25% of the target pane's cleanable area, and the deterministic executor generates the configured localized coverage or scrub pattern without routine human confirmation.
 - Given the robot detects loss of contact, excessive force, arm limit, low water, low battery, or obstruction, then it pauses and requests intervention.
 
 ### Story 6: Water Supply Flexibility
@@ -481,7 +482,7 @@ These priorities describe development sequence, not eventual product or safety c
 | ARM-007 | P1 | Robot shall compensate for small base-positioning errors using arm adjustment rather than requiring perfect base placement. |
 | ARM-008 | P1 | Robot shall detect excessive deflection, collision, snagging, obstruction, or loss of contact. |
 | ARM-009 | P2 | Pole assembly shall be easily detachable for transport, service, and recovery. |
-| ARM-010 | P0 | Robot shall automatically identify pane boundaries and generate arm trajectories inside the validated operating domain. |
+| ARM-010 | P0 | Robot shall automatically identify pane boundaries and deterministically generate arm trajectories inside the validated operating domain. Model-derived geometry or target evidence may select or refine the goal but shall not stream the mounted-cleaning trajectory. |
 | ARM-011 | P2 | Robot shall reject mast operation until chassis speed is zero, the parking brake or validated fail-safe drive-hold is engaged, and both front stabilizers are deployed with sufficient measured support load. |
 | ARM-012 | P0 | Accepted Genesis mast-execution evidence shall show yaw, elevation, and extension progressing through simulation time under bounded position/motion limits with stop and fault behavior. Direct joint-state assignment may initialize a fixture but shall not satisfy autonomous alignment or cleaning execution. |
 | ARM-013 | P0 | Before extended-mast stability, alignment, or cleaning-contact qualification, Genesis shall represent load-dependent elastic bending and damped recovery of the approximately `6.5 m` carbon-fiber telescopic pole under versioned gravity, head, contact, hose, and lateral reference loads. The representation and tube/laminate parameters require a separate mechanics decision and shall not be inferred from the rigid R1 visual model. |
@@ -494,10 +495,10 @@ These priorities describe development sequence, not eventual product or safety c
 | CLN-002 | P2 | Robot shall include a small internal clean-water tank for limited operation when the vehicle hose cannot conveniently reach. |
 | CLN-003 | P2 | Robot shall clean routine exterior dirt using a water-fed brush and rinse flow. |
 | CLN-004 | P2 | Robot shall not require a squeegee or pad in the baseline cleaning process. |
-| CLN-005 | P0 | Robot shall execute repeatable coverage over a rectangular pane selected by the autonomous planner and accepted by deterministic safety and stability gates, without routine human confirmation. |
+| CLN-005 | P0 | Robot shall deterministically execute repeatable coverage over a rectangular pane selected by the autonomous planner and accepted by deterministic safety and stability gates, without routine human confirmation. After `MAST_OPERATION` is authorized, deterministic software shall own alignment motion, contact acquisition and maintenance, coverage motion, water control, interruption handling, and retraction; model output may contribute target, anomaly, visibility, contact, or completion evidence but shall not own the physical cleaning trajectory. |
 | CLN-006 | P2 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
 | CLN-007 | P2 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
-| CLN-008 | P1 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
+| CLN-008 | P1 | Robot shall detect abnormal remaining dirt or streak evidence, including localized adhered contamination such as bird droppings. A VLA/VLM may request additional cleaning or `extra_scrub_required` for one axis-aligned pane-local box and a `repeat_count` of one or two without routine human approval. The box shall lie wholly inside the current cleanable pane region and cover no more than 25% of its area; only one box may be active, and the same or overlapping region shall receive at most two additional passes in the pane attempt. Deterministic software shall choose the safe interruption checkpoint and the versioned localized coverage/scrub pattern and force/speed/water parameters. Invalid or exhausted requests shall become review or autonomous-incomplete outcomes. P0 validates this decision and execution contract in simulation without claiming real dirt-removal or streak-free quality. |
 
 ### 11.4 Operator Control
 
@@ -863,7 +864,7 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 ### P1: Follow-On Robotics Policy Experiments
 
 - Expand policy coverage for narrow passages, uncertain terrain, contact anomalies, low-confidence perception, completion estimation, and second-pass decisions.
-- Compare VLA action streaming, pointing/goal proposal, semantic perception, 3D reconstruction, and asynchronous reasoning approaches where the P0 policy exposes a measurable gap.
+- Compare bounded VLA mobility/local-obstacle action streaming, pointing/goal proposal, semantic perception, 3D reconstruction, and asynchronous reasoning approaches where the P0 policy exposes a measurable gap. Mounted-cleaning actuator execution remains deterministic under [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
 - Keep all experiments software-only and Python-first unless the P0 results establish a specific requirement otherwise.
 
 ### P2: Bench Prototype And Transfer Productionization
