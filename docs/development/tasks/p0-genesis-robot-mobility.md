@@ -603,7 +603,9 @@ criterion after the controller-backed mechanism review. Run:
 just control-genesis
 ```
 
-The focused terminal owns the controls. In `MOBILITY`, `W/S` change bounded
+The focused Genesis viewer owns the controls. The manual session disables
+Genesis's conflicting keyboard/help plugin before installing the robot
+bindings; mouse camera navigation remains available. In `MOBILITY`, `W/S` change bounded
 forward/reverse speed, `A/D` change steering, `C` straightens and `M` stops the
 chassis before entering mast operation. In `MAST_OPERATION`, `J/L` yaw left and
 right, `I/K` raise and lower, `U/O` extend and retract, `0` returns to the
@@ -620,6 +622,13 @@ executed positive and negative yaw, elevation and extension requests, then
 drove and stopped with every runtime command reporting `SUCCEEDED`. This is
 implementation evidence only; the checkbox remains open until the product
 owner uses the viewer and accepts the interaction.
+
+The focused-window correction was exercised against a real Genesis viewer
+created under a virtual X display on 2026-07-18. Viewer press/release events
+for `W`, `A`, `M`, `J`, `L`, `I`, Space, and `Q` produced exactly the queued
+robot actions, including the formerly protected Genesis `I` shortcut. This
+proves viewer input ownership and callback delivery, not the outstanding human
+visual/manual acceptance.
 
 ## R4 — Low-Resolution Compliant Brush
 

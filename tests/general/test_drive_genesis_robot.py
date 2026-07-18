@@ -1,14 +1,36 @@
 """Fast tests for the developer Genesis robot controls."""
 
+from collections.abc import Callable
+
 from robot_cleaner.domain.state import PhysicalMode
 from robot_cleaner.runtime.manual_control import DriveTarget, MastTarget
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from scripts.drive_genesis_robot import (
+    ViewerKeys,
     _enter_mast_mode,
     _enter_mobility_mode,
     _mobility_runtime,
 )
+
+
+class _FakeViewerEnvironment:
+    def __init__(self) -> None:
+        self.callback: Callable[[str], None] | None = None
+
+    def register_manual_viewer_controls(self, callback: Callable[[str], None]) -> None:
+        self.callback = callback
+
+
+def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
+    environment = _FakeViewerEnvironment()
+
+    with ViewerKeys(environment) as controls:
+        assert environment.callback is not None
+        environment.callback("w")
+        environment.callback("a")
+        assert controls.read_available() == "wa"
+        assert controls.read_available() == ""
 
 
 def test_drive_keys_build_bounded_curved_target() -> None:
