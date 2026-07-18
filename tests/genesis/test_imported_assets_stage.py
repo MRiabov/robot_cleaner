@@ -17,6 +17,7 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8AssetFamily,
     O8CatalogProfile,
     prepare_o8_local_fixture_catalog,
 )
@@ -71,8 +72,9 @@ def test_o8_isolated_stage_contains_every_catalog_family(tmp_path: Path) -> None
         catalog_profile=O8CatalogProfile.CI_FIXTURE,
     )
 
-    assert len(sidecar.entries) == 12
-    assert all(entry.semantic_id.startswith("catalog.") for entry in sidecar.entries)
+    assert {entry.semantic_id for entry in sidecar.entries} == {
+        f"catalog.{family.value}" for family in O8AssetFamily
+    }
 
 
 @pytest.mark.genesis
