@@ -17,7 +17,8 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
-    prepare_o8_asset_catalog,
+    O8CatalogProfile,
+    prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
@@ -31,7 +32,10 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
     )
 
     sidecar = export_o8_imported_assets_stage(
-        specification, tmp_path / "stage", asset_root=asset_root
+        specification,
+        tmp_path / "stage",
+        asset_root=asset_root,
+        catalog_profile=O8CatalogProfile.CI_FIXTURE,
     )
 
     validate_fixture_stage(tmp_path / "stage" / "o8-imported-assets.usda", sidecar)
@@ -54,12 +58,18 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
             == entry.geometry_digest
         )
         assert stage.GetPrimAtPath(entry.prim_path).GetCustomDataByKey("m8:asset_id")
-        assert entry.geometry_digest in load_o8_runtime_meshes(asset_root)
+        assert entry.geometry_digest in load_o8_runtime_meshes(
+            asset_root, catalog_profile=O8CatalogProfile.CI_FIXTURE
+        )
 
 
 def test_o8_isolated_stage_contains_every_catalog_family(tmp_path: Path) -> None:
     asset_root = _write_catalog(tmp_path / "assets")
-    sidecar = export_o8_catalog_stage(tmp_path / "catalog-stage", asset_root=asset_root)
+    sidecar = export_o8_catalog_stage(
+        tmp_path / "catalog-stage",
+        asset_root=asset_root,
+        catalog_profile=O8CatalogProfile.CI_FIXTURE,
+    )
 
     assert len(sidecar.entries) == 12
     assert all(entry.semantic_id.startswith("catalog.") for entry in sidecar.entries)
@@ -77,7 +87,10 @@ def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
         3012, "dublin-raised-basement-terrace"
     )
     sidecar = export_o8_imported_assets_stage(
-        specification, tmp_path / "stage", asset_root=asset_root
+        specification,
+        tmp_path / "stage",
+        asset_root=asset_root,
+        catalog_profile=O8CatalogProfile.CI_FIXTURE,
     )
 
     scene, mapping = build_usd_fixture_scene(
@@ -85,7 +98,9 @@ def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
         sidecar,
         build=False,
         visual_only=True,
-        runtime_meshes=load_o8_runtime_meshes(asset_root),
+        runtime_meshes=load_o8_runtime_meshes(
+            asset_root, catalog_profile=O8CatalogProfile.CI_FIXTURE
+        ),
     )
     try:
         build_genesis_scene(scene)
@@ -95,5 +110,5 @@ def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
 
 
 def _write_catalog(root: Path) -> Path:
-    prepare_o8_asset_catalog(root)
+    prepare_o8_local_fixture_catalog(root)
     return root

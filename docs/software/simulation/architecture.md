@@ -508,6 +508,18 @@ by immutable revision and file hashes. Runtime and always-on tests never query
 marketplace APIs; tiny fixtures remain local and the complete pack is fetched
 only by an explicit setup or evaluation command.
 
+The catalog boundary records asset origin separately from its consumer profile.
+Project-authored lightweight assets may be selected only by the explicit
+`CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, or separately labelled
+`SYNTHETIC_TRAINING` profiles. They test preparation, hashing, axis/material,
+OpenUSD, loader and render plumbing without making a realistic-scene claim.
+`M8_RUNTIME`, `M8_REVIEW`, `PERCEPTION_EVAL`, and `ENV_012` require imported,
+pinned CC0 entries and fail closed when any selected family resolves to a local
+fixture. A quick fixture render is diagnostic evidence, never an M8
+visual-acceptance portfolio. Synthetic training consumers preserve the local
+fixture origin as a dataset/domain label and cannot use those samples to satisfy
+realistic-scene coverage or sealed evaluation denominators.
+
 Genesis never loads an imported high-detail source mesh. An object inside a
 conservative normal/fault/recovery interaction envelope defaults to one
 aggressively decimated runtime GLB that both renders and collides. Collision is
