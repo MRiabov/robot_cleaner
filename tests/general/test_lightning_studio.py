@@ -320,6 +320,7 @@ def test_remote_bootstrap_retries_provider_package_lock_contention() -> None:
     assert 'until sudo apt-get "$@"' in command
     assert 'if [ "$attempt" -ge 30 ]; then return 1; fi' in command
     assert "sleep 2" in command
+    assert "libegl1 libopengl0" in command
 
 
 @pytest.mark.parametrize("name", [".env", "operator.pem", "access.key"])
