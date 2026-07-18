@@ -260,5 +260,26 @@ def test_shifted_measured_pivot_reports_consistency_component_and_error() -> Non
     result = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
 
     assert result.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
-    assert result.geometry_consistency_component == "pivot"
+    assert result.geometry_consistency_component == "pivot_registration"
     assert result.geometry_consistency_error_m == pytest.approx(0.2)
+
+
+def test_measured_pivot_reference_allows_settlement_but_bounds_later_drift() -> None:
+    geometry = [_mast(centerline=((-0.99, 0.0, 0.5), (0.0, 0.0, 2.0)))]
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: geometry[0],
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(maximum_base_drift_m=0.02),
+    )
+
+    assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
+    geometry[0] = _mast(centerline=((-0.965, 0.0, 0.5), (0.0, 0.0, 2.0)))
+    assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
+    geometry[0] = _mast(centerline=((-0.94, 0.0, 0.5), (0.0, 0.0, 2.0)))
+
+    refused = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+    assert refused.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
+    assert refused.geometry_consistency_component == "pivot_drift"
+    assert refused.geometry_consistency_error_m == pytest.approx(0.05)
