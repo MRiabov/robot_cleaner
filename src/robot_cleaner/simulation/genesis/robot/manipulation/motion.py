@@ -257,6 +257,28 @@ class AxisParameters:
             )
         )
 
+    def physical_target_reached(
+        self,
+        physical_positions: tuple[float, ...],
+        semantic_target: float,
+    ) -> bool:
+        """Require every represented coordinate to meet the semantic tolerance."""
+        if len(physical_positions) != len(self.joint_names):
+            return False
+        physical_tolerance = (
+            self.tolerance / len(self.joint_names)
+            if self.distribution == "equal"
+            else self.tolerance
+        )
+        return all(
+            abs(measured - target) <= physical_tolerance
+            for measured, target in zip(
+                physical_positions,
+                self.physical_targets(semantic_target),
+                strict=True,
+            )
+        )
+
     def controller_target(self, requested_target: float) -> float:
         """Inset hard-limit requests by the declared solver-safety margins."""
         lower_margin = (
@@ -293,7 +315,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v4"
+    revision: str = "m3-r3-articulation-v5"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
@@ -694,6 +716,9 @@ class GenesisArticulationEvaluator:
             if (
                 abs(samples[-1].semantic_positions[axis.name] - target)
                 <= axis.tolerance
+                and axis.physical_target_reached(
+                    samples[-1].physical_positions[axis.name], target
+                )
                 and samples[-1].semantic_speeds[axis.name] <= axis.residual_speed
                 and setpoint == effective_target
             ):
