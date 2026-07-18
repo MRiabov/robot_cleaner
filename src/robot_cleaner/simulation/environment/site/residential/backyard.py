@@ -1,0 +1,697 @@
+"""O6 side, rear, and backyard object assemblies."""
+
+from __future__ import annotations
+
+from robot_cleaner.domain.navigation import Point2D, Polygon2D
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
+    SurfaceMaterial,
+)
+from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
+from robot_cleaner.simulation.environment.site.residential.objects import _object
+
+
+def build_backyard_objects(
+    objects: list[SceneObject],
+    topology: ResidentialSiteTopology,
+    *,
+    seed: int,
+) -> tuple[SceneObject, ...]:
+    """Build O6 assemblies and seeded physical access outcomes."""
+    by_id = {item.semantic_id: item for item in objects}
+    house = _box(by_id, "house.main")
+    deck = _box(by_id, "garden.deck")
+    rear_ground = _box(by_id, "garden.rear-ground")
+    shed = _box(by_id, "rear.shed")
+    greenhouse = _box(by_id, "rear.greenhouse")
+    utility = _box(by_id, "rear.utility")
+    water = _box(by_id, "garden.water-exclusion")
+    result: list[SceneObject] = []
+    result.extend(_side_passage(topology, house, seed))
+    result.extend(_deck_or_patio(deck, seed))
+    result.extend(_shed_assembly(shed))
+    result.extend(_greenhouse_assembly(greenhouse))
+    result.extend(_pergola(rear_ground, seed))
+    result.extend(_raised_beds(rear_ground, seed))
+    result.extend(_clothesline(rear_ground))
+    result.extend(_storage_and_compost(rear_ground, seed))
+    result.extend(_utility_assembly(utility))
+    result.extend(_water_exclusion(water))
+    return tuple(result)
+
+
+def water_exclusion_no_go(objects: tuple[SceneObject, ...]) -> Polygon2D:
+    """Return the protected O6 water envelope with a conservative chassis buffer."""
+    bounds = next(
+        item for item in objects if item.semantic_id == "garden.water-exclusion"
+    ).geometry.world_bounds
+    return Polygon2D(
+        vertices=(
+            Point2D(x_m=bounds.minimum.x_m - 0.2, y_m=bounds.minimum.y_m - 0.2),
+            Point2D(x_m=bounds.maximum.x_m + 0.2, y_m=bounds.minimum.y_m - 0.2),
+            Point2D(x_m=bounds.maximum.x_m + 0.2, y_m=bounds.maximum.y_m + 0.2),
+            Point2D(x_m=bounds.minimum.x_m - 0.2, y_m=bounds.maximum.y_m + 0.2),
+        )
+    )
+
+
+def _side_passage(
+    topology: ResidentialSiteTopology, house: BoxGeometry, seed: int
+) -> tuple[SceneObject, ...]:
+    local_lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
+    local_lot_max_x_m = local_lot_min_x_m + topology.lot_width_m
+    west_width_m = house.world_bounds.minimum.x_m - local_lot_min_x_m
+    east_width_m = local_lot_max_x_m - house.world_bounds.maximum.x_m
+    use_west = west_width_m >= east_width_m
+    measured_clearance_m = max(west_width_m, east_width_m, 0.0)
+    # A flush party-wall condition still needs a small, inspectable blocked
+    # envelope.  Keep that envelope inside the lot; its 0.04 m usable strip is
+    # deliberately far below robot clearance and therefore cannot become a
+    # false executable route.
+    corridor_width_m = max(measured_clearance_m, 0.08)
+    corridor_x_m = (
+        local_lot_min_x_m + corridor_width_m / 2.0
+        if use_west
+        else local_lot_max_x_m - corridor_width_m / 2.0
+    )
+    front_y_m = house.world_bounds.minimum.y_m - 0.3
+    rear_y_m = house.world_bounds.maximum.y_m + 1.0
+    # Keep the physical passage inside the measured lot/house clearance even
+    # when that clearance is too narrow for the robot.  The earlier 0.42 m
+    # floor fabricated geometry outside narrow lots instead of recording the
+    # intended blocked access outcome.
+    natural_width_m = max(corridor_width_m - 0.22, corridor_width_m * 0.5)
+    usable_width_m = min(natural_width_m, 1.25) if seed % 4 == 1 else natural_width_m
+    result: list[SceneObject] = [
+        _object(
+            "access.side-passage",
+            SceneObjectKind.PATH,
+            InteractionRole.STATIC_COLLIDABLE,
+            corridor_x_m,
+            (front_y_m + rear_y_m) / 2.0,
+            0.035,
+            usable_width_m,
+            rear_y_m - front_y_m,
+            0.07,
+            SurfaceMaterial.PAVING if seed % 2 == 0 else SurfaceMaterial.GRAVEL_COMPACT,
+            "customer",
+            tags=(
+                "side-access",
+                "west" if use_west else "east",
+                f"access-variant:{seed % 4}",
+            ),
+        )
+    ]
+    if seed % 4 in {2, 3}:
+        protrusion_depth_m = (
+            max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
+        )
+        protrusion_x_m = corridor_x_m + (
+            (usable_width_m - protrusion_depth_m) / 2.0 * (1.0 if use_west else -1.0)
+        )
+        result.append(
+            _object(
+                "access.side-passage.protrusion",
+                SceneObjectKind.UTILITY,
+                InteractionRole.STATIC_COLLIDABLE,
+                protrusion_x_m,
+                house.center_y_m + 0.5,
+                0.55,
+                protrusion_depth_m,
+                0.38,
+                1.1,
+                SurfaceMaterial.METAL,
+                "customer",
+                protected=True,
+                tags=(
+                    "side-access-protrusion",
+                    "deliberate-blocker" if seed % 4 == 3 else "narrowing",
+                ),
+            )
+        )
+    if seed % 6 == 5:
+        result.append(
+            _object(
+                "access.side-passage.split-level-step",
+                SceneObjectKind.STEP,
+                InteractionRole.STATIC_COLLIDABLE,
+                corridor_x_m,
+                rear_y_m - 0.8,
+                0.12,
+                usable_width_m,
+                0.45,
+                0.24,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=("side-access", "split-level", "non-drivable"),
+            )
+        )
+    return tuple(result)
+
+
+def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+    result: list[SceneObject] = []
+    if seed % 3 == 0:
+        slat_count = 9
+        for index in range(slat_count):
+            result.append(
+                _object(
+                    f"garden.deck.board.{index + 1}",
+                    SceneObjectKind.PATIO,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    deck.world_bounds.minimum.x_m
+                    + (index + 0.5) * deck.size_x_m / slat_count,
+                    deck.center_y_m,
+                    deck.world_bounds.maximum.z_m + 0.018,
+                    max(deck.size_x_m / slat_count - 0.018, 0.08),
+                    deck.size_y_m,
+                    0.036,
+                    SurfaceMaterial.DECKING,
+                    "customer",
+                    parent_id="garden.deck",
+                    tags=("deck-board", "physical-joint"),
+                )
+            )
+    else:
+        slab_count = 6
+        for index in range(slab_count):
+            column = index % 3
+            row = index // 3
+            result.append(
+                _object(
+                    f"garden.deck.paving-slab.{index + 1}",
+                    SceneObjectKind.PATIO,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    deck.world_bounds.minimum.x_m + (column + 0.5) * deck.size_x_m / 3,
+                    deck.world_bounds.minimum.y_m + (row + 0.5) * deck.size_y_m / 2,
+                    deck.world_bounds.maximum.z_m + 0.015,
+                    deck.size_x_m / 3 - 0.025,
+                    deck.size_y_m / 2 - 0.025,
+                    0.03,
+                    SurfaceMaterial.PAVING,
+                    "customer",
+                    parent_id="garden.deck",
+                    tags=("patio-slab", "physical-joint"),
+                )
+            )
+    result.append(
+        _object(
+            "garden.deck.access-step",
+            SceneObjectKind.STEP,
+            InteractionRole.STATIC_COLLIDABLE,
+            deck.center_x_m,
+            deck.world_bounds.minimum.y_m - 0.22,
+            deck.world_bounds.maximum.z_m / 2.0,
+            1.25,
+            0.44,
+            max(deck.world_bounds.maximum.z_m, 0.08),
+            SurfaceMaterial.STONE,
+            "customer",
+            parent_id="garden.deck",
+            tags=("rear-access", "deck-step"),
+        )
+    )
+    return tuple(result)
+
+
+def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
+    width_m, depth_m = shed.size_x_m, shed.size_y_m
+    wall_height_m = 1.9
+    base_z_m = shed.world_bounds.maximum.z_m
+    result: list[SceneObject] = []
+    for side, x_m, y_m, size_x_m, size_y_m in (
+        ("front", shed.center_x_m, shed.world_bounds.minimum.y_m, width_m, 0.09),
+        ("rear", shed.center_x_m, shed.world_bounds.maximum.y_m, width_m, 0.09),
+        ("west", shed.world_bounds.minimum.x_m, shed.center_y_m, 0.09, depth_m),
+        ("east", shed.world_bounds.maximum.x_m, shed.center_y_m, 0.09, depth_m),
+    ):
+        result.append(
+            _object(
+                f"rear.shed.wall.{side}",
+                SceneObjectKind.SHED,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                base_z_m + wall_height_m / 2.0,
+                size_x_m,
+                size_y_m,
+                wall_height_m,
+                SurfaceMaterial.TIMBER,
+                "customer",
+                parent_id="rear.shed",
+                tags=("outbuilding", "shed-wall", side),
+            )
+        )
+    result.append(
+        _object(
+            "rear.shed.door",
+            SceneObjectKind.DOOR,
+            InteractionRole.STATIC_COLLIDABLE,
+            shed.center_x_m,
+            shed.world_bounds.minimum.y_m - 0.055,
+            base_z_m + 0.85,
+            width_m * 0.48,
+            0.06,
+            1.7,
+            SurfaceMaterial.TIMBER,
+            "customer",
+            parent_id="rear.shed",
+            tags=("outbuilding-door", "non-target"),
+        )
+    )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        result.append(
+            _object(
+                f"rear.shed.roof.{side}",
+                SceneObjectKind.ROOF,
+                InteractionRole.STATIC_COLLIDABLE,
+                shed.center_x_m + direction * width_m * 0.245,
+                shed.center_y_m,
+                base_z_m + wall_height_m + 0.22,
+                width_m * 0.58,
+                depth_m + 0.28,
+                0.11,
+                SurfaceMaterial.SLATE,
+                "customer",
+                parent_id="rear.shed",
+                protected=True,
+                tags=("outbuilding", "pitched-roof", side),
+                pitch_deg=direction * 24.0,
+            )
+        )
+    return tuple(result)
+
+
+def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
+    base_z_m = greenhouse.world_bounds.maximum.z_m
+    frame_height_m = 1.75
+    result: list[SceneObject] = []
+    corners = (
+        (
+            "south-west",
+            greenhouse.world_bounds.minimum.x_m,
+            greenhouse.world_bounds.minimum.y_m,
+        ),
+        (
+            "south-east",
+            greenhouse.world_bounds.maximum.x_m,
+            greenhouse.world_bounds.minimum.y_m,
+        ),
+        (
+            "north-west",
+            greenhouse.world_bounds.minimum.x_m,
+            greenhouse.world_bounds.maximum.y_m,
+        ),
+        (
+            "north-east",
+            greenhouse.world_bounds.maximum.x_m,
+            greenhouse.world_bounds.maximum.y_m,
+        ),
+    )
+    for name, x_m, y_m in corners:
+        result.append(
+            _object(
+                f"rear.greenhouse.frame.post.{name}",
+                SceneObjectKind.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                base_z_m + frame_height_m / 2.0,
+                0.055,
+                0.055,
+                frame_height_m,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-frame", name),
+            )
+        )
+    for side, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "west",
+            greenhouse.world_bounds.minimum.x_m,
+            greenhouse.center_y_m,
+            0.035,
+            greenhouse.size_y_m,
+        ),
+        (
+            "east",
+            greenhouse.world_bounds.maximum.x_m,
+            greenhouse.center_y_m,
+            0.035,
+            greenhouse.size_y_m,
+        ),
+        (
+            "front",
+            greenhouse.center_x_m,
+            greenhouse.world_bounds.minimum.y_m,
+            greenhouse.size_x_m,
+            0.035,
+        ),
+        (
+            "rear",
+            greenhouse.center_x_m,
+            greenhouse.world_bounds.maximum.y_m,
+            greenhouse.size_x_m,
+            0.035,
+        ),
+    ):
+        result.append(
+            _object(
+                f"rear.greenhouse.glazing.{side}",
+                SceneObjectKind.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                base_z_m + frame_height_m / 2.0,
+                size_x_m,
+                size_y_m,
+                frame_height_m - 0.12,
+                None,
+                "customer",
+                parent_id="rear.greenhouse",
+                protected=True,
+                reachable=False,
+                tags=("greenhouse-glazing", "non-target", side),
+            )
+        )
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        result.append(
+            _object(
+                f"rear.greenhouse.roof.{side}",
+                SceneObjectKind.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                greenhouse.center_x_m + direction * greenhouse.size_x_m * 0.245,
+                greenhouse.center_y_m,
+                base_z_m + frame_height_m + 0.2,
+                greenhouse.size_x_m * 0.57,
+                greenhouse.size_y_m + 0.12,
+                0.035,
+                None,
+                "customer",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-glazing", "pitched-roof", side),
+                pitch_deg=direction * 25.0,
+            )
+        )
+    return tuple(result)
+
+
+def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+    centre_x_m = rear_ground.center_x_m + 0.1
+    centre_y_m = rear_ground.world_bounds.minimum.y_m + 1.15
+    width_m = 2.8 + (seed % 2) * 0.5
+    depth_m = 1.8
+    height_m = 2.25
+    result: list[SceneObject] = []
+    for name, x_sign, y_sign in (
+        ("south-west", -1.0, -1.0),
+        ("south-east", 1.0, -1.0),
+        ("north-west", -1.0, 1.0),
+        ("north-east", 1.0, 1.0),
+    ):
+        result.append(
+            _object(
+                f"rear.pergola.post.{name}",
+                SceneObjectKind.PERGOLA,
+                InteractionRole.STATIC_COLLIDABLE,
+                centre_x_m + x_sign * width_m / 2.0,
+                centre_y_m + y_sign * depth_m / 2.0,
+                height_m / 2.0,
+                0.12,
+                0.12,
+                height_m,
+                SurfaceMaterial.TIMBER,
+                "customer",
+                protected=True,
+                tags=("pergola", "overhead", name),
+            )
+        )
+    for index in range(5):
+        result.append(
+            _object(
+                f"rear.pergola.rafter.{index + 1}",
+                SceneObjectKind.PERGOLA,
+                InteractionRole.STATIC_COLLIDABLE,
+                centre_x_m - width_m / 2.0 + index * width_m / 4.0,
+                centre_y_m,
+                height_m,
+                0.1,
+                depth_m + 0.25,
+                0.14,
+                SurfaceMaterial.TIMBER,
+                "customer",
+                protected=True,
+                tags=("pergola", "overhead", "mast-exclusion"),
+            )
+        )
+    return tuple(result)
+
+
+def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+    result: list[SceneObject] = []
+    for index in range(2):
+        centre_x_m = rear_ground.world_bounds.minimum.x_m + 3.5 + index * 2.0
+        centre_y_m = rear_ground.world_bounds.maximum.y_m - 0.65
+        width_m = 1.45 + ((seed + index) % 2) * 0.25
+        result.append(
+            _object(
+                f"garden.raised-bed.{index + 1}",
+                SceneObjectKind.RAISED_BED,
+                InteractionRole.STATIC_COLLIDABLE,
+                centre_x_m,
+                centre_y_m,
+                0.24,
+                width_m,
+                0.9,
+                0.48,
+                SurfaceMaterial.SOIL,
+                "customer",
+                protected=True,
+                tags=("raised-bed", "rear-garden"),
+            )
+        )
+        for side, x_m, y_m, size_x_m, size_y_m in (
+            ("west", centre_x_m - width_m / 2.0, centre_y_m, 0.1, 0.9),
+            ("east", centre_x_m + width_m / 2.0, centre_y_m, 0.1, 0.9),
+            ("front", centre_x_m, centre_y_m - 0.45, width_m, 0.1),
+            ("rear", centre_x_m, centre_y_m + 0.45, width_m, 0.1),
+        ):
+            result.append(
+                _object(
+                    f"garden.raised-bed.{index + 1}.wall.{side}",
+                    SceneObjectKind.RAISED_BED,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    x_m,
+                    y_m,
+                    0.27,
+                    size_x_m,
+                    size_y_m,
+                    0.54,
+                    SurfaceMaterial.TIMBER,
+                    "customer",
+                    parent_id=f"garden.raised-bed.{index + 1}",
+                    protected=True,
+                    tags=("raised-bed", "retaining", side),
+                )
+            )
+    return tuple(result)
+
+
+def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
+    x_west_m = rear_ground.center_x_m - 2.1
+    x_east_m = rear_ground.center_x_m + 2.1
+    y_m = rear_ground.center_y_m + 0.25
+    result: list[SceneObject] = []
+    for side, x_m in (("west", x_west_m), ("east", x_east_m)):
+        result.append(
+            _object(
+                f"rear.clothesline.post.{side}",
+                SceneObjectKind.CLOTHESLINE,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                1.15,
+                0.07,
+                0.07,
+                2.3,
+                SurfaceMaterial.METAL,
+                "customer",
+                protected=True,
+                tags=("clothesline", "overhead", side),
+            )
+        )
+    for index in range(3):
+        result.append(
+            _object(
+                f"rear.clothesline.line.{index + 1}",
+                SceneObjectKind.CLOTHESLINE,
+                InteractionRole.STATIC_COLLIDABLE,
+                (x_west_m + x_east_m) / 2.0,
+                y_m + (index - 1) * 0.14,
+                2.15,
+                x_east_m - x_west_m,
+                0.018,
+                0.018,
+                SurfaceMaterial.METAL,
+                "customer",
+                protected=True,
+                tags=("clothesline", "overhead", "mast-exclusion"),
+            )
+        )
+    return tuple(result)
+
+
+def _storage_and_compost(
+    rear_ground: BoxGeometry, seed: int
+) -> tuple[SceneObject, ...]:
+    return (
+        _object(
+            "rear.storage-box",
+            SceneObjectKind.STORAGE,
+            InteractionRole.STATIC_COLLIDABLE,
+            rear_ground.world_bounds.minimum.x_m + 0.8,
+            rear_ground.world_bounds.maximum.y_m - 0.55,
+            0.42,
+            1.1,
+            0.65,
+            0.84,
+            SurfaceMaterial.TIMBER,
+            "customer",
+            protected=True,
+            tags=("rear-storage", f"seed-variant:{seed % 3}"),
+        ),
+        _object(
+            "rear.compost-bin",
+            SceneObjectKind.COMPOST,
+            InteractionRole.STATIC_COLLIDABLE,
+            rear_ground.world_bounds.maximum.x_m - 0.75,
+            rear_ground.world_bounds.maximum.y_m - 0.55,
+            0.5,
+            0.8,
+            0.8,
+            1.0,
+            SurfaceMaterial.TIMBER,
+            "customer",
+            protected=True,
+            tags=("compost", "rear-storage"),
+        ),
+    )
+
+
+def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
+    return (
+        _object(
+            "rear.utility.meter-face",
+            SceneObjectKind.UTILITY,
+            InteractionRole.STATIC_COLLIDABLE,
+            utility.center_x_m,
+            utility.world_bounds.minimum.y_m - 0.03,
+            utility.center_z_m + 0.16,
+            utility.size_x_m * 0.72,
+            0.04,
+            utility.size_z_m * 0.42,
+            SurfaceMaterial.METAL,
+            "customer",
+            parent_id="rear.utility",
+            protected=True,
+            tags=("utility-meter", "fixed-fixture"),
+        ),
+        _object(
+            "rear.utility.tap",
+            SceneObjectKind.WATER_SOURCE,
+            InteractionRole.STATIC_COLLIDABLE,
+            utility.center_x_m + 0.22,
+            utility.world_bounds.minimum.y_m - 0.12,
+            0.68,
+            0.12,
+            0.18,
+            0.12,
+            SurfaceMaterial.METAL,
+            "customer",
+            parent_id="rear.utility",
+            protected=True,
+            tags=("water-source", "tap", "hose-anchor"),
+        ),
+        _object(
+            "rear.utility.hose-source-anchor",
+            SceneObjectKind.WATER_SOURCE,
+            InteractionRole.STATIC_COLLIDABLE,
+            utility.center_x_m + 0.22,
+            utility.world_bounds.minimum.y_m - 0.15,
+            0.52,
+            0.1,
+            0.1,
+            0.1,
+            SurfaceMaterial.METAL,
+            "customer",
+            parent_id="rear.utility",
+            protected=True,
+            tags=("water-source", "hose-anchor", "connectivity-not-proven"),
+        ),
+    )
+
+
+def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
+    result: list[SceneObject] = []
+    for side, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "west",
+            water.world_bounds.minimum.x_m,
+            water.center_y_m,
+            0.12,
+            water.size_y_m,
+        ),
+        (
+            "east",
+            water.world_bounds.maximum.x_m,
+            water.center_y_m,
+            0.12,
+            water.size_y_m,
+        ),
+        (
+            "front",
+            water.center_x_m,
+            water.world_bounds.minimum.y_m,
+            water.size_x_m,
+            0.12,
+        ),
+        (
+            "rear",
+            water.center_x_m,
+            water.world_bounds.maximum.y_m,
+            water.size_x_m,
+            0.12,
+        ),
+    ):
+        result.append(
+            _object(
+                f"garden.water-exclusion.edge.{side}",
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                0.15,
+                size_x_m,
+                size_y_m,
+                0.3,
+                SurfaceMaterial.STONE,
+                "customer",
+                parent_id="garden.water-exclusion",
+                protected=True,
+                tags=("water-exclusion", "physical-edge", side),
+            )
+        )
+    return tuple(result)
+
+
+def _box(by_id: dict[str, SceneObject], semantic_id: str) -> BoxGeometry:
+    geometry = by_id[semantic_id].geometry
+    if not isinstance(geometry, BoxGeometry):
+        raise ValueError(f"O6_BACKYARD_REQUIRES_BOX:{semantic_id}")
+    return geometry

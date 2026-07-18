@@ -16,12 +16,14 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.simulation.environment.site.residential import (
     FIXED_PROFILES,
+    ResidentialProfile,
     ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _color,
     _material_for_role,
     _morph_for_geometry,
     _render_box_batches,
@@ -46,13 +48,23 @@ def test_overview_box_batches_preserve_every_box_surface(
     specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
     box_count = sum(
-        isinstance(item.geometry, BoxGeometry) for item in specification.objects
+        isinstance(item.geometry, BoxGeometry) and item.geometry.geometry_type == "BOX"
+        for item in specification.objects
     )
     non_box_count = len(specification.objects) - box_count
 
     batches, remaining = _render_box_batches(specification)
 
-    assert len(batches) == 15
+    expected_groups = {
+        (
+            _color(item.material),
+            item.interaction_role is InteractionRole.KINEMATIC_VISUAL,
+        )
+        for item in specification.objects
+        if isinstance(item.geometry, BoxGeometry)
+        and item.geometry.geometry_type == "BOX"
+    }
+    assert len(batches) == len(expected_groups)
     assert len(remaining) == non_box_count
     lines = [
         line
@@ -149,16 +161,21 @@ def test_collision_disabled_procedural_entities_use_kinematic_solver() -> None:
     )
 
 
-def test_every_fixed_scene_compiles_to_complete_composition_evidence() -> None:
+@pytest.mark.parametrize(
+    "profile",
+    FIXED_PROFILES,
+    ids=lambda profile: profile.profile_id,
+)
+def test_every_fixed_scene_compiles_to_complete_composition_evidence(
+    profile: ResidentialProfile,
+) -> None:
     generator = ResidentialSceneGenerator()
-
-    for profile in FIXED_PROFILES:
-        scene = generator.generate(300, profile.profile_id)
-        assert scene.composition is not None
-        assert set(scene.composition.compiled_object_ids) == {
-            item.semantic_id for item in scene.objects
-        }
-        assert SceneValidator().validate(scene).valid
+    scene = generator.generate(300, profile.profile_id)
+    assert scene.composition is not None
+    assert set(scene.composition.compiled_object_ids) == {
+        item.semantic_id for item in scene.objects
+    }
+    assert SceneValidator().validate(scene).valid
 
 
 def test_invalid_polygon_and_parent_cycle_have_distinct_reasons() -> None:

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 from tempfile import gettempdir
-from typing import Any, Protocol, cast
+from typing import Any, Protocol, TypeGuard, cast
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -105,12 +105,12 @@ class GenesisProceduralScene:
             box_items = tuple(
                 item
                 for item in self.specification.objects
-                if isinstance(item.geometry, BoxGeometry)
+                if _is_box_primitive(item.geometry)
             )
             remaining_items = tuple(
                 item
                 for item in self.specification.objects
-                if not isinstance(item.geometry, BoxGeometry)
+                if not _is_box_primitive(item.geometry)
             )
             if box_items:
                 box_entity = self._scene.add_entity(
@@ -260,7 +260,7 @@ def _render_box_batches(
     groups: dict[tuple[tuple[float, float, float], bool], list[BoxGeometry]] = {}
     remaining: list[object] = []
     for item in specification.objects:
-        if not isinstance(item.geometry, BoxGeometry):
+        if not _is_box_primitive(item.geometry):
             remaining.append(item)
             continue
         translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -276,6 +276,11 @@ def _render_box_batches(
         for (colour, translucent), boxes in groups.items()
     )
     return batches, tuple(remaining)
+
+
+def _is_box_primitive(geometry: object) -> TypeGuard[BoxGeometry]:
+    """Select the exact box discriminator, not mesh-backed subclasses."""
+    return isinstance(geometry, BoxGeometry) and geometry.geometry_type == "BOX"
 
 
 def _box_batch_mesh_path(boxes: tuple[BoxGeometry, ...]) -> Path:
