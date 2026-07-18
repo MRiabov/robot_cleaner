@@ -1284,6 +1284,22 @@ actual-3D review, exact
 runtime-type/solver evidence, mutation evidence, tiered/all-rigid comparison,
 ray behavior and final independent review remain open below.
 
+Development evidence for this slice (not acceptance evidence):
+
+- remote focused O9 contract coverage: `17 passed in 17.93s`;
+- remote legacy procedural/topology regression coverage: `53 passed in
+  111.26s`;
+- remote exact Genesis aggregation/type and mesh-preservation coverage: `2
+  passed in 21.72s`; the O9 semantic context shared one exact
+  `KinematicEntity` and `KinematicSolver` aggregate;
+- remote post-opacity regression coverage: `18 passed in 16.34s` plus the
+  repository `just check` quality gate; and
+- forced-remote render dispatch job `20260718T175233Z-0181a893` produced the
+  seed-811 `dublin-street-close` development overview and valid manifest with
+  `2,218` semantic objects. The overview is a development composition check,
+  not the multi-view independently reviewed actual-3D evidence required to
+  accept O9.
+
 Add these 3D objects:
 
 - west/east adjacent lots and houses with coherent frontages;
