@@ -131,8 +131,24 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "street-overview",
         "robot-height-front",
         "facade-aperture-close-up",
+        "cleaning-head-window-close-up",
         "extension-join-close-up",
     } <= set(manifest["views"])
+    interior = manifest["interior_background"]
+    assert interior["entity_count"] > 0
+    assert interior["interaction_role"] == "KINEMATIC_VISUAL"
+    assert interior["changes_exterior_task_truth"] is False
+    assert set(interior["curtain_states"]) == {
+        "closed",
+        "open",
+        "partly-drawn",
+        "tied",
+    }
+    assert set(interior["runtime_entity_types"].values()) == {"KinematicEntity"}
+    assert interior["rendered_triangle_count"] == interior["entity_count"] * 12
+    assert manifest["performance"]["scene_build_and_first_step_ms"] > 0.0
+    assert manifest["performance"]["all_camera_render_ms"] > 0.0
+    assert manifest["performance"]["peak_rss_kib"] > 0
     for view_id in manifest["views"]:
         for pass_id in manifest["passes"]:
             assert (tmp_path / f"{view_id}-{pass_id}.png").is_file()

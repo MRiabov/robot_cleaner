@@ -24,3 +24,7 @@ class SurfaceMaterial(StrEnum):
     TIMBER = "TIMBER"
     METAL = "METAL"
     UPVC = "UPVC"
+    INTERIOR_PAINT = "INTERIOR_PAINT"
+    TEXTILE = "TEXTILE"
+    CERAMIC = "CERAMIC"
+    WARM_LIGHT = "WARM_LIGHT"

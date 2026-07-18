@@ -30,6 +30,10 @@ from robot_cleaner.simulation.environment.architecture.residential.features impo
     _add_porch,
     _add_rear_conservatory,
 )
+from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+    build_interior_background,
+    validate_interior_background,
+)
 from robot_cleaner.simulation.environment.architecture.residential.openings import (
     _add_opening_geometry,
     _add_x_aperture_wall,
@@ -60,7 +64,7 @@ def build_house_shell(
     """
     profile = _shell_profile(profile_id, seed, house_form=house_form)
     profile = replace(profile, rear_extension_rear_y_m=rear_extension_rear_y_m)
-    return _build(profile)
+    return _build(profile, seed)
 
 
 def house_rear_structural_boundary_y_m(
@@ -321,7 +325,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
     )
 
 
-def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
+def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     """Compose walls with real front apertures, glazing, frames, sills and roof."""
     objects: list[SceneObject] = []
     add = objects.append
@@ -479,6 +483,15 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
+    objects.extend(
+        build_interior_background(
+            profile,
+            planes,
+            (*openings, *rear_openings, *east_openings),
+            seed=seed,
+        )
+    )
+    validate_interior_background(objects)
     _validate_window_assembly_clearance(objects)
     _validate_window_projection_clearance(objects)
     return tuple(objects)

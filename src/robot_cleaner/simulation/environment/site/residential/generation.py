@@ -96,7 +96,7 @@ from robot_cleaner.simulation.environment.site.residential.vegetation import (
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v3"
+GENERATOR_REVISION = "p0-residential-grammar-v4"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
@@ -992,6 +992,7 @@ class ResidentialSceneGenerator:
                 f"frontage_grade_deg:{terrain_profile.frontage_grade_deg:.3f}",
                 f"frontage_transition:{terrain_profile.frontage_transition}",
                 "visual_context:outside_task_envelope",
+                "interior_background:m8-interior-background-v1",
             )
             + (
                 (f"source_reference:{recipe.source_reference}",)
