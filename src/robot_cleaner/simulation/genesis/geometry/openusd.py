@@ -112,6 +112,26 @@ def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
     )
 
 
+def _static_aggregate_morph(gs: Any, aggregate_path: Path) -> Any:
+    """Keep one authored collision geometry per aggregate sidecar root."""
+    return gs.morphs.URDF(
+        file=str(aggregate_path),
+        fixed=True,
+        # The aggregate remains one entity, but each semantic member keeps one
+        # fixed link and one independently addressable, independently sampled
+        # collision geometry. Merging the links collapses the entire site into
+        # one scene-scale SDF and erases semantic subgeometry ownership.
+        merge_fixed_links=False,
+        collision=True,
+        # Genesis otherwise convex-decomposes non-convex URDF meshes into an
+        # implementation-dependent number of geometries, destroying the
+        # one-root/one-locator contract. These low-resolution source meshes
+        # already carry the collision representation accepted by the compiler.
+        convexify=False,
+        watertighten=0,
+    )
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -371,12 +391,7 @@ def build_usd_fixture_scene(
             aggregate_entity = cast(
                 RuntimeEntityProtocol,
                 scene.add_entity(
-                    gs.morphs.URDF(
-                        file=str(aggregate_path),
-                        fixed=True,
-                        merge_fixed_links=True,
-                        collision=True,
-                    ),
+                    _static_aggregate_morph(gs, aggregate_path),
                     material=(
                         gs.materials.Rigid(
                             sdf_min_res=rigid_sdf_resolution,
