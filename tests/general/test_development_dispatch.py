@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import json
 import subprocess
-from pathlib import Path
+import threading
+import time
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
 
 import pytest
 import structlog
@@ -10,12 +13,19 @@ import structlog
 from scripts import development_dispatch
 from scripts.development_dispatch import (
     DispatchMode,
+    DispatchRecord,
     ValidationDispatchSettings,
+    acquire_slot,
     command_requires_remote,
     dispatch_validation,
+    ensure_remote_ready,
+    prepare_consistent_remote_job,
     remote_validation_command,
+    stop_remote_when_idle,
     validate_validation_command,
 )
+from scripts.lightning_studio import LightningAuthentication, LightningStudioSettings
+from scripts.lightning_worktrees import RemoteJobWorkspace
 from scripts.render_dispatch import RenderDispatchSettings
 
 
@@ -98,6 +108,194 @@ def test_complete_ci_recipes_route_to_cloud_and_skip_redundant_setup() -> None:
         "file-size",
         "test",
     )
+
+
+def studio_settings() -> LightningStudioSettings:
+    return LightningStudioSettings(
+        name="studio",
+        teamspace="owner/teamspace",
+        ssh="s_studio@ssh.lightning.ai",
+    )
+
+
+def test_concurrent_readiness_checks_start_sleeping_studio_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state_lock = threading.Lock()
+    running = False
+    start_calls = 0
+
+    def fake_run(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[object]:
+        nonlocal running, start_calls
+        del kwargs
+        with state_lock:
+            if command[0] == "ssh":
+                return subprocess.CompletedProcess(command, 0 if running else 255)
+            start_calls += 1
+            running = True
+        time.sleep(0.02)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(development_dispatch.subprocess, "run", fake_run)
+    failures: list[BaseException] = []
+
+    def ready() -> None:
+        try:
+            ensure_remote_ready(
+                studio_settings(),
+                LightningAuthentication(),
+                {},
+                tmp_path / "locks",
+            )
+        except BaseException as error:
+            failures.append(error)
+
+    threads = [threading.Thread(target=ready) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert failures == []
+    assert start_calls == 1
+
+
+def test_provider_start_error_succeeds_when_studio_becomes_ready(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    return_codes = iter((255, 1, 0))
+    monkeypatch.setattr(
+        development_dispatch.subprocess,
+        "run",
+        lambda command, **kwargs: subprocess.CompletedProcess(
+            command, next(return_codes)
+        ),
+    )
+
+    ensure_remote_ready(
+        studio_settings(),
+        LightningAuthentication(),
+        {},
+        tmp_path / "locks",
+    )
+
+
+def test_provider_start_error_fails_after_bounded_readiness_checks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, ...]] = []
+
+    def fail(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[object]:
+        del kwargs
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(development_dispatch.subprocess, "run", fail)
+    monkeypatch.setattr(development_dispatch, "REMOTE_READY_ATTEMPTS", 2)
+    monkeypatch.setattr(development_dispatch, "REMOTE_READY_RETRY_DELAY_SECONDS", 0)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        ensure_remote_ready(
+            studio_settings(),
+            LightningAuthentication(),
+            {},
+            tmp_path / "locks",
+        )
+
+    assert [command[0] for command in calls] == [
+        "ssh",
+        "lightning",
+        "ssh",
+        "ssh",
+    ]
+
+
+def test_stop_waits_for_every_remote_slot(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = acquire_slot(tmp_path / "locks", "remote", 1, wait=False)
+    second = acquire_slot(tmp_path / "locks", "remote", 2, wait=False)
+    assert first is not None
+    assert second is not None
+    stopped = threading.Event()
+    monkeypatch.setattr(
+        development_dispatch.subprocess,
+        "run",
+        lambda command, **kwargs: (
+            stopped.set() or subprocess.CompletedProcess(command, 0)
+        ),
+    )
+
+    thread = threading.Thread(
+        target=lambda: stop_remote_when_idle(
+            studio_settings(),
+            LightningAuthentication(),
+            {},
+            tmp_path / "locks",
+        )
+    )
+    thread.start()
+    time.sleep(0.05)
+    assert stopped.is_set() is False
+    second.__exit__()
+    thread.join(timeout=1)
+    first.__exit__()
+
+    assert thread.is_alive() is False
+    assert stopped.is_set() is True
+
+
+def test_remote_capture_rejects_source_change_and_finishes_workspace(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    before = ("a" * 40, False, "b" * 64)
+    after = ("a" * 40, True, "c" * 64)
+    states = iter((before, after))
+    workspace = RemoteJobWorkspace(
+        job_id="job",
+        path=PurePosixPath("/jobs/job"),
+        git_dir=PurePosixPath("/git"),
+        jobs_dir=PurePosixPath("/jobs"),
+        environments_dir=PurePosixPath("/envs"),
+    )
+    finished: list[RemoteJobWorkspace] = []
+    monkeypatch.setattr(development_dispatch, "source_state", lambda root: next(states))
+    monkeypatch.setattr(
+        development_dispatch,
+        "prepare_remote_job",
+        lambda *args: workspace,
+    )
+    monkeypatch.setattr(
+        development_dispatch,
+        "finish_remote_job",
+        lambda studio, selected: finished.append(selected),
+    )
+    record = DispatchRecord(
+        run_id="run",
+        job_kind="render",
+        worktree_path=str(tmp_path),
+        source_revision="0" * 40,
+        source_dirty=False,
+        source_digest="0" * 64,
+        started_at=datetime.now(tz=UTC),
+    )
+
+    with pytest.raises(RuntimeError, match="SOURCE_CHANGED_DURING_CAPTURE"):
+        prepare_consistent_remote_job(
+            studio_settings(), tmp_path, record, ttl_seconds=86_400
+        )
+
+    assert finished == [workspace]
+    assert (record.source_revision, record.source_dirty, record.source_digest) == before
 
 
 def test_validation_dispatch_uses_shared_source_without_uv_sync_and_logs(

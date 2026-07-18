@@ -168,8 +168,12 @@ the ignored `.env` with `RENDER_DISPATCH_MODE`,
 `RENDER_DISPATCH_STOP_REMOTE_AFTER`. The dispatcher starts and bootstraps the
 configured Studio by default. It leaves the Studio available for warm follow-up
 work unless explicit stop-after behavior is enabled; Lightning auto-sleep
-remains the cost backstop. Stop-after is restricted to one remote slot so one
-request cannot stop the Studio beneath another request.
+remains the cost backstop. Studio readiness, startup, bootstrap, and shutdown
+share one process-level lifecycle lock across linked local worktrees. After a
+provider start error, the dispatcher performs bounded SSH/bootstrap probes and
+accepts the start only when the Studio proves ready. Stop-after is restricted
+to one requested remote slot and additionally waits to hold both global remote
+slots, so a differently configured request cannot be stopped mid-job.
 
 Each remote request runs in a detached Git worktree at the exact local commit.
 A persistent bare repository receives a Git bundle only when that commit is not
@@ -177,7 +181,9 @@ already present; the bundle excludes objects already retained by the Studio.
 Uncommitted tracked and non-ignored source changes are sent separately as a
 compressed overlay, including a manifest of tracked deletions. This avoids
 temporary remote branches and prevents concurrent requests from changing one
-shared checkout.
+shared checkout. The dispatcher refreshes source provenance immediately before
+capture and verifies it again afterward; an edit during capture fails the job
+closed instead of associating the render with a stale digest.
 
 Both remote worktrees normally share one dependency environment because its
 path is keyed by the `uv.lock` digest. Dependencies are synchronized with
@@ -205,7 +211,10 @@ recipe arguments, Studio CPU profile, per-stage preparation/render/artifact-pull
 timings, status, total time, and retrieved artifact bytes. An absolute
 `RENDER_DISPATCH_RECORD_DIR` remains an explicit override. Locks live in a
 per-user temporary directory so independent Git worktrees on the same laptop
-share both the capacity limit and serialized invocation-log writes.
+share the capacity limit, Studio lifecycle, and serialized invocation-log
+writes. Render artifact targets also have path-specific locks, preventing a
+local render and remote artifact extraction from writing the same destination
+concurrently.
 
 This experiment is accepted only when it saves developer time. For `N` local
 slots, compare at least three warm submissions of `N + 1` representative
