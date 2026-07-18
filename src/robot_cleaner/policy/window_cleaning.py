@@ -299,9 +299,7 @@ class WindowCleaningWorkflow:
         self._pause(CleaningFaultCode.ACTUATOR_LIMIT, "water command was rejected")
         return False
 
-    def _safe_to_clean(
-        self, pose: MastTargetPose, panel_id: str | None = None
-    ) -> bool:
+    def _safe_to_clean(self, pose: MastTargetPose, panel_id: str | None = None) -> bool:
         selected_panel_id = panel_id or self._current_stroke().panel_id
         assessment = self.safety_gate.evaluate(
             pane_id=selected_panel_id,
@@ -385,9 +383,7 @@ def _stroke_waypoints(
     )
 
 
-def _unsafe_reason(
-    assessment: StabilityAssessment, pose: MastTargetPose
-) -> str | None:
+def _unsafe_reason(assessment: StabilityAssessment, pose: MastTargetPose) -> str | None:
     if not assessment.safe_to_clean:
         return (
             assessment.reasons[0].value
