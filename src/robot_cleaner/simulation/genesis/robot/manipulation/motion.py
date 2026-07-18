@@ -316,7 +316,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v7"
+    revision: str = "m3-r3-articulation-v8"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
