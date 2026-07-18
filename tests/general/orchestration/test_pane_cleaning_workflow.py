@@ -3,6 +3,7 @@
 from robot_cleaner.contracts.control.events import EventName
 from robot_cleaner.contracts.control.faults import CleaningFault, CleaningFaultCode
 from robot_cleaner.contracts.control.observations import SafetyInputs
+from robot_cleaner.contracts.control.results import ActuatorCommandResult
 from robot_cleaner.contracts.control.stability import StabilityReason
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
@@ -76,7 +77,7 @@ def advance_until(
     workflow: PaneCleaningWorkflow, target_phase: PaneCleaningPhase
 ) -> None:
     """Advance a bounded deterministic workflow to a requested observable phase."""
-    for _ in range(20):
+    for _ in range(40):
         if workflow.phase is target_phase:
             return
         workflow.advance()
@@ -91,7 +92,16 @@ def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() ->
 
     result = workflow.result()
     assert result.coverage_ratio == 1.0
+    assert result.planned_coverage_ratio == 1.0
     assert result.completed_passes == 5
+    assert len(environment.received_mast_commands) == 12
+    pass_commands = environment.received_mast_commands[1:-1]
+    assert [command.extension_m for command in pass_commands[:4]] == [
+        0.85,
+        1.15,
+        1.15,
+        0.85,
+    ]
     assert environment.water_enabled is False
     assert [command.enabled for command in environment.received_water_commands] == [
         True,
@@ -100,6 +110,32 @@ def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() ->
     assert runtime.workflow_state is WorkflowState.READY_TO_CLEAN
     assert runtime.physical_mode is PhysicalMode.STABILIZING
     assert runtime.event_log.events[-1].event_name is EventName.CLEANING_RESULT
+
+
+def test_missing_measured_terminal_pose_faults_before_cleaning_starts() -> None:
+    """A successful acknowledgement without measured pose feedback is not motion."""
+    workflow, runtime, environment = make_workflow()
+
+    def acknowledge_without_measurement(command: object) -> ActuatorCommandResult:
+        del command
+        return ActuatorCommandResult(
+            command_sequence_id=1,
+            completed_at_s=runtime.clock.now_s,
+            command_type="mast_position",
+        )
+
+    environment.execute_mast = acknowledge_without_measurement  # type: ignore[method-assign]
+    workflow.advance()
+    workflow.advance()
+
+    assert workflow.phase is PaneCleaningPhase.FAULTED
+    assert environment.water_enabled is False
+    fault_event = next(
+        event
+        for event in runtime.event_log.events
+        if event.event_name is EventName.CLEANING_FAULT
+    )
+    assert fault_event.fields["fault_code"] == CleaningFaultCode.MOTION_FEEDBACK_INVALID
 
 
 def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
