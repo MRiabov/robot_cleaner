@@ -26,6 +26,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from robot_cleaner.telemetry.logger import configure_logging
 from scripts.lightning_studio import (
     LightningAuthentication,
+    LightningCIFleetSettings,
     LightningStudioSettings,
     git_visible_paths,
     lifecycle_environment,
@@ -110,7 +111,7 @@ class ValidationDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=2, ge=1, le=2)
-    remote_slots: int = Field(default=2, ge=1, le=2)
+    remote_slots: int = Field(default=3, ge=1, le=3)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
@@ -196,12 +197,13 @@ def ensure_remote_ready(
     authentication: LightningAuthentication,
     timings: dict[str, float],
     lock_dir: Path,
+    lifecycle_namespace: str = "remote-lifecycle",
 ) -> None:
     """Start and bootstrap one Studio without racing concurrent remote slots."""
     lifecycle_lease = measure(
         timings,
         "studio_lifecycle_wait",
-        lambda: acquire_slot(lock_dir, "remote-lifecycle", 1, wait=True),
+        lambda: acquire_slot(lock_dir, lifecycle_namespace, 1, wait=True),
     )
     if lifecycle_lease is None:
         raise AssertionError("blocking Studio lifecycle lock returned no lease")
@@ -243,29 +245,48 @@ def stop_remote_when_idle(
     authentication: LightningAuthentication,
     timings: dict[str, float],
     lock_dir: Path,
+    lifecycle_namespace: str = "remote-lifecycle",
 ) -> None:
-    """Stop a Studio only while this process exclusively holds both remote slots."""
-    second_remote_lease = measure(
-        timings,
-        "studio_stop_capacity_wait",
-        lambda: acquire_slot(lock_dir, "remote", 2, wait=True),
-    )
-    if second_remote_lease is None:
-        raise AssertionError("blocking second remote slot returned no lease")
-    with second_remote_lease:
-        lifecycle_lease = acquire_slot(lock_dir, "remote-lifecycle", 1, wait=True)
-        if lifecycle_lease is None:
-            raise AssertionError("blocking Studio lifecycle lock returned no lease")
-        with lifecycle_lease:
-            measure(
-                timings,
-                "studio_stop",
-                lambda: subprocess.run(
-                    lightning_stop_command(studio),
-                    check=True,
-                    env=lifecycle_environment(authentication),
-                ),
-            )
+    """Stop the leased Studio while serializing its own lifecycle operations."""
+    lifecycle_lease = acquire_slot(lock_dir, lifecycle_namespace, 1, wait=True)
+    if lifecycle_lease is None:
+        raise AssertionError("blocking Studio lifecycle lock returned no lease")
+    with lifecycle_lease:
+        measure(
+            timings,
+            "studio_stop",
+            lambda: subprocess.run(
+                lightning_stop_command(studio),
+                check=True,
+                env=lifecycle_environment(authentication),
+            ),
+        )
+
+
+def select_remote_studio(
+    root: Path,
+    slot_index: int,
+    remote_slots: int,
+) -> LightningStudioSettings:
+    """Map one process-wide remote slot to one independent fleet Studio."""
+    env_file = local_env_file(root)
+    primary = LightningStudioSettings(_env_file=env_file)
+    try:
+        fleet = LightningCIFleetSettings(_env_file=env_file)
+    except ValidationError as error:
+        if remote_slots == 1 and slot_index == 0:
+            return primary
+        raise ValueError(
+            "multiple remote slots require LIGHTNING_CI_STUDIOS with one "
+            "independent Studio per slot"
+        ) from error
+    if remote_slots > len(fleet.studios):
+        raise ValueError(
+            f"requested {remote_slots} remote slots but LIGHTNING_CI_STUDIOS "
+            f"contains {len(fleet.studios)} Studios"
+        )
+    selected = fleet.studios[slot_index]
+    return primary.model_copy(update={"name": selected.name, "ssh": selected.ssh})
 
 
 def git_output(root: Path, *arguments: str) -> str:
@@ -490,11 +511,11 @@ def run_remote_validation(
         raise AssertionError("blocking remote slot acquisition returned no lease")
     with remote_lease:
         env_file = local_env_file(root)
-        studio = LightningStudioSettings(_env_file=env_file)
+        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
+        studio = select_remote_studio(root, slot_index, settings.remote_slots)
         authentication = LightningAuthentication(_env_file=env_file)
         record.studio_name = studio.name
         record.studio_machine = studio.machine
-        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
         record.remote_slot_index = slot_index
         if settings.start_remote:
             ensure_remote_ready(
@@ -502,11 +523,12 @@ def run_remote_validation(
                 authentication,
                 record.timings_seconds,
                 settings.lock_dir,
+                f"remote-lifecycle-{slot_index}",
             )
         workspace: RemoteJobWorkspace | None = None
         try:
             repository_lease = acquire_slot(
-                settings.lock_dir, "remote-repository", 1, wait=True
+                settings.lock_dir, f"remote-repository-{slot_index}", 1, wait=True
             )
             if repository_lease is None:
                 raise AssertionError(
@@ -533,7 +555,7 @@ def run_remote_validation(
                         remote_job_command(
                             workspace,
                             remote_validation_command(command),
-                            slot_index,
+                            0,
                         ),
                     ),
                     check=True,
@@ -552,6 +574,7 @@ def run_remote_validation(
                     authentication,
                     record.timings_seconds,
                     settings.lock_dir,
+                    f"remote-lifecycle-{slot_index}",
                 )
 
 
@@ -635,7 +658,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2), default=None)
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 

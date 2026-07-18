@@ -186,7 +186,7 @@ broad direct pytest directories remain rejected.
 Local validation sets `PYTHONPATH` plus `UV_NO_SYNC=1`, so concurrent worktrees
 use their own source without repeatedly replacing the shared environment's
 editable project. Set `DEVELOPMENT_DISPATCH_MODE=remote` to offload focused
-checks too; the default is `auto` with two local and two remote slots.
+checks too; the default is `auto` with two local and three remote slots.
 
 Both profiles write per-job JSON and append-only `structlog` lifecycle events to
 the primary checkout's `artifacts/development/job-dispatch/` directory. Local
@@ -198,7 +198,12 @@ Historical render-only records are not migrated from the former
 ### Render Dispatch Experiment
 
 The reusable render dispatcher bounds laptop rendering to one or two concurrent
-workers and sends overflow to at most two isolated workers in the CPU Studio.
+workers and sends overflow to at most three independent CPU Studios. The
+development fleet reuses the ordered `LIGHTNING_CI_STUDIOS` coordinates: remote
+slot 0 maps to the first Studio, slot 1 to the second, and slot 2 to the third.
+Each selected Studio starts and bootstraps on demand, retains its repository,
+dependency environment, and Genesis caches at the edge, and remains available
+for warm follow-up work until Lightning auto-sleep or an explicit stop.
 It accepts only existing
 `render-*` recipes; CI, qualification, deployment, and arbitrary commands are
 outside this routing boundary and continue to use their owning execution
@@ -215,20 +220,20 @@ just render-dispatch \
 ```
 
 The default `auto` policy attempts to acquire one local process-shared slot. If
-all configured local slots are occupied, it uses one of two Studio workers.
+all configured local slots are occupied, it uses one of three Studio workers.
 When both tiers are occupied, the waiting render rechecks both pools and
 uses whichever slot becomes available first; overflow cannot pile up behind the
 Studio while later local capacity sits idle. Set the last two recipe arguments
 to select another policy or allow two local renders:
 
 ```bash
-# Force the CPU Studio regardless of local capacity (last argument: two remote slots).
+# Force the fleet regardless of local capacity (last argument: three remote slots).
 just render-dispatch render-m8-p1-fixture \
-  artifacts/milestone-8/p1-fixture '' remote 1 2
+  artifacts/milestone-8/p1-fixture '' remote 1 3
 
 # Permit up to two local renders before overflow uses the Studio.
 just render-dispatch render-m8-p1-fixture \
-  artifacts/milestone-8/p1-fixture '' auto 2 2
+  artifacts/milestone-8/p1-fixture '' auto 2 3
 ```
 
 The equivalent local-only mode is `local`. Configuration can also be kept in
@@ -236,14 +241,16 @@ the ignored `.env` with `RENDER_DISPATCH_MODE`,
 `RENDER_DISPATCH_LOCAL_SLOTS`, `RENDER_DISPATCH_START_REMOTE`, and
 `RENDER_DISPATCH_REMOTE_SLOTS`, `RENDER_DISPATCH_REMOTE_JOB_TTL_SECONDS`, and
 `RENDER_DISPATCH_STOP_REMOTE_AFTER`. The dispatcher starts and bootstraps the
-configured Studio by default. It leaves the Studio available for warm follow-up
+selected Studio by default. It leaves the Studio available for warm follow-up
 work unless explicit stop-after behavior is enabled; Lightning auto-sleep
 remains the cost backstop. Studio readiness, startup, bootstrap, and shutdown
-share one process-level lifecycle lock across linked local worktrees. After a
+use one process-level lifecycle lock per fleet member across linked local
+worktrees, so separate machines can wake concurrently. Repository preparation
+is likewise serialized per Studio rather than across the fleet. After a
 provider start error, the dispatcher performs bounded SSH/bootstrap probes and
 accepts the start only when the Studio proves ready. Stop-after is restricted
-to one requested remote slot and additionally waits to hold both global remote
-slots, so a differently configured request cannot be stopped mid-job.
+to one requested remote slot and uses the selected Studio's lifecycle lock, so
+another request cannot race its restart.
 
 Each remote request runs in a detached Git worktree at the exact local commit.
 A persistent bare repository receives a Git bundle only when that commit is not
@@ -260,8 +267,9 @@ path is keyed by the `uv.lock` digest. Dependencies are synchronized with
 `--no-install-project`, and each request supplies its own project source through
 `PYTHONPATH`; one editable project install therefore cannot replace another
 worktree's code. A different environment is created only when the lock actually
-changes. Genesis and Quadrants compilation caches remain slot-specific so the
-two render processes cannot write the same cache concurrently.
+changes. Genesis and Quadrants compilation caches remain machine-local. With
+one leased development job per Studio, concurrent jobs never mutate the same
+cache.
 
 Finished and abandoned request worktrees are retained briefly for diagnostics.
 At the beginning of a later request, worktrees and dependency environments with

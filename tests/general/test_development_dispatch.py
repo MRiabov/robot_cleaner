@@ -15,12 +15,12 @@ from scripts.development_dispatch import (
     DispatchMode,
     DispatchRecord,
     ValidationDispatchSettings,
-    acquire_slot,
     command_requires_remote,
     dispatch_validation,
     ensure_remote_ready,
     prepare_consistent_remote_job,
     remote_validation_command,
+    select_remote_studio,
     stop_remote_when_idle,
     validate_validation_command,
 )
@@ -116,6 +116,53 @@ def studio_settings() -> LightningStudioSettings:
         teamspace="owner/teamspace",
         ssh="s_studio@ssh.lightning.ai",
     )
+
+
+def test_remote_slots_map_to_independent_fleet_studios(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "\n".join(
+            (
+                "LIGHTNING_STUDIO_NAME=primary",
+                "LIGHTNING_STUDIO_TEAMSPACE=owner/teamspace",
+                "LIGHTNING_STUDIO_SSH=s_primary@ssh.lightning.ai",
+                "LIGHTNING_STUDIO_MACHINE=CPU",
+                'LIGHTNING_CI_STUDIOS=[{"name":"first","ssh":"s_first@ssh.lightning.ai"},{"name":"second","ssh":"s_second@ssh.lightning.ai"},{"name":"third","ssh":"s_third@ssh.lightning.ai"}]',
+            )
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(development_dispatch, "local_env_file", lambda root: env_file)
+
+    selected = select_remote_studio(tmp_path, slot_index=2, remote_slots=3)
+
+    assert selected.name == "third"
+    assert selected.ssh == "s_third@ssh.lightning.ai"
+    assert selected.teamspace == "owner/teamspace"
+    assert selected.machine == "CPU"
+
+
+def test_remote_fleet_rejects_more_slots_than_studios(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "\n".join(
+            (
+                "LIGHTNING_STUDIO_NAME=primary",
+                "LIGHTNING_STUDIO_TEAMSPACE=owner/teamspace",
+                "LIGHTNING_STUDIO_SSH=s_primary@ssh.lightning.ai",
+                'LIGHTNING_CI_STUDIOS=[{"name":"only","ssh":"s_only@ssh.lightning.ai"}]',
+            )
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(development_dispatch, "local_env_file", lambda root: env_file)
+
+    with pytest.raises(ValueError, match="requested 3 remote slots"):
+        select_remote_studio(tmp_path, slot_index=0, remote_slots=3)
 
 
 def test_concurrent_readiness_checks_start_sleeping_studio_once(
@@ -217,14 +264,10 @@ def test_provider_start_error_fails_after_bounded_readiness_checks(
     ]
 
 
-def test_stop_waits_for_every_remote_slot(
+def test_stop_serializes_only_the_selected_studio_lifecycle(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    first = acquire_slot(tmp_path / "locks", "remote", 1, wait=False)
-    second = acquire_slot(tmp_path / "locks", "remote", 2, wait=False)
-    assert first is not None
-    assert second is not None
     stopped = threading.Event()
     monkeypatch.setattr(
         development_dispatch.subprocess,
@@ -243,11 +286,7 @@ def test_stop_waits_for_every_remote_slot(
         )
     )
     thread.start()
-    time.sleep(0.05)
-    assert stopped.is_set() is False
-    second.__exit__()
     thread.join(timeout=1)
-    first.__exit__()
 
     assert thread.is_alive() is False
     assert stopped.is_set() is True
