@@ -10,6 +10,7 @@ from typing import Literal
 
 import fast_simplification
 import numpy as np
+import pymeshlab
 import trimesh
 from PIL import Image
 from pxr import Sdf, Usd, UsdGeom, UsdShade
@@ -663,9 +664,13 @@ def _allocate_component_triangle_budgets(
     if target_triangles < len(components):
         raise ValueError("ASSET_TRIANGLE_BUDGET_BELOW_COMPONENT_COUNT")
     source_counts = np.asarray([len(mesh.faces) for mesh in components], dtype=np.int64)
-    minimum = np.ones(len(components), dtype=np.int64)
-    remaining = target_triangles - len(components)
-    weights = source_counts / source_counts.sum()
+    minimum = np.minimum(source_counts, 8)
+    minimum_total = int(minimum.sum())
+    if target_triangles < minimum_total:
+        raise ValueError("ASSET_TRIANGLE_BUDGET_BELOW_COMPONENT_MINIMUM")
+    remaining = target_triangles - minimum_total
+    reducible = source_counts - minimum
+    weights = reducible / max(int(reducible.sum()), 1)
     allocated = minimum + np.floor(weights * remaining).astype(np.int64)
     remainder = target_triangles - int(allocated.sum())
     for index in np.argsort(-source_counts, kind="stable")[:remainder]:
@@ -692,27 +697,109 @@ def _decimate_component_mesh(
     # incompatible filter registries across local and CI wheels, so it could
     # not reliably prepare a runtime asset. UVs are transferred below from the
     # exact authored source mesh onto this decimated geometry.
-    simplified = fast_simplification.simplify(
-        np.asarray(source.vertices, dtype=np.float64),
-        np.asarray(source.faces, dtype=np.int32),
-        target_count=target_triangles,
-    )
-    vertices = np.asarray(simplified[0], dtype=np.float64)
-    faces = np.asarray(simplified[1], dtype=np.int64)
+    geometry_source = source.copy()
+    # glTF texture and normal seams commonly duplicate vertices at identical
+    # positions. Those duplicates are meaningful for shading but look like
+    # open geometry to QEM, preventing a clean low-poly result. Weld only the
+    # geometry copy; UVs are transferred from the untouched authored mesh.
+    geometry_source.merge_vertices(merge_tex=True, merge_norm=True)
+    source_vertices = np.asarray(geometry_source.vertices, dtype=np.float64)
+    source_faces = np.asarray(geometry_source.faces, dtype=np.int32)
+    vertices = np.empty((0, 3), dtype=np.float64)
+    faces = np.empty((0, 3), dtype=np.int64)
+    for aggression in (0.0, 1.0, 2.0, 3.0, 5.0, 7.0):
+        simplified = fast_simplification.simplify(
+            source_vertices,
+            source_faces,
+            target_count=target_triangles,
+            agg=aggression,
+        )
+        candidate_vertices = np.asarray(simplified[0], dtype=np.float64)
+        candidate_faces = np.asarray(simplified[1], dtype=np.int64)
+        if len(candidate_faces) <= target_triangles and not (
+            _decimation_distortion_exceeds_limit(
+                source, candidate_vertices, candidate_faces
+            )
+        ):
+            vertices, faces = candidate_vertices, candidate_faces
+            break
+    if (
+        not len(faces)
+        or len(faces) > target_triangles
+        or _decimation_distortion_exceeds_limit(source, vertices, faces)
+    ):
+        # Seam-heavy or open-grid sources may stop well above small prop
+        # budgets. The pinned Genesis MeshLab binding is the exact fallback.
+        mesh_set = pymeshlab.MeshSet()
+        mesh_set.add_mesh(
+            pymeshlab.Mesh(
+                vertex_matrix=source_vertices,
+                face_matrix=source_faces,
+            )
+        )
+        mesh_set.meshing_decimation_quadric_edge_collapse(
+            targetfacenum=target_triangles,
+            preserveboundary=False,
+            preservenormal=True,
+            preservetopology=False,
+            optimalplacement=True,
+            autoclean=True,
+        )
+        mesh = mesh_set.current_mesh()
+        vertices = np.asarray(mesh.vertex_matrix(), dtype=np.float64)
+        faces = np.asarray(mesh.face_matrix(), dtype=np.int64)
+    if not len(faces) or len(faces) > target_triangles:
+        raise ValueError("ASSET_TRIANGLE_BUDGET_EXCEEDED")
+    if _decimation_distortion_exceeds_limit(source, vertices, faces):
+        raise ValueError("ASSET_DECIMATION_FIDELITY_INVALID")
     runtime = trimesh.Trimesh(
         vertices=vertices,
         faces=faces,
         process=False,
     )
     runtime.visual = trimesh.visual.TextureVisuals(
-        uv=_nearest_vertex_uv(
-            np.asarray(source.vertices, dtype=np.float64),
-            source_uv_array,
-            runtime.vertices,
-        ),
+        uv=_project_vertex_uv(source, source_uv_array, runtime.vertices),
         image=texture,
     )
     return runtime
+
+
+def _project_vertex_uv(
+    source: trimesh.Trimesh, source_uv: np.ndarray, targets: np.ndarray
+) -> np.ndarray:
+    """Project runtime vertices onto authored triangles and interpolate their UVs."""
+    closest, _, triangle_ids = trimesh.proximity.closest_point(source, targets)
+    source_faces = np.asarray(source.faces, dtype=np.int64)
+    source_triangles = np.asarray(source.triangles, dtype=np.float64)[triangle_ids]
+    barycentric = trimesh.triangles.points_to_barycentric(source_triangles, closest)
+    triangle_uv = source_uv[source_faces[triangle_ids]]
+    projected = np.einsum("ij,ijk->ik", barycentric, triangle_uv)
+    if np.isfinite(projected).all():
+        return projected
+    return _nearest_vertex_uv(
+        np.asarray(source.vertices, dtype=np.float64), source_uv, targets
+    )
+
+
+def _decimation_distortion_exceeds_limit(
+    source: trimesh.Trimesh, vertices: np.ndarray, faces: np.ndarray
+) -> bool:
+    """Reject bridging or dropped regions using symmetric surface distance."""
+    candidate = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+    diagonal = float(np.linalg.norm(np.ptp(source.vertices, axis=0)))
+    if diagonal <= 0.0 or not len(candidate.faces):
+        return True
+    _, candidate_to_source, _ = trimesh.proximity.closest_point(
+        source, candidate.triangles_center
+    )
+    _, source_to_candidate, _ = trimesh.proximity.closest_point(
+        candidate, source.triangles_center
+    )
+    distances = np.concatenate((candidate_to_source, source_to_candidate))
+    return bool(
+        np.percentile(distances, 95) > diagonal * 0.025
+        or np.percentile(distances, 99) > diagonal * 0.05
+    )
 
 
 def _combined_bounds(meshes: tuple[trimesh.Trimesh, ...]) -> np.ndarray:

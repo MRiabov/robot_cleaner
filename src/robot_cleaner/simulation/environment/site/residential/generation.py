@@ -72,7 +72,10 @@ from robot_cleaner.simulation.environment.site.residential.front_garden import (
 from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
 )
-from robot_cleaner.simulation.environment.site.residential.objects import _object
+from robot_cleaner.simulation.environment.site.residential.objects import (
+    _object,
+    build_o8_ordinary_objects,
+)
 from robot_cleaner.simulation.environment.site.residential.panes import (
     compile_o3_pane_surfaces,
 )
@@ -189,6 +192,11 @@ class ResidentialSceneGenerator:
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
         crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
         crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
+        # Keep the neutral route proxy equal to the selected sedan-family asset;
+        # the van stays independently reviewable until a fixed scene explicitly
+        # owns its larger envelope.
+        vehicle_family = "sedan"
+        vehicle_size = (1.79, 4.38, 1.41)
         add(
             _object(
                 "site.road",
@@ -661,15 +669,13 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.VEHICLE,
                 InteractionRole.STATIC_COLLIDABLE,
                 3.2,
-                3.6,
-                0.8,
-                1.9,
-                4.2,
-                1.6,
+                3.5,
+                vehicle_size[2] / 2.0,
+                *vehicle_size,
                 None,
                 "customer",
                 protected=True,
-                tags=("vehicle",),
+                tags=("vehicle", f"asset-family:{vehicle_family}"),
             )
         )
         extension_floor_z_m = _house_finished_floor_z_m(objects)
@@ -939,24 +945,7 @@ class ResidentialSceneGenerator:
                 tags=("utility",),
             )
         )
-        for index in range(1 + profile.difficulty.clutter):
-            add(
-                _object(
-                    f"clutter.{index + 1}",
-                    SceneObjectKind.CLUTTER,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    5.0 + index * 0.8,
-                    15.0 + (index % 2) * 1.2,
-                    0.35,
-                    0.5,
-                    0.5,
-                    0.7,
-                    None,
-                    "customer",
-                    protected=index == 0,
-                    tags=("hose" if index == 0 else "garden-item",),
-                )
-            )
+        objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
         objects.extend(
             build_front_garden_objects(
                 objects,

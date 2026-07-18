@@ -1,0 +1,157 @@
+# M8 O8 Vehicles And Ordinary Assets Completion
+
+Status: In progress — imported CC0 catalog pending
+Owner: Maksym Riabov
+Branch: `feature/m8-o8-ordinary-assets-completion`
+Base: `feature/m8-o7-vegetation-completion`
+Pull request: [#153](https://github.com/MRiabov/robot_cleaner/pull/153)
+
+## Outcome
+
+Generated residential scenes will contain realistically proportioned,
+recognisable imported CC0 vehicles, bicycles, bins, tools, tyres, furniture,
+toys, hose equipment and storage clutter. Every selected object resolves
+through one hash-bound catalog path to the exact prepared runtime GLB loaded by
+Genesis. Lightweight project-authored equivalents remain available only to
+explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
+
+## Source Requirements
+
+- Product requirements `ENV-001` through `ENV-010`.
+- M8 O8 in the software implementation plan and M8 delivery tracker.
+- Simulation architecture sections 5.1.1 through 5.1.7.
+- Decision 0004 aggregate composition, Decision 0005 CC0/project-owned asset
+  sourcing, and Decision 0007 runtime GLB axis boundary.
+
+## Dependencies
+
+- O5/O6 implementation and O7 review candidate, stacked in merge order.
+- Accepted P4 preparation, provenance, derived-USD and exact-runtime-GLB
+  contracts.
+
+## In Scope
+
+- A curated Poly Haven-first imported CC0 catalog covering sedan, van, bicycle,
+  wheelie bin, shovel, tyre, bench, patio furniture, toy, hose reel and
+  storage/debris, with individually verified CC0 gap sources where Poly Haven
+  has no suitable family.
+- An explicit catalog-origin/profile split that preserves compact
+  project-authored assets for CI/debug and labelled synthetic use while making
+  them mechanically unselectable by accepted M8 consumers.
+- Shared deterministic source generation, preparation, catalog lookup,
+  transforms, bounds, roles and exact Genesis runtime loading.
+- Integrated seeded placement and task-clearance effects.
+- Isolated and integrated actual-Genesis visual evidence.
+
+## Out Of Scope
+
+- Branded vehicles or consumer products, high-detail interiors, deformable
+  hoses, articulated bicycle physics, production perception transfer and O9
+  external context.
+- Publication to the owner-selected Hugging Face namespace. Local immutable
+  manifests and hashes remain reviewable while that external authority is
+  unavailable.
+
+## Contracts And Invariants
+
+- Kenney, Quaternius and comparable stylized packs are absent from every
+  selectable catalog path.
+- Family-specific geometry creation is offline-only. Runtime composition is a
+  generic catalog loop and never branches on Genesis behavior per asset family.
+- Accepted catalog sources are imported, pinned `CC0-1.0`, metre-normalized,
+  unbranded and below their Decision 0005 triangle/texture ceilings.
+- `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and `SYNTHETIC_TRAINING` may select the
+  project-authored fixtures. `M8_RUNTIME`, `M8_REVIEW`, `PERCEPTION_EVAL`, and
+  `ENV_012` reject them with `O8_IMPORTED_CATALOG_REQUIRED`.
+- Reachable or protected objects retain static/dynamic collision truth; an
+  object proven outside the task region may be collision-free visual context.
+- Missing files, hashes, family IDs, geometry, support or role decisions fail
+  closed with stable O8 reasons before Genesis build.
+
+## Acceptance Scenarios
+
+### Scenario: exact prepared runtime asset
+
+- Given any selectable O8 catalog family.
+- When its integrated stage and Genesis review are materialized.
+- Then its referenced USD facts, source/runtime provenance and runtime GLB hash
+  agree, and Genesis loads that exact GLB rather than a placeholder box.
+
+### Scenario: occupied-site clutter changes clearance
+
+- Given the fixed dense-clutter site.
+- When the vehicle, bicycle, bin and hose-reel bounds are compiled.
+- Then at least one route or base-clearance outcome changes while nominal access
+  remains available.
+
+### Scenario: inadmissible asset fails closed
+
+- Given a missing, altered, unlicensed or stylized selectable asset record.
+- When the catalog is prepared or resolved.
+- Then O8 rejects it before runtime materialization.
+
+## Model And Data Work
+
+No learned model is changed. Project-authored fixtures may later contribute to
+an explicitly labelled synthetic-training ablation, but their samples retain a
+distinct origin/domain label and cannot count as realistic-scene coverage or
+sealed evaluation data.
+
+## Required Verification
+
+```bash
+just check
+just file-size
+uv run pytest -q <focused O8 and affected general tests>
+just check-genesis-lifecycle
+just ci-genesis
+```
+
+## Demonstration Or Evaluation Artifacts
+
+- Hash-bound isolated catalog views for every family.
+- Integrated front/rear dense-clutter views from the exact selected GLBs.
+- Shaded, semantic-ID, collision-role, normal, edge and world-bounds passes.
+
+`just render-m8-o8-local-fixtures` writes explicit non-acceptance pipeline
+diagnostics to `artifacts/milestone-8/o8-local-fixtures/`. Its manifest claim
+boundary states that the project-authored assets prove only preparation, hash,
+OpenUSD, material and Genesis-render plumbing. The earlier 79 isolated and 25
+integrated images are reclassified under this boundary and cannot accept O8.
+The imported-CC0 review portfolio will be regenerated after the curated catalog
+is prepared.
+
+## Validation Record
+
+- `just check`: passed.
+- `just file-size`: passed; the shared residential generator remains below the
+  repository hard limit after ordinary-object assembly was extracted into its
+  narrow owning module.
+- Catalog-split focused tests: 9 passed, with the raw referenced-USD
+  qualification test deselected.
+- Full general and Genesis validation is delegated to the GitHub CI worker for
+  this iteration; it is not duplicated locally.
+
+## Documentation Impact
+
+The tracker remains **Not accepted**. The catalog split is reviewable now, but
+O8 cannot return to independent visual review until imported CC0 assets replace
+the local fixtures in every accepted selector.
+
+## Open Decisions And Escalation Points
+
+- Owner namespace/publication authority is still required before the derived
+  catalog can satisfy the Decision 0005 Hugging Face distribution requirement.
+- Any request for a non-project-owned or non-CC0 asset requires a license and
+  architecture decision rather than a silent catalog addition.
+
+## Completion Checklist
+
+- [ ] Observable outcome is implemented with imported CC0 assets.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [ ] Required imported-asset demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.

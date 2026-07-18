@@ -355,7 +355,7 @@ def build_usd_fixture_scene(
             )
             surface = (
                 gs.surfaces.Default(color=surface_colours[entry.semantic_id])
-                if surface_colours is not None
+                if surface_colours is not None and entry.semantic_id in surface_colours
                 else None
             )
             if prim.IsA(UsdGeom.Cube):
