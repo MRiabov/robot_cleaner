@@ -72,6 +72,9 @@ from robot_cleaner.simulation.environment.site.residential.front_garden import (
 from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
 )
+from robot_cleaner.simulation.environment.site.residential.neighbourhood import (
+    build_neighbourhood_context,
+)
 from robot_cleaner.simulation.environment.site.residential.objects import (
     _object,
     build_o8_ordinary_objects,
@@ -959,39 +962,55 @@ class ResidentialSceneGenerator:
         )
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
-        objects.extend(
-            build_neighbour_shell(
-                "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
+        if profile.street_context is None:
+            objects.extend(
+                build_neighbour_shell(
+                    "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
+                )
             )
-        )
-        objects.extend(
-            build_neighbour_shell(
-                "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
+            objects.extend(
+                build_neighbour_shell(
+                    "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
+                )
             )
-        )
-        add(
-            _object(
-                "street.utility-pole",
-                SceneObjectKind.UTILITY,
-                InteractionRole.KINEMATIC_VISUAL,
-                -2.0,
-                topology.lot_origin.y_m
-                - topology.kerb_width_m
-                - topology.verge_width_m
-                - topology.footpath_width_m
-                - topology.road_width_m / 2.0,
-                3.0,
-                0.3,
-                0.3,
-                6.0,
-                None,
-                "public",
-                tags=("street", "overhead"),
+            add(
+                _object(
+                    "street.utility-pole",
+                    SceneObjectKind.UTILITY,
+                    InteractionRole.KINEMATIC_VISUAL,
+                    -2.0,
+                    topology.lot_origin.y_m
+                    - topology.kerb_width_m
+                    - topology.verge_width_m
+                    - topology.footpath_width_m
+                    - topology.road_width_m / 2.0,
+                    3.0,
+                    0.3,
+                    0.3,
+                    6.0,
+                    None,
+                    "public",
+                    tags=("street", "overhead"),
+                )
             )
-        )
+            neighbourhood_decisions = ("street_context:legacy-lightweight",)
+        else:
+            neighbourhood = build_neighbourhood_context(
+                topology,
+                seed,
+                profile.profile_id,
+                profile.street_context,
+            )
+            objects.extend(neighbourhood.objects)
+            neighbourhood_decisions = neighbourhood.decisions
         objects = _translate_customer_objects(objects, topology.house_translation)
         if terrain_profile.frontage_grade_deg != 0.0:
             terrain_profile = _bind_frontage_datums(terrain_profile, objects)
+        source_reference = (
+            recipe.source_reference
+            if recipe is not None and recipe.source_reference is not None
+            else profile.source_reference
+        )
         decisions = (
             (
                 f"profile:{profile.profile_id}",
@@ -1010,10 +1029,11 @@ class ResidentialSceneGenerator:
                 f"frontage_grade_deg:{terrain_profile.frontage_grade_deg:.3f}",
                 f"frontage_transition:{terrain_profile.frontage_transition}",
                 "visual_context:outside_task_envelope",
+                *neighbourhood_decisions,
             )
             + (
-                (f"source_reference:{recipe.source_reference}",)
-                if recipe is not None and recipe.source_reference is not None
+                (f"source_reference:{source_reference}",)
+                if source_reference is not None
                 else ()
             )
             + (
@@ -1117,6 +1137,13 @@ class ResidentialSceneGenerator:
                 "front-garden",
                 "mixed-ground",
                 "neighbourhood",
+                "street-context",
+                "street-context:"
+                + (
+                    profile.street_context.value
+                    if profile.street_context is not None
+                    else "seeded"
+                ),
                 "reachable-pane",
                 "unreachable-pane",
             ),
@@ -1148,6 +1175,7 @@ def _task_truth(
         for item in objects
         if item.kind
         in {SceneObjectKind.VEHICLE, SceneObjectKind.BIN, SceneObjectKind.GATE}
+        and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
     )
     dynamic_changes = (
         (

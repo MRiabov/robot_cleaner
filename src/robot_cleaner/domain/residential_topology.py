@@ -19,6 +19,19 @@ class SettlementFamily(StrEnum):
     BUNGALOW = "BUNGALOW"
 
 
+class StreetContextVariant(StrEnum):
+    """Bounded mostly-fixed O9 neighbourhood arrangements from Irish references."""
+
+    DUBLIN_CLOSE = "DUBLIN_CLOSE"
+    DUBLIN_DISTRIBUTOR = "DUBLIN_DISTRIBUTOR"
+    DUBLIN_INNER_URBAN = "DUBLIN_INNER_URBAN"
+    DUBLIN_GREEN_EDGE = "DUBLIN_GREEN_EDGE"
+    TRALEE_ESTATE_COURT = "TRALEE_ESTATE_COURT"
+    TRALEE_GREEN_EDGE = "TRALEE_GREEN_EDGE"
+    TRALEE_BUNGALOW_ESTATE = "TRALEE_BUNGALOW_ESTATE"
+    TRALEE_TREE_AVENUE = "TRALEE_TREE_AVENUE"
+
+
 class ResidentialSiteTopology(BaseModel):
     """One sampled site topology in site-frame metres with ownership-safe context."""
 
