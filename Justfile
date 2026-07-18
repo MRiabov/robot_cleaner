@@ -205,8 +205,8 @@ render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" outp
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} residential-environment-demo --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
-render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --output-dir {{output_dir}}
+render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures" seed="202" profile="rear-family-clutter":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Selectively fetch, decimate and prepare the Poly Haven-first O8 development catalog.
 prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-catalog":
