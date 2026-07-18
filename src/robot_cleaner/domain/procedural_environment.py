@@ -11,7 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.residential_access import ResidentialAccessPlan
 from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
-from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
+from robot_cleaner.domain.residential_openings import (
+    ResidentialPaneSoiling,
+    ResidentialPaneSurface,
+)
 from robot_cleaner.domain.residential_operable_windows import OperableWindowState
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
@@ -97,6 +100,7 @@ class SceneObjectKind(StrEnum):
     STORAGE = "STORAGE"
     COMPOST = "COMPOST"
     WATER_SOURCE = "WATER_SOURCE"
+    PANE_SOILING = "PANE_SOILING"
 
 
 class VegetationForm(StrEnum):
@@ -634,6 +638,7 @@ class ResidentialSceneSpec(BaseModel):
     approach_poses: tuple[WindowApproachPose, ...]
     task_truth: ResidentialTaskTruth
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
+    pane_soiling: tuple[ResidentialPaneSoiling, ...] = ()
     operable_window_states: tuple[OperableWindowState, ...] = ()
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
@@ -658,6 +663,35 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("task truth references an unknown target pane")
         if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
             raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
+        soiled_pane_ids = [item.pane_id for item in self.pane_soiling]
+        soiling_visual_ids = [
+            visual_id
+            for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
+        ]
+        if len(soiled_pane_ids) != len(set(soiled_pane_ids)):
+            raise ValueError("PANE_SOILING_DUPLICATE_PANE")
+        if len(soiling_visual_ids) != len(set(soiling_visual_ids)):
+            raise ValueError("PANE_SOILING_DUPLICATE_VISUAL")
+        if set(soiled_pane_ids) - set(pane_surface_ids):
+            raise ValueError("PANE_SOILING_UNKNOWN_PANE")
+        if set(soiling_visual_ids) - known_ids:
+            raise ValueError("PANE_SOILING_UNKNOWN_VISUAL")
+        pane_windows = {
+            surface.pane_id: surface.window_id for surface in self.pane_surfaces
+        }
+        if any(
+            pane_windows[item.pane_id] != item.window_id for item in self.pane_soiling
+        ):
+            raise ValueError("PANE_SOILING_WINDOW_MISMATCH")
+        objects_by_id = {item.semantic_id: item for item in self.objects}
+        if any(
+            objects_by_id[visual_id].kind is not SceneObjectKind.PANE_SOILING
+            or objects_by_id[visual_id].parent_id != item.pane_id
+            for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
+        ):
+            raise ValueError("PANE_SOILING_VISUAL_MISMATCH")
         operating_pane_ids = [state.pane_id for state in self.operable_window_states]
         if len(operating_pane_ids) != len(set(operating_pane_ids)):
             raise ValueError("O4_OPERABLE_PANE_STATE_DUPLICATE")

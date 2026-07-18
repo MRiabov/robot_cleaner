@@ -23,9 +23,9 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
-    _color,
     _material_for_role,
     _morph_for_geometry,
+    _render_appearance,
     _render_box_batches,
 )
 
@@ -47,32 +47,33 @@ def test_overview_box_batches_preserve_every_box_surface(
 ) -> None:
     specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
-    box_count = sum(
-        isinstance(item.geometry, BoxGeometry) and item.geometry.geometry_type == "BOX"
+    batched_box_count = sum(
+        isinstance(item.geometry, BoxGeometry)
+        and item.geometry.geometry_type == "BOX"
+        and "pane-soiling-textured-film" not in item.tags
         for item in specification.objects
     )
-    non_box_count = len(specification.objects) - box_count
+    remaining_count = len(specification.objects) - batched_box_count
 
     batches, remaining = _render_box_batches(specification)
 
     expected_groups = {
-        (
-            _color(item.material),
-            item.interaction_role is InteractionRole.KINEMATIC_VISUAL,
-        )
+        _render_appearance(item)
         for item in specification.objects
         if isinstance(item.geometry, BoxGeometry)
         and item.geometry.geometry_type == "BOX"
+        and "pane-soiling-textured-film" not in item.tags
     }
     assert len(batches) == len(expected_groups)
-    assert len(remaining) == non_box_count
+    assert len(remaining) == remaining_count
+    assert any("pane-soiling-textured-film" in item.tags for item in remaining)
     lines = [
         line
         for path, _, _ in batches
         for line in path.read_text(encoding="utf-8").splitlines()
     ]
-    assert sum(line.startswith("v ") for line in lines) == box_count * 8
-    assert sum(line.startswith("f ") for line in lines) == box_count * 6
+    assert sum(line.startswith("v ") for line in lines) == batched_box_count * 8
+    assert sum(line.startswith("f ") for line in lines) == batched_box_count * 6
 
 
 class _FakeGenesis:

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from robot_cleaner.simulation.genesis.geometry import parity as geometry_pipeline_parity
@@ -45,6 +46,24 @@ def test_role_aware_loader_rejects_unknown_selected_semantic_ids(
             tmp_path / "p1-fixture.usda",
             sidecar,
             selected_semantic_ids=frozenset({"fixture.unknown"}),
+        )
+
+
+def test_role_aware_loader_rejects_unknown_surface_opacity_texture_ids(
+    tmp_path: Path,
+) -> None:
+    sidecar = export_fixture_stage(tmp_path)
+
+    with pytest.raises(
+        ValueError,
+        match="GENESIS_SURFACE_OPACITY_TEXTURE_IDS_UNKNOWN:fixture.unknown",
+    ):
+        build_usd_fixture_scene(
+            tmp_path / "p1-fixture.usda",
+            sidecar,
+            surface_opacity_textures={
+                "fixture.unknown": (np.zeros((4, 4), dtype=np.uint8), 0.5)
+            },
         )
 
 
