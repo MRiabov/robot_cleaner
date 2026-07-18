@@ -16,7 +16,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.openusd.o8_asset_catalog import (
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8AssetFamily,
     O8CatalogAsset,
     load_o8_asset_catalog,

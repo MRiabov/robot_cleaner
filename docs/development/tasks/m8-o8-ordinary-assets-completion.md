@@ -1,6 +1,6 @@
 # M8 O8 Vehicles And Ordinary Assets Completion
 
-Status: In progress
+Status: Ready for independent review
 Owner: Maksym Riabov
 Branch: `feature/m8-o8-ordinary-assets-completion`
 Base: `feature/m8-o7-vegetation-completion`
@@ -101,6 +101,32 @@ just ci-genesis
 - Integrated front/rear dense-clutter views from the exact selected GLBs.
 - Shaded, semantic-ID, collision-role, normal, edge and world-bounds passes.
 
+The exact Genesis review output is reproducible with
+`just render-m8-o8-ordinary-assets` at
+`artifacts/milestone-8/o8-ordinary-assets/`. The isolated catalog manifest
+binds 79 artifacts for 12 runtime assets across 13 views and six passes. The
+integrated manifest binds 25 artifacts across four views and six passes, with
+421 scene mappings. Both manifests retain `PENDING_VISUAL_INSPECTION` so that
+this implementation handoff cannot self-accept the batch.
+
+Internal visual QA inspected every shaded catalog and integrated view plus the
+representative semantic-ID, collision-role, normal, edge and world-bounds
+diagnostics. The 12 objects are upright, grounded, recognisable and materially
+distinct; the integrated front-drive and rear-clutter views preserve the
+nominal site routes while exposing the sedan, bicycle, movable bin, bench and
+hose reel in their task context.
+
+## Validation Record
+
+- `just check`: passed.
+- `just file-size`: passed; the shared residential generator remains below the
+  repository hard limit after ordinary-object assembly was extracted into its
+  narrow owning module.
+- Focused O8/access tests: 39 passed, one qualification test deselected.
+- `just ci-general-full`: 643 passed in 295.65 seconds.
+- `just ci-genesis`: 57 passed, 178 deselected in 102.90 seconds, with exactly
+  one Genesis initialization, scene, build and teardown.
+
 ## Documentation Impact
 
 The tracker remains **Not accepted**. This task and its PR hand off evidence for
@@ -115,11 +141,11 @@ independent review; implementation does not self-accept O8.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

@@ -1037,6 +1037,23 @@ Batch-specific acceptance:
 - [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
   requirements pass; missing owner publication authority remains explicit.
 
+Implementation handoff (2026-07-18): branch
+`feature/m8-o8-ordinary-assets-completion` implements a compact project-owned
+catalog for 12 unbranded ordinary-object families through one generic,
+hash-bound preparation and runtime-composition path. Fixed residential scenes
+now select the exact prepared sedan, bicycle, movable wheelie bin, bench and
+hose-reel GLBs, and their measured bounds affect the simulator-neutral
+clearance/task truth. `just render-m8-o8-ordinary-assets` regenerates the exact
+Genesis evidence at `artifacts/milestone-8/o8-ordinary-assets/`: 79 isolated
+catalog artifacts across 13 views and 25 integrated artifacts across four
+views, each with shaded, semantic-ID, collision-role, normal, edge and
+world-bounds passes. Internal visual QA found all 12 assets grounded,
+recognisable and materially coherent, including their integrated front-drive
+and rear-clutter placement. O8 remains **Not accepted** pending independent
+review and owner-authorized immutable Hugging Face publication; the manifests
+retain `PENDING_VISUAL_INSPECTION` and explicitly avoid claims about contact,
+dynamics, navigation or policy qualification.
+
 ## O9 — Neighbourhood And External Context Objects
 
 Add these 3D objects:
