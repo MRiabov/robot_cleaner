@@ -15,7 +15,7 @@ def main() -> int:
         "--manifest",
         type=Path,
         default=Path(
-            "config/procedural-environments/m8-polyhaven-residential-textures-v1.json"
+            "config/procedural-environments/m8-polyhaven-residential-textures-v2.json"
         ),
     )
     parser.add_argument("--output-dir", type=Path, required=True)

@@ -32,6 +32,8 @@ class HouseShellProfile:
     front_y_m: float
     levels: tuple[HouseLevel, ...]
     entrance_level: str
+    facade_material: SurfaceMaterial = SurfaceMaterial.BRICK
+    adjoining_facade_material: SurfaceMaterial = SurfaceMaterial.RENDER
     roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0

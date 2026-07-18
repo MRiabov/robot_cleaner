@@ -188,7 +188,7 @@ prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-cat
 render-m8-o8-imported-development asset_root="artifacts/milestone-8/o8-imported-catalog" output_dir="artifacts/milestone-8/o8-imported-development":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-imported-development --asset-root {{quote(asset_root)}} --output-dir {{quote(output_dir)}}
 
-# Selectively fetch and prepare the 16-family professional residential PBR catalog.
+# Selectively fetch and prepare the 19-family professional residential PBR catalog.
 prepare-m8-residential-textures profile="review" output_dir="data/m8-residential-textures/review":
     uv run --locked python scripts/prepare_m8_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
 
