@@ -192,6 +192,10 @@ render-m8-o8-imported-development asset_root="artifacts/milestone-8/o8-imported-
 prepare-m8-residential-textures profile="review" output_dir="data/m8-residential-textures/review":
     uv run --locked python scripts/prepare_m8_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
 
+# Render the existing accepted O2 review scene with Poly Haven PBR materials.
+render-m8-textured-environment seed="202" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" output_dir="artifacts/milestone-8/residential-textures":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o2-house-structural --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --output-dir {{quote(output_dir)}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
