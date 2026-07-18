@@ -310,6 +310,8 @@ def test_clearance_fault_flattens_coordinate_evidence_into_event_scalars() -> No
         uncertainty_inflation_m=0.08,
         target_head_position_m=(0.6, 0.1, 2.5),
         measured_head_position_m=(0.5, 0.2, 2.4),
+        geometry_consistency_component="pivot",
+        geometry_consistency_error_m=0.024,
     )
 
     workflow._pause_for_clearance(  # noqa: SLF001 - verifies event boundary
@@ -326,4 +328,6 @@ def test_clearance_fault_flattens_coordinate_evidence_into_event_scalars() -> No
     )
     assert event.fields["target_head_x_m"] == 0.6
     assert event.fields["measured_head_z_m"] == 2.4
+    assert event.fields["geometry_consistency_component"] == "pivot"
+    assert event.fields["geometry_consistency_error_m"] == 0.024
     assert "target_head_position_m" not in event.fields
