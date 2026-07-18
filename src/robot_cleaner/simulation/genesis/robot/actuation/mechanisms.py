@@ -448,6 +448,9 @@ class GenesisRuntimeMechanisms:
                 setpoint == target
                 and abs(self._semantic_position(axis) - requested_target)
                 <= axis.tolerance
+                and axis.physical_target_reached(
+                    self._physical_positions(axis), requested_target
+                )
                 and self._semantic_speed(axis) <= axis.residual_speed
             ):
                 return MastExecutionOutcome(completed=True)
@@ -562,6 +565,10 @@ class GenesisRuntimeMechanisms:
         return axis.semantic_speed(
             tuple(velocities[index] for index in self._axis_indices[axis.name])
         )
+
+    def _physical_positions(self, axis: AxisParameters) -> tuple[float, ...]:
+        positions = _float_list(self._robot.get_dofs_position())
+        return tuple(positions[index] for index in self._axis_indices[axis.name])
 
     def _single_dof_index(self, name: str) -> int:
         joint = self._joints.get(name)
