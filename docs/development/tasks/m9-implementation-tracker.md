@@ -95,8 +95,11 @@ Current source evidence:
 - immutable registration validates the neutral manifest, exact OpenUSD stage,
   sidecar, asset closure, revisions, and manifest-owned default qualified
   spawn before backend initialization;
-- the latest static aggregate structurally compiles 497 non-terrain
-  collidables: 491 boxes and six procedural meshes;
+- the latest rigid rerun retains one aggregate entity but no longer merges its
+  semantic member links: the prior merged-link form collapsed the complete
+  property into one scene-scale 16-cubed SDF and could not preserve the
+  per-root runtime locators required by `LOAD-1`; the corrected run validated
+  493 independently sampled member geometries before reset;
 - the visual-only preview binds 496 semantics over 494 environment
   `KinematicEntity` objects, one kinematic robot, zero rigid entities, and no
   collision;
@@ -130,13 +133,16 @@ policy behavior are `NOT_EVALUATED`.
 
 | Priority | Owner | Blocking evidence | Required remediation | Invalidates |
 | --- | --- | --- | --- | --- |
-| 1 | M8/M3 full-scene collision-reset boundary | The exact seed-0 full O1--O6 rigid scene measures `0.204673161 m/s` planar speed after the accepted 1.5-second settle; maximum is `0.02 m/s` | Ablate the complete static aggregate against the accepted O5 reset neighbourhood and identify the first participating collider or loader/materialization disagreement; do not relocate spawn, drop colliders, mutate state directly, or loosen thresholds | `LOAD-1B`, measured `TRACE-1` episodes and downstream motion-derived evidence |
+| 1 | M8/M3 full-scene collision-reset boundary | After repairing the aggregate's invalid single-geometry collapse, the exact seed-0 full O1--O6 rigid scene validates 493 independently sampled members but measures `0.859839351 m/s` planar speed after the accepted 1.5-second settle; maximum is `0.02 m/s` | Ablate the complete static aggregate against the accepted O5 reset neighbourhood and identify the first participating collider or loader/materialization disagreement; do not relocate spawn, drop colliders, mutate state directly, or loosen thresholds | `LOAD-1B`, measured `TRACE-1` episodes and downstream motion-derived evidence |
 | 2 | M8 accepted-source program | O1--O6 development input is not the final accepted O1--O9, 1,000-environment corpus | Complete and independently accept the M8 object batches, populations, qualified spawns, task truth and `M8-FINAL` | Every M9 batch's final acceptance |
 | 3 | M3 camera mount / `OBS-1` | The complete development rig captures synchronized channels and calibrated instantiated extrinsics, but the inspected rear view sees only the driveway surface; exact-identity channel-state binding now exists, while measured Genesis capture emission and accepted-source coverage remain open | Raise or reorient the rear physical camera frame through the M3 robot-description owner, then recapture through the measured runtime path and repeat across every accepted source | `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DQA-9` |
 | 4 | `TRUTH-1` / `TRACE-1` population | Four physically separate typed stores, privileged exact-key joins, and locked hash-chained replay now exist, but no representative measured episode populates all required available views | After `LOAD-1B`, record and replay policy, training, evaluator and trace records without policy access to exact pose, labels, task oracle, outcomes or sealed denominators | Dataset derivation and `DQA-9` |
 | 5 | `POP-1` / `DQA-9` | Fixture catalogs and an `IMPLEMENTED_UNACCEPTED` generator cannot establish adequate accepted supply | Materialize real reservations/traces, audit exact units/strata/splits/sealing/throughput, and route every gap to its earliest owner | M10 and every later consumer-specific DQA gate |
 
-The reset blocker is not attributed to accidentally loaded O7/O8 meshes: the
+The earlier `0.204673161 m/s` result used an invalid merged-link aggregate that
+Genesis reduced to one scene-scale collision geometry; it is retained as defect
+history, not current reset evidence. The reset blocker is not attributed to
+accidentally loaded O7/O8 meshes: the
 failing bundle's admitted closure was empty. The 180-second atlas construction
 deadline is for warm/cache-available construction, not an isolated cold cache.
 Prior source runs measured 51.35--75.19 seconds warm and 205.08 seconds in a

@@ -27,7 +27,10 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
     STATIC_COLLIDABLE_AGGREGATE_NAME,
+    static_aggregate_member_link_name,
+    static_aggregate_member_locator,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     MAST_EXTENSION_JOINTS,
@@ -81,6 +84,7 @@ class _Robot(Protocol):
 
 
 class _RigidLink(Protocol):
+    name: str
     geoms: tuple[object, ...]
 
 
@@ -340,7 +344,7 @@ def _validated_bindings(
         expected_locator = (
             "terrain.site.heightfield"
             if terrain_bound
-            else STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{static_index:06d}"
+            else static_aggregate_member_locator(static_index)
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
             else entry.geometry_prim_path
         )
@@ -410,10 +414,30 @@ def _validate_static_aggregate(
         raise RuntimeError("LOAD_STATIC_AGGREGATE_NAME_MISMATCH")
     if any(entities[entry.semantic_id] is not aggregate for entry in static_entries):
         raise RuntimeError("LOAD_STATIC_AGGREGATE_ENTITY_MISMATCH")
-    if len(aggregate.links) != 1:
-        raise RuntimeError("LOAD_STATIC_AGGREGATE_LINK_COUNT_MISMATCH")
-    if len(aggregate.links[0].geoms) != len(static_entries):
-        raise RuntimeError("LOAD_STATIC_AGGREGATE_GEOMETRY_COUNT_MISMATCH")
+    if len(aggregate.links) != len(static_entries) + 1:
+        raise RuntimeError(
+            "LOAD_STATIC_AGGREGATE_LINK_COUNT_MISMATCH:"
+            f"expected={len(static_entries) + 1}:actual={len(aggregate.links)}"
+        )
+    if (
+        aggregate.links[0].name != STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
+        or aggregate.links[0].geoms
+    ):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_BASE_LINK_MISMATCH")
+    member_links = aggregate.links[1:]
+    if any(
+        link.name != static_aggregate_member_link_name(index)
+        for index, link in enumerate(member_links)
+    ):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_MEMBER_LINK_MISMATCH")
+    actual_geometry_count = sum(len(link.geoms) for link in member_links)
+    if actual_geometry_count != len(static_entries) or any(
+        len(link.geoms) != 1 for link in member_links
+    ):
+        raise RuntimeError(
+            "LOAD_STATIC_AGGREGATE_GEOMETRY_COUNT_MISMATCH:"
+            f"expected={len(static_entries)}:actual={actual_geometry_count}"
+        )
 
 
 def _runtime_entity_kind(entity: object) -> str:

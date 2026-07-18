@@ -38,9 +38,10 @@ Merge order: O5/O6, `ENVF-1`, this `LOAD-1A` batch, then `LOAD-1B`.
 - Load the exact registered stage without re-export, repair, or fallback.
 - Materialize one native terrain and alias terrain-bound road/drive semantics to
   it without adding duplicate rigid geometry.
-- Batch static collidable semantic roots into one fixed rigid entity whose
-  ordered native-box/mesh geometries retain deterministic per-root runtime
-  locators; entity identity is not used as the semantic mapping contract.
+- Batch static collidable semantic roots into one fixed rigid entity while
+  retaining one fixed member link and one independently sampled box/mesh
+  geometry per root. Deterministic per-link geometry locators, rather than the
+  shared entity identity, own the semantic mapping contract.
 - Preserve rigid versus true kinematic-solver entity families before build.
 - Add one articulated robot at the admitted spawn and apply the declared
   actuator/base initial state.
@@ -64,9 +65,10 @@ Merge order: O5/O6, `ENVF-1`, this `LOAD-1A` batch, then `LOAD-1B`.
 - Non-terrain `KINEMATIC_VISUAL` content must be an actual kinematic entity and
   never a fixed/collision-disabled rigid entity.
 - Static/dynamic collidable content remains in the rigid solver.
-- Every batched static semantic retains one exact aggregate geometry and a
-  unique ordered `::geom::NNNNNN` runtime locator; aggregate entity, link and
-  geometry-count disagreement fails after build.
+- Every batched static semantic retains one exact aggregate member link, one
+  geometry, and a unique ordered `::link::member_NNNNNN::geom::000000` runtime
+  locator. Fixed-link merging, aggregate entity/link disagreement, or any
+  member with zero or multiple runtime geometries fails after build.
 - One URDF robot is positioned with the manifest's site-frame XYZ and converted
   XYZW-to-WXYZ quaternion before build.
 - Initial actuator positions are keyed by semantic actuator ID. Mast extension
@@ -122,11 +124,16 @@ robot, and a 193.45-second first build. Inspection proved that the admitted
 asset closure was empty and the stage contained 422 native boxes and only three
 procedural meshes; imported O7/O8 assets were not loaded.
 
-On the source merged through PR #164, the same exact aggregate contract now
-compiles 497 non-terrain static collidables: 491 native boxes and six procedural
-meshes. Its current full rigid build/reset timing has not been rerun. The prior
-source reduced its 425 bindings and 424 non-terrain static rigid geometries to
-two unique runtime entities: one native terrain and one fixed static aggregate.
+On the source merged through PR #164, a current full rigid rerun exposed that
+Genesis collapsed the original single-link aggregate to one scene-scale
+collision geometry and one 16-cubed SDF. That invalidated the claimed per-root
+geometry locators and made the geometry-count gate fail. The corrected contract
+still uses two unique environment entities—one native terrain and one fixed
+static aggregate—but retains 493 independently sampled fixed member links and
+geometries in the current run. It reaches the reset gate without weakening any
+collider; controller evidence remains blocked by the measured reset velocity.
+The prior source reduced its 425 bindings and 424 non-terrain static rigid
+geometries to the same two-entity boundary.
 Its cache-available development runs measured 51.35--75.19 seconds. A
 deliberately isolated-cache benchmark measured 205.08 seconds; that cold
 benchmark is recorded separately and is not judged against the ordinary
