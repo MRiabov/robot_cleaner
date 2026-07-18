@@ -228,6 +228,10 @@ prepare-m8-residential-textures profile="review" output_dir="data/m8-residential
 render-m8-textured-environment seed="202" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" output_dir="artifacts/milestone-8/residential-textures":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o2-house-structural --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --output-dir {{quote(output_dir)}}
 
+# Render transparent glazing and the complete camera-visible basic rooms behind it.
+render-m8-interior-background seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/interior-background":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o2-house-structural --seed {{quote(seed)}} --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}

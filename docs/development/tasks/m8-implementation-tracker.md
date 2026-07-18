@@ -242,6 +242,7 @@ visual acceptance reviews.
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
 | `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Not accepted |
+| `BG-1` | Camera-visible basic rooms: curtains, floors/ceilings, partitions, lamps and furniture | `P4`, `O3`, `O4`, professional textures | Implemented; evidence delta and independent review pending |
 | `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Not accepted |
 
 Task truth, collision roles, materials, placement validation, and performance
@@ -1229,6 +1230,31 @@ and exterior-door glazing with a milkier semi-transparent review surface.
 Those panes remain `GLASS`; the privacy treatment changes neither reachability
 nor cleaning truth. This is implementation progress, not O1/O2/O8 acceptance;
 the generated portfolio still requires independent visual review.
+
+## BG-1 — Interior Background Dressing Behind Transparent Glazing
+
+Add actual runtime 3D basic rooms behind transparent exterior glazing so the
+cleaning-head, robot-height, facade, and oblique cameras do not see an empty
+shell or unrelated exterior context through ordinary house windows. The
+bounded minimum comprises seeded curtains; level-aware floors, ceilings, and
+room closures; hanging lamps; and basic furniture and plants.
+
+The detailed contract is the
+[M8 interior-background task](./m8-interior-background-dressing.md). It is not
+an additional object batch and does not add indoor navigation or task truth.
+All members remain `KINEMATIC_VISUAL`, collision-disabled context, while pane
+cleanability, routes, target denominators, and expected task outcomes remain
+owned by their exterior contracts.
+
+Implementation progress (2026-07-18): revision
+`m8-interior-background-v1` is integrated with the current level-aware house
+model, including raised-basement level elevations. Room closures clear the
+current 300 mm facade envelope; curtains and radiators clear sills, frames, and
+wall members; bathroom privacy glazing does not receive a conflicting curtain.
+OpenUSD preserves the visual-only roles, and the Genesis review manifest checks
+exact `KinematicEntity` materialization and records the inventory and runtime
+costs. Controlled actual-Genesis render evidence and independent visual review
+remain open, so BG-1 and all object-batch acceptance states remain unchanged.
 
 ## O9 — Neighbourhood And External Context Objects
 

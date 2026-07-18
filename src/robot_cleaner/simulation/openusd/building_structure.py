@@ -10,6 +10,9 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
 )
 from robot_cleaner.domain.scene_geometry import Bounds3D
+from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+    validate_interior_background,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
@@ -37,6 +40,10 @@ _O2_KINDS = frozenset(
         SceneObjectKind.GUTTER,
         SceneObjectKind.DOWNPIPE,
         SceneObjectKind.EXTENSION,
+        SceneObjectKind.INTERIOR_BACKDROP,
+        SceneObjectKind.CURTAIN,
+        SceneObjectKind.LAMP,
+        SceneObjectKind.INTERIOR_DECOR,
     }
 )
 
@@ -69,6 +76,7 @@ def export_o2_house_structural_stage(
             f"O2_STRUCTURAL_STAGE_MISSING_GEOMETRY:{','.join(sorted(missing))}"
         )
     _validate_structural_relationships(selected)
+    validate_interior_background(selected.values())
     return export_geometry_stage(
         output_dir,
         "o2-house-structural.usda",
