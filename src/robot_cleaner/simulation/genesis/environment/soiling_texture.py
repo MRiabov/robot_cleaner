@@ -9,6 +9,9 @@ from PIL import Image
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.domain.residential_openings import PaneSoilingClass
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    FILM_INSTANCE_COUNT,
+)
 
 SOILING_OPACITY_PATH = (
     Path(__file__).resolve().parents[5]
@@ -80,3 +83,17 @@ def _top_biased_opacity(source: np.ndarray) -> np.ndarray:
     return np.rint(source.astype(np.float32) * vertical_weight[:, None]).astype(
         np.uint8
     )
+
+
+def opacity_after_removed_instances(
+    source: np.ndarray, *, completed_instances: int
+) -> np.ndarray:
+    """Clear deterministic pane-local cells while retaining one continuous mask."""
+    if source.ndim != 2 or min(source.shape) < 2:
+        raise ValueError("PANE_SOILING_OPACITY_TEXTURE_INVALID")
+    if not 0 <= completed_instances <= FILM_INSTANCE_COUNT:
+        raise ValueError("PANE_SOILING_COMPLETED_INSTANCES_INVALID")
+    result = source.copy()
+    frontier = round(source.shape[1] * completed_instances / FILM_INSTANCE_COUNT)
+    result[:, :frontier] = 0
+    return result

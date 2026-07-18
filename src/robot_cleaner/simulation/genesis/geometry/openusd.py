@@ -15,9 +15,6 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialTerrainProfile,
 )
-from robot_cleaner.simulation.environment.site.residential.soiling import (
-    FILM_INSTANCE_COUNT,
-)
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
     write_static_collidable_aggregate_urdf,
@@ -96,6 +93,10 @@ def build_usd_fixture_scene(
     accepted_runtime_rigid_options: bool = False,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     surface_opacity_textures: Mapping[str, tuple[np.ndarray, float]] | None = None,
+    surface_opacity_texture_variants: Mapping[
+        str, tuple[tuple[str, np.ndarray, float], ...]
+    ]
+    | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
     terrain_profile: ResidentialTerrainProfile | None = None,
@@ -166,6 +167,26 @@ def build_usd_fixture_scene(
             "GENESIS_SURFACE_OPACITY_TEXTURE_IDS_UNKNOWN:"
             + ",".join(sorted(unknown_texture_ids))
         )
+    if surface_opacity_texture_variants is not None:
+        if unknown_variant_owners := set(surface_opacity_texture_variants).difference(
+            available_ids
+        ):
+            raise ValueError(
+                "GENESIS_SURFACE_OPACITY_VARIANT_IDS_UNKNOWN:"
+                + ",".join(sorted(unknown_variant_owners))
+            )
+        variant_ids = [
+            variant_id
+            for variants in surface_opacity_texture_variants.values()
+            for variant_id, _, _ in variants
+        ]
+        if (
+            len(variant_ids) != len(set(variant_ids))
+            or set(variant_ids) & available_ids
+        ):
+            raise ValueError("GENESIS_SURFACE_OPACITY_VARIANT_ID_COLLISION")
+        if surface_opacity_texture_variants and not visual_only:
+            raise ValueError("GENESIS_SURFACE_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
     gs = get_genesis_module(seed=seed)
@@ -418,10 +439,9 @@ def build_usd_fixture_scene(
                 size = tuple(float(value * 2.0) for value in scale)
                 morph = (
                     gs.morphs.Mesh(
-                        file=str(_textured_box_quad_path(size, FILM_INSTANCE_COUNT)),
+                        file=str(_textured_box_quad_path(size)),
                         pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
                         euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
-                        enable_custom_vverts=True,
                         fixed=fixed,
                         collision=False,
                     )
@@ -443,6 +463,37 @@ def build_usd_fixture_scene(
                     surface=surface,
                     name=entry.semantic_id,
                 )
+                variants = (
+                    surface_opacity_texture_variants.get(entry.semantic_id, ())
+                    if surface_opacity_texture_variants is not None
+                    else ()
+                )
+                translation = tuple(values.get("translate", (0.0, 0.0, 0.0)))
+                for variant_id, variant_mask, variant_opacity in variants:
+                    variant_entity = scene.add_entity(
+                        gs.morphs.Mesh(
+                            file=str(_textured_box_quad_path(size)),
+                            pos=(translation[0], translation[1], -50.0),
+                            euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                            fixed=True,
+                            collision=False,
+                        ),
+                        material=gs.materials.Kinematic(),
+                        surface=gs.surfaces.Default(
+                            color=colour,
+                            opacity_texture=gs.textures.ImageTexture(
+                                image_array=variant_mask,
+                                image_color=variant_opacity,
+                                encoding="linear",
+                            ),
+                            double_sided=True,
+                        ),
+                        name=variant_id,
+                    )
+                    if runtime_entities is not None:
+                        runtime_entities[variant_id] = cast(
+                            RuntimeEntityProtocol, variant_entity
+                        )
             else:
                 if entry.semantic_id in custom_vertex_semantic_ids:
                     raise ValueError(
@@ -484,71 +535,46 @@ def build_usd_fixture_scene(
         raise
 
 
-def _textured_box_quad_path(
-    size: tuple[float, float, float], instance_count: int
-) -> Path:
-    """Cache UV-continuous, independently mutable quads across a visual box."""
-    if instance_count <= 0:
-        raise ValueError("GENESIS_TEXTURED_QUAD_INSTANCE_COUNT_INVALID")
-    digest = sha256(repr((size, instance_count)).encode()).hexdigest()[:20]
+def _textured_box_quad_path(size: tuple[float, float, float]) -> Path:
+    """Cache one continuous UV-mapped visual quad across a thin box."""
+    digest = sha256(repr(size).encode()).hexdigest()[:20]
     path = Path(gettempdir()) / "robot-cleaner" / "textured-quads" / f"{digest}.obj"
     if path.is_file():
         return path
     half = tuple(value / 2.0 for value in size)
     thin_axis = min(range(3), key=size.__getitem__)
-    horizontal_axis = 1 if thin_axis == 0 else 0
-    horizontal_min = -half[horizontal_axis]
-    horizontal_step = size[horizontal_axis] / instance_count
-    vertices: list[tuple[float, float, float]] = []
-    texture_coordinates: list[tuple[float, float]] = []
-    faces: list[tuple[int, int, int]] = []
-    for instance_index in range(instance_count):
-        lower = horizontal_min + instance_index * horizontal_step
-        upper = lower + horizontal_step
-        if thin_axis == 0:
-            cell = (
-                (0.0, lower, -half[2]),
-                (0.0, upper, -half[2]),
-                (0.0, upper, half[2]),
-                (0.0, lower, half[2]),
-            )
-        elif thin_axis == 1:
-            cell = (
-                (lower, 0.0, -half[2]),
-                (upper, 0.0, -half[2]),
-                (upper, 0.0, half[2]),
-                (lower, 0.0, half[2]),
-            )
-        else:
-            cell = (
-                (lower, -half[1], 0.0),
-                (upper, -half[1], 0.0),
-                (upper, half[1], 0.0),
-                (lower, half[1], 0.0),
-            )
-        u_min = instance_index / instance_count
-        u_max = (instance_index + 1) / instance_count
-        vertex_start = len(vertices) + 1
-        vertices.extend(cell)
-        texture_coordinates.extend(
-            ((u_min, 0.0), (u_max, 0.0), (u_max, 1.0), (u_min, 1.0))
+    if thin_axis == 0:
+        vertices = (
+            (0.0, -half[1], -half[2]),
+            (0.0, half[1], -half[2]),
+            (0.0, half[1], half[2]),
+            (0.0, -half[1], half[2]),
         )
-        faces.extend(
-            (
-                (vertex_start, vertex_start + 1, vertex_start + 2),
-                (vertex_start, vertex_start + 2, vertex_start + 3),
-            )
+    elif thin_axis == 1:
+        vertices = (
+            (-half[0], 0.0, -half[2]),
+            (half[0], 0.0, -half[2]),
+            (half[0], 0.0, half[2]),
+            (-half[0], 0.0, half[2]),
+        )
+    else:
+        vertices = (
+            (-half[0], -half[1], 0.0),
+            (half[0], -half[1], 0.0),
+            (half[0], half[1], 0.0),
+            (-half[0], half[1], 0.0),
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "\n".join(
             (
                 *(f"v {x} {y} {z}" for x, y, z in vertices),
-                *(f"vt {u} {v}" for u, v in texture_coordinates),
-                *(
-                    "f " + " ".join(f"{index}/{index}" for index in face)
-                    for face in faces
-                ),
+                "vt 0 0",
+                "vt 1 0",
+                "vt 1 1",
+                "vt 0 1",
+                "f 1/1 2/2 3/3",
+                "f 1/1 3/3 4/4",
                 "",
             )
         ),

@@ -25,7 +25,6 @@ from robot_cleaner.simulation.environment.site.residential import (
 )
 from robot_cleaner.simulation.environment.site.residential.soiling import (
     FILM_INSTANCE_COUNT,
-    removed_soiling_visual_ids,
 )
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_RUNTIME_VIEW_IDS,
@@ -46,6 +45,7 @@ from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_UNIFORM_FLOOR,
     SOILING_OPACITY_PATH,
     film_opacity_textures,
+    opacity_after_removed_instances,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -71,6 +71,9 @@ O3_RUNTIME_VIEW_IDS = (
     "soiling-heavy-film",
     "soiling-adhered-spot",
 )
+_PARTIAL_COMPLETED_PASSES = 2
+_TOTAL_CLEANING_PASSES = 5
+_PARTIAL_REMOVED_INSTANCES = 4
 
 
 def render_o3_doors_windows(seed: int, profile_id: str, output_dir: Path) -> Path:
@@ -128,6 +131,7 @@ def render_o3_doors_windows_review(
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
     opacity_textures = film_opacity_textures(specification)
+    opacity_variants = _film_opacity_variants(opacity_textures)
     poses = {
         **house_camera_poses(specification),
         "window-closeup": _facade_closeup_pose(
@@ -188,6 +192,9 @@ def render_o3_doors_windows_review(
             surface_colours=colours,
             surface_opacity_textures=(
                 opacity_textures if pass_id == "shaded" else None
+            ),
+            surface_opacity_texture_variants=(
+                opacity_variants if pass_id == "shaded" else None
             ),
             runtime_entities=runtime_entities,
             terrain_height_field=np.asarray(
@@ -348,9 +355,9 @@ def render_o3_doors_windows_review(
             "pattern_contrast": FILM_PATTERN_CONTRAST,
         },
         "soiling_progress_views": {
-            "partial_completed_passes": 2,
-            "total_passes": 5,
-            "partial_removed_instances": 4,
+            "partial_completed_passes": _PARTIAL_COMPLETED_PASSES,
+            "total_passes": _TOTAL_CLEANING_PASSES,
+            "partial_removed_instances": _PARTIAL_REMOVED_INSTANCES,
             "instances_per_pane": FILM_INSTANCE_COUNT,
             "removal_granularity": "INDIVIDUAL_TEXTURE_INSTANCE",
             "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_TEXTURE_INSTANCES",
@@ -412,6 +419,24 @@ def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
     )
 
 
+def _film_opacity_variants(
+    opacity_textures: dict[str, tuple[np.ndarray, float]],
+) -> dict[str, tuple[tuple[str, np.ndarray, float], ...]]:
+    """Prepare one continuous partial-clean mask for each film entity."""
+    return {
+        visual_id: (
+            (
+                _partial_variant_id(visual_id),
+                opacity_after_removed_instances(
+                    mask, completed_instances=_PARTIAL_REMOVED_INSTANCES
+                ),
+                opacity,
+            ),
+        )
+        for visual_id, (mask, opacity) in opacity_textures.items()
+    }
+
+
 def _render_soiling_progress_views(
     scene: HouseReviewScene,
     cameras: dict[str, Any],
@@ -429,22 +454,34 @@ def _render_soiling_progress_views(
             for item in specification.pane_soiling
             if item.soiling_class is soiling_class
         )
-        for label, completed_passes in (("partial", 2), ("complete", 5)):
+        for label, completed_passes in (
+            ("partial", _PARTIAL_COMPLETED_PASSES),
+            ("complete", _TOTAL_CLEANING_PASSES),
+        ):
             objects_by_id = {item.semantic_id: item for item in specification.objects}
             for assignment in assignments:
-                removed_instance_count = len(
-                    removed_soiling_visual_ids(
-                        assignment,
-                        completed_passes=completed_passes,
-                        total_passes=5,
-                    )
-                )
                 visual_id = assignment.visual_object_ids[0]
-                _set_removed_film_instances(
-                    runtime_entities[visual_id],
-                    objects_by_id[visual_id],
-                    removed_instance_count,
-                )
+                geometry = objects_by_id[visual_id].geometry
+                if not isinstance(geometry, BoxGeometry):
+                    raise ValueError(f"O3_SOILING_FILM_BOX_REQUIRED:{visual_id}")
+                variant = runtime_entities[_partial_variant_id(visual_id)]
+                if completed_passes == _PARTIAL_COMPLETED_PASSES:
+                    runtime_entities[visual_id].set_pos(
+                        (0.0, 0.0, -50.0), zero_velocity=True, relative=False
+                    )
+                    variant.set_pos(
+                        (
+                            geometry.center_x_m,
+                            geometry.center_y_m,
+                            geometry.center_z_m,
+                        ),
+                        zero_velocity=True,
+                        relative=False,
+                    )
+                else:
+                    variant.set_pos(
+                        (0.0, 0.0, -50.0), zero_velocity=True, relative=False
+                    )
             scene.step()
             rgb, _, _, _ = cameras[view_id].render(rgb=True, force_render=True)
             if rgb is None:
@@ -456,43 +493,8 @@ def _render_soiling_progress_views(
             artifact_digests[path.name] = _digest_file(path)
 
 
-def _set_removed_film_instances(
-    entity: RuntimeEntityProtocol,
-    visual: SceneObject,
-    completed_instances: int,
-) -> None:
-    """Move completed mesh cells below the review scene using pane-local order."""
-    geometry = visual.geometry
-    if not isinstance(geometry, BoxGeometry):
-        raise ValueError(f"O3_SOILING_FILM_BOX_REQUIRED:{visual.semantic_id}")
-    vertices = _numpy_value(entity.get_vverts()).copy()
-    if vertices.ndim == 3:
-        vertices = vertices[0]
-    translation = np.asarray(
-        (geometry.center_x_m, geometry.center_y_m, geometry.center_z_m),
-        dtype=np.float64,
-    )
-    rotation = np.asarray(geometry.shared_geometry.transform.rotation_matrix)
-    local = (vertices - translation) @ rotation
-    horizontal_axis = 1 if geometry.size_x_m < geometry.size_y_m else 0
-    horizontal_size = (geometry.size_x_m, geometry.size_y_m)[horizontal_axis]
-    frontier = (
-        -horizontal_size / 2.0
-        + horizontal_size * completed_instances / FILM_INSTANCE_COUNT
-    )
-    removed = local[:, horizontal_axis] <= frontier + 1.0e-9
-    vertices[removed, 2] = -50.0
-    entity.set_vverts(vertices)
-
-
-def _numpy_value(value: Any) -> np.ndarray:
-    resolved = value
-    for method_name in ("detach", "cpu"):
-        method = getattr(resolved, method_name, None)
-        if method is not None:
-            resolved = method()
-    to_numpy = getattr(resolved, "numpy", None)
-    return np.asarray(to_numpy() if to_numpy is not None else resolved)
+def _partial_variant_id(visual_id: str) -> str:
+    return f"{visual_id}.opacity-variant.partial"
 
 
 def _soiling_camera_poses(
