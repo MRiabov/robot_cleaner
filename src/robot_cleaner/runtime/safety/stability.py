@@ -1,7 +1,7 @@
 """Deterministic support-polygon and overturning-moment feasibility gate."""
 
 from dataclasses import dataclass
-from math import cos, pi, sin
+from math import cos, sin
 from pathlib import Path
 
 from robot_cleaner.contracts.control.stability import (
@@ -12,8 +12,7 @@ from robot_cleaner.contracts.control.stability import (
     StabilityParameters,
     StabilityReason,
     SupportPoint,
-    WindProfile,
-    WindProfileKind,
+    sample_wind,
 )
 
 
@@ -225,31 +224,6 @@ def load_stability_parameters(path: Path) -> StabilityParameters:
     return StabilityParameters.model_validate_json(path.read_text())
 
 
-def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
-    """Sample the profile deterministically; positive force follows its direction."""
-    elapsed_s = max(0.0, at_s - profile.started_at_s)
-    gust = profile.gust_force_n
-    direction = profile.direction_rad
-    if profile.kind is WindProfileKind.MEAN:
-        magnitude = profile.mean_force_n
-    elif profile.kind is WindProfileKind.RAMP:
-        magnitude = profile.mean_force_n + gust * min(
-            1.0, elapsed_s / profile.ramp_duration_s
-        )
-    elif profile.kind is WindProfileKind.STEP:
-        magnitude = profile.mean_force_n + (
-            gust if elapsed_s >= profile.ramp_duration_s else 0.0
-        )
-    elif profile.kind is WindProfileKind.REPEATED:
-        phase = (elapsed_s % profile.period_s) / profile.period_s
-        magnitude = profile.mean_force_n + (gust if phase < 0.5 else 0.0)
-    else:
-        magnitude = profile.mean_force_n + gust
-        if elapsed_s >= profile.ramp_duration_s:
-            direction += pi
-    return magnitude * cos(direction), magnitude * sin(direction)
-
-
 def _is_stale(now_s: float, observed_at_s: float, maximum_age_s: float) -> bool:
     age_s = now_s - observed_at_s
     return age_s < 0.0 or age_s > maximum_age_s
@@ -261,11 +235,13 @@ def _append_once(reasons: list[StabilityReason], reason: StabilityReason) -> Non
 
 
 def _mast_direction(yaw_rad: float, elevation_rad: float) -> Point3D:
-    horizontal = cos(elevation_rad)
+    # The articulated Genesis coordinate is tilt away from the vertical home
+    # axis. A value of zero is upright; pi/2 is horizontal.
+    horizontal = sin(elevation_rad)
     return Point3D(
         x_m=horizontal * cos(yaw_rad),
         y_m=horizontal * sin(yaw_rad),
-        z_m=sin(elevation_rad),
+        z_m=cos(elevation_rad),
     )
 
 

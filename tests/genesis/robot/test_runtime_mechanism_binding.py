@@ -205,7 +205,7 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
     assert observation.brush_revision == "m3-r4-pbd-brush-v1"
     assert visual_environment.drive_controller_revision == "m3-r2-wheel-v2"
     assert (
-        visual_environment.articulation_controller_revision == "m3-r3-articulation-v1"
+        visual_environment.articulation_controller_revision == "m3-r3-articulation-v2"
     )
 
 

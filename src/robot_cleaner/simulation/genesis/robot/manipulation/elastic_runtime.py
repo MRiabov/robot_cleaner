@@ -10,6 +10,7 @@ from robot_cleaner.simulation.robot.elastic_mast import (
     RuntimeElasticMastParameters,
     runtime_condensed_damping_nms_rad,
     runtime_condensed_stiffnesses_nm_rad,
+    wind_force_in_mast_frame,
 )
 
 BEND_Y_JOINT_NAMES = tuple(f"mast_elastic_y_{index}" for index in range(5))
@@ -80,6 +81,8 @@ class GenesisRuntimeElasticMast:
             for item in pair
         ]
         self._load_case: ElasticMastLoadCase | None = None
+        self._wind_force_robot_n = (0.0, 0.0)
+        self._wind_force_mast_n = (0.0, 0.0)
         self._last_extension_m: float | None = None
         self._table = self._build_parameter_table()
         count = len(self._indices)
@@ -100,7 +103,14 @@ class GenesisRuntimeElasticMast:
         """Install a diagnostic load; normal runtime contact leaves this unset."""
         self._load_case = load_case
 
-    def prepare_step(self, extension_m: float) -> None:
+    def prepare_step(
+        self,
+        extension_m: float,
+        *,
+        wind_force_robot_n: tuple[float, float] = (0.0, 0.0),
+        mast_yaw_rad: float = 0.0,
+        elevation_tilt_rad: float = 0.0,
+    ) -> None:
         """Update extension-dependent passive mechanics and diagnostic load."""
         extension_m = min(
             max(extension_m, 0.0), self.parameters.beam.maximum_extension_m
@@ -118,6 +128,12 @@ class GenesisRuntimeElasticMast:
             )
             self._robot.set_dofs_damping(doubled_damping, dofs_idx_local=self._indices)
             self._last_extension_m = extension_m
+        self._wind_force_robot_n = wind_force_robot_n
+        self._wind_force_mast_n = wind_force_in_mast_frame(
+            wind_force_robot_n,
+            mast_yaw_rad=mast_yaw_rad,
+            elevation_tilt_rad=elevation_tilt_rad,
+        )
         self._robot.control_dofs_force(
             self._generalized_load(extension_m), dofs_idx_local=self._indices
         )
@@ -179,6 +195,8 @@ class GenesisRuntimeElasticMast:
             deflection_magnitude_m=magnitude,
             maximum_reduced_curvature_rad_m=curvature,
             estimated_head_speed_m_s=speed,
+            applied_wind_force_robot_n=self._wind_force_robot_n,
+            applied_wind_force_mast_n=self._wind_force_mast_n,
             state_valid=finite and not faults,
             faults=tuple(faults),
         )
@@ -221,12 +239,20 @@ class GenesisRuntimeElasticMast:
         return interpolated[0], interpolated[1]
 
     def _generalized_load(self, extension_m: float) -> list[float]:
-        if self._load_case is None:
+        if self._load_case is None and self._wind_force_mast_n == (0.0, 0.0):
             return [0.0] * len(self._indices)
         length = self.parameters.beam.contracted_length_m + extension_m
         travel = extension_m / (self.parameters.bend_station_count - 1)
-        tip_x, tip_y = self._load_case.tip_force_n
-        distributed_x, distributed_y = self._load_case.hose_drag_force_n_m
+        diagnostic_tip = (
+            (0.0, 0.0) if self._load_case is None else self._load_case.tip_force_n
+        )
+        tip_x = diagnostic_tip[0] + self._wind_force_mast_n[0]
+        tip_y = diagnostic_tip[1] + self._wind_force_mast_n[1]
+        distributed_x, distributed_y = (
+            (0.0, 0.0)
+            if self._load_case is None
+            else self._load_case.hose_drag_force_n_m
+        )
         force: list[float] = []
         for index in range(self.parameters.bend_station_count):
             arm = length - index * travel
