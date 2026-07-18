@@ -121,6 +121,16 @@ def run_window_cleaning_genesis_scenario(
         )
         runtime.record_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime)
+
+        def observed_base_pose() -> tuple[
+            tuple[float, float, float], tuple[float, float, float, float]
+        ]:
+            observation = environment.observe()
+            return (
+                observation.chassis_position_m,
+                observation.chassis_quaternion_wxyz,
+            )
+
         workflow = WindowCleaningWorkflow(
             runtime=runtime,
             window_provider=provider,
@@ -139,6 +149,7 @@ def run_window_cleaning_genesis_scenario(
                 mast_pivot_m=mast_pivot_m,
                 obstacles=mounted_obstacles,
                 parameters=clearance_parameters,
+                base_pose_provider=observed_base_pose,
             ),
         )
         workflow.start(manifest.window_id)
