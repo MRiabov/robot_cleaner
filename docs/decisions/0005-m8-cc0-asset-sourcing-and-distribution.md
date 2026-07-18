@@ -143,8 +143,13 @@ scene or coverage predicate identifies a missing visual family.
 
 ### Processing And Runtime Format
 
-- Original sources are preserved in the preparation cache or project dataset
-  when their CC0 license and pack budget permit; they are not loaded by Genesis.
+- Original sources may be preserved in a separate preparation cache when their
+  CC0 license and pack budget permit; they are never loaded by Genesis or
+  included in the ordinary derived pack. The O8 selective-acquisition command
+  instead deletes its scoped upstream source bundle after hashes, provenance and
+  derived artifacts are complete. Failed preparation retains the named scoped
+  workspace for diagnosis, and pinned upstream URLs and hashes support
+  deterministic reacquisition.
 - The offline preparation pipeline normalizes real-world metres, origin,
   orientation, mesh/material names, UVs, and texture channels.
 - Derived render assets use normalized GLB as the portable prepared mesh. Every

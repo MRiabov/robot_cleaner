@@ -510,6 +510,15 @@ visual-acceptance portfolio. Synthetic training consumers preserve the local
 fixture origin as a dataset/domain label and cannot use those samples to satisfy
 realistic-scene coverage or sealed evaluation denominators.
 
+Selective upstream acquisition uses a curated, hash-pinned manifest and a
+scoped temporary workspace. Successful preparation records upstream file URLs
+and hashes plus derived runtime hashes, then deletes the downloaded source
+bundle; failed preparation retains only its named workspace for diagnosis. This
+keeps ordinary clones and derived packs source-free while preserving
+deterministic reacquisition from the authoritative provider. Loose small props
+are `DYNAMIC_RIGID` inside the interaction region so robot contact can displace
+them; mounted reels and heavy furniture remain static colliders.
+
 Genesis never loads an imported high-detail source mesh. An object inside a
 conservative normal/fault/recovery interaction envelope defaults to one
 aggressively decimated runtime GLB that both renders and collides. Collision is

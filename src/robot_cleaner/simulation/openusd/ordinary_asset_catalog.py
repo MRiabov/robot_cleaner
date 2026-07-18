@@ -66,6 +66,9 @@ class O8AssetFamily(StrEnum):
     TOY_BALL = "toy-ball"
     HOSE_REEL = "hose-reel"
     STORAGE_CRATE = "storage-crate"
+    WATERING_CAN = "watering-can"
+    PLANTER_POT = "planter-pot"
+    GARDEN_GLOVES = "garden-gloves"
 
 
 class O8AssetSpec(BaseModel):
@@ -76,7 +79,7 @@ class O8AssetSpec(BaseModel):
     family: O8AssetFamily
     size_m: tuple[float, float, float]
     triangle_ceiling: int = Field(ge=1)
-    texture_max_px: int = Field(default=64, ge=1, le=512)
+    texture_max_px: int = Field(default=256, ge=1, le=512)
 
 
 class O8CatalogAsset(BaseModel):
@@ -110,62 +113,84 @@ O8_ASSET_SPECS = {
         O8AssetSpec(
             family=O8AssetFamily.SEDAN,
             size_m=(1.86, 4.20, 1.48),
-            triangle_ceiling=12_000,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.VAN,
             size_m=(1.98, 4.80, 2.18),
-            triangle_ceiling=12_000,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.BICYCLE,
             size_m=(0.64, 1.82, 1.18),
-            triangle_ceiling=5_000,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.WHEELIE_BIN,
             size_m=(0.70, 0.76, 1.10),
-            triangle_ceiling=3_000,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.SHOVEL,
-            size_m=(0.28, 0.12, 1.45),
-            triangle_ceiling=1_000,
+            size_m=(0.17, 0.05, 1.10),
+            triangle_ceiling=300,
+            texture_max_px=128,
         ),
         O8AssetSpec(
             family=O8AssetFamily.TYRE,
-            size_m=(0.22, 0.66, 0.66),
-            triangle_ceiling=1_000,
+            size_m=(0.60, 0.17, 0.59),
+            triangle_ceiling=300,
+            texture_max_px=128,
         ),
         O8AssetSpec(
             family=O8AssetFamily.BENCH,
-            size_m=(1.62, 0.66, 0.92),
-            triangle_ceiling=3_000,
+            size_m=(1.16, 0.50, 0.89),
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.PATIO_TABLE,
-            size_m=(1.30, 0.82, 0.76),
-            triangle_ceiling=3_000,
+            size_m=(1.33, 0.56, 0.83),
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.PATIO_CHAIR,
-            size_m=(0.62, 0.66, 0.94),
-            triangle_ceiling=3_000,
+            size_m=(0.64, 0.63, 0.88),
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.TOY_BALL,
-            size_m=(0.34, 0.34, 0.34),
-            triangle_ceiling=1_000,
+            size_m=(0.22, 0.22, 0.22),
+            triangle_ceiling=300,
+            texture_max_px=128,
         ),
         O8AssetSpec(
             family=O8AssetFamily.HOSE_REEL,
-            size_m=(0.62, 0.42, 0.68),
-            triangle_ceiling=1_000,
+            size_m=(0.47, 0.25, 0.56),
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.STORAGE_CRATE,
-            size_m=(0.74, 0.52, 0.46),
-            triangle_ceiling=1_000,
+            size_m=(0.30, 0.41, 0.27),
+            triangle_ceiling=300,
+            texture_max_px=128,
+        ),
+        O8AssetSpec(
+            family=O8AssetFamily.WATERING_CAN,
+            size_m=(0.19, 0.45, 0.20),
+            triangle_ceiling=300,
+            texture_max_px=128,
+        ),
+        O8AssetSpec(
+            family=O8AssetFamily.PLANTER_POT,
+            size_m=(0.27, 0.27, 0.22),
+            triangle_ceiling=300,
+            texture_max_px=128,
+        ),
+        O8AssetSpec(
+            family=O8AssetFamily.GARDEN_GLOVES,
+            size_m=(0.23, 0.30, 0.08),
+            triangle_ceiling=300,
+            texture_max_px=128,
         ),
     )
 }
@@ -202,6 +227,7 @@ def prepare_o8_local_fixture_catalog(
         )
         if prepared.triangle_count > specification.triangle_ceiling:
             raise ValueError(f"O8_ASSET_TRIANGLE_CEILING_EXCEEDED:{family.value}")
+        source_path.unlink()
         asset = O8CatalogAsset(
             origin=O8AssetOrigin.PROJECT_AUTHORED_FIXTURE,
             specification=specification,
@@ -211,6 +237,7 @@ def prepare_o8_local_fixture_catalog(
         manifest.parent.mkdir(parents=True, exist_ok=True)
         manifest.write_text(asset.model_dump_json(indent=2) + "\n", encoding="utf-8")
         catalog[family] = asset
+    source_dir.rmdir()
     return catalog
 
 
@@ -230,10 +257,32 @@ def prepare_o8_imported_asset_catalog(
     if missing:
         family = min(missing, key=str)
         raise ValueError(f"O8_IMPORTED_SOURCE_FAMILY_MISSING:{family.value}")
+    return _prepare_imported_sources(by_family, output_dir)
+
+
+def prepare_o8_development_asset_catalog(
+    sources: tuple[O8ImportedAssetSource, ...], output_dir: Path
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Overlay available imports on local fixtures for non-acceptance development."""
+    prepare_o8_local_fixture_catalog(output_dir)
+    by_family = {source.family: source for source in sources}
+    if len(by_family) != len(sources):
+        raise ValueError("O8_IMPORTED_SOURCE_FAMILY_DUPLICATE")
+    if by_family:
+        _prepare_imported_sources(by_family, output_dir)
+    return load_o8_asset_catalog(
+        output_dir, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+    )
+
+
+def _prepare_imported_sources(
+    by_family: dict[O8AssetFamily, O8ImportedAssetSource], output_dir: Path
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Prepare pinned imported entries without synthesizing missing families."""
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
     prepared_dir = output_dir / "prepared"
-    for family, specification in O8_ASSET_SPECS.items():
-        source = by_family[family]
+    for family, source in by_family.items():
+        specification = O8_ASSET_SPECS[family]
         if (
             not source.source_glb.is_file()
             or _digest(source.source_glb) != source.source_sha256
@@ -254,6 +303,19 @@ def prepare_o8_imported_asset_catalog(
             ),
             prepared_dir / family.value,
         )
+        prepared_size = tuple(
+            maximum - minimum
+            for minimum, maximum in zip(
+                prepared.bounds_min_m, prepared.bounds_max_m, strict=True
+            )
+        )
+        if any(
+            abs(actual - expected) > 0.04
+            for actual, expected in zip(
+                prepared_size, specification.size_m, strict=True
+            )
+        ):
+            raise ValueError(f"O8_IMPORTED_SOURCE_SCALE_INVALID:{family.value}")
         asset = O8CatalogAsset(
             origin=O8AssetOrigin.IMPORTED_CC0,
             specification=specification,
@@ -514,10 +576,10 @@ def _tyre() -> MeshParts:
 
 def _bench() -> MeshParts:
     timber = [
-        _box((1.62, 0.42, 0.10), (0.0, 0.0, 0.50)),
-        _box((1.62, 0.10, 0.42), (0.0, 0.26, 0.73)),
+        _box((1.16, 0.38, 0.10), (0.0, 0.0, 0.48)),
+        _box((1.16, 0.10, 0.40), (0.0, 0.20, 0.69)),
     ]
-    metal = [_box((0.09, 0.54, 0.48), (x, 0.0, 0.24)) for x in (-0.60, 0.60)]
+    metal = [_box((0.08, 0.46, 0.46), (x, 0.0, 0.23)) for x in (-0.43, 0.43)]
     return {(132, 83, 43): timber, (45, 49, 51): metal}
 
 
@@ -575,6 +637,29 @@ def _storage_crate() -> MeshParts:
     }
 
 
+def _watering_can() -> MeshParts:
+    return {
+        (112, 120, 116): [
+            _cylinder(0.095, (0.0, 0.0, 0.02), (0.0, 0.0, 0.18), sections=12),
+            _cylinder(0.025, (0.0, 0.07, 0.12), (0.0, 0.34, 0.18), sections=8),
+        ]
+    }
+
+
+def _planter_pot() -> MeshParts:
+    return {
+        (151, 88, 55): [_cylinder(0.13, (0.0, 0.0, 0.0), (0.0, 0.0, 0.22), sections=16)]
+    }
+
+
+def _garden_gloves() -> MeshParts:
+    return {
+        (112, 132, 60): [
+            _box((0.10, 0.28, 0.05), (x, 0.0, 0.025)) for x in (-0.06, 0.06)
+        ]
+    }
+
+
 _BUILDERS: dict[O8AssetFamily, ModelBuilder] = {
     O8AssetFamily.SEDAN: lambda: _vehicle(van=False),
     O8AssetFamily.VAN: lambda: _vehicle(van=True),
@@ -588,6 +673,9 @@ _BUILDERS: dict[O8AssetFamily, ModelBuilder] = {
     O8AssetFamily.TOY_BALL: _toy_ball,
     O8AssetFamily.HOSE_REEL: _hose_reel,
     O8AssetFamily.STORAGE_CRATE: _storage_crate,
+    O8AssetFamily.WATERING_CAN: _watering_can,
+    O8AssetFamily.PLANTER_POT: _planter_pot,
+    O8AssetFamily.GARDEN_GLOVES: _garden_gloves,
 }
 
 
