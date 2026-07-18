@@ -28,9 +28,10 @@ material, collision, interaction-role, and cleanability truth.
 
 ## In Scope
 
-- A curated 16-family Poly Haven catalog covering concrete, tarmac, paving,
+- A curated 19-family Poly Haven catalog covering concrete, tarmac, paving,
   stone, compact and loose gravel, dirt, mud-risk ground, grass, soil, decking,
-  brick, render, slate, timber, and metal.
+  brick, smooth render, roughcast, clean and weathered painted masonry, slate,
+  timber, and metal.
 - Exact upstream channel hashes, author/license/source metadata, and physical
   texture dimensions.
 - Selective acquisition and deterministic `review`/`ci_fast` preparation of
@@ -52,7 +53,7 @@ material, collision, interaction-role, and cleanability truth.
 
 ## Contracts And Invariants
 
-- Poly Haven downloads are limited to the 16 manifest-named 1K texture sets and
+- Poly Haven downloads are limited to the 19 manifest-named 1K texture sets and
   the diffuse, roughness, OpenGL-normal, and displacement JPG channels.
 - Every upstream response and derived file is verified before it can enter a
   render profile. Missing, changed, unsupported, duplicate, or unlicensed
@@ -65,6 +66,10 @@ material, collision, interaction-role, and cleanability truth.
   per-object texture copy.
   Seeded quarter-turn/offset variation may change appearance but never geometry,
   task truth, physical material, collision, or cleanability.
+- Source capture dimensions remain immutable provenance. A bounded, explicit
+  visual-scale multiplier may calibrate large wall features for their use on a
+  whole facade; the prepared manifest records both values, and displacement-
+  derived normal strength uses the calibrated pixel scale.
 - Glass and uPVC use dedicated Genesis surface parameters because an image
   texture is not an appropriate substitute for those material responses.
 - Downloaded and derived texture binaries remain under ignored `data/` or
@@ -74,7 +79,7 @@ material, collision, interaction-role, and cleanability truth.
 
 ### Scenario: Render a professionally textured fixed scene
 
-- Given: the checked-in 16-family catalog and fixed seed/profile.
+- Given: the checked-in 19-family catalog and fixed seed/profile.
 - When: the explicit preparation and textured-environment render commands run.
 - Then: Genesis renders the established O2 review geometry with Poly Haven
   diffuse, roughness, normal, and displacement-derived relief; the prepared

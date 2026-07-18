@@ -8,6 +8,7 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
+    SurfaceMaterial,
 )
 from robot_cleaner.domain.residential_regions import ResidentialRegion
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
@@ -72,6 +73,40 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
         "house.foundation.plinth",
         "site.road",
     } <= semantic_ids
+
+
+def test_house_facade_finish_is_seeded_catalog_variation_not_profile_hardcoding() -> (
+    None
+):
+    expected = {
+        SurfaceMaterial.BRICK,
+        SurfaceMaterial.RENDER,
+        SurfaceMaterial.ROUGHCAST,
+        SurfaceMaterial.PAINTED_MASONRY,
+        SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
+    }
+    observed: set[SurfaceMaterial] = set()
+    for seed in (101, 114, 202, 606, 1001):
+        first = build_house_shell("dublin-raised-basement-terrace", seed)
+        second = build_house_shell("dublin-raised-basement-terrace", seed)
+        first_facades = {
+            item.material
+            for item in first
+            if item.semantic_id.startswith("house.facade.")
+            and item.material is not None
+        }
+        second_facades = {
+            item.material
+            for item in second
+            if item.semantic_id.startswith("house.facade.")
+            and item.material is not None
+        }
+
+        assert first_facades == second_facades
+        assert len(first_facades) == 1
+        observed.update(first_facades)
+
+    assert observed == expected
 
 
 @pytest.mark.parametrize(

@@ -415,6 +415,7 @@ def _add_x_aperture_wall(
     semantic_prefix: str = "house.facade",
     parent_id: str = "house.main",
     owner: str = "customer",
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Fill an x-aligned facade around declared rectangular apertures.
 
@@ -453,6 +454,7 @@ def _add_x_aperture_wall(
                 wall_thickness_m,
                 parent_id=parent_id,
                 owner=owner,
+                material=material,
             )
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
@@ -466,6 +468,7 @@ def _add_x_aperture_wall(
             wall_thickness_m,
             parent_id=parent_id,
             owner=owner,
+            material=material,
         )
 
 
@@ -475,6 +478,8 @@ def _add_y_aperture_wall(
     plane: _FacadePlane,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
+    *,
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Fill a y-aligned facade around side-access openings without overlays."""
     _validate_facade_openings_2d(plane, openings, profile.wall_height_m)
@@ -507,6 +512,7 @@ def _add_y_aperture_wall(
                 top_z_m,
                 opening_front_m - cursor_y_m,
                 wall_thickness_m,
+                material=material,
             )
             cursor_y_m = max(cursor_y_m, opening_rear_m)
         _add_facade_block(
@@ -518,6 +524,7 @@ def _add_y_aperture_wall(
             top_z_m,
             plane.span_m / 2.0 - cursor_y_m,
             wall_thickness_m,
+            material=material,
         )
 
 
@@ -566,6 +573,7 @@ def _add_facade_block(
     *,
     parent_id: str = "house.main",
     owner: str = "customer",
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Add one positive-area facade portion, skipping zero-width boundaries."""
     if width_m <= 0.001 or top_v_m <= bottom_v_m:
@@ -584,7 +592,7 @@ def _add_facade_block(
             width_m if front_or_rear else thickness_m,
             thickness_m if front_or_rear else width_m,
             top_v_m - bottom_v_m,
-            SurfaceMaterial.BRICK,
+            material,
             parent_id=parent_id,
             owner=owner,
             tags=(f"{plane.facade}-facade", "structural-wall"),
