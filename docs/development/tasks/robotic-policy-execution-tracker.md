@@ -333,6 +333,11 @@ flowchart TD
 
 ## M9 Batches: Policy-Ready Simulation And Data Handoff
 
+The [M9 implementation tracker](./m9-implementation-tracker.md) owns M9's
+detailed current state, evidence ledger, blockers, execution order, and
+acceptance checklist. The summary rows here retain the cross-milestone
+dependency route and must remain consistent with that authoritative M9 view.
+
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
 | --- | --- | --- | --- | --- | --- |
 | [-] | `ENVF-1` | M | Stable M3 adapter contracts, M8 manifest/export contracts | Immutable request and admission for neutral-manifest, OpenUSD-stage, canonical stage-inventory, sidecar, asset-closure and resolver-context artifacts; exporter/loader and complete revision bundle; requested spawn ID; separate request and environment-configuration digests; and neutral lifecycle ownership. It accepts artifact references, not scene/task truth, and exposes only policy-safe identity. | Exact hashes and canonical inventory/sidecar/closure/resolver metadata are registered and verified before backend initialization; equivalent configurations retain one configuration digest despite distinct request IDs; missing/stale/mismatched artifacts, schemas, revisions, or requested spawn IDs fail structurally; no policy Genesis/`pxr` import or full request leakage; `just check`. This contract batch may proceed while `M3-R1` is open but supplies no motion evidence. |

@@ -1,6 +1,6 @@
 # Agent Task: Admit A Real Residential Source Into M9
 
-Status: In progress
+Status: `[-]` In progress
 Owner: Maksym Riabov
 Branch: `feature/m9-envf1-residential-source`
 Base: `feature/m8-o5-o6-completion`
@@ -21,7 +21,7 @@ O5/O6, `ENVF-1`, `LOAD-1`, M8, or M9.
 - Product requirement: [P0 product requirements](../../product/prd.md).
 - Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
 - Owning architecture: [procedural environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
-- Execution batch: [`ENVF-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
+- Execution batch: [`ENVF-1`](./m9-implementation-tracker.md#delivery-map).
 - Related decisions: [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md).
 
 ## Dependencies

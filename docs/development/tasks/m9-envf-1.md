@@ -1,6 +1,6 @@
 # Agent Task: M9 ENVF-1 OpenUSD Artifact Admission
 
-Status: Fixture foundation complete; real-source closure pending; not accepted
+Status: `[-]` Fixture foundation complete; real-source closure pending; not accepted
 Owner: Maksym Riabov
 Branch: `feature/m9-envf1-complete-admission`
 Base: `origin/main`
@@ -25,7 +25,7 @@ raw M3 adapter snapshots in this batch remain explicitly internal.
 ## Source Requirements
 
 - [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
-- [`ENVF-1` and `LOAD-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
+- [`ENVF-1` and `LOAD-1`](./m9-implementation-tracker.md#delivery-map).
 - [OpenUSD delivery boundary](../../decisions/0004-aggregate-scene-composition.md#openusd-delivery-boundary).
 - [M8 P2 delivery contract](./m8-implementation-tracker.md#p2--openusd-delivery-and-genesis-stage-import-foundation).
 - [M8 spawn contract](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).

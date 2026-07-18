@@ -1,6 +1,6 @@
 # Agent Task: M9 LOAD-1 Fixture Runtime Mapping
 
-Status: Fixture implementation complete; not accepted
+Status: `[-]` Fixture implementation complete; not accepted
 Owner: Maksym Riabov
 Branch: `feature/m9-load1-runtime-mapping`
 Base: `origin/feature/m9-envf1-complete-admission`
@@ -23,7 +23,7 @@ foundation PR #94. It does not accept LOAD-1.
 - Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
 - Owning architecture: [Simulation architecture](../../software/simulation/architecture.md)
 - Execution boundary: [M9 authorized fixture work](./m9-execution-boundary-2026-07-14.md)
-- Delivery tracker: [`LOAD-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff)
+- Delivery tracker: [`LOAD-1`](./m9-implementation-tracker.md#delivery-map)
 
 ## Dependencies
 

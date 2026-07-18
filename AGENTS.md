@@ -23,10 +23,12 @@ P0 validates runtime behavior, deterministic safety and stability, simulation in
 - Milestone 8 is in recovery. Its [delivery tracker](docs/development/tasks/m8-implementation-tracker.md)
   is authoritative: no 3D object batch is accepted, and earlier schematic
   review outputs must not be reused as completed Genesis-scene evidence.
-- Milestones 9–22 are the dependency-ordered route from the M8/M9 data handoff
-  through model-backed capabilities, integrated reliability remediation, and
-  the sealed 90% qualification. Their current execution state belongs in the
-  [robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md).
+- Milestone 9's detailed delivery state belongs in the [M9 implementation
+  tracker](docs/development/tasks/m9-implementation-tracker.md). Milestones
+  9–22 remain the dependency-ordered route from the M8/M9 data handoff through
+  model-backed capabilities, integrated reliability remediation, and the
+  sealed 90% qualification; the cross-milestone route and later execution
+  state belong in the [robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md).
 
 Do not describe deterministic/oracle demos, prototype M8 artifacts, passing
 unit tests, or schema-valid stubs as model-backed policy qualification. The P0
@@ -47,8 +49,9 @@ Read the documents that own the area being changed before editing:
 - [MVP software stack](docs/software/stack.md) owns language and tool choices.
 - [Software quality standards](docs/software/quality-standards.md) own repository-wide verification expectations.
 - [M8 environment delivery tracker](docs/development/tasks/m8-implementation-tracker.md) owns M8's recovery state, delivery order, and 3D acceptance evidence.
+- [M9 implementation tracker](docs/development/tasks/m9-implementation-tracker.md) owns M9's detailed delivery state, order, blockers, and acceptance evidence.
 - [M3 Genesis robot model and motion remediation](docs/development/tasks/p0-genesis-robot-mobility.md) owns the complete articulated model, wheel/mast movement and compliant-brush gates, and downstream M5/M7 reacceptance.
-- [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md) owns the M9–M22 delivery batches, data-adequacy gates, remediation routing, and policy-qualification execution state.
+- [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md) owns the M9–M22 dependency route, M10–M22 detailed execution state, data-adequacy gates, remediation routing, and policy-qualification state.
 
 Put a decision in the narrowest document that owns it. Link to other documents instead of duplicating their content.
 
