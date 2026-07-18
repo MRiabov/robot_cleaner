@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from random import Random
 
+import numpy as np
+
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.domain.scene_geometry import Bounds3D
+from robot_cleaner.domain.scene_geometry import world_bounds_array
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
@@ -25,6 +27,7 @@ from robot_cleaner.simulation.environment.architecture.residential.openings impo
 INTERIOR_BACKGROUND_REVISION = "m8-interior-background-v1"
 INTERIOR_BACKGROUND_TAG = "interior-background"
 _CURTAIN_STATES = ("open", "partly-drawn", "closed", "tied", "bare")
+_ROOM_SHELL_INSET_M = 0.38
 _INTERIOR_KINDS = frozenset(
     {
         SceneObjectKind.INTERIOR_BACKDROP,
@@ -98,17 +101,12 @@ def validate_interior_background(
         raise ValueError("M8_INTERIOR_BACKGROUND_ROLE_INVALID")
     if any(item.parent_id != "house.main" for item in background):
         raise ValueError("M8_INTERIOR_BACKGROUND_PARENT_INVALID")
-    house_bounds = house.geometry.world_bounds
-    background_bounds = {
-        item.semantic_id: item.geometry.world_bounds for item in background
-    }
+    house_bounds = _bounds_matrix((house,))[0]
+    background_bounds = _bounds_matrix(background)
     tolerance_m = 0.02
-    if any(
-        bounds.minimum.x_m < house_bounds.minimum.x_m + tolerance_m
-        or bounds.maximum.x_m > house_bounds.maximum.x_m - tolerance_m
-        or bounds.minimum.y_m < house_bounds.minimum.y_m + tolerance_m
-        or bounds.maximum.y_m > house_bounds.maximum.y_m - tolerance_m
-        for bounds in background_bounds.values()
+    if np.any(
+        (background_bounds[:, 0, :2] < house_bounds[0, :2] + tolerance_m)
+        | (background_bounds[:, 1, :2] > house_bounds[1, :2] - tolerance_m)
     ):
         raise ValueError("M8_INTERIOR_BACKGROUND_OUTSIDE_SHELL")
     required_kinds = {
@@ -147,12 +145,13 @@ def validate_interior_background(
             SceneObjectKind.WINDOW_SILL,
         }
     )
-    exterior_bounds = tuple(item.geometry.world_bounds for item in exterior)
-    if any(
-        _strict_bounds_overlap(member_bounds, exterior_member_bounds)
-        for member_bounds in background_bounds.values()
-        for exterior_member_bounds in exterior_bounds
-    ):
+    exterior_bounds = _bounds_matrix(exterior)
+    overlaps = np.all(
+        (background_bounds[:, None, 0, :] < exterior_bounds[None, :, 1, :])
+        & (exterior_bounds[None, :, 0, :] < background_bounds[:, None, 1, :]),
+        axis=2,
+    )
+    if np.any(overlaps):
         raise ValueError("M8_INTERIOR_BACKGROUND_EXTERIOR_INTERSECTION")
 
 
@@ -182,7 +181,7 @@ def _add_room_closures(members: list[SceneObject], profile: HouseShellProfile) -
     centre_y_m = profile.front_y_m + profile.depth_m / 2.0
     # The current shell uses 300 mm aperture-wall members. Keep every visual
     # closure beyond their inner face, including the floor/ceiling half-depth.
-    inset_m = 0.38
+    inset_m = _ROOM_SHELL_INSET_M
     wall_thickness_m = 0.06
     interior_width_m = profile.width_m - 2.0 * inset_m
     interior_depth_m = profile.depth_m - 2.0 * inset_m
@@ -405,6 +404,10 @@ def _add_lamp_and_decor(
     )
     decor_opening = openings[(openings.index(selected) + 1) % len(openings)]
     decor_x_m, decor_y_m, _ = plane.world_center(decor_opening.centre_u_m, 0.0, -1.45)
+    plant_x_m = min(
+        decor_x_m + 0.24,
+        6.0 + profile.width_m / 2.0 - _ROOM_SHELL_INSET_M - 0.25,
+    )
     decor_tags = (
         INTERIOR_BACKGROUND_TAG,
         f"storey:{storey}",
@@ -440,7 +443,7 @@ def _add_lamp_and_decor(
             _interior_object(
                 f"{root}.plant.pot",
                 SceneObjectKind.INTERIOR_DECOR,
-                decor_x_m + 0.24,
+                plant_x_m,
                 decor_y_m,
                 floor_z_m + 0.83,
                 0.24,
@@ -452,7 +455,7 @@ def _add_lamp_and_decor(
             _interior_object(
                 f"{root}.plant.foliage",
                 SceneObjectKind.INTERIOR_DECOR,
-                decor_x_m + 0.24,
+                plant_x_m,
                 decor_y_m,
                 floor_z_m + 1.12,
                 0.42,
@@ -616,12 +619,10 @@ def _storey_for_opening(opening: _Opening, profile: HouseShellProfile) -> int:
     )
 
 
-def _strict_bounds_overlap(a: Bounds3D, b: Bounds3D) -> bool:
-    return (
-        a.minimum.x_m < b.maximum.x_m
-        and b.minimum.x_m < a.maximum.x_m
-        and a.minimum.y_m < b.maximum.y_m
-        and b.minimum.y_m < a.maximum.y_m
-        and a.minimum.z_m < b.maximum.z_m
-        and b.minimum.z_m < a.maximum.z_m
+def _bounds_matrix(objects: Iterable[SceneObject]) -> np.ndarray:
+    bounds = tuple(
+        world_bounds_array(item.geometry.shared_geometry) for item in objects
     )
+    if not bounds or any(value is None for value in bounds):
+        raise ValueError("M8_INTERIOR_BACKGROUND_BOUNDS_UNAVAILABLE")
+    return np.stack(bounds)

@@ -79,6 +79,18 @@ def test_single_storey_room_background_has_no_phantom_upper_floor() -> None:
     assert not any("storey.1" in item.semantic_id for item in background)
 
 
+def test_wide_profile_interior_plant_clears_the_side_window_sill() -> None:
+    scene = ResidentialSceneGenerator().generate(3012, "tralee-wide-gated-semi")
+    objects = {item.semantic_id: item for item in scene.objects}
+    foliage = objects["house.interior.storey.0.room.front.plant.foliage"]
+    sill = objects["house.window.side.east.front.sill"]
+
+    assert foliage.geometry.world_bounds.maximum.x_m < (
+        sill.geometry.world_bounds.minimum.x_m
+    )
+    validate_interior_background(scene.objects)
+
+
 def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> None:
     generator = ResidentialSceneGenerator()
     first = generator.generate(202, "dublin-raised-basement-terrace")
