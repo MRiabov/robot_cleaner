@@ -1049,6 +1049,32 @@ isolated in `frontage_layout.py` rather than growing the orchestration module;
 route projection also coalesces contained gate hardware into its owning leaf
 footprint so decorative detail does not multiply planner obstacles.
 
+Corrective reference-family contract v10: source-anchored frontage profiles
+constrain categorical topology before object layout. The qualitative reference
+does not fix surveyed dimensions, so lot dimensions, offsets, boundary height,
+member spacing and clutter remain seed-variable; it does prevent an observed
+raised Dublin terrace from independently rerolling a suburban driveway, opaque
+vehicle gate, hedge or timber pedestrian leaf. Dublin raised-basement profiles
+now use the Reference 6 family: no in-lot driveway, street-edge parking, low
+masonry plinths with iron railings, and a low open-bar iron pedestrian gate.
+Tralee wide-gated profiles use the Reference 7 family: a driveway between
+rendered boundary walls and piers with paired open-bar metal leaves. Side
+passage access stays an independent operable assembly and is represented as a
+recessed framed timber door with matching fixed timber infill. Gate roots are
+low structural rails and the complete visible leaf is composed from stiles,
+rails and bounded vertical bars; this removes the former opaque slab hidden
+behind decorative frame members while retaining conservative collidable
+members. The O5 batch remains unaccepted pending refreshed remote Genesis
+review and owner inspection.
+
+The frontage grammar records compatible axes rather than one monolithic gate
+template: `boundary-family`, `opening-arrangement`, `gate-leaf-pattern`, and
+`pier-family`. Seeded variants within a family change wall and gate height,
+railing height and spacing, leaf-bar count, and plain, graduated, or diagonal-
+braced iron construction. Timber side doors use boarded leaves and matching
+posts/infill. The source anchor constrains incompatible combinations but does
+not make successive generated fronts identical.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

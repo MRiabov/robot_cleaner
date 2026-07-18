@@ -28,7 +28,6 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         "site.road",
         "house.main",
         "house.door.front.threshold",
-        "terrain.driveway",
         "terrain.entrance-path",
         "terrain.front-gate-path",
         "access.front-gate",
@@ -51,7 +50,6 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
     assert {
         "site.road",
         "access.side-passage",
-        "terrain.driveway",
         "garden.bed",
         "garden.lawn.front",
         "terrain.entrance-path",

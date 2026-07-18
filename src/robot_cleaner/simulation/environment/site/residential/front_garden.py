@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import atan2, degrees, hypot
+
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     InteractionRole,
@@ -24,10 +26,10 @@ def build_front_garden_objects(
     by_id = {item.semantic_id: item for item in objects}
     bed = _box(by_id, "garden.bed")
     path = _box(by_id, "terrain.entrance-path")
-    front_gate = _box(by_id, "access.front-gate")
-    side_gate = _box(by_id, "access.side-gate")
+    front_gate = by_id["access.front-gate"]
+    side_gate = by_id["access.side-gate"]
     driveway_gate_leaves = tuple(
-        _box(by_id, f"access.driveway-gate.leaf.{side}")
+        by_id[f"access.driveway-gate.leaf.{side}"]
         for side in ("west", "east")
         if f"access.driveway-gate.leaf.{side}" in by_id
     )
@@ -66,14 +68,24 @@ def build_front_garden_objects(
             )
         )
     result.extend(_bed_edging(bed))
-    result.extend(
-        _gate_assembly("access.front-gate", front_gate, topology.gate_variant)
-    )
+    result.extend(_gate_assembly(front_gate, topology.gate_variant))
     if driveway_gate_leaves:
         result.extend(_driveway_gate_assembly(driveway_gate_leaves))
-    result.extend(_gate_assembly("access.side-gate", side_gate, topology.gate_variant))
+    result.extend(_gate_assembly(side_gate, topology.gate_variant))
+    fixed_side_infill = by_id.get("access.side-gate.fixed-panel")
+    if fixed_side_infill is not None:
+        fixed_geometry = _box_geometry(fixed_side_infill)
+        result.extend(
+            _gate_leaf_details(
+                fixed_side_infill.semantic_id,
+                fixed_geometry,
+                leaf_height_m=fixed_geometry.size_z_m,
+                open_bar_leaf=False,
+                pattern="timber-boarded",
+            )
+        )
     result.extend(_path_and_entrance_assembly(path, foundation, seed))
-    result.extend(_front_boundary_details(by_id))
+    result.extend(_front_boundary_details(by_id, seed))
     result.extend(_planters(path, seed))
     if "basement" in profile_id or seed % 5 == 0:
         result.extend(_lightwell_assembly(foundation, seed))
@@ -134,11 +146,29 @@ def _bed_edging(bed: BoxGeometry) -> tuple[SceneObject, ...]:
 
 
 def _gate_assembly(
-    semantic_id: str, gate: BoxGeometry, gate_variant: str
+    gate_object: SceneObject, gate_variant: str
 ) -> tuple[SceneObject, ...]:
+    semantic_id = gate_object.semantic_id
+    gate = _box_geometry(gate_object)
+    leaf_height_m = _gate_leaf_height_m(gate_object)
+    style = _tag_value(gate_object.tags, "frontage-style:")
+    recessed_timber = "recessed-timber-side-door" in gate_object.tags
     along_x = gate.size_x_m > gate.size_y_m
     half_span_m = (gate.size_x_m if along_x else gate.size_y_m) / 2.0
-    post_offsets = ((-half_span_m - 0.09), (half_span_m + 0.09))
+    post_is_metal = style == "dublin-iron-terrace"
+    post_height_m = leaf_height_m + (0.10 if post_is_metal or recessed_timber else 0.22)
+    post_width_m = 0.10 if post_is_metal else 0.12 if recessed_timber else 0.22
+    post_material = (
+        SurfaceMaterial.METAL
+        if post_is_metal
+        else SurfaceMaterial.TIMBER
+        if recessed_timber
+        else SurfaceMaterial.STONE
+    )
+    post_offsets = (
+        -half_span_m - post_width_m / 2.0,
+        half_span_m + post_width_m / 2.0,
+    )
     result: list[SceneObject] = []
     for index, offset_m in enumerate(post_offsets, start=1):
         result.append(
@@ -148,11 +178,11 @@ def _gate_assembly(
                 InteractionRole.STATIC_COLLIDABLE,
                 gate.center_x_m + (offset_m if along_x else 0.0),
                 gate.center_y_m + (0.0 if along_x else offset_m),
-                1.05,
-                0.18,
-                0.18,
-                2.1,
-                SurfaceMaterial.STONE,
+                post_height_m / 2.0,
+                post_width_m,
+                post_width_m,
+                post_height_m,
+                post_material,
                 "customer",
                 parent_id=semantic_id,
                 tags=("gate-post", f"gate-form:{gate_variant}"),
@@ -165,7 +195,7 @@ def _gate_assembly(
             InteractionRole.STATIC_COLLIDABLE,
             gate.center_x_m + (half_span_m * 0.30 if along_x else 0.0),
             gate.center_y_m + (-0.08 if along_x else half_span_m * 0.30),
-            gate.center_z_m + gate.size_z_m * 0.18,
+            leaf_height_m * 0.58,
             0.10 if along_x else 0.06,
             0.06 if along_x else 0.10,
             0.10,
@@ -175,7 +205,7 @@ def _gate_assembly(
             tags=("gate-handle", "operable-hardware"),
         )
     )
-    for index, height_fraction in enumerate((-0.25, 0.25), start=1):
+    for index, height_fraction in enumerate((0.25, 0.75), start=1):
         result.append(
             _object(
                 f"{semantic_id}.hinge-strap.{index}",
@@ -183,7 +213,7 @@ def _gate_assembly(
                 InteractionRole.STATIC_COLLIDABLE,
                 gate.center_x_m - (half_span_m - 0.16 if along_x else 0.0),
                 gate.center_y_m - (0.07 if along_x else half_span_m - 0.16),
-                gate.center_z_m + gate.size_z_m * height_fraction,
+                leaf_height_m * height_fraction,
                 0.32 if along_x else 0.05,
                 0.05 if along_x else 0.32,
                 0.06,
@@ -193,36 +223,53 @@ def _gate_assembly(
                 tags=("gate-hinge-strap", "operable-hardware"),
             )
         )
-    result.extend(_gate_leaf_details(semantic_id, gate))
+    result.extend(
+        _gate_leaf_details(
+            semantic_id,
+            gate,
+            leaf_height_m=leaf_height_m,
+            open_bar_leaf="open-bar-leaf" in gate_object.tags,
+            pattern=_tag_value(gate_object.tags, "gate-leaf-pattern:"),
+        )
+    )
     return tuple(result)
 
 
-def _driveway_gate_assembly(
-    leaves: tuple[BoxGeometry, ...],
-) -> tuple[SceneObject, ...]:
+def _driveway_gate_assembly(leaves: tuple[SceneObject, ...]) -> tuple[SceneObject, ...]:
     if len(leaves) != 2:
         raise ValueError("O5_DRIVEWAY_GATE_REQUIRES_TWO_LEAVES")
-    west, east = leaves
+    west_object, east_object = leaves
+    west = _box_geometry(west_object)
+    leaf_height_m = _gate_leaf_height_m(west_object)
     result: list[SceneObject] = [
         _object(
             "access.driveway-gate.post.west",
             SceneObjectKind.WALL,
             InteractionRole.STATIC_COLLIDABLE,
-            west.world_bounds.minimum.x_m - 0.09,
+            west.world_bounds.minimum.x_m - 0.12,
             west.center_y_m,
-            0.82,
-            0.18,
-            0.18,
-            1.64,
-            SurfaceMaterial.STONE,
+            (leaf_height_m + 0.24) / 2.0,
+            0.24,
+            0.24,
+            leaf_height_m + 0.24,
+            SurfaceMaterial.RENDER,
             "customer",
             parent_id="access.driveway-gate.leaf.west",
             tags=("gate-post", "driveway-vehicle-gate"),
         )
     ]
-    for side, leaf in (("west", west), ("east", east)):
+    for side, leaf_object in (("west", west_object), ("east", east_object)):
+        leaf = _box_geometry(leaf_object)
         semantic_id = f"access.driveway-gate.leaf.{side}"
-        result.extend(_gate_leaf_details(semantic_id, leaf))
+        result.extend(
+            _gate_leaf_details(
+                semantic_id,
+                leaf,
+                leaf_height_m=_gate_leaf_height_m(leaf_object),
+                open_bar_leaf=True,
+                pattern=_tag_value(leaf_object.tags, "gate-leaf-pattern:"),
+            )
+        )
         latch_direction = 1.0 if side == "west" else -1.0
         result.append(
             _object(
@@ -231,7 +278,7 @@ def _driveway_gate_assembly(
                 InteractionRole.STATIC_COLLIDABLE,
                 leaf.center_x_m + latch_direction * (leaf.size_x_m / 2.0 - 0.12),
                 leaf.center_y_m - 0.07,
-                leaf.center_z_m,
+                leaf_height_m * 0.55,
                 0.12,
                 0.05,
                 0.10,
@@ -244,12 +291,20 @@ def _driveway_gate_assembly(
     return tuple(result)
 
 
-def _gate_leaf_details(semantic_id: str, gate: BoxGeometry) -> tuple[SceneObject, ...]:
-    """Give a neutral gate leaf a readable framed-door construction."""
+def _gate_leaf_details(
+    semantic_id: str,
+    gate: BoxGeometry,
+    *,
+    leaf_height_m: float,
+    open_bar_leaf: bool,
+    pattern: str | None,
+) -> tuple[SceneObject, ...]:
+    """Build either an open Irish iron leaf or a framed solid side door."""
     face_y_m = gate.center_y_m - gate.size_y_m / 2.0 - 0.025
     stile_offset_m = max(gate.size_x_m / 2.0 - 0.075, 0.0)
-    rail_offset_m = gate.size_z_m * 0.34
+    rail_offset_m = leaf_height_m / 2.0 - 0.09
     members: list[SceneObject] = []
+    frame_material = SurfaceMaterial.METAL if open_bar_leaf else SurfaceMaterial.TIMBER
     for side, direction in (("west", -1.0), ("east", 1.0)):
         members.append(
             _object(
@@ -258,11 +313,11 @@ def _gate_leaf_details(semantic_id: str, gate: BoxGeometry) -> tuple[SceneObject
                 InteractionRole.STATIC_COLLIDABLE,
                 gate.center_x_m + direction * stile_offset_m,
                 face_y_m,
-                gate.center_z_m,
+                leaf_height_m / 2.0,
                 0.075,
                 0.05,
-                max(gate.size_z_m - 0.12, 0.12),
-                SurfaceMaterial.METAL,
+                max(leaf_height_m - 0.12, 0.12),
+                frame_material,
                 "customer",
                 parent_id=semantic_id,
                 tags=("gate-leaf-frame", "operable-hardware"),
@@ -276,16 +331,85 @@ def _gate_leaf_details(semantic_id: str, gate: BoxGeometry) -> tuple[SceneObject
                 InteractionRole.STATIC_COLLIDABLE,
                 gate.center_x_m,
                 face_y_m,
-                gate.center_z_m + direction * rail_offset_m,
+                leaf_height_m / 2.0 + direction * rail_offset_m,
                 max(gate.size_x_m - 0.12, 0.12),
                 0.05,
                 0.075,
-                SurfaceMaterial.METAL,
+                frame_material,
                 "customer",
                 parent_id=semantic_id,
                 tags=("gate-leaf-frame", "operable-hardware"),
             )
         )
+    if open_bar_leaf:
+        clear_width_m = max(gate.size_x_m - 0.20, 0.10)
+        bar_count = max(3, round(clear_width_m / 0.14))
+        for index in range(bar_count):
+            fraction = (index + 0.5) / bar_count
+            bar_height_m = max(leaf_height_m - 0.18, 0.12)
+            if pattern == "graduated-vertical":
+                bar_height_m -= 0.14 * abs(2.0 * fraction - 1.0)
+            members.append(
+                _object(
+                    f"{semantic_id}.bar.{index + 1:02d}",
+                    SceneObjectKind.GATE,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    gate.world_bounds.minimum.x_m + 0.10 + fraction * clear_width_m,
+                    face_y_m,
+                    bar_height_m / 2.0,
+                    0.035,
+                    0.045,
+                    bar_height_m,
+                    SurfaceMaterial.METAL,
+                    "customer",
+                    parent_id=semantic_id,
+                    tags=("gate-leaf-bar", "operable-hardware"),
+                )
+            )
+        if pattern == "diamond-braced":
+            brace_rise_m = leaf_height_m * 0.58
+            brace_run_m = clear_width_m / 2.0
+            brace_length_m = hypot(brace_run_m, brace_rise_m)
+            brace_pitch_deg = degrees(atan2(brace_rise_m, brace_run_m))
+            for side, direction in (("west", -1.0), ("east", 1.0)):
+                members.append(
+                    _object(
+                        f"{semantic_id}.brace.{side}",
+                        SceneObjectKind.GATE,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        gate.center_x_m + direction * clear_width_m / 4.0,
+                        face_y_m - 0.01,
+                        leaf_height_m * 0.36,
+                        brace_length_m,
+                        0.04,
+                        0.045,
+                        SurfaceMaterial.METAL,
+                        "customer",
+                        parent_id=semantic_id,
+                        pitch_deg=direction * brace_pitch_deg,
+                        tags=("gate-leaf-brace", "operable-hardware"),
+                    )
+                )
+    elif pattern == "timber-boarded":
+        board_count = max(3, round(gate.size_x_m / 0.16))
+        for index in range(1, board_count):
+            members.append(
+                _object(
+                    f"{semantic_id}.board-joint.{index:02d}",
+                    SceneObjectKind.GATE,
+                    InteractionRole.KINEMATIC_VISUAL,
+                    gate.world_bounds.minimum.x_m + index * gate.size_x_m / board_count,
+                    face_y_m - 0.015,
+                    leaf_height_m / 2.0,
+                    0.018,
+                    0.025,
+                    max(leaf_height_m - 0.18, 0.12),
+                    SurfaceMaterial.METAL,
+                    "customer",
+                    parent_id=semantic_id,
+                    tags=("timber-board-joint", "operable-hardware"),
+                )
+            )
     return tuple(members)
 
 
@@ -381,9 +505,15 @@ def _path_and_entrance_assembly(
     return tuple(result)
 
 
-def _front_boundary_details(by_id: dict[str, SceneObject]) -> tuple[SceneObject, ...]:
+def _front_boundary_details(
+    by_id: dict[str, SceneObject], seed: int
+) -> tuple[SceneObject, ...]:
     result: list[SceneObject] = []
-    for semantic_id in ("boundary.front-wall", "boundary.west.front-wall"):
+    for semantic_id in (
+        "boundary.front-wall.west",
+        "boundary.front-wall",
+        "boundary.west.front-wall",
+    ):
         boundary = by_id.get(semantic_id)
         if (
             boundary is None
@@ -409,6 +539,48 @@ def _front_boundary_details(by_id: dict[str, SceneObject]) -> tuple[SceneObject,
                 tags=("boundary", "coping"),
             )
         )
+        if "iron-railing-plinth" not in boundary.tags:
+            continue
+        railing_height_m = (0.56, 0.62, 0.70)[seed % 3]
+        top_z_m = geometry.world_bounds.maximum.z_m + railing_height_m
+        result.append(
+            _object(
+                f"{semantic_id}.railing.top",
+                SceneObjectKind.RAILING,
+                InteractionRole.STATIC_COLLIDABLE,
+                geometry.center_x_m,
+                geometry.center_y_m,
+                top_z_m,
+                max(geometry.size_x_m - 0.08, 0.08),
+                0.05,
+                0.055,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id=semantic_id,
+                tags=("iron-boundary", "railing-top"),
+            )
+        )
+        bar_spacing_m = (0.15, 0.18, 0.21)[seed % 3]
+        bar_count = max(2, round(max(geometry.size_x_m - 0.10, 0.10) / bar_spacing_m))
+        for index in range(bar_count):
+            fraction = (index + 0.5) / bar_count
+            result.append(
+                _object(
+                    f"{semantic_id}.railing.bar.{index + 1:02d}",
+                    SceneObjectKind.RAILING,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    geometry.world_bounds.minimum.x_m + fraction * geometry.size_x_m,
+                    geometry.center_y_m,
+                    geometry.world_bounds.maximum.z_m + railing_height_m / 2.0,
+                    0.035,
+                    0.045,
+                    railing_height_m,
+                    SurfaceMaterial.METAL,
+                    "customer",
+                    parent_id=semantic_id,
+                    tags=("iron-boundary", "railing-bar"),
+                )
+            )
     return tuple(result)
 
 
@@ -501,7 +673,22 @@ def _lightwell_assembly(foundation: BoxGeometry, seed: int) -> tuple[SceneObject
 
 
 def _box(by_id: dict[str, SceneObject], semantic_id: str) -> BoxGeometry:
-    geometry = by_id[semantic_id].geometry
+    return _box_geometry(by_id[semantic_id])
+
+
+def _box_geometry(item: SceneObject) -> BoxGeometry:
+    geometry = item.geometry
     if not isinstance(geometry, BoxGeometry):
-        raise ValueError(f"O5_FRONT_GARDEN_REQUIRES_BOX:{semantic_id}")
+        raise ValueError(f"O5_FRONT_GARDEN_REQUIRES_BOX:{item.semantic_id}")
     return geometry
+
+
+def _tag_value(tags: tuple[str, ...], prefix: str) -> str | None:
+    return next(
+        (tag.removeprefix(prefix) for tag in tags if tag.startswith(prefix)), None
+    )
+
+
+def _gate_leaf_height_m(item: SceneObject) -> float:
+    tagged = _tag_value(item.tags, "gate-leaf-height-m:")
+    return float(tagged) if tagged is not None else _box_geometry(item).size_z_m
