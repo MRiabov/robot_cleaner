@@ -39,6 +39,7 @@ class WindowTargetProvider(Protocol):
         self, target: WindowTarget, point: PanePoint
     ) -> MastTargetPose: ...
 
+
 @dataclass(frozen=True)
 class DeterministicOraclePaneProvider:
     """Static ground truth for tests until Genesis exposes an exact pane scenario."""
@@ -120,9 +121,7 @@ class CartesianPaneMapping:
         ):
             raise ValueError("pane-local point lies outside target geometry")
         selected_contact_depth_m = (
-            self.contact_depth_m
-            if contact_depth_m is None
-            else contact_depth_m
+            self.contact_depth_m if contact_depth_m is None else contact_depth_m
         )
         if selected_contact_depth_m < 0.0:
             raise ValueError("contact depth must be non-negative")
