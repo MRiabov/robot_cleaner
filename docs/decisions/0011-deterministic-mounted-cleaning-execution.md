@@ -124,6 +124,28 @@ confirmations, not from command acceptance alone. Runtime safety and firmware
 remain independently authoritative. Routine human alignment and per-pane
 completion confirmation remain outside nominal P0 operation.
 
+For ordinary rectangular windows, the versioned deterministic normal-cleaning
+pattern is panel-aware and top-first. The cleanable denominator is the union of
+the window's glass panels; exterior frames, mullions, transoms, sills and other
+members are obstacles rather than coverage. The executor completes all top
+work across the window before descending: four to six whole-window top-
+conditioning sweeps (default five), then nominal `0.25 m` up-and-right/return
+zigzags and reinforced top cleaning clipped inside each panel. It subsequently
+cleans successively lower panel-local square/zigzag bands with nominal
+`0.50-0.75 m` strokes. This fixed top weighting represents the ordinary prior
+that upper glass accumulates more dirt; revisioned dirt-severity evidence may
+increase bounded treatment without granting trajectory authority to a model.
+
+The contacted brush never transits across an exterior member. A panel change
+disables water, backs off from the surface, moves through a collision-checked
+transition, reacquires contact on the next panel and reauthorizes water. If
+reach limits exclude only a contiguous bottom region, the executor may finish
+without that region only after measured executed coverage reaches at least
+`80%` of total cleanable glass area and all required top work is confirmed.
+Any unreachable top/interior gap or result below `80%` routes to deterministic
+reposition, review or autonomous-incomplete; planned coverage and a completed-
+stroke counter cannot authorize completion.
+
 This boundary does not prohibit model-backed chassis navigation or local
 obstacle response before mast operation. The minimum model-backed P0 slice may
 satisfy fast embodied action ownership through those mobility
@@ -162,6 +184,10 @@ on the deterministic executor.
   mounted-cleaning supervision evidence.
 - Record planned coverage, measured executed coverage, and visual completion as
   distinct evidence sources.
+- Replace M5's pane-only uniform vertical passes with the window-level,
+  panel-aware top-conditioning, `0.25 m` top zigzag, reinforced-panel-top and
+  descending `0.50-0.75 m` square/zigzag pattern, including contact-safe panel
+  transitions and the bottom-only `80%` reach rule.
 - Add the pane-local box request with a 25% area ceiling and one-or-two repeat
   count, plus deterministic localized-coverage planning, single-active-request
   arbitration, duplicate coalescing, and retry/resource budgets.
@@ -177,7 +203,11 @@ Validate the decision with fixed normal and faulted M5/M11 episodes that use
 measured Genesis mast and compliant-brush state, never direct endpoint
 assignment. The executor must meet coverage, contact, water, pause, abort,
 freshness, force, and safe-retraction gates without a model generating physical
-cleaning motion. Fixed abnormal-soiling evidence must also request valid and
+cleaning motion. Normal-pattern evidence must show four to six top-conditioning
+sweeps, panel-clipped `0.25 m` top zigzags, reinforced panel tops, descending
+`0.50-0.75 m` strokes, water-off/back-off panel transitions, all top work before
+lower work, and either complete glass coverage or a bottom-only omission with
+at least `80%` measured coverage. Fixed abnormal-soiling evidence must also request valid and
 invalid pane-local boxes, one and two repeats, and extra scrubbing; each accepted
 request must interrupt at a safe checkpoint, cover no more than 25% of the
 cleanable pane, produce a deterministic localized path, and terminate after at
