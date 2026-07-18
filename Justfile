@@ -37,8 +37,8 @@ lightning-studio-pull path:
     uv run --locked python scripts/lightning_studio.py pull {{quote(path)}}
 
 # Install or repair persistent ordinary GitHub Actions listeners in Lightning.
-lightning-ci-provision repository_url runner_version runner_sha256 runner_count="3":
-    uv run --locked python scripts/lightning_studio.py provision-ci --repository-url {{quote(repository_url)}} --runner-version {{quote(runner_version)}} --runner-sha256 {{quote(runner_sha256)}} --runner-count {{quote(runner_count)}}
+lightning-ci-provision repository_url runner_version runner_sha256:
+    uv run --locked python scripts/lightning_studio.py provision-ci --repository-url {{quote(repository_url)}} --runner-version {{quote(runner_version)}} --runner-sha256 {{quote(runner_sha256)}}
 
 # Route one development render through bounded local capacity or the CPU Studio.
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="2":

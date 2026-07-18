@@ -12,7 +12,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 
 Repository CI executes across two persistent, repository-scoped Linux x86_64
 runners sharing one four-vCPU, 8 GB OVH host and up to three ordinary-only
-listeners sharing one four-vCPU Lightning Studio. Every listener carries the
+listeners, each on an independent four-vCPU Lightning Studio. Every listener carries the
 `robot-ci` label. The OVH ordinary listener and all Lightning listeners carry
 `robot-ci-ordinary`; Lightning additionally carries `robot-ci-lightning`.
 Exactly one OVH listener carries `robot-ci-genesis`; both Genesis integration
@@ -21,9 +21,9 @@ repository runs at most one Genesis-initializing job at a time. When Genesis
 work is selected, static quality and general tests require the ordinary label
 so they cannot occupy the Genesis runner. The Genesis job also depends on
 completion of its workflow's general job: the two OVH services share one host,
-so those compute-heavy phases must not overlap there. OVH ordinary jobs receive
-two xdist workers. Lightning ordinary jobs receive one because three listener
-processes share four Studio vCPUs. Genesis jobs receive one because
+so those compute-heavy phases must not overlap there. OVH and Lightning
+ordinary jobs receive two xdist workers on their respective four-vCPU
+machines. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
 
@@ -80,8 +80,8 @@ build.
 The OVH services do not receive independent CPU or memory cgroup ceilings. A
 lone job may use all four OVH vCPUs and the RAM not required by the operating
 system; when both services are active, Linux schedules them against the shared
-machine. Lightning listeners likewise share the Studio instead of owning
-reserved cores; their one-worker pytest limit bounds oversubscription. The
+machine. Each Lightning listener owns its Studio machine allocation; listeners
+must not be co-located to simulate independent overflow capacity. The
 dedicated OVH host's 8 GB RAM and
 host-level swap form one shared pool, so the serialized Genesis job may use the
 memory that the concurrently running ordinary job does not need. The host must
@@ -94,15 +94,15 @@ are never stored in repository configuration.
 
 Lightning listeners use
 `scripts/provision_lightning_github_runners.sh`, persist repository-scoped
-runner credentials inside the Studio, and restart through its managed on-start
+runner credentials inside its Studio, and restart through its managed on-start
 hook. Each listener has a persistent runner-local `uv` cache and project
 environment beneath its Actions tool directory. Lightning dependency state
 stays at the edge instead of passing through GitHub's cache service, and
 concurrent package preparation cannot corrupt a shared archive. They are an
 accepted execution environment only for static quality and
 simulator-neutral general tests. Manual development dispatch and GitHub Actions
-do not share a cross-system CPU lock; do not intentionally saturate both
-three-wide pools at once. If Lightning is offline, GitHub retains required jobs
+do not share a cross-system CPU lock; do not dispatch development work onto a
+Studio whose CI listener is busy. If Lightning is offline, GitHub retains required jobs
 in its queue for another matching ordinary listener.
 
 Change-triggered CI targets five minutes with a warm affected-test cache.
