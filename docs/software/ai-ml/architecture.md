@@ -22,9 +22,16 @@ AI/ML may propose actions, targets, interpretations, and plans. Deterministic ro
 
 During mounted cleaning, the model boundary is narrower: AI/ML may propose pane
 geometry, an alignment target, anomaly or accident evidence, visibility/contact
-evidence, completion, or a stop/reobserve/second-pass outcome. Deterministic
-software generates and executes alignment, contact, brush-coverage, water, and
-retraction motion. AI/ML does not stream the physical cleaning trajectory.
+evidence, completion, or a stop/reobserve/additional-cleaning outcome. A VLA/VLM
+may identify one axis-aligned pane-local box covering at most 25% of the current
+cleanable pane and request one or two additional passes. For localized adhered
+contamination such as bird droppings, it may attach the bounded
+`extra_scrub_required` treatment intent.
+Deterministic software chooses the safe interruption checkpoint and the
+versioned extra-scrub pattern, then generates and executes alignment, contact,
+brush-coverage, water, and retraction motion. AI/ML does not stream the physical
+cleaning trajectory or choose scrub force, speed, internal scrub cycles, or
+water timing; it chooses only the bounded one-or-two-pass `repeat_count`.
 
 The [robotic policy architecture](../robot-policy/architecture.md) defines how
 these model outputs participate in a persistent closed loop, including the
@@ -135,7 +142,9 @@ The AI/ML system should help the robot:
 - Understand where windows and panes are.
 - Propose and refine alignment targets for a selected pane.
 - Supervise deterministic cleaning through anomaly, visibility, contact, and
-  completion evidence.
+  completion evidence, including a single at-most-25% pane-local box and one-or-
+  two repeat request for abnormal dirt, with `extra_scrub_required` for localized
+  adhered contamination.
 - Estimate completion.
 - Avoid damaging customer property.
 - Respect human instructions.

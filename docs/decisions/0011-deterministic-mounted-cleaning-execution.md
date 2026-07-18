@@ -55,15 +55,17 @@ servo path.
 
 Models may identify and ground panes, propose an alignment target and approach
 vector, detect obstructions or anomalies, estimate visibility and completion,
-and request stop, reobserve, skip, review, or a second pass. After deterministic
-authority accepts a pane target and enters `MAST_OPERATION`, deterministic
-software generates and executes all actuator references for alignment,
-approach, contact acquisition, coverage, interruption response, back-off, and
-retraction. The same executor owns water timing and measured progress.
+and request stop, reobserve, skip, review, or one or two additional passes over
+one bounded pane-local box. After deterministic authority accepts a pane target
+and enters `MAST_OPERATION`, deterministic software generates and executes all
+actuator references for alignment, approach, contact acquisition, coverage,
+interruption response, back-off, and retraction. The same executor owns water
+timing and measured progress.
 
 Model output can materially change whether and where cleaning starts, whether
-it is interrupted, and whether another deterministic pass is requested. It
-cannot stream or persist the physical cleaning trajectory.
+normal completion is interrupted, which valid box is recleaned, and whether it
+receives one or two additional deterministic passes. It cannot stream or
+persist the physical cleaning trajectory.
 
 ### Option 3: Human-Confirmed Cleaning Execution
 
@@ -90,10 +92,32 @@ deterministic mounted-cleaning executor owns:
 
 ML and other uncertain providers may propose pane geometry, target or approach
 refinement, obstruction and accident evidence, contact or visibility evidence,
-completion and gap estimates, and stop, reobserve, skip, review, or second-pass
-outcomes. These remain revisioned evidence or goals. A model provider must not
+completion and gap estimates, and stop, reobserve, skip, review, or additional-
+cleaning outcomes. A localized additional-cleaning request identifies the pane,
+one axis-aligned box in the pane frame, the abnormal-soiling evidence,
+confidence, source observation and belief revisions, validity horizon, a
+`repeat_count` of one or two, and an optional bounded treatment intent such as
+`extra_scrub_required` for localized adhered contamination such as bird
+droppings. The box must lie wholly inside the current cleanable pane region and
+cover no more than 25% of that region's area. It does not specify brush strokes,
+actuator references, force, speed, or water timing. These remain revisioned
+evidence or goals. A model provider must not
 emit mast trajectories or action chunks for mounted cleaning, and model loss or
 timeout must not leave persistent mast motion or water flow.
+
+An accepted additional-cleaning request may interrupt normal completion. The
+deterministic interrupt arbiter applies it at a safe motion checkpoint, rejects
+an out-of-bounds, non-finite, degenerate, stale, or over-25% box, and generates
+the localized coverage path inside the accepted box. Only one additional-
+cleaning box may be active at a time. Duplicate or overlapping requests are
+coalesced without adding their repetition counts, and one box or overlapping
+dirty region may receive at most two additional passes for the pane attempt.
+For `extra_scrub_required`, the executor selects the versioned deterministic
+extra-scrub pattern and owns its speed, overlap, internal scrub cycles,
+contact/force envelope, and water timing. Configured pass, region, simulation-
+time, water, battery, and recovery budgets prevent unbounded cleaning. An
+unresolved request after budget exhaustion becomes a visible review or
+autonomous-incomplete outcome rather than silently extending actuation.
 
 The deterministic executor advances from measured state and simple local
 confirmations, not from command acceptance alone. Runtime safety and firmware
@@ -138,6 +162,9 @@ on the deterministic executor.
   mounted-cleaning supervision evidence.
 - Record planned coverage, measured executed coverage, and visual completion as
   distinct evidence sources.
+- Add the pane-local box request with a 25% area ceiling and one-or-two repeat
+  count, plus deterministic localized-coverage planning, single-active-request
+  arbitration, duplicate coalescing, and retry/resource budgets.
 
 ## Validation And Revisit Trigger
 
@@ -145,7 +172,11 @@ Validate the decision with fixed normal and faulted M5/M11 episodes that use
 measured Genesis mast and compliant-brush state, never direct endpoint
 assignment. The executor must meet coverage, contact, water, pause, abort,
 freshness, force, and safe-retraction gates without a model generating physical
-cleaning motion.
+cleaning motion. Fixed abnormal-soiling evidence must also request valid and
+invalid pane-local boxes, one and two repeats, and extra scrubbing; each accepted
+request must interrupt at a safe checkpoint, cover no more than 25% of the
+cleanable pane, produce a deterministic localized path, and terminate after at
+most two additional passes within the declared resource budgets.
 
 Revisit only if measured held-out evidence shows that deterministic target-to-
 trajectory conversion cannot achieve the required coverage or contact behavior
