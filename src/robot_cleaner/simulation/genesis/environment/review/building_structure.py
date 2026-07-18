@@ -5,6 +5,8 @@ from __future__ import annotations
 from hashlib import sha256
 from json import dumps, loads
 from pathlib import Path
+from resource import RUSAGE_SELF, getrusage
+from time import perf_counter
 from typing import Protocol, cast
 
 import numpy as np
@@ -13,8 +15,13 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+    INTERIOR_BACKGROUND_TAG,
+    interior_background_summary,
+)
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
@@ -57,6 +64,7 @@ O2_RUNTIME_VIEW_IDS = (
     "street-overview",
     "robot-height-front",
     "facade-aperture-close-up",
+    "cleaning-head-window-close-up",
     "roof-drainage-close-up",
     "extension-join-close-up",
     "extension-door-detail",
@@ -141,9 +149,12 @@ def render_o2_house_structural_review(
     if not view_ids or unknown_views:
         suffix = ",".join(sorted(unknown_views)) if view_ids else "empty"
         raise ValueError(f"O2_RUNTIME_REVIEW_VIEW_SET_INVALID:{suffix}")
+    review_started_s = perf_counter()
     specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
+    export_started_s = perf_counter()
     sidecar = export_o2_house_structural_stage(specification, stage_dir)
+    export_elapsed_s = perf_counter() - export_started_s
     output_dir.mkdir(parents=True, exist_ok=True)
     passes = {
         "shaded": {
@@ -159,6 +170,9 @@ def render_o2_house_structural_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    build_elapsed_s = 0.0
+    render_elapsed_s = 0.0
     poses = {
         view_id: pose
         for view_id, pose in _camera_poses(specification).items()
@@ -170,10 +184,8 @@ def render_o2_house_structural_review(
             sidecar,
             build=False,
             surface_colours=colours,
-            surface_resolver=(
-                genesis_review_surface_resolver(specification, texture_catalog)
-                if texture_catalog is not None
-                else None
+            surface_resolver=genesis_review_surface_resolver(
+                specification, texture_catalog
             ),
             review_uv_resolver=(
                 genesis_review_uv_resolver(specification, texture_catalog)
@@ -206,6 +218,7 @@ def render_o2_house_structural_review(
             visual_only=True,
             review_reference_position=_review_reference_position(specification),
             review_lighting=True,
+            runtime_entities=runtime_entities,
         )
         runtime_mapping = mapping
         typed = cast(_Scene, scene)
@@ -216,14 +229,28 @@ def render_o2_house_structural_review(
                     pos=pose[0],
                     lookat=pose[1],
                     up=pose[2],
-                    fov=42.0,
+                    fov=(62.0 if view_id == "cleaning-head-window-close-up" else 42.0),
                     GUI=False,
                     far=120.0,
                 )
                 for view_id, pose in poses.items()
             }
+            build_started_s = perf_counter()
             build_genesis_scene(typed)
             typed.step()
+            build_elapsed_s += perf_counter() - build_started_s
+            background_ids = {
+                item.semantic_id
+                for item in specification.objects
+                if INTERIOR_BACKGROUND_TAG in item.tags
+            }
+            if any(
+                semantic_id not in runtime_entities
+                or type(runtime_entities[semantic_id]).__name__ != "KinematicEntity"
+                for semantic_id in background_ids
+            ):
+                raise RuntimeError("M8_INTERIOR_BACKGROUND_NOT_KINEMATIC")
+            render_started_s = perf_counter()
             for view_id, camera in cameras.items():
                 rgb, _, segmentation, normal = camera.render(
                     rgb=True,
@@ -288,6 +315,7 @@ def render_o2_house_structural_review(
                         tuple(entry.semantic_id for entry in sidecar.entries),
                     )
                     artifact_digests[bounds_path.name] = _digest_file(bounds_path)
+            render_elapsed_s += perf_counter() - render_started_s
         finally:
             typed.destroy()
     canonical_view = (
@@ -323,6 +351,23 @@ def render_o2_house_structural_review(
             "entity_kind": "KINEMATIC_VISUAL",
             "collision_enabled": False,
             "reason": "camera review does not create physics evidence",
+        },
+        "interior_background": {
+            **interior_background_summary(specification.objects),
+            "rendered_triangle_count": 12
+            * int(interior_background_summary(specification.objects)["entity_count"]),
+            "runtime_entity_types": {
+                semantic_id: type(runtime_entities[semantic_id]).__name__
+                for semantic_id in sorted(runtime_entities)
+                if semantic_id.startswith("house.interior.")
+            },
+        },
+        "performance": {
+            "stage_export_ms": round(export_elapsed_s * 1000.0, 3),
+            "scene_build_and_first_step_ms": round(build_elapsed_s * 1000.0, 3),
+            "all_camera_render_ms": round(render_elapsed_s * 1000.0, 3),
+            "review_total_ms": round((perf_counter() - review_started_s) * 1000.0, 3),
+            "peak_rss_kib": getrusage(RUSAGE_SELF).ru_maxrss,
         },
         "professional_texture_catalog": (
             {
@@ -705,6 +750,7 @@ def _camera_poses(
             (center_x, minimum_y, aperture_center_z),
             (0.0, 0.0, 1.0),
         ),
+        "cleaning-head-window-close-up": _cleaning_head_window_camera(specification),
         "roof-drainage-close-up": (
             (
                 maximum_x + max(span * 0.30, 4.0),
@@ -744,6 +790,55 @@ def _review_reference_position(
     )
     bounds = road.geometry.world_bounds
     return (bounds.minimum.x_m + 1.2, bounds.minimum.y_m + 0.8, 0.15)
+
+
+def _cleaning_head_window_camera(
+    specification: ResidentialSceneSpec,
+) -> tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]:
+    """Place a near-pane camera at the least-obscured reachable front target."""
+    curtain_rank = {
+        "bare": 0,
+        "open": 1,
+        "tied": 2,
+        "partly-drawn": 3,
+        "closed": 4,
+    }
+
+    def visibility_rank(item: SceneObject) -> tuple[int, str]:
+        opening_tag = f"opening:{item.semantic_id.removesuffix('.pane')}"
+        states = {
+            tag.removeprefix("curtain-state:")
+            for curtain in specification.objects
+            if opening_tag in curtain.tags
+            for tag in curtain.tags
+            if tag.startswith("curtain-state:")
+        }
+        rank = min((curtain_rank[state] for state in states), default=0)
+        return (rank, item.semantic_id)
+
+    front_panes = tuple(
+        item
+        for item in specification.objects
+        if item.semantic_id.startswith("house.window.front.")
+        and item.semantic_id.endswith(".pane")
+    )
+    if not front_panes:
+        raise ValueError("M8_CLEANING_HEAD_CAMERA_FRONT_PANE_MISSING")
+    reachable_panes = tuple(item for item in front_panes if item.reachable is True)
+    pane = min(reachable_panes or front_panes, key=visibility_rank)
+    bounds = pane.geometry.world_bounds
+    center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
+    center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
+    center_z_m = (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
+    return (
+        (center_x_m, bounds.minimum.y_m - 1.8, center_z_m),
+        (center_x_m, center_y_m + 2.8, bounds.minimum.z_m + 0.65),
+        (0.0, 0.0, 1.0),
+    )
 
 
 def _save_runtime_pass(
@@ -900,6 +995,14 @@ def _surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, flo
         return (0.48, 0.22, 0.14)
     if material is SurfaceMaterial.METAL:
         return (0.22, 0.25, 0.28)
+    if material is SurfaceMaterial.INTERIOR_PAINT:
+        return (0.73, 0.69, 0.62)
+    if material is SurfaceMaterial.TEXTILE:
+        return (0.44, 0.16, 0.24)
+    if material is SurfaceMaterial.CERAMIC:
+        return (0.38, 0.57, 0.58)
+    if material is SurfaceMaterial.WARM_LIGHT:
+        return (1.0, 0.72, 0.28)
     if material is SurfaceMaterial.TARMAC:
         return (0.14, 0.15, 0.16)
     if material in {SurfaceMaterial.CONCRETE, SurfaceMaterial.PAVING}:
