@@ -93,10 +93,11 @@ just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ## GitHub Actions Overflow Runners
 
 Up to three persistent CPU Studios can each expose one repository-scoped
-GitHub Actions listener for ordinary CI overflow. They carry `robot-ci`,
-`robot-ci-ordinary`, and `robot-ci-lightning`; they deliberately do not carry
-`robot-ci-genesis`. Static quality and simulator-neutral general tests may use
-these listeners, while Genesis integration remains on the dedicated OVH runner.
+GitHub Actions listener for CI overflow. They carry `robot-ci`,
+`robot-ci-ordinary`, `robot-ci-genesis`, and `robot-ci-lightning`. Static
+quality, simulator-neutral general tests, and the sequential CPU Genesis and
+rendering gate may use any listener; canonical qualification remains outside
+this development/ordinary-CI pool.
 
 Define the independent fleet in the ignored local `.env`. The JSON order maps
 to `lightning-ci-1` through `lightning-ci-3`, and names and SSH targets must be
@@ -147,20 +148,20 @@ gh api repos/MRiabov/robot_cleaner/actions/runners \
   --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
 ```
 
-Each listener owns a four-vCPU Studio, so Lightning ordinary jobs use four
-xdist workers. OVH ordinary jobs retain two workers because their host also
-owns the Genesis service. Each listener keeps its own persistent `uv` cache and
-lockfile-keyed project environment beneath its
+Each listener owns a four-vCPU Studio, so Lightning general jobs use four xdist
+workers; Genesis remains one sequential process. OVH ordinary jobs retain two
+workers because their host also owns the Genesis service. Each Lightning
+listener keeps its own persistent `uv` cache, lockfile-keyed project
+environment, Genesis scene cache, and Quadrants compilation cache beneath its
 Actions tool directory. A changed `uv.lock` creates a new environment instead
 of destructively replacing the active edge environment in place. Lightning
-jobs disable setup-uv's GitHub dependency cache: packages stay at the edge, and
-later jobs with the same lock reuse the prepared environment without a cache
-upload, restore, or download. The machine boundary, lockfile key, and separate
-paths prevent concurrent mutation of large package archives. The manual development
-dispatcher and GitHub Actions listeners do not share one cross-system capacity
-lock; do not intentionally submit development renders on a Studio whose CI
-listener is busy. If Lightning is offline, required jobs remain queued for a
-matching OVH ordinary listener.
+jobs disable setup-uv's GitHub dependency cache and do not round-trip Genesis
+or Quadrants caches through GitHub: dependencies and compiled artifacts stay at
+the edge. The machine boundary and separate paths prevent concurrent cache
+mutation. The manual development dispatcher and GitHub Actions listeners do
+not share one cross-system capacity lock; do not intentionally submit
+development renders on a Studio whose CI listener is busy. If Lightning is
+offline, required jobs remain queued for a matching OVH listener.
 
 ## Development Job Dispatcher
 

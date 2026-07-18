@@ -11,21 +11,21 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 
 Repository CI executes across two persistent, repository-scoped Linux x86_64
-runners sharing one four-vCPU, 8 GB OVH host and up to three ordinary-only
-listeners, each on an independent four-vCPU Lightning Studio. Every listener carries the
-`robot-ci` label. The OVH ordinary listener and all Lightning listeners carry
-`robot-ci-ordinary`; Lightning additionally carries `robot-ci-lightning`.
-Exactly one OVH listener carries `robot-ci-genesis`; both Genesis integration
-and rendering jobs require that label, so Lightning cannot accept them and the
-repository runs at most one Genesis-initializing job at a time. When Genesis
-work is selected, static quality and general tests require the ordinary label
-so they cannot occupy the Genesis runner. The Genesis job also depends on
-completion of its workflow's general job: the two OVH services share one host,
-so those compute-heavy phases must not overlap there. OVH ordinary jobs receive
-two xdist workers. Each independent Lightning ordinary machine receives four,
-one for each vCPU. Genesis jobs receive one because
+runners sharing one four-vCPU, 8 GB OVH host and up to three listeners, each on
+an independent four-vCPU Lightning Studio. Every listener carries `robot-ci`.
+The OVH ordinary listener and all Lightning listeners carry
+`robot-ci-ordinary`; the OVH Genesis listener and all Lightning listeners carry
+`robot-ci-genesis`; Lightning additionally carries `robot-ci-lightning`.
+Genesis integration and rendering may therefore use any independent Lightning
+machine or the OVH Genesis backstop. Within a workflow, Genesis still depends
+on completion of general so one change does not overlap its own heavy phases.
+OVH ordinary jobs receive two xdist workers. Each independent Lightning general
+job receives four, one for each vCPU. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
+Each Lightning listener retains a machine-local lockfile-keyed dependency
+environment plus Genesis and Quadrants caches; these edge artifacts are not
+uploaded to or restored from GitHub's cache service.
 
 The general tier means simulator-neutral unit and integration tests. It must
 not initialize Genesis or invoke Genesis terrain generation/meshing, scene
