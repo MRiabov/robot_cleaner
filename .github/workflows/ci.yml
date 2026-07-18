@@ -146,6 +146,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
+          cache-local-path: ${{ runner.tool_cache }}/setup-uv-cache
+          cache-suffix: ${{ runner.name }}
 
       - name: Install Python
         run: uv python install 3.12
@@ -192,6 +194,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
+          cache-local-path: ${{ runner.tool_cache }}/setup-uv-cache
+          cache-suffix: ${{ runner.name }}
 
       - name: Install Python
         run: uv python install 3.12
@@ -273,6 +277,8 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
+          cache-local-path: ${{ runner.tool_cache }}/setup-uv-cache
+          cache-suffix: ${{ runner.name }}
 
       - name: Install Python
         run: uv python install 3.12
