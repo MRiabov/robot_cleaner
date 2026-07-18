@@ -605,13 +605,18 @@ just control-genesis
 
 The focused Genesis viewer owns the controls. The manual session disables
 Genesis's conflicting keyboard/help plugin before installing the robot
-bindings; mouse camera navigation remains available. In `MOBILITY`, `W/S` change bounded
-forward/reverse speed, `A/D` change steering, `C` straightens and `M` stops the
-chassis before entering mast operation. In `MAST_OPERATION`, `J/L` yaw left and
-right, `I/K` raise and lower, `U/O` extend and retract, `0` returns to the
+bindings; mouse camera navigation remains available. In `MOBILITY`, `W/S`
+change bounded forward/reverse speed, `A/D` change steering, `C` straightens
+and `M` stops the chassis before entering mast operation. In
+`MAST_OPERATION`, Left/Right yaw, Up/Down raise and lower, Page Up/Page Down
+extend and retract, and `0` returns to the
 supported operating home, and `V` contracts and parks the mast, retracts the
 supports and returns to mobility. `Space` or `X` stops/holds; `Q`, Escape,
 Ctrl-C and errors use the common halt boundary before closing Genesis.
+
+The headless TTY diagnostic retains `J/L`, `I/K`, and `U/O` because terminal
+escape-sequence handling is intentionally separate from the visible viewer
+acceptance controls.
 
 Targets are clamped to the accepted R2/R3 bounds. Chassis and mast actuation
 remain mutually exclusive. The console uses `RuntimeController` and the R5

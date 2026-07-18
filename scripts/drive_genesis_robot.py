@@ -115,7 +115,7 @@ def main() -> None:
     exit_requested = False
     try:
         runtime = _mobility_runtime(environment, arguments.seed)
-        _print_controls()
+        _print_controls(viewer_controls=not arguments.headless)
         key_source = (
             RawTerminal(sys.stdin) if arguments.headless else ViewerKeys(environment)
         )
@@ -328,11 +328,17 @@ def _print_status(
     )
 
 
-def _print_controls() -> None:
+def _print_controls(*, viewer_controls: bool) -> None:
+    control_focus = "Genesis viewer window" if viewer_controls else "terminal"
+    mast_controls = (
+        "Left/Right yaw, Up/Down raise/lower, PageUp/PageDown extend/retract"
+        if viewer_controls
+        else "J/L yaw left/right, I/K raise/lower, U/O extend/retract"
+    )
     print(
-        "Controls (focus the Genesis viewer window):\n"
+        f"Controls (focus the {control_focus}):\n"
         "  MOBILITY  W/S throttle, A/D steering, C straighten, M mast mode\n"
-        "  MAST      J/L yaw left/right, I/K raise/lower, U/O extend/retract\n"
+        f"  MAST      {mast_controls}\n"
         "            0 operating home, V park mast and return to mobility\n"
         "  GLOBAL    Space/X stop or hold, Q/Esc stop and quit"
     )
