@@ -143,6 +143,18 @@ the full-resolution output for texture scale, orientation, seams, stretching,
 missing materials, and physically incoherent assignments. Its verdict remains
 pending independent visual acceptance.
 
+The O5 follow-up command writes
+`artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`.
+At seed 0 the manifest binds scene digest `9ff88eae...ac7`, prepared catalog
+digest `9bb7f264...9e6d`, the four prepared `leafy_grass` channel hashes, and 565
+collision-disabled kinematic review mappings with zero rigid context entities.
+Original-resolution inspection of the front and front-garden close-up confirms
+that the lawn and surrounding grass regions carry visible photographic detail
+without a grass mesh, missing surface, clipping, or texture contamination of
+the semantic-ID and collision-role passes. This is `FAST_KINEMATIC_VISUAL`
+appearance evidence only; collision, contact, support, dynamics, navigation and
+policy remain `NOT_EVALUATED`.
+
 ## Documentation Impact
 
 - This task records its delivery boundary here.
