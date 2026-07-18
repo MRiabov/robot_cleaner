@@ -211,7 +211,7 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 rel=1.0e-3,
             )
             assert two_axis.elastic_mast_wind_force_mast_n[1] == pytest.approx(
-                expected_wind_mast_n[1], rel=1.0e-3
+                expected_wind_mast_n[1], abs=1.0e-4
             )
             environment.set_wind_profile(None)
             environment.set_elastic_mast_diagnostic_load(None)
