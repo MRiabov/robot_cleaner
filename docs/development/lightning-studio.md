@@ -37,6 +37,15 @@ passed to the lifecycle CLI through its child-process environment; they are not
 placed in command arguments or synchronized source. Shell environment values
 take precedence over `.env`.
 
+Large render assets use the separate
+[R2 development asset store](r2-asset-store.md). When `.env.r2` exists in the
+primary checkout, Studio synchronization and isolated-job preparation compare
+the persistent remote credential digests and provision a changed copy over SSH
+stdin. The remote files contain only the R2 endpoint, S3 access key, and S3
+secret; the Cloudflare account ID and management API token are excluded. Secret
+values never enter Git-visible source, archives, or SSH command arguments. Both
+the shared checkout and isolated-worktree parent receive mode-`0600` copies.
+
 `LIGHTNING_STUDIO_REPO_DIR` optionally overrides the persistent remote project
 directory. Its default is
 `/teamspace/studios/this_studio/robot_cleaner`.
@@ -83,6 +92,10 @@ just lightning-studio-push data/m8-runtime-assets/prepared
 
 The explicit upload rejects `.env`, `.git`, `.venv`, private-key extensions,
 logs, and artifact trees. It is not a general secret-transfer mechanism.
+For a reviewed asset family with a tracked R2 lock, prefer
+`just asset-store-fetch <manifest>` in the remote recipe. Its persistent shared
+cache avoids retransferring unchanged GLBs and textures after request worktrees
+expire.
 
 Retrieve only the required repository-relative output:
 

@@ -1,7 +1,7 @@
-# 0005: M8 CC0 Asset Sourcing And Hugging Face Distribution
+# 0005: M8 CC0 Asset Sourcing And R2 Distribution
 
 Status: Accepted
-Date: 2026-07-12
+Date: 2026-07-12; amended 2026-07-18 to select Cloudflare R2
 Owner: Maksym Riabov
 Related requirements: PRD `ENV-005`, `ENV-009`, and `ENV-010`; M8 imported-asset and realistic-rendering requirements
 Related architecture: [Simulation architecture](../software/simulation/architecture.md#516-realistic-rendering-pipeline)
@@ -24,14 +24,14 @@ proportionate to that phase without losing provenance or reproducibility.
 Poly Haven publishes its models, textures, and HDRIs under CC0 and allows
 modification and redistribution. Its website and public API access have terms
 separate from the asset license; the public API currently permits reasonable
-non-commercial use. No official Poly Haven Hugging Face dataset was identified.
-Third-party datasets that mention or mirror Poly Haven are not authoritative
-asset sources for M8.
+non-commercial use. Third-party datasets that mention or mirror Poly Haven are
+not authoritative asset sources for M8.
 
-Hugging Face is nevertheless operationally useful: a project-owned dataset can
-be fetched by revision, cached, selectively downloaded, and hash-verified by
-developers, CI, and coding agents. Upstream acquisition and project distribution
-therefore need not use the same service.
+The project already operates a Cloudflare account with private R2/S3 access.
+R2 provides project-owned object storage, selective downloads, content-addressed
+keys, and ordinary S3 tooling without making upstream marketplace availability
+part of every render. Upstream acquisition and project distribution therefore
+remain separate concerns.
 
 Evidence:
 
@@ -62,18 +62,19 @@ This avoids hosting a derived pack, but makes builds dependent on provider
 availability, mutable upstream files, authentication or API terms, and repeated
 large downloads. It also makes deterministic review harder.
 
-### Option 2: Consume An Unofficial Hugging Face Mirror
+### Option 2: Consume An Unofficial Asset Mirror
 
 This is convenient but weakens authority, provenance, version selection, and
 confidence that every redistributed file retains the claimed upstream license.
-No official Poly Haven mirror was found.
+No authoritative provider mirror was found.
 
-### Option 3: Curate And Publish A Project-Owned Hugging Face Pack
+### Option 3: Curate And Publish A Project-Owned R2 Pack
 
 Selected upstream CC0 assets are downloaded once, normalized, decimated,
-reviewed, and published with provenance and hashes. Consumers fetch a pinned
-dataset revision. This adds a preparation and publishing step but gives M8 a
-small, coherent and reproducible asset boundary.
+reviewed, and published as immutable content-addressed objects with provenance
+and hashes. Consumers fetch a Git-tracked lock manifest. This adds a preparation
+and publishing step but gives M8 a small, coherent and reproducible asset
+boundary.
 
 ### Option 4: Commit Every Asset Directly To The Git Repository
 
@@ -244,42 +245,38 @@ profiles show whichever collision representation is active. Source GLB, runtime
 LOD, derived USD asset layer, and optional proxy hashes remain explicit under
 the owning semantic object.
 
-### Hugging Face Distribution
+### R2 Distribution
 
-The derived pack is published as a public project-owned Hugging Face dataset.
-The repository ID is configuration, not embedded policy; the initial publication
-sets it in the asset-lock manifest after the owner confirms the Hugging Face
-namespace. Consumers require:
+The private `robot-cleaner-development-assets` R2 bucket is the project-owned
+development distribution boundary. Non-secret bucket and key-prefix coordinates
+are tracked in `config/assets/r2-development-v1.json`; S3 credentials and the
+account-specific endpoint remain in ignored `.env.r2` or process environment.
+Every blob uses `v1/sha256/<first-two-hex>/<sha256>` as its immutable object key.
+Git-tracked lock manifests map human-meaningful logical paths to those keys and
+record the expected byte size, media type, SHA-256, provider, provider asset ID,
+license, source URI/revision, and deterministic derivation revision.
 
-- dataset repository ID;
-- immutable Hugging Face commit revision, never `main`;
-- allowlisted paths;
-- expected manifest and file SHA-256 hashes;
-- catalog and preparation revisions; and
-- an offline-cache path.
+The commands in [the R2 asset-store guide](../development/r2-asset-store.md)
+publish prepared directories, verify remote metadata, and explicitly fetch a
+locked pack. Publishing reuses an existing object only when its stored SHA-256
+metadata and byte size match; a mismatch at a content-addressed key fails rather
+than overwriting it. Fetching downloads to a temporary file, verifies byte size
+and SHA-256, and atomically installs the result beneath an ignored output root.
 
-The expected dataset layout is:
+Tiny license-safe fixtures needed by always-on tests remain in Git. Runtime and
+tests never fetch R2 objects implicitly. A render, evidence, or evaluation task
+that requires the complete pack runs the explicit fetch command first and then
+uses the primary checkout's shared verified cache. Remote Lightning worktrees
+follow the same lock. Git-visible source synchronization excludes `.env.r2`; a
+separate digest-aware SSH-stdin step provisions only the three required S3
+variables to the persistent Studio.
 
-```text
-manifest.json
-licenses/
-sources/
-models/<asset-id>/{lod0.glb,lod1.glb,lod2.glb,lod0.usdc,lod1.usdc,lod2.usdc,collision.json}
-materials/<material-id>/
-hdris/<environment-id>/
-visual-reviews/<review-unit-id>.json
-```
-
-Tiny license-safe fixtures needed by always-on tests remain in this Git
-repository. Tests do not fetch the complete Hugging Face pack implicitly. A
-separate explicit setup/evaluation command downloads the pinned pack, verifies
-all hashes, and reuses the local cache.
-
-Publishing the dataset requires owner-supplied Hugging Face credentials and is
-the only external write in this flow. Preparation, validation, and a local
-publishable bundle proceed without credentials; the publication step reports a
-clear blocking requirement rather than accepting an unpinned local directory as
-M8 final evidence.
+GLB, PNG/JPEG, ZIP, and compressed USD payloads are already compressed or
+selectively useful as individual files. The store therefore does not wrap every
+pack in another archive: doing so would add CPU cost and force a full archive
+transfer when one texture or LOD changes. Source archives may remain in their
+provider-supplied compressed form, while prepared files retain independent
+content-addressed keys for cross-pack deduplication.
 
 ## Consequences
 
@@ -296,7 +293,7 @@ M8 final evidence.
 
 - The project must curate, visually review, prepare, and publish the first pack.
 - Poly Haven and ambientCG alone may not contain every desired vehicle or prop.
-- Hugging Face publication requires an owner namespace and credentials.
+- R2 publication and remote fetch require narrowly scoped S3 credentials.
 - The pack is a PoC artifact likely to be retired rather than evolved into the
   eventual real-world training corpus.
 
@@ -305,9 +302,9 @@ M8 final evidence.
 - Add the selective upstream acquisition and license-record schema to `AST-1`.
 - Add deterministic GLB/texture preparation, LODs, and proxies under `AST-1/2`.
 - Select and visually approve the initial pack under `AST-3` and `REN-2`.
-- Add an asset-lock file and explicit pinned Hugging Face fetch command.
-- Record the confirmed Hugging Face repository ID and immutable first revision
-  without changing semantic scene contracts.
+- Add reviewed asset-lock manifests as each O7/O8/material family is accepted.
+- Replace the currently shared S3 credential with a read-only Lightning-specific
+  credential before the first accepted asset lock is used for routine renders.
 
 ## Validation And Revisit Trigger
 
@@ -318,7 +315,8 @@ gates. Revisit it if:
 - reasonable API acquisition no longer fits the current non-commercial phase;
 - a provider changes asset licenses or access terms;
 - the required investor-review portfolio cannot fit within the pack budget;
-- Hugging Face distribution becomes unreliable or unavailable;
+- R2 distribution becomes unreliable or its transfer cost exceeds the saved
+  preparation/render time;
 - M8 requires substantially more asset diversity than the fixed scenes justify;
   or
 - real-world data and the replacement perception/rendering pipeline make the

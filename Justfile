@@ -40,6 +40,22 @@ lightning-studio-pull path:
 lightning-ci-provision repository_url runner_version runner_sha256:
     uv run --locked python scripts/lightning_studio.py provision-ci --repository-url {{quote(repository_url)}} --runner-version {{quote(runner_version)}} --runner-sha256 {{quote(runner_sha256)}}
 
+# Publish one prepared asset directory as immutable, content-addressed R2 objects.
+asset-store-publish source_root manifest logical_prefix provider asset_id license_id source_uri source_revision derivation_revision:
+    uv run --locked python scripts/asset_store.py publish-tree {{quote(source_root)}} {{quote(manifest)}} --logical-prefix {{quote(logical_prefix)}} --provider {{quote(provider)}} --asset-id {{quote(asset_id)}} --license-id {{quote(license_id)}} --source-uri {{quote(source_uri)}} --source-revision {{quote(source_revision)}} --derivation-revision {{quote(derivation_revision)}}
+
+# Verify that every object in a tracked asset lock exists with matching metadata.
+asset-store-verify manifest:
+    uv run --locked python scripts/asset_store.py verify {{quote(manifest)}}
+
+# Explicitly fetch and hash-check one lock into the shared primary-checkout cache.
+asset-store-fetch manifest:
+    uv run --locked python scripts/asset_store.py fetch {{quote(manifest)}}
+
+# Fetch one lock to an explicit ignored destination instead of the shared cache.
+asset-store-fetch-to manifest output_root:
+    uv run --locked python scripts/asset_store.py fetch {{quote(manifest)}} {{quote(output_root)}}
+
 # Route one development render through bounded local capacity or the CPU Studio.
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="2":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
