@@ -129,6 +129,10 @@ synthesize-m8-neutral-corpus count="1000" output_dir="artifacts/milestone-8/synt
 capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/milestone-8/synthesis" output_dir="artifacts/milestone-8/genesis-capture":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m8_genesis_corpus.py --neutral-report {{neutral_dir}}/neutral-corpus-report.json --count {{count}} --batch-size {{batch_size}} --output-dir {{output_dir}}
 
+# Publish one O1--O6 development source through the final M9 ENVF-1 contract.
+prepare-m9-residential-source seed="2" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-9/environment-source":
+    uv run --locked python scripts/prepare_m9_residential_source.py --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}

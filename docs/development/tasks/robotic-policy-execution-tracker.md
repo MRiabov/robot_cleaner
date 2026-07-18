@@ -362,6 +362,11 @@ follow-up in [#135](https://github.com/MRiabov/robot_cleaner/pull/135). The
 tracker must not mark any M9 batch accepted until its row's full real-source
 evidence passes.
 
+The active [O1--O6 residential-source integration batch](m9-envf1-residential-source.md)
+publishes a development-grade M8 bundle through the final `ENVF-1` interface.
+It remains `[-]`: development admission against an unaccepted upstream source
+does not close the every-accepted-scene or `M8-FINAL` evidence requirements.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
