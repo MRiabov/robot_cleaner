@@ -32,20 +32,26 @@ def _contains(point: Point2D, polygon: Polygon2D) -> bool:
     return min(xs) <= point.x_m <= max(xs) and min(ys) <= point.y_m <= max(ys)
 
 
-@pytest.mark.parametrize("seed_start", range(0, 100, 25))
+@pytest.mark.parametrize("seed", range(100))
 @pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
-def test_one_hundred_seeds_per_settlement_family_are_valid_and_vary_every_axis(
-    family: SettlementFamily, profile_id: str, seed_start: int
+def test_one_hundred_generated_scenes_per_settlement_family_are_valid(
+    family: SettlementFamily, profile_id: str, seed: int
+) -> None:
+    """Every accepted seed passes complete fail-closed scene validation."""
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    assert scene.topology is not None
+    assert scene.topology.settlement_family is family
+
+
+@pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
+def test_one_hundred_topology_samples_vary_every_axis(
+    family: SettlementFamily, profile_id: str
 ) -> None:
     """Each supported family exercises real, independent topology choices."""
-    generator = ResidentialSceneGenerator()
-    scenes: tuple[ResidentialSceneSpec, ...] = tuple(
-        generator.generate(seed, profile_id)
-        for seed in range(seed_start, seed_start + 25)
+    topologies = tuple(
+        sample_residential_topology(seed, family, profile_id) for seed in range(100)
     )
-    topologies = tuple(scene.topology for scene in scenes if scene.topology is not None)
 
-    assert len(topologies) == 25
     # ResidentialSceneGenerator.generate() has already run the complete
     # fail-closed validator for each scene; avoid a second full validation pass
     # over the expanded O5/O6 object portfolio.
@@ -67,8 +73,15 @@ def test_one_hundred_seeds_per_settlement_family_are_valid_and_vary_every_axis(
     ):
         assert len({getattr(topology, axis) for topology in topologies}) > 1, axis
 
-    # These are output contracts, not generator tags: the authority polygons,
-    # approach point, and physical neighbour shells must vary with the sample.
+
+@pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
+def test_generated_authority_and_neighbour_outputs_vary(
+    family: SettlementFamily, profile_id: str
+) -> None:
+    """Generated authority polygons and neighbour shells vary with the sample."""
+    scenes: tuple[ResidentialSceneSpec, ...] = tuple(
+        ResidentialSceneGenerator().generate(seed, profile_id) for seed in range(5)
+    )
     lot_signatures = {
         tuple((vertex.x_m, vertex.y_m) for vertex in scene.active_lot.vertices)
         for scene in scenes
