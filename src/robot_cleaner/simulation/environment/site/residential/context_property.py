@@ -48,6 +48,7 @@ def build_context_property(
     layout: ContextLayout,
     canonical_height: bool,
     outside_side: str | None = None,
+    outside_edge_x_m: float | None = None,
 ) -> ContextPropertyResult:
     """Reuse the residential exterior grammar and compile a lightweight context LOD."""
     child_seed = _stable_seed(scene_seed, semantic_id)
@@ -59,29 +60,36 @@ def build_context_property(
         child_seed,
         house_form=house_form,
     )
-    source = tuple(item for item in full_source if _retain_in_context_lod(item))
+    primary_source = tuple(
+        item for item in full_source if not _is_adjoining_house_detail(item)
+    )
+    source = tuple(item for item in primary_source if _retain_in_context_lod(item))
     source_root = next(item for item in source if item.semantic_id == "house.main")
     source_center_x_m = source_root.geometry.center_x_m
     source_center_y_m = source_root.geometry.center_y_m
-    source_min_z_m = min(item.geometry.world_bounds.minimum.z_m for item in full_source)
-    source_max_z_m = max(item.geometry.world_bounds.maximum.z_m for item in full_source)
+    source_min_z_m = min(
+        item.geometry.world_bounds.minimum.z_m for item in primary_source
+    )
+    source_max_z_m = max(
+        item.geometry.world_bounds.maximum.z_m for item in primary_source
+    )
     source_height_m = source_max_z_m - source_min_z_m
     target_height_m = (
         _canonical_height_m(layout) if canonical_height else source_height_m
     )
     height_scale = target_height_m / source_height_m
     source_width_m = max(
-        item.geometry.world_bounds.maximum.x_m for item in full_source
-    ) - min(item.geometry.world_bounds.minimum.x_m for item in full_source)
+        item.geometry.world_bounds.maximum.x_m for item in primary_source
+    ) - min(item.geometry.world_bounds.minimum.x_m for item in primary_source)
     source_depth_m = max(
-        item.geometry.world_bounds.maximum.y_m for item in full_source
-    ) - min(item.geometry.world_bounds.minimum.y_m for item in full_source)
-    lot_width_m = source_width_m + 2.0
+        item.geometry.world_bounds.maximum.y_m for item in primary_source
+    ) - min(item.geometry.world_bounds.minimum.y_m for item in primary_source)
+    lot_width_m = source_width_m + 0.6
     lot_depth_m = source_depth_m + 3.0
-    if outside_side == "west":
-        center_x_m = min(center_x_m, -0.6 - lot_width_m / 2.0)
-    elif outside_side == "east":
-        center_x_m = max(center_x_m, 12.6 + lot_width_m / 2.0)
+    if outside_side == "west" and outside_edge_x_m is not None:
+        center_x_m = min(center_x_m, outside_edge_x_m - lot_width_m / 2.0)
+    elif outside_side == "east" and outside_edge_x_m is not None:
+        center_x_m = max(center_x_m, outside_edge_x_m + lot_width_m / 2.0)
     common_tags = _context_tags(
         variant,
         "seeded-context-property",
@@ -109,7 +117,7 @@ def build_context_property(
         common_tags=common_tags,
     )
     facade_members = tuple(
-        item for item in full_source if item.kind is SceneObjectKind.FACADE
+        item for item in primary_source if item.kind is SceneObjectKind.FACADE
     )
     facade_min_z_m = min(
         item.geometry.world_bounds.minimum.z_m for item in facade_members
@@ -310,6 +318,19 @@ def _house_form_family(layout: ContextLayout) -> tuple[str, tuple[str, ...]]:
 
 def _retain_in_context_lod(item: SceneObject) -> bool:
     """Drop active-property detail while retaining a recognisable exterior shell."""
+    if (
+        item.kind
+        in {
+            SceneObjectKind.PANE,
+            SceneObjectKind.WINDOW_FRAME,
+            SceneObjectKind.WINDOW_SILL,
+            SceneObjectKind.DOOR,
+        }
+        and ".front" not in item.semantic_id
+    ):
+        return False
+    if item.kind is SceneObjectKind.WINDOW_FRAME:
+        return "window-frame" in item.tags or "door-frame" in item.tags
     return item.kind in {
         SceneObjectKind.HOUSE,
         SceneObjectKind.ROOF,
@@ -318,6 +339,8 @@ def _retain_in_context_lod(item: SceneObject) -> bool:
         SceneObjectKind.ROOF_SOFFIT,
         SceneObjectKind.GABLE,
         SceneObjectKind.PANE,
+        SceneObjectKind.WINDOW_FRAME,
+        SceneObjectKind.WINDOW_SILL,
         SceneObjectKind.DOOR,
         SceneObjectKind.EXTENSION,
         SceneObjectKind.CHIMNEY,
@@ -328,6 +351,16 @@ def _retain_in_context_lod(item: SceneObject) -> bool:
         SceneObjectKind.STEP,
         SceneObjectKind.RAILING,
     }
+
+
+def _is_adjoining_house_detail(item: SceneObject) -> bool:
+    """Exclude the customer grammar's bounded settlement preview from one property.
+
+    That preview is useful around the active house, but retaining only parts of it
+    inside every independently seeded O9 property creates overlapping, wall-less
+    roof and glazing fragments. O9 emits each neighbouring property itself.
+    """
+    return item.semantic_id.startswith("house.adjoining.")
 
 
 def _canonical_height_m(layout: ContextLayout) -> float:

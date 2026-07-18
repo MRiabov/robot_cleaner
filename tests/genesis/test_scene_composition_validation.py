@@ -79,6 +79,16 @@ def test_overview_geometry_batches_preserve_every_source_surface(
     )
 
 
+def test_context_glazing_uses_muted_opaque_review_appearance() -> None:
+    specification = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    glazing = next(
+        item for item in specification.objects if "non-target-glazing" in item.tags
+    )
+
+    assert glazing.material.value == "GLASS"
+    assert _render_appearance(glazing) == ((0.22, 0.36, 0.42), None)
+
+
 class _FakeGenesis:
     morphs = _FakeMorphs()
     materials = _FakeMaterials()

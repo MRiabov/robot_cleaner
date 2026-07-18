@@ -135,6 +135,52 @@ def test_seeded_context_properties_are_not_translated_house_copies() -> None:
     assert len(child_seeds) == len(roots)
 
 
+def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -> None:
+    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    context = tuple(item for item in scene.objects if "street-context" in item.tags)
+
+    assert not any(".house.adjoining." in item.semantic_id for item in context)
+    assert any(item.kind is SceneObjectKind.WINDOW_FRAME for item in context)
+    assert any(item.kind is SceneObjectKind.WINDOW_SILL for item in context)
+    for side in ("west", "east"):
+        prefix = f"context.property.customer-row.{side}.1"
+        wall = next(
+            item
+            for item in context
+            if item.semantic_id == f"{prefix}.exterior-wall-lod"
+        )
+        glazing = tuple(
+            item
+            for item in context
+            if item.semantic_id.startswith(prefix) and "non-target-glazing" in item.tags
+        )
+        assert glazing
+        assert all(
+            wall.geometry.world_bounds.minimum.x_m
+            <= item.geometry.center_x_m
+            <= wall.geometry.world_bounds.maximum.x_m
+            for item in glazing
+        )
+
+
+def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() -> None:
+    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    active = next(item for item in scene.objects if item.semantic_id == "house.main")
+    west = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "context.property.customer-row.west.1.house.main"
+    )
+    east = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "context.property.customer-row.east.1.house.main"
+    )
+
+    assert 10.0 <= active.geometry.center_x_m - west.geometry.center_x_m <= 14.5
+    assert 10.0 <= east.geometry.center_x_m - active.geometry.center_x_m <= 14.5
+
+
 def test_lane_datum_and_canonical_house_height_are_shared() -> None:
     scene = ResidentialSceneGenerator().generate(811, "tralee-bungalow-estate")
     canonical_prefixes = {

@@ -211,6 +211,27 @@ def render_procedural_scene(
         GUI=False,
         far=220.0 if o9_context else 100.0,
     )
+    street_camera = None
+    if o9_context and topology is not None:
+        road_center_y_m = topology.lot_origin.y_m - (
+            topology.kerb_width_m
+            + topology.verge_width_m
+            + topology.footpath_width_m
+            + topology.road_width_m / 2.0
+        )
+        street_camera = scene.add_camera(
+            res=(1280, 720),
+            pos=(lot_center_x_m, road_center_y_m - 1.5, 9.0),
+            lookat=(
+                lot_center_x_m,
+                topology.lot_origin.y_m + topology.front_setback_m + 2.0,
+                3.0,
+            ),
+            up=(0.0, 0.0, 1.0),
+            fov=74.0,
+            GUI=False,
+            far=120.0,
+        )
     try:
         scene.add_entity(
             gs.morphs.Terrain(
@@ -276,6 +297,13 @@ def render_procedural_scene(
         Image.fromarray(composite_review_panorama(cast(_ImageArray, rgb))).save(
             output_path
         )
+        if street_camera is not None:
+            street_rgb, _, _, _ = street_camera.render(rgb=True, force_render=True)
+            if street_rgb is None:
+                raise RuntimeError("Genesis street camera did not return an RGB image")
+            Image.fromarray(
+                composite_review_panorama(cast(_ImageArray, street_rgb))
+            ).save(output_path.with_name("residential-scene-street-closeup.png"))
     finally:
         scene.destroy()
     return output_path
@@ -324,6 +352,8 @@ def _render_appearance(
     item: SceneObject,
 ) -> tuple[tuple[float, float, float], float | None]:
     """Map explicit visual-soiling classes without changing physical material truth."""
+    if "non-target-glazing" in item.tags:
+        return (0.22, 0.36, 0.42), None
     soiling_appearances = {
         "pane-soiling-light_film": ((0.47, 0.43, 0.32), 0.28),
         "pane-soiling-moderate_film": ((0.40, 0.34, 0.22), 0.43),
