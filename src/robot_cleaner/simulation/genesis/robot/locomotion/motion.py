@@ -140,7 +140,7 @@ class _Scene(Protocol):
 class WheelDriveParameters:
     """One versioned set of R2 geometry, controller, contact, and timing inputs."""
 
-    revision: str = "m3-r2-wheel-v1"
+    revision: str = "m3-r2-wheel-v2"
     seed: int = 41
     timestep_s: float = 0.01
     wheel_radius_m: float = 0.10

@@ -14,13 +14,18 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
 from robot_cleaner.domain.residential_access import (
-    RobotInitialState,
     RobotSpawnCandidate,
 )
 from robot_cleaner.simulation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.factory import (
     EnvironmentFactoryRequest,
     canonical_model_digest,
+)
+from robot_cleaner.simulation.genesis.environment.residential_physics import (
+    RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,
+    RESIDENTIAL_RESET_SETTLE_TIME_S,
+    RESIDENTIAL_SOLVER_SUBSTEPS,
+    RESIDENTIAL_TIME_STEP_S,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -32,18 +37,14 @@ from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     static_aggregate_member_link_name,
     static_aggregate_member_locator,
 )
+from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_state
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    MAST_EXTENSION_JOINTS,
     GenesisEnvironment,
     GenesisPrebuiltAssembly,
     get_genesis_module,
     robot_description_path,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import (
-    GENESIS_CONTROL_TIME_STEP_S,
-    GENESIS_SOLVER_SUBSTEPS,
-    build_genesis_scene,
-)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.observation_binding import ObservationBindingContext
 from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry, UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import (
@@ -56,7 +57,6 @@ from robot_cleaner.simulation.residential_source import (
 
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
-_QUALIFIED_RESET_SETTLE_TIME_S = 1.5
 RESIDENTIAL_RUNTIME_MAPPING_REVISION = "m9-load1-residential-runtime-mapping-v1"
 
 
@@ -95,6 +95,10 @@ class _StaticAggregate(Protocol):
 
 class _Scene(Protocol):
     def add_entity(self, morph: object, *, name: str) -> object: ...
+
+    def get_state(self) -> object: ...
+
+    def reset(self, state: object | None = None) -> None: ...
 
     def destroy(self) -> None: ...
 
@@ -170,7 +174,7 @@ def load_registered_residential_bundle(
         Path(artifacts.openusd_stage.location),
         sidecar,
         seed=specification.seed,
-        solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+        solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
         accepted_runtime_rigid_options=True,
         build=False,
         terrain_height_field=np.asarray(
@@ -200,7 +204,11 @@ def load_registered_residential_bundle(
             raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
         build_genesis_scene(typed_scene)
         _validate_static_aggregate(sidecar, runtime_entities)
-        _apply_initial_state(cast(_Robot, robot), candidate.initial_state)
+        register_initial_robot_state(
+            typed_scene,
+            cast(_Robot, robot),
+            candidate.initial_state,
+        )
         terrain = runtime_entities[specification.terrain.semantic_id]
         runtime_mapping_digest = canonical_json_sha256(
             [asdict(item) for item in bindings]
@@ -244,15 +252,16 @@ def bind_loaded_residential_runtime(
     try:
         return GenesisEnvironment(
             seed=result.seed,
-            time_step_s=GENESIS_CONTROL_TIME_STEP_S,
-            solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+            time_step_s=RESIDENTIAL_TIME_STEP_S,
+            solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
+            mobility_hold_velocity_gain=RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,
             prebuilt_assembly=GenesisPrebuiltAssembly(
                 scene=cast(object, result.scene),
                 ground=cast(object, result.terrain),
                 robot=cast(object, result.robot),
-                time_step_s=GENESIS_CONTROL_TIME_STEP_S,
-                solver_substeps=GENESIS_SOLVER_SUBSTEPS,
-                reset_settle_time_s=_QUALIFIED_RESET_SETTLE_TIME_S,
+                time_step_s=RESIDENTIAL_TIME_STEP_S,
+                solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
+                reset_settle_time_s=RESIDENTIAL_RESET_SETTLE_TIME_S,
             ),
         )
     except BaseException:
@@ -306,7 +315,7 @@ def load_registered_residential_reset_ablation(
         Path(artifacts.openusd_stage.location),
         sidecar,
         seed=specification.seed,
-        solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+        solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
         accepted_runtime_rigid_options=True,
         build=False,
         terrain_height_field=np.asarray(
@@ -334,7 +343,11 @@ def load_registered_residential_reset_ablation(
             raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
         build_genesis_scene(typed_scene)
         _validate_static_aggregate_members(selected_entries, runtime_entities)
-        _apply_initial_state(cast(_Robot, robot), candidate.initial_state)
+        register_initial_robot_state(
+            typed_scene,
+            cast(_Robot, robot),
+            candidate.initial_state,
+        )
         return ResidentialResetAblationLoadResult(
             scene=scene,
             terrain=runtime_entities[specification.terrain.semantic_id],
@@ -355,15 +368,16 @@ def bind_loaded_residential_reset_ablation(
     try:
         return GenesisEnvironment(
             seed=result.seed,
-            time_step_s=GENESIS_CONTROL_TIME_STEP_S,
-            solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+            time_step_s=RESIDENTIAL_TIME_STEP_S,
+            solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
+            mobility_hold_velocity_gain=RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,
             prebuilt_assembly=GenesisPrebuiltAssembly(
                 scene=cast(object, result.scene),
                 ground=cast(object, result.terrain),
                 robot=cast(object, result.robot),
-                time_step_s=GENESIS_CONTROL_TIME_STEP_S,
-                solver_substeps=GENESIS_SOLVER_SUBSTEPS,
-                reset_settle_time_s=_QUALIFIED_RESET_SETTLE_TIME_S,
+                time_step_s=RESIDENTIAL_TIME_STEP_S,
+                solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
+                reset_settle_time_s=RESIDENTIAL_RESET_SETTLE_TIME_S,
             ),
         )
     except BaseException:
@@ -582,39 +596,3 @@ def _runtime_entity_kind(entity: object) -> str:
     if isinstance(entity, KinematicEntity):
         return "KinematicEntity"
     raise RuntimeError(f"LOAD_RUNTIME_ENTITY_KIND_UNKNOWN:{type(entity).__name__}")
-
-
-def _apply_initial_state(robot: _Robot, state: RobotInitialState) -> None:
-    joints = {joint.name: joint for joint in robot.joints}
-    indices: list[int] = []
-    positions: list[float] = []
-    for semantic_id, value in state.actuator_positions.items():
-        joint_targets = _joint_targets(semantic_id, value)
-        for joint_name, target in joint_targets:
-            joint = joints.get(joint_name)
-            if joint is None or len(joint.dofs_idx_local) != 1:
-                raise ValueError(f"LOAD_INITIAL_STATE_JOINT_MISSING:{joint_name}")
-            indices.extend(joint.dofs_idx_local)
-            positions.append(target)
-    robot.set_dofs_position(positions, indices, zero_velocity=True)
-    all_indices = list(range(robot.n_dofs))
-    robot.set_dofs_velocity([0.0] * len(all_indices), all_indices)
-
-
-def _joint_targets(semantic_id: str, value: float) -> tuple[tuple[str, float], ...]:
-    mapping = {
-        "mast.yaw": "mast_yaw",
-        "mast.elevation": "mast_elevation",
-        "stabilizer.left": "stabilizer_left",
-        "stabilizer.right": "stabilizer_right",
-        "camera.elevated.extension": "elevated_camera_extension",
-    }
-    if semantic_id == "mast.extension":
-        return tuple(
-            (joint_name, value / len(MAST_EXTENSION_JOINTS))
-            for joint_name in MAST_EXTENSION_JOINTS
-        )
-    joint_name = mapping.get(semantic_id)
-    if joint_name is None:
-        raise ValueError(f"LOAD_INITIAL_STATE_ACTUATOR_UNKNOWN:{semantic_id}")
-    return ((joint_name, value),)

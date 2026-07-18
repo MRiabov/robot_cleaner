@@ -868,7 +868,10 @@ def materialize_o1_runtime_specification(
         specification.no_go_regions,
         specification.safe_completion_pose,
         specification.approach_poses,
+        scene_seed=seed,
         terrain_height_at=terrain.height_at_m,
+        require_executable_front_route=True,
+        require_heightfield_support=True,
     )
     safe_completion_pose = next(
         route.points[-1]
