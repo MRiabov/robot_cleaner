@@ -74,7 +74,7 @@ class ResidentialPaneSoiling(BaseModel):
         adhered = self.soiling_class is PaneSoilingClass.ADHERED_SPOT
         if self.extra_scrub_required is not adhered:
             raise ValueError("PANE_SOILING_SCRUB_LABEL_MISMATCH")
-        if len(self.visual_object_ids) != len(self.regions):
+        if adhered and len(self.visual_object_ids) != len(self.regions):
             raise ValueError("PANE_SOILING_REGION_VISUAL_COUNT_MISMATCH")
         if len(self.visual_object_ids) != len(set(self.visual_object_ids)):
             raise ValueError("PANE_SOILING_DUPLICATE_VISUAL")

@@ -25,9 +25,26 @@ _SOILING_CLASSES = (
     PaneSoilingClass.ADHERED_SPOT,
 )
 _REGION_SIZES = {
-    PaneSoilingClass.LIGHT_FILM: ((0.18, 0.18),),
-    PaneSoilingClass.MODERATE_FILM: ((0.26, 0.28),),
-    PaneSoilingClass.HEAVY_FILM: ((0.30, 0.32), (0.18, 0.20)),
+    # Film is a distributed field of bounded deposits rather than one opaque
+    # rectangle. Counts remain below the window-aggregate member budget.
+    PaneSoilingClass.LIGHT_FILM: (
+        (0.10, 0.14),
+        (0.08, 0.11),
+        (0.07, 0.09),
+    ),
+    PaneSoilingClass.MODERATE_FILM: (
+        (0.14, 0.19),
+        (0.12, 0.16),
+        (0.10, 0.14),
+        (0.08, 0.12),
+    ),
+    PaneSoilingClass.HEAVY_FILM: (
+        (0.18, 0.24),
+        (0.16, 0.21),
+        (0.14, 0.18),
+        (0.12, 0.16),
+        (0.10, 0.14),
+    ),
     PaneSoilingClass.ADHERED_SPOT: ((0.18, 0.22),),
 }
 _SEVERITIES = {
@@ -44,6 +61,7 @@ _EXTRA_PASSES = {
 }
 _VISUAL_THICKNESS_M = 0.004
 _VISUAL_OFFSET_M = 0.001
+_FILM_STRIP_COUNT = 5
 
 
 def compile_window_soiling(
@@ -90,12 +108,23 @@ def compile_window_soiling(
             panes_by_window[window_id], key=lambda item: item.semantic_id
         ):
             regions = tuple(
-                _region(seed, pane.semantic_id, width, height, index)
+                _region(
+                    seed,
+                    pane.semantic_id,
+                    width,
+                    height,
+                    index,
+                    len(_REGION_SIZES[soiling_class]),
+                )
                 for index, (width, height) in enumerate(_REGION_SIZES[soiling_class])
             )
-            visuals = tuple(
-                _visual_object(pane, region, soiling_class, index)
-                for index, region in enumerate(regions)
+            visuals = (
+                tuple(
+                    _adhered_visual_object(pane, region, soiling_class, index)
+                    for index, region in enumerate(regions)
+                )
+                if soiling_class is PaneSoilingClass.ADHERED_SPOT
+                else _film_visual_objects(pane, soiling_class)
             )
             generated_objects.extend(visuals)
             assignments.append(
@@ -117,12 +146,17 @@ def compile_window_soiling(
 
 
 def _region(
-    seed: int, pane_id: str, width: float, height: float, region_index: int
+    seed: int,
+    pane_id: str,
+    width: float,
+    height: float,
+    region_index: int,
+    region_count: int,
 ) -> PaneSoilingRegion:
     digest = _digest(seed, f"{pane_id}:{region_index}")
-    half_start = 0.0 if region_index % 2 == 0 else 0.5
-    half_width = 0.5
-    center_u = half_start + width / 2.0 + (digest[0] / 255.0) * (half_width - width)
+    cell_width = 1.0 / region_count
+    cell_start = region_index * cell_width
+    center_u = cell_start + width / 2.0 + (digest[0] / 255.0) * (cell_width - width)
     center_v = height / 2.0 + (digest[1] / 255.0) * (1.0 - height)
     return PaneSoilingRegion(
         u_min=center_u - width / 2.0,
@@ -132,7 +166,7 @@ def _region(
     )
 
 
-def _visual_object(
+def _adhered_visual_object(
     pane: SceneObject,
     region: PaneSoilingRegion,
     soiling_class: PaneSoilingClass,
@@ -170,14 +204,11 @@ def _visual_object(
             size_y_m=geometry.size_y_m * width_fraction,
             size_z_m=geometry.size_z_m * height_fraction,
         )
-    rendered_geometry: BoxGeometry | PolygonPaneGeometry = visual_geometry
-    if soiling_class is PaneSoilingClass.ADHERED_SPOT:
-        rendered_geometry = _adhered_spot_geometry(visual_geometry, facade)
     return SceneObject(
         semantic_id=f"{pane.semantic_id}.soiling.{region_index}",
         kind=SceneObjectKind.PANE_SOILING,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
-        geometry=rendered_geometry,
+        geometry=_adhered_spot_geometry(visual_geometry, facade),
         material=SurfaceMaterial.SOIL,
         owner=pane.owner,
         parent_id=pane.semantic_id,
@@ -186,6 +217,74 @@ def _visual_object(
         tags=(
             "pane-soiling",
             f"pane-soiling-{soiling_class.value.lower()}",
+            "transform-derived",
+        ),
+    )
+
+
+def _film_visual_objects(
+    pane: SceneObject, soiling_class: PaneSoilingClass
+) -> tuple[SceneObject, ...]:
+    """Tile one continuous textured film into progressively removable strips."""
+    geometry = pane.geometry
+    if not isinstance(geometry, BoxGeometry):
+        raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
+    facade = _facade(pane)
+    return tuple(
+        _film_strip_object(pane, geometry, facade, soiling_class, strip_index)
+        for strip_index in range(_FILM_STRIP_COUNT)
+    )
+
+
+def _film_strip_object(
+    pane: SceneObject,
+    geometry: BoxGeometry,
+    facade: str,
+    soiling_class: PaneSoilingClass,
+    strip_index: int,
+) -> SceneObject:
+    strip_fraction = 1.0 / _FILM_STRIP_COUNT
+    center_u = (strip_index + 0.5) * strip_fraction - 0.5
+    if facade in {"front", "rear"}:
+        outward = -1.0 if facade == "front" else 1.0
+        visual_geometry = BoxGeometry(
+            center_x_m=geometry.center_x_m + center_u * geometry.size_x_m,
+            center_y_m=geometry.center_y_m
+            + outward
+            * (geometry.size_y_m / 2.0 + _VISUAL_THICKNESS_M / 2.0 + _VISUAL_OFFSET_M),
+            center_z_m=geometry.center_z_m,
+            size_x_m=geometry.size_x_m * strip_fraction,
+            size_y_m=_VISUAL_THICKNESS_M,
+            size_z_m=geometry.size_z_m,
+        )
+    else:
+        outward = 1.0 if facade == "east" else -1.0
+        visual_geometry = BoxGeometry(
+            center_x_m=geometry.center_x_m
+            + outward
+            * (geometry.size_x_m / 2.0 + _VISUAL_THICKNESS_M / 2.0 + _VISUAL_OFFSET_M),
+            center_y_m=geometry.center_y_m + center_u * geometry.size_y_m,
+            center_z_m=geometry.center_z_m,
+            size_x_m=_VISUAL_THICKNESS_M,
+            size_y_m=geometry.size_y_m * strip_fraction,
+            size_z_m=geometry.size_z_m,
+        )
+    return SceneObject(
+        semantic_id=f"{pane.semantic_id}.soiling.film.{strip_index}",
+        kind=SceneObjectKind.PANE_SOILING,
+        interaction_role=InteractionRole.KINEMATIC_VISUAL,
+        geometry=visual_geometry,
+        material=SurfaceMaterial.SOIL,
+        owner=pane.owner,
+        parent_id=pane.semantic_id,
+        protected=True,
+        reachable=False,
+        tags=(
+            "pane-soiling",
+            f"pane-soiling-{soiling_class.value.lower()}",
+            "pane-soiling-textured-film",
+            f"pane-soiling-film-strip-{strip_index}",
+            "texture-ambientcg-fingerprints009",
             "transform-derived",
         ),
     )
@@ -216,6 +315,20 @@ def _adhered_spot_geometry(bounds: BoxGeometry, facade: str) -> PolygonPaneGeome
         thickness_m=_VISUAL_THICKNESS_M,
         yaw_deg={"front": 0.0, "rear": 180.0, "east": 90.0, "west": -90.0}[facade],
     )
+
+
+def removed_soiling_visual_ids(
+    assignment: ResidentialPaneSoiling, *, completed_passes: int, total_passes: int
+) -> frozenset[str]:
+    """Return the film strips cleared by deterministic left-to-right passes."""
+    if total_passes <= 0:
+        raise ValueError("PANE_SOILING_TOTAL_PASSES_INVALID")
+    if not 0 <= completed_passes <= total_passes:
+        raise ValueError("PANE_SOILING_COMPLETED_PASSES_INVALID")
+    removed_count = int(
+        len(assignment.visual_object_ids) * completed_passes / total_passes
+    )
+    return frozenset(assignment.visual_object_ids[:removed_count])
 
 
 def _facade(pane: SceneObject) -> str:

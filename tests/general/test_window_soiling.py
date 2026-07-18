@@ -17,6 +17,9 @@ from robot_cleaner.domain.residential_openings import (
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    removed_soiling_visual_ids,
+)
 
 
 def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() -> None:
@@ -94,7 +97,10 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
     for assignment in scene.pane_soiling:
         pane = by_id[assignment.pane_id]
         assert isinstance(pane.geometry, BoxGeometry)
-        assert len(assignment.visual_object_ids) == len(assignment.regions)
+        if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
+            assert len(assignment.visual_object_ids) == len(assignment.regions)
+        else:
+            assert len(assignment.visual_object_ids) == 5
         for visual_id in assignment.visual_object_ids:
             visual = by_id[visual_id]
             assert visual.kind is SceneObjectKind.PANE_SOILING
@@ -104,6 +110,10 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
             assert isinstance(visual.geometry, (BoxGeometry, PolygonPaneGeometry))
             if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
                 assert isinstance(visual.geometry, PolygonPaneGeometry)
+            else:
+                assert isinstance(visual.geometry, BoxGeometry)
+                assert "pane-soiling-textured-film" in visual.tags
+                assert "texture-ambientcg-fingerprints009" in visual.tags
             facade = assignment.window_id.split(".")[2]
             if facade == "front":
                 assert visual.geometry.world_bounds.maximum.y_m < (
@@ -123,6 +133,29 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
                     assert visual.geometry.world_bounds.maximum.x_m < (
                         pane.geometry.world_bounds.minimum.x_m
                     )
+
+
+def test_film_soiling_is_removed_progressively_by_completed_vertical_passes() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    assignment = next(
+        item
+        for item in scene.pane_soiling
+        if item.soiling_class is PaneSoilingClass.MODERATE_FILM
+    )
+
+    assert (
+        removed_soiling_visual_ids(assignment, completed_passes=0, total_passes=5)
+        == frozenset()
+    )
+    assert removed_soiling_visual_ids(
+        assignment, completed_passes=2, total_passes=5
+    ) == frozenset(assignment.visual_object_ids[:2])
+    assert removed_soiling_visual_ids(
+        assignment, completed_passes=5, total_passes=5
+    ) == frozenset(assignment.visual_object_ids)
+
+    with pytest.raises(ValueError, match="PANE_SOILING_COMPLETED_PASSES_INVALID"):
+        removed_soiling_visual_ids(assignment, completed_passes=6, total_passes=5)
 
 
 def test_soiling_contract_rejects_oversized_region_and_invalid_scrub_label() -> None:

@@ -20,6 +20,9 @@ from robot_cleaner.domain.procedural_environment import (
 )
 from robot_cleaner.domain.scene_geometry import world_vertices
 from robot_cleaner.simulation.environment.site.residential import SceneValidator
+from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    film_opacity_textures,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -211,6 +214,7 @@ def render_procedural_scene(
             surface=gs.surfaces.Default(color=(0.20, 0.42, 0.16)),
             name=specification.terrain.semantic_id,
         )
+        opacity_textures = film_opacity_textures(specification)
         box_batches, remaining_items = _render_box_batches(specification)
         for index, (mesh_path, colour, opacity) in enumerate(box_batches):
             scene.add_entity(
@@ -222,6 +226,7 @@ def render_procedural_scene(
         for item in remaining_items:
             geometry = item.geometry
             colour, opacity = _render_appearance(item)
+            opacity_texture = opacity_textures.get(item.semantic_id)
             scene.add_entity(
                 _morph_for_geometry(
                     gs,
@@ -232,7 +237,17 @@ def render_procedural_scene(
                 material=gs.materials.Kinematic(),
                 surface=gs.surfaces.Default(
                     color=colour,
-                    opacity=opacity,
+                    opacity=(opacity if opacity_texture is None else None),
+                    opacity_texture=(
+                        gs.textures.ImageTexture(
+                            image_array=opacity_texture[0],
+                            image_color=opacity_texture[1],
+                            encoding="linear",
+                        )
+                        if opacity_texture is not None
+                        else None
+                    ),
+                    double_sided=True,
                 ),
                 name=item.semantic_id,
             )
@@ -262,7 +277,9 @@ def _render_box_batches(
     ] = {}
     remaining: list[SceneObject] = []
     for item in specification.objects:
-        if not _is_box_primitive(item.geometry):
+        if not _is_box_primitive(item.geometry) or (
+            "pane-soiling-textured-film" in item.tags
+        ):
             remaining.append(item)
             continue
         groups.setdefault(_render_appearance(item), []).append(item.geometry)

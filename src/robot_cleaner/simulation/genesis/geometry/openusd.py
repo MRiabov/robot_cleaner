@@ -49,6 +49,16 @@ class RuntimeEntityProtocol(Protocol):
 
     def set_vverts(self, vertices: Any) -> Any: ...
 
+    def set_pos(
+        self,
+        pos: Any,
+        envs_idx: Any = None,
+        *,
+        zero_velocity: bool = False,
+        relative: bool = True,
+        skip_forward: bool = False,
+    ) -> Any: ...
+
 
 def _terrain_surface(
     gs: Any,
@@ -80,6 +90,7 @@ def build_usd_fixture_scene(
     solver_substeps: int = 1,
     accepted_runtime_rigid_options: bool = False,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
+    surface_opacity_textures: Mapping[str, tuple[np.ndarray, float]] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
     terrain_profile: ResidentialTerrainProfile | None = None,
@@ -142,6 +153,13 @@ def build_usd_fixture_scene(
         raise ValueError(
             "GENESIS_TERRAIN_BOUND_SEMANTIC_IDS_UNKNOWN:"
             + ",".join(sorted(unknown_terrain_ids))
+        )
+    if surface_opacity_textures is not None and (
+        unknown_texture_ids := set(surface_opacity_textures).difference(available_ids)
+    ):
+        raise ValueError(
+            "GENESIS_SURFACE_OPACITY_TEXTURE_IDS_UNKNOWN:"
+            + ",".join(sorted(unknown_texture_ids))
         )
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
@@ -354,9 +372,32 @@ def build_usd_fixture_scene(
             collision = not visual_only and (
                 entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
             )
-            surface = (
-                gs.surfaces.Default(color=surface_colours[entry.semantic_id])
+            colour = (
+                surface_colours[entry.semantic_id]
                 if surface_colours is not None and entry.semantic_id in surface_colours
+                else None
+            )
+            opacity_texture = (
+                surface_opacity_textures[entry.semantic_id]
+                if surface_opacity_textures is not None
+                and entry.semantic_id in surface_opacity_textures
+                else None
+            )
+            surface = (
+                gs.surfaces.Default(
+                    color=colour,
+                    opacity_texture=(
+                        gs.textures.ImageTexture(
+                            image_array=opacity_texture[0],
+                            image_color=opacity_texture[1],
+                            encoding="linear",
+                        )
+                        if opacity_texture is not None
+                        else None
+                    ),
+                    double_sided=True,
+                )
+                if colour is not None or opacity_texture is not None
                 else None
             )
             if prim.IsA(UsdGeom.Cube):
