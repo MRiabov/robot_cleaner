@@ -97,6 +97,19 @@ For a reviewed asset family with a tracked R2 lock, prefer
 cache avoids retransferring unchanged GLBs and textures after request worktrees
 expire.
 
+The O8 development render takes the lock itself as a required argument and
+materializes its portable catalog before Genesis starts:
+
+```bash
+just render-dispatch render-m8-o8-imported-development \
+  artifacts/milestone-8/o8-imported-development \
+  'config/assets/locks/m8-o8-development-v1.json artifacts/milestone-8/o8-imported-development'
+```
+
+That consumer does not contain source acquisition, Blender export, or decimation
+fallbacks. Remote worktrees therefore pay only for missing locked objects and
+reuse the persistent verified cache on later invocations.
+
 Retrieve only the required repository-relative output:
 
 ```bash

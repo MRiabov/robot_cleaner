@@ -44,6 +44,10 @@ lightning-ci-provision repository_url runner_version runner_sha256:
 asset-store-publish source_root manifest logical_prefix provider asset_id license_id source_uri source_revision derivation_revision:
     uv run --locked python scripts/asset_store.py publish-tree {{quote(source_root)}} {{quote(manifest)}} --logical-prefix {{quote(logical_prefix)}} --provider {{quote(provider)}} --asset-id {{quote(asset_id)}} --license-id {{quote(license_id)}} --source-uri {{quote(source_uri)}} --source-revision {{quote(source_revision)}} --derivation-revision {{quote(derivation_revision)}}
 
+# Publish a complete prepared O8 catalog with portable paths and per-family provenance.
+asset-store-publish-o8-catalog catalog_root manifest logical_root profile="QUICK_PIPELINE_REVIEW":
+    uv run --locked python scripts/asset_store.py publish-o8-catalog {{quote(catalog_root)}} {{quote(manifest)}} --logical-root {{quote(logical_root)}} --profile {{quote(profile)}}
+
 # Verify that every object in a tracked asset lock exists with matching metadata.
 asset-store-verify manifest:
     uv run --locked python scripts/asset_store.py verify {{quote(manifest)}}
@@ -55,6 +59,10 @@ asset-store-fetch manifest:
 # Fetch one lock to an explicit ignored destination instead of the shared cache.
 asset-store-fetch-to manifest output_root:
     uv run --locked python scripts/asset_store.py fetch {{quote(manifest)}} {{quote(output_root)}}
+
+# Fetch and validate an O8 catalog without acquiring sources or running decimation.
+asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REVIEW":
+    uv run --locked python scripts/asset_store.py fetch-o8-catalog {{quote(manifest)}} {{if output_root != "" { quote(output_root) } else { "" }}} --profile {{quote(profile)}}
 
 # Route one development render through bounded local capacity or the CPU Studio.
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="2":
@@ -200,9 +208,9 @@ prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-c
 prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-catalog" env_file=".env" blender="blender" polyhaven_review_source_root="" blenderkit_review_source_root="":
     uv run --locked python scripts/prepare_m8_o8_imported_catalog.py --env-file {{quote(env_file)}} --blender {{quote(blender)}} --output-dir {{quote(output_dir)}} {{if polyhaven_review_source_root != "" { "--polyhaven-review-source-root " + quote(polyhaven_review_source_root) } else { "" }}} {{if blenderkit_review_source_root != "" { "--blenderkit-review-source-root " + quote(blenderkit_review_source_root) } else { "" }}}
 
-# Render the mixed-provider O8 development catalog in kinematic Genesis.
-render-m8-o8-imported-development asset_root="artifacts/milestone-8/o8-imported-catalog" output_dir="artifacts/milestone-8/o8-imported-development":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-imported-development --asset-root {{quote(asset_root)}} --output-dir {{quote(output_dir)}}
+# Fetch one immutable mixed-provider O8 catalog and render it in kinematic Genesis.
+render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_distributed_o8.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}}
 
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":

@@ -8,7 +8,9 @@ checkouts and preparation caches.
 
 This is an explicit development boundary. Runtime code, ordinary tests, and
 Lightning source synchronization never fetch assets automatically. A job that
-needs a pack first runs `just asset-store-fetch` against its tracked manifest.
+needs a pack runs `just asset-store-fetch` against its tracked manifest, or uses
+an owning render recipe whose explicit first phase requires and materializes
+that manifest.
 
 ## Local configuration
 
@@ -64,6 +66,49 @@ explicitly CC0 and retain its author, page, license, and source hash in the
 owning catalog. R2 storage does not turn a marketplace license into permission
 to redistribute it.
 
+## Publish and reuse the complete O8 catalog
+
+The producer path is deliberately separate from the render path. Run source
+acquisition, Blender export where required, normalization, and decimation once:
+
+```bash
+just prepare-m8-o8-imported-catalog \
+  artifacts/milestone-8/o8-imported-catalog \
+  .env \
+  blender
+just asset-store-publish-o8-catalog \
+  artifacts/milestone-8/o8-imported-catalog \
+  config/assets/locks/m8-o8-development-v1.json \
+  prepared-catalogs/m8/o8/development-v1 \
+  QUICK_PIPELINE_REVIEW
+just asset-store-verify config/assets/locks/m8-o8-development-v1.json
+```
+
+The O8 publisher validates the complete consumer profile, writes portable
+catalog/runtime manifests, gathers their exact GLB, USD, and texture closure,
+and preserves provenance per family. The lock is written only after all objects
+are present. It contains no producer-cache paths or retained source archives.
+
+Consumers can validate the materialized catalog without preparing anything:
+
+```bash
+just asset-store-fetch-o8-catalog \
+  config/assets/locks/m8-o8-development-v1.json
+```
+
+The real development render has the same required materialization phase:
+
+```bash
+just render-dispatch render-m8-o8-imported-development \
+  artifacts/milestone-8/o8-imported-development \
+  'config/assets/locks/m8-o8-development-v1.json artifacts/milestone-8/o8-imported-development'
+```
+
+It passes the materialized catalog root directly to Genesis. There is no
+cache-miss route to acquisition or decimation: a missing manifest, credential,
+or locked object fails closed. Valid files already in the shared persistent
+cache are hash-checked and reused without a download.
+
 ## Verify or fetch a lock
 
 Verify remote existence and immutable metadata without downloading payloads:
@@ -100,7 +145,7 @@ that rule applies to remote Git worktrees, not accepted asset blobs. Unreference
 R2 objects may be garbage-collected only by a separate manifest reachability
 audit and explicit owner-approved deletion workflow.
 
-## Initial transfer measurement
+## Transfer and render measurements
 
 The 2026-07-18 end-to-end probe used the rejected O7 Poly Haven
 `tree_small_02` review candidate only as a temporary representative payload. Its
@@ -114,6 +159,16 @@ The persistent Lightning CPU Studio independently verified all seven remote
 objects through the narrowed S3 secret. The temporary manifest, fetched copies,
 and R2 objects were then removed; the rejected asset was not promoted into a
 durable pack. This establishes that a Studio pays the network cost once and its
-subsequent worktrees reuse the cache. It does not yet measure a complete render
-with an accepted pack; each owning render recipe must still include asset fetch
-and artifact-return time in its normal dispatcher acceptance measurement.
+subsequent worktrees reuse the cache.
+
+The 2026-07-18 O8 reuse proof published the complete current development catalog
+as `84` objects totalling `3,445,539` bytes under the tracked
+`m8-o8-development-v1.json` lock. The producer directory was moved out of reach,
+a fresh cache materialized all 15 families from R2, and an immediate second
+materialization emitted zero additional `asset_store.object_fetched` events.
+The lock-backed Genesis kinematic review render then succeeded through
+`render-dispatch` in `302.53 s` and returned `12,837,907` artifact bytes. This
+proves reuse of the exact prepared GLB/USD/texture closure without repeating
+decimation. It remains development evidence: the catalog still contains the
+explicit van and wheelie-bin local fixtures and does not accept O8 visual or
+physics quality.

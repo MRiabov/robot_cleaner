@@ -1139,27 +1139,38 @@ explicit profile: `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and
 `PERCEPTION_EVAL`, and `ENV_012` fail closed unless every selected entry is an
 imported, hash-pinned CC0 asset. `just render-m8-o8-local-fixtures` regenerates
 the former portfolio with an explicit non-acceptance claim boundary. O8 remains
-**Not accepted** while the Poly Haven-first catalog, verified CC0 gap assets,
-imported review portfolio, immutable distribution lock and independent review
-are pending.
+**Not accepted** while the verified CC0 gap assets, accepted imported review
+portfolio, accepted immutable distribution lock and independent review are
+pending.
 
-Acquisition progress (2026-07-18): the first curated Poly Haven preparation
-manifest covers twelve of fifteen ordinary families. The Shed collection is a
-coherent backyard source for garden tools, furniture and small clutter; other
-Poly Haven collections are used when their object identity is a better match.
-Van, bicycle and wheelie-bin remain explicit CC0 gap families. Poly Haven's
-realistically proportioned `covered_car` supplies the first sedan-family
-obstacle; its cover makes it a valid stored/parked-car variant rather than the
-eventual complete sedan variation set.
-Development preparation overlays local fixtures for those four, while accepted
-profiles continue to fail closed. General props are capped at `900` runtime
-triangles. The topologically simple tiny ball, planter-pot and glove families
-use the stronger `300`-triangle, `128 px` tier. Fewer than twenty percent of the
-fifteen families may use a measured complex/large-mesh exception of at most
-`1,500` triangles; the bicycle is the first such exception after the `900`-face
-attempt failed visual recognition and its thin material regions reached their
-topology floor. The prepared GLB count, not Blender's transient edit-mesh count,
-enforces the ceiling.
+Distribution progress (2026-07-18):
+`config/assets/locks/m8-o8-development-v1.json` now binds the complete current
+development catalog to 84 immutable R2 objects. The portable closure contains
+the 15 catalog manifests, their runtime manifests, GLBs, USD layers and textures
+with per-family provenance. A cold consumer materialized it after the producer
+tree was moved away, a second invocation downloaded zero objects, and the
+lock-backed Genesis kinematic review render completed. This proves prepared-mesh
+reuse and the distribution/render plumbing only. The lock uses
+`QUICK_PIPELINE_REVIEW` because van and wheelie-bin are still explicit local
+fixtures; it is not the accepted O8 pack or physics evidence.
+
+Acquisition progress (2026-07-18): the curated Poly Haven preparation manifest
+covers twelve of fifteen ordinary families. The Shed collection is a coherent
+backyard source for garden tools, furniture and small clutter; other Poly Haven
+collections are used when their object identity is a better match. The pinned
+CC0 BlenderKit bicycle supplies the thirteenth imported family. Van and
+wheelie-bin remain explicit CC0 gap families. Poly Haven's realistically
+proportioned `covered_car` supplies the first sedan-family obstacle; its cover
+makes it a valid stored/parked-car variant rather than the eventual complete
+sedan variation set. Development preparation overlays local fixtures for the
+two remaining gaps, while accepted profiles continue to fail closed. General
+props are capped at `900` runtime triangles. The topologically simple tiny ball,
+planter-pot and glove families use the stronger `300`-triangle, `128 px` tier.
+Fewer than twenty percent of the fifteen families may use a measured
+complex/large-mesh exception of at most `1,500` triangles; the bicycle is the
+first such exception after the `900`-face attempt failed visual recognition and
+its thin material regions reached their topology floor. The prepared GLB count,
+not Blender's transient edit-mesh count, enforces the ceiling.
 Verified upstream download bundles are retained in an ignored,
 provider-scoped review cache after the derived runtime GLB, USD layer and
 acquisition lock are complete. The lock names that cache, and deletion requires
@@ -1174,17 +1185,16 @@ headless `.blend` to GLB conversion. Blender is not a project or CI Python
 dependency. The lock records the Blender version but never the credential or
 temporary signed URL; successful preparation retains both `.blend` and
 converted source GLB in the ignored review cache until the decimated mesh is
-explicitly approved. Sedan, van
-and wheelie-bin remain the external-source gaps after this bicycle overlay is
-materialized and visually reviewed.
+explicitly approved. Van and wheelie-bin remain the external-source gaps after
+this bicycle overlay is materialized and visually reviewed.
 
 Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
 bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,
 watering can, planter pot and garden gloves therefore remain physically
 pushable inside the interaction region. Furniture and mounted objects remain
-static colliders. O8 is still **Not accepted** pending the four gap imports,
-imported isolated/integrated renders, Genesis dynamics evidence, distribution
-publication and independent review.
+static colliders. O8 is still **Not accepted** pending the two gap imports,
+accepted imported isolated/integrated renders, Genesis dynamics evidence,
+accepted-pack publication and independent review.
 
 ## O9 — Neighbourhood And External Context Objects
 
