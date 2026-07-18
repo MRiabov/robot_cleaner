@@ -1,0 +1,172 @@
+# M8 O3 Doors And Base Window Acceptance Completion
+
+Status: In progress
+Owner: Maksym Riabov
+Branch: `feature/m8-o3-openings`
+Base: `origin/main`
+
+## Outcome
+
+The current residential generator emits coherent doors and rectangular window
+assemblies whose apertures, frames, panes, reveals, sills, thresholds,
+rectangular bays, porches, ownership, cleaning geometry, and approach intent are
+machine-verifiable and visibly inspectable through the actual Genesis runtime
+path. This implementation prepares O3 for a later independent acceptance pass;
+it does not mark O2 or O3 accepted.
+
+Ordinary Irish-profile windows use a weighted subdivision grammar rather than
+equal-only grids. The portfolio includes mirrored 68/32 full-height vertical
+splits, three-light groups, wide picture panes with narrow sidelights,
+four-light groups, two-part sash proportions, toplights over paired lower
+lights, two-over-two and three-row assemblies. The same compiler accepts
+arbitrary positive bounded row/column weights.
+
+## Source Requirements
+
+- Product requirements: `ENV-001`, `ENV-002`, `ENV-006`, `ENV-008`, `ENV-010`
+  in [the PRD](../../product/prd.md).
+- Implementation milestone: O3 in the
+  [M8 implementation tracker](m8-implementation-tracker.md).
+- Owning architecture: Milestone 8 scene generation and task truth in the
+  [simulation architecture](../../software/simulation/architecture.md).
+- Related decision: [ADR 0004](../../decisions/0004-aggregate-scene-composition.md).
+
+## Dependencies
+
+- The accepted O1 runtime geometry and terrain contracts on `origin/main`.
+- The accepted O2 integrated structural review v9 and its merged structural
+  implementation.
+- The merged O3 base implementation from PR #75.
+
+## In Scope
+
+- Audit and repair the merged door and rectangular-window implementation.
+- Emit exact rectangular pane-local boundaries, site transforms, outward
+  normals, approach vectors, facade/window ownership, stable IDs, and explicit
+  cleanability state.
+- Emit off-centre mullions and unequal pane widths from weighted subdivision
+  data, including mirrored narrow opening-light proportions.
+- Derive target selection and approach poses from that compiled pane truth.
+- Fail closed for missing, duplicate, displaced, reversed, ownerless,
+  intersecting, or incompletely partitioned O3 assemblies.
+- Add deliberate rectangular-bay and porch/canopy coverage to the O3 review
+  portfolio.
+- Produce and inspect fresh actual-Genesis shaded, semantic, collision, normal,
+  and edge evidence at deterministic seeds.
+
+## Out Of Scope
+
+- O4 non-rectangular, angled, bow/oriel, conservatory, decorative-grid, and
+  open-state behavior. Irish openable windows must use side-hung sections
+  within the framed assembly, not move the complete window assembly as one
+  leaf.
+- O5 paths, gates, stairs, and route qualification beyond retaining the named
+  threshold/approach interfaces O5 will consume.
+- Model-backed perception, reachability, or policy qualification.
+- Changing O2 acceptance state or claiming independent O3 acceptance.
+
+## Contracts And Invariants
+
+- The site frame is the right-handed `site.local` metre frame.
+- Every cleanable rectangular pane has one exact local boundary and one rigid
+  transform into `site.local`; its outward normal and approach vector are
+  finite, unit length, parallel, and point away from the owning facade.
+- Pane truth names one existing pane, one existing window assembly, and one
+  existing facade. A pane cannot be selected from tags or the legacy
+  `reachable` field alone.
+- The union of pane and physical frame/member rectangles closes the declared
+  clear opening within tolerance and panes do not overlap frames or solid wall.
+- Unequal subdivisions derive pane spans and mullion positions from the same
+  positive weights; no equal-cell assumption or visual-only fake bar is used.
+- Door thresholds touch their owning doors and expose a stable anchor for O5.
+- Invalid ownership, geometry, normals, joins, and partitions fail before
+  Genesis materialization with stable structured reasons.
+- Review previews are fast visual evidence only; collision/contact/support and
+  policy claims require their owning tests.
+
+## Acceptance Scenarios
+
+### Nominal integrated house
+
+- Given a fixed O3 seed/profile with ordinary windows, a rectangular bay, and
+  a porch,
+- when the neutral scene, OpenUSD stage, and Genesis review portfolio are
+  generated,
+- then at least two windows and four cleanable panes have complete pane truth,
+  the door/threshold and facade/window joins validate, and every required form
+  is visible at correct scale in the named close-ups.
+
+### Unequal Irish vertical subdivision
+
+- Given an ordinary Irish-profile left/right window pair,
+- when its frame/pane graph is compiled,
+- then each opening has one full-height wide light and one full-height narrow
+  light in a 68/32 split, the mullion is physically off-centre, and the narrow
+  side is mirrored across the pair without gaps or overlaps.
+
+### Reference-derived rectangular variety
+
+- Given the checked-in Dublin and Tralee frontage families,
+- when a multi-window Irish profile is compiled,
+- then its stable openings deliberately select multiple closed rectangular
+  topologies: unequal two-light, picture-with-sidelights, three/four-light,
+  sash, toplight and regular crossed-grid forms rather than repeating one
+  equal-cell template across the facade.
+
+### Invalid pane ownership or partition
+
+- Given a valid generated house,
+- when a pane loses its window/facade owner, its transform/normal is reversed,
+  or its boundary is displaced into a frame or solid wall,
+- then scene validation rejects it with a stable O3 reason before export or
+  Genesis materialization.
+
+## Model And Data Work
+
+Not applicable. This batch supplies deterministic environment geometry and
+task-source truth; it does not claim a model-backed capability.
+
+## Required Verification
+
+```bash
+just check
+```
+
+Additional verification:
+
+- Focused general O3 contract, export, and review-manifest tests.
+- The lifecycle AST boundary gate.
+- The O3 Genesis review test and `just render-m8-o3-doors-windows` when local
+  Genesis execution is available.
+
+## Demonstration Or Evaluation Artifacts
+
+A hash-bound manifest records the generator, scene, stage/sidecar, runtime
+mapping, camera, pass, and image digests for the fixed O3 portfolio. The
+implementer opens every required image at original resolution and records the
+visual verdict separately from the later independent acceptance verdict.
+
+## Documentation Impact
+
+- This task records implementation evidence in a new O3 visual-review document.
+- The M8 tracker remains authoritative and unchanged until a fresh independent
+  reviewer evaluates the merged revision.
+
+## Open Decisions And Escalation Points
+
+- If rectangular-bay ownership cannot be separated from the currently merged
+  O4 angled/bow geometry without changing the accepted aggregate contract,
+  retain the narrowest compatible form and document the remaining O4 boundary.
+- Any proposed change to target eligibility, the O5 route requirement, or an
+  O2 acceptance criterion returns to the owning product/tracker decision.
+
+## Completion Checklist
+
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes at the final revision.
+- [x] Required demonstration evidence is reproducible and inspected.
+- [x] Structured faults and rejection reasons are used.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated O4/O5 or P2 work is included.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.

@@ -11,6 +11,11 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
     _object,
     _Opening,
 )
+from robot_cleaner.simulation.environment.architecture.residential.window_grid import (
+    GridCell,
+    rectangular_window_grid,
+    window_grid_weights,
+)
 
 
 def build_front_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
@@ -597,6 +602,7 @@ def _add_opening_geometry(
     *,
     parent_id: str = "house.main",
     owner: str = "customer",
+    window_subdivision_style: str = "regular",
 ) -> None:
     """Add orientation-aware assemblies inside real facade openings."""
     lateral_m = _opening_lateral_m(opening)
@@ -756,14 +762,30 @@ def _add_opening_geometry(
     transom_height_m = 0.075
     clear_width_m = opening.width_m - 2.0 * frame_width_m
     clear_height_m = opening.height_m - 2.0 * frame_width_m
-    pane_width_m = (clear_width_m - mullion_width_m) / 2.0
-    pane_height_m = (clear_height_m - transom_height_m) / 2.0
-    objects.extend(
-        (
+    variant = _window_grid_variant(
+        opening.semantic_stem,
+        window_subdivision_style=window_subdivision_style,
+    )
+    column_weights, row_weights = window_grid_weights(variant)
+    grid = rectangular_window_grid(
+        clear_width_m,
+        clear_height_m,
+        column_weights=column_weights,
+        row_weights=row_weights,
+        mullion_width_m=mullion_width_m,
+        transom_height_m=transom_height_m,
+    )
+    for grid_member in grid.mullions:
+        identifier = (
+            "center"
+            if len(grid.mullions) == 1 or grid_member.index == len(grid.mullions) // 2
+            else f"variant.{grid_member.index}"
+        )
+        objects.append(
             member(
-                f"{opening.semantic_stem}.mullion.center",
+                f"{opening.semantic_stem}.mullion.{identifier}",
                 SceneObjectKind.WINDOW_FRAME,
-                lateral_m,
+                lateral_m + grid_member.center_m,
                 frame_offset_m,
                 opening.bottom_v_m + opening.height_m / 2.0,
                 mullion_width_m,
@@ -771,34 +793,41 @@ def _add_opening_geometry(
                 clear_height_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-mullion", "recessed-window-frame"),
-            ),
+                tags=("window-mullion", "recessed-window-frame", variant),
+            )
+        )
+    for grid_member in grid.transoms:
+        identifier = (
+            "center" if grid_member.index == 0 else f"variant.{grid_member.index}"
+        )
+        objects.append(
             member(
-                f"{opening.semantic_stem}.transom.center",
+                f"{opening.semantic_stem}.transom.{identifier}",
                 SceneObjectKind.WINDOW_FRAME,
                 lateral_m,
                 frame_offset_m,
-                opening.bottom_v_m + opening.height_m / 2.0,
+                opening.bottom_v_m + opening.height_m / 2.0 + grid_member.center_m,
                 clear_width_m,
                 frame_depth_m,
                 transom_height_m,
                 SurfaceMaterial.UPVC,
                 protected=True,
-                tags=("window-transom", "recessed-window-frame"),
-            ),
-            member(
-                f"{opening.semantic_stem}.lintel",
-                SceneObjectKind.FACADE,
-                lateral_m,
-                -0.02,
-                opening.bottom_v_m + opening.height_m + 0.08,
-                opening.width_m + 0.16,
-                wall_thickness_m + 0.04,
-                0.16,
-                SurfaceMaterial.STONE,
-                protected=True,
-                tags=("window-lintel",),
-            ),
+                tags=("window-transom", "recessed-window-frame", variant),
+            )
+        )
+    objects.append(
+        member(
+            f"{opening.semantic_stem}.lintel",
+            SceneObjectKind.FACADE,
+            lateral_m,
+            -0.02,
+            opening.bottom_v_m + opening.height_m + 0.08,
+            opening.width_m + 0.16,
+            wall_thickness_m + 0.04,
+            0.16,
+            SurfaceMaterial.STONE,
+            protected=True,
+            tags=("window-lintel",),
         )
     )
     for side, direction in (("west", -1.0), ("east", 1.0)):
@@ -816,89 +845,28 @@ def _add_opening_geometry(
                 tags=("window-reveal", "recessed-opening", side),
             )
         )
-    for row, z_m in (
-        ("lower", opening.bottom_v_m + frame_width_m + pane_height_m / 2.0),
-        (
-            "upper",
-            opening.bottom_v_m
-            + frame_width_m
-            + pane_height_m
-            + transom_height_m
-            + pane_height_m / 2.0,
-        ),
-    ):
-        for column, direction in (("left", -1.0), ("right", 1.0)):
-            suffix = (
-                "pane"
-                if row == "lower" and column == "left"
-                else f"pane.{row}.{column}"
+    for cell in grid.cells:
+        objects.append(
+            member(
+                f"{opening.semantic_stem}.{_pane_suffix(cell, variant)}",
+                SceneObjectKind.PANE,
+                lateral_m + cell.center_u_m,
+                pane_offset_m,
+                opening.bottom_v_m + opening.height_m / 2.0 + cell.center_v_m,
+                cell.width_m,
+                pane_depth_m,
+                cell.height_m,
+                SurfaceMaterial.GLASS,
+                reachable=opening.reachable,
+                tags=(
+                    "cleanable",
+                    "recessed-glazing",
+                    f"{opening.facade}-glazing",
+                    f"pane-row-{cell.row}-column-{cell.column}",
+                    variant,
+                ),
             )
-            objects.append(
-                member(
-                    f"{opening.semantic_stem}.{suffix}",
-                    SceneObjectKind.PANE,
-                    lateral_m
-                    + direction * (mullion_width_m / 2.0 + pane_width_m / 2.0),
-                    pane_offset_m,
-                    z_m,
-                    pane_width_m,
-                    pane_depth_m,
-                    pane_height_m,
-                    SurfaceMaterial.GLASS,
-                    reachable=opening.reachable,
-                    tags=(
-                        "cleanable",
-                        "recessed-glazing",
-                        f"{opening.facade}-glazing",
-                        f"pane-{row}-{column}",
-                    ),
-                )
-            )
-    variant = _window_grid_variant(opening.semantic_stem)
-    if variant == "four-light":
-        for index, offset_m in enumerate((-clear_width_m / 4.0, clear_width_m / 4.0)):
-            objects.append(
-                member(
-                    f"{opening.semantic_stem}.mullion.variant.{index}",
-                    SceneObjectKind.WINDOW_FRAME,
-                    lateral_m + offset_m,
-                    frame_offset_m,
-                    opening.bottom_v_m + opening.height_m / 2.0,
-                    mullion_width_m,
-                    frame_depth_m,
-                    clear_height_m,
-                    SurfaceMaterial.UPVC,
-                    protected=True,
-                    tags=(
-                        "window-mullion",
-                        "recessed-window-frame",
-                        "four-light",
-                        "physical-grid",
-                    ),
-                )
-            )
-    elif variant == "three-row":
-        for index, offset_m in enumerate((-clear_height_m / 6.0, clear_height_m / 6.0)):
-            objects.append(
-                member(
-                    f"{opening.semantic_stem}.transom.variant.{index}",
-                    SceneObjectKind.WINDOW_FRAME,
-                    lateral_m,
-                    frame_offset_m,
-                    opening.bottom_v_m + opening.height_m / 2.0 + offset_m,
-                    clear_width_m,
-                    frame_depth_m,
-                    transom_height_m,
-                    SurfaceMaterial.UPVC,
-                    protected=True,
-                    tags=(
-                        "window-transom",
-                        "recessed-window-frame",
-                        "three-row",
-                        "physical-grid",
-                    ),
-                )
-            )
+        )
     objects.append(
         member(
             f"{opening.semantic_stem}.sill",
@@ -907,8 +875,8 @@ def _add_opening_geometry(
             -0.06,
             opening.bottom_v_m - 0.055,
             opening.width_m + 0.18,
-            0.32,
-            0.11,
+            wall_thickness_m + 0.20,
+            0.16,
             SurfaceMaterial.STONE,
             protected=True,
             tags=("projecting-sill",),
@@ -916,13 +884,50 @@ def _add_opening_geometry(
     )
 
 
-def _window_grid_variant(semantic_stem: str) -> str:
+def _window_grid_variant(
+    semantic_stem: str,
+    *,
+    window_subdivision_style: str,
+) -> str:
     """Choose visible, physical glazing-grid variations by stable aperture ID."""
-    if semantic_stem.endswith(("centre-west", "upper.centre", "rear.centre")):
+    if semantic_stem.endswith(("west.outer", "east.outer", "rear.west")):
         return "four-light"
-    if semantic_stem.endswith(("centre-east", "upper.east", "rear.east")):
+    if semantic_stem.endswith("centre-west"):
+        return "picture-with-sidelights"
+    if semantic_stem.endswith("centre-east"):
+        return "three-light"
+    if semantic_stem.endswith(("upper.centre", "rear.centre", "lower-ground")):
+        return "sash-two-part"
+    if semantic_stem.endswith("side.east.front"):
+        return "toplight-over-pair"
+    if semantic_stem.endswith("rear.east"):
         return "three-row"
+    if window_subdivision_style == "irish-mixed":
+        if semantic_stem.endswith(("left", "upper.left")):
+            return "unequal-vertical-narrow-east"
+        if semantic_stem.endswith(("right", "upper.right")):
+            return "unequal-vertical-narrow-west"
+    elif window_subdivision_style != "regular":
+        raise ValueError(
+            f"O3_WINDOW_SUBDIVISION_STYLE_UNSUPPORTED:{window_subdivision_style}"
+        )
     return "two-over-two"
+
+
+def _pane_suffix(cell: GridCell, variant: str) -> str:
+    if cell.row == 0 and cell.column == 0:
+        return "pane"
+    if variant == "two-over-two":
+        row = "lower" if cell.row == 0 else "upper"
+        column = "left" if cell.column == 0 else "right"
+        return f"pane.{row}.{column}"
+    if variant.startswith("unequal-vertical"):
+        return "pane" if cell.column == 0 else f"pane.column.{cell.column}"
+    if variant in {"three-light", "picture-with-sidelights", "four-light"}:
+        return "pane" if cell.column == 0 else f"pane.column.{cell.column}"
+    if variant == "sash-two-part":
+        return "pane" if cell.row == 0 else f"pane.row.{cell.row}"
+    return f"pane.row.{cell.row}.column.{cell.column}"
 
 
 def _facade_member(

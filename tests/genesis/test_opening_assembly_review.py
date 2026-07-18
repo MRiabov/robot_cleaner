@@ -20,9 +20,7 @@ pytestmark = [
 def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     tmp_path: Path,
 ) -> None:
-    image_path = render_o3_doors_windows(
-        202, "dublin-raised-basement-terrace", tmp_path
-    )
+    image_path = render_o3_doors_windows(701, "dublin-zero-setback-bay", tmp_path)
     assert Image.open(image_path).size == (960, 720)
     manifest = loads((tmp_path / "o3-runtime-review-manifest.json").read_text())
     assert manifest["review_status"] == "PENDING_VISUAL_INSPECTION"
@@ -31,6 +29,8 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "door-closeup",
         "rear-door-closeup",
         "side-door-closeup",
+        "integrated-bay-closeup",
+        "porch-closeup",
     } <= set(manifest["views"])
     assert set(manifest["passes"]) == {
         "shaded",
@@ -40,5 +40,16 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "edge",
     }
     assert manifest["semantic_colours"] == "GENESIS_COLORIZED_SEGMENTATION"
+    assert manifest["preview_mode"] == "FAST_KINEMATIC_VISUAL"
+    assert (
+        manifest["operability_claim"] == "NOT_EVALUATED_O4_SIDE_HUNG_SECTIONS_REQUIRED"
+    )
+    assert manifest["camera_revision"] == "m8-o3-assembly-cameras-v2"
+    assert manifest["target_pane_count"] >= 4
+    assert len(manifest["approach_window_ids"]) == 2
+    assert {
+        "house.bay.front.pane",
+        "house.porch.canopy",
+    } <= set(manifest["required_review_ids"])
     assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 1
     assert "house.window.front.left.mullion.center" in manifest["runtime_mapping"]

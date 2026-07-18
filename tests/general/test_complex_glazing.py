@@ -90,8 +90,8 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
             for name in upper_names
         )
 
-    assert any("four-light" in item.tags for item in scene.objects)
-    assert any("three-row" in item.tags for item in scene.objects)
+    assert any("picture-with-sidelights" in item.tags for item in scene.objects)
+    assert any("sash-two-part" in item.tags for item in scene.objects)
 
 
 def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> None:

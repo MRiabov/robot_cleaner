@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -29,11 +31,36 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
         "house.door.rear.threshold",
         "house.entry.extension.door.lower-side",
         "house.window.front.left.pane",
-        "house.window.front.left.pane.lower.right",
-        "house.window.front.left.pane.upper.left",
-        "house.window.front.left.pane.upper.right",
+        "house.window.front.left.pane.column.1",
         "house.window.front.left.mullion.center",
-        "house.window.front.left.transom.center",
         "house.window.front.left.reveal.west",
         "house.window.front.left.lintel",
     } <= semantic_ids
+
+
+def test_o3_review_profile_contains_integrated_bay_frames_and_porch(
+    tmp_path: Path,
+) -> None:
+    specification = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
+    sidecar = export_o3_doors_windows_stage(specification, tmp_path)
+    semantic_ids = {entry.semantic_id for entry in sidecar.entries}
+
+    assert {
+        "house.bay.front.pane",
+        "house.bay.front.lower.frame.west",
+        "house.bay.front.lower.frame.east",
+        "house.bay.front.lower.frame.sill",
+        "house.bay.side.west.pane",
+        "house.bay.side.east.pane",
+        "house.bay.foundation",
+        "house.bay.roof",
+        "house.porch.canopy",
+        "house.porch.column.west",
+        "house.porch.column.east",
+    } <= semantic_ids
+    by_id = {item.semantic_id: item for item in specification.objects}
+    front_pane = by_id["house.bay.front.pane"].geometry
+    assert front_pane.yaw_deg == 0.0
+    for side in ("west", "east"):
+        side_pane = by_id[f"house.bay.side.{side}.pane"].geometry
+        assert abs(side_pane.yaw_deg) == pytest.approx(45.0)
