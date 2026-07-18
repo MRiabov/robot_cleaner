@@ -37,7 +37,7 @@ processes.
   fleet of one to three independent Studios.
 - Automatic listener restart through Lightning's persistent `on_start.sh` hook.
 - Ordinary-only GitHub labels and separate Actions work directories.
-- Two xdist workers per Lightning general-test job.
+- Four xdist workers per Lightning general-test job, one per machine vCPU.
 - Canonical quality, CI, and Lightning-runner documentation.
 - Live registration and a concurrent ordinary-job scheduling demonstration.
 
@@ -71,8 +71,9 @@ processes.
   private repository.
 - Each managed on-start block preserves unrelated Studio startup commands and
   starts that Studio's sole configured listener after a restart.
-- Lightning and OVH ordinary jobs receive two xdist workers on their respective
-  four-vCPU machines.
+- Lightning ordinary jobs receive four xdist workers on their independent
+  four-vCPU machines. OVH ordinary jobs retain two because their host also owns
+  the Genesis service.
 - Genesis retains the `robot-ci-genesis` label and cannot select Lightning.
 - If every Lightning listener is offline, GitHub queues ordinary jobs for the
   remaining OVH runner rather than weakening or skipping a required gate.

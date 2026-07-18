@@ -48,9 +48,10 @@ def test_ci_workflow_keeps_genesis_on_ovh_and_uses_machine_local_cache() -> None
 
     assert "runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]" in workflow
     assert 'PYTEST_XDIST_AUTO_NUM_WORKERS: "2"' in workflow
-    assert "Bound Lightning ordinary-test parallelism" not in workflow
+    assert "Use every Lightning vCPU for general tests" in workflow
+    assert 'echo "PYTEST_XDIST_AUTO_NUM_WORKERS=4" >> "$GITHUB_ENV"' in workflow
     assert workflow.count("Select Lightning edge dependency environment") == 2
-    assert workflow.count("if: startsWith(runner.name, 'lightning-ci-')") == 2
+    assert workflow.count("if: startsWith(runner.name, 'lightning-ci-')") == 3
     assert workflow.count('echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache"') == 2
     assert (
         workflow.count(

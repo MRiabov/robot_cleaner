@@ -21,9 +21,9 @@ repository runs at most one Genesis-initializing job at a time. When Genesis
 work is selected, static quality and general tests require the ordinary label
 so they cannot occupy the Genesis runner. The Genesis job also depends on
 completion of its workflow's general job: the two OVH services share one host,
-so those compute-heavy phases must not overlap there. OVH and Lightning
-ordinary jobs receive two xdist workers on their respective four-vCPU
-machines. Genesis jobs receive one because
+so those compute-heavy phases must not overlap there. OVH ordinary jobs receive
+two xdist workers. Each independent Lightning ordinary machine receives four,
+one for each vCPU. Genesis jobs receive one because
 their process-global tests already share a sequential xdist group and another
 worker would duplicate Torch and Genesis memory without parallelizing the gate.
 
