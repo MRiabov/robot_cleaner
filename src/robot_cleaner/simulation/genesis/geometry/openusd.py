@@ -157,6 +157,7 @@ def build_usd_fixture_scene(
                 ambient_light=(0.62, 0.62, 0.62),
                 shadow=True,
                 plane_reflection=False,
+                segmentation_level="entity",
             )
             if review_lighting
             else None
