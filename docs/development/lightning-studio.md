@@ -186,9 +186,7 @@ broad direct pytest directories remain rejected.
 Local validation sets `PYTHONPATH` plus `UV_NO_SYNC=1`, so concurrent worktrees
 use their own source without repeatedly replacing the shared environment's
 editable project. Set `DEVELOPMENT_DISPATCH_MODE=remote` to offload focused
-checks too; the default is `auto` with two local and three remote slots. Set
-`DEVELOPMENT_DISPATCH_REMOTE_SLOTS=1` or `2`, or pass that value as the final
-argument, when a job needs more CPU per worker than aggregate queue throughput.
+checks too; the default is `auto` with two local and two remote slots.
 
 Both profiles write per-job JSON and append-only `structlog` lifecycle events to
 the primary checkout's `artifacts/development/job-dispatch/` directory. Local
@@ -200,7 +198,7 @@ Historical render-only records are not migrated from the former
 ### Render Dispatch Experiment
 
 The reusable render dispatcher bounds laptop rendering to one or two concurrent
-workers and sends overflow to at most three isolated workers in the CPU Studio.
+workers and sends overflow to at most two isolated workers in the CPU Studio.
 It accepts only existing
 `render-*` recipes; CI, qualification, deployment, and arbitrary commands are
 outside this routing boundary and continue to use their owning execution
@@ -217,17 +215,16 @@ just render-dispatch \
 ```
 
 The default `auto` policy attempts to acquire one local process-shared slot. If
-all configured local slots are occupied, it uses one of up to three Studio
-workers. The third worker starts only when concurrent demand needs it.
+all configured local slots are occupied, it uses one of two Studio workers.
 When both tiers are occupied, the waiting render rechecks both pools and
 uses whichever slot becomes available first; overflow cannot pile up behind the
 Studio while later local capacity sits idle. Set the last two recipe arguments
 to select another policy or allow two local renders:
 
 ```bash
-# Force the CPU Studio with three remote slots regardless of local capacity.
+# Force the CPU Studio regardless of local capacity (last argument: two remote slots).
 just render-dispatch render-m8-p1-fixture \
-  artifacts/milestone-8/p1-fixture '' remote 1 3
+  artifacts/milestone-8/p1-fixture '' remote 1 2
 
 # Permit up to two local renders before overflow uses the Studio.
 just render-dispatch render-m8-p1-fixture \
@@ -245,8 +242,8 @@ remains the cost backstop. Studio readiness, startup, bootstrap, and shutdown
 share one process-level lifecycle lock across linked local worktrees. After a
 provider start error, the dispatcher performs bounded SSH/bootstrap probes and
 accepts the start only when the Studio proves ready. Stop-after is restricted
-to one requested remote slot and additionally waits to hold all three global
-remote slots, so a differently configured request cannot be stopped mid-job.
+to one requested remote slot and additionally waits to hold both global remote
+slots, so a differently configured request cannot be stopped mid-job.
 
 Each remote request runs in a detached Git worktree at the exact local commit.
 A persistent bare repository receives a Git bundle only when that commit is not
@@ -264,8 +261,7 @@ path is keyed by the `uv.lock` digest. Dependencies are synchronized with
 `PYTHONPATH`; one editable project install therefore cannot replace another
 worktree's code. A different environment is created only when the lock actually
 changes. Genesis and Quadrants compilation caches remain slot-specific so the
-render processes cannot write the same cache concurrently, including when the
-optional third worker is enabled.
+two render processes cannot write the same cache concurrently.
 
 Finished and abandoned request worktrees are retained briefly for diagnostics.
 At the beginning of a later request, worktrees and dependency environments with

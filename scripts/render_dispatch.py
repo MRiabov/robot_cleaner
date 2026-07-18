@@ -20,7 +20,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from scripts.development_dispatch import (
     DEFAULT_LOCK_DIR,
     DEFAULT_RECORD_DIR,
-    MAX_REMOTE_SLOTS,
     DispatchMode,
     DispatchRecord,
     SlotLease,
@@ -62,7 +61,7 @@ class RenderDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=1, ge=1, le=2)
-    remote_slots: int = Field(default=MAX_REMOTE_SLOTS, ge=1, le=MAX_REMOTE_SLOTS)
+    remote_slots: int = Field(default=2, ge=1, le=2)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
@@ -366,12 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
-    parser.add_argument(
-        "--remote-slots",
-        type=int,
-        choices=tuple(range(1, MAX_REMOTE_SLOTS + 1)),
-        default=None,
-    )
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
