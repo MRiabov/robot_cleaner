@@ -891,8 +891,10 @@ models, learned policies or policy-quality claims.
 
 Branch slug: `feature/p0-policy-foundation`
 
-Detailed delivery order, current state, blocker routing, probe evidence, and
-acceptance are owned by the [M10 delivery tracker](../development/tasks/m10-implementation-tracker.md).
+The [M10 implementation guide](../development/tasks/m10-implementation-tracker.md)
+explains the batches, experiment records, current development boundary, and
+acceptance checks in concrete engineering terms. The robotic policy execution
+tracker remains authoritative for batch status and dependencies.
 
 Goal: establish the common state, evidence, proposal, provider, and result
 contracts required by every oracle-backed and model-backed policy experiment.
@@ -900,10 +902,11 @@ The paper-capability closure matrix in the execution tracker remains the sole
 human-maintained capability ledger; M10 does not create a duplicate checklist
 or a placeholder end-to-end qualification runner.
 
-Data adequacy gate: `DQA-10` validates the existing fixtures, event/proposal
-plumbing, provenance, revision semantics, and reusable M10 provider examples
-before they shape canonical contracts. Failure routes to the owning M1-M8 or
-unmerged-M10 source and invalidates dependent fixtures.
+Data adequacy gate: `DQA-10` checks that the exact observations, labels,
+coordinate frames, timestamps, identities, traces, and existing proposal
+examples needed by M10 are present and consistent before they shape canonical
+contracts. A failure names the M1-M9 or unmerged-M10 source that must be fixed
+and the derived results that must be regenerated.
 
 Early model evidence: `MLP-10` runs real, deliberately small probes for 2D
 perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast
@@ -916,27 +919,30 @@ Implement:
 
 - Stable observation, belief, job, mission-context, policy-context, and proposal
   revision identifiers.
-- Simulation-time validity, evidence provenance, confidence/uncertainty,
-  reference-frame, and invalidation semantics.
-- A discriminated proposal envelope supporting semantic subgoals, spatial
-  goals, trajectories, and bounded action chunks without choosing one universal
-  policy action representation.
+- Every output records the simulation time and state versions it came from,
+  when it expires, which coordinate frame it uses, its confidence or bounded
+  uncertainty, and which world changes would make it unusable.
+- One typed API supporting semantic subgoals, spatial goals, trajectories, and
+  bounded action chunks without forcing every model to use the same output
+  representation.
 - A common provider interface for oracle, recorded/replay, stub-worker,
   deterministic, model-backed, and hybrid providers.
-- Versioned provider-kind, provenance, artifact-identity, evidence-reference,
-  and capability/evaluation-result schemas that distinguish transport success,
-  capability quality, downstream policy effect, authorization outcome, and
-  integrated job outcome without duplicating the paper-capability ledger.
+- Versioned experiment records that answer five separate questions: did the
+  inference call run, was its output correct, did it change policy behaviour,
+  did deterministic safety accept it, and did the autonomous job finish. The
+  records identify the exact model, oracle, deterministic, replay, stub, or
+  hybrid source without duplicating the paper-claim checklist.
 - An audit and migration of reusable work from the unmerged
   `feature/p0-model-integration` branch; the repository must not retain competing
   proposal protocols.
-- A model work-package schema covering responsibility/business hypothesis,
-  model/weight/license provenance, data and splits, training/adaptation,
-  checkpoint selection, compute, latency, baselines, ablations, and downstream
-  policy effects.
-- A frozen minimum model-backed operating slice and responsibility map for the
-  paper's P0 claim. Later failure may reopen data or implementation work, but it
-  cannot silently shrink this slice.
+- A standard experiment record stating the robotics responsibility and business
+  hypothesis, exact model weights and license, data and splits, whether and how
+  the model was trained or adapted, checkpoint-selection rule, compute and
+  latency, baselines, ablations, and effects on robot decisions and job results.
+- A frozen list of the navigation and alignment/cleaning tasks and conditions
+  that later models must genuinely own for the paper's P0 claim. Later failure
+  may reopen data or implementation work, but it cannot silently remove a
+  failed task or condition from that commitment.
 
 Acceptance gate:
 
@@ -945,12 +951,12 @@ Acceptance gate:
 - A semantic subgoal is not executable until grounded; a spatial goal does not
   authorize an unknown path; trajectory/action output cannot grant open-ended
   actuation.
-- Schema-valid model output without quality evidence cannot pass capability
-  qualification.
+- JSON- or Pydantic-valid model output is not evidence that the model is
+  accurate or useful; measured model and robot-behaviour results are required.
 - Every `MLP-10` probe executes a real model/weight or hosted model response,
   records failure as evidence, and produces at least one concrete contract or
   data-plan conclusion. A replay or stub cannot satisfy the probe.
-- The minimum model-backed slice includes image-space perception, a
+- The frozen list of model-owned tasks includes image-space perception, a
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
   fast embodied action for at least one navigation and one alignment/cleaning
   responsibility, unless the paper and implementation scope are explicitly
