@@ -85,10 +85,16 @@ def test_o6_review_rejects_uninspectable_resolution_before_materialization(
 
 
 def test_outdoor_review_portfolios_include_dedicated_access_evidence() -> None:
-    assert {"front-garden-access-closeup", "side-gate-closeup"} <= set(
-        O5_RUNTIME_VIEW_IDS
-    )
-    assert "bottom" not in O5_RUNTIME_VIEW_IDS
+    assert {
+        "entrance-path-stair-toe-closeup",
+        "front-garden-access-closeup",
+        "side-gate-closeup",
+    } <= set(O5_RUNTIME_VIEW_IDS)
+    assert {
+        "bottom",
+        "foundation-entrance-path-join-close-up",
+        "side-grade-elevation",
+    }.isdisjoint(O5_RUNTIME_VIEW_IDS)
     assert {
         "side-access",
         "backyard-oblique",
