@@ -16,7 +16,9 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
-from robot_cleaner.simulation.openusd.o8_asset_catalog import prepare_o8_asset_catalog
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    prepare_o8_asset_catalog,
+)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 
