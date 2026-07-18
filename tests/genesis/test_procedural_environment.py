@@ -7,6 +7,12 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    GablePrismGeometry,
+    InteractionRole,
+    PolygonPaneGeometry,
+)
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -24,7 +30,9 @@ pytestmark = [
 
 @pytest.mark.genesis_case("procedural-scene")
 def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
-    specification = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
+    specification = ResidentialSceneGenerator().generate(
+        303, "dublin-public-green-edge"
+    )
     scene = GenesisProceduralScene(specification)
     try:
         scene.step()
@@ -34,7 +42,10 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
             item.semantic_id for item in specification.objects
         )
         expected_entity_count = 1 + sum(
-            item.geometry.geometry_type != "BOX" for item in specification.objects
+            not isinstance(
+                item.geometry, (BoxGeometry, GablePrismGeometry, PolygonPaneGeometry)
+            )
+            for item in specification.objects
         )
         assert (
             len({id(entity) for entity in scene.semantic_entities.values()})
@@ -45,7 +56,21 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
             for entity in (scene.terrain_entity, *scene.semantic_entities.values())
         }
         assert solver_kinds == {"KinematicSolver"}
-        assert "source_reference:tralee-09" in specification.generation_decisions
+        context_entities = {
+            id(scene.semantic_entities[item.semantic_id])
+            for item in specification.objects
+            if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            and "street-context" in item.tags
+        }
+        context_entity_types = {
+            type(scene.semantic_entities[item.semantic_id]).__name__
+            for item in specification.objects
+            if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            and "street-context" in item.tags
+        }
+        assert len(context_entities) == 1
+        assert context_entity_types == {"KinematicEntity"}
+        assert "source_reference:dublin-street-09" in specification.generation_decisions
     finally:
         scene.close()
 

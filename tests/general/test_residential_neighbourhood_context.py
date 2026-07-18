@@ -1,0 +1,237 @@
+"""M8 O9 external street and neighbourhood context acceptance."""
+
+from __future__ import annotations
+
+import pytest
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
+    SceneObjectKind,
+    SceneValidationReason,
+)
+from robot_cleaner.domain.residential_topology import StreetContextVariant
+from robot_cleaner.simulation.environment.site.residential import (
+    FIXED_PROFILES,
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
+
+_STREET_PROFILES: tuple[tuple[str, StreetContextVariant, str], ...] = (
+    ("dublin-street-close", StreetContextVariant.DUBLIN_CLOSE, "context.close-end"),
+    (
+        "dublin-bus-corridor",
+        StreetContextVariant.DUBLIN_DISTRIBUTOR,
+        "context.road-marking.",
+    ),
+    (
+        "dublin-inner-urban-terrace",
+        StreetContextVariant.DUBLIN_INNER_URBAN,
+        "context.overhead-wire.",
+    ),
+    (
+        "dublin-public-green-edge",
+        StreetContextVariant.DUBLIN_GREEN_EDGE,
+        "context.public-green",
+    ),
+    (
+        "tralee-estate-court",
+        StreetContextVariant.TRALEE_ESTATE_COURT,
+        "context.traffic-calming.table",
+    ),
+    (
+        "tralee-curved-green-edge",
+        StreetContextVariant.TRALEE_GREEN_EDGE,
+        "context.road-extension.",
+    ),
+    (
+        "tralee-bungalow-estate",
+        StreetContextVariant.TRALEE_BUNGALOW_ESTATE,
+        "context.traffic-calming.table",
+    ),
+    (
+        "tralee-mature-tree-avenue",
+        StreetContextVariant.TRALEE_TREE_AVENUE,
+        "context.street-tree.6.",
+    ),
+)
+
+
+def test_street_reference_profiles_cover_each_reviewed_context_variant() -> None:
+    profiles = tuple(profile for profile in FIXED_PROFILES if profile.street_context)
+
+    assert {profile.street_context for profile in profiles} == set(StreetContextVariant)
+    assert {profile.profile_id for profile in profiles} == {
+        profile_id for profile_id, _, _ in _STREET_PROFILES
+    }
+    assert all(profile.source_reference is not None for profile in profiles)
+
+
+@pytest.mark.parametrize(("profile_id", "variant", "feature_prefix"), _STREET_PROFILES)
+def test_reviewed_street_profiles_build_bounded_kinematic_context(
+    profile_id: str,
+    variant: StreetContextVariant,
+    feature_prefix: str,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(811, profile_id)
+    context = tuple(item for item in scene.objects if "street-context" in item.tags)
+
+    assert f"street_context:{variant.value}" in scene.generation_decisions
+    assert f"street-context:{variant.value}" in scene.coverage_tags
+    assert context
+    assert len(context) <= 2500
+    assert all(
+        item.interaction_role is InteractionRole.KINEMATIC_VISUAL for item in context
+    )
+    assert all(item.owner in {"neighbour", "public"} for item in context)
+    assert all(item.kind is not SceneObjectKind.PANE for item in context)
+    assert any(item.semantic_id.startswith(feature_prefix) for item in context)
+    property_roots = tuple(
+        item
+        for item in context
+        if item.semantic_id.endswith(".house.main")
+        and item.kind is SceneObjectKind.NEIGHBOUR_HOUSE
+    )
+    expected_property_count = 10 if "public-green" in scene.coverage_tags else 20
+    assert len(property_roots) == expected_property_count
+    assert "street_context_customer_row_left:5" in scene.generation_decisions
+    assert "street_context_customer_row_right:5" in scene.generation_decisions
+    assert any(item.semantic_id.startswith("context.street.west.") for item in context)
+    assert any(item.semantic_id.startswith("context.street.east.") for item in context)
+    assert any("simplified-lot-lod" in item.tags for item in context)
+    canonical_decisions = tuple(
+        decision
+        for decision in scene.generation_decisions
+        if decision.startswith("street_context_property:")
+        and decision.endswith("canonical_height=True")
+    )
+    assert len(canonical_decisions) == expected_property_count * 4 // 5
+
+
+def test_seeded_context_properties_are_not_translated_house_copies() -> None:
+    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    roots = tuple(
+        item
+        for item in scene.objects
+        if item.semantic_id.endswith(".house.main")
+        and "seeded-context-property" in item.tags
+    )
+    forms = {
+        tag for item in roots for tag in item.tags if tag.startswith("house-form:")
+    }
+    dimensions = {
+        (round(item.geometry.size_x_m, 3), round(item.geometry.size_y_m, 3))
+        for item in roots
+    }
+    child_seeds = {
+        decision.rsplit("=", 1)[-1]
+        for decision in scene.generation_decisions
+        if decision.startswith("street_context_property:") and ":seed=" in decision
+    }
+
+    assert len(roots) == 20
+    assert len(forms) >= 2
+    assert len(dimensions) >= 3
+    assert len(child_seeds) == len(roots)
+
+
+def test_lane_datum_and_canonical_house_height_are_shared() -> None:
+    scene = ResidentialSceneGenerator().generate(811, "tralee-bungalow-estate")
+    canonical_prefixes = {
+        decision.split(":canonical_height=", 1)[0].removeprefix(
+            "street_context_property:"
+        )
+        for decision in scene.generation_decisions
+        if decision.startswith("street_context_property:")
+        and decision.endswith("canonical_height=True")
+    }
+    heights: set[float] = set()
+    bases: set[float] = set()
+    for prefix in canonical_prefixes:
+        house_objects = tuple(
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(f"{prefix}.house.")
+        )
+        bases.add(
+            round(
+                min(item.geometry.world_bounds.minimum.z_m for item in house_objects), 3
+            )
+        )
+        heights.add(
+            round(
+                max(item.geometry.world_bounds.maximum.z_m for item in house_objects)
+                - min(item.geometry.world_bounds.minimum.z_m for item in house_objects),
+                3,
+            )
+        )
+
+    assert bases == {0.0}
+    assert max(heights) - min(heights) <= 0.05
+    assert 5.15 <= min(heights) <= max(heights) <= 5.25
+
+
+def test_context_appearance_is_seeded_but_reproducible() -> None:
+    generator = ResidentialSceneGenerator()
+
+    first = generator.generate(37, "dublin-street-close")
+    repeated = generator.generate(37, "dublin-street-close")
+    alternate = generator.generate(38, "dublin-street-close")
+
+    assert first == repeated
+    assert tuple(
+        item for item in first.objects if "street-context" in item.tags
+    ) != tuple(item for item in alternate.objects if "street-context" in item.tags)
+
+
+@pytest.mark.parametrize(
+    ("center_x_m", "expected_valid"),
+    ((-1.0, True), (-0.9, False), (0.0, False), (-0.45, False)),
+    ids=("just-outside", "touching", "inside", "crossing"),
+)
+def test_visual_context_uses_full_bounds_at_task_envelope(
+    center_x_m: float, expected_valid: bool
+) -> None:
+    scene = ResidentialSceneGenerator().generate(43, "dublin-street-close")
+    context_vehicle = next(
+        item for item in scene.objects if item.semantic_id == "context.parked-vehicle.1"
+    )
+    assert isinstance(context_vehicle.geometry, BoxGeometry)
+    moved = context_vehicle.model_copy(
+        update={
+            "geometry": context_vehicle.geometry.model_copy(
+                update={
+                    "center_x_m": center_x_m,
+                    "center_y_m": 1.0,
+                    "size_x_m": 0.8,
+                    "size_y_m": 0.8,
+                }
+            )
+        }
+    )
+    mutated = scene.model_copy(
+        update={
+            "objects": tuple(
+                moved if item.semantic_id == moved.semantic_id else item
+                for item in scene.objects
+            )
+        }
+    )
+
+    report = SceneValidator().validate(mutated)
+
+    assert report.valid is expected_valid
+    assert (SceneValidationReason.VISUAL_ROLE_INTERSECTION in report.reasons) is (
+        not expected_valid
+    )
+
+
+def test_context_vehicles_never_become_task_dynamic_changes() -> None:
+    scene = ResidentialSceneGenerator().generate(40, "tralee-bungalow-estate")
+
+    assert scene.task_truth.dynamic_site_changes
+    assert all(
+        not semantic_id.startswith("context.")
+        for event in scene.task_truth.dynamic_site_changes
+        for semantic_id in event.affected_object_ids
+    )

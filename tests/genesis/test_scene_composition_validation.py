@@ -10,7 +10,9 @@ from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ClearanceExpectation,
+    GablePrismGeometry,
     InteractionRole,
+    PolygonPaneGeometry,
     ResidentialSceneSpec,
     SceneValidationReason,
 )
@@ -23,6 +25,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.genesis.environment import procedural
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
+    _geometry_mesh_data,
     _material_for_role,
     _morph_for_geometry,
     _render_appearance,
@@ -42,38 +45,38 @@ class _FakeMaterials:
         return "kinematic"
 
 
-def test_overview_box_batches_preserve_every_box_surface(
+def test_overview_geometry_batches_preserve_every_source_surface(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
-    batched_box_count = sum(
-        isinstance(item.geometry, BoxGeometry)
-        and item.geometry.geometry_type == "BOX"
-        and "pane-soiling-textured-film" not in item.tags
+    batchable = tuple(
+        item
         for item in specification.objects
+        if isinstance(
+            item.geometry, (BoxGeometry, GablePrismGeometry, PolygonPaneGeometry)
+        )
+        and "pane-soiling-textured-film" not in item.tags
     )
-    remaining_count = len(specification.objects) - batched_box_count
 
     batches, remaining = _render_box_batches(specification)
 
-    expected_groups = {
-        _render_appearance(item)
-        for item in specification.objects
-        if isinstance(item.geometry, BoxGeometry)
-        and item.geometry.geometry_type == "BOX"
-        and "pane-soiling-textured-film" not in item.tags
-    }
+    expected_groups = {_render_appearance(item) for item in batchable}
     assert len(batches) == len(expected_groups)
-    assert len(remaining) == remaining_count
+    assert len(remaining) == len(specification.objects) - len(batchable)
     assert any("pane-soiling-textured-film" in item.tags for item in remaining)
     lines = [
         line
         for path, _, _ in batches
         for line in path.read_text(encoding="utf-8").splitlines()
     ]
-    assert sum(line.startswith("v ") for line in lines) == batched_box_count * 8
-    assert sum(line.startswith("f ") for line in lines) == batched_box_count * 6
+    mesh_data = tuple(_geometry_mesh_data(item.geometry) for item in batchable)
+    assert sum(line.startswith("v ") for line in lines) == sum(
+        len(vertices) for vertices, _ in mesh_data
+    )
+    assert sum(line.startswith("f ") for line in lines) == sum(
+        len(faces) for _, faces in mesh_data
+    )
 
 
 class _FakeGenesis:

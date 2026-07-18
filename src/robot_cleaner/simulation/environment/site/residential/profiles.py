@@ -7,6 +7,7 @@ from robot_cleaner.domain.procedural_environment import (
     EnvironmentDifficulty,
     ResidentialGenerationProfile,
 )
+from robot_cleaner.domain.residential_topology import StreetContextVariant
 from robot_cleaner.policy.residential_frontages import (
     reference_grammar_profiles,
 )
@@ -55,9 +56,66 @@ class ResidentialProfile:
     difficulty: EnvironmentDifficulty
     source_reference: str | None = None
     generation_profile: ResidentialGenerationProfile | None = None
+    street_context: StreetContextVariant | None = None
 
 
 _LEGACY_FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
+    ResidentialProfile(
+        "dublin-street-close",
+        ("dublin", "street-context", "close", "two-sided-housing"),
+        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+        source_reference="dublin-street-02",
+        street_context=StreetContextVariant.DUBLIN_CLOSE,
+    ),
+    ResidentialProfile(
+        "dublin-bus-corridor",
+        ("dublin", "street-context", "marked-corridor", "bus-route"),
+        EnvironmentDifficulty(access=3, occlusion=2, vehicle_proximity=3),
+        source_reference="dublin-street-04",
+        street_context=StreetContextVariant.DUBLIN_DISTRIBUTOR,
+    ),
+    ResidentialProfile(
+        "dublin-inner-urban-terrace",
+        ("dublin", "street-context", "inner-urban", "terrace"),
+        EnvironmentDifficulty(access=3, occlusion=3, vehicle_proximity=3),
+        source_reference="dublin-street-07",
+        street_context=StreetContextVariant.DUBLIN_INNER_URBAN,
+    ),
+    ResidentialProfile(
+        "dublin-public-green-edge",
+        ("dublin", "street-context", "public-green", "open-edge"),
+        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+        source_reference="dublin-street-09",
+        street_context=StreetContextVariant.DUBLIN_GREEN_EDGE,
+    ),
+    ResidentialProfile(
+        "tralee-estate-court",
+        ("tralee", "street-context", "estate-court", "terminal-road"),
+        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+        source_reference="tralee-street-02",
+        street_context=StreetContextVariant.TRALEE_ESTATE_COURT,
+    ),
+    ResidentialProfile(
+        "tralee-curved-green-edge",
+        ("tralee", "street-context", "curved-road", "public-green"),
+        EnvironmentDifficulty(access=2, occlusion=2, vehicle_proximity=2),
+        source_reference="tralee-street-07",
+        street_context=StreetContextVariant.TRALEE_GREEN_EDGE,
+    ),
+    ResidentialProfile(
+        "tralee-bungalow-estate",
+        ("tralee", "street-context", "bungalow", "open-frontage"),
+        EnvironmentDifficulty(access=1, occlusion=2, vehicle_proximity=1),
+        source_reference="tralee-street-06",
+        street_context=StreetContextVariant.TRALEE_BUNGALOW_ESTATE,
+    ),
+    ResidentialProfile(
+        "tralee-mature-tree-avenue",
+        ("tralee", "street-context", "tree-avenue", "public-green"),
+        EnvironmentDifficulty(access=2, occlusion=3, vehicle_proximity=2),
+        source_reference="tralee-street-10",
+        street_context=StreetContextVariant.TRALEE_TREE_AVENUE,
+    ),
     ResidentialProfile(
         "dublin-operable-windows",
         ("dublin", "operable-window", "side-hung", "top-hung", "vertical-sash"),
