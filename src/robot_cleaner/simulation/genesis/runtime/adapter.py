@@ -635,6 +635,15 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,
             command_type="mast_position",
+            measured_mast_pose=self._measured_mast_pose(),
+        )
+
+    def _measured_mast_pose(self) -> MastTargetPose:
+        positions = self.observe().joint_positions
+        return MastTargetPose(
+            yaw_rad=positions[ActuatorId.MAST_YAW],
+            elevation_rad=positions[ActuatorId.MAST_ELEVATION],
+            extension_m=positions[ActuatorId.MAST_EXTENSION],
         )
 
     def execute_mast_velocity(

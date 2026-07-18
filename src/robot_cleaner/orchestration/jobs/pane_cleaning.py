@@ -26,8 +26,12 @@ from robot_cleaner.contracts.jobs.cleaning import (
     CleaningPathPlan,
     MastTargetPose,
     PaneTarget,
+    VerticalPass,
 )
-from robot_cleaner.policy.cleaning.planning import VerticalPassPlanner
+from robot_cleaner.policy.cleaning.planning import (
+    VerticalPassPlanner,
+    calculate_coverage,
+)
 from robot_cleaner.policy.cleaning.safety import CleaningSafetyGate
 from robot_cleaner.policy.reference.oracle import PaneTargetProvider
 from robot_cleaner.runtime.control.controller import RuntimeController
@@ -63,6 +67,7 @@ class PaneCleaningResult:
     """Deterministic completion evidence for one pane-cleaning attempt."""
 
     pane_id: str
+    planned_coverage_ratio: float
     coverage_ratio: float
     completed_passes: int
     edge_or_rinse_completed: bool
@@ -83,11 +88,16 @@ class PaneCleaningWorkflow:
     plan: CleaningPathPlan | None = field(default=None, init=False)
     completed_passes: int = field(default=0, init=False)
     completed_edge_or_rinse_points: int = field(default=0, init=False)
+    mast_pose_confirmation_tolerance: float = 0.011
+    _active_pass_point_index: int = field(default=0, init=False)
+    _confirmed_passes: list[VerticalPass] = field(default_factory=list, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _resume_phase: PaneCleaningPhase | None = field(default=None, init=False)
     _resume_runtime_state: WorkflowState | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
+        if self.mast_pose_confirmation_tolerance <= 0.0:
+            raise ValueError("mast pose confirmation tolerance must be positive")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, pane_id: str) -> None:
@@ -201,9 +211,18 @@ class PaneCleaningWorkflow:
         if self.phase is not PaneCleaningPhase.COMPLETED:
             raise ValueError("pane-cleaning result is unavailable before completion")
         plan = self._required_plan()
+        target = self._required_target()
+        measured_coverage_ratio, measured_path_within_pane = calculate_coverage(
+            pane=target.geometry,
+            passes=tuple(self._confirmed_passes),
+            brush_width_m=self.planner.brush_width_m,
+        )
+        if not measured_path_within_pane:
+            raise RuntimeError("confirmed cleaning path left the target pane")
         return PaneCleaningResult(
             pane_id=plan.pane_id,
-            coverage_ratio=plan.coverage_ratio,
+            planned_coverage_ratio=plan.coverage_ratio,
+            coverage_ratio=measured_coverage_ratio,
             completed_passes=self.completed_passes,
             edge_or_rinse_completed=(
                 bool(plan.edge_or_rinse_path)
@@ -260,12 +279,21 @@ class PaneCleaningWorkflow:
         if self.completed_passes < len(plan.passes):
             cleaning_pass = plan.passes[self.completed_passes]
             target = self._required_target()
-            target_pose = self.pane_provider.mast_target_for(target, cleaning_pass.end)
+            point = (
+                cleaning_pass.start
+                if self._active_pass_point_index == 0
+                else cleaning_pass.end
+            )
+            target_pose = self.pane_provider.mast_target_for(target, point)
             if not self._safe_to_clean(target_pose):
                 return
             if not self._execute_mast(target_pose):
                 return
-            self.completed_passes += 1
+            self._active_pass_point_index += 1
+            if self._active_pass_point_index == 2:
+                self._confirmed_passes.append(cleaning_pass)
+                self.completed_passes += 1
+                self._active_pass_point_index = 0
             return
         if self.completed_edge_or_rinse_points < len(plan.edge_or_rinse_path):
             target = self._required_target()
@@ -278,6 +306,25 @@ class PaneCleaningWorkflow:
             self.completed_edge_or_rinse_points += 1
             return
         if self.completed_passes == len(plan.passes):
+            measured_coverage_ratio, path_within_pane = calculate_coverage(
+                pane=self._required_target().geometry,
+                passes=tuple(self._confirmed_passes),
+                brush_width_m=self.planner.brush_width_m,
+            )
+            if (
+                not path_within_pane
+                or measured_coverage_ratio < self.planner.minimum_coverage_ratio
+            ):
+                self.inject_fault(
+                    CleaningFault(
+                        code=CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                        occurred_at_s=self.runtime.clock.now_s,
+                        detail=(
+                            "confirmed mast strokes do not meet minimum pane coverage"
+                        ),
+                    )
+                )
+                return
             self._transition(PaneCleaningPhase.DISABLING_WATER)
 
     def _disable_water(self) -> None:
@@ -306,6 +353,7 @@ class PaneCleaningWorkflow:
             self.runtime.clock.now_s,
             {
                 "pane_id": result.pane_id,
+                "planned_coverage_ratio": result.planned_coverage_ratio,
                 "coverage_ratio": result.coverage_ratio,
                 "completed_passes": result.completed_passes,
                 "edge_or_rinse_completed": result.edge_or_rinse_completed,
@@ -361,16 +409,41 @@ class PaneCleaningWorkflow:
                 extension_m=target_pose.extension_m,
             )
         )
-        if self._command_succeeded(result):
+        if self._command_succeeded(result) and self._pose_confirmed(
+            result, target_pose
+        ):
             return True
+        detail = "mast command was rejected by the runtime or environment"
+        fault_code = CleaningFaultCode.ACTUATOR_LIMIT
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+        ):
+            fault_code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
+            detail = "mast command completed without matching measured terminal pose"
         self.inject_fault(
             CleaningFault(
-                code=CleaningFaultCode.ACTUATOR_LIMIT,
+                code=fault_code,
                 occurred_at_s=self.runtime.clock.now_s,
-                detail="mast command was rejected by the runtime or environment",
+                detail=detail,
             )
         )
         return False
+
+    def _pose_confirmed(
+        self, result: ActuatorCommandResult, requested: MastTargetPose
+    ) -> bool:
+        measured = result.measured_mast_pose
+        if measured is None:
+            return False
+        tolerance = self.mast_pose_confirmation_tolerance
+        return all(
+            abs(actual - expected) <= tolerance
+            for actual, expected in (
+                (measured.yaw_rad, requested.yaw_rad),
+                (measured.elevation_rad, requested.elevation_rad),
+                (measured.extension_m, requested.extension_m),
+            )
+        )
 
     @staticmethod
     def _command_succeeded(

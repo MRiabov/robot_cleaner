@@ -9,6 +9,7 @@ from robot_cleaner.contracts.control.commands import (
     WaterSetCommand,
 )
 from robot_cleaner.contracts.control.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 
 
@@ -50,6 +51,11 @@ class FakeEnvironment:
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.advance(self.command_duration_s),
             command_type="mast_position",
+            measured_mast_pose=MastTargetPose(
+                yaw_rad=command.yaw_rad,
+                elevation_rad=command.elevation_rad,
+                extension_m=command.extension_m,
+            ),
         )
 
     def execute_mast_velocity(
