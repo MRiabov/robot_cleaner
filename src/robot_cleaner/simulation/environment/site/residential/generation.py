@@ -593,7 +593,7 @@ class ResidentialSceneGenerator:
                 boundary_kind,
                 InteractionRole.STATIC_COLLIDABLE,
                 (front_boundary_left_x_m + front_boundary_right_x_m) / 2.0,
-                lot_front_local_y_m + 0.9,
+                lot_front_local_y_m + 0.12,
                 boundary_height_m / 2.0,
                 front_boundary_right_x_m - front_boundary_left_x_m,
                 0.25,
@@ -696,6 +696,51 @@ class ResidentialSceneGenerator:
                 ),
             )
         )
+        if has_driveway:
+            shared_post_inner_x_m = front_gate_left_x_m - 0.18
+            driveway_leaf_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
+            driveway_leaf_max_x_m = shared_post_inner_x_m
+            driveway_leaf_gap_m = 0.04
+            driveway_leaf_width_m = (
+                driveway_leaf_max_x_m - driveway_leaf_min_x_m - driveway_leaf_gap_m
+            ) / 2.0
+            if driveway_leaf_width_m <= 0.0:
+                raise ValueError("O5_DRIVEWAY_GATE_NO_CLEAR_OPENING")
+            for side, center_x_m, hinge_tag in (
+                (
+                    "west",
+                    driveway_leaf_min_x_m + driveway_leaf_width_m / 2.0,
+                    "hinge:west",
+                ),
+                (
+                    "east",
+                    driveway_leaf_max_x_m - driveway_leaf_width_m / 2.0,
+                    "hinge:east",
+                ),
+            ):
+                add(
+                    _object(
+                        f"access.driveway-gate.leaf.{side}",
+                        SceneObjectKind.GATE,
+                        InteractionRole.STATIC_COLLIDABLE,
+                        center_x_m,
+                        lot_front_local_y_m + 0.12,
+                        0.72,
+                        driveway_leaf_width_m,
+                        0.10,
+                        1.44,
+                        SurfaceMaterial.METAL,
+                        "customer",
+                        tags=(
+                            "customer-access",
+                            "driveway-vehicle-gate",
+                            "operable-hinged",
+                            "gate-state:closed",
+                            hinge_tag,
+                            "paired-leaf",
+                        ),
+                    )
+                )
         front_gate_path_start_y_m = lot_front_local_y_m + 0.18
         add(
             _object(
@@ -718,7 +763,7 @@ class ResidentialSceneGenerator:
                 "vehicle.customer",
                 SceneObjectKind.VEHICLE,
                 InteractionRole.STATIC_COLLIDABLE,
-                3.2,
+                1.65,
                 3.5,
                 vehicle_size[2] / 2.0,
                 *vehicle_size,
@@ -1009,7 +1054,7 @@ class ResidentialSceneGenerator:
             min(side_passage_bounds.maximum.x_m, lot_right_local_x_m) - 0.15
         )
         side_gate_width_m = min(
-            max(gate_opening_max_x_m - gate_opening_min_x_m, 0.04), 1.20
+            max(gate_opening_max_x_m - gate_opening_min_x_m, 0.04), 1.00
         )
         side_gate_on_west = "west" in side_passage.tags
         side_gate_x_m = (
@@ -1025,10 +1070,10 @@ class ResidentialSceneGenerator:
                 InteractionRole.STATIC_COLLIDABLE,
                 side_gate_x_m,
                 side_gate_y_m,
-                0.90,
+                0.975,
                 side_gate_width_m,
                 0.12,
-                1.80,
+                1.95,
                 SurfaceMaterial.TIMBER,
                 "customer",
                 tags=(
@@ -1059,10 +1104,10 @@ class ResidentialSceneGenerator:
                     InteractionRole.STATIC_COLLIDABLE,
                     (infill_min_x_m + infill_max_x_m) / 2.0,
                     side_gate_y_m,
-                    0.90,
+                    0.975,
                     infill_max_x_m - infill_min_x_m,
                     0.12,
-                    1.80,
+                    1.95,
                     SurfaceMaterial.METAL,
                     "customer",
                     tags=("side-passage-gate", "fixed-infill"),

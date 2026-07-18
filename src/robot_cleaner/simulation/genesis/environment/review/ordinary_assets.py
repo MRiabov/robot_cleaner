@@ -14,6 +14,9 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
+)
 from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_catalog_stage,
     export_o8_imported_assets_stage,
@@ -187,6 +190,7 @@ def _render_o8_portfolio(
         ),
         claim_boundary=claim_boundary,
         view_notices=integrated_view_notices,
+        terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS,
     )
 
 

@@ -128,8 +128,8 @@ def _patterned_front_openings(
     if window_count == 2:
         pattern_offsets = (
             (-0.28, 0.28),  # central entry with flanking bays
-            (-0.40, 0.14),  # outer bay and a close entry-side bay
-            (-0.20, 0.42),  # offset entry with a wider opposite-side bay
+            (-0.31, 0.25),  # gently offset entry with balanced masonry reveals
+            (-0.25, 0.31),  # mirrored variation without a corner-hugging bay
         )
     elif window_count == 3:
         pattern_offsets = (

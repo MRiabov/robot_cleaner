@@ -54,9 +54,9 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         "terrain.driveway",
         "garden.bed",
         "garden.lawn.front",
+        "terrain.entrance-path",
         "terrain.front-gate-path",
     } <= O5_TERRAIN_BOUND_SURFACE_IDS.intersection(identifiers)
-    assert "terrain.entrance-path" not in O5_TERRAIN_BOUND_SURFACE_IDS
 
 
 def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(

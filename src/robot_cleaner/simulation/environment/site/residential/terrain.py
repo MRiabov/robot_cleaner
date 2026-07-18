@@ -728,7 +728,8 @@ def _mount_customer_components_to_frontage(
                 update={"center_z_m": item.geometry.center_z_m + tree_lifts[tree_id]}
             )
         elif (
-            item.parent_id in {"access.front-gate", "access.side-gate"}
+            item.parent_id is not None
+            and item.parent_id.startswith("access.")
             and "operable-hardware" in item.tags
         ):
             geometry = item.geometry.model_copy(

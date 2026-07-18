@@ -21,6 +21,7 @@ O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
         "garden.bed",
         "garden.lawn.front",
         "access.side-passage",
+        "terrain.entrance-path",
         "terrain.front-gate-path",
     }
 )
@@ -28,9 +29,9 @@ O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
 
 The neutral boxes retain stable ownership and bounds for compilation, but they
 must not become raised visual slabs or duplicate ground entities in Genesis.
-The entrance path is deliberately absent: it remains explicit hardscape where
-the frontage compiler uses a landing, slope, or structural transition. The
-side passage and front-gate path are at-grade paving painted into the terrain.
+Paths and passages are at-grade material regions painted into the terrain;
+landings, pavers, steps, and edging remain explicit structural/decorative
+objects above it.
 """
 
 _O5_PREFIXES = (
