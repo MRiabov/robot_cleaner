@@ -41,7 +41,7 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
     } <= semantic_ids
 
 
-def test_o3_review_profile_contains_rectangular_bay_front_and_porch(
+def test_o3_review_profile_contains_integrated_bay_frames_and_porch(
     tmp_path: Path,
 ) -> None:
     specification = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
@@ -50,33 +50,20 @@ def test_o3_review_profile_contains_rectangular_bay_front_and_porch(
 
     assert {
         "house.bay.front.pane",
-        "house.bay.front.pane.east",
-        "house.bay.front.frame.west",
-        "house.bay.front.frame.east",
-        "house.bay.front.sill",
-        "house.bay.roof-cap",
-        "house.bay.support-slab",
+        "house.bay.front.lower.frame.west",
+        "house.bay.front.lower.frame.east",
+        "house.bay.front.lower.frame.sill",
+        "house.bay.side.west.pane",
+        "house.bay.side.east.pane",
+        "house.bay.foundation",
+        "house.bay.roof",
         "house.porch.canopy",
         "house.porch.column.west",
         "house.porch.column.east",
     } <= semantic_ids
     by_id = {item.semantic_id: item for item in specification.objects}
-    support = by_id["house.bay.support-slab"].geometry
-    roof_cap = by_id["house.bay.roof-cap"].geometry
-    pane = by_id["house.bay.front.pane"].geometry
-    front_facade = by_id["house.facade.front.band.0.pier.0"].geometry
-    assert support.size_x_m == roof_cap.size_x_m == 2.25
-    assert support.size_z_m == 0.12
-    assert support.world_bounds.maximum.z_m == pytest.approx(
-        pane.world_bounds.minimum.z_m
-    )
-    assert support.world_bounds.maximum.y_m == pytest.approx(
-        front_facade.world_bounds.minimum.y_m
-    )
+    front_pane = by_id["house.bay.front.pane"].geometry
+    assert front_pane.yaw_deg == 0.0
     for side in ("west", "east"):
-        side_pane = by_id[f"house.bay.side.{side}"].geometry
-        rear_frame = by_id[f"house.bay.side.{side}.frame.rear"].geometry
-        assert side_pane.yaw_deg == 0.0
-        assert rear_frame.world_bounds.maximum.y_m == pytest.approx(
-            front_facade.world_bounds.minimum.y_m
-        )
+        side_pane = by_id[f"house.bay.side.{side}.pane"].geometry
+        assert abs(side_pane.yaw_deg) == pytest.approx(45.0)

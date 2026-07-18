@@ -44,7 +44,7 @@ O3_RUNTIME_VIEW_IDS = (
     "door-closeup",
     "rear-door-closeup",
     "side-door-closeup",
-    "rectangular-bay-closeup",
+    "integrated-bay-closeup",
     "porch-closeup",
 )
 
@@ -69,11 +69,13 @@ def render_o3_doors_windows_review(
     by_id = {item.semantic_id: item for item in specification.objects}
     required_review_ids = {
         "house.bay.front.pane",
-        "house.bay.front.pane.east",
-        "house.bay.front.frame.west",
-        "house.bay.front.sill",
-        "house.bay.roof-cap",
-        "house.bay.support-slab",
+        "house.bay.front.lower.frame.west",
+        "house.bay.front.lower.frame.east",
+        "house.bay.front.lower.frame.sill",
+        "house.bay.side.west.pane",
+        "house.bay.side.east.pane",
+        "house.bay.foundation",
+        "house.bay.roof",
         "house.porch.canopy",
         "house.porch.column.west",
         "house.porch.column.east",
@@ -126,7 +128,7 @@ def render_o3_doors_windows_review(
             outward_xy=(1.0, 0.0),
             distance_m=5.4,
         ),
-        "rectangular-bay-closeup": _facade_closeup_pose(
+        "integrated-bay-closeup": _facade_closeup_pose(
             _combined_bounds(
                 tuple(
                     by_id[identifier].geometry.world_bounds
