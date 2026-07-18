@@ -94,6 +94,9 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
     assert corrected_head == pytest.approx(
         (head[0] + 0.04, head[1] - 0.02, head[2] + 0.03)
     )
+    assert mapping.cleaning_head_target_for_pose(
+        mapping.mast_pose_for_head_target(head)
+    ) == pytest.approx(head)
 
 
 def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:

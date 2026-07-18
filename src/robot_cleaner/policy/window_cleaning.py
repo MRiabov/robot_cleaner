@@ -322,9 +322,14 @@ class WindowCleaningWorkflow:
             1, ceil(remaining_distance_m / self.mounted_motion_waypoint_spacing_m)
         )
         fraction = 1.0 / step_count
-        intermediate_pose = _interpolate_mast_pose(start_pose, pose, fraction)
-        intermediate_head_m = self.window_provider.head_target_for_pose(
-            intermediate_pose
+        intermediate_head_m = tuple(
+            start + (target - start) * fraction
+            for start, target in zip(start_head_m, head_target_m, strict=True)
+        )
+        intermediate_pose = (
+            pose
+            if step_count == 1
+            else self.window_provider.pose_for_head_target(intermediate_head_m)
         )
         self._pending_step_completes_motion = step_count == 1
         if not self._execute_safe_mast_step(
@@ -583,20 +588,6 @@ def _stroke_waypoints(
             y_m=stroke.start.y_m + delta_y * index / segment_count,
         )
         for index in range(segment_count + 1)
-    )
-
-
-def _interpolate_mast_pose(
-    start: MastTargetPose, target: MastTargetPose, fraction: float
-) -> MastTargetPose:
-    if not 0.0 < fraction <= 1.0:
-        raise ValueError("mast interpolation fraction must lie in (0, 1]")
-    return MastTargetPose(
-        yaw_rad=start.yaw_rad + (target.yaw_rad - start.yaw_rad) * fraction,
-        elevation_rad=start.elevation_rad
-        + (target.elevation_rad - start.elevation_rad) * fraction,
-        extension_m=start.extension_m
-        + (target.extension_m - start.extension_m) * fraction,
     )
 
 

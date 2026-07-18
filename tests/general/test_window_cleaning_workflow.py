@@ -72,6 +72,15 @@ class LinearWindowProvider:
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
 
+    def pose_for_head_target(
+        self, head_position_m: tuple[float, float, float]
+    ) -> MastTargetPose:
+        return MastTargetPose(
+            extension_m=head_position_m[0],
+            yaw_rad=head_position_m[1],
+            elevation_rad=head_position_m[2],
+        )
+
     def compensated_pose_for_head_error(
         self,
         pose: MastTargetPose,
