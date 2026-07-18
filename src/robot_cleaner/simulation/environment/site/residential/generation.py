@@ -1,6 +1,5 @@
 """Residential scene-generation orchestration."""
 
-from functools import lru_cache
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D
@@ -95,37 +94,10 @@ ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 
 
-@lru_cache(maxsize=256)
-def _cached_default_scene(seed: int, profile_id: str) -> ResidentialSceneSpec:
-    return ResidentialSceneGenerator()._generate_uncached(seed, profile_id)
-
-
 class ResidentialSceneGenerator:
     """Build deterministic semantic scenes with independently varied grammar elements."""
 
     def generate(
-        self,
-        seed: int,
-        profile_id: str | ResidentialGenerationProfile,
-        *,
-        frontage_grade_deg: float | None = None,
-        topology_override: ResidentialSiteTopology | None = None,
-    ) -> ResidentialSceneSpec:
-        """Generate a scene, reusing immutable default specifications in-process."""
-        if (
-            isinstance(profile_id, str)
-            and frontage_grade_deg is None
-            and topology_override is None
-        ):
-            return _cached_default_scene(seed, profile_id)
-        return self._generate_uncached(
-            seed,
-            profile_id,
-            frontage_grade_deg=frontage_grade_deg,
-            topology_override=topology_override,
-        )
-
-    def _generate_uncached(
         self,
         seed: int,
         profile_id: str | ResidentialGenerationProfile,

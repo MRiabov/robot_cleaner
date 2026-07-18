@@ -26,23 +26,35 @@ def plan_clear_route(
     center_clearance_m: float,
 ) -> tuple[Point2D, ...] | None:
     """Join required points with the shortest deterministic collision-clear route."""
+    for start, end in zip(required_points, required_points[1:]):
+        segment = (start, end)
+        if not route_centerline_is_valid(segment, stay_region, no_go_regions):
+            return None
+        if (
+            route_region_clearance(segment, stay_region, no_go_regions) + 1.0e-9
+            < center_clearance_m - 0.12
+        ):
+            return None
     planning_stay_region = _offset_bounds_polygon(stay_region, -center_clearance_m)
     planning_no_go_regions = tuple(
         _expand_bounds_octagon(region, center_clearance_m) for region in no_go_regions
     )
     result = [required_points[0]]
-    support_nodes: tuple[Point2D, ...] | None = None
     for start, end in zip(required_points, required_points[1:]):
-        if support_nodes is None and not _edge_is_clear(
+        support_nodes: tuple[Point2D, ...] | None = None
+        if not _edge_is_clear(
             start,
             end,
             planning_stay_region,
             planning_no_go_regions,
             center_clearance_m=0.0,
         ):
+            local_regions = _regions_near_segment(
+                start, end, planning_no_go_regions, padding_m=1.0
+            )
             support_nodes = _routing_support_nodes(
                 planning_stay_region,
-                planning_no_go_regions,
+                local_regions,
                 center_clearance_m=0.0,
             )
         leg = _plan_leg(
@@ -157,13 +169,8 @@ def _routing_support_nodes(
     *,
     center_clearance_m: float,
 ) -> tuple[Point2D, ...]:
-    return (
-        *_valid_grid_points(
-            stay_region, no_go_regions, center_clearance_m=center_clearance_m
-        ),
-        *_obstacle_corner_points(
-            stay_region, no_go_regions, center_clearance_m=center_clearance_m
-        ),
+    return _obstacle_corner_points(
+        stay_region, no_go_regions, center_clearance_m=center_clearance_m
     )
 
 
@@ -205,10 +212,7 @@ def _neighbor_indices(
     nearby = tuple(
         index
         for index, candidate in enumerate(nodes)
-        if index != current
-        and candidate != point
-        and hypot(candidate.x_m - point.x_m, candidate.y_m - point.y_m)
-        <= _CONNECTION_RADIUS_M
+        if index != current and candidate != point
     )
     return ((1 - current), *nearby) if current < 2 else nearby
 
@@ -299,11 +303,13 @@ def _regions_near_segment(
     start: Point2D,
     end: Point2D,
     regions: tuple[Polygon2D, ...],
+    *,
+    padding_m: float = 0.0,
 ) -> tuple[Polygon2D, ...]:
-    minimum_x_m = min(start.x_m, end.x_m)
-    maximum_x_m = max(start.x_m, end.x_m)
-    minimum_y_m = min(start.y_m, end.y_m)
-    maximum_y_m = max(start.y_m, end.y_m)
+    minimum_x_m = min(start.x_m, end.x_m) - padding_m
+    maximum_x_m = max(start.x_m, end.x_m) + padding_m
+    minimum_y_m = min(start.y_m, end.y_m) - padding_m
+    maximum_y_m = max(start.y_m, end.y_m) + padding_m
     return tuple(
         region
         for region in regions
