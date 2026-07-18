@@ -1,0 +1,302 @@
+"""Motion-backed M5 review evidence against an exact M8 window assembly."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+from importlib.metadata import version
+from json import dumps
+from os import environ
+from pathlib import Path
+from time import perf_counter
+
+from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObject,
+)
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.brush import BrushParameters
+from robot_cleaner.simulation.environment.site.residential import (
+    GENERATOR_REVISION,
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    house_surface_colour,
+)
+from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
+    head_origin,
+    pane_front_x,
+)
+from robot_cleaner.simulation.genesis.runtime.adapter import robot_description_path
+from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
+    GenesisStaticBoxAsset,
+)
+from robot_cleaner.simulation.scenarios.single_pane import (
+    SinglePaneScenarioRun,
+    run_single_pane_genesis_scenario,
+)
+
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-motion-review-v1"
+_DEFAULT_PANE_ID = "house.window.front.left.pane"
+
+
+@dataclass(frozen=True)
+class M5ResidentialReviewScene:
+    """Exact M8 source binding and its task-local Genesis materialization."""
+
+    specification: ResidentialSceneSpec
+    target: PaneTarget
+    assets: tuple[GenesisStaticBoxAsset, ...]
+    source_pane: SceneObject
+    context_semantic_ids: tuple[str, ...]
+    scene_spec_digest: str
+    pane_geometry_digest: str
+
+
+def render_m5_residential_cleaning_review(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    pane_id: str = _DEFAULT_PANE_ID,
+    resolution: tuple[int, int] = (1200, 720),
+    frames_per_second: int = 20,
+    capture_stride_steps: int = 100,
+) -> Path:
+    """Record the real M5 workflow against one exact generated M8 pane."""
+    review = build_m5_residential_review_scene(seed, profile_id, pane_id)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    video_path = output_dir / "m5-residential-cleaning.mp4"
+    camera = GenesisCameraSpec(
+        resolution=resolution,
+        position_m=(0.10, -4.60, 3.10),
+        lookat_m=(0.85, -0.15, 1.65),
+        field_of_view_deg=44.0,
+    )
+    started_at = perf_counter()
+    run = run_single_pane_genesis_scenario(
+        seed,
+        target_override=review.target,
+        static_box_assets=review.assets,
+        camera_spec=camera,
+        video_path=video_path,
+        video_fps=frames_per_second,
+        recording_capture_stride_steps=capture_stride_steps,
+    )
+    render_duration_s = perf_counter() - started_at
+    manifest = _review_manifest(
+        review,
+        run,
+        video_path,
+        camera,
+        frames_per_second=frames_per_second,
+        capture_stride_steps=capture_stride_steps,
+        render_duration_s=render_duration_s,
+    )
+    manifest_path = output_dir / "m5-residential-cleaning-manifest.json"
+    manifest_path.write_text(
+        dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return manifest_path
+
+
+def build_m5_residential_review_scene(
+    seed: int, profile_id: str, pane_id: str = _DEFAULT_PANE_ID
+) -> M5ResidentialReviewScene:
+    """Bind one exact rectangular M8 pane and its authored facade context."""
+    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in specification.objects}
+    source_pane = by_id.get(pane_id)
+    if source_pane is None:
+        raise ValueError(f"M5_REVIEW_PANE_NOT_FOUND:{pane_id}")
+    cleanable_pane_ids = {surface.pane_id for surface in specification.pane_surfaces}
+    if pane_id not in cleanable_pane_ids:
+        raise ValueError(f"M5_REVIEW_PANE_NOT_CLEANABLE:{pane_id}")
+    if not isinstance(source_pane.geometry, BoxGeometry):
+        raise ValueError(f"M5_REVIEW_RECTANGULAR_PANE_REQUIRED:{pane_id}")
+    source_geometry = source_pane.geometry
+    parameters = BrushParameters(seed=seed)
+    target_center = (
+        pane_front_x(parameters) + source_geometry.size_y_m / 2.0,
+        0.0,
+        head_origin(parameters.rest_elevation_rad)[1],
+    )
+    context = tuple(
+        item
+        for item in specification.objects
+        if isinstance(item.geometry, BoxGeometry) and _is_front_house_context(item)
+    )
+    if source_pane not in context:
+        raise RuntimeError("M5_REVIEW_TARGET_NOT_IN_WINDOW_CONTEXT")
+    assets = tuple(
+        _transformed_asset(
+            item,
+            source_anchor=source_geometry,
+            target_center=target_center,
+            collision=item.semantic_id == pane_id,
+        )
+        for item in context
+    )
+    target = PaneTarget(
+        geometry=PaneGeometry(
+            pane_id=pane_id,
+            frame_id=pane_id.split(".pane", maxsplit=1)[0],
+            width_m=source_geometry.size_x_m,
+            height_m=source_geometry.size_z_m,
+        ),
+        cleaning_start_pose=MastTargetPose(
+            yaw_rad=0.0,
+            elevation_rad=parameters.contact_elevation_rad,
+            extension_m=0.10,
+        ),
+        retracted_pose=MastTargetPose(
+            yaw_rad=0.0,
+            elevation_rad=parameters.rest_elevation_rad,
+            extension_m=0.0,
+        ),
+    )
+    return M5ResidentialReviewScene(
+        specification=specification,
+        target=target,
+        assets=assets,
+        source_pane=source_pane,
+        context_semantic_ids=tuple(item.semantic_id for item in context),
+        scene_spec_digest=_digest_json(specification.model_dump(mode="json")),
+        pane_geometry_digest=_digest_json(source_geometry.model_dump(mode="json")),
+    )
+
+
+def _is_front_house_context(item: SceneObject) -> bool:
+    semantic_id = item.semantic_id
+    return semantic_id.startswith(
+        (
+            "house.facade.front.",
+            "house.window.front.",
+            "house.door.front",
+            "house.porch.",
+            "house.roof.",
+            "house.gutter.front",
+            "house.downpipe.front",
+        )
+    )
+
+
+def _transformed_asset(
+    item: SceneObject,
+    *,
+    source_anchor: BoxGeometry,
+    target_center: tuple[float, float, float],
+    collision: bool,
+) -> GenesisStaticBoxAsset:
+    geometry = item.geometry
+    if not isinstance(geometry, BoxGeometry):
+        raise TypeError("M5_REVIEW_BOX_GEOMETRY_REQUIRED")
+    delta_x = geometry.center_x_m - source_anchor.center_x_m
+    delta_y = geometry.center_y_m - source_anchor.center_y_m
+    centre = (
+        target_center[0] + delta_y,
+        target_center[1] - delta_x,
+        target_center[2] + geometry.center_z_m - source_anchor.center_z_m,
+    )
+    return GenesisStaticBoxAsset(
+        center_m=centre,
+        size_m=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
+        euler_deg=(geometry.roll_deg, geometry.pitch_deg, geometry.yaw_deg - 90.0),
+        name=f"m8-review::{item.semantic_id}",
+        colour=_review_colour(item.material),
+        collision=collision,
+        opacity=0.42 if item.material is SurfaceMaterial.GLASS else None,
+    )
+
+
+def _review_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+    if material is SurfaceMaterial.GLASS:
+        return (0.16, 0.52, 0.72)
+    return house_surface_colour(material)
+
+
+def _review_manifest(
+    review: M5ResidentialReviewScene,
+    run: SinglePaneScenarioRun,
+    video_path: Path,
+    camera: GenesisCameraSpec,
+    *,
+    frames_per_second: int,
+    capture_stride_steps: int,
+    render_duration_s: float,
+) -> dict[str, object]:
+    motion = run.motion_evidence
+    if motion is None:
+        raise RuntimeError("M5_REVIEW_MOTION_EVIDENCE_MISSING")
+    source_geometry = review.source_pane.geometry
+    if not isinstance(source_geometry, BoxGeometry):
+        raise RuntimeError("M5_REVIEW_SOURCE_GEOMETRY_CHANGED")
+    return {
+        "review_revision": M5_RESIDENTIAL_REVIEW_REVISION,
+        "review_status": "PENDING_HUMAN_REVIEW",
+        "preview_mode": "FULL_PHYSICS_ROBOT_WITH_TIERED_M8_CONTEXT",
+        "claim_boundary": (
+            "The robot, mast, target pane collider and 76-particle brush use the "
+            "runtime full-physics path. Surrounding M8 facade/window/roof objects "
+            "are exact transformed visual geometry with collision disabled. The "
+            "recording supports visual M5 motion/contact review but does not prove "
+            "frame collision, dirt removal, water transport or real cleaning quality."
+        ),
+        "seed": run.manifest.seed,
+        "profile_id": review.specification.profile_id,
+        "generator_revision": GENERATOR_REVISION,
+        "genesis_version": version("genesis-world"),
+        "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
+        "scene_spec_digest": review.scene_spec_digest,
+        "target_pane_id": review.target.geometry.pane_id,
+        "target_pane_geometry_digest": review.pane_geometry_digest,
+        "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
+        "task_local_transform": {
+            "source_pane_center_m": (
+                source_geometry.center_x_m,
+                source_geometry.center_y_m,
+                source_geometry.center_z_m,
+            ),
+            "rotation_about_z_deg": -90.0,
+            "target_pane_front_x_m": pane_front_x(
+                BrushParameters(seed=run.manifest.seed)
+            ),
+        },
+        "context_semantic_ids": review.context_semantic_ids,
+        "context_entity_count": len(review.assets),
+        "collision_semantic_ids": (review.target.geometry.pane_id,),
+        "robot_description_digest": sha256(
+            robot_description_path().read_bytes()
+        ).hexdigest(),
+        "camera": {
+            "resolution": camera.resolution,
+            "position_m": camera.position_m,
+            "lookat_m": camera.lookat_m,
+            "up": camera.up,
+            "field_of_view_deg": camera.field_of_view_deg,
+        },
+        "video": {
+            "path": video_path.name,
+            "sha256": sha256(video_path.read_bytes()).hexdigest(),
+            "frames_per_second": frames_per_second,
+            "capture_stride_steps": capture_stride_steps,
+        },
+        "result": {
+            "pane_id": run.result.pane_id,
+            "coverage_ratio": run.result.coverage_ratio,
+            "completed_passes": run.result.completed_passes,
+            "edge_or_rinse_completed": run.result.edge_or_rinse_completed,
+            "water_state": run.result.water_state.value,
+        },
+        "motion_evidence": motion.model_dump(mode="json"),
+        "render_duration_s": render_duration_s,
+    }
+
+
+def _digest_json(value: object) -> str:
+    return sha256(
+        dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()

@@ -85,6 +85,9 @@ from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.geometry.parity import (
     verify_p2_fixture_parity,
 )
+from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+    render_m5_residential_cleaning_review,
+)
 from robot_cleaner.simulation.model_review import (
     render_m8_model_review,
     write_fixture_review_record,
@@ -335,6 +338,22 @@ def genesis_single_pane_demo(
         f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
         f"{output_path.with_suffix('.manifest.json')}"
     )
+
+
+@app.command("render-m5-residential-cleaning")
+def render_m5_residential_cleaning(
+    seed: int = typer.Option(701, "--seed", min=0),
+    profile: str = typer.Option("dublin-zero-setback-bay", "--profile"),
+    pane_id: str = typer.Option("house.window.front.left.pane", "--pane-id"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-5/residential-cleaning-review"), "--output-dir"
+    ),
+) -> None:
+    """Record M5 full-physics motion against one exact M8 window assembly."""
+    manifest_path = render_m5_residential_cleaning_review(
+        seed, profile, output_dir, pane_id=pane_id
+    )
+    typer.echo(f"wrote M5 residential cleaning review to {manifest_path}")
 
 
 @app.command("job-demo")

@@ -43,6 +43,10 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     head_origin,
     pane_front_x,
 )
+from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
+    GenesisStaticBoxAsset,
+)
 
 
 class SinglePaneScenarioManifest(BaseModel):
@@ -94,16 +98,17 @@ def single_pane_manifest(
     safety_parameter_revision: str,
     planner: VerticalPassPlanner,
     scenario_id: str = "single-pane-flat-v1",
+    target: PaneTarget | None = None,
 ) -> SinglePaneScenarioManifest:
     """Describe the fixed rectangular target and M4 parameter revision for replay."""
-    target = _target()
+    selected_target = target or _target()
     return SinglePaneScenarioManifest(
         scenario_id=scenario_id,
         seed=seed,
         safety_parameter_revision=safety_parameter_revision,
-        pane_id=target.geometry.pane_id,
-        width_m=target.geometry.width_m,
-        height_m=target.geometry.height_m,
+        pane_id=selected_target.geometry.pane_id,
+        width_m=selected_target.geometry.width_m,
+        height_m=selected_target.geometry.height_m,
         brush_width_m=planner.brush_width_m,
         overlap_ratio=planner.overlap_ratio,
         edge_or_rinse_pass_enabled=planner.include_edge_or_rinse_pass,
@@ -149,17 +154,32 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     )
 
 
-def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
+def run_single_pane_genesis_scenario(
+    seed: int,
+    *,
+    target_override: PaneTarget | None = None,
+    static_box_assets: tuple[GenesisStaticBoxAsset, ...] = (),
+    camera_spec: GenesisCameraSpec | None = None,
+    video_path: Path | None = None,
+    video_fps: int = 20,
+    recording_capture_stride_steps: int = 100,
+) -> SinglePaneScenarioRun:
     """Run the M4-gated workflow against Genesis with its static pane asset mounted."""
+    if video_path is not None and camera_spec is None:
+        raise ValueError("GENESIS_SINGLE_PANE_VIDEO_REQUIRES_CAMERA")
+    if video_fps <= 0:
+        raise ValueError("GENESIS_SINGLE_PANE_VIDEO_FPS_INVALID")
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
+    brush_parameters = BrushParameters(seed=seed)
+    selected_target = target_override or _genesis_target(brush_parameters)
     manifest = single_pane_manifest(
         seed,
         parameters.revision,
         planner,
         scenario_id="single-pane-genesis-v1",
+        target=selected_target,
     )
-    brush_parameters = BrushParameters(seed=seed)
     pane_x = pane_front_x(brush_parameters) + brush_parameters.pane_thickness_m / 2
     pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
     environment = GenesisEnvironment(
@@ -168,13 +188,21 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         brush_parameters=brush_parameters,
         static_urdf_assets=(
-            GenesisStaticUrdfAsset(
-                path=single_pane_description_path(),
-                position_m=(pane_x, 0.0, pane_base_z),
-                name="single_pane",
-            ),
+            ()
+            if target_override is not None
+            else (
+                GenesisStaticUrdfAsset(
+                    path=single_pane_description_path(),
+                    position_m=(pane_x, 0.0, pane_base_z),
+                    name="single_pane",
+                ),
+            )
         ),
+        static_box_assets=static_box_assets,
+        camera_spec=camera_spec,
+        recording_capture_stride_steps=recording_capture_stride_steps,
     )
+    recording_active = False
     try:
         environment.reset(seed)
         runtime = RuntimeController(
@@ -185,7 +213,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         runtime.record_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime, environment.clock)
         provider = DeterministicOraclePaneProvider(
-            _genesis_target(brush_parameters),
+            selected_target,
             yaw_span_rad=0.18,
             elevation_span_rad=0.0,
             extension_span_m=0.20,
@@ -200,6 +228,9 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             planner=planner,
         )
         workflow.start(manifest.pane_id)
+        if video_path is not None:
+            environment.start_video_recording()
+            recording_active = True
         compressions = [environment.observe().brush_compression_m]
         for _ in range(20):
             if workflow.phase is PaneCleaningPhase.COMPLETED:
@@ -244,6 +275,9 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             raise RuntimeError(
                 f"GENESIS_SINGLE_PANE_RECOVERY_OUT_OF_BOUNDS:{recovery_error}"
             )
+        if video_path is not None:
+            environment.stop_video_recording(video_path, fps=video_fps)
+            recording_active = False
         return SinglePaneScenarioRun(
             manifest=manifest,
             result=workflow.result(),
@@ -267,6 +301,8 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             ),
         )
     finally:
+        if recording_active and video_path is not None:
+            environment.stop_video_recording(video_path, fps=video_fps)
         environment.close()
 
 
