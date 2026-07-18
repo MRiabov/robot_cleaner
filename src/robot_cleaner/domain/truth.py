@@ -62,3 +62,18 @@ class AuthorizedTrainingPair(BaseModel):
         if self.policy.join_key != self.truth.join_key:
             raise ValueError("training truth join key differs from policy observation")
         return self
+
+
+class AuthorizedEvaluationPair(BaseModel):
+    """Evaluator-only pairing; never exposed through the policy store API."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    policy: PolicyObservationRecord
+    truth: EvaluatorTruthRecord
+
+    @model_validator(mode="after")
+    def require_identical_join_key(self) -> "AuthorizedEvaluationPair":
+        if self.policy.join_key != self.truth.join_key:
+            raise ValueError("evaluator truth join key differs from policy observation")
+        return self
