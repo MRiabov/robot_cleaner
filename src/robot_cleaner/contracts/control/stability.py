@@ -25,6 +25,13 @@ class WindProfileKind(StrEnum):
     DIRECTION_REVERSAL = "direction_reversal"
 
 
+class MastElevationReference(StrEnum):
+    """Reference axis used by a versioned stability parameter set."""
+
+    GROUND_PLANE = "ground_plane"
+    VERTICAL_HOME = "vertical_home"
+
+
 class StabilityReason(StrEnum):
     """Stable, machine-readable reasons that make the gate fail closed."""
 
@@ -88,6 +95,7 @@ class StabilityParameters(BaseModel):
     maximum_extension_m: Annotated[float, Field(gt=0.0)]
     maximum_yaw_rad: Annotated[float, Field(gt=0.0)]
     maximum_elevation_rad: Annotated[float, Field(gt=0.0)]
+    elevation_reference: MastElevationReference = MastElevationReference.GROUND_PLANE
     mobility_max_extension_m: Annotated[float, Field(ge=0.0)] = 0.05
     maximum_slope_rad: Annotated[float, Field(gt=0.0)] = 0.12
     maximum_wind_uncertainty_n: Annotated[float, Field(ge=0.0)] = 10.0
@@ -130,7 +138,6 @@ class StabilityInput(BaseModel):
     mast_case: MastMassCase
     extension_m: Annotated[float, Field(ge=0.0)]
     yaw_rad: float
-    # Articulation tilt from vertical: 0 is upright and pi/2 is horizontal.
     elevation_rad: Annotated[float, Field(ge=0.0)]
     tank_fill_fraction: Annotated[float, Field(ge=0.0, le=1.0)]
     slope_roll_rad: float = 0.0

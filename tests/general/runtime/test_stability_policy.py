@@ -8,6 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from robot_cleaner.contracts.control.stability import (
+    MastElevationReference,
     MastMassCase,
     MastMassModel,
     Point3D,
@@ -49,6 +50,7 @@ def parameters() -> StabilityParameters:
         maximum_extension_m=6.0,
         maximum_yaw_rad=pi / 2,
         maximum_elevation_rad=pi / 2,
+        elevation_reference=MastElevationReference.VERTICAL_HOME,
     )
 
 

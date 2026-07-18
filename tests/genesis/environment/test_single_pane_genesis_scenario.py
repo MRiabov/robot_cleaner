@@ -23,7 +23,7 @@ def test_genesis_single_pane_completes_with_measured_soft_brush_contact() -> Non
     run = run_single_pane_genesis_scenario(seed=17)
 
     assert run.manifest.scenario_id == "single-pane-genesis-v1"
-    assert run.manifest.safety_parameter_revision == "p0-feasibility-v1"
+    assert run.manifest.safety_parameter_revision == "p0-feasibility-v2"
     assert run.result.coverage_ratio == 1.0
     assert run.result.completed_passes == 5
     assert run.result.edge_or_rinse_completed is True
