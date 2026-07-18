@@ -7,6 +7,7 @@ from hashlib import sha256
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     InteractionRole,
+    PolygonPaneGeometry,
     SceneObject,
     SceneObjectKind,
     SurfaceMaterial,
@@ -159,11 +160,14 @@ def _visual_object(
             size_y_m=geometry.size_y_m * width_fraction,
             size_z_m=geometry.size_z_m * height_fraction,
         )
+    rendered_geometry: BoxGeometry | PolygonPaneGeometry = visual_geometry
+    if soiling_class is PaneSoilingClass.ADHERED_SPOT:
+        rendered_geometry = _adhered_spot_geometry(visual_geometry, facade)
     return SceneObject(
         semantic_id=f"{pane.semantic_id}.soiling.{region_index}",
         kind=SceneObjectKind.PANE_SOILING,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
-        geometry=visual_geometry,
+        geometry=rendered_geometry,
         material=SurfaceMaterial.SOIL,
         owner=pane.owner,
         parent_id=pane.semantic_id,
@@ -179,6 +183,29 @@ def _visual_object(
 
 def _window_id(pane_id: str) -> str:
     return pane_id.split(".pane", maxsplit=1)[0]
+
+
+def _adhered_spot_geometry(bounds: BoxGeometry, facade: str) -> PolygonPaneGeometry:
+    """Turn the truth box into a recognisable irregular visual deposit proxy."""
+    width_m = bounds.size_y_m if facade in {"east", "west"} else bounds.size_x_m
+    height_m = bounds.size_z_m
+    return PolygonPaneGeometry(
+        center_x_m=bounds.center_x_m,
+        center_y_m=bounds.center_y_m,
+        center_z_m=bounds.center_z_m,
+        vertices_xz_m=(
+            (-0.35 * width_m, -0.50 * height_m),
+            (0.15 * width_m, -0.42 * height_m),
+            (0.48 * width_m, -0.10 * height_m),
+            (0.28 * width_m, 0.12 * height_m),
+            (0.38 * width_m, 0.45 * height_m),
+            (-0.05 * width_m, 0.32 * height_m),
+            (-0.40 * width_m, 0.48 * height_m),
+            (-0.48 * width_m, 0.05 * height_m),
+        ),
+        thickness_m=_VISUAL_THICKNESS_M,
+        yaw_deg={"front": 0.0, "rear": 180.0, "east": 90.0, "west": -90.0}[facade],
+    )
 
 
 def _facade(pane: SceneObject) -> str:
