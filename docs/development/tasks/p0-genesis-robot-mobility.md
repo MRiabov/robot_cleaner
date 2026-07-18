@@ -1,6 +1,6 @@
 # Agent Task: Model And Move The Genesis Robot
 
-Status: R3 manual-control acceptance pending; prior mechanism evidence retained
+Status: R3 coupled-telescope correction in progress; manual acceptance pending
 Owner: Maksym Riabov
 Branch family: `feature/m3-r1-*`
 Base: `origin/main`, then the previously merged `M3-R1` batch
@@ -64,7 +64,7 @@ path; do not tune a replacement to make that old command-result object pass.
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
 - Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
-- Decisions: [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md) and [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+- Decisions: [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md), [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md), and [coupled telescope and measured tool pose](../../decisions/0012-coupled-telescope-and-measured-tool-pose.md).
 
 ## Dependencies
 
@@ -99,6 +99,11 @@ The implementation is not blocked on another drivetrain study. For P0:
 - the elevation joint remains the independent P0 coordinate. The visible
   linear actuator must follow the pose coherently, but P0 does not claim a
   calibrated closed-loop linkage or actuator load model;
+- telescope extension is one independently controlled semantic coordinate.
+  The first prismatic stage is the controller leader and the other three are
+  equal-travel constraint followers. All four remain visible, measured, and
+  limit-checked; this P0 coupling does not select the eventual pneumatic or
+  internal-cable physical transmission;
 - the head backing remains a rigid URDF link while one coarse
   `gs.materials.PBD.Elastic` volume represents the compliant brush medium. Its
   backing-layer particles are attached to the rigid `cleaning_head` link; the
@@ -213,12 +218,12 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | --- | --- | --- | --- |
 | `R1` | The complete articulated robot is present and visually reviewed in Genesis | current prototype | Accepted by product owner 2026-07-17 |
 | `R2` | Its wheels propel it forward, backward, left, right, and to rest | `R1` | Accepted by product owner 2026-07-17 |
-| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Mechanism accepted; final manual-control criterion pending product-owner test |
+| `R3` | Its stabilizers and mast visibly articulate over time while the chassis remains stable | `R1`, reuse `R2` contact setup | Reopened: replace four independent stage controllers with one coupled telescope coordinate |
 | `R3E` | The extended carbon mast bends and recovers under versioned loads using the separately selected mechanics representation | `R1`, `R3` | Accepted through the direct mechanics result and R5E integration 2026-07-16 |
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
-| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Accepted 2026-07-16 |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Accepted 2026-07-17 after R1/R2 product-owner review |
+| `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Reacceptance pending coupled telescope and measured tool pose |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Reacceptance pending guarded Cartesian M5 rerun |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -227,6 +232,13 @@ separate “verification plumbing” batch.
 [elastic-mast mechanics task](p0-genesis-elastic-mast.md). R1's rigid 3D mast
 stages remain appropriate for visual/articulation review but cannot establish
 full-reach deflection, stability, alignment, or cleaning-contact acceptance.
+
+The original R3 evidence below is preserved as diagnostic history, but its four
+independent extension controllers are superseded by
+[Decision 0012](../../decisions/0012-coupled-telescope-and-measured-tool-pose.md).
+R3, R5E, and R6 must be rerun with the corrected topology. The implementation
+and Cartesian safety handoff are tracked in the
+[coupled-telescope task](p0-coupled-telescope-cartesian-safety.md).
 
 ## R1 — Complete Articulated Robot Model
 
