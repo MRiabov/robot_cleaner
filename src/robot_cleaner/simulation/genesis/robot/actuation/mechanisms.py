@@ -67,6 +67,10 @@ class _Robot(Protocol):
 
     def get_dofs_velocity(self) -> _TensorLike: ...
 
+    def get_dofs_control_force(self, dofs_idx_local: list[int]) -> _TensorLike: ...
+
+    def get_dofs_force(self, dofs_idx_local: list[int]) -> _TensorLike: ...
+
     def set_dofs_kp(self, kp: list[float], dofs_idx_local: list[int]) -> None: ...
 
     def set_dofs_kv(self, kv: list[float], dofs_idx_local: list[int]) -> None: ...
@@ -453,12 +457,23 @@ class GenesisRuntimeMechanisms:
         measured_components = tuple(
             positions[index] for index in self._axis_indices[axis.name]
         )
+        actuator_indices = self._axis_actuator_indices[axis.name]
+        control_forces = tuple(
+            _float_list(
+                self._robot.get_dofs_control_force(dofs_idx_local=actuator_indices)
+            )
+        )
+        internal_forces = tuple(
+            _float_list(self._robot.get_dofs_force(dofs_idx_local=actuator_indices))
+        )
         return MastExecutionOutcome(
             completed=False,
             failure_reason=(
                 f"{axis.name} motion timed out: requested={requested_target:.6f}, "
                 f"controller_target={target:.6f}, measured={measured_position:.6f}, "
                 f"components={measured_components!r}, speed={measured_speed:.6f}"
+                f", actuator_control_force={control_forces!r}, "
+                f"actuator_internal_force={internal_forces!r}"
             ),
         )
 
