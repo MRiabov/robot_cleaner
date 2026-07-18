@@ -10,6 +10,11 @@ from robot_cleaner.domain.events import RuntimeEvent
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import M4CleaningSafetyGate
+from robot_cleaner.policy.mounted_clearance import (
+    MountedClearanceParameters,
+    MountedObstacle,
+    PredictiveMountedClearanceGate,
+)
 from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.window_cleaning import (
     WindowCleaningPhase,
@@ -73,6 +78,9 @@ def run_window_cleaning_genesis_scenario(
     video_path: Path,
     video_fps: int,
     recording_capture_stride_steps: int,
+    mounted_obstacles: tuple[MountedObstacle, ...],
+    mast_pivot_m: tuple[float, float, float],
+    clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
@@ -114,6 +122,12 @@ def run_window_cleaning_genesis_scenario(
                 input_provider=SinglePaneStabilityInputProvider(stability_parameters),
             ),
             planner=planner,
+            clearance_gate=PredictiveMountedClearanceGate(
+                pose_provider=lambda: environment.observe().measured_cleaning_head_pose,
+                mast_pivot_m=mast_pivot_m,
+                obstacles=mounted_obstacles,
+                parameters=clearance_parameters,
+            ),
         )
         workflow.start(manifest.window_id)
         environment.start_video_recording()

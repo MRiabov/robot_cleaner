@@ -1,0 +1,131 @@
+"""Fail-closed Cartesian clearance for facade, uncertainty, and vegetation."""
+
+from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
+from robot_cleaner.policy.mounted_clearance import (
+    MountedClearanceParameters,
+    MountedClearanceReason,
+    MountedObstacle,
+    PredictiveMountedClearanceGate,
+)
+from robot_cleaner.simulation.contracts import MeasuredToolPose
+
+
+def _pose(
+    position: tuple[float, float, float] = (0.0, 0.0, 2.0),
+    *,
+    observed_at_s: float = 1.0,
+    error_m: float = 0.01,
+) -> MeasuredToolPose:
+    return MeasuredToolPose(
+        reference_frame="simulation.world",
+        observed_at_s=observed_at_s,
+        position_m=position,
+        quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        linear_velocity_m_s=(0.0, 0.0, 0.0),
+        angular_velocity_rad_s=(0.0, 0.0, 0.0),
+        position_error_bound_m=error_m,
+        orientation_error_bound_rad=0.01,
+        state_valid=True,
+    )
+
+
+def _obstacle(
+    geometry_id: str,
+    minimum: tuple[float, float, float],
+    maximum: tuple[float, float, float],
+) -> MountedObstacle:
+    return MountedObstacle(
+        geometry_id=geometry_id,
+        bounds=Bounds3D(
+            minimum=Vec3(x_m=minimum[0], y_m=minimum[1], z_m=minimum[2]),
+            maximum=Vec3(x_m=maximum[0], y_m=maximum[1], z_m=maximum[2]),
+        ),
+    )
+
+
+def _parameters(**updates: float) -> MountedClearanceParameters:
+    values: dict[str, object] = {
+        "mast_radius_m": 0.03,
+        "tool_radius_m": 0.05,
+        "hose_allowance_m": 0.02,
+        "safety_margin_m": 0.01,
+        "base_pose_error_bound_m": 0.0,
+        "target_error_bound_m": 0.0,
+        "geometry_error_bound_m": 0.0,
+        "elastic_wind_error_bound_m": 0.0,
+    }
+    values.update(updates)
+    return MountedClearanceParameters(**values)  # type: ignore[arg-type]
+
+
+def test_clear_approach_and_measured_arrival_are_authorized() -> None:
+    current = [_pose()]
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: current[0],
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(_obstacle("wall.far", (2.0, 2.0, 0.0), (2.2, 2.2, 3.0)),),
+        parameters=_parameters(),
+    )
+
+    assert gate.authorize((0.5, 0.0, 2.0), at_s=1.0).safe
+    current[0] = _pose((0.5, 0.0, 2.0))
+    assert gate.confirm_arrival((0.5, 0.0, 2.0), at_s=1.0).safe
+
+
+def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(error_m=0.02),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            _obstacle("facade.beside.window", (0.40, 0.12, 1.5), (0.7, 1.0, 2.5)),
+        ),
+        parameters=_parameters(target_error_bound_m=0.10),
+    )
+
+    result = gate.authorize((0.5, 0.0, 2.0), at_s=1.0)
+
+    assert not result.safe
+    assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
+    assert result.blocking_geometry_id == "facade.beside.window"
+    assert result.uncertainty_inflation_m == 0.13
+
+
+def test_tree_blocks_mast_corridor_even_when_tool_path_is_clear() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose((0.0, 0.0, 2.0)),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            _obstacle("tree.front.canopy", (-0.6, -0.1, 0.8), (-0.3, 0.1, 1.4)),
+        ),
+        parameters=_parameters(),
+    )
+
+    result = gate.authorize((0.5, 0.0, 2.0), at_s=1.0)
+
+    assert not result.safe
+    assert result.blocking_geometry_id == "tree.front.canopy"
+
+
+def test_stale_pose_and_metre_scale_tracking_error_fail_closed() -> None:
+    stale = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(observed_at_s=0.0),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(),
+    )
+    assert stale.authorize((0.5, 0.0, 2.0), at_s=1.0).reason is (
+        MountedClearanceReason.TOOL_POSE_STALE
+    )
+
+    current = [_pose()]
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: current[0],
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(),
+    )
+    assert gate.confirm_arrival((0.0, 0.0, 2.0), at_s=1.0).safe
+    current[0] = _pose((1.0, 0.0, 2.0))
+    assert gate.authorize((1.1, 0.0, 2.0), at_s=1.0).reason is (
+        MountedClearanceReason.TRACKING_ERROR
+    )

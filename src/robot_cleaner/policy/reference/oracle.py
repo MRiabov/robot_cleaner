@@ -1,7 +1,7 @@
 """Oracle pane geometry and simulator-neutral mast-target providers."""
 
 from dataclasses import dataclass
-from math import atan2, isfinite, sqrt
+from math import atan2, cos, isfinite, sin, sqrt
 from typing import Protocol
 
 from robot_cleaner.contracts.jobs.cleaning import (
@@ -38,6 +38,18 @@ class WindowTargetProvider(Protocol):
     def backoff_target_for(
         self, target: WindowTarget, point: PanePoint
     ) -> MastTargetPose: ...
+
+    def contact_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]: ...
+
+    def backoff_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]: ...
+
+    def head_target_for_pose(
+        self, pose: MastTargetPose
+    ) -> tuple[float, float, float]: ...
 
 
 @dataclass(frozen=True)
@@ -158,6 +170,19 @@ class CartesianPaneMapping:
             extension_m=extension_m,
         )
 
+    def cleaning_head_target_for_pose(
+        self, pose: MastTargetPose
+    ) -> tuple[float, float, float]:
+        """Return nominal rigid head origin for one mast target."""
+        axis_length = self.minimum_axis_length_m + pose.extension_m
+        horizontal = sin(pose.elevation_rad)
+        pivot_x, pivot_y, pivot_z = self.mast_pivot_m
+        return (
+            pivot_x + axis_length * horizontal * cos(pose.yaw_rad),
+            pivot_y + axis_length * horizontal * sin(pose.yaw_rad),
+            pivot_z + axis_length * cos(pose.elevation_rad),
+        )
+
 
 @dataclass(frozen=True)
 class DeterministicCartesianPaneProvider:
@@ -211,6 +236,23 @@ class DeterministicCartesianWindowProvider:
                 0.0, self.mapping.contact_depth_m - self.backoff_distance_m
             ),
         )
+
+    def contact_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        return self.mapping.cleaning_head_target_for_pose(
+            self.contact_target_for(target, point)
+        )
+
+    def backoff_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        return self.mapping.cleaning_head_target_for_pose(
+            self.backoff_target_for(target, point)
+        )
+
+    def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
+        return self.mapping.cleaning_head_target_for_pose(pose)
 
     def _validate_target(self, target: WindowTarget) -> None:
         if target.geometry.window_id != self.target.geometry.window_id:
