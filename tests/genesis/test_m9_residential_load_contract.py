@@ -235,6 +235,11 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert cast(dict[str, Any], captured["kwargs"])["build"] is False
     assert cast(dict[str, Any], captured["kwargs"])["seed"] == specification.seed
     assert cast(dict[str, Any], captured["kwargs"])["solver_substeps"] == 2
+    assert (
+        cast(dict[str, Any], captured["kwargs"])["accepted_runtime_rigid_options"]
+        is True
+    )
+    assert cast(dict[str, Any], captured["kwargs"])["terrain_sdf_resolution"] == 16
     assert cast(dict[str, Any], captured["kwargs"])["aggregate_static_collidables"]
     spawn = next(
         candidate
@@ -283,6 +288,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert assembly.robot is result.robot
     assert assembly.time_step_s == 0.01
     assert assembly.solver_substeps == 2
+    assert assembly.reset_settle_time_s == 1.5
 
 
 def test_static_collidables_compile_to_ordered_exact_aggregate_members(
@@ -350,6 +356,7 @@ def test_prebuilt_runtime_reuses_scene_without_backend_initialization(
             robot=robot,
             time_step_s=0.01,
             solver_substeps=2,
+            reset_settle_time_s=1.5,
         ),
     )
 

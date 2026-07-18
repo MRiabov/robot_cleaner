@@ -78,6 +78,7 @@ def build_usd_fixture_scene(
     *,
     seed: int = 20260712,
     solver_substeps: int = 1,
+    accepted_runtime_rigid_options: bool = False,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
@@ -145,13 +146,12 @@ def build_usd_fixture_scene(
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
     gs = get_genesis_module(seed=seed)
-    scene: GenesisSceneProtocol = create_genesis_scene(
-        gs,
-        sim_options=gs.options.SimOptions(
+    scene_options: dict[str, Any] = {
+        "sim_options": gs.options.SimOptions(
             dt=0.01, substeps=solver_substeps, gravity=gravity
         ),
-        show_viewer=False,
-        vis_options=(
+        "show_viewer": False,
+        "vis_options": (
             gs.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
                 ambient_light=(0.62, 0.62, 0.62),
@@ -161,7 +161,14 @@ def build_usd_fixture_scene(
             if review_lighting
             else None
         ),
-    )
+    }
+    if accepted_runtime_rigid_options:
+        scene_options["rigid_options"] = gs.options.RigidOptions(
+            enable_collision=True,
+            enable_self_collision=False,
+            integrator=gs.integrator.implicitfast,
+        )
+    scene: GenesisSceneProtocol = create_genesis_scene(gs, **scene_options)
     try:
         # O1's ground contract is one complete compiled height field and one
         # native Genesis Terrain.  The old profile branch assembled several
