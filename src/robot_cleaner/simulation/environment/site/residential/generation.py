@@ -1029,7 +1029,7 @@ class ResidentialSceneGenerator:
                 side_gate_width_m,
                 0.12,
                 1.80,
-                SurfaceMaterial.METAL,
+                SurfaceMaterial.TIMBER,
                 "customer",
                 tags=(
                     "customer-access",

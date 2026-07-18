@@ -50,6 +50,7 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
     )
     assert {
         "site.road",
+        "access.side-passage",
         "terrain.driveway",
         "garden.bed",
         "garden.lawn.front",

@@ -151,6 +151,41 @@ def _gate_assembly(
                 tags=("gate-post", f"gate-form:{gate_variant}"),
             )
         )
+    result.append(
+        _object(
+            f"{semantic_id}.handle",
+            SceneObjectKind.GATE,
+            InteractionRole.STATIC_COLLIDABLE,
+            gate.center_x_m + (half_span_m * 0.30 if along_x else 0.0),
+            gate.center_y_m + (-0.08 if along_x else half_span_m * 0.30),
+            gate.center_z_m + gate.size_z_m * 0.18,
+            0.10 if along_x else 0.06,
+            0.06 if along_x else 0.10,
+            0.10,
+            SurfaceMaterial.METAL,
+            "customer",
+            parent_id=semantic_id,
+            tags=("gate-handle", "operable-hardware"),
+        )
+    )
+    for index, height_fraction in enumerate((-0.25, 0.25), start=1):
+        result.append(
+            _object(
+                f"{semantic_id}.hinge-strap.{index}",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                gate.center_x_m - (half_span_m - 0.16 if along_x else 0.0),
+                gate.center_y_m - (0.07 if along_x else half_span_m - 0.16),
+                gate.center_z_m + gate.size_z_m * height_fraction,
+                0.32 if along_x else 0.05,
+                0.05 if along_x else 0.32,
+                0.06,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id=semantic_id,
+                tags=("gate-hinge-strap", "operable-hardware"),
+            )
+        )
     return tuple(result)
 
 

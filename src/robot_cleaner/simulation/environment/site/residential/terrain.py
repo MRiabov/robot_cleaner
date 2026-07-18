@@ -693,6 +693,23 @@ def _mount_customer_components_to_frontage(
     )
 
     tree_lifts = tree_assembly_lifts(objects, lambda _x_m, y_m: support_height_m(y_m))
+    west_boundary_members = tuple(
+        item
+        for item in objects
+        if item.semantic_id.startswith("boundary.west.")
+        and isinstance(item.geometry, BoxGeometry)
+    )
+    west_boundary_top_z_m = max(
+        (
+            max(
+                support_height_m(item.geometry.world_bounds.minimum.y_m),
+                support_height_m(item.geometry.world_bounds.maximum.y_m),
+            )
+            + item.geometry.size_z_m
+            for item in west_boundary_members
+        ),
+        default=0.0,
+    )
     mounted: list[SceneObject] = []
     for item in objects:
         if (
@@ -739,7 +756,11 @@ def _mount_customer_components_to_frontage(
             support_start_m = support_height_m(bounds.minimum.y_m)
             support_end_m = support_height_m(bounds.maximum.y_m)
             bottom_z_m = min(0.0, support_start_m, support_end_m)
-            top_z_m = max(support_start_m, support_end_m) + item.geometry.size_z_m
+            top_z_m = (
+                west_boundary_top_z_m
+                if item.semantic_id.startswith("boundary.west.")
+                else max(support_start_m, support_end_m) + item.geometry.size_z_m
+            )
             geometry = item.geometry.model_copy(
                 update={
                     "center_z_m": (bottom_z_m + top_z_m) / 2.0,

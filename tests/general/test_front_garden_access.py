@@ -24,8 +24,11 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         "garden.bed.edging.rear",
         "access.front-gate",
         "access.front-gate.post.1",
+        "access.front-gate.handle",
+        "access.front-gate.hinge-strap.1",
         "access.side-gate",
         "access.side-gate.post.1",
+        "access.side-gate.handle",
         "access.side-gate.fixed-panel",
         "access.entrance.landing",
         "access.entrance.railing.west.top",
@@ -81,6 +84,7 @@ def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
     rear = by_id["boundary.west.rear-wall"].geometry.world_bounds
 
     assert front.maximum.y_m == pytest.approx(rear.minimum.y_m)
+    assert front.maximum.z_m == pytest.approx(rear.maximum.z_m)
     assert front.minimum.z_m <= 0.0
     assert rear.minimum.z_m <= 0.0
 
