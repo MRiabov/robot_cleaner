@@ -55,3 +55,15 @@ def test_robot_controls_replace_conflicting_genesis_viewer_shortcuts(
     assert viewer.keybindings.get(Key.W, 0, KeyAction.RELEASE) is None
     assert viewer.keybindings.get(Key.S, 0, KeyAction.RELEASE) is None
     assert viewer.keybindings.get(Key.A, 0, KeyAction.RELEASE) is None
+
+
+def test_mast_uses_navigation_keys_in_the_visible_viewer() -> None:
+    keys_by_name = {name: key for key, _, name in MANUAL_VIEWER_CONTROLS}
+
+    assert keys_by_name["robot_mast_yaw_left"] is Key.LEFT
+    assert keys_by_name["robot_mast_yaw_right"] is Key.RIGHT
+    assert keys_by_name["robot_mast_raise"] is Key.UP
+    assert keys_by_name["robot_mast_lower"] is Key.DOWN
+    assert keys_by_name["robot_mast_extend"] is Key.PAGEUP
+    assert keys_by_name["robot_mast_retract"] is Key.PAGEDOWN
+    assert not {Key.J, Key.L, Key.I, Key.K, Key.U, Key.O} & set(keys_by_name.values())
