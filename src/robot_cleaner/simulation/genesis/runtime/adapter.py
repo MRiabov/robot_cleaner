@@ -3,6 +3,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from math import ceil, isfinite, sqrt
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import structlog
@@ -68,8 +69,8 @@ from robot_cleaner.simulation.genesis.runtime.protocols import (
     GenesisEntityProtocol,
     GenesisSceneProtocol,
     _CameraProtocol,
-    _GenesisModule,
     _GenesisLink,
+    _GenesisModule,
 )
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     ElasticSafetySampleScheduler,
@@ -82,7 +83,9 @@ from robot_cleaner.simulation.genesis.runtime.scene import (
 )
 from robot_cleaner.simulation.genesis.runtime.step_loop import GenesisStepLoop
 from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
     GenesisSimulationClock,
+    GenesisStaticBoxAsset,
     GenesisStaticUrdfAsset,
     JointBinding,
 )
@@ -132,7 +135,10 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     time_step_s: float = GENESIS_CONTROL_TIME_STEP_S
     solver_substeps: int = GENESIS_SOLVER_SUBSTEPS
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
+    static_box_assets: tuple[GenesisStaticBoxAsset, ...] = ()
     camera_resolution: tuple[int, int] | None = None
+    camera_spec: GenesisCameraSpec | None = None
+    recording_capture_stride_steps: int = 100
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_parameters: BrushParameters = field(default_factory=BrushParameters)
     include_r4_contact_fixture: bool = False
@@ -172,6 +178,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         default_factory=dict, init=False
     )
     _step_profiler: GenesisStepProfiler | None = field(default=None, init=False)
+    _recording_active: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -193,6 +200,10 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             dimension <= 0 for dimension in self.camera_resolution
         ):
             raise ValueError("Genesis camera resolution must be positive")
+        if self.camera_resolution is not None and self.camera_spec is not None:
+            raise ValueError("GENESIS_CAMERA_CONFIGURATION_CONFLICT")
+        if self.recording_capture_stride_steps <= 0:
+            raise ValueError("GENESIS_RECORDING_CAPTURE_STRIDE_INVALID")
         if (
             self.include_r4_contact_fixture
             and self.brush_capability_mode is not BrushCapabilityMode.SOFT_CONTACT
@@ -221,7 +232,9 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 time_step_s=self.time_step_s,
                 solver_substeps=self.solver_substeps,
                 static_urdf_assets=self.static_urdf_assets,
+                static_box_assets=self.static_box_assets,
                 camera_resolution=self.camera_resolution,
+                camera_spec=self.camera_spec,
                 brush_capability_mode=self.brush_capability_mode,
                 brush_parameters=self.brush_parameters,
                 include_r4_contact_fixture=self.include_r4_contact_fixture,
@@ -240,7 +253,9 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     def _initialize_prebuilt_assembly(self) -> None:
         if (
             self.static_urdf_assets
+            or self.static_box_assets
             or self.camera_resolution is not None
+            or self.camera_spec is not None
             or self.brush_capability_mode is not BrushCapabilityMode.VISUAL_ONLY
             or self.include_r4_contact_fixture
             or self.render_review_frames
@@ -410,6 +425,27 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         if rgb is None:
             raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_RGB_MISSING")
         return rgb
+
+    def start_video_recording(self) -> None:
+        """Begin deterministic capture from the configured runtime review camera."""
+        if self._camera is None:
+            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_NOT_CONFIGURED")
+        if self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_ALREADY_ACTIVE")
+        self._camera.start_recording()
+        self._recording_active = True
+        self.render_rgb()
+
+    def stop_video_recording(self, output_path: Path, *, fps: int) -> None:
+        """Encode all captured review frames and end the active recording."""
+        if self._camera is None or not self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_NOT_ACTIVE")
+        if fps <= 0:
+            raise ValueError("GENESIS_ENVIRONMENT_RECORDING_FPS_INVALID")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.render_rgb()
+        self._camera.stop_recording(save_to_filename=str(output_path), fps=fps)
+        self._recording_active = False
 
     def observe(self) -> SimulationObservation:
         """Map Genesis tensors into stable simulator-neutral semantic fields."""
@@ -669,12 +705,22 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
 
     def close(self) -> None:
         """Release the Genesis scene owned by this adapter."""
+        if self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_MUST_BE_STOPPED")
         self._scene.destroy()
         logger.info(
             "simulation.environment_closed",
             seed=self.seed,
             simulation_time_s=self.clock.now_s,
         )
+
+    def _capture_recording_frame_if_due(self) -> None:
+        """Capture review video outside the fixed-rate safety sample path."""
+        if (
+            self._recording_active
+            and self.clock.step_count % self.recording_capture_stride_steps == 0
+        ):
+            self.render_rgb()
 
     def _reconcile_elastic_mast(
         self,
