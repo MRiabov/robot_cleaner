@@ -90,6 +90,58 @@ Retrieve only the required repository-relative output:
 just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ```
 
+## GitHub Actions Overflow Runners
+
+The same persistent CPU Studio can expose three repository-scoped GitHub
+Actions listeners for ordinary CI overflow. They carry `robot-ci`,
+`robot-ci-ordinary`, and `robot-ci-lightning`; they deliberately do not carry
+`robot-ci-genesis`. Static quality and simulator-neutral general tests may use
+these listeners, while Genesis integration remains on the dedicated OVH runner.
+
+Provision the pinned Linux x64 Actions runner by streaming a short-lived
+repository registration token directly into the Lightning lifecycle command:
+
+```bash
+runner_version=2.335.1
+runner_sha256=4ef2f25285f0ae4477f1fe1e346db76d2f3ebf03824e2ddd1973a2819bf6c8cf
+gh api --method POST \
+  repos/MRiabov/robot_cleaner/actions/runners/registration-token \
+  --jq .token | \
+  just lightning-ci-provision \
+    https://github.com/MRiabov/robot_cleaner \
+    "$runner_version" "$runner_sha256" 3
+```
+
+The local command starts and bootstraps the Studio, synchronizes Git-visible
+source, and passes the token over SSH standard input. The token is never placed
+in a command argument or file. The remote provisioner verifies the archive
+hash, creates distinct `lightning-ci-1` through `lightning-ci-3` installations
+and work directories, and stores GitHub's generated repository-runner
+credentials in the persistent Studio. Those credentials make the Studio part
+of the private repository's CI trust boundary.
+
+Provisioning also adds one marked block to
+`~/.lightning_studio/on_start.sh`. The block preserves unrelated startup
+commands and invokes a process-locked launcher after every Studio restart.
+Starting the launcher again is safe: `flock` permits at most one listener for
+each registration. GitHub's normal runner self-update behavior remains enabled;
+rerun provisioning with a newly verified release when an explicit repair or
+replacement is required.
+
+Inspect the authoritative repository registration state with:
+
+```bash
+gh api repos/MRiabov/robot_cleaner/actions/runners \
+  --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
+```
+
+Three listeners share the four-vCPU Studio, so the CI workflow reduces each
+Lightning general-test job to one xdist worker. The manual development
+dispatcher and GitHub Actions listeners do not share one cross-system capacity
+lock; do not intentionally submit three development renders while all three CI
+listeners are busy. If Lightning is offline, required jobs remain queued for a
+matching OVH ordinary listener.
+
 ## Development Job Dispatcher
 
 Focused local validation and render offload share one process-safe development
@@ -295,11 +347,14 @@ just lightning-studio-stop
 
 ## Reproducibility And Acceptance Boundary
 
-The remote invocation uses the locked Python 3.12 project environment and the
-same CPU/EGL variables and dedicated Genesis/Quadrants cache layout as the
-canonical CI boundary. The source sync may nevertheless contain uncommitted
-developer changes, and Lightning's operating-system, CPU, Mesa/EGL, and kernel
-revisions are not currently pinned by this repository.
+The remote development invocation uses the locked Python 3.12 project
+environment and the same CPU/EGL variables and dedicated Genesis/Quadrants
+cache layout as the canonical CI boundary. Its source sync may nevertheless
+contain uncommitted developer changes, and Lightning's operating-system, CPU,
+Mesa/EGL, and kernel revisions are not currently pinned by this repository.
+GitHub Actions jobs are different: Actions checks out the requested commit and
+Lightning is accepted for the static-quality and simulator-neutral general
+tiers only. It is not accepted for Genesis, rendering, or qualification.
 
 Therefore:
 
@@ -331,3 +386,9 @@ cold run; do not treat an unrecorded warm cache as cold-start evidence.
   all prerequisite commands succeed.
 - Missing download: pass the repository-relative path as it exists inside the
   remote project; the pull command fails rather than returning an empty tree.
+- Offline `lightning-ci-*` listener: start the Studio and inspect
+  `~/.robot-cleaner-github-actions/*/logs/listener.log`; the managed on-start
+  hook should relaunch configured listeners without a new registration token.
+- A registration removed in GitHub cannot be repaired by the retained local
+  credentials. Remove only that runner directory, request a fresh short-lived
+  token, and rerun `lightning-ci-provision`.

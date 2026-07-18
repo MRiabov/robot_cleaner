@@ -20,6 +20,7 @@ from scripts.lightning_studio import (
     push_path,
     remote_apply_archive_command,
     remote_bootstrap_command,
+    remote_ci_provision_command,
     remote_recipe_command,
     remote_source_manifest_command,
     safe_extract,
@@ -63,6 +64,33 @@ def test_start_command_selects_named_cpu_studio_without_prompting() -> None:
         "--machine",
         "CPU",
     )
+
+
+def test_ci_provision_command_bounds_ordinary_runners_without_embedding_token() -> None:
+    command = remote_ci_provision_command(
+        settings(),
+        "https://github.com/MRiabov/robot_cleaner",
+        "2.327.1",
+        "a" * 64,
+        3,
+    )
+
+    assert "provision_lightning_github_runners.sh" in command
+    assert "--runner-count 3" in command
+    assert "registration" not in command.lower()
+
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        remote_ci_provision_command(
+            settings(),
+            "https://github.com/MRiabov/robot_cleaner",
+            "2.327.1",
+            "a" * 64,
+            4,
+        )
+
+
+def test_bootstrap_installs_process_lock_required_by_runner_launcher() -> None:
+    assert "util-linux" in remote_bootstrap_command(settings())
 
 
 def test_ssh_only_configuration_can_run_but_cannot_manage_lifecycle() -> None:
