@@ -9,6 +9,9 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
+from robot_cleaner.simulation.environment.architecture.residential.door_profiles import (
+    extension_door_leaf_profile,
+)
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 from robot_cleaner.simulation.environment.site.residential.profiles import (
     ExtensionDoorSpec,
@@ -479,18 +482,51 @@ def _append_extension_door(
         depth_m=0.12,
         outward_offset_m=0.04,
     )
-    add_member(
-        root,
-        centre_m,
-        door.height_m / 2.0,
-        door.width_m - 2.0 * frame_width_m,
-        door.height_m - frame_width_m,
-        SurfaceMaterial.TIMBER,
-        SceneObjectKind.DOOR,
-        ("rear-extension", "garden-access", spec.local_wall_id),
-        depth_m=0.08,
-        outward_offset_m=-0.01,
-    )
+    leaf_width_m = door.width_m - 2.0 * frame_width_m
+    leaf_height_m = door.height_m - frame_width_m
+    leaf_bottom_m = frame_width_m / 2.0
+    if door.glazed:
+        profile = extension_door_leaf_profile()
+        for part in profile.parts:
+            is_glazing = part.role == "glazing"
+            add_member(
+                root if not part.suffix else f"{root}.{part.suffix}",
+                centre_m + part.centre_u_fraction * leaf_width_m,
+                leaf_bottom_m
+                + (part.bottom_v_fraction + part.height_fraction / 2.0) * leaf_height_m,
+                part.width_fraction * leaf_width_m,
+                part.height_fraction * leaf_height_m,
+                part.material,
+                SceneObjectKind.PANE
+                if is_glazing
+                else (
+                    SceneObjectKind.DOOR
+                    if not part.suffix
+                    else SceneObjectKind.WINDOW_FRAME
+                ),
+                (
+                    "rear-extension",
+                    "door-glazing" if is_glazing else "door-leaf-member",
+                    "non-target" if is_glazing else "protected-door-leaf",
+                    f"door-profile:{profile.profile_id}",
+                    spec.local_wall_id,
+                ),
+                depth_m=0.025 if is_glazing else 0.08,
+                outward_offset_m=0.04 if is_glazing else -0.01,
+            )
+    else:
+        add_member(
+            root,
+            centre_m,
+            door.height_m / 2.0,
+            leaf_width_m,
+            leaf_height_m,
+            SurfaceMaterial.TIMBER,
+            SceneObjectKind.DOOR,
+            ("rear-extension", "garden-access", spec.local_wall_id),
+            depth_m=0.08,
+            outward_offset_m=-0.01,
+        )
     add_member(
         f"{root}.threshold",
         centre_m,
@@ -503,19 +539,6 @@ def _append_extension_door(
         depth_m=0.34,
         outward_offset_m=thickness_m / 2.0 + 0.1,
     )
-    if door.glazed:
-        add_member(
-            f"{root}.glazing",
-            centre_m,
-            door.height_m * 0.68,
-            door.width_m * 0.48,
-            door.height_m * 0.45,
-            SurfaceMaterial.GLASS,
-            SceneObjectKind.PANE,
-            ("rear-extension", "door-glazing", "non-target"),
-            depth_m=0.025,
-            outward_offset_m=0.04,
-        )
 
 
 def _fallback_house_form(profile_id: str) -> str:

@@ -21,6 +21,13 @@ four-light groups, two-part sash proportions, toplights over paired lower
 lights, two-over-two and three-row assemblies. The same compiler accepts
 arbitrary positive bounded row/column weights.
 
+Door leaves now use the same assembly principle instead of placing decorative
+glass over one opaque timber cuboid. The fixed review portfolio contains a
+paired-upper-light entrance door, a broad full-light rear garden door and an
+asymmetric narrow-light side door. Glazed rear-extension doors reuse the
+full-light assembly. Solid rails, stiles and panels partition around the glass;
+there is no opaque leaf surface behind any glazing rectangle.
+
 ## Source Requirements
 
 - Product requirements: `ENV-001`, `ENV-002`, `ENV-006`, `ENV-008`, `ENV-010`
@@ -46,6 +53,8 @@ arbitrary positive bounded row/column weights.
   cleanability state.
 - Emit off-centre mullions and unequal pane widths from weighted subdivision
   data, including mirrored narrow opening-light proportions.
+- Emit multiple door-leaf profiles whose solid and glazed regions are separate,
+  non-overlapping geometry, including glazed rear-extension access.
 - Derive target selection and approach poses from that compiled pane truth.
 - Fail closed for missing, duplicate, displaced, reversed, ownerless,
   intersecting, or incompletely partitioned O3 assemblies.
@@ -79,6 +88,9 @@ arbitrary positive bounded row/column weights.
 - Unequal subdivisions derive pane spans and mullion positions from the same
   positive weights; no equal-cell assumption or visual-only fake bar is used.
 - Door thresholds touch their owning doors and expose a stable anchor for O5.
+- Door glazing retains its stable first-pane identifier and non-target state;
+  transparent rendering must reveal the scene behind it rather than an opaque
+  backing slab authored as the complete leaf.
 - Invalid ownership, geometry, normals, joins, and partitions fail before
   Genesis materialization with stable structured reasons.
 - Review previews are fast visual evidence only; collision/contact/support and
@@ -120,6 +132,15 @@ arbitrary positive bounded row/column weights.
   or its boundary is displaced into a frame or solid wall,
 - then scene validation rejects it with a stable O3 reason before export or
   Genesis materialization.
+
+### Door profile variety and transparent sightlines
+
+- Given one ordinary Irish house with front, rear and side access plus a glazed
+  rear extension,
+- when its door leaves are compiled,
+- then the scene contains paired-upper-light, full-light and narrow-side-light
+  profiles, and no opaque door-leaf member overlaps a glazing rectangle in the
+  leaf plane.
 
 ## Model And Data Work
 
