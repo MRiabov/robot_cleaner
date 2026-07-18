@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from robot_cleaner.domain.cleaning import MastTargetPose
+
 
 class CommandResultStatus(StrEnum):
     """Stable adapter outcome independent of a simulator's exception types."""
@@ -36,3 +38,4 @@ class ActuatorCommandResult(BaseModel):
     command_type: str
     status: CommandResultStatus = CommandResultStatus.SUCCEEDED
     failure_reason: str | None = None
+    measured_mast_pose: MastTargetPose | None = None
