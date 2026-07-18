@@ -405,14 +405,16 @@ The active [controller-backed residential smoke](m9-load1b-controller-smoke.md)
 transfers the built assembly into the accepted M3 runtime without a second
 backend initialization, scene, or build. It also aligns the loader with O5's
 16³ terrain SDF and explicit rigid integrator/collision options. The current
-exact seed-0 full O1--O6 rerun first corrected an invalid aggregate
-representation that Genesis had collapsed to one scene-scale geometry. With
-493 semantic member geometries independently retained and validated, the scene
-measures `0.859839351 m/s` planar speed after the 1.5-second reset settle, above
-the `0.02 m/s` gate, so drive and mast are not evaluated and `LOAD-1` remains
-`[-]`. The admitted closure is empty and no new
-O7/O8 mesh asset was loaded; remediation is routed to the full-scene
-collision/reset boundary rather than weakening the accepted threshold.
+exact seed-0 full O1--O6 rerun retains 514 independently validated static
+member geometries rather than collapsing them to one scene-scale geometry. It
+consumes the corrected M8 property-relative spawn and complete `0.26 rad`
+travel state without an M9 overwrite. Terrain-only, O5-neighbourhood and full
+514-member resets all pass the unchanged `0.02 m/s` planar and `0.05 rad/s`
+angular gates. The bounded controller run then passes with `0.035326 m` drive
+displacement, `0.000977 m/s` stopped speed, the requested mast yaw/elevation/
+extension targets and no faults. `LOAD-1` remains `[-]` pending independently
+accepted upstream sources and the every-source rerun; this development result
+does not accept M8 or M9.
 
 The dependent [residential observation binding](m9-obs1-residential-binding.md)
 starts `OBS-1` real-source integration. It carries the admitted environment,

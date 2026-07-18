@@ -10,9 +10,10 @@ build. The development smoke then requires an O5-compatible stationary reset
 before attempting bounded M3 drive, stop, and mast commands against measured
 Genesis state.
 
-The transfer and controller plumbing are implemented. The exact seed-0 O1--O6
-development scene currently fails the stationary-reset prerequisite, so the
-smoke stops before commanding motion and `LOAD-1` remains in progress.
+The transfer and controller plumbing are implemented. The corrected seed-0
+O1--O6 development source now passes stationary reset and the bounded
+drive/stop/mast smoke. `LOAD-1` remains in progress until every independently
+accepted compatible M8 source passes the same contract.
 
 ## Scope And Dependencies
 
@@ -51,25 +52,20 @@ The artifact closure is empty, and no O7/O8 mesh asset was resolved or loaded.
 The present evidence therefore does not support attributing the reset failure
 to accidentally loading new mesh assets.
 
-## Current Failure And Routing
+## Corrected M8/M3 Handoff
 
-The current source first exposed an earlier loader defect: fixed-link merging
-reduced every authored static member to one combined scene-scale geometry and
-one 16-cubed SDF, so the per-root locator count failed before reset. `LOAD-1A`
-now retains one fixed member link and independently sampled geometry per root
-inside the same aggregate entity. The corrected seed-0 run validates all 493
-members and then measures `0.859839351 m/s` planar speed after the 1.5-second
-reset settle, against the `0.02 m/s` maximum. The earlier
-`0.204673161 m/s` run used the invalid collapsed representation and is not
-current reset evidence. O5 qualifies only its bounded reset neighbourhood,
-while this run materializes the complete O1--O6 collision set.
+M8 now supplies a seeded property-relative spawn, four wheel gaps at or below
+`0.01 m`, and the complete M3 travel state. The loader registers that admitted
+state as reset truth and performs no relocation or actuator overwrite. The
+corrected source passes terrain-only, the exact O5 neighbourhood, and the full
+514-member aggregate stationary checks at the same `0.000896 m/s` planar and
+`0.028839 rad/s` angular speeds, without removing colliders or changing
+thresholds. All 11 qualification-neighbourhood members are present in the
+admitted aggregate.
 
-The earliest open question is full-scene collision/reset compatibility between
-the unaccepted M8 source and the M3 runtime. The next remediation must ablate
-the complete static aggregate against the O5 neighbourhood and identify the
-first participating collider or loader/materialization disagreement. It must
-not relocate the spawn, drop failed colliders, inject direct state, or loosen
-the reset threshold.
+The bounded smoke passes with `0.035326 m` measured drive displacement,
+`0.000977 m/s` stopped planar speed, mast targets `0.08 rad` yaw,
+`0.08 rad` elevation and `0.05 m` extension, and no faults.
 
 ## Performance Boundary
 
@@ -89,9 +85,8 @@ just check-genesis-lifecycle
 just smoke-m9-residential-runtime
 ```
 
-The smoke command is expected to remain non-zero until the named reset
-remediation passes. Its ignored JSON report preserves the exact failure rather
-than presenting the subsequent controller checks as evaluated.
+The ignored JSON report preserves the exact source and runtime identities and
+the measured controller observations.
 
 ## Completion Checklist
 
@@ -100,6 +95,6 @@ than presenting the subsequent controller checks as evaluated.
 - [x] Reset failure is measured and reported fail-closed.
 - [x] O5 rigid options and terrain SDF resolution are matched.
 - [x] Warm and cold construction budgets are distinguished.
-- [ ] Exact seed-0 full-scene reset meets O5 stationary thresholds.
-- [ ] Bounded drive, measured stop, and mast smoke pass in the exact scene.
+- [x] Exact seed-0 full-scene reset meets O5 stationary thresholds.
+- [x] Bounded drive, measured stop, and mast smoke pass in the exact scene.
 - [ ] Every accepted compatible M8 bundle passes the same contract.

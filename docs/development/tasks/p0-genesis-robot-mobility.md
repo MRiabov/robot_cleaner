@@ -804,7 +804,8 @@ PYOPENGL_PLATFORM=egl uv run python \
 
 The Genesis adapter now installs persistent wheel-velocity targets derived from
 the simulator-neutral drive command. Each Genesis step applies the accepted
-`m3-r2-wheel-v1` acceleration ramp; no accepted post-reset path writes the free
+`m3-r2-wheel-v2` acceleration ramp and parked-assembly damping; no accepted
+post-reset path writes the free
 base, rigid pose, velocity state, or joint position. Fresh mobility execution
 uses the accepted R2 parked-assembly controller. Before accepting a wheel
 target, the adapter also verifies the measured yaw, elevation, contracted mast,
@@ -821,6 +822,14 @@ supports. The fixed-seed runtime test reaches `0.60 rad` yaw, `0.30 rad`
 elevation, and `5.00 m` total telescopic travel (the documented `6.50 m` full
 reach from the `1.50 m` contracted assembly), then returns every working axis
 to its measured mobility pose without endpoint assignment.
+
+The M8 handoff now declares that same complete mobility pose at source: yaw and
+extension are zero, elevation is `0.26 rad`, supports and camera extension are
+retracted, and all velocities are zero. Genesis applies it once before
+registering the scene reset snapshot. M9 therefore consumes the admitted state
+unchanged instead of manufacturing an M3-compatible pose after reset.
+The residential qualifier and loader share the same scoped parked-assembly
+velocity gain of `125`; generic R2 wheel control retains its accepted gains.
 
 `visual_only` now omits the PBD brush entity and solver configuration.
 `soft_contact` materializes the accepted 76-particle
