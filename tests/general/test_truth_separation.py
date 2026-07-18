@@ -28,7 +28,7 @@ def test_policy_view_rejects_simulator_and_evaluator_truth_injection() -> None:
         "policy_payload_reference": "fixture://observation/2",
         "localization_reference": "fixture://localization/2",
         "spawn_qualified": True,
-        "exact_sensor_from_site_translation_m": [0.0, 0.0, 0.0],
+        "exact_site_from_sensor_translation_m": [0.0, 0.0, 0.0],
         "completion_denominator_id": "forbidden",
     }
     with pytest.raises(ValidationError):
@@ -43,8 +43,8 @@ def test_training_join_requires_scene_frame_time_and_sequence_identity() -> None
     )
     truth = TrainingTruthRecord(
         join_key=_key(),
-        exact_sensor_from_site_translation_m=(0.0, 0.0, 0.0),
-        exact_sensor_from_site_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
+        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference="fixture://labels/2",
     )
     assert AuthorizedTrainingPair(policy=policy, truth=truth).policy == policy
