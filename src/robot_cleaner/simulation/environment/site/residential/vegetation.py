@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from hashlib import sha256
 
 from robot_cleaner.domain.procedural_environment import (
@@ -34,7 +35,7 @@ def build_vegetation_objects(
         *objects,
         *_front_tree(seed),
         *_rear_tree(topology, seed),
-        _distant_tree(topology, seed),
+        *_distant_tree(topology, seed),
     ]
     result: list[SceneObject] = []
     for item in source:
@@ -54,20 +55,10 @@ def ground_vegetation(
     objects: tuple[SceneObject, ...], terrain: HeightFieldTerrain
 ) -> tuple[SceneObject, ...]:
     """Place each rooted assembly on its sampled support without shearing members."""
-    shifts: dict[str, float] = {}
-    for item in objects:
-        if item.kind is not SceneObjectKind.TREE_TRUNK:
-            continue
-        root = item.semantic_id.removesuffix(".trunk")
-        support_z_m = terrain.height_at_m(
-            item.geometry.center_x_m, item.geometry.center_y_m
-        )
-        shifts[root] = support_z_m - item.geometry.world_bounds.minimum.z_m
+    shifts = tree_assembly_lifts(objects, terrain.height_at_m)
     grounded: list[SceneObject] = []
     for item in objects:
-        tree_root = next(
-            (root for root in shifts if item.semantic_id.startswith(f"{root}.")), None
-        )
+        tree_root = tree_assembly_id(item.semantic_id, shifts)
         if tree_root is not None:
             delta_z_m = shifts[tree_root]
         elif item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
@@ -88,6 +79,26 @@ def ground_vegetation(
             )
         )
     return tuple(grounded)
+
+
+def tree_assembly_lifts(
+    objects: Iterable[SceneObject],
+    support_height_at: Callable[[float, float], float],
+) -> dict[str, float]:
+    """Return one support translation per tree, preserving member offsets."""
+    return {
+        item.semantic_id.removesuffix(".trunk"): support_height_at(
+            item.geometry.center_x_m, item.geometry.center_y_m
+        )
+        - item.geometry.world_bounds.minimum.z_m
+        for item in objects
+        if item.kind is SceneObjectKind.TREE_TRUNK
+    }
+
+
+def tree_assembly_id(semantic_id: str, lifts: dict[str, float]) -> str | None:
+    """Resolve a semantic member to its tree assembly support translation."""
+    return next((root for root in lifts if semantic_id.startswith(f"{root}.")), None)
 
 
 def _form_for(item: SceneObject) -> VegetationForm | None:
@@ -159,7 +170,7 @@ def _tree_task_members(trunk: SceneObject, seed: int) -> tuple[SceneObject, ...]
             yaw_deg=(seed * 37.0 + index * 118.0) % 360.0 - 180.0,
             tags=("branch", "mast-clearance", "protected-property"),
         )
-        for index in range(3)
+        for index in range(2)
     )
     return (root, *branches)
 
@@ -203,8 +214,8 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
 
 
 def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObject, ...]:
-    x_m = topology.lot_origin.x_m + 10.0 - topology.house_translation.x_m
-    y_m = topology.lot_origin.y_m + 14.7 - topology.house_translation.y_m
+    x_m = topology.lot_origin.x_m + 8.5 - topology.house_translation.x_m
+    y_m = topology.lot_origin.y_m + 18.0 - topology.house_translation.y_m
     root = "tree.rear"
     return (
         _vegetation_object(
@@ -241,21 +252,44 @@ def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObjec
     )
 
 
-def _distant_tree(topology: ResidentialSiteTopology, seed: int) -> SceneObject:
-    return _vegetation_object(
-        "vegetation.context.east.tree",
-        SceneObjectKind.TREE_CANOPY,
-        VegetationForm.CANOPY,
-        topology.lot_origin.x_m + topology.lot_width_m + 5.0,
-        topology.lot_origin.y_m + topology.lot_depth_m * 0.72,
-        6.0,
-        5.2,
-        4.8,
-        3.3,
-        seed + 201,
-        "neighbour",
-        role=InteractionRole.KINEMATIC_VISUAL,
-        tags=("distant-vegetation", "outside-task-interaction-region"),
+def _distant_tree(
+    topology: ResidentialSiteTopology, seed: int
+) -> tuple[SceneObject, ...]:
+    x_m = topology.lot_origin.x_m + topology.lot_width_m + 5.0
+    y_m = topology.lot_origin.y_m + topology.lot_depth_m * 0.72
+    root = "vegetation.context.east.tree"
+    return (
+        _vegetation_object(
+            f"{root}.trunk",
+            SceneObjectKind.TREE_TRUNK,
+            VegetationForm.TRUNK,
+            x_m,
+            y_m,
+            2.4,
+            0.58,
+            0.58,
+            4.8,
+            seed + 201,
+            "neighbour",
+            role=InteractionRole.KINEMATIC_VISUAL,
+            tags=("distant-vegetation", "outside-task-interaction-region"),
+        ),
+        _vegetation_object(
+            f"{root}.canopy",
+            SceneObjectKind.TREE_CANOPY,
+            VegetationForm.CANOPY,
+            x_m,
+            y_m,
+            5.7,
+            5.2,
+            4.8,
+            3.3,
+            seed + 202,
+            "neighbour",
+            parent_id=f"{root}.trunk",
+            role=InteractionRole.KINEMATIC_VISUAL,
+            tags=("distant-vegetation", "outside-task-interaction-region"),
+        ),
     )
 
 

@@ -618,6 +618,11 @@ def _route_obstacle_regions(
     maximum_y_m: float,
 ) -> tuple[tuple[str, Polygon2D], ...]:
     """Project collidable non-support geometry into conservative route obstacles."""
+    root_hosts = {
+        item.parent_id
+        for item, _ in object_bounds
+        if item.kind is SceneObjectKind.TREE_ROOT and item.parent_id is not None
+    }
     return tuple(
         (item.semantic_id, _bounds_polygon(bounds))
         for item, bounds in object_bounds
@@ -626,6 +631,12 @@ def _route_obstacle_regions(
         and item.kind not in _TRAVERSABLE_ROUTE_KINDS
         and "traversable" not in item.tags
         and bounds.minimum.y_m <= maximum_y_m
+        # A root envelope contains its trunk in plan and therefore owns the
+        # tree's single route obstacle. Keeping both polygons adds redundant
+        # visibility-graph nodes without changing collision truth.
+        and not (
+            item.kind is SceneObjectKind.TREE_TRUNK and item.semantic_id in root_hosts
+        )
     )
 
 

@@ -74,6 +74,9 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
 )
+from robot_cleaner.simulation.genesis.environment.review.vegetation import (
+    render_o7_vegetation_review,
+)
 from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.geometry.parity import (
     verify_p2_fixture_parity,
@@ -834,6 +837,18 @@ def render_m8_o6_backyard_access(
 ) -> None:
     """Render O6 side/rear access and backyard assemblies in actual Genesis."""
     typer.echo(render_o6_backyard_access_review(seed, profile, output_dir))
+
+
+@app.command("render-m8-o7-vegetation")
+def render_m8_o7_vegetation(
+    seed: int = typer.Option(3, "--seed", min=0),
+    profile: str = typer.Option("tralee-reference-12", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o7-vegetation"), "--output-dir"
+    ),
+) -> None:
+    """Render O7 vegetation assemblies and task-role diagnostics in Genesis."""
+    typer.echo(render_o7_vegetation_review(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")

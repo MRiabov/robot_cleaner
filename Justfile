@@ -133,6 +133,10 @@ capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/mil
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
 
+# Render O7's exact procedural vegetation meshes and diagnostic passes in Genesis.
+render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --output-dir {{output_dir}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}

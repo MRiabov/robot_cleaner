@@ -83,7 +83,11 @@ def build_vegetation_mesh(
                     sz_m * random.uniform(0.52, 0.72),
                 )
             _append_ellipsoid(vertices, faces, centre, component, 10)
-    return TriangleMeshGeometry(
+    # Every index is emitted by the bounded builders above.  Avoid recursively
+    # revalidating hundreds of already-typed Vec3 records in this trusted,
+    # scene-scale hot path; external mesh inputs still use normal Pydantic
+    # validation at their boundary.
+    return TriangleMeshGeometry.model_construct(
         vertices=tuple(vertices), faces=tuple(faces), transform=transform
     )
 
