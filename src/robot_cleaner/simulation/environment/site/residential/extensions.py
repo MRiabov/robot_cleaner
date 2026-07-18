@@ -10,7 +10,7 @@ from robot_cleaner.domain.procedural_environment import (
     SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.architecture.residential.door_profiles import (
-    extension_door_leaf_profile,
+    extension_door_leaf_arrangement,
 )
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 from robot_cleaner.simulation.environment.site.residential.profiles import (
@@ -119,15 +119,24 @@ def extension_wall_specs(
         garden_windows = (
             ExtensionWindowSpec(0.65, 0.9, 0.65, 1.55, columns=1, rows=3),
             ExtensionWindowSpec(1.65, 0.9, 0.65, 1.55, columns=1, rows=3),
-            ExtensionWindowSpec(width_m - 0.85, 1.2, 0.65, 1.55),
+            ExtensionWindowSpec(width_m - 0.65, 0.9, 0.65, 1.55),
         )
+        sliding_width_m = min(2.4, width_m - 3.3)
+        sliding_centre_m = (2.1 + width_m - 1.1) / 2.0
         return (
             ExtensionWallSpec("front-left", (side_window,)),
             ExtensionWallSpec("front-right", (side_window,)),
             ExtensionWallSpec(
                 "garden-facing",
                 garden_windows,
-                (ExtensionDoorSpec(width_m * 0.57, 1.0, 2.15),),
+                (
+                    ExtensionDoorSpec(
+                        sliding_centre_m,
+                        sliding_width_m,
+                        2.15,
+                        arrangement="sliding-patio",
+                    ),
+                ),
             ),
         )
     garden_windows = (
@@ -147,7 +156,14 @@ def extension_wall_specs(
         ExtensionWallSpec(
             "garden-facing",
             garden_windows,
-            (ExtensionDoorSpec(width_m / 2.0, 1.05, 2.1),),
+            (
+                ExtensionDoorSpec(
+                    width_m / 2.0,
+                    min(1.75, width_m - 3.05),
+                    2.1,
+                    arrangement="french-pair",
+                ),
+            ),
         ),
     )
 
@@ -486,34 +502,44 @@ def _append_extension_door(
     leaf_height_m = door.height_m - frame_width_m
     leaf_bottom_m = frame_width_m / 2.0
     if door.glazed:
-        profile = extension_door_leaf_profile()
-        for part in profile.parts:
-            is_glazing = part.role == "glazing"
-            add_member(
-                root if not part.suffix else f"{root}.{part.suffix}",
-                centre_m + part.centre_u_fraction * leaf_width_m,
-                leaf_bottom_m
-                + (part.bottom_v_fraction + part.height_fraction / 2.0) * leaf_height_m,
-                part.width_fraction * leaf_width_m,
-                part.height_fraction * leaf_height_m,
-                part.material,
-                SceneObjectKind.PANE
-                if is_glazing
-                else (
-                    SceneObjectKind.DOOR
-                    if not part.suffix
-                    else SceneObjectKind.WINDOW_FRAME
-                ),
-                (
-                    "rear-extension",
-                    "door-glazing" if is_glazing else "door-leaf-member",
-                    "non-target" if is_glazing else "protected-door-leaf",
-                    f"door-profile:{profile.profile_id}",
-                    spec.local_wall_id,
-                ),
-                depth_m=0.025 if is_glazing else 0.08,
-                outward_offset_m=0.04 if is_glazing else -0.01,
-            )
+        arrangement = extension_door_leaf_arrangement(door.arrangement)
+        for leaf in arrangement.leaves:
+            for part in arrangement.profile.parts:
+                is_glazing = part.role == "glazing"
+                part_suffix = leaf.part_suffix(part.suffix)
+                add_member(
+                    root if not part_suffix else f"{root}.{part_suffix}",
+                    centre_m
+                    + (
+                        leaf.centre_u_fraction
+                        + part.centre_u_fraction * leaf.width_fraction
+                    )
+                    * leaf_width_m,
+                    leaf_bottom_m
+                    + (part.bottom_v_fraction + part.height_fraction / 2.0)
+                    * leaf_height_m,
+                    part.width_fraction * leaf.width_fraction * leaf_width_m,
+                    part.height_fraction * leaf_height_m,
+                    part.material,
+                    SceneObjectKind.PANE
+                    if is_glazing
+                    else (
+                        SceneObjectKind.DOOR
+                        if not part_suffix
+                        else SceneObjectKind.WINDOW_FRAME
+                    ),
+                    (
+                        "rear-extension",
+                        "door-glazing" if is_glazing else "door-leaf-member",
+                        "non-target" if is_glazing else "protected-door-leaf",
+                        f"door-profile:{arrangement.profile.profile_id}",
+                        f"door-arrangement:{arrangement.arrangement_id}",
+                        spec.local_wall_id,
+                    ),
+                    depth_m=0.025 if is_glazing else 0.08,
+                    outward_offset_m=(0.04 if is_glazing else -0.01)
+                    + leaf.outward_offset_m,
+                )
     else:
         add_member(
             root,

@@ -7,6 +7,7 @@ from robot_cleaner.domain.procedural_environment import SurfaceMaterial
 
 DoorPartRole = Literal["solid", "glazing"]
 DoorProfileId = Literal["paired-upper-lights", "full-light", "narrow-side-light"]
+DoorArrangementId = Literal["single-hinged", "french-pair", "sliding-patio"]
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,46 @@ class DoorLeafProfile:
             raise ValueError("DOOR_PROFILE_OPAQUE_BACKING_OVERLAPS_GLAZING")
 
 
+@dataclass(frozen=True)
+class DoorLeafPlacement:
+    """One leaf or sliding panel inside a complete door aperture."""
+
+    semantic_prefix: str
+    centre_u_fraction: float
+    width_fraction: float
+    outward_offset_m: float = 0.0
+
+    def __post_init__(self) -> None:
+        if (
+            self.width_fraction <= 0.0
+            or abs(self.centre_u_fraction) + self.width_fraction / 2.0 > 0.5
+        ):
+            raise ValueError("DOOR_ARRANGEMENT_LEAF_OUTSIDE_OPENING")
+
+    def part_suffix(self, part_suffix: str) -> str:
+        if not self.semantic_prefix:
+            return part_suffix
+        if not part_suffix:
+            return self.semantic_prefix
+        return f"{self.semantic_prefix}.{part_suffix.removeprefix('leaf.')}"
+
+
+@dataclass(frozen=True)
+class DoorLeafArrangement:
+    """One closed door opening composed from one or more visible leaves."""
+
+    arrangement_id: DoorArrangementId
+    profile: DoorLeafProfile
+    leaves: tuple[DoorLeafPlacement, ...]
+
+    def __post_init__(self) -> None:
+        if not self.leaves or self.leaves[0].semantic_prefix:
+            raise ValueError("DOOR_ARRANGEMENT_PRIMARY_LEAF_INVALID")
+        prefixes = tuple(leaf.semantic_prefix for leaf in self.leaves)
+        if len(prefixes) != len(set(prefixes)):
+            raise ValueError("DOOR_ARRANGEMENT_DUPLICATE_LEAF")
+
+
 def door_leaf_profile(
     facade: str, *, architecture_style: str = "irish-mixed"
 ) -> DoorLeafProfile:
@@ -80,9 +121,28 @@ def door_leaf_profile(
     return _PROFILES[profile_id]
 
 
-def extension_door_leaf_profile() -> DoorLeafProfile:
-    """Use a broad garden-door light for glazed rear-extension access."""
-    return _PROFILES["full-light"]
+def extension_door_leaf_arrangement(
+    arrangement_id: DoorArrangementId,
+) -> DoorLeafArrangement:
+    """Resolve full-light garden access into hinged or sliding arrangements."""
+    profile = _PROFILES["full-light"]
+    if arrangement_id == "single-hinged":
+        leaves = (DoorLeafPlacement("", 0.0, 1.0),)
+    elif arrangement_id == "french-pair":
+        leaves = (
+            DoorLeafPlacement("", -0.25, 0.5),
+            DoorLeafPlacement("leaf.east", 0.25, 0.5),
+        )
+    elif arrangement_id == "sliding-patio":
+        # Closed sliding panels overlap slightly at the meeting rails and sit
+        # on separate tracks. Neither panel is presented as open or movable.
+        leaves = (
+            DoorLeafPlacement("", -0.24, 0.52, -0.015),
+            DoorLeafPlacement("panel.sliding", 0.24, 0.52, 0.015),
+        )
+    else:
+        raise ValueError("DOOR_ARRANGEMENT_UNSUPPORTED")
+    return DoorLeafArrangement(arrangement_id, profile, leaves)
 
 
 def _part(
