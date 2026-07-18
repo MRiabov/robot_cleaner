@@ -88,12 +88,12 @@ def _top_biased_opacity(source: np.ndarray) -> np.ndarray:
 def opacity_after_removed_instances(
     source: np.ndarray, *, completed_instances: int
 ) -> np.ndarray:
-    """Clear deterministic pane-local cells while retaining one continuous mask."""
+    """Remove equal-opacity film layers while retaining one continuous mask."""
     if source.ndim != 2 or min(source.shape) < 2:
         raise ValueError("PANE_SOILING_OPACITY_TEXTURE_INVALID")
     if not 0 <= completed_instances <= FILM_INSTANCE_COUNT:
         raise ValueError("PANE_SOILING_COMPLETED_INSTANCES_INVALID")
-    result = source.copy()
-    frontier = round(source.shape[1] * completed_instances / FILM_INSTANCE_COUNT)
-    result[:, :frontier] = 0
-    return result
+    remaining_fraction = (
+        FILM_INSTANCE_COUNT - completed_instances
+    ) / FILM_INSTANCE_COUNT
+    return np.rint(source.astype(np.float32) * remaining_fraction).astype(np.uint8)

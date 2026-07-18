@@ -468,12 +468,11 @@ def build_usd_fixture_scene(
                     if surface_opacity_texture_variants is not None
                     else ()
                 )
-                translation = tuple(values.get("translate", (0.0, 0.0, 0.0)))
                 for variant_id, variant_mask, variant_opacity in variants:
                     variant_entity = scene.add_entity(
                         gs.morphs.Mesh(
                             file=str(_textured_box_quad_path(size)),
-                            pos=(translation[0], translation[1], -50.0),
+                            pos=(1000.0, 1000.0, -50.0),
                             euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                             fixed=True,
                             collision=False,

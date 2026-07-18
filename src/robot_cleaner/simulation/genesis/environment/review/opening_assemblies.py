@@ -74,6 +74,7 @@ O3_RUNTIME_VIEW_IDS = (
 _PARTIAL_COMPLETED_PASSES = 2
 _TOTAL_CLEANING_PASSES = 5
 _PARTIAL_REMOVED_INSTANCES = 4
+_HIDDEN_ENTITY_POSITION = (1000.0, 1000.0, -50.0)
 
 
 def render_o3_doors_windows(seed: int, profile_id: str, output_dir: Path) -> Path:
@@ -467,7 +468,7 @@ def _render_soiling_progress_views(
                 variant = runtime_entities[_partial_variant_id(visual_id)]
                 if completed_passes == _PARTIAL_COMPLETED_PASSES:
                     runtime_entities[visual_id].set_pos(
-                        (0.0, 0.0, -50.0), zero_velocity=True, relative=False
+                        _HIDDEN_ENTITY_POSITION, zero_velocity=True, relative=False
                     )
                     variant.set_pos(
                         (
@@ -480,7 +481,7 @@ def _render_soiling_progress_views(
                     )
                 else:
                     variant.set_pos(
-                        (0.0, 0.0, -50.0), zero_velocity=True, relative=False
+                        _HIDDEN_ENTITY_POSITION, zero_velocity=True, relative=False
                     )
             scene.step()
             rgb, _, _, _ = cameras[view_id].render(rgb=True, force_render=True)
