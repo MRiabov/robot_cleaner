@@ -7,7 +7,7 @@ from robot_cleaner.policy.mounted_clearance import (
     MountedObstacle,
     PredictiveMountedClearanceGate,
 )
-from robot_cleaner.simulation.contracts import MeasuredToolPose
+from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
 
 
 def _pose(
@@ -43,6 +43,22 @@ def _obstacle(
     )
 
 
+def _mast(
+    head: tuple[float, float, float] = (0.0, 0.0, 2.0),
+    *,
+    observed_at_s: float = 1.0,
+    valid: bool = True,
+    centerline: tuple[tuple[float, float, float], ...] | None = None,
+) -> MeasuredMastGeometry:
+    return MeasuredMastGeometry(
+        reference_frame="simulation.world",
+        observed_at_s=observed_at_s,
+        centerline_positions_m=centerline or ((-1.0, 0.0, 0.5), head),
+        position_error_bound_m=0.01,
+        state_valid=valid,
+    )
+
+
 def _parameters(**updates: float) -> MountedClearanceParameters:
     values: dict[str, object] = {
         "mast_radius_m": 0.03,
@@ -52,7 +68,8 @@ def _parameters(**updates: float) -> MountedClearanceParameters:
         "base_pose_error_bound_m": 0.0,
         "target_error_bound_m": 0.0,
         "geometry_error_bound_m": 0.0,
-        "elastic_wind_error_bound_m": 0.0,
+        "future_flex_error_bound_m": 0.0,
+        "maximum_head_step_m": 2.0,
     }
     values.update(updates)
     return MountedClearanceParameters(**values)  # type: ignore[arg-type]
@@ -62,6 +79,7 @@ def test_clear_approach_and_measured_arrival_are_authorized() -> None:
     current = [_pose()]
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: current[0],
+        mast_geometry_provider=lambda: _mast(current[0].position_m or (0.0, 0.0, 0.0)),
         mast_pivot_m=(-1.0, 0.0, 0.5),
         obstacles=(_obstacle("wall.far", (2.0, 2.0, 0.0), (2.2, 2.2, 3.0)),),
         parameters=_parameters(),
@@ -75,6 +93,7 @@ def test_clear_approach_and_measured_arrival_are_authorized() -> None:
 def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> None:
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: _pose(error_m=0.02),
+        mast_geometry_provider=lambda: _mast(),
         mast_pivot_m=(-1.0, 0.0, 0.5),
         obstacles=(
             _obstacle("facade.beside.window", (0.40, 0.12, 1.5), (0.7, 1.0, 2.5)),
@@ -93,6 +112,7 @@ def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> Non
 def test_tree_blocks_mast_corridor_even_when_tool_path_is_clear() -> None:
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: _pose((0.0, 0.0, 2.0)),
+        mast_geometry_provider=lambda: _mast(),
         mast_pivot_m=(-1.0, 0.0, 0.5),
         obstacles=(
             _obstacle("tree.front.canopy", (-0.6, -0.1, 0.8), (-0.3, 0.1, 1.4)),
@@ -106,9 +126,56 @@ def test_tree_blocks_mast_corridor_even_when_tool_path_is_clear() -> None:
     assert result.blocking_geometry_id == "tree.front.canopy"
 
 
+def test_measured_wind_bent_centerline_blocks_tree_off_nominal_axis() -> None:
+    bent = _mast(
+        centerline=(
+            (-1.0, 0.0, 0.5),
+            (-0.6, 0.35, 1.0),
+            (0.0, 0.0, 2.0),
+        )
+    )
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: bent,
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(_obstacle("tree.branch", (-0.7, 0.28, 0.8), (-0.5, 0.42, 1.2)),),
+        parameters=_parameters(),
+    )
+
+    result = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
+    assert result.blocking_geometry_id == "tree.branch"
+
+
+def test_invalid_elastic_geometry_and_unbounded_motion_step_fail_closed() -> None:
+    invalid = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(valid=False),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(),
+    )
+    assert invalid.authorize((0.1, 0.0, 2.0), at_s=1.0).reason is (
+        MountedClearanceReason.MAST_GEOMETRY_INVALID
+    )
+
+    bounded = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(maximum_head_step_m=0.2),
+    )
+    assert bounded.authorize((1.0, 0.0, 2.0), at_s=1.0).reason is (
+        MountedClearanceReason.MOTION_STEP_TOO_LARGE
+    )
+
+
 def test_stale_pose_and_metre_scale_tracking_error_fail_closed() -> None:
     stale = PredictiveMountedClearanceGate(
         pose_provider=lambda: _pose(observed_at_s=0.0),
+        mast_geometry_provider=lambda: _mast(observed_at_s=0.0),
         mast_pivot_m=(-1.0, 0.0, 0.5),
         obstacles=(),
         parameters=_parameters(),
@@ -120,6 +187,7 @@ def test_stale_pose_and_metre_scale_tracking_error_fail_closed() -> None:
     current = [_pose()]
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: current[0],
+        mast_geometry_provider=lambda: _mast(current[0].position_m or (0.0, 0.0, 0.0)),
         mast_pivot_m=(-1.0, 0.0, 0.5),
         obstacles=(),
         parameters=_parameters(),

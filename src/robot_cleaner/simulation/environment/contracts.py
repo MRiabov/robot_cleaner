@@ -90,6 +90,28 @@ class MeasuredToolPose(BaseModel):
     faults: tuple[ToolPoseFaultCode, ...] = ()
 
 
+class MastGeometryFaultCode(StrEnum):
+    """Reasons measured flexible mast geometry cannot authorize motion."""
+
+    NON_FINITE = "NON_FINITE"
+    ELASTIC_STATE_INVALID = "ELASTIC_STATE_INVALID"
+
+
+class MeasuredMastGeometry(BaseModel):
+    """Measured world-frame centerline after articulation and elastic dynamics."""
+
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, strict=True, allow_inf_nan=False
+    )
+
+    reference_frame: str
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    centerline_positions_m: tuple[tuple[float, float, float], ...] | None
+    position_error_bound_m: Annotated[float, Field(ge=0.0)]
+    state_valid: bool
+    faults: tuple[MastGeometryFaultCode, ...] = ()
+
+
 class SimulationObservation(BaseModel):
     """A deterministic simulator-neutral snapshot of the primitive robot."""
 
@@ -105,6 +127,7 @@ class SimulationObservation(BaseModel):
     contacts: dict[SensorId, bool]
     water_enabled: bool
     measured_cleaning_head_pose: MeasuredToolPose | None = None
+    measured_mast_geometry: MeasuredMastGeometry | None = None
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_revision: str | None = None
     brush_compression_m: float | None = None
