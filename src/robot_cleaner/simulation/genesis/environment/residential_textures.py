@@ -28,6 +28,7 @@ _HALF_TURN_ONLY_MATERIALS = frozenset(
         SurfaceMaterial.TIMBER,
     }
 )
+_REVIEW_GLASS_OPACITY = 0.28
 
 
 def genesis_surface_for_material(
@@ -39,8 +40,12 @@ def genesis_surface_for_material(
 ) -> Any:
     """Resolve appearance without granting collision or physical authority."""
     if material is SurfaceMaterial.GLASS:
-        return gs.surfaces.Glass(
-            color=(0.72, 0.86, 0.94, opacity or 0.42),
+        # Genesis 1.2.2's raster path forces Glass to alpha 1.0, including when
+        # its opacity field is set. Smooth retains the explicit alpha needed by
+        # shaded review renders; the scene object remains semantically GLASS.
+        return gs.surfaces.Smooth(
+            color=(0.72, 0.86, 0.94),
+            opacity=_REVIEW_GLASS_OPACITY if opacity is None else opacity,
             roughness=0.08,
             ior=1.5,
             double_sided=True,
