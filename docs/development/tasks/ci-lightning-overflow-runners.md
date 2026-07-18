@@ -1,6 +1,6 @@
 # Agent Task: Offload ordinary CI to Lightning Studio
 
-Status: In progress — migrating to independent Studios
+Status: Implemented — independent CI verification pending
 Owner: Maksym Riabov
 Branch: `feature/lightning-ci-runners`
 Base: `origin/main`
@@ -169,10 +169,20 @@ The general tier on `lightning-ci-1` resolved 139 packages in 1 ms and checked
 rerun passed all 774 tests in 20 minutes 13 seconds.
 
 That 20-minute result is evidence for rejecting three listeners on one Studio.
-Final acceptance requires reprovisioning one listener on each of three Studios,
-warming each machine-local environment, and repeating concurrent scheduling
-with the Studio identities recorded. No generated simulation artifact is
-required.
+On 2026-07-18 the registrations were replaced onto three independent Studios.
+The provider host identity, CPU count, process count, and machine-local warm
+state were verified directly:
+
+| Runner | Distinct host | vCPUs | Listener processes | Warm state |
+| --- | --- | ---: | ---: | --- |
+| `lightning-ci-1` | `ip-10-192-11-81` | 4 | 1 | 232 ms reconcile; 3.6 GB cache, 3.7 GB environment |
+| `lightning-ci-2` | `ip-10-192-15-254` | 4 | 1 | 18 s initial warm; 3.6 GB cache and environment |
+| `lightning-ci-3` | `vm-1784376838392341899` | 4 | 1 | 28 s initial warm; 3.6 GB cache and environment |
+
+The repository runner API reported all three online and idle after migration.
+Final acceptance now requires the pushed workflow to repeat concurrent
+scheduling with two xdist workers on the independent machines. No generated
+simulation artifact is required.
 
 ## Documentation Impact
 
@@ -191,11 +201,11 @@ required.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
+- [x] Observable outcome is implemented.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are not applicable to this tooling.
-- [ ] Canonical documentation remains accurate.
+- [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
 - [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
