@@ -17,6 +17,7 @@ from robot_cleaner.domain.residential_openings import (
 from robot_cleaner.domain.scene_geometry import Transform3D, Vec3
 from robot_cleaner.simulation.environment.architecture.residential.window_grid import (
     rectangular_window_grid,
+    window_grid_weights,
 )
 
 
@@ -97,10 +98,12 @@ def _window_partition_matches(
     if len(variant_tags) != 1:
         return False
     variant = variant_tags.pop()
+    column_weights, row_weights = window_grid_weights(variant)
     grid = rectangular_window_grid(
         clear_width_m,
         clear_height_m,
-        variant=variant,
+        column_weights=column_weights,
+        row_weights=row_weights,
         mullion_width_m=0.075,
         transom_height_m=0.075,
     )
@@ -208,4 +211,14 @@ def _lateral_size(geometry: BoxGeometry, axis: str) -> float:
     return geometry.size_y_m if axis == "y" else geometry.size_x_m
 
 
-_GRID_VARIANTS = {"two-over-two", "four-light", "three-row"}
+_GRID_VARIANTS = {
+    "two-over-two",
+    "three-light",
+    "picture-with-sidelights",
+    "four-light",
+    "sash-two-part",
+    "toplight-over-pair",
+    "three-row",
+    "unequal-vertical-narrow-east",
+    "unequal-vertical-narrow-west",
+}

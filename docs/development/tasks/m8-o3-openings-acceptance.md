@@ -14,6 +14,13 @@ machine-verifiable and visibly inspectable through the actual Genesis runtime
 path. This implementation prepares O3 for a later independent acceptance pass;
 it does not mark O2 or O3 accepted.
 
+Ordinary Irish-profile windows use a weighted subdivision grammar rather than
+equal-only grids. The portfolio includes mirrored 68/32 full-height vertical
+splits, three-light groups, wide picture panes with narrow sidelights,
+four-light groups, two-part sash proportions, toplights over paired lower
+lights, two-over-two and three-row assemblies. The same compiler accepts
+arbitrary positive bounded row/column weights.
+
 ## Source Requirements
 
 - Product requirements: `ENV-001`, `ENV-002`, `ENV-006`, `ENV-008`, `ENV-010`
@@ -37,6 +44,8 @@ it does not mark O2 or O3 accepted.
 - Emit exact rectangular pane-local boundaries, site transforms, outward
   normals, approach vectors, facade/window ownership, stable IDs, and explicit
   cleanability state.
+- Emit off-centre mullions and unequal pane widths from weighted subdivision
+  data, including mirrored narrow opening-light proportions.
 - Derive target selection and approach poses from that compiled pane truth.
 - Fail closed for missing, duplicate, displaced, reversed, ownerless,
   intersecting, or incompletely partitioned O3 assemblies.
@@ -67,6 +76,8 @@ it does not mark O2 or O3 accepted.
   `reachable` field alone.
 - The union of pane and physical frame/member rectangles closes the declared
   clear opening within tolerance and panes do not overlap frames or solid wall.
+- Unequal subdivisions derive pane spans and mullion positions from the same
+  positive weights; no equal-cell assumption or visual-only fake bar is used.
 - Door thresholds touch their owning doors and expose a stable anchor for O5.
 - Invalid ownership, geometry, normals, joins, and partitions fail before
   Genesis materialization with stable structured reasons.
@@ -84,6 +95,23 @@ it does not mark O2 or O3 accepted.
 - then at least two windows and four cleanable panes have complete pane truth,
   the door/threshold and facade/window joins validate, and every required form
   is visible at correct scale in the named close-ups.
+
+### Unequal Irish vertical subdivision
+
+- Given an ordinary Irish-profile left/right window pair,
+- when its frame/pane graph is compiled,
+- then each opening has one full-height wide light and one full-height narrow
+  light in a 68/32 split, the mullion is physically off-centre, and the narrow
+  side is mirrored across the pair without gaps or overlaps.
+
+### Reference-derived rectangular variety
+
+- Given the checked-in Dublin and Tralee frontage families,
+- when a multi-window Irish profile is compiled,
+- then its stable openings deliberately select multiple closed rectangular
+  topologies: unequal two-light, picture-with-sidelights, three/four-light,
+  sash, toplight and regular crossed-grid forms rather than repeating one
+  equal-cell template across the facade.
 
 ### Invalid pane ownership or partition
 

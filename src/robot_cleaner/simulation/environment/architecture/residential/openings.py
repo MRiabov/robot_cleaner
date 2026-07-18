@@ -14,6 +14,7 @@ from robot_cleaner.simulation.environment.architecture.residential.common import
 from robot_cleaner.simulation.environment.architecture.residential.window_grid import (
     GridCell,
     rectangular_window_grid,
+    window_grid_weights,
 )
 
 
@@ -601,6 +602,7 @@ def _add_opening_geometry(
     *,
     parent_id: str = "house.main",
     owner: str = "customer",
+    window_subdivision_style: str = "regular",
 ) -> None:
     """Add orientation-aware assemblies inside real facade openings."""
     lateral_m = _opening_lateral_m(opening)
@@ -760,11 +762,16 @@ def _add_opening_geometry(
     transom_height_m = 0.075
     clear_width_m = opening.width_m - 2.0 * frame_width_m
     clear_height_m = opening.height_m - 2.0 * frame_width_m
-    variant = _window_grid_variant(opening.semantic_stem)
+    variant = _window_grid_variant(
+        opening.semantic_stem,
+        window_subdivision_style=window_subdivision_style,
+    )
+    column_weights, row_weights = window_grid_weights(variant)
     grid = rectangular_window_grid(
         clear_width_m,
         clear_height_m,
-        variant=variant,
+        column_weights=column_weights,
+        row_weights=row_weights,
         mullion_width_m=mullion_width_m,
         transom_height_m=transom_height_m,
     )
@@ -877,12 +884,33 @@ def _add_opening_geometry(
     )
 
 
-def _window_grid_variant(semantic_stem: str) -> str:
+def _window_grid_variant(
+    semantic_stem: str,
+    *,
+    window_subdivision_style: str,
+) -> str:
     """Choose visible, physical glazing-grid variations by stable aperture ID."""
-    if semantic_stem.endswith(("centre-west", "upper.centre", "rear.centre")):
+    if semantic_stem.endswith(("west.outer", "east.outer")):
         return "four-light"
-    if semantic_stem.endswith(("centre-east", "upper.east", "rear.east")):
+    if semantic_stem.endswith("centre-west"):
+        return "picture-with-sidelights"
+    if semantic_stem.endswith("centre-east"):
+        return "three-light"
+    if semantic_stem.endswith(("upper.centre", "rear.centre", "lower-ground")):
+        return "sash-two-part"
+    if semantic_stem.endswith("side.east.front"):
+        return "toplight-over-pair"
+    if semantic_stem.endswith("rear.east"):
         return "three-row"
+    if window_subdivision_style == "irish-mixed":
+        if semantic_stem.endswith(("left", "upper.left", "rear.west")):
+            return "unequal-vertical-narrow-east"
+        if semantic_stem.endswith(("right", "upper.right")):
+            return "unequal-vertical-narrow-west"
+    elif window_subdivision_style != "regular":
+        raise ValueError(
+            f"O3_WINDOW_SUBDIVISION_STYLE_UNSUPPORTED:{window_subdivision_style}"
+        )
     return "two-over-two"
 
 
@@ -893,6 +921,12 @@ def _pane_suffix(cell: GridCell, variant: str) -> str:
         row = "lower" if cell.row == 0 else "upper"
         column = "left" if cell.column == 0 else "right"
         return f"pane.{row}.{column}"
+    if variant.startswith("unequal-vertical"):
+        return "pane" if cell.column == 0 else f"pane.column.{cell.column}"
+    if variant in {"three-light", "picture-with-sidelights", "four-light"}:
+        return "pane" if cell.column == 0 else f"pane.column.{cell.column}"
+    if variant == "sash-two-part":
+        return "pane" if cell.row == 0 else f"pane.row.{cell.row}"
     return f"pane.row.{cell.row}.column.{cell.column}"
 
 

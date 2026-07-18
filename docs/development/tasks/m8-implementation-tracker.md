@@ -711,6 +711,7 @@ Add these 3D objects:
 - entrance and side/rear doors, frames, thresholds and door glazing;
 - rectangular facade openings;
 - outer frames, mullions, transoms and rectangular panes;
+- weighted unequal vertical subdivisions with physically off-centre mullions;
 - reveals, sills and lintels;
 - rectangular bay windows; and
 - porches and canopies around supported entrances.

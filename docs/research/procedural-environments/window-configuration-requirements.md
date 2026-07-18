@@ -44,6 +44,15 @@ composition, not another hard-coded whole-window type.
 
 ## Pane And Frame Topology Checklist
 
+Implemented O3 baseline: ordinary Irish-profile windows include mirrored 68/32
+full-height vertical splits. Dublin references 6–13 supply the tall two-part
+sash proportions; Dublin 1–5 and Tralee 1–6 supply unequal, three-light and
+picture-with-sidelight groups; Tralee 5–8 and 11 supply repeated three/four-light
+and shallow-toplight arrangements. Their pane spans and off-centre members
+are derived from one general positive row/column-weight grid, which also retains
+two-over-two and three-row examples. Offset junctions and nested frames remain
+open below.
+
 - [ ] Support one-pane, two-pane, three-pane, four-pane, and arbitrary bounded
   multi-pane assemblies.
 - [ ] Support regular row/column grids and irregular subdivisions with unequal

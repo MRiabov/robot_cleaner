@@ -49,6 +49,7 @@ class HouseShellProfile:
     has_projected_glazing: bool = False
     front_elevation_pattern: int = 0
     front_elevation_mirrored: bool = False
+    window_subdivision_style: Literal["regular", "irish-mixed"] = "irish-mixed"
 
     def __post_init__(self) -> None:
         names = tuple(level.name for level in self.levels)

@@ -31,11 +31,8 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
         "house.door.rear.threshold",
         "house.entry.extension.door.lower-side",
         "house.window.front.left.pane",
-        "house.window.front.left.pane.lower.right",
-        "house.window.front.left.pane.upper.left",
-        "house.window.front.left.pane.upper.right",
+        "house.window.front.left.pane.column.1",
         "house.window.front.left.mullion.center",
-        "house.window.front.left.transom.center",
         "house.window.front.left.reveal.west",
         "house.window.front.left.lintel",
     } <= semantic_ids

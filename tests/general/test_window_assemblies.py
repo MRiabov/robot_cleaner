@@ -1,11 +1,16 @@
 """O3 rectangular window and entrance assembly invariants."""
 
+import pytest
+
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     SceneObjectKind,
     SceneValidationReason,
 )
 from robot_cleaner.domain.scene_geometry import Vec3
+from robot_cleaner.simulation.environment.architecture.residential.window_grid import (
+    rectangular_window_grid,
+)
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -25,9 +30,7 @@ def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_pa
         by_id[f"{prefix}.{suffix}"]
         for suffix in (
             "pane",
-            "pane.lower.right",
-            "pane.upper.left",
-            "pane.upper.right",
+            "pane.column.1",
         )
     ]
     assert all(pane.kind is SceneObjectKind.PANE for pane in panes)
@@ -38,14 +41,91 @@ def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_pa
         f"{prefix}.frame.bottom",
         f"{prefix}.frame.top",
         f"{prefix}.mullion.center",
-        f"{prefix}.transom.center",
         f"{prefix}.reveal.west",
         f"{prefix}.reveal.east",
         f"{prefix}.lintel",
         f"{prefix}.sill",
     } <= set(by_id)
     assert len({pane.geometry.center_x_m for pane in panes}) == 2
-    assert len({pane.geometry.center_z_m for pane in panes}) == 2
+    assert len({pane.geometry.center_z_m for pane in panes}) == 1
+    assert panes[0].geometry.size_x_m / panes[1].geometry.size_x_m == pytest.approx(
+        0.68 / 0.32
+    )
+    assert not any(identifier.startswith(f"{prefix}.transom.") for identifier in by_id)
+    outer_center_x_m = (
+        by_id[f"{prefix}.frame.west"].geometry.center_x_m
+        + by_id[f"{prefix}.frame.east"].geometry.center_x_m
+    ) / 2.0
+    assert by_id[f"{prefix}.mullion.center"].geometry.center_x_m > outer_center_x_m
+
+
+def test_o3_unequal_vertical_split_mirrors_the_narrow_opening_light() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    left = "house.window.front.left"
+    right = "house.window.front.right"
+
+    assert (
+        by_id[f"{left}.pane"].geometry.size_x_m
+        > by_id[f"{left}.pane.column.1"].geometry.size_x_m
+    )
+    assert (
+        by_id[f"{right}.pane"].geometry.size_x_m
+        < by_id[f"{right}.pane.column.1"].geometry.size_x_m
+    )
+    assert "unequal-vertical-narrow-east" in by_id[f"{left}.pane"].tags
+    assert "unequal-vertical-narrow-west" in by_id[f"{right}.pane"].tags
+
+
+def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    topology_tags = {
+        tag
+        for item in scene.objects
+        if item.kind is SceneObjectKind.PANE
+        for tag in item.tags
+    }
+
+    assert {
+        "unequal-vertical-narrow-east",
+        "unequal-vertical-narrow-west",
+        "picture-with-sidelights",
+        "three-light",
+        "sash-two-part",
+        "toplight-over-pair",
+        "three-row",
+    } <= topology_tags
+
+
+def test_weighted_rectangular_grid_supports_arbitrary_bounded_column_ratios() -> None:
+    grid = rectangular_window_grid(
+        2.4,
+        1.5,
+        column_weights=(0.2, 0.5, 0.3),
+        row_weights=(1.0,),
+        mullion_width_m=0.075,
+        transom_height_m=0.075,
+    )
+
+    assert len(grid.cells) == 3
+    assert len(grid.mullions) == 2
+    assert not grid.transoms
+    assert sum(cell.width_m for cell in grid.cells) + 0.15 == pytest.approx(2.4)
+    assert tuple(cell.width_m for cell in grid.cells) == pytest.approx(
+        tuple(2.25 * weight for weight in (0.2, 0.5, 0.3))
+    )
+
+
+def test_weighted_rectangular_grid_rejects_non_positive_weights() -> None:
+    with pytest.raises(ValueError, match="O3_WINDOW_GRID_WEIGHTS_INVALID"):
+        rectangular_window_grid(
+            2.4,
+            1.5,
+            column_weights=(1.0, 0.0),
+            row_weights=(1.0,),
+            mullion_width_m=0.075,
+            transom_height_m=0.075,
+        )
 
 
 def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
