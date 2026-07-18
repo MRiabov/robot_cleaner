@@ -9,6 +9,7 @@ from hashlib import sha256
 from json import dumps
 from math import pi, sin
 from pathlib import Path
+from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
 from typing import Any, Protocol, cast
 
@@ -256,6 +257,7 @@ def benchmark_integrated_m8_rendering(
             "warmup_frame_count": warmup_frame_count,
             "timing": timing.model_dump(mode="json"),
             "build_duration_s": build_duration_s,
+            "peak_rss_before_teardown_bytes": getrusage(RUSAGE_SELF).ru_maxrss * 1024,
             "scene": {
                 "milestone_object_range": "O1--O8",
                 "semantic_object_count": len(actual_ids),

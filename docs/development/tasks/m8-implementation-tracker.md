@@ -1031,7 +1031,7 @@ acceptance evidence.
 
 The stacked integrated-render benchmark exposes an opt-in `render_benchmark`
 input on the CI workflow. It builds one fixed O1--O8 residential property with
-every semantic object, the 20-tile decimated grass batch, the complete O8 CI
+every semantic object, all 24 decimated grass placements, the complete O8 CI
 fixture catalog, and the canonical articulated robot. Five frames warm the
 renderer; 120 measured frames translate the robot deterministically while
 timing robot update, Genesis step, and forced RGB render together. The job
@@ -1040,6 +1040,16 @@ uploads its manifest and final frame and fails when p95 total frame time exceeds
 or manual workflows unless explicitly selected. The CI fixture catalog proves
 integrated workload mechanics and count, not final imported-asset fidelity or
 M8 visual acceptance.
+
+The first remote CPU measurement does not pass that gate. Across 696 semantic
+objects and 673 environment entities, p95 total frame time was 458.07 ms
+(2.18 FPS), median total frame time was 342.19 ms, median forced RGB render was
+337.85 ms, median robot update plus Genesis step was 3.84 ms, and maximum frame
+time was 509.76 ms. Scene build took 9.21 seconds. Live process observation
+reached at least 10.4 GiB RSS, above the documented eight-GB CI host envelope;
+subsequent manifests record peak RSS before teardown. RGB rendering, not robot
+motion or stepping, is the immediate throughput bottleneck. This result blocks
+any production-scene 30 FPS claim and is retained as the optimization baseline.
 
 This is implementation evidence only and does not change O5's unaccepted
 status.
