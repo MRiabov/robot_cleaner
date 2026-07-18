@@ -77,15 +77,34 @@ def render_m5_residential_cleaning_review(
         field_of_view_deg=44.0,
     )
     started_at = perf_counter()
-    run = run_single_pane_genesis_scenario(
-        seed,
-        target_override=review.target,
-        static_box_assets=review.assets,
-        camera_spec=camera,
-        video_path=video_path,
-        video_fps=frames_per_second,
-        recording_capture_stride_steps=capture_stride_steps,
-    )
+    try:
+        run = run_single_pane_genesis_scenario(
+            seed,
+            target_override=review.target,
+            static_box_assets=review.assets,
+            camera_spec=camera,
+            video_path=video_path,
+            video_fps=frames_per_second,
+            recording_capture_stride_steps=capture_stride_steps,
+        )
+    except RuntimeError as error:
+        render_duration_s = perf_counter() - started_at
+        if not video_path.is_file() or video_path.stat().st_size == 0:
+            raise
+        manifest = _failed_review_manifest(
+            review,
+            video_path,
+            camera,
+            failure=str(error),
+            frames_per_second=frames_per_second,
+            capture_stride_steps=capture_stride_steps,
+            render_duration_s=render_duration_s,
+        )
+        manifest_path = output_dir / "m5-residential-cleaning-manifest.json"
+        manifest_path.write_text(
+            dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        return manifest_path
     render_duration_s = perf_counter() - started_at
     manifest = _review_manifest(
         review,
@@ -236,6 +255,7 @@ def _review_manifest(
         raise RuntimeError("M5_REVIEW_SOURCE_GEOMETRY_CHANGED")
     return {
         "review_revision": M5_RESIDENTIAL_REVIEW_REVISION,
+        "scenario_status": "PASS",
         "review_status": "PENDING_HUMAN_REVIEW",
         "preview_mode": "FULL_PHYSICS_ROBOT_WITH_TIERED_M8_CONTEXT",
         "claim_boundary": (
@@ -292,6 +312,65 @@ def _review_manifest(
             "water_state": run.result.water_state.value,
         },
         "motion_evidence": motion.model_dump(mode="json"),
+        "render_duration_s": render_duration_s,
+    }
+
+
+def _failed_review_manifest(
+    review: M5ResidentialReviewScene,
+    video_path: Path,
+    camera: GenesisCameraSpec,
+    *,
+    failure: str,
+    frames_per_second: int,
+    capture_stride_steps: int,
+    render_duration_s: float,
+) -> dict[str, object]:
+    source_geometry = review.source_pane.geometry
+    if not isinstance(source_geometry, BoxGeometry):
+        raise RuntimeError("M5_REVIEW_SOURCE_GEOMETRY_CHANGED")
+    parameters = BrushParameters(seed=review.specification.seed)
+    return {
+        "review_revision": M5_RESIDENTIAL_REVIEW_REVISION,
+        "scenario_status": "FAIL",
+        "review_status": "NOT_ACCEPTABLE",
+        "failure": failure,
+        "preview_mode": "FULL_PHYSICS_ROBOT_WITH_TIERED_M8_CONTEXT",
+        "claim_boundary": (
+            "This is retained failure evidence from the real M5 runtime path. "
+            "The target pane collider uses exact M8 geometry; surrounding M8 "
+            "context is visual-only. A recorded failure cannot satisfy M5."
+        ),
+        "seed": review.specification.seed,
+        "profile_id": review.specification.profile_id,
+        "generator_revision": GENERATOR_REVISION,
+        "genesis_version": version("genesis-world"),
+        "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
+        "scene_spec_digest": review.scene_spec_digest,
+        "target_pane_id": review.target.geometry.pane_id,
+        "target_pane_geometry_digest": review.pane_geometry_digest,
+        "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
+        "context_semantic_ids": review.context_semantic_ids,
+        "context_entity_count": len(review.assets),
+        "collision_semantic_ids": (review.target.geometry.pane_id,),
+        "brush_acceptance_bounds_m": {
+            "minimum_compression": parameters.minimum_compression_m,
+            "maximum_compression": parameters.maximum_compression_m,
+            "maximum_recovery_error": parameters.maximum_recovery_error_m,
+        },
+        "camera": {
+            "resolution": camera.resolution,
+            "position_m": camera.position_m,
+            "lookat_m": camera.lookat_m,
+            "up": camera.up,
+            "field_of_view_deg": camera.field_of_view_deg,
+        },
+        "video": {
+            "path": video_path.name,
+            "sha256": sha256(video_path.read_bytes()).hexdigest(),
+            "frames_per_second": frames_per_second,
+            "capture_stride_steps": capture_stride_steps,
+        },
         "render_duration_s": render_duration_s,
     }
 
