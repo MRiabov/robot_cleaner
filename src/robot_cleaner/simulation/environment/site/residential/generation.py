@@ -69,6 +69,9 @@ from robot_cleaner.simulation.environment.site.residential.extensions import (
 from robot_cleaner.simulation.environment.site.residential.front_garden import (
     build_front_garden_objects,
 )
+from robot_cleaner.simulation.environment.site.residential.frontage_layout import (
+    build_front_boundary_layout,
+)
 from robot_cleaner.simulation.environment.site.residential.garden import (
     _garden_composition,
 )
@@ -550,231 +553,26 @@ class ResidentialSceneGenerator:
                 tags=("garden-region", "water-exclusion"),
             )
         )
-        boundary_random = Random(f"m8-o5-boundary-height:{seed}:{profile.profile_id}")
-        boundary_kind, boundary_material, boundary_height_range_m = {
-            "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, (0.85, 1.20)),
-            "HEDGE": (SceneObjectKind.HEDGE, SurfaceMaterial.GRASS, (1.25, 1.80)),
-            "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, (1.10, 1.65)),
-        }[topology.boundary_variant]
-        boundary_height_m = round(boundary_random.uniform(*boundary_height_range_m), 2)
-        side_boundary_height_m = round(boundary_random.uniform(1.45, 1.90), 2)
+        frontage_layout = build_front_boundary_layout(
+            seed=seed,
+            profile_id=profile.profile_id,
+            topology=topology,
+            foundation=foundation,
+            front_door=front_door,
+            driveway_center_x_m=driveway_center_x_m,
+            driveway_width_m=driveway_width_m,
+            has_driveway=has_driveway,
+            drive_end_y_m=drive_end_y_m,
+            vehicle_family=vehicle_family,
+            vehicle_size=vehicle_size,
+        )
+        objects.extend(frontage_layout.objects)
+        front_gate_x_m = frontage_layout.front_gate_x_m
+        lot_front_local_y_m = frontage_layout.lot_front_local_y_m
         lot_right_local_x_m = (
             topology.lot_origin.x_m
             + topology.lot_width_m
             - topology.house_translation.x_m
-        )
-        lot_front_local_y_m = topology.lot_origin.y_m - topology.house_translation.y_m
-        front_gate_width_m = {
-            "SIDE": 0.95,
-            "FRONT": 1.05,
-            "WIDE": 1.10,
-        }[topology.gate_variant]
-        # Centre the pedestrian gate on the entrance path while constraining
-        # its variants to that path's 1.10 m width.  The previous 1.40 m leaf
-        # intruded into the adjacent driveway.
-        entrance_center_x_m = (
-            front_door.geometry.center_x_m
-            if front_door is not None
-            else foundation.geometry.center_x_m
-        )
-        driveway_right_x_m = (
-            driveway_center_x_m + driveway_width_m / 2.0
-            if has_driveway
-            else float("-inf")
-        )
-        front_gate_x_m = max(
-            entrance_center_x_m,
-            driveway_right_x_m + 0.10 + front_gate_width_m / 2.0,
-        )
-        front_gate_left_x_m = front_gate_x_m - front_gate_width_m / 2.0
-        front_gate_right_x_m = front_gate_left_x_m + front_gate_width_m
-        front_boundary_right_x_m = lot_right_local_x_m - 0.12
-        front_boundary_left_x_m = front_gate_right_x_m + 0.18
-        add(
-            _object(
-                "boundary.front-wall",
-                boundary_kind,
-                InteractionRole.STATIC_COLLIDABLE,
-                (front_boundary_left_x_m + front_boundary_right_x_m) / 2.0,
-                lot_front_local_y_m + 0.12,
-                boundary_height_m / 2.0,
-                front_boundary_right_x_m - front_boundary_left_x_m,
-                0.25,
-                boundary_height_m,
-                boundary_material,
-                "customer",
-                tags=("boundary", f"boundary-form:{topology.boundary_variant}"),
-            )
-        )
-        west_boundary_start_y_m = lot_front_local_y_m + 0.12
-        west_boundary_split_y_m = min(
-            lot_front_local_y_m + 9.20,
-            lot_front_local_y_m + topology.lot_depth_m,
-        )
-        west_boundary_end_y_m = lot_front_local_y_m + topology.lot_depth_m
-        add(
-            _object(
-                "boundary.west.front-wall",
-                SceneObjectKind.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                0.45,
-                (west_boundary_start_y_m + west_boundary_split_y_m) / 2.0,
-                side_boundary_height_m / 2.0,
-                0.18,
-                west_boundary_split_y_m - west_boundary_start_y_m,
-                side_boundary_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
-                tags=("boundary", "west", "side-wall"),
-            )
-        )
-        add(
-            _object(
-                "boundary.west.rear-wall",
-                SceneObjectKind.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                0.45,
-                (west_boundary_split_y_m + west_boundary_end_y_m) / 2.0,
-                side_boundary_height_m / 2.0,
-                0.18,
-                west_boundary_end_y_m - west_boundary_split_y_m,
-                side_boundary_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
-                tags=("boundary", "west", "side-wall"),
-            )
-        )
-        east_boundary_length_m = topology.lot_depth_m * (
-            0.65 if topology.corner_condition else 1.0
-        )
-        east_boundary_center_y_m = (
-            topology.lot_origin.y_m
-            + topology.lot_depth_m
-            - east_boundary_length_m / 2.0
-            - topology.house_translation.y_m
-        )
-        add(
-            _object(
-                "boundary.east.wall",
-                SceneObjectKind.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                topology.lot_origin.x_m
-                + topology.lot_width_m
-                - topology.house_translation.x_m,
-                east_boundary_center_y_m,
-                side_boundary_height_m / 2.0,
-                0.18,
-                east_boundary_length_m,
-                side_boundary_height_m,
-                SurfaceMaterial.STONE,
-                "customer",
-                tags=(
-                    "boundary",
-                    "east",
-                    "side-wall",
-                    "corner-return" if topology.corner_condition else "interior-lot",
-                ),
-            )
-        )
-        add(
-            _object(
-                "access.front-gate",
-                SceneObjectKind.GATE,
-                InteractionRole.STATIC_COLLIDABLE,
-                front_gate_x_m,
-                lot_front_local_y_m + 0.12,
-                0.85,
-                front_gate_width_m,
-                0.12,
-                1.70,
-                SurfaceMaterial.TIMBER,
-                "customer",
-                tags=(
-                    "customer-access",
-                    "front-pedestrian-gate",
-                    "operable-hinged",
-                    "gate-state:closed",
-                    "hinge:west",
-                    f"gate-form:{topology.gate_variant}",
-                ),
-            )
-        )
-        if has_driveway:
-            shared_post_inner_x_m = front_gate_left_x_m - 0.18
-            driveway_leaf_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
-            driveway_leaf_max_x_m = shared_post_inner_x_m
-            driveway_leaf_gap_m = 0.04
-            driveway_leaf_width_m = (
-                driveway_leaf_max_x_m - driveway_leaf_min_x_m - driveway_leaf_gap_m
-            ) / 2.0
-            if driveway_leaf_width_m <= 0.0:
-                raise ValueError("O5_DRIVEWAY_GATE_NO_CLEAR_OPENING")
-            for side, center_x_m, hinge_tag in (
-                (
-                    "west",
-                    driveway_leaf_min_x_m + driveway_leaf_width_m / 2.0,
-                    "hinge:west",
-                ),
-                (
-                    "east",
-                    driveway_leaf_max_x_m - driveway_leaf_width_m / 2.0,
-                    "hinge:east",
-                ),
-            ):
-                add(
-                    _object(
-                        f"access.driveway-gate.leaf.{side}",
-                        SceneObjectKind.GATE,
-                        InteractionRole.STATIC_COLLIDABLE,
-                        center_x_m,
-                        lot_front_local_y_m + 0.12,
-                        0.72,
-                        driveway_leaf_width_m,
-                        0.10,
-                        1.44,
-                        SurfaceMaterial.METAL,
-                        "customer",
-                        tags=(
-                            "customer-access",
-                            "driveway-vehicle-gate",
-                            "operable-hinged",
-                            "gate-state:closed",
-                            hinge_tag,
-                            "paired-leaf",
-                        ),
-                    )
-                )
-        front_gate_path_start_y_m = lot_front_local_y_m + 0.18
-        add(
-            _object(
-                "terrain.front-gate-path",
-                SceneObjectKind.PATH,
-                InteractionRole.STATIC_COLLIDABLE,
-                front_gate_x_m,
-                (front_gate_path_start_y_m + drive_end_y_m) / 2.0,
-                0.05,
-                front_gate_width_m,
-                drive_end_y_m - front_gate_path_start_y_m,
-                0.10,
-                SurfaceMaterial.PAVING,
-                "customer",
-                tags=("traversable", "front-pedestrian-access"),
-            )
-        )
-        add(
-            _object(
-                "vehicle.customer",
-                SceneObjectKind.VEHICLE,
-                InteractionRole.STATIC_COLLIDABLE,
-                1.65,
-                3.5,
-                vehicle_size[2] / 2.0,
-                *vehicle_size,
-                None,
-                "customer",
-                protected=True,
-                tags=("vehicle", f"asset-family:{vehicle_family}"),
-            )
         )
         extension_floor_z_m = _house_finished_floor_z_m(objects)
         extension_wall_height_m = _rear_extension_wall_height_m(

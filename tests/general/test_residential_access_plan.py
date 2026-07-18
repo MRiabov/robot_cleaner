@@ -43,6 +43,12 @@ def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
     assert not any(
         semantic_id.startswith("house.entry.extension.") for semantic_id in obstacle_ids
     )
+    assert "access.front-gate" in obstacle_ids
+    assert not any(
+        semantic_id.startswith("access.") and ".frame." in semantic_id
+        for semantic_id in obstacle_ids
+    )
+    assert not any("hinge-strap" in semantic_id for semantic_id in obstacle_ids)
 
 
 @pytest.mark.parametrize(
