@@ -46,7 +46,8 @@ class TopFirstWindowPlanner:
         if self.panel_top_reinforcement_count <= 0:
             raise ValueError("panel top reinforcement count must be positive")
         if not (
-            0.50 <= self.minimum_body_stroke_m
+            0.50
+            <= self.minimum_body_stroke_m
             <= self.preferred_body_stroke_m
             <= self.maximum_body_stroke_m
             <= 0.75
@@ -125,8 +126,8 @@ class TopFirstWindowPlanner:
         y_positions = _even_positions(
             bottom_center_y, top_center_y, self.top_sweep_count
         )
-        for sweep_index, y_m in enumerate(reversed(y_positions)):
-            for panel in window.panels:
+        for panel in window.panels:
+            for sweep_index, y_m in enumerate(reversed(y_positions)):
                 start, end = self._horizontal_endpoints(panel, y_m)
                 if sweep_index % 2:
                     start, end = end, start
@@ -139,9 +140,7 @@ class TopFirstWindowPlanner:
                     coverage_credit=sweep_index == 0,
                 )
 
-    def _add_top_zigzags(
-        self, window: WindowGeometry, add: StrokeAppender
-    ) -> None:
+    def _add_top_zigzags(self, window: WindowGeometry, add: StrokeAppender) -> None:
         top_y = window.height_m - self.brush_height_m / 2.0
         bottom_y = max(
             self.brush_height_m / 2.0,
@@ -149,9 +148,7 @@ class TopFirstWindowPlanner:
         )
         for panel in window.panels:
             lower_x, upper_x = self._horizontal_center_bounds(panel)
-            x_positions = _bounded_positions(
-                lower_x, upper_x, self.top_zigzag_step_m
-            )
+            x_positions = _bounded_positions(lower_x, upper_x, self.top_zigzag_step_m)
             if len(x_positions) == 1:
                 points = (
                     PanePoint(x_m=x_positions[0], y_m=bottom_y),
@@ -286,9 +283,7 @@ class TopFirstWindowPlanner:
         )
 
     @staticmethod
-    def _stroke_within_panel(
-        stroke: CleaningStroke, window: WindowGeometry
-    ) -> bool:
+    def _stroke_within_panel(stroke: CleaningStroke, window: WindowGeometry) -> bool:
         panel = next(
             (item for item in window.panels if item.panel_id == stroke.panel_id),
             None,
@@ -318,7 +313,9 @@ def _even_positions(lower: float, upper: float, count: int) -> tuple[float, ...]
         raise ValueError("position count must be positive")
     if count == 1:
         return ((lower + upper) / 2.0,)
-    return tuple(lower + index * (upper - lower) / (count - 1) for index in range(count))
+    return tuple(
+        lower + index * (upper - lower) / (count - 1) for index in range(count)
+    )
 
 
 def _bounded_positions(
