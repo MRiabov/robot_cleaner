@@ -12,10 +12,10 @@ from robot_cleaner.simulation.asset_store import (
     load_store_config,
     make_r2_client,
 )
+from robot_cleaner.simulation.distributed_asset_catalog import materialize_o8_catalog
 from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
     render_o8_imported_development_assets,
 )
-from robot_cleaner.simulation.o8_asset_pack import materialize_o8_catalog
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.telemetry.logger import configure_logging
 from scripts.asset_store import credential_files, primary_checkout, repository_root

@@ -149,7 +149,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"published {len(manifest.objects)} immutable objects")
         return 0
     if arguments.command == "publish-o8-catalog":
-        from robot_cleaner.simulation.o8_asset_pack import publish_o8_catalog
+        from robot_cleaner.simulation.distributed_asset_catalog import (
+            publish_o8_catalog,
+        )
         from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
             O8CatalogProfile,
         )
@@ -178,7 +180,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         primary_checkout(root) / "data/distributed-assets"
     )
     if arguments.command == "fetch-o8-catalog":
-        from robot_cleaner.simulation.o8_asset_pack import materialize_o8_catalog
+        from robot_cleaner.simulation.distributed_asset_catalog import (
+            materialize_o8_catalog,
+        )
         from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
             O8CatalogProfile,
         )
