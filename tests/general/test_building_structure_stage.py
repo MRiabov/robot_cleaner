@@ -603,8 +603,8 @@ def test_o2_extension_height_fails_closed_when_upper_sill_is_too_low() -> None:
         )
 
 
-def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
-    """Extension glass must not become an unframed wall-depth pane slab."""
+def test_o2_extension_window_glass_sits_in_the_interior_frame_rebate() -> None:
+    """Extension glass must sit within its frame and toward the room."""
     objects = {
         item.semantic_id: item
         for item in ResidentialSceneGenerator()
@@ -623,9 +623,13 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
 
     assert pane.geometry.size_x_m == pytest.approx(0.035)
     assert frame.geometry.world_bounds.maximum.x_m < wall_outer_x_m
-    assert (
-        pane.geometry.world_bounds.maximum.x_m < frame.geometry.world_bounds.minimum.x_m
+    assert pane.geometry.world_bounds.minimum.x_m == pytest.approx(
+        frame.geometry.world_bounds.minimum.x_m
     )
+    assert (
+        pane.geometry.world_bounds.maximum.x_m < frame.geometry.world_bounds.maximum.x_m
+    )
+    assert pane.geometry.center_x_m < frame.geometry.center_x_m
     assert sill.geometry.world_bounds.maximum.x_m > wall_outer_x_m
     assert {
         f"{root}.frame.start",
@@ -642,8 +646,8 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     )
 
 
-def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
-    """The cleaning target sits behind the masonry edge and sill obstruction."""
+def test_o2_front_window_glass_sits_in_the_interior_frame_rebate() -> None:
+    """The cleaning target sits within its frame and toward the room."""
     objects = {
         item.semantic_id: item
         for item in build_house_shell(
@@ -661,7 +665,11 @@ def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
     sill = objects[f"{root}.sill"].geometry.world_bounds
 
     assert frame.minimum.y_m > outer_face_y_m
-    assert pane.minimum.y_m > frame.maximum.y_m
+    assert frame.minimum.y_m < pane.minimum.y_m
+    assert pane.maximum.y_m == pytest.approx(frame.maximum.y_m)
+    assert (pane.minimum.y_m + pane.maximum.y_m) > (
+        frame.minimum.y_m + frame.maximum.y_m
+    )
     assert sill.minimum.y_m < outer_face_y_m
 
 

@@ -58,6 +58,15 @@ def test_o5_gate_variants_change_leaf_orientation_and_physical_members() -> None
     assert any(size_y_m > size_x_m for _, size_x_m, size_y_m in signatures)
 
 
+def test_o5_recessed_glazing_retains_a_clear_exterior_approach() -> None:
+    scenes = (
+        ResidentialSceneGenerator().generate(801, "dublin-operable-windows"),
+        ResidentialSceneGenerator().generate(303, "tralee-reference-09"),
+    )
+
+    assert all(len(scene.approach_poses) >= 2 for scene in scenes)
+
+
 def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() -> None:
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     objects = tuple(

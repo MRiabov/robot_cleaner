@@ -96,7 +96,7 @@ from robot_cleaner.simulation.environment.site.residential.vegetation import (
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v4"
+GENERATOR_REVISION = "p0-residential-grammar-v5"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
 

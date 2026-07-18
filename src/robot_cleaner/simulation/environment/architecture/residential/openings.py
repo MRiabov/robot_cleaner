@@ -720,7 +720,8 @@ def _add_opening_geometry(
     frame_setback_m = 0.06
     frame_offset_m = -(frame_setback_m + frame_depth_m / 2.0)
     pane_depth_m = 0.035
-    pane_offset_m = -(frame_setback_m + frame_depth_m + 0.015 + pane_depth_m / 2.0)
+    glazing_rebate_offset_m = (frame_depth_m - pane_depth_m) / 2.0
+    pane_offset_m = frame_offset_m - glazing_rebate_offset_m
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             member(

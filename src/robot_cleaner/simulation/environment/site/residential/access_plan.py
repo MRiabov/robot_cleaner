@@ -71,6 +71,12 @@ _APPROACH_LATERAL_OFFSETS_M = (
     1.5,
     -1.75,
     1.75,
+    -2.0,
+    2.0,
+    -2.25,
+    2.25,
+    -2.5,
+    2.5,
 )
 _TRAVERSABLE_ROUTE_KINDS = frozenset(
     {
@@ -1007,7 +1013,7 @@ def _bounded_approach_position(
     candidate_parameters = (
         *(
             (distance_m, lateral_m)
-            for distance_m in (1.65, 1.9, 2.15, 2.4)
+            for distance_m in (1.6, 1.65, 1.725, 1.9, 2.15, 2.4)
             for lateral_m in _APPROACH_LATERAL_OFFSETS_M
         ),
         *((1.5, lateral_m) for lateral_m in (*_APPROACH_LATERAL_OFFSETS_M, -2.0, 2.0)),

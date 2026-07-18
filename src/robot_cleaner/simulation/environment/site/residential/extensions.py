@@ -285,9 +285,8 @@ def _append_extension_wall(
         outer_face_m = thickness_m / 2.0
         frame_offset_m = outer_face_m - frame_setback_m - frame_depth_m / 2.0
         pane_depth_m = 0.035
-        pane_offset_m = (
-            outer_face_m - frame_setback_m - frame_depth_m - 0.015 - pane_depth_m / 2.0
-        )
+        glazing_rebate_offset_m = (frame_depth_m - pane_depth_m) / 2.0
+        pane_offset_m = frame_offset_m - glazing_rebate_offset_m
         for side, direction in (("start", -1.0), ("end", 1.0)):
             add_member(
                 f"{root}.frame.{side}",
