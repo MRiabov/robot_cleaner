@@ -90,6 +90,12 @@ the world/reference frame, simulation timestamp, validity, and conservative
 position/orientation uncertainty. Nominal analytic inverse kinematics remains a
 feed-forward target generator; measured Cartesian feedback closes execution.
 
+The existing semantic `elevation_rad` coordinate is the Genesis joint's tilt
+away from its vertical home axis: `0` is upright and `pi/2` would be horizontal.
+Stability, wind transformation, inverse kinematics, and rendering must use that
+same convention. User-facing height above ground may be reported as
+`pi/2 - elevation_rad`; it must not be substituted into the joint contract.
+
 Mounted-cleaning authorization must validate a conservative swept envelope for
 the mast, cleaning head, brush, and declared hose allowance against facade,
 frame, vegetation, protected-object, and other obstacle geometry. Clearance is
@@ -142,4 +148,3 @@ envelope intersects wall or vegetation geometry.
 Revisit equal travel when the physical telescope transmission, stage sequencing,
 or measured extension/load relationship is selected. Revisit uncertainty and
 clearance bounds after calibrated sensor, mast, wind, hose, and brush data exist.
-

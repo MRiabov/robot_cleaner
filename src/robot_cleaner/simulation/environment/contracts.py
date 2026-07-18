@@ -35,6 +35,7 @@ class SensorId(StrEnum):
     WHEEL_FRONT_RIGHT_CONTACT = "wheel.front_right.contact"
     WHEEL_REAR_RIGHT_CONTACT = "wheel.rear_right.contact"
     CHASSIS_CONTACT = "chassis.contact"
+    CLEANING_HEAD_POSE = "cleaning_head.pose"
     CAMERA_FRONT_FRAME = "camera.front.frame"
     CAMERA_REAR_FRAME = "camera.rear.frame"
     CAMERA_ELEVATED_FRAME = "camera.elevated.frame"
@@ -63,6 +64,32 @@ class SimulationFault(BaseModel):
     detail: str
 
 
+class ToolPoseFaultCode(StrEnum):
+    """Simulator-neutral reasons a measured tool pose cannot authorize motion."""
+
+    NON_FINITE = "NON_FINITE"
+    INVALID_QUATERNION = "INVALID_QUATERNION"
+
+
+class MeasuredToolPose(BaseModel):
+    """Measured descendant-link pose after articulation and elastic dynamics."""
+
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, strict=True, allow_inf_nan=False
+    )
+
+    reference_frame: str
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    position_m: tuple[float, float, float] | None
+    quaternion_wxyz: tuple[float, float, float, float] | None
+    linear_velocity_m_s: tuple[float, float, float] | None
+    angular_velocity_rad_s: tuple[float, float, float] | None
+    position_error_bound_m: Annotated[float, Field(ge=0.0)]
+    orientation_error_bound_rad: Annotated[float, Field(ge=0.0)]
+    state_valid: bool
+    faults: tuple[ToolPoseFaultCode, ...] = ()
+
+
 class SimulationObservation(BaseModel):
     """A deterministic simulator-neutral snapshot of the primitive robot."""
 
@@ -77,6 +104,7 @@ class SimulationObservation(BaseModel):
     joint_limits: dict[ActuatorId, tuple[float, float]]
     contacts: dict[SensorId, bool]
     water_enabled: bool
+    measured_cleaning_head_pose: MeasuredToolPose | None = None
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_revision: str | None = None
     brush_compression_m: float | None = None
@@ -85,6 +113,8 @@ class SimulationObservation(BaseModel):
     elastic_mast_deflection_magnitude_m: float | None = None
     elastic_mast_maximum_curvature_rad_m: float | None = None
     elastic_mast_head_speed_m_s: float | None = None
+    elastic_mast_wind_force_robot_n: tuple[float, float] | None = None
+    elastic_mast_wind_force_mast_n: tuple[float, float] | None = None
     elastic_mast_state_valid: bool = False
     elastic_mast_faults: tuple[ElasticMastFaultCode, ...] = ()
 

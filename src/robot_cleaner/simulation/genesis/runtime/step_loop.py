@@ -58,7 +58,7 @@ class GenesisStepLoop:
         self._mechanism_observation_cache = None
 
         started_ns = profiler.mark() if profiler is not None else 0
-        self._mechanisms.prepare_step()
+        self._mechanisms.prepare_step(simulation_time_s=self.clock.now_s)
         if profiler is not None:
             profiler.record(MECHANISM_PREPARATION_STAGE, started_ns)
 
@@ -126,7 +126,7 @@ class GenesisStepLoop:
             )
         settle_steps = round(settle_time_s / self.time_step_s)
         for _ in range(settle_steps):
-            self._mechanisms.prepare_step()
+            self._mechanisms.prepare_step(simulation_time_s=self.clock.now_s)
             self._scene.step()
             mechanism_observation = self._mechanisms.observe_state(
                 simulation_time_s=self.clock.now_s

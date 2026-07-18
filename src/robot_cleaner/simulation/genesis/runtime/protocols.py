@@ -26,6 +26,14 @@ class _GenesisLink(Protocol):
     name: str
     idx_local: int
 
+    def get_pos(self) -> _TensorLike: ...
+
+    def get_quat(self) -> _TensorLike: ...
+
+    def get_vel(self) -> _TensorLike: ...
+
+    def get_ang(self) -> _TensorLike: ...
+
 
 class GenesisEntityProtocol(Protocol):
     n_dofs: int

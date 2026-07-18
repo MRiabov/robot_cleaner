@@ -1,6 +1,7 @@
 """Versioned contracts for deterministic stability evaluation."""
 
 from enum import StrEnum
+from math import cos, pi, sin
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -129,6 +130,7 @@ class StabilityInput(BaseModel):
     mast_case: MastMassCase
     extension_m: Annotated[float, Field(ge=0.0)]
     yaw_rad: float
+    # Articulation tilt from vertical: 0 is upright and pi/2 is horizontal.
     elevation_rad: Annotated[float, Field(ge=0.0)]
     tank_fill_fraction: Annotated[float, Field(ge=0.0, le=1.0)]
     slope_roll_rad: float = 0.0
@@ -174,3 +176,28 @@ class StabilityReviewManifest(BaseModel):
 
     revision: Annotated[str, Field(min_length=1)]
     scenarios: tuple[StabilityReviewScenario, ...]
+
+
+def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
+    """Sample a versioned ground-plane wind profile in the robot frame."""
+    elapsed_s = max(0.0, at_s - profile.started_at_s)
+    gust = profile.gust_force_n
+    direction = profile.direction_rad
+    if profile.kind is WindProfileKind.MEAN:
+        magnitude = profile.mean_force_n
+    elif profile.kind is WindProfileKind.RAMP:
+        magnitude = profile.mean_force_n + gust * min(
+            1.0, elapsed_s / profile.ramp_duration_s
+        )
+    elif profile.kind is WindProfileKind.STEP:
+        magnitude = profile.mean_force_n + (
+            gust if elapsed_s >= profile.ramp_duration_s else 0.0
+        )
+    elif profile.kind is WindProfileKind.REPEATED:
+        phase = (elapsed_s % profile.period_s) / profile.period_s
+        magnitude = profile.mean_force_n + (gust if phase < 0.5 else 0.0)
+    else:
+        magnitude = profile.mean_force_n + gust
+        if elapsed_s >= profile.ramp_duration_s:
+            direction += pi
+    return magnitude * cos(direction), magnitude * sin(direction)

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Protocol, cast
 
+from robot_cleaner.contracts.control.stability import WindProfile, sample_wind
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     MOBILITY_HOLD_TARGETS,
     WHEEL_JOINT_NAMES,
@@ -161,6 +162,12 @@ class GenesisRuntimeMechanisms:
             axis.name: [self._single_dof_index(name) for name in axis.joint_names]
             for axis in self.articulation_parameters.axes
         }
+        self._axis_actuator_indices = {
+            axis.name: [
+                self._single_dof_index(name) for name in axis.actuator_joint_names
+            ]
+            for axis in self.articulation_parameters.axes
+        }
         self._axis_targets = {
             axis.name: axis.home for axis in self.articulation_parameters.axes
         }
@@ -169,6 +176,7 @@ class GenesisRuntimeMechanisms:
         self._applied_wheel_targets: tuple[float, float, float, float] | None = None
         self._applied_axis_targets: tuple[float, ...] | None = None
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
+        self._wind_profile: WindProfile | None = None
         self._configure_controllers(ground)
         self._elastic_mast = GenesisRuntimeElasticMast(robot)
 
@@ -231,7 +239,10 @@ class GenesisRuntimeMechanisms:
                 self._robot.set_dofs_position(
                     targets, dofs_idx_local=indices, zero_velocity=True
                 )
-            self._robot.control_dofs_position(targets, dofs_idx_local=indices)
+            self._robot.control_dofs_position(
+                list(axis.actuator_targets(self._axis_targets[axis.name])),
+                dofs_idx_local=self._axis_actuator_indices[axis.name],
+            )
         self._applied_axis_targets = self._axis_target_snapshot()
         camera_index = self._single_dof_index("elevated_camera_extension")
         if cleaning_pose:
@@ -291,7 +302,7 @@ class GenesisRuntimeMechanisms:
         )
         self._mast_velocities = requested
 
-    def prepare_step(self) -> None:
+    def prepare_step(self, *, simulation_time_s: float) -> None:
         """Ramp wheel targets by the accepted R2 acceleration bound before stepping."""
         delta = (
             self.wheel_parameters.maximum_wheel_acceleration_rad_s2
@@ -308,8 +319,18 @@ class GenesisRuntimeMechanisms:
         self._command_wheels(self._current_wheel_targets)
         self._advance_mast_velocity_targets()
         self._command_all_axes()
+        wind_force = (
+            (0.0, 0.0)
+            if self._wind_profile is None
+            else sample_wind(self._wind_profile, simulation_time_s)
+        )
         self._elastic_mast.prepare_step(
-            self._semantic_position(self.articulation_parameters.extension)
+            self._semantic_position(self.articulation_parameters.extension),
+            wind_force_robot_n=wind_force,
+            mast_yaw_rad=self._semantic_position(self.articulation_parameters.yaw),
+            elevation_tilt_rad=self._semantic_position(
+                self.articulation_parameters.elevation
+            ),
         )
 
     def observe_elastic_mast(
@@ -341,6 +362,10 @@ class GenesisRuntimeMechanisms:
     def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:
         """Install the bounded R5E diagnostic load used by acceptance evidence."""
         self._elastic_mast.set_reference_load(load_case)
+
+    def set_wind_profile(self, profile: WindProfile | None) -> None:
+        """Use the same deterministic wind profile as the stability boundary."""
+        self._wind_profile = profile
 
     def execute_mast(
         self,
@@ -419,7 +444,10 @@ class GenesisRuntimeMechanisms:
             indices = self._axis_indices[axis.name]
             measured = tuple(positions[index] for index in indices)
             self._axis_targets[axis.name] = axis.semantic_position(measured)
-            self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+            self._robot.control_dofs_position(
+                list(axis.measured_actuator_targets(measured)),
+                dofs_idx_local=self._axis_actuator_indices[axis.name],
+            )
         self._applied_axis_targets = self._axis_target_snapshot()
 
     @property
@@ -507,7 +535,7 @@ class GenesisRuntimeMechanisms:
 
     def _configure_articulation_controllers(self) -> None:
         for axis in self.articulation_parameters.axes:
-            indices = self._axis_indices[axis.name]
+            indices = self._axis_actuator_indices[axis.name]
             self._robot.set_dofs_kp(
                 [axis.position_gain] * len(indices), dofs_idx_local=indices
             )
@@ -569,8 +597,8 @@ class GenesisRuntimeMechanisms:
         targets: list[float] = []
         indices: list[int] = []
         for axis in self.articulation_parameters.axes:
-            targets.extend(axis.physical_targets(self._axis_targets[axis.name]))
-            indices.extend(self._axis_indices[axis.name])
+            targets.extend(axis.actuator_targets(self._axis_targets[axis.name]))
+            indices.extend(self._axis_actuator_indices[axis.name])
         self._robot.control_dofs_position(targets, dofs_idx_local=indices)
         self._applied_axis_targets = snapshot
 

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from math import ceil
+from math import ceil, isfinite, sqrt
 from typing import TYPE_CHECKING, cast
 
 import structlog
@@ -19,14 +19,17 @@ from robot_cleaner.contracts.control.results import (
     CommandResult,
     CommandResultStatus,
 )
+from robot_cleaner.contracts.control.stability import WindProfile
 from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
+    MeasuredToolPose,
     ReplayResult,
     SensorId,
     SimulationFault,
     SimulationFaultCode,
     SimulationObservation,
+    ToolPoseFaultCode,
 )
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
 from robot_cleaner.simulation.genesis.runtime.assets import (
@@ -38,9 +41,6 @@ from robot_cleaner.simulation.genesis.runtime.assets import (
 from robot_cleaner.simulation.genesis.runtime.benchmarking import (
     GenesisBenchmarkDiagnostics,
     GenesisStepProfiler,
-)
-from robot_cleaner.simulation.genesis.runtime.bindings import (
-    MAST_EXTENSION_JOINTS as MAST_EXTENSION_JOINTS,
 )
 from robot_cleaner.simulation.genesis.runtime.bindings import (
     resolve_contact_link_indices,
@@ -69,6 +69,7 @@ from robot_cleaner.simulation.genesis.runtime.protocols import (
     GenesisSceneProtocol,
     _CameraProtocol,
     _GenesisModule,
+    _GenesisLink,
 )
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     ElasticSafetySampleScheduler,
@@ -141,6 +142,8 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT
     mobility_hold_velocity_gain: float = 50.0
     prebuilt_assembly: GenesisPrebuiltAssembly | None = None
+    tool_pose_position_error_bound_m: float = 0.0
+    tool_pose_orientation_error_bound_rad: float = 0.0
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _ground: GenesisEntityProtocol = field(init=False)
@@ -150,6 +153,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     _mechanisms: "GenesisRuntimeMechanisms" = field(init=False)
     _bindings: dict[ActuatorId, JointBinding] = field(init=False)
     _link_indices: dict[SensorId, int] = field(init=False)
+    _cleaning_head_link: _GenesisLink = field(init=False)
     _faults: list[SimulationFault] = field(default_factory=list, init=False)
     _elastic_faults_seen: set[ElasticMastFaultCode] = field(
         default_factory=set, init=False
@@ -178,6 +182,13 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             raise ValueError("Genesis solver substeps must be positive")
         if self.mobility_hold_velocity_gain <= 0.0:
             raise ValueError("Genesis mobility hold velocity gain must be positive")
+        if (
+            not isfinite(self.tool_pose_position_error_bound_m)
+            or self.tool_pose_position_error_bound_m < 0.0
+            or not isfinite(self.tool_pose_orientation_error_bound_rad)
+            or self.tool_pose_orientation_error_bound_rad < 0.0
+        ):
+            raise ValueError("tool pose error bounds must be finite and non-negative")
         if self.camera_resolution is not None and any(
             dimension <= 0 for dimension in self.camera_resolution
         ):
@@ -275,6 +286,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             )
         self._bindings = resolve_joint_bindings(self._robot)
         self._link_indices = resolve_contact_link_indices(self._robot)
+        self._cleaning_head_link = self._resolve_cleaning_head_link()
         self._settle_reset_fixture()
         self._record_brush_rest_depth()
         logger.info(
@@ -322,6 +334,11 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._observation_cache = None
         self._mechanism_observation_cache = None
         self._viewer_update_scheduler.reset()
+
+    def set_wind_profile(self, profile: WindProfile | None) -> None:
+        """Apply a deterministic M4 wind profile to the elastic mast dynamics."""
+        self._mechanisms.set_wind_profile(profile)
+        self._observation_cache = None
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -427,6 +444,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 for sensor_id, link_index in self._link_indices.items()
             },
             water_enabled=self._water_enabled,
+            measured_cleaning_head_pose=self._measure_cleaning_head_pose(),
             brush_capability_mode=self.brush_capability_mode,
             brush_revision=self.brush_parameters.revision,
             brush_compression_m=self._brush_compression_m(dof_position),
@@ -437,6 +455,8 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 elastic_mast.maximum_reduced_curvature_rad_m
             ),
             elastic_mast_head_speed_m_s=elastic_mast.estimated_head_speed_m_s,
+            elastic_mast_wind_force_robot_n=(elastic_mast.applied_wind_force_robot_n),
+            elastic_mast_wind_force_mast_n=(elastic_mast.applied_wind_force_mast_n),
             elastic_mast_state_valid=elastic_mast.state_valid,
             elastic_mast_faults=elastic_mast.faults,
         )
@@ -736,6 +756,63 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             semantic_id: sum(dof_positions[index] for index in binding.dof_indices)
             for semantic_id, binding in self._bindings.items()
         }
+
+    def _resolve_cleaning_head_link(self) -> _GenesisLink:
+        links = {link.name: link for link in self._robot.links}
+        cleaning_head = links.get("cleaning_head")
+        if cleaning_head is None:
+            raise ValueError("Genesis model contract missing cleaning_head link")
+        return cleaning_head
+
+    def _measure_cleaning_head_pose(self) -> MeasuredToolPose:
+        position = tuple(_float_list(self._cleaning_head_link.get_pos()))
+        quaternion = tuple(_float_list(self._cleaning_head_link.get_quat()))
+        linear_velocity = tuple(_float_list(self._cleaning_head_link.get_vel()))
+        angular_velocity = tuple(_float_list(self._cleaning_head_link.get_ang()))
+        values = (*position, *quaternion, *linear_velocity, *angular_velocity)
+        faults: list[ToolPoseFaultCode] = []
+        if (
+            len(position) != 3
+            or len(quaternion) != 4
+            or len(linear_velocity) != 3
+            or len(angular_velocity) != 3
+            or any(not isfinite(value) for value in values)
+        ):
+            faults.append(ToolPoseFaultCode.NON_FINITE)
+        quaternion_norm = (
+            sqrt(sum(component * component for component in quaternion))
+            if len(quaternion) == 4
+            and all(isfinite(component) for component in quaternion)
+            else 0.0
+        )
+        if abs(quaternion_norm - 1.0) > 1.0e-3:
+            faults.append(ToolPoseFaultCode.INVALID_QUATERNION)
+        if faults:
+            return MeasuredToolPose(
+                reference_frame="simulation.world",
+                observed_at_s=self.clock.now_s,
+                position_m=None,
+                quaternion_wxyz=None,
+                linear_velocity_m_s=None,
+                angular_velocity_rad_s=None,
+                position_error_bound_m=self.tool_pose_position_error_bound_m,
+                orientation_error_bound_rad=(
+                    self.tool_pose_orientation_error_bound_rad
+                ),
+                state_valid=False,
+                faults=tuple(faults),
+            )
+        return MeasuredToolPose(
+            reference_frame="simulation.world",
+            observed_at_s=self.clock.now_s,
+            position_m=cast(tuple[float, float, float], position),
+            quaternion_wxyz=cast(tuple[float, float, float, float], quaternion),
+            linear_velocity_m_s=cast(tuple[float, float, float], linear_velocity),
+            angular_velocity_rad_s=cast(tuple[float, float, float], angular_velocity),
+            position_error_bound_m=self.tool_pose_position_error_bound_m,
+            orientation_error_bound_rad=self.tool_pose_orientation_error_bound_rad,
+            state_valid=True,
+        )
 
     def _first_limit_failure(
         self, targets: dict[ActuatorId, float]
