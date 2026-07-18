@@ -159,12 +159,12 @@ The checked-in expected output is
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just development-dispatch 'just check'` passes.
-- [ ] Required demonstration evidence regenerates byte-for-byte.
-- [ ] Structured faults and rejection reasons are used.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies dependency, validation, artifact, deferred work,
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just development-dispatch 'just check'` passes.
+- [x] Required demonstration evidence regenerates byte-for-byte.
+- [x] Structured faults and rejection reasons are used.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
+- [x] PR description identifies dependency, validation, artifact, deferred work,
   and reviewer focus.
