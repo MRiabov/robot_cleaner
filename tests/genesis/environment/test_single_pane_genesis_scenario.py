@@ -33,7 +33,7 @@ def test_genesis_single_pane_completes_with_measured_soft_brush_contact() -> Non
     assert run.motion_evidence.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
     assert run.motion_evidence.brush_revision == BrushParameters().revision
     assert (
-        run.motion_evidence.articulation_controller_revision == "m3-r3-articulation-v3"
+        run.motion_evidence.articulation_controller_revision == "m3-r3-articulation-v4"
     )
     assert (
         BrushParameters().minimum_compression_m

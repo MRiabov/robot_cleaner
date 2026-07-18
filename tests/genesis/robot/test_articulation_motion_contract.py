@@ -62,13 +62,13 @@ def test_extension_coordinate_is_distributed_across_four_nested_stages() -> None
     assert axis.joint_names == EXTENSION_JOINT_NAMES
     assert axis.actuator_joint_names == ("mast_extension",)
     assert axis.force_limits == (200.0,)
-    assert axis.position_gain == 150000.0
+    assert axis.position_gain == 75000.0
     assert axis.physical_targets(0.0) == (0.0, 0.0, 0.0, 0.0)
     assert axis.physical_targets(2.5) == (0.625, 0.625, 0.625, 0.625)
     assert axis.physical_targets(5.0) == (1.25, 1.25, 1.25, 1.25)
     assert axis.semantic_position((0.25, 0.50, 0.75, 1.0)) == 2.5
     assert axis.controller_target(0.0) == 0.01
-    assert axis.controller_target(5.0) == 4.995
+    assert axis.controller_target(5.0) == 4.999
     assert axis.physical_limits == ((0.0, 1.25),) * 4
     assert axis.physical_positions_inside_limits((1.25, 1.25, 1.25, 1.25))
     assert not axis.physical_positions_inside_limits((1.30, 1.20, 1.25, 1.25))

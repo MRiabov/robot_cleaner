@@ -1285,15 +1285,21 @@ The direct R3 controller owns one semantic coordinate per yaw, elevation,
 extension, and paired stabilizer group. It uses persistent Genesis PD position
 targets with versioned velocity ramps, stiffness, damping, URDF force ceilings,
 completion tolerances, residual-speed bounds, hard-limit target margins,
-timeouts, and measured holds. The four extension joint targets share the
-semantic extension equally. Runtime and policy code do not import this direct
-evaluator. R5 reuses its accepted parameters inside the Genesis adapter and
-exposes only simulator-neutral commands, measured results, faults, and
-observations.
+timeouts, and measured holds. Under
+[Decision 0012](../../decisions/0012-coupled-telescope-and-measured-tool-pose.md),
+the first extension joint is the only powered telescope coordinate. Three URDF
+mimic constraints make the remaining visible stages equal-travel followers.
+All four stage positions are observed, summed into semantic extension, and
+checked against their limits, but followers never receive independent gains,
+force ranges, or position commands. This is a coordinated P0 abstraction and
+does not select the eventual pneumatic or internal-cable transmission. Runtime
+and policy code do not import the direct evaluator. R5 reuses its accepted
+parameters inside the Genesis adapter and exposes only simulator-neutral
+commands, measured results, faults, and observations.
 
 The R5 adapter selects controller configuration by physical activity. Mobility
 uses `m3-r2-wheel-v2` wheel targets and parked-assembly hold gains; mast work
-uses `m3-r3-articulation-v1` position gains, force ceilings, target rates,
+uses `m3-r3-articulation-v4` position gains, force ceilings, target rates,
 tolerances, and timeouts. A measured mobility-hold check prevents wheel targets
 while the mast, supports, or elevated camera remain outside the accepted parked
 pose. A mobility-return mast request contracts first, restores elevation/yaw,
@@ -1314,14 +1320,31 @@ R3E separately selects the passive reduced-beam mechanics in
 At nominal `0.25 m` spacing, orthogonal passive Genesis joints carry stiffness
 from overlap-aware tube `EI` and damping from downstream represented inertia.
 The visible cylinders and rigid head are collision-bearing members of the same
-mechanical chain. The simulator-neutral boundary exposes head displacement,
-maximum reduced curvature, residual speed, finite state, and named excessive-
-deflection, invalid-mechanics, and non-recovery faults; it does not expose
-Genesis joint indexes. R3E direct evidence is not yet the R5 runtime robot:
+mechanical chain. The simulator-neutral boundary exposes the measured
+`cleaning_head` world pose and velocity after elastic dynamics, aggregate head
+displacement, maximum reduced curvature, residual speed, finite state, and
+named excessive-deflection, invalid-mechanics, and non-recovery faults; it does
+not expose Genesis joint indexes. A configured pose-error bound accompanies the
+measurement; target, base-localization, facade, obstacle, and wind uncertainty
+remain separate inputs that downstream clearance authorization must add
+conservatively. R3E direct evidence is not yet the R5 runtime robot:
 R5E owns combining the elastic reduction, telescope articulation, and R4
 brush before R6 consumes the resulting mechanism.
 
-Milestone 4 keeps that parameterized mass model outside the URDF in a versioned feasibility configuration. Its deterministic support-edge moment evaluator accepts explicit scenario support geometry, tank fill, slope, wind profiles, freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection and scenario comparison, but must not be used as a physical validation claim until the crane-leg linkage, contact geometry, component masses, and load data are drawing-backed and calibrated.
+Milestone 4 keeps that parameterized mass model outside the URDF in a versioned
+feasibility configuration. Its deterministic support-edge moment evaluator
+accepts explicit scenario support geometry, tank fill, slope, wind profiles,
+freshness, uncertainty, and mast cases. `p0-feasibility-v2` declares that
+`elevation_rad` is the articulated joint's tilt from vertical (`0` upright),
+matching URDF, inverse kinematics, and wind-load transformation. Historical v1
+parameters retain their explicit ground-plane reference and are not silently
+reinterpreted. The same simulation-time wind profile can drive both M4's
+overturning calculation and the Genesis elastic-mast load; the latter rotates
+robot-frame ground-plane force into the current yaw/tilt mast frame before
+applying generalized bend loads. The model is suitable for P0 policy rejection
+and scenario comparison, but must not be used as a physical validation claim
+until the crane-leg linkage, contact geometry, component masses, projected
+area/drag, and load data are drawing-backed and calibrated.
 
 `src/robot_cleaner/simulation/genesis/` is the explicit production Genesis boundary. Third-party Genesis API imports, Genesis-local indexes, backend initialization, scene ownership, and simulator-owned assets exist inside that package and stop at its adapter leaf modules. Shared contracts, neutral scene models, runtime, and policy remain simulator-neutral. Procedural residential construction lives under `simulation.environment.residential`, while the declarative 3D representation it produces lives under `scene`; this keeps simulation as one execution route alongside a future real-world deployment. The always-on general suite statically rejects invalid cross-layer imports and any direct third-party Genesis import outside the boundary.
 
