@@ -304,7 +304,12 @@ Status: deterministic policy and endpoint integration are implemented. Final
 Genesis acceptance is open: the July 17 R6 rerun used `single_pane.urdf`, not
 current M8 window geometry, and had no reviewable motion recording. The July 18
 exact-M8-pane rerun reaches `0.033434 m` compression against a `0.020 m`
-maximum and is retained as `NOT_ACCEPTABLE` failure evidence.
+maximum and is retained as `NOT_ACCEPTABLE` failure evidence. The current
+remediation executes every pass through pane-local Cartesian waypoints, counts
+only strokes whose terminal mast poses are simultaneously measured within
+tolerance, and recomputes executed coverage separately from planned coverage.
+M5 remains open until the remediated exact-M8 episode passes physics checks and
+its new recording receives product-owner review.
 
 Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
 
@@ -317,12 +322,18 @@ Implement:
 - Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
   and actuator-limit handling.
 - Geometric path-coverage calculation and pass result.
+- Separate planned coverage, measured confirmed-stroke coverage, and visual
+  completion evidence. Command acknowledgement without matching measured mast
+  state cannot advance a stroke.
 
 Acceptance gate:
 
 - One rectangular pane completes without routine human confirmation.
 - Water is enabled only during allowed cleaning states.
 - Coverage meets the configured threshold without leaving pane or safety limits.
+- Each planned start-to-end stroke is interpolated in the pane frame, every
+  waypoint receives matching measured yaw/elevation/extension feedback, and a
+  completed-pass counter alone cannot establish coverage.
 - Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
 - The accepted Genesis path moves yaw, elevation, and extension through the
   time-progressive bounded M3 controller and compresses/releases the compliant

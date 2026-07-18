@@ -1057,6 +1057,17 @@ then increments `completed_passes`; it does not execute each vertical pass from
 `start` to `end`. A completed-pass counter therefore cannot close R6 until the
 measured brush path demonstrates the planned sweep on the accepted pane.
 
+The dependent remediation now commands both ends plus deterministic
+intermediate pane-local waypoints for every stroke, requires matching measured
+yaw/elevation/extension feedback before advancing, and separates planned,
+measured executed, and pending visual-completion fields in the review manifest.
+The controller also reconciles all requested mast and support axes
+simultaneously before returning `SUCCEEDED`; the first remediation render
+correctly rejected an earlier per-axis success after later motion disturbed the
+terminal pose. The exact M8 house assembly is translated rigidly to the
+declared cleaning base; no pane thickness, relative frame/facade transform,
+contact limit, or source geometry is changed.
+
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
 motion. Its point controller rotates in place before translation so physical

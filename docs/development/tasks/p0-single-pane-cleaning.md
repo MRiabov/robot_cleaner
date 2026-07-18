@@ -128,6 +128,17 @@ boundary explicit for deterministic mounted cleaning. The current workflow
 commands only each `cleaning_pass.end` before incrementing its completed-pass
 counter, so it does not yet execute or measure the planned start-to-end stroke.
 
+The dependent remediation replaces that behavior with deterministic Cartesian
+stroke interpolation at a maximum `0.25 m` pane-local waypoint spacing. Runtime
+`SUCCEEDED` feedback now includes the measured terminal mast pose; the workflow
+faults on missing or mismatched feedback, counts a pass only after every
+waypoint is confirmed, and recomputes measured executed coverage from confirmed
+strokes. The exact M8 assembly is rigidly transformed as a whole to a declared
+cleaning base with the target pane front at `x = 0.60 m` and centre at
+`z = 2.50 m`. Its pane, frame, facade, and house-relative geometry are
+unchanged, and the nominal brush contact depth remains derived from the
+accepted R4 contact pose rather than from the M8 failure result.
+
 ## Documentation Impact
 
 This task document records the M4 provider dependency and pane-local coordinate
