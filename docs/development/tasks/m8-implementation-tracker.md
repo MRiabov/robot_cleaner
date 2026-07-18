@@ -881,6 +881,13 @@ truth. The O4 Genesis portfolio adds a front-on decorative-grid close-up. This
 extends the accepted corrective slice but does not change the broader O4
 `[-]` verdict.
 
+The dedicated O4 review scene deliberately emits four ground-level window
+positions plus the normal rear/side assemblies. Its visible portfolio therefore
+includes unequal 68/32, picture-with-sidelights, three-light and four-light
+groups without shrinking openings below the facade-capacity limit. This is
+review coverage, not a claim that one photographed house contains every Irish
+window family.
+
 ## O5 — Front-Garden And Access Objects
 
 Add these 3D objects:
