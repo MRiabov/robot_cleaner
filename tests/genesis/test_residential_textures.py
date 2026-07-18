@@ -7,11 +7,14 @@ import trimesh
 from PIL import Image
 from pxr import Usd, UsdGeom
 
+from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    PreparedResidentialTextureCatalog,
     _enhance_normal_map,
 )
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
     _seeded_uv_transform,
+    genesis_surface_for_material,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     ReviewUvMapping,
@@ -86,3 +89,29 @@ def test_generated_gable_mesh_receives_vertical_planar_uvs() -> None:
 
     assert np.isclose(uv[:, 0].max() - uv[:, 0].min(), 4.0)
     assert np.isclose(uv[:, 1].max() - uv[:, 1].min(), 2.0)
+
+
+def test_review_glass_keeps_raster_transparency() -> None:
+    import genesis as gs
+
+    surface = genesis_surface_for_material(
+        gs,
+        SurfaceMaterial.GLASS,
+        PreparedResidentialTextureCatalog.model_construct(textures=()),
+    )
+
+    assert isinstance(surface, gs.surfaces.Smooth)
+    assert surface.get_rgba().color == (0.72, 0.86, 0.94, 0.28)
+
+
+def test_review_glass_respects_explicit_zero_opacity() -> None:
+    import genesis as gs
+
+    surface = genesis_surface_for_material(
+        gs,
+        SurfaceMaterial.GLASS,
+        PreparedResidentialTextureCatalog.model_construct(textures=()),
+        opacity=0.0,
+    )
+
+    assert surface.get_rgba().color[-1] == 0.0
