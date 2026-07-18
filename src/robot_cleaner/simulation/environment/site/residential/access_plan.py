@@ -28,6 +28,7 @@ from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.simulation.environment.site.residential.access_geometry import (
     point_in_polygon,
     point_region_clearance,
+    polygon_bounds,
     route_centerline_is_valid,
     route_region_clearance,
 )
@@ -986,10 +987,11 @@ def _bounded_approach_position(
     )
     fallback: Point2D | None = None
     for candidate in candidates:
-        if any(point_in_polygon(candidate, region) for region in no_go_regions):
+        candidate_no_go = _nearby_regions((candidate,), no_go_regions)
+        if any(point_in_polygon(candidate, region) for region in candidate_no_go):
             continue
         if (
-            point_region_clearance(candidate, stay_region, no_go_regions)
+            point_region_clearance(candidate, stay_region, candidate_no_go)
             - _ROUTE_ENVELOPE_RADIUS_M
             + 1.0e-9
             < _BOUNDARY_MARGIN_M
@@ -1037,9 +1039,12 @@ def _path_staging_position(
         (
             candidate
             for candidate in candidates
+            for candidate_no_go in (_nearby_regions((candidate,), no_go_regions),)
             if point_in_polygon(candidate, stay_region)
-            and not any(point_in_polygon(candidate, region) for region in no_go_regions)
-            and point_region_clearance(candidate, stay_region, no_go_regions)
+            and not any(
+                point_in_polygon(candidate, region) for region in candidate_no_go
+            )
+            and point_region_clearance(candidate, stay_region, candidate_no_go)
             - _ROUTE_ENVELOPE_RADIUS_M
             + 1.0e-9
             >= _BOUNDARY_MARGIN_M
@@ -1081,11 +1086,30 @@ def _route_is_clear(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
 ) -> bool:
-    return route_centerline_is_valid(points, stay_region, no_go_regions) and (
-        route_region_clearance(points, stay_region, no_go_regions)
+    nearby_regions = _nearby_regions(points, no_go_regions)
+    return route_centerline_is_valid(points, stay_region, nearby_regions) and (
+        route_region_clearance(points, stay_region, nearby_regions)
         - _ROUTE_ENVELOPE_RADIUS_M
         + 1.0e-9
         >= _BOUNDARY_MARGIN_M
+    )
+
+
+def _nearby_regions(
+    points: tuple[Point2D, ...], regions: tuple[Polygon2D, ...]
+) -> tuple[Polygon2D, ...]:
+    padding_m = _ROUTE_OBSTACLE_CLEARANCE_M
+    minimum_x_m = min(point.x_m for point in points) - padding_m
+    maximum_x_m = max(point.x_m for point in points) + padding_m
+    minimum_y_m = min(point.y_m for point in points) - padding_m
+    maximum_y_m = max(point.y_m for point in points) + padding_m
+    return tuple(
+        region
+        for region in regions
+        if (bounds := polygon_bounds(region))[1] >= minimum_x_m
+        and bounds[0] <= maximum_x_m
+        and bounds[3] >= minimum_y_m
+        and bounds[2] <= maximum_y_m
     )
 
 
