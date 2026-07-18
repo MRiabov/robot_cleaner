@@ -39,6 +39,15 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
     assert by_id["garden.lawn.front"].kind is SceneObjectKind.LAWN
     assert by_id["access.entrance.railing.west.top"].kind is SceneObjectKind.RAILING
     assert by_id["garden.lightwell.floor"].protected
+    for gate_id in ("access.front-gate", "access.side-gate"):
+        gate = by_id[gate_id].geometry.world_bounds
+        handle = by_id[f"{gate_id}.handle"].geometry.world_bounds
+        straps = (
+            by_id[f"{gate_id}.hinge-strap.{index}"].geometry.world_bounds
+            for index in (1, 2)
+        )
+        assert handle.minimum.z_m > gate.minimum.z_m + 0.20
+        assert all(strap.minimum.z_m > gate.minimum.z_m + 0.20 for strap in straps)
     if by_id["boundary.front-wall"].kind is SceneObjectKind.WALL:
         assert "boundary.front-wall.coping" in by_id
     else:

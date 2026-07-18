@@ -1014,7 +1014,8 @@ Long side-boundary members join without a longitudinal gap and extend down to
 the scene datum below their terrain-supported visible height, so graded sites
 cannot expose a floating lower edge. Review revision v5 adds distinct front-
 and side-gate close-ups; revision v6 gives joined west-wall segments one shared
-top datum and adds visible gate hardware. Imported wheelie-bin, bicycle and pot families now
+top datum, while revision v7 adds visible gate hardware mounted in the leaf's
+terrain-shifted frame. Imported wheelie-bin, bicycle and pot families now
 provide baseline front-lawn obstacles through O8; their CI geometry remains the
 lightweight catalog proxy, while imported-catalog review composes the prepared
 runtime meshes. Loose front objects are `DYNAMIC_RIGID`, not fixed scenery.
