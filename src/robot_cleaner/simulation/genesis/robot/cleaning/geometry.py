@@ -36,3 +36,30 @@ def rest_brush_front_x(parameters: BrushParameters) -> float:
 
 def pane_front_x(parameters: BrushParameters) -> float:
     return rest_brush_front_x(parameters) + parameters.pane_gap_at_rest_m
+
+
+def mast_pivot() -> tuple[float, float, float]:
+    """Return the task-local pivot shared by the URDF and cleaning IK."""
+    return (-0.27, 0.0, 0.155 + 0.075 + 0.060 + 0.180)
+
+
+def minimum_brush_axis_length(parameters: BrushParameters) -> float:
+    """Distance from the mast pivot to the brush-front axis at zero extension."""
+    return 0.05 + 1.45 + parameters.brush_size_m[2] / 2.0
+
+
+def brush_normal_offset(parameters: BrushParameters) -> float:
+    """Rigid head-to-front offset perpendicular to the mast axis."""
+    return parameters.brush_center_in_head_m[0] + parameters.brush_size_m[0] / 2.0
+
+
+def brush_front_x_at_pose(
+    parameters: BrushParameters, *, elevation_rad: float, extension_m: float
+) -> float:
+    """Analytic brush-front centre x for the zero-yaw rigid mast pose."""
+    pivot_x, _, _ = mast_pivot()
+    return (
+        pivot_x
+        + sin(elevation_rad) * (minimum_brush_axis_length(parameters) + extension_m)
+        + cos(elevation_rad) * brush_normal_offset(parameters)
+    )

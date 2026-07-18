@@ -30,7 +30,10 @@ from robot_cleaner.orchestration.jobs.pane_cleaning import (
 )
 from robot_cleaner.policy.cleaning.planning import VerticalPassPlanner
 from robot_cleaner.policy.cleaning.safety import M4CleaningSafetyGate
-from robot_cleaner.policy.reference.oracle import DeterministicOraclePaneProvider
+from robot_cleaner.policy.reference.oracle import (
+    DeterministicOraclePaneProvider,
+    PaneTargetProvider,
+)
 from robot_cleaner.runtime.control.controller import RuntimeController
 from robot_cleaner.runtime.ports.clock import SimulationClock
 from robot_cleaner.runtime.safety.stability import (
@@ -175,6 +178,8 @@ def run_single_pane_genesis_scenario(
     video_path: Path | None = None,
     video_fps: int = 20,
     recording_capture_stride_steps: int = 100,
+    pane_provider_override: PaneTargetProvider | None = None,
+    planner_override: VerticalPassPlanner | None = None,
 ) -> SinglePaneScenarioRun:
     """Run the M4-gated workflow against Genesis with its static pane asset mounted."""
     total_started_at = perf_counter()
@@ -183,7 +188,7 @@ def run_single_pane_genesis_scenario(
     if video_fps <= 0:
         raise ValueError("GENESIS_SINGLE_PANE_VIDEO_FPS_INVALID")
     parameters = load_stability_parameters(stability_parameter_path())
-    planner = _planner()
+    planner = planner_override or _planner()
     brush_parameters = BrushParameters(seed=seed)
     selected_target = target_override or _genesis_target(brush_parameters)
     manifest = single_pane_manifest(
@@ -231,7 +236,7 @@ def run_single_pane_genesis_scenario(
         )
         runtime.record_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime, environment.clock)
-        provider = DeterministicOraclePaneProvider(
+        provider = pane_provider_override or DeterministicOraclePaneProvider(
             selected_target,
             yaw_span_rad=0.18,
             elevation_span_rad=0.0,
