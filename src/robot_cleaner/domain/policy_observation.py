@@ -27,6 +27,7 @@ class ObservationIdentity(BaseModel):
     stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     runtime_mapping_revision: str = Field(min_length=1)
+    runtime_mapping_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sensor_rig_revision: str = Field(min_length=1)
     scene_id: str = Field(min_length=1)
     sequence_id: int = Field(ge=0)
@@ -97,4 +98,13 @@ class PolicyObservation(BaseModel):
             raise ValueError("policy localization frame differs from camera site frame")
         if self.localization.observed_at_s > self.identity.simulation_time_s:
             raise ValueError("policy localization timestamp is after observation time")
+        available_times = {
+            channel.captured_at_s
+            for channel in (self.rgb, self.depth, self.semantic, self.normal)
+            if channel.state is ChannelState.AVAILABLE
+        }
+        if available_times and available_times != {self.identity.simulation_time_s}:
+            raise ValueError(
+                "available channels are not synchronized to observation time"
+            )
         return self

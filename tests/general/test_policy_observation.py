@@ -20,6 +20,7 @@ def _observation() -> PolicyObservation:
         stage_inventory_digest="b" * 64,
         sidecar_inventory_digest="c" * 64,
         runtime_mapping_revision="m9-load-fixture-v1",
+        runtime_mapping_digest="d" * 64,
         sensor_rig_revision="m9-obs-fixture-v1",
         scene_id="m8.fixture.p2",
         sequence_id=3,
@@ -99,4 +100,15 @@ def test_policy_observation_rejects_cross_frame_or_future_localization() -> None
     payload = _observation().model_dump()
     payload["localization"]["observed_at_s"] = 1.1
     with pytest.raises(ValidationError, match="after observation"):
+        PolicyObservation.model_validate(payload)
+
+
+def test_policy_observation_rejects_mixed_time_available_channels() -> None:
+    payload = _observation().model_dump()
+    payload["depth"] = {
+        "state": ChannelState.AVAILABLE,
+        "reference": "fixture://depth/3",
+        "captured_at_s": 0.9,
+    }
+    with pytest.raises(ValidationError, match="not synchronized"):
         PolicyObservation.model_validate(payload)

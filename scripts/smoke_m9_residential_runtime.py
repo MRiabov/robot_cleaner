@@ -5,13 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict
 from math import hypot
 from pathlib import Path
 
 from robot_cleaner.domain.commands import DriveVelocityCommand, MastPositionCommand
 from robot_cleaner.domain.results import CommandResultStatus
-from robot_cleaner.simulation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
     load_registered_residential_bundle,
@@ -49,9 +47,7 @@ def main() -> None:
             _write_reset_failure_report(
                 arguments.report,
                 artifact_bundle_digest=source.registration.artifacts.digest,
-                runtime_mapping_digest=canonical_json_sha256(
-                    [asdict(item) for item in loaded.bindings]
-                ),
+                runtime_mapping_digest=loaded.runtime_mapping_digest,
                 initial=initial.model_dump(mode="json"),
                 initial_planar_speed_mps=initial_planar_speed_mps,
                 initial_angular_speed_rad_s=initial_angular_speed_rad_s,
@@ -65,9 +61,7 @@ def main() -> None:
             _write_reset_failure_report(
                 arguments.report,
                 artifact_bundle_digest=source.registration.artifacts.digest,
-                runtime_mapping_digest=canonical_json_sha256(
-                    [asdict(item) for item in loaded.bindings]
-                ),
+                runtime_mapping_digest=loaded.runtime_mapping_digest,
                 initial=initial.model_dump(mode="json"),
                 initial_planar_speed_mps=initial_planar_speed_mps,
                 initial_angular_speed_rad_s=initial_angular_speed_rad_s,
@@ -134,9 +128,7 @@ def main() -> None:
             "outcome": "PASSED",
             "claim_boundary": "BOUNDED_CONTROLLER_MOTION_ONLY",
             "artifact_bundle_digest": source.registration.artifacts.digest,
-            "runtime_mapping_digest": canonical_json_sha256(
-                [asdict(item) for item in loaded.bindings]
-            ),
+            "runtime_mapping_digest": loaded.runtime_mapping_digest,
             "drive_controller_revision": environment.drive_controller_revision,
             "articulation_controller_revision": (
                 environment.articulation_controller_revision
