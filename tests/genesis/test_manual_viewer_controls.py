@@ -4,6 +4,7 @@ import genesis as gs
 import pytest
 from genesis.vis.keybindings import Key, KeyAction, Keybind, Keybindings
 
+from robot_cleaner.runtime.manual_control import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_CONTROLS,
     register_manual_viewer_controls,
@@ -37,24 +38,30 @@ def test_robot_controls_replace_conflicting_genesis_viewer_shortcuts(
 ) -> None:
     monkeypatch.setattr(gs, "logger", _TestLogger())
     viewer = _ViewerRegistry()
-    received: list[str] = []
+    received: list[ManualInputEvent] = []
 
     register_manual_viewer_controls(viewer, received.append)
 
     assert viewer.overwrite is True
     assert len(MANUAL_VIEWER_CONTROLS) == 18
     for key, value, name in MANUAL_VIEWER_CONTROLS:
-        registered = viewer.keybindings.get(key, 0, KeyAction.PRESS)
-        assert registered is not None
-        assert registered.name == name
-        assert not registered.allow_overload
-        assert registered.callback is not None
-        registered.callback(*registered.args)
-        assert received[-1] == value
+        for action, pressed in (
+            (KeyAction.PRESS, True),
+            (KeyAction.RELEASE, False),
+        ):
+            registered = viewer.keybindings.get(key, 0, action)
+            assert registered is not None
+            suffix = "press" if pressed else "release"
+            assert registered.name == f"{name}_{suffix}"
+            assert registered.allow_overload
+            assert registered.callback is not None
+            registered.callback(*registered.args)
+            assert received[-1] == ManualInputEvent(value, pressed)
 
-    assert viewer.keybindings.get(Key.W, 0, KeyAction.RELEASE) is None
-    assert viewer.keybindings.get(Key.S, 0, KeyAction.RELEASE) is None
-    assert viewer.keybindings.get(Key.A, 0, KeyAction.RELEASE) is None
+    for key in (Key.W, Key.S, Key.A):
+        released = viewer.keybindings.get(key, 0, KeyAction.RELEASE)
+        assert released is not None
+        assert released.name.startswith("robot_")
 
 
 def test_mast_uses_navigation_keys_in_the_visible_viewer() -> None:

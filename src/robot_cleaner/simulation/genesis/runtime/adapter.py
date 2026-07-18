@@ -18,6 +18,7 @@ from robot_cleaner.domain.results import (
     CommandResult,
     CommandResultStatus,
 )
+from robot_cleaner.runtime.manual_control import ManualInputEvent
 from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
@@ -587,7 +588,9 @@ class GenesisEnvironment:
             raise RuntimeError(f"R5E review camera returned no RGB frame: {view}")
         return rgb
 
-    def register_manual_viewer_controls(self, on_key: Callable[[str], None]) -> None:
+    def register_manual_viewer_controls(
+        self, on_event: Callable[[ManualInputEvent], None]
+    ) -> None:
         """Reserve robot keys in the focused viewer and enqueue their actions."""
         if not self.manual_viewer_controls:
             raise RuntimeError("environment was not built for manual viewer controls")
@@ -596,7 +599,7 @@ class GenesisEnvironment:
             register_manual_viewer_controls,
         )
 
-        register_manual_viewer_controls(self._scene.viewer, on_key)
+        register_manual_viewer_controls(self._scene.viewer, on_event)
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""

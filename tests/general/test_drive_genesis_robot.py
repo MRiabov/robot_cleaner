@@ -3,7 +3,11 @@
 from collections.abc import Callable
 
 from robot_cleaner.domain.state import PhysicalMode
-from robot_cleaner.runtime.manual_control import DriveTarget, MastTarget
+from robot_cleaner.runtime.manual_control import (
+    DriveTarget,
+    ManualInputEvent,
+    MastTarget,
+)
 from robot_cleaner.simulation.clock import FakeSimulationClock
 from robot_cleaner.simulation.fake import FakeEnvironment
 from scripts.drive_genesis_robot import (
@@ -16,9 +20,11 @@ from scripts.drive_genesis_robot import (
 
 class _FakeViewerEnvironment:
     def __init__(self) -> None:
-        self.callback: Callable[[str], None] | None = None
+        self.callback: Callable[[ManualInputEvent], None] | None = None
 
-    def register_manual_viewer_controls(self, callback: Callable[[str], None]) -> None:
+    def register_manual_viewer_controls(
+        self, callback: Callable[[ManualInputEvent], None]
+    ) -> None:
         self.callback = callback
 
 
@@ -27,10 +33,26 @@ def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
 
     with ViewerKeys(environment) as controls:
         assert environment.callback is not None
-        environment.callback("w")
-        environment.callback("a")
-        assert controls.read_available() == "wa"
-        assert controls.read_available() == ""
+        environment.callback(ManualInputEvent("w", True))
+        environment.callback(ManualInputEvent("w", False))
+        assert controls.read_available() == (
+            ManualInputEvent("w", True),
+            ManualInputEvent("w", False),
+        )
+        assert controls.read_available() == ()
+
+
+def test_held_drive_keys_command_full_speed_until_release() -> None:
+    assert DriveTarget.from_pressed({"w", "a"}) == DriveTarget(
+        linear_mps=0.2,
+        angular_radps=0.3,
+    )
+    assert DriveTarget.from_pressed({"a"}) == DriveTarget(angular_radps=0.3)
+    assert DriveTarget.from_pressed(set()) == DriveTarget()
+
+
+def test_opposed_drive_keys_fail_closed_to_zero() -> None:
+    assert DriveTarget.from_pressed({"w", "s", "a", "d"}) == DriveTarget()
 
 
 def test_drive_keys_build_bounded_curved_target() -> None:
@@ -81,6 +103,16 @@ def test_mast_keys_move_every_axis_in_both_directions() -> None:
         elevation_rad=0.13,
         extension_m=0.25,
     )
+
+
+def test_held_mast_keys_advance_together_and_stop_on_release() -> None:
+    target = MastTarget()
+
+    moving = target.apply_pressed({"j", "i", "u"})
+
+    assert moving == MastTarget(yaw_rad=0.1, elevation_rad=0.13, extension_m=0.25)
+    assert moving.apply_pressed(set()) == moving
+    assert moving.apply_pressed({"j", "l", "i", "k", "u", "o"}) == moving
 
 
 def test_mast_keys_remain_inside_accepted_articulation_limits() -> None:

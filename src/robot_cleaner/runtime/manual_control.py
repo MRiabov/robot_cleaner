@@ -24,11 +24,43 @@ MOBILITY_HOLD_EXTENSION_M = 0.0
 
 
 @dataclass(frozen=True)
+class ManualInputEvent:
+    """One simulator-neutral manual key transition from an input surface."""
+
+    key: str
+    pressed: bool
+
+
+@dataclass(frozen=True)
 class DriveTarget:
     """The bounded velocity target adjusted by terminal key presses."""
 
     linear_mps: float = 0.0
     angular_radps: float = 0.0
+
+    @classmethod
+    def from_pressed(cls, pressed_keys: set[str]) -> DriveTarget:
+        """Build a dead-man drive target from the keys currently held."""
+        forward = "w" in pressed_keys
+        reverse = "s" in pressed_keys
+        left = "a" in pressed_keys
+        right = "d" in pressed_keys
+        return cls(
+            linear_mps=(
+                MAXIMUM_LINEAR_MPS
+                if forward and not reverse
+                else -MAXIMUM_LINEAR_MPS
+                if reverse and not forward
+                else 0.0
+            ),
+            angular_radps=(
+                MAXIMUM_ANGULAR_RADPS
+                if left and not right
+                else -MAXIMUM_ANGULAR_RADPS
+                if right and not left
+                else 0.0
+            ),
+        )
 
     def apply(self, key: str) -> tuple[DriveTarget, bool]:
         """Return the target produced by one key and whether to exit."""
@@ -109,6 +141,15 @@ class MastTarget:
         if normalized == "o":
             return self._replace_extension(-EXTENSION_STEP_M)
         return self
+
+    def apply_pressed(self, pressed_keys: set[str]) -> MastTarget:
+        """Advance every unopposed mast axis whose viewer key is held."""
+        updated = self
+        for positive, negative in (("j", "l"), ("i", "k"), ("u", "o")):
+            if (positive in pressed_keys) == (negative in pressed_keys):
+                continue
+            updated = updated.apply(positive if positive in pressed_keys else negative)
+        return updated
 
     def _replace_yaw(self, delta: float) -> MastTarget:
         return MastTarget(

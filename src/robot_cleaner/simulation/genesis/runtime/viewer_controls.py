@@ -7,6 +7,8 @@ from typing import Protocol
 
 from genesis.vis.keybindings import Key, KeyAction, Keybind
 
+from robot_cleaner.runtime.manual_control import ManualInputEvent
+
 
 class ViewerKeybindRegistry(Protocol):
     """The narrow Genesis viewer surface used to reserve keyboard controls."""
@@ -37,26 +39,29 @@ MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
 
 
 def register_manual_viewer_controls(
-    viewer: ViewerKeybindRegistry, on_key: Callable[[str], None]
+    viewer: ViewerKeybindRegistry, on_event: Callable[[ManualInputEvent], None]
 ) -> None:
-    """Override conflicting Genesis shortcuts with queued robot actions.
+    """Override Genesis shortcuts with queued press/release robot actions.
 
     Callbacks run on Genesis's viewer thread, so they only report a semantic
-    key. Runtime commands remain on the simulation loop. Setting
-    ``allow_overload=False`` plus ``overwrite=True`` removes Genesis bindings
-    for these keys even when Genesis registered them for another key action.
+    event. Runtime commands remain on the simulation loop. Press and release
+    are both registered so held-key state does not depend on repeated events.
     """
     viewer.register_keybinds(
         *(
             Keybind(
-                name,
+                f"{name}_{'press' if pressed else 'release'}",
                 key,
-                key_action=KeyAction.PRESS,
-                callback=on_key,
-                args=(value,),
-                allow_overload=False,
+                key_action=action,
+                callback=on_event,
+                args=(ManualInputEvent(value, pressed),),
+                allow_overload=True,
             )
             for key, value, name in MANUAL_VIEWER_CONTROLS
+            for action, pressed in (
+                (KeyAction.PRESS, True),
+                (KeyAction.RELEASE, False),
+            )
         ),
         overwrite=True,
     )
