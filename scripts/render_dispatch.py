@@ -30,13 +30,13 @@ from scripts.development_dispatch import (
     measure,
     prepare_consistent_remote_job,
     record_directory,
+    select_remote_studio,
     source_state,
     stop_remote_when_idle,
     write_record,
 )
 from scripts.lightning_studio import (
     LightningAuthentication,
-    LightningStudioSettings,
     local_env_file,
     repository_root,
     ssh_command,
@@ -61,7 +61,7 @@ class RenderDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=1, ge=1, le=2)
-    remote_slots: int = Field(default=2, ge=1, le=2)
+    remote_slots: int = Field(default=3, ge=1, le=3)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
@@ -188,11 +188,11 @@ def run_remote(
         raise AssertionError("blocking remote slot acquisition returned no lease")
     with remote_lease:
         env_file = local_env_file(root)
-        studio = LightningStudioSettings(_env_file=env_file)
+        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
+        studio = select_remote_studio(root, slot_index, dispatch_settings.remote_slots)
         authentication = LightningAuthentication(_env_file=env_file)
         record.studio_name = studio.name
         record.studio_machine = studio.machine
-        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
         record.remote_slot_index = slot_index
         if dispatch_settings.start_remote:
             ensure_remote_ready(
@@ -200,11 +200,15 @@ def run_remote(
                 authentication,
                 record.timings_seconds,
                 dispatch_settings.lock_dir,
+                f"remote-lifecycle-{slot_index}",
             )
         workspace: RemoteJobWorkspace | None = None
         try:
             repository_lease = acquire_slot(
-                dispatch_settings.lock_dir, "remote-repository", 1, wait=True
+                dispatch_settings.lock_dir,
+                f"remote-repository-{slot_index}",
+                1,
+                wait=True,
             )
             if repository_lease is None:
                 raise AssertionError(
@@ -229,7 +233,7 @@ def run_remote(
                     ssh_command(
                         studio,
                         remote_job_recipe_command(
-                            workspace, recipe, tuple(arguments), slot_index
+                            workspace, recipe, tuple(arguments), 0
                         ),
                     ),
                     check=True,
@@ -264,6 +268,7 @@ def run_remote(
                     authentication,
                     record.timings_seconds,
                     dispatch_settings.lock_dir,
+                    f"remote-lifecycle-{slot_index}",
                 )
 
 
@@ -365,7 +370,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2), default=None)
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
