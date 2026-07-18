@@ -65,7 +65,7 @@ vegetation, or another obstacle before valid brush-on-glass contact.
 - Only the leader DOF receives controller gains, force range, or target commands.
   Followers move through Genesis equality constraints. All stages remain
   measured, finite, and independently limit-checked.
-- The v8 leader retains the `200 N` simulation force ceiling, `1 mm` semantic
+- The v9 leader retains the `200 N` simulation force ceiling, `1 mm` semantic
   upper target inset, and `10 mm` semantic terminal tolerance. Its `80 kN/m`
   position gain is the minimum rounded correction derived from a converged
   `142.3 N` load, `1.90 mm` leader residual, and the additional `0.11 mm` per
@@ -81,8 +81,10 @@ vegetation, or another obstacle before valid brush-on-glass contact.
   before mast movement and are re-settled/rechecked after yaw, elevation, and
   extension establish the final support load. This closes the observed case in
   which the left foot drifted to `0.27958 m` after an initially valid `0.285 m`
-  deployment. It does not change the `300 N` per-foot ceiling, gain, target, or
-  tolerance.
+  deployment. The loaded recheck then measured `25.46 N` at `5.092 mm` error;
+  the stabilizer position gain is therefore `5.15 kN/m`, 3% above the derived
+  `5.092 kN/m` lower bound. The `300 N` per-foot ceiling, `0.285 m` target, and
+  `5 mm` tolerance remain unchanged.
 - Semantic `elevation_rad` is mast tilt from the vertical home axis (`0` upright,
   `pi/2` horizontal), matching the Genesis joint. Stability and wind transforms
   may not reinterpret it as elevation above the ground plane.

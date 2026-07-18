@@ -315,7 +315,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v8"
+    revision: str = "m3-r3-articulation-v9"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
@@ -381,7 +381,9 @@ class ArticulationParameters:
         upper=0.30,
         home=0.0,
         maximum_velocity=0.12,
-        position_gain=5000.0,
+        # Loaded left support held 25.46 N at 5.092 mm error; 5.092 kN/m is
+        # the measured lower bound for the unchanged 5 mm component band.
+        position_gain=5150.0,
         velocity_gain=500.0,
         force_limits=(300.0, 300.0),
         tolerance=0.005,
