@@ -1,4 +1,4 @@
-# Agent Task: Autonomous Single-Pane Cleaning
+# Agent Task: Autonomous Window Cleaning
 
 Status: Deterministic policy implemented; final Genesis mast/brush execution acceptance suspended
 Owner: Maksym Riabov
@@ -8,7 +8,8 @@ Base: `feature/p0-stability-policy` at `2252a13`; M5 consumes M4's committed gat
 ## Outcome
 
 An autonomous policy can use exact scenario geometry to align to, clean, and
-retract from one rectangular pane with a deterministic vertical coverage plan.
+retract from one rectangular multi-panel window with a deterministic top-first
+coverage plan.
 It produces a replayable path result, keeps water enabled only for active
 cleaning, and reaches a defined safe outcome for pause, abort, E-stop, and
 injected cleaning faults.
@@ -32,9 +33,12 @@ injected cleaning faults.
 
 ## In Scope
 
-- Typed pane-local rectangular geometry, bounded mast target poses, and stable pane/frame identifiers.
+- Typed window-local rectangular panel/member geometry, bounded mast target
+  poses, and stable window/panel/frame identifiers.
 - Oracle geometry, cleaning-start pose, retraction pose, and deterministic pane-local to mast-target mapping.
-- Configurable vertical serpentine passes, overlap, optional closed edge/rinse path, boundary validation, and exact clipped-swath coverage calculation.
+- Four-to-six top-conditioning sweeps, `0.25 m` top zigzags, panel-top
+  reinforcement, descending `0.50-0.75 m` nominal strokes, overlap, member
+  boundary validation, and glass-only coverage calculation.
 - A pane-cleaning state machine using simulator-neutral runtime commands and an injected M4 safety-gate protocol.
 - Water, pause/resume/abort, contact-loss, over-threshold force-transient,
   low-water, actuator-limit, and E-stop behavior with structured events.
@@ -43,14 +47,22 @@ injected cleaning faults.
 ## Out Of Scope
 
 - Stability, wind, load, support-polygon, or uncertainty calculation. M4 owns all production safe-to-clean decisions.
-- Production perception, pane inference, model providers, multi-pane sequencing, navigation, detailed cleaning-fluid/dirt physics, physical firmware, and HIL.
+- Production perception, learned dirt estimation, model providers, multi-window
+  job sequencing, navigation, detailed cleaning-fluid/dirt physics, physical
+  firmware, and HIL.
 - Claims about real-world cleaning quality or sim-to-real validation.
 
 ## Contracts And Invariants
 
 - Pane-local coordinates use metres with origin at the pane's lower-left corner; `+x` points right and `+y` points upward when viewing the exterior pane face.
 - Oracle providers use stable pane/frame identifiers and bounded `MastTargetPose` values; they do not expose Genesis APIs or raw actuator effort.
-- The planner records vertical coverage segments and an optional closed edge/rinse perimeter path. It fails validation when a path leaves the pane or coverage is below the configured threshold.
+- The planner finishes all whole-window and panel-top work before descending.
+  Contacted strokes remain inside exactly one glass panel. A mullion or frame
+  transition requires water-off, backoff, non-contact transit, contact
+  reacquisition, and water reauthorization.
+- Glass panels alone form the coverage denominator. Only an unreachable bottom
+  strip may be omitted, and only while confirmed execution covers at least
+  `80%` of total glass area.
 - Every mast movement and water-enable transition consumes M4's current `StabilityAssessment`; M5 does not derive stability from its own inputs.
 - M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.
@@ -61,11 +73,16 @@ injected cleaning faults.
 
 ## Acceptance Scenarios
 
-### Scenario: Deterministic rectangular-pane completion
+### Scenario: Deterministic top-first window completion
 
-- Given: a fixed-seed oracle pane, current safety inputs, and an M4-compatible gate that authorizes the bounded target poses.
-- When: the workflow stabilizes, aligns, enables water, executes its vertical passes and optional edge/rinse path, disables water, and retracts.
-- Then: the runtime completes without routine human confirmation, all path points remain in the pane, coverage meets the configured threshold, water is off at completion, and the event stream is repeatable.
+- Given: a fixed-seed oracle window with two glass panels and a physical
+  mullion, current safety inputs, and an M4-compatible gate.
+- When: the workflow executes five top sweeps, `0.25 m` top zigzags and
+  reinforcement on both panels, then descends in broad body bands.
+- Then: all top work precedes body work, no contacted stroke crosses the
+  mullion, every panel transition is dry and backed off, confirmed glass
+  coverage is at least `80%`, water is off at completion, and the event stream
+  is repeatable.
 - And: the accepted Genesis run moves mast yaw, elevation, and extension through
   the bounded multi-step M3 controller and visibly compresses/releases the M3
   compliant brush in recorded `soft_contact` mode; direct joint endpoint
@@ -105,8 +122,9 @@ The original Genesis scenario mounts the standalone static pane asset and calls
 M4's real evaluator for every cleaning-stage authorization. Its repaired
 adapter now uses bounded controller motion and the compliant brush, but the
 standalone pane does not represent current M8 window geometry and produces no
-reviewable video. The residential render command instead resolves an exact M8
-pane and its window/facade context, records the full-physics runtime episode,
+reviewable video. The residential render command instead resolves both
+cleanable panels and the reachable members of an exact M8 window plus its
+facade context, records the full-physics runtime episode,
 and retains a failed episode with `NOT_ACCEPTABLE` status rather than dropping
 or relabelling it.
 
@@ -114,7 +132,7 @@ or relabelling it.
 
 The executable demonstration writes a JSONL event stream. The residential
 review additionally writes an MP4 and manifest binding the M8 generator and
-scene digest, pane semantic ID and exact geometry digest, robot/controller and
+scene digest, window/panel semantic IDs and exact geometry digest, robot/controller and
 brush revisions, camera, video hash, and measured result. The first such run on
 2026-07-18 fails at `0.033434 m` brush compression versus the `0.020 m`
 maximum. This is evidence that M5 remains open, not a completed demonstration.
@@ -124,20 +142,23 @@ centre instead of visibly sweeping its full `0.81124 x 1.43 m` surface. The
 planner's abstract clipped-swath result must not substitute for measured
 physical head coverage.
 [PR #172](https://github.com/MRiabov/robot_cleaner/pull/172) makes this evidence
-boundary explicit for deterministic mounted cleaning. The current workflow
-commands only each `cleaning_pass.end` before incrementing its completed-pass
-counter, so it does not yet execute or measure the planned start-to-end stroke.
+boundary explicit for deterministic mounted cleaning. The historical workflow
+commanded only each `cleaning_pass.end`; that behavior is retained as failure
+history and is not the current executor.
 
-The dependent remediation replaces that behavior with deterministic Cartesian
-stroke interpolation at a maximum `0.25 m` pane-local waypoint spacing. Runtime
+The dependent remediation replaces that behavior with a window-level top-first
+planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
+window-local waypoint spacing. Runtime
 `SUCCEEDED` feedback now includes the measured terminal mast pose; the workflow
 faults on missing or mismatched feedback, counts a pass only after every
 waypoint is confirmed, and recomputes measured executed coverage from confirmed
-strokes. The exact M8 assembly is rigidly transformed as a whole to a declared
-cleaning base with the target pane front at `x = 0.60 m` and centre at
-`z = 2.50 m`. Its pane, frame, facade, and house-relative geometry are
-unchanged, and the nominal brush contact depth remains derived from the
-accepted R4 contact pose rather than from the M8 failure result.
+strokes. The exact two-panel M8 assembly is rigidly transformed as a whole to a
+declared cleaning base with the glass front at `x = 0.60 m` and centre at
+`z = 2.50 m`. Both panes and reachable frame, mullion, reveal, lintel, and sill
+members are collision participants; farther facade/roof context remains
+kinematic. House-relative geometry is unchanged, and nominal brush contact
+depth remains derived from the accepted R4 contact pose rather than from the
+M8 failure result.
 
 ## Documentation Impact
 

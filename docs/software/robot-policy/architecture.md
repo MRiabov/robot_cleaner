@@ -704,6 +704,11 @@ Completion is hierarchical and evidence-backed:
   reached without invalidating fault.
 - A cleaning pass completes when its authorized path terminates and coverage,
   contact, water, and fault evidence are recorded.
+- Normal deterministic window coverage completes four to six top-conditioning
+  sweeps, `0.25 m` panel-top zigzags and reinforcement before any descending
+  `0.50-0.75 m` nominal body strokes. Exterior members split contacted paths.
+  An unreachable bottom strip is an acceptable incomplete region only at or
+  above `80%` confirmed glass-area coverage.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final

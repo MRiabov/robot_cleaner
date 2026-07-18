@@ -311,13 +311,19 @@ tolerance, and recomputes executed coverage separately from planned coverage.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
-Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
+Goal: autonomously clean one rectangular multi-panel window using exact
+simulator geometry and deterministic top-first policy.
 
 Implement:
 
-- Oracle pane and cleaning-start-pose provider.
+- Oracle window/panel/member geometry and cleaning-start-pose provider.
 - Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
-- Vertical cleaning passes with configurable overlap.
+- Four to six top-conditioning sweeps, `0.25 m` panel-clipped top zigzags and
+  reinforcement, then descending `0.50-0.75 m` nominal body strokes.
+- Window-level phase ordering: every top phase finishes on all panels before
+  body coverage descends. Physical mullions split contacted paths; a panel
+  transition turns water off, backs away, transits, reacquires contact, then
+  reauthorizes water.
 - Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
 - Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
   and actuator-limit handling.
@@ -328,12 +334,15 @@ Implement:
 
 Acceptance gate:
 
-- One rectangular pane completes without routine human confirmation.
+- One rectangular multi-panel window completes without routine human confirmation.
 - Water is enabled only during allowed cleaning states.
 - Coverage meets the configured threshold without leaving pane or safety limits.
 - Each planned start-to-end stroke is interpolated in the pane frame, every
   waypoint receives matching measured yaw/elevation/extension feedback, and a
   completed-pass counter alone cannot establish coverage.
+- The cleanable denominator contains glass panels only. A bottom-only
+  reachability omission is permitted only when measured executed glass
+  coverage remains at least `80%`; members cannot be crossed in contact.
 - Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
 - The accepted Genesis path moves yaw, elevation, and extension through the
   time-progressive bounded M3 controller and compresses/releases the compliant
