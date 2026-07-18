@@ -84,11 +84,14 @@ pneumatic, winch, cable, or other physical transmission. The leader force limit
 is a versioned simulation-controller ceiling and must not be presented as a
 physical actuator rating or distributed across imaginary stage actuators.
 
-The simulation adapter publishes the measured cleaning-tool pose from the
-actual descendant link after elastic and contact dynamics. The contract includes
-the world/reference frame, simulation timestamp, validity, and conservative
-position/orientation uncertainty. Nominal analytic inverse kinematics remains a
-feed-forward target generator; measured Cartesian feedback closes execution.
+The simulation adapter publishes both the measured cleaning-tool pose and an
+ordered mast centerline from the actual elastic bend-station/descendant links
+after elastic and contact dynamics. Each contract includes the world/reference
+frame, simulation timestamp, validity, and conservative position uncertainty;
+the tool contract also includes orientation and velocity. An endpoint alone
+cannot prove clearance for a curved mast. Nominal analytic inverse kinematics
+remains a feed-forward target generator; measured Cartesian feedback closes
+execution.
 
 The existing semantic `elevation_rad` coordinate is the Genesis joint's tilt
 away from its vertical home axis: `0` is upright and `pi/2` would be horizontal.
@@ -130,6 +133,7 @@ cannot be accepted as cleaning contact.
 
 - Reaccept M3 articulation and elastic-load cases with the coupled mechanism.
 - Add measured tool-pose observations and prove they follow elastic deflection.
+- Publish and validate the measured flexible centerline used by M5 clearance.
 - Bind scenario wind to the elastic mast load and stability inputs.
 - Add M5 guarded Cartesian approach and swept-clearance authorization using M8
   facade/window/vegetation geometry.
