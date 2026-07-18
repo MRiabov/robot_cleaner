@@ -109,6 +109,7 @@ def compile_scene_access(
     terrain_height_at: object,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
+    object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
     safe_pose = Point2D(
         x_m=2.0 + house_translation.x_m,
         y_m=max(
@@ -121,7 +122,9 @@ def compile_scene_access(
         max(surface.boundary.transform.translation.y_m for surface in approach_surfaces)
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
-    obstacle_regions = _route_obstacle_regions(objects, maximum_y_m=approach_limit_y_m)
+    obstacle_regions = _route_obstacle_regions(
+        object_bounds, maximum_y_m=approach_limit_y_m
+    )
     stay_minimum_y_m = min(point.y_m for point in stay_region.vertices)
     approach_no_go_regions = (
         *(
@@ -166,6 +169,7 @@ def compile_scene_access(
         safe_pose,
         approaches,
         terrain_height_at=terrain_height_at,
+        object_bounds=object_bounds,
     )
     resolved_safe_pose = next(
         route.points[-1]
@@ -183,6 +187,7 @@ def compile_residential_access_plan(
     approach_poses: tuple[WindowApproachPose, ...],
     *,
     terrain_height_at: object,
+    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...] | None = None,
 ) -> ResidentialAccessPlan:
     """Derive the deterministic default spawn plus front and rear route outcomes."""
     by_id = {item.semantic_id: item for item in objects}
@@ -214,7 +219,8 @@ def compile_residential_access_plan(
         ),
     )
     height_at = terrain_height_at
-    object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
+    if object_bounds is None:
+        object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
     sampled_heights_m = _spawn_support_heights(spawn_xy, height_at)
     height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
     obstacle_ids = _spawn_obstacle_ids(
@@ -308,7 +314,9 @@ def compile_residential_access_plan(
         )
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
-    obstacle_regions = _route_obstacle_regions(objects, maximum_y_m=front_limit_y_m)
+    obstacle_regions = _route_obstacle_regions(
+        object_bounds, maximum_y_m=front_limit_y_m
+    )
     front_route = _front_route(
         candidate_id,
         spawn_xy,
@@ -383,6 +391,7 @@ def _stable_support_spawn(
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
 ) -> tuple[Point2D, tuple[float, ...]] | None:
     """Choose the nearest deterministic stable pose on the declared support."""
+    stay_bounds = polygon_bounds(stay_region)
     bounds = support.world_bounds
     minimum_x_m = bounds.minimum.x_m + _CHASSIS_LENGTH_M / 2.0 + _BOUNDARY_MARGIN_M
     maximum_x_m = bounds.maximum.x_m - _CHASSIS_LENGTH_M / 2.0 - _BOUNDARY_MARGIN_M
@@ -411,6 +420,7 @@ def _stable_support_spawn(
             terrain_height_at,
             object_bounds,
             support,
+            stay_bounds,
         )
         if heights is not None:
             return candidate, heights
@@ -433,6 +443,7 @@ def _stable_task_region_spawn(
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
 ) -> tuple[Point2D, tuple[float, ...]] | None:
     """Find the nearest stable terrain-supported fallback outside fixed obstacles."""
+    stay_bounds = polygon_bounds(stay_region)
     offsets = tuple(index * _SPAWN_SEARCH_STEP_M for index in range(-12, 13))
     candidates = sorted(
         (
@@ -454,6 +465,7 @@ def _stable_task_region_spawn(
             terrain_height_at,
             object_bounds,
             None,
+            stay_bounds,
         )
         if heights is not None:
             return candidate, heights
@@ -467,20 +479,38 @@ def _qualified_spawn_heights(
     terrain_height_at: object,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     support: BoxGeometry | None,
+    stay_bounds: tuple[float, float, float, float],
 ) -> tuple[float, ...] | None:
     footprint = _spawn_footprint(candidate)
-    if not all(point_in_polygon(point, stay_region) for point in footprint):
-        return None
-    if (
-        point_region_clearance(candidate, stay_region, no_go_regions)
-        - _RESET_ENVELOPE_RADIUS_M
-        < _BOUNDARY_MARGIN_M
+    if any(
+        point.x_m < stay_bounds[0]
+        or point.x_m > stay_bounds[1]
+        or point.y_m < stay_bounds[2]
+        or point.y_m > stay_bounds[3]
+        for point in footprint
     ):
         return None
+    nearby_no_go = _nearby_regions((candidate,), no_go_regions)
     if any(
         any(point_in_polygon(point, region) for point in footprint)
-        for region in no_go_regions
+        for region in nearby_no_go
     ):
+        return None
+    stay_clearance_m = min(
+        candidate.x_m - stay_bounds[0],
+        stay_bounds[1] - candidate.x_m,
+        candidate.y_m - stay_bounds[2],
+        stay_bounds[3] - candidate.y_m,
+    )
+    clearance_m = (
+        min(
+            stay_clearance_m,
+            point_region_clearance(candidate, stay_region, nearby_no_go),
+        )
+        if nearby_no_go
+        else stay_clearance_m
+    )
+    if clearance_m - _RESET_ENVELOPE_RADIUS_M < _BOUNDARY_MARGIN_M:
         return None
     heights = _spawn_support_heights(candidate, terrain_height_at)
     if max(heights) - min(heights) > _MAXIMUM_SPAWN_HEIGHT_VARIATION_M:
@@ -565,24 +595,24 @@ def _terrain_aligned_reset(
 
 
 def _route_obstacle_regions(
-    objects: tuple[SceneObject, ...],
+    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     maximum_y_m: float,
 ) -> tuple[tuple[str, Polygon2D], ...]:
     """Project collidable non-support geometry into conservative route obstacles."""
     return tuple(
-        (item.semantic_id, _bounds_polygon(item))
-        for item in objects
+        (item.semantic_id, _bounds_polygon(bounds))
+        for item, bounds in object_bounds
         if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
         and item.kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
         and item.kind not in _TRAVERSABLE_ROUTE_KINDS
         and "traversable" not in item.tags
-        and item.geometry.world_bounds.minimum.y_m <= maximum_y_m
+        and bounds.minimum.y_m <= maximum_y_m
     )
 
 
-def _bounds_polygon(item: SceneObject) -> Polygon2D:
-    bounds = item.geometry.world_bounds
+def _bounds_polygon(source: SceneObject | Bounds3D) -> Polygon2D:
+    bounds = source.geometry.world_bounds if isinstance(source, SceneObject) else source
     return Polygon2D(
         vertices=(
             Point2D(x_m=bounds.minimum.x_m, y_m=bounds.minimum.y_m),

@@ -21,13 +21,23 @@ def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
 
 def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
     """Return whether a point is inside or on the polygon boundary."""
+    minimum_x_m = min(vertex.x_m for vertex in polygon.vertices)
+    maximum_x_m = max(vertex.x_m for vertex in polygon.vertices)
+    minimum_y_m = min(vertex.y_m for vertex in polygon.vertices)
+    maximum_y_m = max(vertex.y_m for vertex in polygon.vertices)
     if (
-        point.x_m < min(vertex.x_m for vertex in polygon.vertices)
-        or point.x_m > max(vertex.x_m for vertex in polygon.vertices)
-        or point.y_m < min(vertex.y_m for vertex in polygon.vertices)
-        or point.y_m > max(vertex.y_m for vertex in polygon.vertices)
+        point.x_m < minimum_x_m
+        or point.x_m > maximum_x_m
+        or point.y_m < minimum_y_m
+        or point.y_m > maximum_y_m
     ):
         return False
+    if len(polygon.vertices) == 4 and all(
+        (vertex.x_m == minimum_x_m or vertex.x_m == maximum_x_m)
+        and (vertex.y_m == minimum_y_m or vertex.y_m == maximum_y_m)
+        for vertex in polygon.vertices
+    ):
+        return True
     if _point_to_polygon_boundary_distance(point, polygon) <= 1.0e-9:
         return True
     inside = False
