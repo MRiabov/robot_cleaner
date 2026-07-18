@@ -1,6 +1,6 @@
 # Agent Task: Offload ordinary CI to Lightning Studio
 
-Status: In progress
+Status: Implemented; PR CI in progress
 Owner: Maksym Riabov
 Branch: `feature/lightning-ci-runners`
 Base: `origin/main`
@@ -124,9 +124,52 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-The GitHub Actions run used for live scheduling verification must be linked in
-this document before completion. Record the assigned runner names and job start
-times; no generated simulation artifact is required.
+Live provisioning on 2026-07-18 registered `lightning-ci-1`,
+`lightning-ci-2`, and `lightning-ci-3` with the required ordinary labels and no
+Genesis label. The repository runner API reported all three online; the
+existing `robot-ci-2` remained the only listener with `robot-ci-genesis`.
+
+The first scheduling demonstration exposed three jobs at the same instant and
+GitHub assigned all three Lightning listeners at `2026-07-18T11:12:33Z`:
+
+| Run | Job | Runner | Completion |
+| --- | --- | --- | --- |
+| [main run 29642122434](https://github.com/MRiabov/robot_cleaner/actions/runs/29642122434) | Python static quality | `lightning-ci-1` | `11:15:56Z` |
+| [main run 29642122434](https://github.com/MRiabov/robot_cleaner/actions/runs/29642122434) | General affected tests | `lightning-ci-2` | `11:16:02Z` |
+| [PR run 29642131788](https://github.com/MRiabov/robot_cleaner/actions/runs/29642131788) | Python static quality | `lightning-ci-3` | `11:15:56Z` |
+
+Those first jobs all failed during dependency preparation because the three
+listeners inherited uv's user-global `~/.cache/uv` and concurrently extracted
+Torch into the same cache. The accepted remediation does not move that cache
+through GitHub. It gives every listener a persistent `UV_CACHE_DIR` and
+`UV_PROJECT_ENVIRONMENT` beneath its own Actions tool directory and disables
+setup-uv's GitHub dependency cache on Lightning.
+
+All three final edge-local environments were prepared concurrently with
+`uv sync --locked --all-groups --no-install-project`:
+
+| Runner | Warm duration | uv cache | Project environment |
+| --- | ---: | ---: | ---: |
+| `lightning-ci-1` | 42 s | 3.6 GB | 3.6 GB |
+| `lightning-ci-2` | 44 s | 3.6 GB | 3.6 GB |
+| `lightning-ci-3` | 43 s | 3.6 GB | 3.6 GB |
+
+The post-remediation [PR run
+29642664842](https://github.com/MRiabov/robot_cleaner/actions/runs/29642664842)
+proved warm reuse. Static quality passed on `lightning-ci-3` in six seconds.
+The general tier on `lightning-ci-1` resolved 139 packages in 1 ms and checked
+136 packages in 2 ms without a dependency download. Its first attempt passed
+348 tests before one residential composition sweep exceeded the fixed
+30-second function timeout while another Studio listener was busy. An isolated
+rerun passed all 774 tests in 20 minutes 13 seconds.
+
+The result accepts runner correctness, independent edge caches, recovery, and
+three-way scheduling. It also records a capacity limitation: a forced-full
+general tier on one of three listeners sharing four Studio vCPUs misses the
+15-minute warm-full target even without weakening the 30-minute hard bound.
+Ordinary affected-test overflow remains the intended fast-feedback workload;
+a larger Studio is required before claiming three-wide forced-full throughput.
+No generated simulation artifact is required.
 
 ## Documentation Impact
 
@@ -146,11 +189,11 @@ times; no generated simulation artifact is required.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are not applicable to this tooling.
-- [ ] Canonical documentation remains accurate.
+- [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
