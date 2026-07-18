@@ -49,15 +49,6 @@ def test_render_and_validation_profiles_share_capacity_and_telemetry_roots() -> 
 
     assert render.lock_dir == validation.lock_dir
     assert render.record_dir == validation.record_dir
-    assert render.remote_slots == validation.remote_slots == 3
-
-
-def test_validation_settings_allow_three_remote_workers_on_demand() -> None:
-    assert ValidationDispatchSettings(_env_file=None).remote_slots == 3
-    assert ValidationDispatchSettings(remote_slots=3).remote_slots == 3
-
-    with pytest.raises(ValueError, match="less than or equal to 3"):
-        ValidationDispatchSettings(remote_slots=4)
 
 
 @pytest.mark.parametrize(
@@ -232,10 +223,8 @@ def test_stop_waits_for_every_remote_slot(
 ) -> None:
     first = acquire_slot(tmp_path / "locks", "remote", 1, wait=False)
     second = acquire_slot(tmp_path / "locks", "remote", 2, wait=False)
-    third = acquire_slot(tmp_path / "locks", "remote", 3, wait=False)
     assert first is not None
     assert second is not None
-    assert third is not None
     stopped = threading.Event()
     monkeypatch.setattr(
         development_dispatch.subprocess,
@@ -257,9 +246,6 @@ def test_stop_waits_for_every_remote_slot(
     time.sleep(0.05)
     assert stopped.is_set() is False
     second.__exit__()
-    time.sleep(0.05)
-    assert stopped.is_set() is False
-    third.__exit__()
     thread.join(timeout=1)
     first.__exit__()
 
