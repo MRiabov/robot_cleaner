@@ -91,6 +91,7 @@ def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> No
         "unequal-vertical-narrow-west",
         "picture-with-sidelights",
         "three-light",
+        "four-light",
         "sash-two-part",
         "toplight-over-pair",
         "three-row",

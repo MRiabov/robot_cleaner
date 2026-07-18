@@ -890,7 +890,7 @@ def _window_grid_variant(
     window_subdivision_style: str,
 ) -> str:
     """Choose visible, physical glazing-grid variations by stable aperture ID."""
-    if semantic_stem.endswith(("west.outer", "east.outer")):
+    if semantic_stem.endswith(("west.outer", "east.outer", "rear.west")):
         return "four-light"
     if semantic_stem.endswith("centre-west"):
         return "picture-with-sidelights"
@@ -903,7 +903,7 @@ def _window_grid_variant(
     if semantic_stem.endswith("rear.east"):
         return "three-row"
     if window_subdivision_style == "irish-mixed":
-        if semantic_stem.endswith(("left", "upper.left", "rear.west")):
+        if semantic_stem.endswith(("left", "upper.left")):
             return "unequal-vertical-narrow-east"
         if semantic_stem.endswith(("right", "upper.right")):
             return "unequal-vertical-narrow-west"
