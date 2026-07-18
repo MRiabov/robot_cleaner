@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from enum import IntEnum, StrEnum
+from functools import lru_cache
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.procedural_environment import SceneObjectKind, SurfaceMaterial
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+    SceneObjectKind,
+    SurfaceMaterial,
+)
 from robot_cleaner.domain.procedural_qualification import (
     ArtifactEntry,
     ArtifactIndex,
@@ -89,7 +94,7 @@ def evaluate_procedural_environments(
     """
     suites = (selected_suite,) if selected_suite is not None else _ALL_SUITES
     manifest = _load_manifest()
-    scene = ResidentialSceneGenerator().generate(10, _PROFILE_ID)
+    scene = _qualification_scene()
     qualification = qualify_scene(
         scene,
         manifest,
@@ -155,12 +160,29 @@ def _drive_predicate() -> tuple[CoveragePredicate, ...]:
     )
 
 
+@lru_cache(maxsize=1)
+def _qualification_scene() -> ResidentialSceneSpec:
+    """Reuse immutable qualification input within one process."""
+    return ResidentialSceneGenerator().generate(10, _PROFILE_ID)
+
+
+@lru_cache(maxsize=1)
+def _review_scene() -> ResidentialSceneSpec:
+    """Reuse immutable debug-review input within one process."""
+    return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+
+
 def _write_artifacts(
     output_dir: Path, manifest: CapabilityManifest, report: M8EvaluationReport
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
+    review_scene = _review_scene()
     review_units = tuple(
-        render_m8_model_review(model_id, output_dir / "model-reviews" / model_id)
+        render_m8_model_review(
+            model_id,
+            output_dir / "model-reviews" / model_id,
+            review_scene,
+        )
         for model_id in FIXTURE_MODEL_IDS
     )
     records = tuple(
@@ -180,12 +202,7 @@ def _write_artifacts(
     review_failures = (
         *registry.qualification_failures(),
         *registry.visible_semantic_failures(
-            tuple(
-                item.semantic_id
-                for item in ResidentialSceneGenerator()
-                .generate(101, "dublin-raised-basement-terrace")
-                .objects
-            )
+            tuple(item.semantic_id for item in review_scene.objects)
         ),
     )
     artifacts: dict[str, str] = {
