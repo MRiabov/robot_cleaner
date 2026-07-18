@@ -148,6 +148,10 @@ prepare-m9-residential-source seed="2" profile="dublin-raised-basement-terrace" 
 load-m9-residential-source registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/load-report.json":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/load_m9_residential_source.py --registration {{registration}} --report {{report}}
 
+# Exercise bounded accepted controllers in one admitted O1--O6 source.
+smoke-m9-residential-runtime registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/controller-smoke-report.json":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/smoke_m9_residential_runtime.py --registration {{registration}} --report {{report}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
