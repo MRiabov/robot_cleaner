@@ -9,6 +9,13 @@ from robot_cleaner.domain.navigation import Point2D, Polygon2D
 
 def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
     """Return whether a point is inside or on the polygon boundary."""
+    if (
+        point.x_m < min(vertex.x_m for vertex in polygon.vertices)
+        or point.x_m > max(vertex.x_m for vertex in polygon.vertices)
+        or point.y_m < min(vertex.y_m for vertex in polygon.vertices)
+        or point.y_m > max(vertex.y_m for vertex in polygon.vertices)
+    ):
+        return False
     if _point_to_polygon_boundary_distance(point, polygon) <= 1.0e-9:
         return True
     inside = False
@@ -52,13 +59,20 @@ def point_region_clearance(
     no_go_regions: tuple[Polygon2D, ...],
 ) -> float:
     """Measure from a point to the closest stay/no-go boundary."""
-    return min(
-        _point_to_polygon_boundary_distance(point, stay_region),
-        *(
-            _point_to_polygon_boundary_distance(point, region)
-            for region in no_go_regions
-        ),
-    )
+    clearance_m = _point_to_polygon_boundary_distance(point, stay_region)
+    for region in no_go_regions:
+        minimum_x_m = min(vertex.x_m for vertex in region.vertices)
+        maximum_x_m = max(vertex.x_m for vertex in region.vertices)
+        minimum_y_m = min(vertex.y_m for vertex in region.vertices)
+        maximum_y_m = max(vertex.y_m for vertex in region.vertices)
+        x_gap_m = max(minimum_x_m - point.x_m, 0.0, point.x_m - maximum_x_m)
+        y_gap_m = max(minimum_y_m - point.y_m, 0.0, point.y_m - maximum_y_m)
+        if hypot(x_gap_m, y_gap_m) >= clearance_m:
+            continue
+        clearance_m = min(
+            clearance_m, _point_to_polygon_boundary_distance(point, region)
+        )
+    return clearance_m
 
 
 def route_region_clearance(
@@ -67,11 +81,38 @@ def route_region_clearance(
     no_go_regions: tuple[Polygon2D, ...],
 ) -> float:
     """Measure the complete polyline against every stay/no-go boundary."""
-    return min(
-        _segment_to_polygon_boundary_distance(start, end, region)
-        for start, end in zip(points, points[1:])
-        for region in (stay_region, *no_go_regions)
+    segments = tuple(zip(points, points[1:]))
+    clearance_m = min(
+        _segment_to_polygon_boundary_distance(start, end, stay_region)
+        for start, end in segments
     )
+    for start, end in segments:
+        segment_minimum_x_m = min(start.x_m, end.x_m)
+        segment_maximum_x_m = max(start.x_m, end.x_m)
+        segment_minimum_y_m = min(start.y_m, end.y_m)
+        segment_maximum_y_m = max(start.y_m, end.y_m)
+        for region in no_go_regions:
+            minimum_x_m = min(vertex.x_m for vertex in region.vertices)
+            maximum_x_m = max(vertex.x_m for vertex in region.vertices)
+            minimum_y_m = min(vertex.y_m for vertex in region.vertices)
+            maximum_y_m = max(vertex.y_m for vertex in region.vertices)
+            x_gap_m = max(
+                minimum_x_m - segment_maximum_x_m,
+                0.0,
+                segment_minimum_x_m - maximum_x_m,
+            )
+            y_gap_m = max(
+                minimum_y_m - segment_maximum_y_m,
+                0.0,
+                segment_minimum_y_m - maximum_y_m,
+            )
+            if hypot(x_gap_m, y_gap_m) >= clearance_m:
+                continue
+            clearance_m = min(
+                clearance_m,
+                _segment_to_polygon_boundary_distance(start, end, region),
+            )
+    return clearance_m
 
 
 def _point_to_polygon_boundary_distance(point: Point2D, polygon: Polygon2D) -> float:
@@ -111,6 +152,8 @@ def _point_to_segment_distance(point: Point2D, start: Point2D, end: Point2D) -> 
     delta_x = end.x_m - start.x_m
     delta_y = end.y_m - start.y_m
     length_squared = delta_x * delta_x + delta_y * delta_y
+    if length_squared <= 1.0e-18:
+        return hypot(point.x_m - start.x_m, point.y_m - start.y_m)
     projection = (
         (point.x_m - start.x_m) * delta_x + (point.y_m - start.y_m) * delta_y
     ) / length_squared
