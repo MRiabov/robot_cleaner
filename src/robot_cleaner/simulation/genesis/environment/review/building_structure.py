@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
@@ -50,7 +51,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v10"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v11"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -760,7 +761,27 @@ def _cleaning_head_window_camera(
     tuple[float, float, float],
     tuple[float, float, float],
 ]:
-    """Place a close exterior camera at one reachable front cleaning target."""
+    """Place a near-pane camera at the least-obscured reachable front target."""
+    curtain_rank = {
+        "bare": 0,
+        "open": 1,
+        "tied": 2,
+        "partly-drawn": 3,
+        "closed": 4,
+    }
+
+    def visibility_rank(item: SceneObject) -> tuple[int, str]:
+        opening_tag = f"opening:{item.semantic_id.removesuffix('.pane')}"
+        states = {
+            tag.removeprefix("curtain-state:")
+            for curtain in specification.objects
+            if opening_tag in curtain.tags
+            for tag in curtain.tags
+            if tag.startswith("curtain-state:")
+        }
+        rank = min((curtain_rank[state] for state in states), default=0)
+        return (rank, item.semantic_id)
+
     pane = min(
         (
             item
@@ -769,15 +790,15 @@ def _cleaning_head_window_camera(
             and item.semantic_id.endswith(".pane")
             and item.reachable is True
         ),
-        key=lambda item: item.semantic_id,
+        key=visibility_rank,
     )
     bounds = pane.geometry.world_bounds
     center_x_m = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
     center_y_m = (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0
     center_z_m = (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0
     return (
-        (center_x_m, bounds.minimum.y_m - 0.42, center_z_m),
-        (center_x_m, center_y_m + 2.4, center_z_m - 0.08),
+        (center_x_m, bounds.minimum.y_m - 1.8, center_z_m),
+        (center_x_m, center_y_m + 2.8, center_z_m - 0.08),
         (0.0, 0.0, 1.0),
     )
 

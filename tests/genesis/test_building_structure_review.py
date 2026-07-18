@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from robot_cleaner.domain.procedural_environment import SceneObject
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_CI_COLLISION_SEMANTIC_IDS,
     house_camera_poses,
@@ -73,6 +74,62 @@ def test_o2_robot_view_stays_above_the_camera_location_terrain() -> None:
     assert position[2] == pytest.approx(
         specification.terrain.height_at_m(position[0], position[1]) + 1.2
     )
+
+
+@pytest.mark.parametrize(
+    ("seed", "profile_id"),
+    (
+        (202, "dublin-raised-basement-terrace"),
+        (205, "tralee-reference-10"),
+    ),
+)
+def test_o2_cleaning_head_view_selects_the_least_obscured_reachable_pane(
+    seed: int, profile_id: str
+) -> None:
+    specification = materialize_o1_runtime_specification(seed, profile_id)
+    panes = tuple(
+        item
+        for item in specification.objects
+        if item.semantic_id.startswith("house.window.front.")
+        and item.semantic_id.endswith(".pane")
+        and item.reachable is True
+    )
+    curtain_rank = {
+        "open": 1,
+        "tied": 2,
+        "partly-drawn": 3,
+        "closed": 4,
+    }
+
+    def rank(pane: SceneObject) -> int:
+        semantic_id = pane.semantic_id
+        opening_tag = f"opening:{semantic_id.removesuffix('.pane')}"
+        states = {
+            tag.removeprefix("curtain-state:")
+            for curtain in specification.objects
+            if opening_tag in curtain.tags
+            for tag in curtain.tags
+            if tag.startswith("curtain-state:")
+        }
+        return min((curtain_rank[state] for state in states), default=0)
+
+    position, target, _up = house_camera_poses(specification)[
+        "cleaning-head-window-close-up"
+    ]
+    chosen = min(
+        panes,
+        key=lambda pane: abs(
+            (
+                pane.geometry.world_bounds.minimum.x_m
+                + pane.geometry.world_bounds.maximum.x_m
+            )
+            / 2.0
+            - target[0]
+        ),
+    )
+
+    assert rank(chosen) == min(rank(pane) for pane in panes)
+    assert chosen.geometry.world_bounds.minimum.y_m - position[1] >= 1.5
 
 
 @pytest.mark.genesis_case("o2-visual")
