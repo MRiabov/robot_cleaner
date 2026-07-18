@@ -315,16 +315,10 @@ def _review_manifest(
         "target_pane_id": review.target.geometry.pane_id,
         "target_pane_geometry_digest": review.pane_geometry_digest,
         "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
-        "task_local_transform": {
-            "source_pane_center_m": (
-                source_geometry.center_x_m,
-                source_geometry.center_y_m,
-                source_geometry.center_z_m,
-            ),
-            "rotation_about_z_deg": -90.0,
-            "target_pane_front_x_m": review.pane_provider.mapping.pane_front_x_m,
-            "target_pane_center_z_m": review.pane_provider.mapping.pane_center_z_m,
-            "contact_depth_m": review.pane_provider.mapping.contact_depth_m,
+        "task_local_transform": _task_local_transform(review, source_geometry),
+        "executor": {
+            "stroke_waypoint_spacing_m": 0.25,
+            "mast_pose_confirmation_tolerance": 0.011,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
@@ -393,6 +387,11 @@ def _failed_review_manifest(
         "target_pane_id": review.target.geometry.pane_id,
         "target_pane_geometry_digest": review.pane_geometry_digest,
         "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
+        "task_local_transform": _task_local_transform(review, source_geometry),
+        "executor": {
+            "stroke_waypoint_spacing_m": 0.25,
+            "mast_pose_confirmation_tolerance": 0.011,
+        },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
         "collision_semantic_ids": (review.target.geometry.pane_id,),
@@ -415,6 +414,22 @@ def _failed_review_manifest(
             "capture_stride_steps": capture_stride_steps,
         },
         "render_duration_s": render_duration_s,
+    }
+
+
+def _task_local_transform(
+    review: M5ResidentialReviewScene, source_geometry: BoxGeometry
+) -> dict[str, object]:
+    return {
+        "source_pane_center_m": (
+            source_geometry.center_x_m,
+            source_geometry.center_y_m,
+            source_geometry.center_z_m,
+        ),
+        "rotation_about_z_deg": -90.0,
+        "target_pane_front_x_m": review.pane_provider.mapping.pane_front_x_m,
+        "target_pane_center_z_m": review.pane_provider.mapping.pane_center_z_m,
+        "contact_depth_m": review.pane_provider.mapping.contact_depth_m,
     }
 
 
