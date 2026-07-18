@@ -1064,8 +1064,11 @@ recessed framed timber door with matching fixed timber infill. Gate roots are
 low structural rails and the complete visible leaf is composed from stiles,
 rails and bounded vertical bars; this removes the former opaque slab hidden
 behind decorative frame members while retaining conservative collidable
-members. The O5 batch remains unaccepted pending refreshed remote Genesis
-review and owner inspection.
+members. The visible pedestrian leaf is 1.12–1.34 m in the low Dublin iron
+family and the paired Tralee drive leaves are 1.12–1.38 m: they remain lower
+than side privacy doors but are not visually buried by the public pavement.
+The O5 batch remains unaccepted pending refreshed remote Genesis review and
+owner inspection.
 
 The frontage grammar records compatible axes rather than one monolithic gate
 template: `boundary-family`, `opening-arrangement`, `gate-leaf-pattern`, and

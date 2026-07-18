@@ -64,7 +64,7 @@ _FRONTAGE_PALETTES = {
         (GateLeafPattern.PLAIN_VERTICAL, GateLeafPattern.DIAMOND_BRACED),
         SurfaceMaterial.STONE,
         (0.36, 0.52),
-        (0.96, 1.14),
+        (1.12, 1.34),
         gate_post_width_m=0.10,
         iron_railing_plinth=True,
     ),
@@ -82,7 +82,7 @@ _FRONTAGE_PALETTES = {
         (GateLeafPattern.DIAMOND_BRACED, GateLeafPattern.GRADUATED_VERTICAL),
         SurfaceMaterial.RENDER,
         (0.62, 0.84),
-        (0.88, 1.10),
+        (1.12, 1.38),
     ),
     FrontageStyle.TRALEE_TIMBER_GARDEN: FrontagePalette(
         "low-rendered-timber",
@@ -99,7 +99,7 @@ _FRONTAGE_PALETTES = {
         (GateLeafPattern.PLAIN_VERTICAL, GateLeafPattern.GRADUATED_VERTICAL),
         SurfaceMaterial.STONE,
         (0.55, 0.90),
-        (0.92, 1.16),
+        (1.05, 1.30),
     ),
 }
 

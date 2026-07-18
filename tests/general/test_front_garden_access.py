@@ -210,6 +210,14 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
     )
     assert "open-bar-leaf" in dublin_by_id["access.front-gate"].tags
     assert dublin_by_id["access.front-gate"].geometry.size_z_m == pytest.approx(0.10)
+    dublin_gate_height_m = float(
+        next(
+            tag.removeprefix("gate-leaf-height-m:")
+            for tag in dublin_by_id["access.front-gate"].tags
+            if tag.startswith("gate-leaf-height-m:")
+        )
+    )
+    assert 1.12 <= dublin_gate_height_m <= 1.34
     assert (
         len(
             [
@@ -232,6 +240,14 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
     assert tralee_by_id["access.driveway-gate.leaf.west"].geometry.size_z_m == (
         pytest.approx(0.10)
     )
+    tralee_gate_height_m = float(
+        next(
+            tag.removeprefix("gate-leaf-height-m:")
+            for tag in tralee_by_id["access.driveway-gate.leaf.west"].tags
+            if tag.startswith("gate-leaf-height-m:")
+        )
+    )
+    assert 1.12 <= tralee_gate_height_m <= 1.38
     assert tralee_by_id["boundary.front-wall"].material is SurfaceMaterial.RENDER
     assert "recessed-timber-side-door" in tralee_by_id["access.side-gate"].tags
     assert tralee_by_id["access.side-gate.fixed-panel"].material == (
