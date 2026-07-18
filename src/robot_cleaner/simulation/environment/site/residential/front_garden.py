@@ -510,9 +510,8 @@ def _front_boundary_details(
 ) -> tuple[SceneObject, ...]:
     front_gate = by_id["access.front-gate"]
     front_gate_geometry = _box_geometry(front_gate)
-    gate_top_z_m = (
-        front_gate_geometry.world_bounds.minimum.z_m
-        + _gate_leaf_height_m(front_gate)
+    gate_top_z_m = front_gate_geometry.world_bounds.minimum.z_m + _gate_leaf_height_m(
+        front_gate
     )
     result: list[SceneObject] = []
     for semantic_id in (
