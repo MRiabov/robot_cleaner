@@ -215,6 +215,40 @@ derived-pack ceiling.
   `DYNAMIC_RIGID`/`STATIC_COLLIDABLE`/`KINEMATIC_VISUAL` interaction roles.
   `surface.vis_mode` or a visual texture never authorizes collision omission.
 
+## Through-Glass Interior Background Checklist
+
+- [ ] Give every review-visible transparent exterior pane a plausible bounded
+  interior sightline, except declared conservatory or other deliberate exterior-
+  to-exterior glazing. Ordinary glazing must not expose an empty house volume,
+  the sky, unrelated context, or the opposite facade.
+- [ ] Add storey-aware floor/ceiling separation and a wall or equivalent room
+  backdrop where needed. Use actual runtime 3D geometry behind the pane rather
+  than an opaque image pasted onto glass or separately reconstructed review art.
+- [ ] Provide a deliberately small seeded catalog covering curtains, at least
+  one hanging or ceiling-lamp family, and sparse decor such as an interior plant,
+  shelf or table silhouette. Fixed scenes need not contain every asset family,
+  but the review portfolio exercises all required families.
+- [ ] Validate positive pane-to-background separation, attachment, scale, depth
+  ordering, storey ownership, sidedness, and non-intersection with glass,
+  frames, reveals, walls, floors, roofs, and other background members.
+- [ ] Keep curtain state, interior light state, and decor selection separate
+  from pane geometry, glazing class, exterior cleaning state, cleanable regions,
+  collision, approach clearance, route, and task truth.
+- [ ] Prove every interior-background member lies outside the conservative
+  exterior task interaction region before assigning `KINEMATIC_VISUAL`. Fail
+  closed if the separation is not provable; an exterior policy's intention not
+  to enter the house is not collision evidence.
+- [ ] Record how each renderer/sensor profile treats the background in RGB,
+  depth, semantic, instance, normal, and ray outputs. Visual appearance never
+  makes a non-physical ray or occlusion result safety-authoritative.
+- [ ] Measure the background's entity, triangle, texture-memory, build, first-
+  render, steady-render, and peak-memory delta in fixed single- and multi-storey
+  scenes before setting profile budgets.
+- [ ] Inspect facade-normal, opposing-oblique, robot-height, and cleaning-head
+  actual-Genesis views for glass transparency, sightline closure, curtain
+  attachment, storey separation, scale, z-fighting, transparency sorting, light
+  leaks, repetition, and unintended exterior/task changes.
+
 ## Performance And Evidence Checklist
 
 - [ ] Benchmark cold/warm scene build, first render, steady render, simulation

@@ -242,6 +242,7 @@ visual acceptance reviews.
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
 | `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Not accepted |
+| `BG-1` | Through-glass interior background dressing: curtains, storey separation, lamps and sparse decor | `P4`, `O3`, `O4`, professional textures | Proposed; separate visual-quality subtask |
 | `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Not accepted |
 
 Task truth, collision roles, materials, placement validation, and performance
@@ -1083,6 +1084,45 @@ catalogued height amplitudes strengthen the visual normal only. Collision,
 support, cleanability and task truth remain unchanged. This is implementation
 progress, not O1/O2/O8 acceptance; the generated portfolio still requires
 independent visual review.
+
+## BG-1 — Interior Background Dressing Behind Transparent Glazing
+
+Add a small amount of actual runtime 3D visual context behind transparent
+exterior glazing so robot-height, cleaning-head, facade and oblique cameras do
+not see an empty multi-storey shell, sky, unrelated exterior context or the
+opposite facade through ordinary house windows. The bounded minimum is:
+
+- curtains with a few seeded open/partly drawn/closed/tied arrangements;
+- storey-aware floor/ceiling separation plus an interior wall or equivalent
+  room backdrop where required to terminate the sightline;
+- at least one hanging or ceiling-lamp family; and
+- sparse ordinary decor, such as an interior plant, shelf or table silhouette.
+
+This is the separate
+[M8 interior-background task](./m8-interior-background-dressing.md). It follows
+the transparent-glazing and professional-texture work in PR #159, completes
+before `M8-FINAL`, and is not a tenth object batch or a deferred final-rendering
+phase. The task owns only the minimum context needed for credible through-glass
+views; it does not create complete interiors or indoor task/navigation truth.
+
+Batch-specific acceptance:
+
+- [ ] Fixed single-storey and multi-storey actual-Genesis portfolios show
+  transparent glass with plausible bounded backgrounds from facade-normal,
+  oblique, robot-height and cleaning-head cameras.
+- [ ] Ordinary house sightlines terminate inside the house; conservatory or
+  other deliberate exterior-to-exterior sightlines remain explicitly valid.
+- [ ] Curtains, ceilings, lamps and decor have stable semantic IDs, correct
+  depth ordering, believable scale/attachment, accepted low-resolution
+  materials and no pane/frame/wall intersections or light leaks.
+- [ ] All members are proven outside the conservative exterior task interaction
+  region and materialize as `KINEMATIC_VISUAL`; pane cleanability, collision,
+  routes, target denominators and expected task outcomes remain unchanged.
+- [ ] Fixed seeds reproduce visual selections, invalid placement fails with
+  stable reasons, and measured entity/triangle/texture/build/render/memory deltas
+  remain within checked-in profile budgets.
+- [ ] The complete portfolio receives independent visual review before this
+  subtask is accepted; implementation alone changes no `O3`-`O9` status.
 
 ## O9 — Neighbourhood And External Context Objects
 

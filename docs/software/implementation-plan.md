@@ -555,7 +555,12 @@ Implement:
   task-recognizable render meshes, asset-specific LOD/HLOD rules, UVs, a
   versioned residential surface/texture catalog, glass and reflective
   appearance, seeded weathering and lighting variation, and distinct fast-CI,
-  review, and perception-evaluation profiles. The detailed minimum is the [M8
+  review, and perception-evaluation profiles. Transparent exterior glazing has
+  bounded through-glass context—curtains, storey-aware floor/ceiling separation,
+  lamps, and sparse decor—rather than exposing an empty house shell or unrelated
+  exterior context. This background remains visual-only and cannot change pane
+  cleanability, exterior collision, route, support, or task truth. The detailed
+  minimum is the [M8
   realistic rendering pipeline
   checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
   `ci_fast` uses cheaper LODs/material settings from the same acceptable
