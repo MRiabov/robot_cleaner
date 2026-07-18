@@ -48,9 +48,12 @@ development-dispatch arguments mode="auto" local_slots="2" remote_slots="2":
 setup:
     uv sync --locked --all-groups
 
-# Drive the articulated Genesis robot from a focused terminal using WASD controls.
-drive-genesis:
+# Control chassis, stabilizers, and mast from a focused terminal.
+control-genesis:
     uv run --locked python scripts/drive_genesis_robot.py
+
+# Backward-compatible alias for the original chassis-only command name.
+drive-genesis: control-genesis
 
 # Apply Python formatting.
 format:

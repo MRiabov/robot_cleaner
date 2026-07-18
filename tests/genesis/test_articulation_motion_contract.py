@@ -5,12 +5,55 @@ from math import nan
 
 import pytest
 
+from robot_cleaner.runtime.manual_control import (
+    MAST_ELEVATION_MAX_RAD,
+    MAST_ELEVATION_MIN_RAD,
+    MAST_EXTENSION_MAX_M,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
+    MOBILITY_HOLD_ELEVATION_RAD,
+    MOBILITY_HOLD_EXTENSION_M,
+    MOBILITY_HOLD_YAW_RAD,
+)
+from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
+    MOBILITY_HOLD_TARGETS,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     EXTENSION_JOINT_NAMES,
     ArticulationParameters,
     AxisParameters,
     move_towards,
 )
+
+
+def test_manual_control_bounds_match_the_accepted_robot_contract() -> None:
+    parameters = ArticulationParameters()
+    mobility = dict(MOBILITY_HOLD_TARGETS)
+
+    assert (MAST_YAW_MIN_RAD, MAST_YAW_MAX_RAD) == (
+        parameters.yaw.lower,
+        parameters.yaw.upper,
+    )
+    assert (MAST_ELEVATION_MIN_RAD, MAST_ELEVATION_MAX_RAD) == (
+        parameters.elevation.lower,
+        parameters.elevation.upper,
+    )
+    assert (MAST_EXTENSION_MIN_M, MAST_EXTENSION_MAX_M) == (
+        parameters.extension.lower,
+        parameters.extension.upper,
+    )
+    assert MOBILITY_HOLD_YAW_RAD == mobility["mast_yaw"]
+    assert MOBILITY_HOLD_ELEVATION_RAD == mobility["mast_elevation"]
+    assert MOBILITY_HOLD_EXTENSION_M == sum(
+        mobility[name] for name in parameters.extension.joint_names
+    )
+    assert MAXIMUM_MAST_YAW_RADPS == parameters.yaw.maximum_velocity
+    assert MAXIMUM_MAST_ELEVATION_RADPS == parameters.elevation.maximum_velocity
+    assert MAXIMUM_MAST_EXTENSION_MPS == parameters.extension.maximum_velocity
 
 
 def test_extension_coordinate_is_distributed_across_four_nested_stages() -> None:

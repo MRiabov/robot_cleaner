@@ -6,6 +6,7 @@ from robot_cleaner.domain.commands import (
     CommandAuthority,
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     SemanticCommand,
     WaterSetCommand,
 )
@@ -46,7 +47,7 @@ class RuntimeSafetyGate:
 
     def authorize_mast(
         self,
-        command: MastPositionCommand,
+        command: MastPositionCommand | MastVelocityCommand,
         observation: RuntimeObservation,
         safety: SafetyInputs | None,
         active_authority: CommandAuthority,

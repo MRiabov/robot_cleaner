@@ -1,6 +1,6 @@
 """Genesis 1.2.2 CPU adapter behind simulator-neutral runtime contracts."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from math import ceil
 from pathlib import Path
@@ -11,6 +11,7 @@ import structlog
 from robot_cleaner.domain.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     WaterSetCommand,
 )
 from robot_cleaner.domain.results import (
@@ -18,6 +19,7 @@ from robot_cleaner.domain.results import (
     CommandResult,
     CommandResultStatus,
 )
+from robot_cleaner.runtime.manual_control import ManualInputEvent
 from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.contracts import (
     ActuatorId,
@@ -122,7 +124,13 @@ class GenesisCameraProtocol(Protocol):
     ) -> None: ...
 
 
+class GenesisViewerProtocol(Protocol):
+    def register_keybinds(self, *keybinds: object, overwrite: bool) -> None: ...
+
+
 class GenesisSceneProtocol(Protocol):
+    viewer: GenesisViewerProtocol
+
     def add_entity(
         self,
         morph: object,
@@ -158,6 +166,10 @@ class _CameraProtocol(Protocol):
 
 
 class _OptionsNamespace(Protocol):
+    def ViewerOptions(
+        self, *, enable_help_text: bool, enable_default_keybinds: bool
+    ) -> object: ...
+
     def SimOptions(
         self,
         *,
@@ -304,6 +316,7 @@ class _GenesisModule(Protocol):
         sim_options: object,
         pbd_options: object | None = None,
         vis_options: object | None = None,
+        viewer_options: object | None = None,
         show_viewer: bool,
     ) -> GenesisSceneProtocol: ...
 
@@ -337,6 +350,7 @@ class GenesisEnvironment:
     include_r4_contact_fixture: bool = False
     render_review_frames: bool = False
     show_viewer: bool = False
+    manual_viewer_controls: bool = False
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _ground: GenesisEntityProtocol = field(init=False)
@@ -379,6 +393,8 @@ class GenesisEnvironment:
             and self.brush_capability_mode is not BrushCapabilityMode.SOFT_CONTACT
         ):
             raise ValueError("R4 contact fixture requires soft_contact capability")
+        if self.manual_viewer_controls and not self.show_viewer:
+            raise ValueError("manual viewer controls require show_viewer=True")
         self.clock = GenesisSimulationClock(self.time_step_s)
         gs = get_genesis_module(self.seed)
         self._scene = create_genesis_scene(
@@ -422,6 +438,14 @@ class GenesisEnvironment:
                 ambient_light=(0.60, 0.60, 0.60),
                 shadow=False,
                 plane_reflection=False,
+            ),
+            viewer_options=(
+                gs.options.ViewerOptions(
+                    enable_help_text=False,
+                    enable_default_keybinds=False,
+                )
+                if self.manual_viewer_controls
+                else None
             ),
             show_viewer=self.show_viewer,
         )
@@ -564,6 +588,19 @@ class GenesisEnvironment:
         if rgb is None:
             raise RuntimeError(f"R5E review camera returned no RGB frame: {view}")
         return rgb
+
+    def register_manual_viewer_controls(
+        self, on_event: Callable[[ManualInputEvent], None]
+    ) -> None:
+        """Reserve robot keys in the focused viewer and enqueue their actions."""
+        if not self.manual_viewer_controls:
+            raise RuntimeError("environment was not built for manual viewer controls")
+
+        from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+            register_manual_viewer_controls,
+        )
+
+        register_manual_viewer_controls(self._scene.viewer, on_event)
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
@@ -742,6 +779,38 @@ class GenesisEnvironment:
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,
             command_type="mast_position",
+        )
+
+    def execute_mast_velocity(
+        self, command: MastVelocityCommand
+    ) -> ActuatorCommandResult:
+        """Install a bounded persistent mast velocity and advance one step."""
+        try:
+            self._mechanisms.set_mast_velocity_target(
+                yaw_velocity_rad_s=command.yaw_velocity_radps,
+                elevation_velocity_rad_s=command.elevation_velocity_radps,
+                extension_velocity_m_s=command.extension_velocity_mps,
+            )
+        except ValueError as error:
+            self._mechanisms.halt()
+            failure = SimulationFault(
+                code=SimulationFaultCode.ACTUATOR_LIMIT,
+                simulation_time_s=self.clock.now_s,
+                detail=str(error),
+            )
+            self._faults.append(failure)
+            return ActuatorCommandResult(
+                command_sequence_id=command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                command_type="mast_velocity",
+                status=CommandResultStatus.REJECTED,
+                failure_reason=failure.code,
+            )
+        self.step()
+        return ActuatorCommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            command_type="mast_velocity",
         )
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
