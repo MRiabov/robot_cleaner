@@ -45,6 +45,13 @@ references address exact neutral-manifest bytes plus JSON fragments rather than
 leaking a local filesystem path. The completion denominator is the canonical
 digest of the typed residential task truth.
 
+The [physically separated episode storage](./m9-separated-episode-storage.md)
+persists policy, training, and evaluator schemas beneath distinct roots. Each
+writer validates its exact runtime record type before creating immutable,
+content-addressed bytes. Training and evaluator joins require explicit
+privileged reader capabilities and exact complete join-key equality; the policy
+store has neither a truth-store dependency nor a join API.
+
 ## Acceptance Scenarios
 
 - Given one policy observation, when its policy and evaluator records are
@@ -75,8 +82,9 @@ just file-size
   final robot-mounted sensor capture, never from the policy record.
 - Define accepted expected-outcome artifacts beyond the current immutable task
   target/denominator source where scenario outcomes require richer truth.
-- Prove policy/training/evaluator physical storage separation and authorized
-  joins across trace and dataset materialization.
+- Populate the separated stores from representative measured episodes and
+  prove downstream dataset/evaluator materialization uses only its authorized
+  join capability.
 - Run the same truth binding for every accepted compatible M8 source and
   dynamic-site-change scenario.
 
@@ -86,5 +94,7 @@ just file-size
 - [x] The join key derives from the policy frame and is fully checked.
 - [x] Evaluator references bind exact registered bytes without local paths.
 - [x] Cross-environment and unknown-spawn joins fail closed.
+- [x] Policy, training, and evaluator schemas have physically separate typed
+  writers/readers and authorized joins.
 - [ ] Training-only sensor transform and semantic-label records are delivered.
 - [ ] Every accepted compatible M8 source passes the truth contract.
