@@ -1266,8 +1266,12 @@ source; one adequate estimator dataset cannot mask another inadequate one.
 Implement:
 
 - A visual, reconstructed, or hybrid cleaning-completion estimator compared to
-  the existing geometric reference, returning percentage, gaps,
-  complete/second-pass/review proposal, confidence, and provenance.
+  the existing geometric reference, returning percentage, gaps, abnormal-
+  soiling evidence, complete/review or one axis-aligned pane-local-box
+  additional-cleaning proposal with at most 25% cleanable area and
+  `repeat_count` of one or two, optional `extra_scrub_required` treatment intent
+  for localized adhered contamination such as bird droppings, confidence, and
+  provenance.
 - At least one measured sensor-fusion or learned wind/load/contact estimate for
   the evaluated policy slice, or an explicit evidence-backed unsupported result
   identifying the sensor/capability required later.
@@ -1280,9 +1284,10 @@ Implement:
 
 Acceptance gate:
 
-- Completion evaluation reports error, false completion, false second pass,
-  uncertainty, and downstream job effects without claiming real dirt or streak
-  quality.
+- Completion evaluation reports error, false completion, false or missed
+  additional-cleaning requests, box/area/repeat-count error, uncertainty, two-
+  pass/resource-budget effects, and downstream job outcomes without claiming
+  real dirt or streak quality.
 - Wind/load evaluation covers mean/gust, ramp/step, reversal, under-reading,
   delay/staleness, contact loss, and support disturbance; false-safe
   under-reading and detection latency are first-class metrics.
@@ -1381,7 +1386,10 @@ Implement:
   local obstacle response.
 - Model-backed or measured hybrid pane-pose/alignment-target refinement and
   obstruction, accident, visibility, contact, completion, stop, reobserve, or
-  second-pass proposals inside the declared operating slice.
+  single-box additional-cleaning proposals inside the declared operating slice.
+  The box is pane-local, covers at most 25% of cleanable area, requests one or
+  two repeats, and may carry `extra_scrub_required` for localized adhered
+  contamination.
 - The M5 deterministic executor remains the sole owner of mounted alignment,
   contact acquisition and maintenance, coverage movement, water control,
   interruption handling, and retraction. Model work cannot emit mast or
@@ -1403,14 +1411,17 @@ Acceptance gate:
   latency, and dynamic response.
 - Held-out mounted-cleaning supervision covers target error, anomaly and
   obstruction detection, visibility/contact evidence, coverage/completion
-  error, false stop/continue/complete/second-pass outcomes, latency, and its
-  downstream effect on the deterministic executor.
+  error, abnormal-soiling region error, false or missed
+  stop/continue/complete/additional-cleaning outcomes, latency, budget
+  exhaustion, box-area and repeat-count rejection, and downstream effect on the
+  deterministic executor.
 - Unsafe-proposal rejection, false-safe acceptance, policy failure, and physical
   safety violation remain separate metrics.
 - For mobility responsibilities, changing the model output can change the
   proposed/executed action. For mounted-cleaning supervision, changing the
   model evidence can change the accepted target or deterministic
-  start/stop/reobserve/skip/review/second-pass decision, but never the physical
+  start/stop/reobserve/skip/review/additional-cleaning decision, including the
+  bounded pane-local box and one-or-two repeat count, but never the physical
   cleaning trajectory. A model that only paraphrases deterministic evidence or
   decisions does not satisfy the fast-policy gate.
 - Timeout or low-confidence output cannot leave persistent actuation, and all
@@ -1700,9 +1711,18 @@ The cleaning executor is deterministic by architecture, not merely as an M5
 baseline. It owns contact maintenance, coverage-path generation and tracking,
 water timing, interruption handling, bounded back-off, and retraction after
 `MAST_OPERATION` and the target are authorized. Model-derived anomaly,
-visibility, contact, and completion evidence may stop, reobserve, skip, review,
-or request another deterministic pass; it cannot command brush strokes or mast
-action chunks. See [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
+visibility, contact, completion, and abnormal-soiling evidence may stop,
+reobserve, skip, review, or request more deterministic cleaning for one pane-
+local box no larger than 25% of cleanable area and a repeat count of one or two.
+The executor chooses the safe interruption checkpoint, rejects an invalid box,
+generates the extra coverage path, coalesces duplicate/overlapping requests
+without increasing their repeat count, allows only one active box, and enforces
+the two-pass and resource budgets. For `extra_scrub_required`, the executor
+selects the versioned scrub pattern and owns internal scrub cycles, speed,
+overlap, contact/force envelope, and water timing. The model chooses only the
+bounded one-or-two-pass `repeat_count`; it cannot command brush strokes or mast
+action chunks. See
+[Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
 
 ### 6.5 Stability And Wind
 

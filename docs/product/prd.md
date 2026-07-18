@@ -378,6 +378,7 @@ Acceptance criteria:
 - Given the autonomous planner has selected a pane and the target passes deterministic safety and stability gates, when cleaning starts, then the robot executes a defined coverage pattern without routine human confirmation.
 - Given water supply is available, then the robot applies water according to the selected cleaning mode.
 - Given the pass completes successfully, then the window is marked complete or flagged for review according to the configured completion-confidence policy.
+- Given visual evidence identifies abnormal dirt—including adhered contamination such as bird droppings—then the VLA/VLM may interrupt normal completion and request additional cleaning or `extra_scrub_required` for one pane-local rectangular box with one or two repeats; the box must be wholly cleanable and no larger than 25% of the target pane's cleanable area, and the deterministic executor generates the configured localized coverage or scrub pattern without routine human confirmation.
 - Given the robot detects loss of contact, excessive force, arm limit, low water, low battery, or obstruction, then it pauses and requests intervention.
 
 ### Story 6: Water Supply Flexibility
@@ -497,7 +498,7 @@ These priorities describe development sequence, not eventual product or safety c
 | CLN-005 | P0 | Robot shall deterministically execute repeatable coverage over a rectangular pane selected by the autonomous planner and accepted by deterministic safety and stability gates, without routine human confirmation. After `MAST_OPERATION` is authorized, deterministic software shall own alignment motion, contact acquisition and maintenance, coverage motion, water control, interruption handling, and retraction; model output may contribute target, anomaly, visibility, contact, or completion evidence but shall not own the physical cleaning trajectory. |
 | CLN-006 | P2 | Robot shall support multiple cleaning modes, such as rinse-only, scrub-and-rinse, and extra-dirty pass. |
 | CLN-007 | P2 | Robot shall estimate water usage per job and warn when water is insufficient for the next cleaning pass. |
-| CLN-008 | P1 | Robot shall detect remaining dirt or streaks and recommend or execute a second pass with human approval. |
+| CLN-008 | P1 | Robot shall detect abnormal remaining dirt or streak evidence, including localized adhered contamination such as bird droppings. A VLA/VLM may request additional cleaning or `extra_scrub_required` for one axis-aligned pane-local box and a `repeat_count` of one or two without routine human approval. The box shall lie wholly inside the current cleanable pane region and cover no more than 25% of its area; only one box may be active, and the same or overlapping region shall receive at most two additional passes in the pane attempt. Deterministic software shall choose the safe interruption checkpoint and the versioned localized coverage/scrub pattern and force/speed/water parameters. Invalid or exhausted requests shall become review or autonomous-incomplete outcomes. P0 validates this decision and execution contract in simulation without claiming real dirt-removal or streak-free quality. |
 
 ### 11.4 Operator Control
 

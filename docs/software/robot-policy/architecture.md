@@ -145,6 +145,11 @@ Every policy implementation preserves these invariants:
     retraction. A model may change target, anomaly, visibility, contact, or
     completion evidence, but cannot emit or persist mounted-cleaning actuator
     trajectories or action chunks.
+18. Abnormal-soiling evidence may request one or two additional deterministic
+    passes over one axis-aligned pane-local box that covers at most 25% of the
+    current cleanable pane. Only one box may be active at a time. Deterministic
+    arbitration chooses the safe interruption checkpoint, rejects an invalid
+    box, generates the path, and enforces the two-pass and resource budgets.
 
 ## 4. Closed-Loop System Model
 
@@ -486,10 +491,25 @@ must be measured against observation, inference, authorization, command, and
 actuator latency.
 
 During mounted cleaning, the fast path terminates at evidence and bounded-goal
-proposals. It may request stop, reobserve, skip, review, or another deterministic
-pass, but it does not generate yaw, elevation, extension, contact, water, or
-brush-coverage commands. The deterministic mounted-cleaning executor owns that
-closed local motion loop.
+proposals. It may request stop, reobserve, skip, review, or one or two additional
+deterministic passes over one bounded pane-local box, but it does not generate
+yaw, elevation, extension, contact, water, or brush-coverage commands. The
+deterministic mounted-cleaning executor owns that closed local motion loop.
+
+An additional-cleaning proposal carries the pane identity, one axis-aligned
+pane-frame box, abnormal-soiling evidence, confidence, source observation and
+belief revisions, expiry, `repeat_count` of one or two, and an optional bounded
+treatment intent such as `extra_scrub_required` for adhered spot contamination
+such as bird droppings. The box must be finite, non-degenerate, wholly inside
+the current cleanable pane region, and no larger than 25% of that region's area.
+Only one box may be active at a time. The deterministic interrupt arbiter may
+preempt normal completion only at a safe motion checkpoint; it rejects invalid
+boxes, coalesces duplicate/overlapping requests without adding their repeat
+counts, and schedules a versioned deterministic localized or extra-scrub path.
+The same or overlapping region receives no more than two additional passes in
+the pane attempt. The executor, not the model, owns internal scrub-cycle
+structure, speed, overlap, contact/force envelope, and water timing, and also
+enforces time, water, battery, and recovery budgets.
 
 ### 7.3 Deterministic Planning And Control
 
@@ -885,8 +905,8 @@ because an oracle-backed policy can complete the P0 reference job.
 | Dynamic environment update | Invalidate routes, targets, visibility, and plans when the site changes | Fixed-seed scene events | Online model-evidence-driven detection, tracking, and reconstruction update with explicit learned/fusion ownership | Stale pre-change evidence is rejected | No evaluator-event leakage, update latency, identity retention, invalidation completeness, replanning, and safety |
 | Terrain tracking and decision support | Estimate traversability and stabilizer support | Qualified Genesis terrain and exact queries | Semantic/geometric terrain estimator | Deterministic route, support, and stability checks | Terrain-stratified performance, false-safe rate, uncertainty, and policy outcome |
 | Deterministic job tracking | Preserve task denominator and pane/window outcomes | Append-only job policy | Models may propose candidates or priorities only | Deterministic job transitions are authoritative | Replay equivalence, duplicate resistance, completion accounting, and interventions |
-| Deterministic cleaning coverage | Execute and account for repeatable pane coverage | Geometric coverage policy | Optional learned motion or visual completion helper | Contact, workspace, water, and stability gates | Coverage, unfinished panes, contact faults, second passes, and simulated time |
-| Cleaning completion estimation | Decide complete, second pass, review, or failure | Geometric path and pane truth | Visual, reconstructed, or hybrid estimator | Job policy applies the final state transition | Coverage error, confidence calibration, false completion, and downstream outcome |
+| Deterministic cleaning coverage | Execute and account for repeatable whole-pane and localized pane coverage | Geometric coverage policy | Visual completion/abnormal-soiling evidence may request one pane-local box, at most 25% of cleanable area, for one or two additional passes; no learned motion | Contact, workspace, water, stability, box-validity, two-pass, and resource gates | Coverage, box/repeat requests, unfinished panes, contact faults, extra passes, and simulated time |
+| Cleaning completion estimation | Decide complete, bounded localized reclean, review, or failure | Geometric path and pane truth | Visual, reconstructed, or hybrid estimator | Job policy validates the box/repeat request and applies the final state transition | Coverage error, confidence calibration, false completion/reclean, box/repeat error, and downstream outcome |
 | Interpretable stability guardrail | Authorize current and proposed physical envelope | Versioned deterministic moment model | ML estimates selected inputs only | Deterministic stability result is final | Numerical fixtures, uncertainty, false-safe prevention, gust response, and latency |
 | Wind estimation | Supply fresh bounded disturbance evidence | Scenario wind truth | Sensor fusion or learned estimator | Conservative runtime response on stale/uncertain input | Vector/error distribution, under-reading, gust detection latency, and safety outcome |
 | Hose and water constraints | Affect reachability, stability, resource planning, and recovery | Evaluator-only supply state and scripted drag/snag cases | Explicitly separated configured/observed fields and model- or estimator-owned hose/tension/snag/water state | Resource and stability rules gate continuation | No evaluator-truth leakage, exhaustion, snag detection, route invalidation, recovery, and job completion |
