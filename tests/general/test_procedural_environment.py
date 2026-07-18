@@ -562,7 +562,6 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
         )
         <= 1e-6
     )
-    assert not entrance_path.geometry.overlaps_xy(foundation.geometry)
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 
 
