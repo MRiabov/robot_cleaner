@@ -20,6 +20,63 @@ class PaneCleanability(StrEnum):
     NON_TARGET = "NON_TARGET"
 
 
+class PaneSoilingClass(StrEnum):
+    """Visual proxy classes used for M8 generation and later M9 labels."""
+
+    LIGHT_FILM = "LIGHT_FILM"
+    MODERATE_FILM = "MODERATE_FILM"
+    HEAVY_FILM = "HEAVY_FILM"
+    ADHERED_SPOT = "ADHERED_SPOT"
+
+
+class PaneSoilingRegion(BaseModel):
+    """One axis-aligned soiled box in normalized pane-local coordinates."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    u_min: Annotated[float, Field(ge=0.0, lt=1.0)]
+    v_min: Annotated[float, Field(ge=0.0, lt=1.0)]
+    u_max: Annotated[float, Field(gt=0.0, le=1.0)]
+    v_max: Annotated[float, Field(gt=0.0, le=1.0)]
+
+    @model_validator(mode="after")
+    def validate_region(self) -> "PaneSoilingRegion":
+        """Keep generated supervision finite, non-degenerate, and PR-172 bounded."""
+        if self.u_max <= self.u_min or self.v_max <= self.v_min:
+            raise ValueError("PANE_SOILING_REGION_DEGENERATE")
+        if self.area_fraction > 0.25:
+            raise ValueError("PANE_SOILING_REGION_AREA_EXCEEDED")
+        return self
+
+    @property
+    def area_fraction(self) -> float:
+        return (self.u_max - self.u_min) * (self.v_max - self.v_min)
+
+
+class ResidentialPaneSoiling(BaseModel):
+    """Exact M8 visual-soiling truth kept separate from cleanable geometry."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    pane_id: Annotated[str, Field(min_length=1)]
+    window_id: Annotated[str, Field(min_length=1)]
+    soiling_class: PaneSoilingClass
+    region: PaneSoilingRegion
+    extra_pass_count: Annotated[int, Field(ge=0, le=2)]
+    extra_scrub_required: bool = False
+    visual_object_id: Annotated[str, Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def validate_treatment_label(self) -> "ResidentialPaneSoiling":
+        """Bind adhered-spot truth to scrub intent without owning its motion."""
+        adhered = self.soiling_class is PaneSoilingClass.ADHERED_SPOT
+        if self.extra_scrub_required is not adhered:
+            raise ValueError("PANE_SOILING_SCRUB_LABEL_MISMATCH")
+        if adhered and self.extra_pass_count == 0:
+            raise ValueError("PANE_SOILING_ADHERED_PASS_MISSING")
+        return self
+
+
 class ResidentialPaneSurface(BaseModel):
     """One pane's exact local boundary and ownership in the site frame."""
 

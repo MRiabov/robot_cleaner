@@ -31,6 +31,10 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "side-door-closeup",
         "integrated-bay-closeup",
         "porch-closeup",
+        "soiling-light-film",
+        "soiling-moderate-film",
+        "soiling-heavy-film",
+        "soiling-adhered-spot",
     } <= set(manifest["views"])
     assert set(manifest["passes"]) == {
         "shaded",
@@ -44,7 +48,13 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     assert (
         manifest["operability_claim"] == "NOT_EVALUATED_O4_SIDE_HUNG_SECTIONS_REQUIRED"
     )
-    assert manifest["camera_revision"] == "m8-o3-assembly-cameras-v2"
+    assert manifest["camera_revision"] == "m8-o3-assembly-cameras-v3"
+    assert {item["soiling_class"] for item in manifest["pane_soiling"]} == {
+        "LIGHT_FILM",
+        "MODERATE_FILM",
+        "HEAVY_FILM",
+        "ADHERED_SPOT",
+    }
     assert manifest["target_pane_count"] >= 4
     assert len(manifest["approach_window_ids"]) == 2
     assert {

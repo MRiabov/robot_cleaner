@@ -1,0 +1,112 @@
+"""M8 dirty-window variation and bounded supervision-truth regressions."""
+
+import pytest
+from pydantic import ValidationError
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
+    SceneObjectKind,
+)
+from robot_cleaner.domain.residential_openings import (
+    PaneSoilingClass,
+    PaneSoilingRegion,
+    ResidentialPaneSoiling,
+)
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+
+
+def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+
+    dirty_windows = {item.window_id for item in scene.pane_soiling}
+    all_windows = {item.window_id for item in scene.pane_surfaces}
+    classes_by_window = {
+        window_id: {
+            item.soiling_class
+            for item in scene.pane_soiling
+            if item.window_id == window_id
+        }
+        for window_id in dirty_windows
+    }
+
+    assert len(dirty_windows) == 4
+    assert dirty_windows < all_windows
+    assert {frozenset(value) for value in classes_by_window.values()} == {
+        frozenset({PaneSoilingClass.LIGHT_FILM}),
+        frozenset({PaneSoilingClass.MODERATE_FILM}),
+        frozenset({PaneSoilingClass.HEAVY_FILM}),
+        frozenset({PaneSoilingClass.ADHERED_SPOT}),
+    }
+
+
+def test_soiling_truth_is_seeded_bounded_and_labels_extra_treatment() -> None:
+    generator = ResidentialSceneGenerator()
+    first = generator.generate(101, "tralee-multi-glazed-bungalow")
+    repeated = generator.generate(101, "tralee-multi-glazed-bungalow")
+    changed = generator.generate(102, "tralee-multi-glazed-bungalow")
+
+    assert first.pane_soiling == repeated.pane_soiling
+    assert first.pane_soiling != changed.pane_soiling
+    assert all(item.region.area_fraction <= 0.25 for item in first.pane_soiling)
+    assert {
+        item.soiling_class: (item.extra_pass_count, item.extra_scrub_required)
+        for item in first.pane_soiling
+    } == {
+        PaneSoilingClass.LIGHT_FILM: (0, False),
+        PaneSoilingClass.MODERATE_FILM: (1, False),
+        PaneSoilingClass.HEAVY_FILM: (2, False),
+        PaneSoilingClass.ADHERED_SPOT: (2, True),
+    }
+
+
+def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for assignment in scene.pane_soiling:
+        pane = by_id[assignment.pane_id]
+        visual = by_id[assignment.visual_object_id]
+        assert visual.kind is SceneObjectKind.PANE_SOILING
+        assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        assert visual.parent_id == pane.semantic_id
+        assert visual.protected and visual.reachable is False
+        assert isinstance(pane.geometry, BoxGeometry)
+        assert isinstance(visual.geometry, BoxGeometry)
+        facade = assignment.window_id.split(".")[2]
+        if facade == "front":
+            assert visual.geometry.world_bounds.maximum.y_m < (
+                pane.geometry.world_bounds.minimum.y_m
+            )
+        elif facade == "rear":
+            assert visual.geometry.world_bounds.minimum.y_m > (
+                pane.geometry.world_bounds.maximum.y_m
+            )
+        elif facade == "side":
+            side = assignment.window_id.split(".")[3]
+            if side == "east":
+                assert visual.geometry.world_bounds.minimum.x_m > (
+                    pane.geometry.world_bounds.maximum.x_m
+                )
+            else:
+                assert visual.geometry.world_bounds.maximum.x_m < (
+                    pane.geometry.world_bounds.minimum.x_m
+                )
+
+
+def test_soiling_contract_rejects_oversized_region_and_invalid_scrub_label() -> None:
+    with pytest.raises(ValidationError, match="PANE_SOILING_REGION_AREA_EXCEEDED"):
+        PaneSoilingRegion(u_min=0.1, v_min=0.1, u_max=0.8, v_max=0.8)
+
+    with pytest.raises(ValidationError, match="PANE_SOILING_SCRUB_LABEL_MISMATCH"):
+        ResidentialPaneSoiling(
+            pane_id="pane",
+            window_id="window",
+            soiling_class=PaneSoilingClass.HEAVY_FILM,
+            region=PaneSoilingRegion(u_min=0.1, v_min=0.1, u_max=0.3, v_max=0.3),
+            extra_pass_count=2,
+            extra_scrub_required=True,
+            visual_object_id="pane.soiling",
+        )

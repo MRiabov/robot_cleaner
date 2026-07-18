@@ -14,7 +14,9 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
+    SceneObject,
 )
+from robot_cleaner.domain.residential_openings import PaneSoilingClass
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
@@ -36,8 +38,8 @@ from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
 
-O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v2"
-O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v2"
+O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v3"
+O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v3"
 O3_RUNTIME_VIEW_IDS = (
     *O2_RUNTIME_VIEW_IDS,
     "window-closeup",
@@ -46,6 +48,10 @@ O3_RUNTIME_VIEW_IDS = (
     "side-door-closeup",
     "integrated-bay-closeup",
     "porch-closeup",
+    "soiling-light-film",
+    "soiling-moderate-film",
+    "soiling-heavy-film",
+    "soiling-adhered-spot",
 )
 
 
@@ -89,7 +95,7 @@ def render_o3_doors_windows_review(
         "shaded": {
             entry.semantic_id: _o3_surface_colour(
                 next(
-                    item.material
+                    item
                     for item in specification.objects
                     if item.semantic_id == entry.semantic_id
                 )
@@ -152,6 +158,7 @@ def render_o3_doors_windows_review(
             distance_m=6.2,
             target_z_m=1.35,
         ),
+        **_soiling_camera_poses(specification, by_id),
     }
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
@@ -284,6 +291,9 @@ def render_o3_doors_windows_review(
             {pose.window_id for pose in specification.approach_poses}
         ),
         "required_review_ids": sorted(required_review_ids),
+        "pane_soiling": [
+            item.model_dump(mode="json") for item in specification.pane_soiling
+        ],
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
@@ -341,6 +351,56 @@ def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
     )
 
 
+def _soiling_camera_poses(
+    specification: ResidentialSceneSpec, by_id: dict[str, SceneObject]
+) -> dict[
+    str,
+    tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+]:
+    """Frame one complete dirty window for each generated supervision stratum."""
+    poses = {}
+    for soiling_class in PaneSoilingClass:
+        assignments = tuple(
+            item
+            for item in specification.pane_soiling
+            if item.soiling_class is soiling_class
+        )
+        window_ids = {item.window_id for item in assignments}
+        if len(window_ids) != 1:
+            raise ValueError(f"O3_SOILING_WINDOW_STRATUM_INVALID:{soiling_class.value}")
+        window_id = window_ids.pop()
+        bounds = _combined_bounds(
+            tuple(
+                by_id[item.visual_object_id].geometry.world_bounds
+                for item in assignments
+            )
+        )
+        poses[f"soiling-{soiling_class.value.lower().replace('_', '-')}"] = (
+            _facade_closeup_pose(
+                bounds,
+                outward_xy=_window_outward_xy(window_id),
+                distance_m=2.4,
+            )
+        )
+    return poses
+
+
+def _window_outward_xy(window_id: str) -> tuple[float, float]:
+    if ".front." in f"{window_id}.":
+        return (0.0, -1.0)
+    if ".rear." in f"{window_id}.":
+        return (0.0, 1.0)
+    if ".side.east." in f"{window_id}.":
+        return (1.0, 0.0)
+    if ".side.west." in f"{window_id}.":
+        return (-1.0, 0.0)
+    raise ValueError(f"O3_SOILING_WINDOW_FACADE_INVALID:{window_id}")
+
+
 def _save_runtime_pass(
     image: np.ndarray, path: Path, view_id: str, pass_id: str, mapping: dict[str, str]
 ) -> None:
@@ -374,8 +434,18 @@ def _save_runtime_pass(
     rendered.save(path, compress_level=1)
 
 
-def _o3_surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+def _o3_surface_colour(item: SceneObject) -> tuple[float, float, float]:
     """Use readable low-resolution glass and frame materials for O3 inspection."""
+    soiling_colours = {
+        "pane-soiling-light_film": (0.55, 0.50, 0.36),
+        "pane-soiling-moderate_film": (0.44, 0.36, 0.22),
+        "pane-soiling-heavy_film": (0.31, 0.24, 0.13),
+        "pane-soiling-adhered_spot": (0.20, 0.16, 0.09),
+    }
+    for tag, colour in soiling_colours.items():
+        if tag in item.tags:
+            return colour
+    material = item.material
     if material is SurfaceMaterial.GLASS:
         return (0.16, 0.42, 0.58)
     if material is SurfaceMaterial.UPVC:
