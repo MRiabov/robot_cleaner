@@ -1299,7 +1299,7 @@ commands, measured results, faults, and observations.
 
 The R5 adapter selects controller configuration by physical activity. Mobility
 uses `m3-r2-wheel-v2` wheel targets and parked-assembly hold gains; mast work
-uses `m3-r3-articulation-v4` position gains, force ceilings, target rates,
+uses `m3-r3-articulation-v5` position gains, force ceilings, target rates,
 tolerances, and timeouts. A measured mobility-hold check prevents wheel targets
 while the mast, supports, or elevated camera remain outside the accepted parked
 pose. A mobility-return mast request contracts first, restores elevation/yaw,

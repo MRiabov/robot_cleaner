@@ -72,6 +72,8 @@ def test_extension_coordinate_is_distributed_across_four_nested_stages() -> None
     assert axis.physical_limits == ((0.0, 1.25),) * 4
     assert axis.physical_positions_inside_limits((1.25, 1.25, 1.25, 1.25))
     assert not axis.physical_positions_inside_limits((1.30, 1.20, 1.25, 1.25))
+    assert axis.physical_target_reached((1.248, 1.248, 1.248, 1.248), 5.0)
+    assert not axis.physical_target_reached((1.247, 1.249, 1.249, 1.249), 5.0)
     assert axis.actuator_targets(2.5) == (0.625,)
     assert axis.measured_actuator_targets((0.61, 0.62, 0.63, 0.64)) == (0.61,)
 
@@ -86,6 +88,8 @@ def test_stabilizer_support_target_is_bounded_and_takes_at_least_half_second() -
         parameters.stabilizer_support_target_m,
     )
     assert parameters.stabilizer_support_target_m / axis.maximum_velocity >= 0.5
+    assert axis.physical_target_reached((0.280, 0.290), 0.285)
+    assert not axis.physical_target_reached((0.279, 0.291), 0.285)
 
 
 def test_every_axis_declares_bounded_controller_and_failure_parameters() -> None:
