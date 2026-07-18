@@ -9,6 +9,7 @@ from tempfile import gettempdir
 from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
+from PIL import Image
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.domain.procedural_environment import (
@@ -84,6 +85,22 @@ def _terrain_surface(
     return gs.surfaces.Default(color=terrain_colour, double_sided=True)
 
 
+def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
+    """Bind imported RGB and alpha explicitly for Genesis rasterization."""
+    rgba = np.asarray(Image.open(texture_path).convert("RGBA"), dtype=np.uint8)
+    # The catalogue resize keeps edge-bleed RGB under near-opaque resampling
+    # values.  A foliage cutout is a hard mask: admitting those pixels exposes
+    # the atlas padding as flat cards in Genesis.
+    opacity = np.where(rgba[:, :, 3] >= 254, 255, 0).astype(np.uint8)
+    return gs.surfaces.Default(
+        diffuse_texture=gs.textures.ImageTexture(image_array=rgba[:, :, :3]),
+        opacity_texture=gs.textures.ImageTexture(
+            image_array=opacity, encoding="linear"
+        ),
+        double_sided=True,
+    )
+
+
 def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
@@ -110,6 +127,7 @@ def build_usd_fixture_scene(
     native_terrain_semantic_id: str = "m8.native.terrain",
     runtime_entities: dict[str, RuntimeEntityProtocol] | None = None,
     runtime_meshes: Mapping[str, Path] | None = None,
+    runtime_textures: Mapping[str, Path] | None = None,
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
@@ -401,7 +419,14 @@ def build_usd_fixture_scene(
             colour = (
                 surface_colours[entry.semantic_id]
                 if surface_colours is not None and entry.semantic_id in surface_colours
-                else None
+                else (
+                    _runtime_texture_surface(
+                        gs, runtime_textures[entry.geometry_digest]
+                    )
+                    if runtime_textures is not None
+                    and entry.geometry_digest in runtime_textures
+                    else None
+                )
             )
             opacity_texture = (
                 surface_opacity_textures[entry.semantic_id]

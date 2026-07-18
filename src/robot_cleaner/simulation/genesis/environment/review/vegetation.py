@@ -17,6 +17,7 @@ from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_tree_model_stage,
     export_o7_vegetation_stage,
     load_o7_runtime_meshes,
+    load_o7_runtime_textures,
     o7_proxy_semantic_ids,
 )
 
@@ -110,6 +111,7 @@ def render_o7_vegetation_review(
         resolution=resolution,
         error_prefix="O7_RUNTIME_REVIEW",
         runtime_meshes=(load_o7_runtime_meshes(asset_root) if asset_root else None),
+        runtime_textures=(load_o7_runtime_textures(asset_root) if asset_root else None),
         pass_excluded_ids=(
             {
                 "shaded": proxy_ids,
@@ -235,9 +237,9 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
         ),
         "neighbour-hedge-closeup": (
             (
-                neighbour_target[0] + 3.2,
+                neighbour_target[0] - 0.95,
                 neighbour_target[1] - 2.6,
-                neighbour_target[2] + 2.8,
+                neighbour_target[2] + 0.8,
             ),
             neighbour_target,
             (0.0, 0.0, 1.0),

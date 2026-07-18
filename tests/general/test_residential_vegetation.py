@@ -115,12 +115,28 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
     wall_cap = by_id["reference.boundary.low-wall.hedge-cap"]
     east_wall = by_id["boundary.east.wall"]
     low_wall = by_id["reference.boundary.low-wall"]
+    side_hedge = by_id["reference.vegetation.hedge.side"]
+    side_passage = by_id["access.side-passage"]
+    side_passage_protrusion = by_id["access.side-passage.protrusion"]
 
     assert all(
         hedge.kind is SceneObjectKind.HEDGE
         and hedge.interaction_role is InteractionRole.STATIC_COLLIDABLE
         and {"garden-fence", "neighbour-boundary"} <= set(hedge.tags)
         and hedge.parent_id == east_wall.semantic_id
+        for hedge in neighbour_hedges
+    )
+    assert side_hedge.geometry.center_x_m == east_wall.geometry.center_x_m
+    assert side_hedge.parent_id == east_wall.semantic_id
+    assert {"garden-fence", "neighbour-boundary"} <= set(side_hedge.tags)
+    assert (
+        side_hedge.geometry.world_bounds.minimum.x_m
+        - side_passage.geometry.world_bounds.minimum.x_m
+        >= 1.8
+    )
+    assert all(
+        hedge.geometry.world_bounds.minimum.x_m
+        > side_passage_protrusion.geometry.world_bounds.maximum.x_m
         for hedge in neighbour_hedges
     )
     assert all(

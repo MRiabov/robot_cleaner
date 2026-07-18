@@ -27,9 +27,25 @@ wall remains the collision authority for vines.
 - Poly Haven source glTF and include closure are pinned by MD5 alongside the
   OGA archive pin in `m8-o7-imported-vegetation-v2.json`. Prepared GLB, derived
   USD layer, texture, source page, source revision, and SHA-256 facts remain in
-  the generated catalog and acquisition lock.
-- Each hedge overlaps up to six authored round crowns inside its conservative
-  proxy, staying within the Decision 0005 `8,000`-triangle vegetation ceiling.
+  the generated catalog and acquisition lock. Catalog loading rebases prepared
+  members beneath the supplied catalog root when the catalog moves between
+  isolated worktrees, then verifies the same recorded hashes.
+- Each hedge uses up to six authored crowns as two staggered, strongly
+  overlapping rows. This produces one continuous clipped foliage volume from
+  both garden sides while staying within the Decision 0005 `8,000`-triangle
+  vegetation ceiling.
+- Standalone bushes use three slightly offset authored crowns so the alpha
+  cutout surface remains leafy without exposing the wall or terrain behind it
+  as an apparent internal block.
+- Shaded review uses collision-free overlapping, irregular lobed foliage cores beneath
+  the imported leaf shell. This makes bushes and clipped hedges continuous
+  without exposing rectangular proxy faces; the conservative box remains
+  visible only in the collision pass.
+- Shaded Genesis review binds the prepared PNG's RGB and alpha channels as
+  explicit Genesis diffuse and hard-masked opacity textures on a two-sided
+  surface. The runtime mask admits only alpha values `>= 254`, preventing
+  resized edge-bleed RGB from appearing as source cards. Flat procedural review
+  colours and implicit GLB alpha handling are not allowed to replace it.
 
 ## Collision Claim Boundary
 
@@ -58,6 +74,10 @@ deformation, elastic response, dynamics, navigation, and policy behavior as
 - when O7 vegetation is compiled;
 - then two grounded, protected hedge runs follow the wall without replacing the
   wall or blocking the deliberate gap between runs.
+- and the frontage side hedge is relocated onto that neighbour boundary rather
+  than closing the customer's route into the backyard;
+- and at least `1.8 m` of the side-passage width remains clear of all hedge
+  proxies, including beside the passage protrusion.
 
 ### Low-wall boundary receives a hedge cap
 
@@ -80,8 +100,13 @@ deformation, elastic response, dynamics, navigation, and policy behavior as
 just prepare-m8-o7-vegetation-catalog
 just render-dispatch render-m8-o7-vegetation \
   artifacts/milestone-8/o7-vegetation \
-  'artifacts/milestone-8/o7-imported-vegetation-catalog artifacts/milestone-8/o7-vegetation'
+  'artifacts/milestone-8/o7-imported-vegetation-catalog artifacts/milestone-8/o7-vegetation skip' \
+  remote
 ```
+
+The dispatcher transfers the non-ignored prepared catalog with the isolated
+source overlay, performs the Genesis render in the cloud worktree, and retrieves
+the requested review directory.
 
 The render is a fast kinematic visual review. Focused general tests validate the
 neutral placement, catalog closure, stage composition, box proxies, and visual

@@ -16,6 +16,7 @@ from robot_cleaner.simulation.openusd.assets import (
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_vegetation_stage,
+    load_o7_runtime_textures,
     o7_proxy_semantic_ids,
     o7_visual_semantic_ids,
 )
@@ -25,11 +26,27 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     O7VegetationCatalog,
     O7VegetationCatalogAsset,
     O7VegetationSourceManifest,
+    _catalog_member_path,
+    foliage_placements,
 )
 
 _SOURCE_MANIFEST = Path(
     "config/procedural-environments/m8-o7-imported-vegetation-v2.json"
 )
+
+
+def test_o7_catalog_members_rebase_to_a_relocated_catalog_root(tmp_path: Path) -> None:
+    relocated = tmp_path / "relocated"
+    member = relocated / "prepared" / "hedge.1" / "hedge.runtime.glb"
+    member.parent.mkdir(parents=True)
+    member.write_bytes(b"portable-runtime-mesh")
+
+    resolved = _catalog_member_path(
+        relocated,
+        Path("artifacts/original/catalog/prepared/hedge.1/hedge.runtime.glb"),
+    )
+
+    assert resolved == member
 
 
 def test_o7_source_manifest_pins_dense_bush_hedge_and_vine_variants() -> None:
@@ -110,6 +127,34 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     )
     scene = ResidentialSceneGenerator().generate(3, "tralee-reference-12")
 
+    hedge = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "reference.vegetation.hedge.front"
+    )
+    placements = foliage_placements(
+        hedge.geometry,
+        (catalog.assets[1],),
+        hedge=True,
+        variation_seed=hedge.geometry.variation_seed,
+    )
+    assert len(placements) == 6
+    assert len({placement.center_m[0] for placement in placements}) == 3
+    assert len({placement.center_m[1] for placement in placements}) == 2
+    shrub = next(
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("reference.vegetation.shrub.")
+    )
+    shrub_placements = foliage_placements(
+        shrub.geometry,
+        (catalog.assets[0],),
+        hedge=False,
+        variation_seed=shrub.geometry.variation_seed,
+    )
+    assert len(shrub_placements) == 3
+    assert len({placement.yaw_deg % 180 for placement in shrub_placements}) == 3
+
     sidecar = export_o7_vegetation_stage(
         scene, tmp_path / "stage", asset_root=asset_root
     )
@@ -126,19 +171,33 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     assert stage is not None
     assert UsdGeom.Cube(stage.GetPrimAtPath(proxy.geometry_prim_path))
     visual_ids = o7_visual_semantic_ids(sidecar)
-    hedge_visual_ids = tuple(
+    hedge_leaf_ids = tuple(
         identifier
         for identifier in visual_ids
         if identifier.startswith(f"visual.{proxy_id}.")
+        and ".foliage-core." not in identifier
     )
-    assert 2 <= len(hedge_visual_ids) <= 6
-    assert len(hedge_visual_ids) * prepared.triangle_count <= 8000
+    hedge_core_ids = tuple(
+        identifier
+        for identifier in visual_ids
+        if identifier.startswith(f"visual.{proxy_id}.foliage-core.")
+    )
+    assert len(hedge_leaf_ids) == len(hedge_core_ids) == 6
+    assert len(hedge_leaf_ids) * prepared.triangle_count <= 8000
     assert "visual.boundary.east.wall.vine.1" in visual_ids
     assert all(
         entries[identifier].interaction_role is InteractionRole.KINEMATIC_VISUAL
         and not entries[identifier].collision_enabled
         for identifier in visual_ids
     )
+    for identifier in hedge_core_ids:
+        core_mesh = UsdGeom.Mesh(
+            stage.GetPrimAtPath(entries[identifier].geometry_prim_path)
+        )
+        assert core_mesh
+        assert len(core_mesh.GetPointsAttr().Get()) > 8
+        core_root = stage.GetPrimAtPath(entries[identifier].prim_path)
+        assert core_root.GetCustomDataByKey("m8:collision_representation") == "none"
     visual_root = stage.GetPrimAtPath(
         entries["visual.boundary.east.wall.vine.1"].prim_path
     )
@@ -146,3 +205,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
         "https://polyhaven.com/a/test-foliage"
     )
     assert visual_root.GetCustomDataByKey("m8:collision_representation") == "none"
+    runtime_textures = load_o7_runtime_textures(asset_root)
+    assert runtime_textures[prepared.runtime_glb_sha256] == (
+        prepared.base_colour_texture.texture_path
+    )

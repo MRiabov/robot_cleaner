@@ -31,10 +31,11 @@ def build_vegetation_objects(
     objects: list[SceneObject], topology: ResidentialSiteTopology, *, seed: int
 ) -> tuple[SceneObject, ...]:
     """Upgrade vegetation placeholders and add task-readable tree assemblies."""
+    boundary_aligned = _align_side_hedge_with_neighbour_boundary(objects)
     source = [
-        *objects,
-        *_neighbour_boundary_hedges(objects, seed),
-        *_wall_cap_hedges(objects, seed),
+        *boundary_aligned,
+        *_neighbour_boundary_hedges(boundary_aligned, seed),
+        *_wall_cap_hedges(boundary_aligned, seed),
         *_front_tree(seed),
         *_rear_tree(topology, seed),
         *_distant_tree(topology, seed),
@@ -51,6 +52,45 @@ def build_vegetation_objects(
         if item.kind is SceneObjectKind.TREE_TRUNK:
             result.extend(_tree_task_members(item, seed))
     return tuple(result)
+
+
+def _align_side_hedge_with_neighbour_boundary(
+    objects: list[SceneObject],
+) -> list[SceneObject]:
+    """Move the frontage side hedge onto the neighbour edge, preserving access."""
+    east_wall = next(
+        (item for item in objects if item.semantic_id == "boundary.east.wall"), None
+    )
+    if east_wall is None:
+        return objects
+    aligned: list[SceneObject] = []
+    for item in objects:
+        if item.semantic_id != "reference.vegetation.hedge.side":
+            aligned.append(item)
+            continue
+        aligned.append(
+            item.model_copy(
+                update={
+                    "geometry": item.geometry.model_copy(
+                        update={
+                            "center_x_m": east_wall.geometry.center_x_m,
+                            "size_x_m": 0.60,
+                        }
+                    ),
+                    "parent_id": east_wall.semantic_id,
+                    "tags": tuple(
+                        dict.fromkeys(
+                            (
+                                *item.tags,
+                                "garden-fence",
+                                "neighbour-boundary",
+                            )
+                        )
+                    ),
+                }
+            )
+        )
+    return aligned
 
 
 def ground_vegetation(
@@ -100,7 +140,7 @@ def _neighbour_boundary_hedges(
     segment_length_m = (box.size_y_m - segment_gap_m) / 2.0
     if segment_length_m <= 0.5:
         return ()
-    x_m = box.world_bounds.minimum.x_m - 0.36
+    x_m = box.center_x_m
     return tuple(
         _vegetation_object(
             f"boundary.east.neighbour-hedge.{index + 1}",
@@ -110,7 +150,7 @@ def _neighbour_boundary_hedges(
             box.center_y_m
             + (-1.0 if index == 0 else 1.0) * (segment_length_m + segment_gap_m) / 2.0,
             0.9,
-            0.68,
+            0.60,
             segment_length_m,
             1.8,
             seed + 310 + index,
