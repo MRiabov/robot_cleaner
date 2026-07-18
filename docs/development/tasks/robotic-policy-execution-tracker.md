@@ -380,6 +380,15 @@ Cache-available runs measured 51.35--75.19 seconds; the separately measured
 180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
 sources and controller-backed `LOAD-1B` evidence.
 
+The dependent [admitted residential visual preview](m9-residential-visual-preview.md)
+provides a reproducible `FAST_VISUAL_ONLY` review path over that same verified
+registration. The inspected seed-0 camera-v2 artifact contains five canonical
+views, 423 semantic bindings over 421 environment `KinematicEntity` objects,
+one kinematic robot, zero rigid entities, and no collision. It is useful M9
+development evidence for admitted geometry, composition, spawn placement, and
+camera framing only; it does not evaluate reset stability, contact, motion,
+observations, or policy behavior, so `LOAD-1` remains `[-]`.
+
 The active [controller-backed residential smoke](m9-load1b-controller-smoke.md)
 transfers the built assembly into the accepted M3 runtime without a second
 backend initialization, scene, or build. It also aligns the loader with O5's

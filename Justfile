@@ -152,6 +152,10 @@ load-m9-residential-source registration="artifacts/milestone-9/environment-sourc
 smoke-m9-residential-runtime registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/controller-smoke-report.json":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/smoke_m9_residential_runtime.py --registration {{registration}} --report {{report}}
 
+# Render the exact admitted M9 bundle as visual-only Genesis geometry.
+render-m9-residential-preview registration="artifacts/milestone-9/environment-source/environment-registration.json" output_dir="artifacts/milestone-9/residential-preview":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_m9_residential_preview.py --registration {{registration}} --output-dir {{output_dir}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
