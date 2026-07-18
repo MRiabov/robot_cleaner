@@ -47,7 +47,7 @@ from robot_cleaner.simulation.openusd.complex_glazing import (
 )
 
 O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v6"
-O4_MOTION_REVIEW_REVISION = "m8-o4-motion-review-v1"
+O4_MOTION_REVIEW_REVISION = "m8-o4-motion-review-v2"
 CameraPose = tuple[
     tuple[float, float, float],
     tuple[float, float, float],
@@ -136,6 +136,11 @@ def render_o4_operable_motion(
         "top-hung-closeup": "top-hung-motion",
         "vertical-sash-closeup": "vertical-sash-motion",
     }
+    camera_styles = {
+        "side-hung-closeup": WindowOperatingStyle.SIDE_HUNG_CASEMENT,
+        "top-hung-closeup": WindowOperatingStyle.TOP_HUNG_AWNING,
+        "vertical-sash-closeup": WindowOperatingStyle.VERTICAL_SLIDING_SASH,
+    }
     artifact_digests: dict[str, str] = {}
     started_at = perf_counter()
     try:
@@ -159,32 +164,36 @@ def render_o4_operable_motion(
             )
             for semantic_id, geometry in final_geometries.items()
         }
-        for camera in cameras.values():
-            camera.start_recording()
         sample_indices = {0, frame_count // 2, frame_count - 1}
         samples: dict[str, list[tuple[int, np.ndarray]]] = {
             view_id: [] for view_id in camera_names
         }
-        for frame_index in range(frame_count):
-            unit_progress = frame_index / (frame_count - 1)
-            progress = unit_progress * unit_progress * (3.0 - 2.0 * unit_progress)
-            current = operable_motion_frame_geometries(
-                specification.objects,
-                specification.operable_window_states,
-                progress,
-            )
-            for semantic_id, geometry in current.items():
-                runtime_entities[semantic_id].set_vverts(
-                    _world_vertices(templates[semantic_id], geometry)
+        closed_geometries = operable_motion_frame_geometries(
+            specification.objects, specification.operable_window_states, 0.0
+        )
+        states_by_style = {
+            state.style: state for state in specification.operable_window_states
+        }
+        for view_id, camera in cameras.items():
+            camera.start_recording()
+            active_state = states_by_style[camera_styles[view_id]]
+            for frame_index in range(frame_count):
+                unit_progress = frame_index / (frame_count - 1)
+                progress = unit_progress * unit_progress * (3.0 - 2.0 * unit_progress)
+                active_geometries = operable_motion_frame_geometries(
+                    specification.objects, (active_state,), progress
                 )
-            typed.step()
-            for view_id, camera in cameras.items():
+                current = {**closed_geometries, **active_geometries}
+                for semantic_id, geometry in current.items():
+                    runtime_entities[semantic_id].set_vverts(
+                        _world_vertices(templates[semantic_id], geometry)
+                    )
+                typed.step()
                 rgb, _, _, _ = camera.render(rgb=True, force_render=True)
                 if rgb is None:
                     raise RuntimeError("O4_MOTION_REVIEW_NO_RGB")
                 if frame_index in sample_indices:
                     samples[view_id].append((frame_index, np.asarray(rgb).copy()))
-        for view_id, camera in cameras.items():
             video_path = output_dir / f"{camera_names[view_id]}.mp4"
             camera.stop_recording(
                 save_to_filename=str(video_path), fps=frames_per_second
@@ -216,6 +225,7 @@ def render_o4_operable_motion(
         "frames_per_second": frames_per_second,
         "duration_s": frame_count / frames_per_second,
         "timeline": "CLOSED_TO_DECLARED_OPEN_STATE",
+        "sequence_isolation": "ONE_ACTIVE_MECHANISM_OTHER_SECTIONS_CLOSED",
         "moving_semantic_ids": sorted(moving_ids),
         "operable_window_states": [
             state.model_dump(mode="json")
