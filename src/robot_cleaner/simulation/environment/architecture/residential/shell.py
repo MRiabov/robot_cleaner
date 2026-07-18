@@ -525,7 +525,11 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
             # bay replaces the ordinary facade window assembly at this slot.
             continue
         _add_opening_geometry(
-            objects, planes[opening.facade], opening, wall_thickness_m
+            objects,
+            planes[opening.facade],
+            opening,
+            wall_thickness_m,
+            window_subdivision_style=profile.window_subdivision_style,
         )
 
     _add_roof(objects, profile, centre_x_m)
@@ -762,6 +766,7 @@ def _add_adjoining_settlement_shell(
                 wall_thickness_m,
                 parent_id="house.main",
                 owner="neighbour",
+                window_subdivision_style=profile.window_subdivision_style,
             )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
