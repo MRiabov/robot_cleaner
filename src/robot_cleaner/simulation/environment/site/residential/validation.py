@@ -117,11 +117,51 @@ class SceneValidator:
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
         self._validate_access(scene, reject)
+        self._validate_vegetation(scene, reject)
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_vegetation(self, scene: ResidentialSceneSpec, reject: object) -> None:
+        """Require grounded trees with distinct root, branch, and canopy semantics."""
+        by_id = {item.semantic_id: item for item in scene.objects}
+        for trunk in (
+            item for item in scene.objects if item.kind is SceneObjectKind.TREE_TRUNK
+        ):
+            root_id = f"{trunk.semantic_id.removesuffix('.trunk')}.root"
+            member_prefix = trunk.semantic_id.removesuffix(".trunk")
+            root = by_id.get(root_id)
+            branches = tuple(
+                item
+                for item in scene.objects
+                if item.semantic_id.startswith(f"{member_prefix}.branch.")
+                and item.kind is SceneObjectKind.TREE_BRANCH
+            )
+            canopy = by_id.get(f"{member_prefix}.canopy")
+            if (
+                root is None
+                or not branches
+                or canopy is None
+                or canopy.kind is not SceneObjectKind.TREE_CANOPY
+            ):
+                reject(  # type: ignore[operator]
+                    SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
+                    (trunk.semantic_id,),
+                )
+                continue
+            support_z_m = scene.terrain.height_at_m(
+                trunk.geometry.center_x_m, trunk.geometry.center_y_m
+            )
+            for grounded in (trunk, root):
+                gap_m = abs(grounded.geometry.world_bounds.minimum.z_m - support_z_m)
+                if gap_m > 0.08:
+                    reject(  # type: ignore[operator]
+                        SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
+                        (grounded.semantic_id,),
+                        support_gap_m=gap_m,
+                    )
 
     def _validate_pane_surfaces(
         self, scene: ResidentialSceneSpec, reject: object
