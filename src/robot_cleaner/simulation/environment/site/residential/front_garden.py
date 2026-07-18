@@ -397,7 +397,7 @@ def _gate_leaf_details(
                 _object(
                     f"{semantic_id}.board-joint.{index:02d}",
                     SceneObjectKind.GATE,
-                    InteractionRole.KINEMATIC_VISUAL,
+                    InteractionRole.STATIC_COLLIDABLE,
                     gate.world_bounds.minimum.x_m + index * gate.size_x_m / board_count,
                     face_y_m - 0.015,
                     leaf_height_m / 2.0,
