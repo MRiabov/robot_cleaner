@@ -73,8 +73,16 @@ def test_rear_extensions_include_french_and_sliding_patio_arrangements() -> None
     sliding_by_id = {item.semantic_id: item for item in sliding.objects}
     assert "door-arrangement:french-pair" in french_by_id[root].tags
     assert f"{root}.leaf.east.glazing" in french_by_id
+    assert {f"{root}.handle.west", f"{root}.handle.east"} <= set(french_by_id)
     assert "door-arrangement:sliding-patio" in sliding_by_id[root].tags
     assert f"{root}.panel.sliding.glazing" in sliding_by_id
+    assert {
+        f"{root}.track.inner.bottom",
+        f"{root}.track.outer.bottom",
+        f"{root}.track.inner.top",
+        f"{root}.track.outer.top",
+        f"{root}.handle.sliding",
+    } <= set(sliding_by_id)
     assert (
         sliding_by_id[f"{root}.glazing"].geometry.center_y_m
         != sliding_by_id[f"{root}.panel.sliding.glazing"].geometry.center_y_m

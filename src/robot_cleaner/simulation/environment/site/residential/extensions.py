@@ -540,6 +540,49 @@ def _append_extension_door(
                     outward_offset_m=(0.04 if is_glazing else -0.01)
                     + leaf.outward_offset_m,
                 )
+        if arrangement.arrangement_id == "sliding-patio":
+            for track, outward_offset_m in (("inner", 0.005), ("outer", 0.075)):
+                for edge, centre_z_m in (
+                    ("bottom", leaf_bottom_m + 0.035),
+                    ("top", leaf_bottom_m + leaf_height_m - 0.035),
+                ):
+                    add_member(
+                        f"{root}.track.{track}.{edge}",
+                        centre_m,
+                        centre_z_m,
+                        leaf_width_m,
+                        0.035,
+                        SurfaceMaterial.UPVC,
+                        SceneObjectKind.WINDOW_FRAME,
+                        (
+                            "rear-extension",
+                            "sliding-patio-track",
+                            "protected-door-hardware",
+                            spec.local_wall_id,
+                        ),
+                        depth_m=0.035,
+                        outward_offset_m=outward_offset_m,
+                    )
+            _append_door_handle(
+                add_member,
+                root,
+                centre_m + leaf_width_m * 0.055,
+                door.height_m * 0.52,
+                spec.local_wall_id,
+                suffix="sliding",
+                height_m=0.42,
+            )
+        elif arrangement.arrangement_id == "french-pair":
+            for side, direction in (("west", -1.0), ("east", 1.0)):
+                _append_door_handle(
+                    add_member,
+                    root,
+                    centre_m + direction * leaf_width_m * 0.045,
+                    door.height_m * 0.51,
+                    spec.local_wall_id,
+                    suffix=side,
+                    height_m=0.26,
+                )
     else:
         add_member(
             root,
@@ -564,6 +607,31 @@ def _append_extension_door(
         ("rear-extension", "door-threshold", spec.local_wall_id),
         depth_m=0.34,
         outward_offset_m=thickness_m / 2.0 + 0.1,
+    )
+
+
+def _append_door_handle(
+    add_member: Callable[..., None],
+    root: str,
+    centre_m: float,
+    centre_z_m: float,
+    local_wall_id: str,
+    *,
+    suffix: str,
+    height_m: float,
+) -> None:
+    """Add visible protected hardware without changing door operability."""
+    add_member(
+        f"{root}.handle.{suffix}",
+        centre_m,
+        centre_z_m,
+        0.025,
+        height_m,
+        SurfaceMaterial.METAL,
+        SceneObjectKind.WINDOW_FRAME,
+        ("rear-extension", "door-handle", "protected-door-hardware", local_wall_id),
+        depth_m=0.035,
+        outward_offset_m=0.095,
     )
 
 
