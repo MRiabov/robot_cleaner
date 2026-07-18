@@ -65,9 +65,19 @@ def compile_window_soiling(
     if len(panes_by_window) <= len(_SOILING_CLASSES):
         raise ValueError("PANE_SOILING_CLEAN_WINDOW_EXAMPLE_MISSING")
 
-    selected_windows = tuple(
+    elevated_window_pool = tuple(
         sorted(
             panes_by_window,
+            key=lambda window_id: min(
+                pane.geometry.world_bounds.minimum.z_m
+                for pane in panes_by_window[window_id]
+            ),
+            reverse=True,
+        )[: len(_SOILING_CLASSES) + 1]
+    )
+    selected_windows = tuple(
+        sorted(
+            elevated_window_pool,
             key=lambda window_id: _digest(seed, window_id),
         )[: len(_SOILING_CLASSES)]
     )

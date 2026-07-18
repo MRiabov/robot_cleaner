@@ -35,6 +35,19 @@ def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() ->
 
     assert len(dirty_windows) == 4
     assert dirty_windows < all_windows
+    pane_by_id = {item.semantic_id: item for item in scene.objects}
+    elevated_windows = set(
+        sorted(
+            all_windows,
+            key=lambda window_id: min(
+                pane_by_id[surface.pane_id].geometry.world_bounds.minimum.z_m
+                for surface in scene.pane_surfaces
+                if surface.window_id == window_id
+            ),
+            reverse=True,
+        )[:5]
+    )
+    assert dirty_windows < elevated_windows
     assert {frozenset(value) for value in classes_by_window.values()} == {
         frozenset({PaneSoilingClass.LIGHT_FILM}),
         frozenset({PaneSoilingClass.MODERATE_FILM}),
