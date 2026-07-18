@@ -65,6 +65,8 @@ BROAD_PYTEST_TARGETS = frozenset(
 )
 logger = structlog.get_logger(__name__)
 T = TypeVar("T")
+REMOTE_READY_ATTEMPTS = 4
+REMOTE_READY_RETRY_DELAY_SECONDS = 2.0
 
 
 class DispatchMode(StrEnum):
@@ -193,28 +195,77 @@ def ensure_remote_ready(
     studio: LightningStudioSettings,
     authentication: LightningAuthentication,
     timings: dict[str, float],
+    lock_dir: Path,
 ) -> None:
-    """Reuse a running Studio, starting it only when its bootstrap probe fails."""
-    ready_command = ssh_command(studio, remote_bootstrap_command(studio))
-    ready_started = time.monotonic()
-    ready = subprocess.run(ready_command, check=False)
-    timings["studio_ready_check"] = round(time.monotonic() - ready_started, 6)
-    if ready.returncode == 0:
-        return
-    measure(
+    """Start and bootstrap one Studio without racing concurrent remote slots."""
+    lifecycle_lease = measure(
         timings,
-        "studio_start",
-        lambda: subprocess.run(
-            lightning_start_command(studio),
-            check=True,
-            env=lifecycle_environment(authentication),
-        ),
+        "studio_lifecycle_wait",
+        lambda: acquire_slot(lock_dir, "remote-lifecycle", 1, wait=True),
     )
-    measure(
+    if lifecycle_lease is None:
+        raise AssertionError("blocking Studio lifecycle lock returned no lease")
+    with lifecycle_lease:
+        ready_command = ssh_command(studio, remote_bootstrap_command(studio))
+        ready_started = time.monotonic()
+        ready = subprocess.run(ready_command, check=False)
+        timings["studio_ready_check"] = round(time.monotonic() - ready_started, 6)
+        if ready.returncode == 0:
+            return
+        start = measure(
+            timings,
+            "studio_start",
+            lambda: subprocess.run(
+                lightning_start_command(studio),
+                check=False,
+                env=lifecycle_environment(authentication),
+            ),
+        )
+        bootstrap_started = time.monotonic()
+        for attempt in range(REMOTE_READY_ATTEMPTS):
+            if attempt:
+                time.sleep(REMOTE_READY_RETRY_DELAY_SECONDS)
+            ready = subprocess.run(ready_command, check=False)
+            if ready.returncode == 0:
+                timings["bootstrap_after_start"] = round(
+                    time.monotonic() - bootstrap_started, 6
+                )
+                return
+        timings["bootstrap_after_start"] = round(
+            time.monotonic() - bootstrap_started, 6
+        )
+        failed = start if start.returncode != 0 else ready
+        raise subprocess.CalledProcessError(failed.returncode, failed.args)
+
+
+def stop_remote_when_idle(
+    studio: LightningStudioSettings,
+    authentication: LightningAuthentication,
+    timings: dict[str, float],
+    lock_dir: Path,
+) -> None:
+    """Stop a Studio only while this process exclusively holds both remote slots."""
+    second_remote_lease = measure(
         timings,
-        "bootstrap_after_start",
-        lambda: subprocess.run(ready_command, check=True),
+        "studio_stop_capacity_wait",
+        lambda: acquire_slot(lock_dir, "remote", 2, wait=True),
     )
+    if second_remote_lease is None:
+        raise AssertionError("blocking second remote slot returned no lease")
+    with second_remote_lease:
+        lifecycle_lease = acquire_slot(lock_dir, "remote-lifecycle", 1, wait=True)
+        if lifecycle_lease is None:
+            raise AssertionError("blocking Studio lifecycle lock returned no lease")
+        with lifecycle_lease:
+            measure(
+                timings,
+                "studio_stop",
+                lambda: subprocess.run(
+                    lightning_stop_command(studio),
+                    check=True,
+                    env=lifecycle_environment(authentication),
+                ),
+            )
 
 
 def git_output(root: Path, *arguments: str) -> str:
@@ -267,6 +318,28 @@ def source_state(root: Path) -> tuple[str, bool, str]:
                     digest.update(chunk)
         digest.update(b"\0")
     return revision, tracked_dirty == 1 or untracked_dirty, digest.hexdigest()
+
+
+def prepare_consistent_remote_job(
+    studio: LightningStudioSettings,
+    root: Path,
+    record: DispatchRecord,
+    ttl_seconds: int,
+) -> RemoteJobWorkspace:
+    """Prepare one remote snapshot and reject source edits during its capture."""
+    before = source_state(root)
+    record.source_revision, record.source_dirty, record.source_digest = before
+    workspace = prepare_remote_job(
+        studio,
+        root,
+        record.run_id,
+        ttl_seconds,
+    )
+    after = source_state(root)
+    if after != before:
+        finish_remote_job(studio, workspace)
+        raise RuntimeError("DEVELOPMENT_DISPATCH_SOURCE_CHANGED_DURING_CAPTURE")
+    return workspace
 
 
 def repository_common_root(root: Path) -> Path:
@@ -424,7 +497,12 @@ def run_remote_validation(
         slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
         record.remote_slot_index = slot_index
         if settings.start_remote:
-            ensure_remote_ready(studio, authentication, record.timings_seconds)
+            ensure_remote_ready(
+                studio,
+                authentication,
+                record.timings_seconds,
+                settings.lock_dir,
+            )
         workspace: RemoteJobWorkspace | None = None
         try:
             repository_lease = acquire_slot(
@@ -438,10 +516,10 @@ def run_remote_validation(
                 workspace = measure(
                     record.timings_seconds,
                     "workspace_prepare",
-                    lambda: prepare_remote_job(
+                    lambda: prepare_consistent_remote_job(
                         studio,
                         root,
-                        record.run_id,
+                        record,
                         settings.remote_job_ttl_seconds,
                     ),
                 )
@@ -469,14 +547,11 @@ def run_remote_validation(
                     lambda: finish_remote_job(studio, workspace),
                 )
             if settings.stop_remote_after:
-                measure(
+                stop_remote_when_idle(
+                    studio,
+                    authentication,
                     record.timings_seconds,
-                    "studio_stop",
-                    lambda: subprocess.run(
-                        lightning_stop_command(studio),
-                        check=True,
-                        env=lifecycle_environment(authentication),
-                    ),
+                    settings.lock_dir,
                 )
 
 
