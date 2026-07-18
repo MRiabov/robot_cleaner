@@ -19,10 +19,30 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_region_clearance,
 )
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
-    _bounds_polygon,
     _terrain_aligned_reset,
     compile_residential_access_plan,
 )
+from robot_cleaner.simulation.environment.site.residential.route_obstacles import (
+    bounds_polygon as _bounds_polygon,
+)
+from robot_cleaner.simulation.environment.site.residential.route_obstacles import (
+    project_route_obstacles,
+)
+
+
+def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
+    scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
+
+    obstacles = project_route_obstacles(
+        tuple((item, item.geometry.world_bounds) for item in scene.objects),
+        maximum_y_m=100.0,
+    )
+    obstacle_ids = tuple(semantic_id for semantic_id, _ in obstacles)
+
+    assert obstacle_ids.count("house.entry.extension") == 1
+    assert not any(
+        semantic_id.startswith("house.entry.extension.") for semantic_id in obstacle_ids
+    )
 
 
 @pytest.mark.parametrize(
