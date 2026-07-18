@@ -182,10 +182,8 @@ def render_o2_house_structural_review(
             sidecar,
             build=False,
             surface_colours=colours,
-            surface_resolver=(
-                genesis_review_surface_resolver(specification, texture_catalog)
-                if texture_catalog is not None
-                else None
+            surface_resolver=genesis_review_surface_resolver(
+                specification, texture_catalog
             ),
             review_uv_resolver=(
                 genesis_review_uv_resolver(specification, texture_catalog)

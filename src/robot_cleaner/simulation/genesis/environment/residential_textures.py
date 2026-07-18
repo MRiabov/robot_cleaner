@@ -42,7 +42,7 @@ _PARAMETER_ONLY_MATERIALS = frozenset(
 def genesis_surface_for_material(
     gs: Any,
     material: SurfaceMaterial | None,
-    catalog: PreparedResidentialTextureCatalog,
+    catalog: PreparedResidentialTextureCatalog | None,
     *,
     opacity: float | None = None,
 ) -> Any:
@@ -64,6 +64,8 @@ def genesis_surface_for_material(
         )
     if material is None:
         return gs.surfaces.Default(color=(0.55, 0.40, 0.65), opacity=opacity)
+    if catalog is None:
+        raise ValueError("a prepared texture catalog is required for PBR materials")
     texture_set = catalog.for_material(material)
     arguments = _texture_arguments(gs, texture_set)
     if material is SurfaceMaterial.METAL:
@@ -75,9 +77,9 @@ def genesis_surface_for_material(
 
 def genesis_review_surface_resolver(
     specification: ResidentialSceneSpec,
-    catalog: PreparedResidentialTextureCatalog,
+    catalog: PreparedResidentialTextureCatalog | None,
 ) -> Any:
-    """Resolve materials for the review scene without replacing its geometry."""
+    """Resolve transparent and parameter surfaces with optional PBR textures."""
     objects = {item.semantic_id: item for item in specification.objects}
 
     def resolve(gs: Any, semantic_id: str, supports_uv: bool) -> Any:
@@ -85,7 +87,12 @@ def genesis_review_surface_resolver(
         material = item.material
         if material in (SurfaceMaterial.GLASS, SurfaceMaterial.UPVC):
             return genesis_surface_for_material(gs, material, catalog)
-        if material is None or material in _PARAMETER_ONLY_MATERIALS or not supports_uv:
+        if (
+            catalog is None
+            or material is None
+            or material in _PARAMETER_ONLY_MATERIALS
+            or not supports_uv
+        ):
             return _parameter_surface(gs, material)
         return genesis_surface_for_material(gs, material, catalog)
 
