@@ -23,7 +23,14 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
     SceneObject,
 )
+from robot_cleaner.domain.scene_geometry import (
+    OrientedBox,
+    Transform3D,
+    Vec3,
+    world_bounds,
+)
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.policy.mounted_clearance import MountedObstacle
 from robot_cleaner.policy.oracle import (
     CartesianPaneMapping,
     DeterministicCartesianWindowProvider,
@@ -111,6 +118,8 @@ def render_m5_residential_cleaning_review(
             video_path=video_path,
             video_fps=frames_per_second,
             recording_capture_stride_steps=capture_stride_steps,
+            mounted_obstacles=_mounted_obstacles(review),
+            mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -346,6 +355,38 @@ def _review_colour(material: SurfaceMaterial | None) -> tuple[float, float, floa
     if material is SurfaceMaterial.GLASS:
         return (0.16, 0.52, 0.72)
     return house_surface_colour(material)
+
+
+def _mounted_obstacles(
+    review: M5ResidentialReviewScene,
+) -> tuple[MountedObstacle, ...]:
+    """Use transformed M8 context for clearance; selected glass is allowed contact."""
+    selected_panels = {panel.panel_id for panel in review.target.geometry.panels}
+    obstacles: list[MountedObstacle] = []
+    for asset in review.assets:
+        semantic_id = asset.name.removeprefix("m8-review::")
+        if semantic_id in selected_panels:
+            continue
+        geometry = OrientedBox(
+            size_x_m=asset.size_m[0],
+            size_y_m=asset.size_m[1],
+            size_z_m=asset.size_m[2],
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=asset.center_m[0],
+                    y_m=asset.center_m[1],
+                    z_m=asset.center_m[2],
+                ),
+                roll_deg=asset.euler_deg[0],
+                pitch_deg=asset.euler_deg[1],
+                yaw_deg=asset.euler_deg[2],
+            ),
+        )
+        bounds = world_bounds(geometry)
+        if bounds is None:
+            raise RuntimeError(f"M5_CLEARANCE_BOUNDS_MISSING:{semantic_id}")
+        obstacles.append(MountedObstacle(geometry_id=semantic_id, bounds=bounds))
+    return tuple(obstacles)
 
 
 def _review_manifest(

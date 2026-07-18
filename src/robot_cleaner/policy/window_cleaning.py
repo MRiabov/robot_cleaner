@@ -25,6 +25,7 @@ from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultSta
 from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
+from robot_cleaner.policy.mounted_clearance import MountedClearanceGate
 from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
@@ -70,6 +71,7 @@ class WindowCleaningWorkflow:
     window_provider: WindowTargetProvider
     safety_gate: CleaningSafetyGate
     planner: TopFirstWindowPlanner
+    clearance_gate: MountedClearanceGate
     reachable_lower_y_m: float = 0.0
     mast_pose_confirmation_tolerance: float = 0.011
     stroke_waypoint_spacing_m: float = 0.25
@@ -158,7 +160,10 @@ class WindowCleaningWorkflow:
         pose = self.window_provider.backoff_target_for(
             self._required_target(), stroke.start
         )
-        if self._execute_safe_mast(pose, stroke.panel_id):
+        head_target = self.window_provider.backoff_head_target_for(
+            self._required_target(), stroke.start
+        )
+        if self._execute_safe_mast(pose, stroke.panel_id, head_target):
             self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
 
     def _acquire_contact(self) -> None:
@@ -166,7 +171,10 @@ class WindowCleaningWorkflow:
         pose = self.window_provider.contact_target_for(
             self._required_target(), stroke.start
         )
-        if self._execute_safe_mast(pose, stroke.panel_id):
+        head_target = self.window_provider.contact_head_target_for(
+            self._required_target(), stroke.start
+        )
+        if self._execute_safe_mast(pose, stroke.panel_id, head_target):
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _enable_water(self) -> None:
@@ -183,7 +191,10 @@ class WindowCleaningWorkflow:
         waypoints = _stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
         point = waypoints[self._waypoint_index]
         pose = self.window_provider.contact_target_for(self._required_target(), point)
-        if not self._execute_safe_mast(pose, stroke.panel_id):
+        head_target = self.window_provider.contact_head_target_for(
+            self._required_target(), point
+        )
+        if not self._execute_safe_mast(pose, stroke.panel_id, head_target):
             return
         self._waypoint_index += 1
         if self._waypoint_index < len(waypoints):
@@ -211,7 +222,10 @@ class WindowCleaningWorkflow:
         pose = self.window_provider.backoff_target_for(
             self._required_target(), previous.end
         )
-        if not self._execute_safe_mast(pose, previous.panel_id):
+        head_target = self.window_provider.backoff_head_target_for(
+            self._required_target(), previous.end
+        )
+        if not self._execute_safe_mast(pose, previous.panel_id, head_target):
             return
         self._transition(
             WindowCleaningPhase.TRANSITING_PANEL
@@ -224,16 +238,21 @@ class WindowCleaningWorkflow:
         pose = self.window_provider.backoff_target_for(
             self._required_target(), stroke.start
         )
-        if not self._execute_safe_mast(pose, stroke.panel_id):
+        head_target = self.window_provider.backoff_head_target_for(
+            self._required_target(), stroke.start
+        )
+        if not self._execute_safe_mast(pose, stroke.panel_id, head_target):
             return
         self.panel_transition_count += 1
         self._transitioning_panel = False
         self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
 
     def _retract(self) -> None:
+        retracted_pose = self._required_target().retracted_pose
         if not self._execute_safe_mast(
-            self._required_target().retracted_pose,
+            retracted_pose,
             self._required_plan().strokes[-1].panel_id,
+            self.window_provider.head_target_for_pose(retracted_pose),
         ):
             return
         self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
@@ -255,8 +274,22 @@ class WindowCleaningWorkflow:
             },
         )
 
-    def _execute_safe_mast(self, pose: MastTargetPose, panel_id: str) -> bool:
+    def _execute_safe_mast(
+        self,
+        pose: MastTargetPose,
+        panel_id: str,
+        head_target_m: tuple[float, float, float],
+    ) -> bool:
         if not self._safe_to_clean(pose, panel_id):
+            return False
+        clearance = self.clearance_gate.authorize(
+            head_target_m, at_s=self.runtime.clock.now_s
+        )
+        if not clearance.safe:
+            self._pause(
+                CleaningFaultCode.SAFETY_GATE_REJECTED,
+                clearance.reason or "MOUNTED_CLEARANCE_DENIED",
+            )
             return False
         result = self.runtime.execute_mast(
             MastPositionCommand(
@@ -272,7 +305,16 @@ class WindowCleaningWorkflow:
             result.status is CommandResultStatus.SUCCEEDED
             and self._pose_confirmed(result, pose)
         ):
-            return True
+            arrival = self.clearance_gate.confirm_arrival(
+                head_target_m, at_s=self.runtime.clock.now_s
+            )
+            if arrival.safe:
+                return True
+            self._pause(
+                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                arrival.reason or "MOUNTED_TOOL_ARRIVAL_INVALID",
+            )
+            return False
         code = CleaningFaultCode.ACTUATOR_LIMIT
         detail = "mast command was rejected"
         if isinstance(result, ActuatorCommandResult) and (
