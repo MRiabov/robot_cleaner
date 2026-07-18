@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from functools import cached_property
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -257,7 +258,7 @@ class VegetationGeometry(BoxGeometry):
     form: VegetationForm
     variation_seed: Annotated[int, Field(ge=0)]
 
-    @property
+    @cached_property
     def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]
         """Compile the bounded form through the shared triangle-mesh vocabulary."""
         from robot_cleaner.domain.vegetation_meshes import build_vegetation_mesh

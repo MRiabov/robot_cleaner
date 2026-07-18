@@ -1,0 +1,298 @@
+"""Reusable actual-Genesis portfolio renderer for incremental outdoor batches."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+from json import dumps
+from pathlib import Path
+from time import perf_counter
+from typing import cast
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+)
+from robot_cleaner.simulation.artifact_contracts import UsdStageSidecar
+from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
+    _collision_colour,
+    _semantic_colours,
+    _surface_colour,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    O1ReviewScene,
+    o1_digest_file,
+    o1_edge_rgb,
+    o1_normal_rgb,
+    o1_review_reference_position,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    release_genesis_review_runtime,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+
+CameraPose = tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]
+
+
+def render_outdoor_portfolio(
+    specification: ResidentialSceneSpec,
+    sidecar: UsdStageSidecar,
+    stage_path: Path,
+    output_dir: Path,
+    *,
+    review_revision: str,
+    title: str,
+    manifest_name: str,
+    overview_name: str,
+    overview_view_id: str,
+    poses: dict[str, CameraPose],
+    focus_ids: tuple[str, ...],
+    resolution: tuple[int, int],
+    error_prefix: str,
+) -> Path:
+    """Render shaded and diagnostic passes from the same exported runtime meshes."""
+    if resolution[0] < 64 or resolution[1] < 64:
+        raise ValueError(f"{error_prefix}_RESOLUTION_TOO_SMALL")
+    started = perf_counter()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    materials = {item.semantic_id: item.material for item in specification.objects}
+    identifiers = tuple(entry.semantic_id for entry in sidecar.entries)
+    semantic_colours = _semantic_colours(identifiers)
+    passes = {
+        "shaded": {
+            semantic_id: _outdoor_surface_colour(semantic_id, materials[semantic_id])
+            for semantic_id in identifiers
+        },
+        "semantic-id": semantic_colours,
+        "collision": {
+            entry.semantic_id: _collision_colour(entry.interaction_role)
+            for entry in sidecar.entries
+        },
+    }
+    digests: dict[str, str] = {}
+    mapping: dict[str, str] = {}
+    runtime_types: dict[str, str] = {}
+    build_duration_s = 0.0
+    render_duration_s = 0.0
+    release_genesis_review_runtime()
+    for pass_id, colours in passes.items():
+        runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+        scene, mapping = build_usd_fixture_scene(
+            stage_path,
+            sidecar,
+            build=False,
+            surface_colours=colours,
+            terrain_height_field=np.asarray(
+                specification.terrain.height_samples, dtype=np.int16
+            ),
+            terrain_profile=specification.terrain_profile,
+            terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+            terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+            terrain_position=(
+                specification.terrain.origin_x_m,
+                specification.terrain.origin_y_m,
+                0.0,
+            ),
+            terrain_colour=(0.20, 0.42, 0.16),
+            runtime_entities=runtime_entities,
+            visual_only=True,
+            review_reference_position=o1_review_reference_position(specification),
+        )
+        typed = cast(O1ReviewScene, scene)
+        try:
+            cameras = {
+                view_id: typed.add_camera(
+                    res=resolution,
+                    pos=pose[0],
+                    lookat=pose[1],
+                    up=pose[2],
+                    fov=_camera_fov(view_id),
+                    GUI=False,
+                    far=150.0,
+                )
+                for view_id, pose in poses.items()
+            }
+            build_started = perf_counter()
+            build_genesis_scene(typed)
+            build_duration_s += perf_counter() - build_started
+            typed.step()
+            runtime_types = {
+                semantic_id: type(entity).__name__
+                for semantic_id, entity in runtime_entities.items()
+            }
+            if set(runtime_types.values()) != {"KinematicEntity"}:
+                raise RuntimeError(f"{error_prefix}_NON_KINEMATIC_REVIEW_ENTITY")
+            render_started = perf_counter()
+            for view_id, camera in cameras.items():
+                rgb, _, _, normal = camera.render(
+                    rgb=True, normal=pass_id == "shaded", force_render=True
+                )
+                if rgb is None:
+                    raise RuntimeError(f"{error_prefix}_MISSING_RGB")
+                rgb_array = np.asarray(rgb)
+                path = output_dir / f"{view_id}-{pass_id}.png"
+                _save(rgb_array, path, title, view_id, pass_id)
+                digests[path.name] = o1_digest_file(path)
+                if pass_id == "shaded":
+                    if normal is None:
+                        raise RuntimeError(f"{error_prefix}_MISSING_NORMAL")
+                    normal_array = np.asarray(normal)
+                    for name, pixels in (
+                        ("normal", o1_normal_rgb(normal_array)),
+                        ("edge", o1_edge_rgb(normal_array)),
+                    ):
+                        diagnostic_path = output_dir / f"{view_id}-{name}.png"
+                        _save(pixels, diagnostic_path, title, view_id, name)
+                        digests[diagnostic_path.name] = o1_digest_file(diagnostic_path)
+                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    _save_bounds(
+                        rgb_array,
+                        bounds_path,
+                        title,
+                        view_id,
+                        specification,
+                        focus_ids,
+                    )
+                    digests[bounds_path.name] = o1_digest_file(bounds_path)
+            render_duration_s += perf_counter() - render_started
+        finally:
+            typed.destroy()
+            release_genesis_review_runtime()
+    overview = output_dir / overview_name
+    overview.write_bytes((output_dir / f"{overview_view_id}-shaded.png").read_bytes())
+    digests[overview.name] = o1_digest_file(overview)
+    by_id = {item.semantic_id: item for item in specification.objects}
+    manifest = {
+        "review_revision": review_revision,
+        "seed": specification.seed,
+        "profile_id": specification.profile_id,
+        "scene_spec_digest": sha256(
+            dumps(specification.model_dump(mode="json"), sort_keys=True).encode()
+        ).hexdigest(),
+        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "sidecar_inventory_digest": sidecar.inventory_digest,
+        "views": tuple(poses),
+        "passes": (
+            "shaded",
+            "semantic-id",
+            "collision",
+            "normal",
+            "edge",
+            "world-bounds",
+        ),
+        "runtime_mapping": mapping,
+        "runtime_entity_types": runtime_types,
+        "semantic_colours": semantic_colours,
+        "compiled_world_bounds": {
+            semantic_id: by_id[semantic_id].geometry.world_bounds.model_dump(
+                mode="json"
+            )
+            for semantic_id in focus_ids
+        },
+        "interaction_roles": {
+            entry.semantic_id: entry.interaction_role.value for entry in sidecar.entries
+        },
+        "artifact_digests": digests,
+        "render_materialization": {
+            "entity_kind": "KINEMATIC_VISUAL",
+            "collision_enabled": False,
+            "mapped_entity_count": len(mapping),
+            "rigid_entity_count_from_context": 0,
+        },
+        "timings_s": {
+            "build_all_passes": build_duration_s,
+            "render_all_views": render_duration_s,
+            "total": perf_counter() - started,
+        },
+        "claim_boundary": (
+            "Visual geometry, transforms, materials, visibility, composition, "
+            "semantic identity, and camera framing only. Collision colours show "
+            "neutral declared roles; contact, support, dynamics, and policy behavior "
+            "are NOT_EVALUATED by this visual-only portfolio."
+        ),
+        "review_status": "PENDING_VISUAL_INSPECTION",
+    }
+    path = output_dir / manifest_name
+    path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def _camera_fov(view_id: str) -> float:
+    if view_id in {"top", "bottom", "site-overview"}:
+        return 38.0
+    if "closeup" in view_id or view_id in {"front", "rear", "left", "right"}:
+        return 34.0
+    return 44.0
+
+
+def _outdoor_surface_colour(
+    semantic_id: str, material: object
+) -> tuple[float, float, float]:
+    if (
+        semantic_id.endswith(".root")
+        or ".trunk" in semantic_id
+        or ".branch." in semantic_id
+    ):
+        return (0.32, 0.16, 0.07)
+    if semantic_id.startswith(("tree.", "vegetation.")):
+        return (0.16, 0.40, 0.12)
+    return _surface_colour(material)
+
+
+def _save(
+    pixels: np.ndarray, path: Path, title: str, view_id: str, pass_id: str
+) -> None:
+    image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    draw.text(
+        (20, 18),
+        f"Genesis runtime | {title} | {view_id} | {pass_id}",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    draw.text(
+        (20, image.height - 58),
+        "actual 1 m runtime reference | visual-only kinematic review",
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )
+    image.save(path)
+
+
+def _save_bounds(
+    pixels: np.ndarray,
+    path: Path,
+    title: str,
+    view_id: str,
+    specification: ResidentialSceneSpec,
+    focus_ids: tuple[str, ...],
+) -> None:
+    image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle(
+        (12, 10, min(image.width - 12, 760), 38 + 18 * len(focus_ids)), fill="black"
+    )
+    draw.text(
+        (20, 18), f"Genesis runtime | {title} | {view_id} | world-bounds", fill="white"
+    )
+    by_id = {item.semantic_id: item for item in specification.objects}
+    for index, semantic_id in enumerate(focus_ids, start=1):
+        bounds = by_id[semantic_id].geometry.world_bounds
+        draw.text(
+            (20, 18 + 18 * index),
+            f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
+            f"({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f}) m",
+            fill="white",
+        )
+    image.save(path)

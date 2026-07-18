@@ -21,10 +21,7 @@ def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
 
 def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
     """Return whether a point is inside or on the polygon boundary."""
-    minimum_x_m = min(vertex.x_m for vertex in polygon.vertices)
-    maximum_x_m = max(vertex.x_m for vertex in polygon.vertices)
-    minimum_y_m = min(vertex.y_m for vertex in polygon.vertices)
-    maximum_y_m = max(vertex.y_m for vertex in polygon.vertices)
+    minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = polygon_bounds(polygon)
     if (
         point.x_m < minimum_x_m
         or point.x_m > maximum_x_m
@@ -83,10 +80,7 @@ def point_region_clearance(
     """Measure from a point to the closest stay/no-go boundary."""
     clearance_m = _point_to_polygon_boundary_distance(point, stay_region)
     for region in no_go_regions:
-        minimum_x_m = min(vertex.x_m for vertex in region.vertices)
-        maximum_x_m = max(vertex.x_m for vertex in region.vertices)
-        minimum_y_m = min(vertex.y_m for vertex in region.vertices)
-        maximum_y_m = max(vertex.y_m for vertex in region.vertices)
+        minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = polygon_bounds(region)
         x_gap_m = max(minimum_x_m - point.x_m, 0.0, point.x_m - maximum_x_m)
         y_gap_m = max(minimum_y_m - point.y_m, 0.0, point.y_m - maximum_y_m)
         if hypot(x_gap_m, y_gap_m) >= clearance_m:
@@ -114,10 +108,7 @@ def route_region_clearance(
         segment_minimum_y_m = min(start.y_m, end.y_m)
         segment_maximum_y_m = max(start.y_m, end.y_m)
         for region in no_go_regions:
-            minimum_x_m = min(vertex.x_m for vertex in region.vertices)
-            maximum_x_m = max(vertex.x_m for vertex in region.vertices)
-            minimum_y_m = min(vertex.y_m for vertex in region.vertices)
-            maximum_y_m = max(vertex.y_m for vertex in region.vertices)
+            minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = polygon_bounds(region)
             x_gap_m = max(
                 minimum_x_m - segment_maximum_x_m,
                 0.0,

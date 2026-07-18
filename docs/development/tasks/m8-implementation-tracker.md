@@ -1046,6 +1046,22 @@ Batch-specific acceptance:
 - [ ] Distant vegetation renders without collision; reachable vegetation retains
   the required collision/protected-object behavior.
 
+Implementation handoff (2026-07-18): branch
+`feature/m8-o7-vegetation-completion` implements deterministic mature, young
+and contextual tree assemblies with separately selectable root, trunk, branch
+and canopy semantics, generated low-poly meshes, grounded aggregate placement,
+plant/planter integration and a seed-3 front-root route effect. Distant context
+vegetation is proven outside the task-interaction envelope and remains
+visual-only; reachable members retain their simulator-neutral protected/static
+roles. `just render-m8-o7-vegetation` regenerates the exact Genesis review at
+`artifacts/milestone-8/o7-vegetation/`: 49 isolated-model artifacts across
+eight canonical views and 13 integrated-site artifacts, with shaded,
+semantic-ID, collision-role, normal, edge and world-bounds passes. Internal
+visual QA inspected the post-debloat outputs and found the assemblies grounded,
+connected and materially coherent. O7 remains **Not accepted** pending
+independent review; the manifests explicitly mark collision/contact, support,
+dynamics, navigation and policy outcomes as not evaluated.
+
 ## O8 — Vehicles And Ordinary Imported Assets
 
 Add these 3D runtime assets:

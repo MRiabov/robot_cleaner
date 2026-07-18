@@ -25,6 +25,10 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
     compile_residential_access_plan,
 )
+from robot_cleaner.simulation.environment.site.residential.vegetation import (
+    tree_assembly_id,
+    tree_assembly_lifts,
+)
 from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
     o1_terrain_material_texture,
 )
@@ -891,17 +895,25 @@ def _mount_o1_customer_objects_to_materialized_terrain(
     for garden, boundary, vehicle, and context components. Structural, route,
     and explicit-grade assemblies retain their separately compiled joins.
     """
+    tree_lifts = tree_assembly_lifts(specification.objects, terrain.height_at_m)
+
     mounted: list[SceneObject] = []
     excluded_prefixes = ("house.", "rear.", "terrain.", "site.grade.")
     for item in specification.objects:
         if item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
             mounted.append(item)
             continue
-        bounds = item.geometry.world_bounds
-        support_height_m = terrain.height_at_m(
-            item.geometry.center_x_m, item.geometry.center_y_m
-        )
-        lift_m = support_height_m - bounds.minimum.z_m
+        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
+        if tree_id is not None:
+            # A tree is one composed semantic assembly.  Grounding each member
+            # separately collapses branches and canopy onto the support datum.
+            lift_m = tree_lifts[tree_id]
+        else:
+            bounds = item.geometry.world_bounds
+            support_height_m = terrain.height_at_m(
+                item.geometry.center_x_m, item.geometry.center_y_m
+            )
+            lift_m = support_height_m - bounds.minimum.z_m
         # A rough materialized field can be either above or below the neutral
         # planning datum.  Mounting only upward fixes embedment but leaves
         # trees, boundary pieces, and context objects visibly floating in a

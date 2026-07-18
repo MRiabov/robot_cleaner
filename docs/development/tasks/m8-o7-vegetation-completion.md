@@ -1,6 +1,6 @@
 # M8 O7 Vegetation Completion
 
-Status: In progress
+Status: Ready for independent review
 Owner: Maksym Riabov
 Branch: `feature/m8-o7-vegetation-completion`
 Base: `feature/m8-o5-o6-completion`
@@ -105,9 +105,35 @@ front and rear seeds.
 
 ## Demonstration Or Evaluation Artifacts
 
-- A digest-bound O7 runtime review manifest.
-- Actual Genesis overview, front/rear, canonical object, and diagnostic images.
-- Fixed task-effect evidence naming the affected root/branch case and outcome.
+- `artifacts/milestone-8/o7-vegetation/models/o7-tree-model-review-manifest.json`
+  binds 49 isolated-tree artifacts covering eight canonical views and six
+  render/diagnostic passes.
+- `artifacts/milestone-8/o7-vegetation/o7-runtime-review-manifest.json` binds 13
+  integrated-site artifacts covering front and rear context in the same six
+  passes. The fixed seed-3 review maps 366 collision-disabled
+  `KinematicEntity` instances and retains `PENDING_VISUAL_INSPECTION` for the
+  independent reviewer.
+- The seed-3 front-root case changes the compiled front route while retaining a
+  valid nominal access plan. The rear and distant assemblies exercise grounded
+  task-relevant and proven-external visual-only placement respectively.
+
+Internal visual QA inspected every final shaded, semantic-ID, collision-role,
+normal, edge and world-bounds image after the two-branch debloat. The review
+showed grounded roots/trunks, connected branches, complete crowns, distinct
+member semantics and coherent integrated placement. This is an implementation
+handoff observation, not independent acceptance or physics qualification.
+
+Validation completed on 2026-07-18:
+
+```text
+just check                                      PASS
+just file-size                                  PASS (existing warnings only)
+just check-genesis-lifecycle                    PASS (init=1, scene=1, build=1)
+just ci-general-full                            638 passed in 286.06 s
+just ci-genesis                                 57 passed, 177 deselected in 101.89 s
+  lifecycle: init=1 scene=1 build=1 teardown=1
+  assembly=10.336 s build=4.906 s reset=0.540 s render=11.107 s
+```
 
 ## Documentation Impact
 
@@ -117,18 +143,18 @@ evidence; only an independent review may change O7 acceptance status.
 ## Open Decisions And Escalation Points
 
 - Missing publication authority for an external immutable asset pack remains an
-  explicit external blocker; generated project-owned vegetation may satisfy O7
-  only when it meets the same realistic geometry and review contract.
+  explicit external blocker for later imported-asset batches. O7 therefore uses
+  deterministic project-owned geometry and carries no stylized external pack.
 - Any proposal to weaken collision/protected-object semantics or the task-region
   classifier requires architecture-owner direction.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
-- [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Observable outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Required demonstration or evaluation evidence is reproducible.
+- [x] Structured faults and rejection reasons are used where applicable.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

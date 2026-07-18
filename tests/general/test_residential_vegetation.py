@@ -45,6 +45,10 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
         )
         < 0.08
     )
+    assert (
+        members[SceneObjectKind.TREE_CANOPY].geometry.center_z_m
+        > members[SceneObjectKind.TREE_TRUNK].geometry.center_z_m + 2.5
+    )
 
 
 def test_o7_root_envelope_changes_fixed_front_route_clearance() -> None:
@@ -80,7 +84,7 @@ def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() ->
     distant = next(
         item
         for item in scene.objects
-        if item.semantic_id == "vegetation.context.east.tree"
+        if item.semantic_id == "vegetation.context.east.tree.trunk"
     )
     reachable = tuple(
         item for item in scene.objects if item.semantic_id.startswith("tree.front.")
@@ -94,6 +98,9 @@ def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() ->
 
 def test_o7_floating_tree_is_rejected_before_genesis() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    validator = SceneValidator()
+    baseline = validator.validate(scene)
+    assert validator.validate(scene) is baseline
     objects = tuple(
         item.model_copy(
             update={
@@ -107,7 +114,7 @@ def test_o7_floating_tree_is_rejected_before_genesis() -> None:
         for item in scene.objects
     )
 
-    report = SceneValidator().validate(scene.model_copy(update={"objects": objects}))
+    report = validator.validate(scene.model_copy(update={"objects": objects}))
 
     assert not report.valid
     assert SceneValidationReason.INVALID_VEGETATION_ASSEMBLY in report.reasons
