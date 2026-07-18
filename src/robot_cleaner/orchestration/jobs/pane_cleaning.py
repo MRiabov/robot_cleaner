@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from math import ceil, hypot
 
 from robot_cleaner.contracts.control.commands import (
     CommandAuthority,
@@ -25,6 +26,7 @@ from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
     CleaningPathPlan,
     MastTargetPose,
+    PanePoint,
     PaneTarget,
     VerticalPass,
 )
@@ -89,7 +91,8 @@ class PaneCleaningWorkflow:
     completed_passes: int = field(default=0, init=False)
     completed_edge_or_rinse_points: int = field(default=0, init=False)
     mast_pose_confirmation_tolerance: float = 0.011
-    _active_pass_point_index: int = field(default=0, init=False)
+    stroke_waypoint_spacing_m: float = 0.25
+    _active_pass_waypoint_index: int = field(default=0, init=False)
     _confirmed_passes: list[VerticalPass] = field(default_factory=list, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _resume_phase: PaneCleaningPhase | None = field(default=None, init=False)
@@ -98,6 +101,8 @@ class PaneCleaningWorkflow:
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
             raise ValueError("mast pose confirmation tolerance must be positive")
+        if self.stroke_waypoint_spacing_m <= 0.0:
+            raise ValueError("stroke waypoint spacing must be positive")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, pane_id: str) -> None:
@@ -279,21 +284,18 @@ class PaneCleaningWorkflow:
         if self.completed_passes < len(plan.passes):
             cleaning_pass = plan.passes[self.completed_passes]
             target = self._required_target()
-            point = (
-                cleaning_pass.start
-                if self._active_pass_point_index == 0
-                else cleaning_pass.end
-            )
+            waypoints = self._stroke_waypoints(cleaning_pass)
+            point = waypoints[self._active_pass_waypoint_index]
             target_pose = self.pane_provider.mast_target_for(target, point)
             if not self._safe_to_clean(target_pose):
                 return
             if not self._execute_mast(target_pose):
                 return
-            self._active_pass_point_index += 1
-            if self._active_pass_point_index == 2:
+            self._active_pass_waypoint_index += 1
+            if self._active_pass_waypoint_index == len(waypoints):
                 self._confirmed_passes.append(cleaning_pass)
                 self.completed_passes += 1
-                self._active_pass_point_index = 0
+                self._active_pass_waypoint_index = 0
             return
         if self.completed_edge_or_rinse_points < len(plan.edge_or_rinse_path):
             target = self._required_target()
@@ -443,6 +445,21 @@ class PaneCleaningWorkflow:
                 (measured.elevation_rad, requested.elevation_rad),
                 (measured.extension_m, requested.extension_m),
             )
+        )
+
+    def _stroke_waypoints(self, cleaning_pass: VerticalPass) -> tuple[PanePoint, ...]:
+        delta_x = cleaning_pass.end.x_m - cleaning_pass.start.x_m
+        delta_y = cleaning_pass.end.y_m - cleaning_pass.start.y_m
+        segment_count = max(
+            1,
+            ceil(hypot(delta_x, delta_y) / self.stroke_waypoint_spacing_m),
+        )
+        return tuple(
+            PanePoint(
+                x_m=cleaning_pass.start.x_m + delta_x * index / segment_count,
+                y_m=cleaning_pass.start.y_m + delta_y * index / segment_count,
+            )
+            for index in range(segment_count + 1)
         )
 
     @staticmethod

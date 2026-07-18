@@ -154,7 +154,7 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
         planner=planner,
     )
     workflow.start(manifest.pane_id)
-    for _ in range(64):
+    for _ in range(96):
         if workflow.phase is PaneCleaningPhase.COMPLETED:
             break
         workflow.advance()
@@ -258,7 +258,7 @@ def run_single_pane_genesis_scenario(
             recording_started_step = environment.clock.step_count
         compressions = [environment.observe_brush_compression()]
         workflow_started_at = perf_counter()
-        for _ in range(64):
+        for _ in range(96):
             if workflow.phase is PaneCleaningPhase.COMPLETED:
                 break
             current_safety_inputs = runtime.safety_inputs

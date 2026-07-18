@@ -77,7 +77,7 @@ def advance_until(
     workflow: PaneCleaningWorkflow, target_phase: PaneCleaningPhase
 ) -> None:
     """Advance a bounded deterministic workflow to a requested observable phase."""
-    for _ in range(40):
+    for _ in range(80):
         if workflow.phase is target_phase:
             return
         workflow.advance()
@@ -94,14 +94,12 @@ def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() ->
     assert result.coverage_ratio == 1.0
     assert result.planned_coverage_ratio == 1.0
     assert result.completed_passes == 5
-    assert len(environment.received_mast_commands) == 12
+    assert len(environment.received_mast_commands) == 27
     pass_commands = environment.received_mast_commands[1:-1]
-    assert [command.extension_m for command in pass_commands[:4]] == [
-        0.85,
-        1.15,
-        1.15,
-        0.85,
-    ]
+    assert pass_commands[0].extension_m == 0.85
+    assert pass_commands[4].extension_m == 1.15
+    assert pass_commands[5].extension_m == 1.15
+    assert pass_commands[9].extension_m == 0.85
     assert environment.water_enabled is False
     assert [command.enabled for command in environment.received_water_commands] == [
         True,
