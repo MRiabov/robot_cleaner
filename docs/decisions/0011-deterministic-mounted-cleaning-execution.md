@@ -5,7 +5,7 @@ Date: 2026-07-18
 Owner: Maksym Riabov
 Related requirements: `ARM-010`, `AUT-004`, `AUT-005`, `CLN-005`
 Related architecture: [Robotic policy architecture](../software/robot-policy/architecture.md), [robot runtime architecture](../software/robot-runtime/architecture.md), [AI/ML architecture](../software/ai-ml/architecture.md)
-Related pull requests: pending
+Related pull requests: [#172](https://github.com/MRiabov/robot_cleaner/pull/172)
 
 ## Context
 
