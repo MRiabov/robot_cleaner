@@ -55,6 +55,23 @@ _RESET_ENVELOPE_RADIUS_M = max(_CHASSIS_WIDTH_M, _CHASSIS_LENGTH_M) / 2.0
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
 _SWEPT_BOUNDARY_CLEARANCE_M = _RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
 _ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M + 0.02
+_APPROACH_LATERAL_OFFSETS_M = (
+    0.0,
+    -0.25,
+    0.25,
+    -0.5,
+    0.5,
+    -0.75,
+    0.75,
+    -1.0,
+    1.0,
+    -1.25,
+    1.25,
+    -1.5,
+    1.5,
+    -1.75,
+    1.75,
+)
 _TRAVERSABLE_ROUTE_KINDS = frozenset(
     {
         SceneObjectKind.TERRAIN,
@@ -975,6 +992,14 @@ def _bounded_approach_position(
     origin = surface.boundary.transform.translation
     tangent_x_m = -surface.approach_vector.y_m
     tangent_y_m = surface.approach_vector.x_m
+    candidate_parameters = (
+        *(
+            (distance_m, lateral_m)
+            for distance_m in (1.65, 1.9, 2.15, 2.4)
+            for lateral_m in _APPROACH_LATERAL_OFFSETS_M
+        ),
+        *((1.5, lateral_m) for lateral_m in (*_APPROACH_LATERAL_OFFSETS_M, -2.0, 2.0)),
+    )
     candidates = tuple(
         Point2D(
             x_m=min(
@@ -996,24 +1021,7 @@ def _bounded_approach_position(
                 ),
             ),
         )
-        for distance_m in (1.65, 1.9, 2.15, 2.4)
-        for lateral_m in (
-            0.0,
-            -0.25,
-            0.25,
-            -0.5,
-            0.5,
-            -0.75,
-            0.75,
-            -1.0,
-            1.0,
-            -1.25,
-            1.25,
-            -1.5,
-            1.5,
-            -1.75,
-            1.75,
-        )
+        for distance_m, lateral_m in candidate_parameters
     )
     fallback: Point2D | None = None
     for candidate in candidates:

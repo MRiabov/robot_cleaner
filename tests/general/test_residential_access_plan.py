@@ -15,6 +15,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+    point_in_polygon,
     route_region_clearance,
 )
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
@@ -247,6 +248,16 @@ def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
     assert route.reason is AccessRouteReason.OBSTACLE_BLOCKED
     assert route.minimum_clearance_m == 0.0
     assert route.points[-1] == scene.safe_completion_pose
+
+
+def test_atlas_reference_seed_retains_two_bounded_front_approaches() -> None:
+    scene = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
+
+    assert len(scene.approach_poses) == 2
+    assert all(
+        point_in_polygon(approach.position, scene.stay_region)
+        for approach in scene.approach_poses
+    )
 
 
 def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
