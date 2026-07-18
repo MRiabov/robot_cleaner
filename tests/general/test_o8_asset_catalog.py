@@ -15,6 +15,7 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8_ASSET_SPECS,
     O8_PROJECT_ASSET_REVISION,
     O8AssetFamily,
     O8AssetOrigin,
@@ -58,6 +59,17 @@ def test_o8_local_fixture_catalog_covers_required_real_scale_families(
         assert not {"kenney", "quaternius"} & set(
             prepared.source_uri.lower().split("/")
         )
+
+
+def test_o8_complex_mesh_exception_is_bounded_below_twenty_percent() -> None:
+    exceptions = [
+        specification
+        for specification in O8_ASSET_SPECS.values()
+        if specification.triangle_ceiling > 900
+    ]
+
+    assert len(exceptions) <= 2
+    assert all(specification.triangle_ceiling <= 1_500 for specification in exceptions)
 
 
 def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(

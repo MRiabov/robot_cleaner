@@ -4,6 +4,17 @@
   "source_resolution": "1k",
   "assets": [
     {
+      "family": "sedan",
+      "polyhaven_id": "covered_car",
+      "gltf_md5": "c38cd2ddf3fe2abe7ed8df2fd6020b84",
+      "include_md5": {
+        "covered_car.bin": "38f16c2c092dff1191ac5383acaf2ca0",
+        "textures/covered_car_arm_1k.jpg": "62f9a8c8719ce46ee5464462ec6ed6fc",
+        "textures/covered_car_diff_1k.jpg": "61c107225ca1cbd523d6d6e9c1775f22",
+        "textures/covered_car_nor_gl_1k.jpg": "afc43e8dd74213483a454cdb00f0f541"
+      }
+    },
+    {
       "family": "shovel",
       "polyhaven_id": "rusted_spade_01",
       "gltf_md5": "491c4e090b3e836c79a3c954ba3ee213",
@@ -38,13 +49,17 @@
     },
     {
       "family": "patio-table",
-      "polyhaven_id": "WoodenTable_03",
-      "gltf_md5": "7edc11c61cfdf9e47441c6a2b3059db7",
+      "polyhaven_id": "outdoor_table_chair_set_01",
+      "source_node_name": "outdoor_table_chair_set_01_table",
+      "gltf_md5": "e5f81fc86b52135f5a5897a51b859b07",
       "include_md5": {
-        "WoodenTable_03.bin": "6178a4601d760a85a4e9dcc62909704c",
-        "textures/WoodenTable_03_arm_1k.jpg": "8660444d93aa788ec5358fe9a7a10476",
-        "textures/WoodenTable_03_diff_1k.jpg": "ecae62b62687a36123e7bbd839cb60cb",
-        "textures/WoodenTable_03_nor_gl_1k.jpg": "e1f3bc98701e2023e04693a161a1f19e"
+        "outdoor_table_chair_set_01.bin": "8596ca40855bc417ac5248a54bd85990",
+        "textures/outdoor_table_chair_set_01_chair_arm_1k.jpg": "52352847c3ce824803a9d500eec5614d",
+        "textures/outdoor_table_chair_set_01_chair_diff_1k.jpg": "cb6d4004ad957a6b89aabe4c8dddd6fd",
+        "textures/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg": "ac08f5c3335c94e1dca986383265c23a",
+        "textures/outdoor_table_chair_set_01_table_arm_1k.jpg": "cf5aa95ce8b83991eaf5048eacea0611",
+        "textures/outdoor_table_chair_set_01_table_diff_1k.jpg": "afd8871dffcad88170a27b5fce6e3c7d",
+        "textures/outdoor_table_chair_set_01_table_nor_gl_1k.jpg": "d284647b39e4ecda93b3ea85f40dc2d7"
       }
     },
     {

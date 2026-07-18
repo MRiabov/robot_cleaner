@@ -112,8 +112,8 @@ O8_ASSET_SPECS = {
     for spec in (
         O8AssetSpec(
             family=O8AssetFamily.SEDAN,
-            size_m=(1.86, 4.20, 1.48),
-            triangle_ceiling=900,
+            size_m=(1.79, 4.38, 1.41),
+            triangle_ceiling=1_500,
         ),
         O8AssetSpec(
             family=O8AssetFamily.VAN,
@@ -123,7 +123,7 @@ O8_ASSET_SPECS = {
         O8AssetSpec(
             family=O8AssetFamily.BICYCLE,
             size_m=(0.64, 1.82, 1.18),
-            triangle_ceiling=900,
+            triangle_ceiling=1_500,
         ),
         O8AssetSpec(
             family=O8AssetFamily.WHEELIE_BIN,
@@ -133,14 +133,12 @@ O8_ASSET_SPECS = {
         O8AssetSpec(
             family=O8AssetFamily.SHOVEL,
             size_m=(0.17, 0.05, 1.10),
-            triangle_ceiling=300,
-            texture_max_px=128,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.TYRE,
             size_m=(0.60, 0.17, 0.59),
-            triangle_ceiling=300,
-            texture_max_px=128,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.BENCH,
@@ -149,7 +147,7 @@ O8_ASSET_SPECS = {
         ),
         O8AssetSpec(
             family=O8AssetFamily.PATIO_TABLE,
-            size_m=(1.33, 0.56, 0.83),
+            size_m=(0.69, 0.69, 0.73),
             triangle_ceiling=900,
         ),
         O8AssetSpec(
@@ -171,14 +169,12 @@ O8_ASSET_SPECS = {
         O8AssetSpec(
             family=O8AssetFamily.STORAGE_CRATE,
             size_m=(0.30, 0.41, 0.27),
-            triangle_ceiling=300,
-            texture_max_px=128,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.WATERING_CAN,
             size_m=(0.19, 0.45, 0.20),
-            triangle_ceiling=300,
-            texture_max_px=128,
+            triangle_ceiling=900,
         ),
         O8AssetSpec(
             family=O8AssetFamily.PLANTER_POT,
@@ -265,6 +261,20 @@ def prepare_o8_development_asset_catalog(
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
     """Overlay available imports on local fixtures for non-acceptance development."""
     prepare_o8_local_fixture_catalog(output_dir)
+    by_family = {source.family: source for source in sources}
+    if len(by_family) != len(sources):
+        raise ValueError("O8_IMPORTED_SOURCE_FAMILY_DUPLICATE")
+    if by_family:
+        _prepare_imported_sources(by_family, output_dir)
+    return load_o8_asset_catalog(
+        output_dir, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+    )
+
+
+def overlay_o8_development_imports(
+    sources: tuple[O8ImportedAssetSource, ...], output_dir: Path
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Replace selected development fixtures with verified imported sources."""
     by_family = {source.family: source for source in sources}
     if len(by_family) != len(sources):
         raise ValueError("O8_IMPORTED_SOURCE_FAMILY_DUPLICATE")

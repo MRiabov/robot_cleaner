@@ -125,7 +125,11 @@ def export_o8_catalog_stage(
                 role,
                 catalog[family],
                 catalog_profile,
-                translate=(-15.0 + column * 10.0, -10.0 + row * 10.0, 0.0),
+                translate=(
+                    -15.0 + column * 10.0,
+                    -10.0 + row * 10.0,
+                    -catalog[family].prepared.bounds_min_m[2],
+                ),
                 source_semantic_id=f"catalog.{family.value}",
             )
         )

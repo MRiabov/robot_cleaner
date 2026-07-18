@@ -64,10 +64,16 @@ def render_outdoor_portfolio(
     focus_bounds: Mapping[str, Bounds3D] | None = None,
     flat_terrain: bool = False,
     claim_boundary: str | None = None,
+    view_notices: Mapping[str, str] | None = None,
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError(f"{error_prefix}_RESOLUTION_TOO_SMALL")
+    notices = dict(view_notices or {})
+    unknown_notice_views = notices.keys() - poses.keys()
+    if unknown_notice_views:
+        unknown = ",".join(sorted(unknown_notice_views))
+        raise ValueError(f"{error_prefix}_UNKNOWN_NOTICE_VIEW:{unknown}")
     started = perf_counter()
     output_dir.mkdir(parents=True, exist_ok=True)
     materials = {item.semantic_id: item.material for item in specification.objects}
@@ -164,7 +170,14 @@ def render_outdoor_portfolio(
                     raise RuntimeError(f"{error_prefix}_MISSING_RGB")
                 rgb_array = np.asarray(rgb)
                 path = output_dir / f"{view_id}-{pass_id}.png"
-                _save(rgb_array, path, title, view_id, pass_id)
+                _save(
+                    rgb_array,
+                    path,
+                    title,
+                    view_id,
+                    pass_id,
+                    notice=notices.get(view_id),
+                )
                 digests[path.name] = o1_digest_file(path)
                 if pass_id == "shaded":
                     if normal is None:
@@ -175,7 +188,14 @@ def render_outdoor_portfolio(
                         ("edge", o1_edge_rgb(normal_array)),
                     ):
                         diagnostic_path = output_dir / f"{view_id}-{name}.png"
-                        _save(pixels, diagnostic_path, title, view_id, name)
+                        _save(
+                            pixels,
+                            diagnostic_path,
+                            title,
+                            view_id,
+                            name,
+                            notice=notices.get(view_id),
+                        )
                         digests[diagnostic_path.name] = o1_digest_file(diagnostic_path)
                     bounds_path = output_dir / f"{view_id}-world-bounds.png"
                     _save_bounds(
@@ -184,6 +204,7 @@ def render_outdoor_portfolio(
                         title,
                         view_id,
                         compiled_focus_bounds,
+                        notice=notices.get(view_id),
                     )
                     digests[bounds_path.name] = o1_digest_file(bounds_path)
             render_duration_s += perf_counter() - render_started
@@ -240,6 +261,7 @@ def render_outdoor_portfolio(
             "neutral declared roles; contact, support, dynamics, and policy behavior "
             "are NOT_EVALUATED by this visual-only portfolio."
         ),
+        "view_notices": notices,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     path = output_dir / manifest_name
@@ -270,7 +292,13 @@ def _outdoor_surface_colour(
 
 
 def _save(
-    pixels: np.ndarray, path: Path, title: str, view_id: str, pass_id: str
+    pixels: np.ndarray,
+    path: Path,
+    title: str,
+    view_id: str,
+    pass_id: str,
+    *,
+    notice: str | None = None,
 ) -> None:
     image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(image)
@@ -288,6 +316,7 @@ def _save(
         stroke_width=1,
         stroke_fill="black",
     )
+    _draw_notice(draw, image.width, notice)
     image.save(path)
 
 
@@ -297,6 +326,8 @@ def _save_bounds(
     title: str,
     view_id: str,
     focus_bounds: Mapping[str, Bounds3D],
+    *,
+    notice: str | None = None,
 ) -> None:
     image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(image)
@@ -313,4 +344,18 @@ def _save_bounds(
             f"({bounds.maximum.x_m:.2f}, {bounds.maximum.y_m:.2f}, {bounds.maximum.z_m:.2f}) m",
             fill="white",
         )
+    _draw_notice(draw, image.width, notice)
     image.save(path)
+
+
+def _draw_notice(draw: ImageDraw.ImageDraw, width: int, notice: str | None) -> None:
+    if notice is None:
+        return
+    draw.rectangle((12, 48, width - 12, 86), fill=(125, 24, 24))
+    draw.text(
+        (20, 59),
+        notice,
+        fill="white",
+        stroke_width=1,
+        stroke_fill="black",
+    )

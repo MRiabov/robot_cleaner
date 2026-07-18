@@ -143,13 +143,20 @@ scene or coverage predicate identifies a missing visual family.
 
 ### Processing And Runtime Format
 
-- Original sources may be preserved in a separate preparation cache when their
-  CC0 license and pack budget permit; they are never loaded by Genesis or
-  included in the ordinary derived pack. The O8 selective-acquisition command
-  instead deletes its scoped upstream source bundle after hashes, provenance and
-  derived artifacts are complete. Failed preparation retains the named scoped
-  workspace for diagnosis, and pinned upstream URLs and hashes support
-  deterministic reacquisition.
+- Original sources are preserved in an ignored, provider- and revision-scoped
+  review cache while their derived meshes remain under visual review. They are
+  never loaded by Genesis or included in the ordinary derived pack. Successful
+  preparation records the exact cache path in its acquisition lock; failed
+  preparation retains the named scoped workspace for diagnosis. A source bundle
+  is deleted only after explicit approval of its derived meshes, so decimation
+  can be adjusted without reacquiring the upstream asset.
+- Authenticated marketplace acquisition may read a local secret only at command
+  execution. BlenderKit overlays pin public CC0 metadata and downloaded source
+  hashes, use a separately installed headless Blender executable for `.blend`
+  conversion, and record the executable version. API keys, signed download URLs,
+  `.blend` files and intermediate source GLBs are excluded from the repository,
+  derived pack and ordinary CI. The Blender executable is intentionally not a
+  Python project dependency because its embedded Python ABI is release-specific.
 - The offline preparation pipeline normalizes real-world metres, origin,
   orientation, mesh/material names, UVs, and texture channels.
 - Derived render assets use normalized GLB as the portable prepared mesh. Every
@@ -206,6 +213,12 @@ when the required review cameras retain the recognizable silhouette and the
 collision result still represents a meaningful obstacle. An asset-specific
 exception requires a failed visual review at the ceiling plus measured renderer
 and collision-budget allowance.
+
+O8's ordinary-object preparation uses a deliberately stricter `900`-triangle
+default and `300`-triangle tiny/simple tier. Fewer than twenty percent of its
+fifteen families may use at most `1,500` triangles when a complex or physically
+large mesh fails recognition at `900`. The post-conversion prepared GLB count is
+authoritative; source and Blender edit-mesh counts do not satisfy the ceiling.
 
 When a separate collision proxy is justified, its initial maximum complexity is:
 

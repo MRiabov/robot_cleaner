@@ -192,11 +192,11 @@ class ResidentialSceneGenerator:
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
         crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
         crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
-        # Preserve the accepted conservative route proxy. The exact sedan mesh
-        # sits inside it; the van stays independently reviewable until a fixed
-        # scene explicitly owns a larger vehicle envelope.
+        # Keep the neutral route proxy equal to the selected sedan-family asset;
+        # the van stays independently reviewable until a fixed scene explicitly
+        # owns its larger envelope.
         vehicle_family = "sedan"
-        vehicle_size = (1.90, 4.20, 1.60)
+        vehicle_size = (1.79, 4.38, 1.41)
         add(
             _object(
                 "site.road",
