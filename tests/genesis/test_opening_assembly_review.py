@@ -20,6 +20,7 @@ from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_TOP_ACCUMULATION_POWER,
     FILM_UNIFORM_FLOOR,
     film_opacity_textures,
+    opacity_after_removed_instances,
 )
 
 pytestmark = [
@@ -114,3 +115,7 @@ def test_film_opacity_accumulates_toward_pane_top() -> None:
         complete_mask[-quarter_height:].mean() * 2.0
     )
     assert complete_mask.min() > 0
+    partial_mask = opacity_after_removed_instances(complete_mask, completed_instances=4)
+    frontier = round(complete_mask.shape[1] * 4 / 10)
+    assert partial_mask[:, :frontier].max() == 0
+    assert partial_mask[:, frontier:].min() > 0
