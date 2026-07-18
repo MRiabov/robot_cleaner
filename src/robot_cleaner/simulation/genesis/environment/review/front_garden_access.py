@@ -36,7 +36,10 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
     o1_normal_rgb,
     o1_review_reference_position,
 )
-from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
@@ -44,12 +47,17 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
+from robot_cleaner.simulation.openusd.grass_model import (
+    GRASS_MODEL_TAG,
+    PreparedGrassModel,
+)
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v3"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v4"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
+    "grass-model-closeup",
     "side-gate-closeup",
 )
 
@@ -61,6 +69,7 @@ def render_o5_front_garden_access_review(
     *,
     resolution: tuple[int, int] = (960, 720),
     texture_catalog: PreparedResidentialTextureCatalog | None = None,
+    grass_model: PreparedGrassModel | None = None,
 ) -> Path:
     """Camera-render O5's real USD meshes in their complete street/house scene.
 
@@ -75,7 +84,9 @@ def render_o5_front_garden_access_review(
     specification = materialize_o1_runtime_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_dir = output_dir / "stage"
-    sidecar = export_o5_front_garden_access_stage(specification, stage_dir)
+    sidecar = export_o5_front_garden_access_stage(
+        specification, stage_dir, grass_model=grass_model
+    )
     semantic_colours = _semantic_colours(
         tuple(entry.semantic_id for entry in sidecar.entries)
     )
@@ -94,15 +105,23 @@ def render_o5_front_garden_access_review(
     poses = _poses(specification)
     digests: dict[str, str] = {}
     mapping: dict[str, str] = {}
+    shaded_runtime_types: dict[str, str] = {}
     build_duration_s = 0.0
     render_duration_s = 0.0
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
+        runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         active_texture_catalog = texture_catalog if pass_id == "shaded" else None
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o5-front-garden-access.usda",
             sidecar,
             build=False,
+            runtime_entities=runtime_entities,
+            runtime_meshes=(
+                {grass_model.asset.runtime_glb_sha256: grass_model.asset.runtime_glb}
+                if grass_model is not None
+                else None
+            ),
             surface_colours=colours,
             surface_resolver=(
                 genesis_review_surface_resolver(specification, active_texture_catalog)
@@ -161,6 +180,14 @@ def render_o5_front_garden_access_review(
             build_started = perf_counter()
             build_genesis_scene(typed)
             build_duration_s += perf_counter() - build_started
+            if pass_id == "shaded":
+                shaded_runtime_types = {
+                    semantic_id: type(entity).__name__
+                    for semantic_id, entity in sorted(runtime_entities.items())
+                }
+                _validate_grass_model_runtime(
+                    specification, grass_model, shaded_runtime_types
+                )
             typed.step()
             render_started = perf_counter()
             for view_id, camera in cameras.items():
@@ -220,6 +247,9 @@ def render_o5_front_garden_access_review(
         "professional_grass_texture": _grass_texture_record(
             specification, texture_catalog
         ),
+        "professional_grass_model": _grass_model_record(
+            specification, grass_model, shaded_runtime_types
+        ),
         "timings_s": {
             "build_all_passes": build_duration_s,
             "render_all_views": render_duration_s,
@@ -235,6 +265,61 @@ def render_o5_front_garden_access_review(
     path = output_dir / "o5-runtime-review-manifest.json"
     path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
+
+
+def _validate_grass_model_runtime(
+    specification: ResidentialSceneSpec,
+    grass_model: PreparedGrassModel | None,
+    runtime_types: dict[str, str],
+) -> None:
+    grass_ids = {
+        item.semantic_id
+        for item in specification.objects
+        if GRASS_MODEL_TAG in item.tags
+    }
+    if grass_model is None:
+        if grass_ids & set(runtime_types):
+            raise RuntimeError("O5_GRASS_MODEL_RENDERED_WITHOUT_PREPARED_ASSET")
+        return
+    if not grass_ids or any(
+        runtime_types.get(identifier) != "KinematicEntity" for identifier in grass_ids
+    ):
+        raise RuntimeError("O5_GRASS_MODEL_NOT_KINEMATIC_VISUAL")
+
+
+def _grass_model_record(
+    specification: ResidentialSceneSpec,
+    grass_model: PreparedGrassModel | None,
+    runtime_types: dict[str, str],
+) -> dict[str, object] | None:
+    if grass_model is None:
+        return None
+    grass_ids = tuple(
+        item.semantic_id
+        for item in specification.objects
+        if GRASS_MODEL_TAG in item.tags
+    )
+    return {
+        "catalog_revision": grass_model.catalog_revision,
+        "polyhaven_id": grass_model.polyhaven_id,
+        "source_page": grass_model.source_page,
+        "authors": grass_model.authors,
+        "license_id": grass_model.license_id,
+        "alpha_url": grass_model.alpha_url,
+        "alpha_md5": grass_model.alpha_md5,
+        "source_node_names": grass_model.source_node_names,
+        "scatter_seed": grass_model.scatter_seed,
+        "imported_tufts_per_tile": grass_model.tile_tuft_count,
+        "tile_triangle_count": grass_model.asset.triangle_count,
+        "lawn_model_instance_count": len(grass_ids),
+        "runtime_glb_sha256": grass_model.asset.runtime_glb_sha256,
+        "usd_layer_sha256": grass_model.asset.usd_layer_sha256,
+        "interaction_role": InteractionRole.KINEMATIC_VISUAL.value,
+        "collision_enabled": False,
+        "runtime_entity_types": {
+            identifier: runtime_types[identifier] for identifier in grass_ids
+        },
+    }
 
 
 def _grass_texture_record(
@@ -289,6 +374,7 @@ def _poses(
     objects = {item.semantic_id: item for item in specification.objects}
     path = objects["terrain.entrance-path"].geometry.world_bounds
     gate = objects["access.side-gate"].geometry.world_bounds
+    lawn = objects["garden.lawn.front"].geometry.world_bounds
     path_center = (
         (path.minimum.x_m + path.maximum.x_m) / 2.0,
         (path.minimum.y_m + path.maximum.y_m) / 2.0,
@@ -302,6 +388,16 @@ def _poses(
     poses["front-garden-access-closeup"] = (
         (path_center[0] + 8.0, path_center[1] - 12.0, path_center[2] + 4.5),
         (path_center[0] + 1.5, path_center[1] - 3.0, path_center[2] - 0.4),
+        (0.0, 0.0, 1.0),
+    )
+    lawn_center = (
+        (lawn.minimum.x_m + lawn.maximum.x_m) / 2.0,
+        (lawn.minimum.y_m + lawn.maximum.y_m) / 2.0,
+        lawn.maximum.z_m,
+    )
+    poses["grass-model-closeup"] = (
+        (lawn_center[0] + 2.4, lawn_center[1] - 2.2, lawn_center[2] + 0.65),
+        (lawn_center[0], lawn_center[1], lawn_center[2] + 0.08),
         (0.0, 0.0, 1.0),
     )
     poses["side-gate-closeup"] = (

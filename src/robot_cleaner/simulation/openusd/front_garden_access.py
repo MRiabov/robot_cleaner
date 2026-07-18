@@ -4,13 +4,31 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from pxr import Usd, UsdGeom
+
+from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+)
+from robot_cleaner.simulation.artifact_contracts import (
+    UsdSidecarEntry,
+    canonical_json_sha256,
+)
 from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
+)
+from robot_cleaner.simulation.openusd.grass_model import (
+    GRASS_MODEL_CATALOG_REVISION,
+    GRASS_MODEL_TAG,
+    PreparedGrassModel,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
+    stage_inventory_digest,
+    validate_fixture_stage,
 )
 
 _O5_PREFIXES = (
@@ -35,7 +53,10 @@ _O5_REQUIRED_IDS = frozenset(
 
 
 def export_o5_front_garden_access_stage(
-    specification: ResidentialSceneSpec, output_dir: Path
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    *,
+    grass_model: PreparedGrassModel | None = None,
 ) -> UsdStageSidecar:
     """Export the complete front-access assembly with its O1--O4 context.
 
@@ -54,15 +75,114 @@ def export_o5_front_garden_access_stage(
         raise ValueError(
             "O5_FRONT_GARDEN_ACCESS_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
         )
-    return export_geometry_stage(
+    grass_ids = {
+        identifier
+        for identifier in selected_ids
+        if GRASS_MODEL_TAG in by_id[identifier].tags
+    }
+    geometry_ids = selected_ids - grass_ids
+    sidecar = export_geometry_stage(
         output_dir,
         "o5-front-garden-access.usda",
         {
             identifier: by_id[identifier].geometry.shared_geometry
-            for identifier in sorted(selected_ids)
+            for identifier in sorted(geometry_ids)
         },
         {
             identifier: by_id[identifier].interaction_role
-            for identifier in sorted(selected_ids)
+            for identifier in sorted(geometry_ids)
         },
     )
+    if grass_model is None:
+        return sidecar
+    return _compose_grass_model_instances(
+        output_dir / "o5-front-garden-access.usda",
+        output_dir / "o5-front-garden-access.sidecar.json",
+        sidecar,
+        tuple(by_id[identifier] for identifier in sorted(grass_ids)),
+        grass_model,
+    )
+
+
+def _compose_grass_model_instances(
+    stage_path: Path,
+    sidecar_path: Path,
+    base_sidecar: UsdStageSidecar,
+    objects: tuple[SceneObject, ...],
+    grass_model: PreparedGrassModel,
+) -> UsdStageSidecar:
+    if grass_model.catalog_revision != GRASS_MODEL_CATALOG_REVISION:
+        raise ValueError("O5_GRASS_MODEL_CATALOG_REVISION_MISMATCH")
+    stage = Usd.Stage.Open(str(stage_path))
+    if stage is None:
+        raise RuntimeError("O5_GRASS_MODEL_STAGE_OPEN_FAILED")
+    entries = list(base_sidecar.entries)
+    for item in objects:
+        entries.append(_add_grass_model_reference(stage, item, grass_model))
+    stage.GetRootLayer().Save()
+    ordered = tuple(sorted(entries, key=lambda entry: entry.semantic_id))
+    sidecar = UsdStageSidecar(
+        export_revision="m8-o5-grass-model-v1",
+        inventory_digest=canonical_json_sha256(
+            [entry.model_dump(mode="json") for entry in ordered]
+        ),
+        stage_inventory_digest=stage_inventory_digest(stage),
+        entries=ordered,
+    )
+    sidecar_path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    validate_fixture_stage(stage_path, sidecar)
+    return sidecar
+
+
+def _add_grass_model_reference(
+    stage: Usd.Stage, item: SceneObject, grass_model: PreparedGrassModel
+) -> UsdSidecarEntry:
+    if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL:
+        raise ValueError(f"O5_GRASS_MODEL_ROLE_INVALID:{item.semantic_id}")
+    if not isinstance(item.geometry, BoxGeometry):
+        raise ValueError(f"O5_GRASS_MODEL_PROXY_BOX_REQUIRED:{item.semantic_id}")
+    box = item.geometry
+    prepared = grass_model.asset
+    path = f"/M8/s_{item.semantic_id.encode().hex()}"
+    instance = UsdGeom.Xform.Define(stage, path)
+    instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
+    instance.AddTranslateOp().Set(
+        (
+            box.center_x_m,
+            box.center_y_m,
+            box.center_z_m - box.size_z_m / 2.0 - prepared.bounds_min_m[2],
+        )
+    )
+    instance.AddRotateXYZOp().Set((0.0, 0.0, _model_yaw_deg(item)))
+    prim = instance.GetPrim()
+    prim.SetCustomDataByKey("m8:runtime_glb_sha256", prepared.runtime_glb_sha256)
+    prim.SetCustomDataByKey("m8:asset_id", prepared.asset_id)
+    prim.SetCustomDataByKey("m8:usd_layer_sha256", prepared.usd_layer_sha256)
+    prim.SetCustomDataByKey("m8:source_semantic_id", item.semantic_id)
+    prim.SetCustomDataByKey("m8:license_id", prepared.license_id)
+    prim.SetCustomDataByKey("m8:source_uri", prepared.source_uri)
+    prim.SetCustomDataByKey("m8:asset_origin", "imported-cc0-model")
+    prim.SetCustomDataByKey("m8:catalog_revision", grass_model.catalog_revision)
+    geometry_name = "mesh" if len(prepared.components) == 1 else "mesh_000"
+    return UsdSidecarEntry(
+        semantic_id=item.semantic_id,
+        prim_path=path,
+        geometry_prim_path=f"{path}/{geometry_name}",
+        geometry_digest=prepared.runtime_glb_sha256,
+        interaction_role=InteractionRole.KINEMATIC_VISUAL,
+        geometry_form="mesh",
+        collision_enabled=False,
+        genesis_entity_name=item.semantic_id,
+        genesis_locator=f"genesis.entity:{item.semantic_id}",
+    )
+
+
+def _model_yaw_deg(item: SceneObject) -> float:
+    values = tuple(
+        tag.removeprefix("model-yaw-deg:")
+        for tag in item.tags
+        if tag.startswith("model-yaw-deg:")
+    )
+    if len(values) != 1:
+        raise ValueError(f"O5_GRASS_MODEL_YAW_REQUIRED:{item.semantic_id}")
+    return float(values[0])

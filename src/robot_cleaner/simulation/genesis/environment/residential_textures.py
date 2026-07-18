@@ -105,6 +105,8 @@ def genesis_review_surface_resolver(
 
     def resolve(gs: Any, semantic_id: str, supports_uv: bool) -> Any:
         item = objects[semantic_id]
+        if "preserve-authored-material" in item.tags:
+            return None
         material = item.material
         if material in (SurfaceMaterial.GLASS, SurfaceMaterial.UPVC):
             return genesis_surface_for_material(
@@ -134,6 +136,8 @@ def genesis_review_uv_resolver(
 
     def resolve(semantic_id: str) -> ReviewUvMapping | None:
         item = objects[semantic_id]
+        if "preserve-authored-material" in item.tags:
+            return None
         material = item.material
         if (
             material is None

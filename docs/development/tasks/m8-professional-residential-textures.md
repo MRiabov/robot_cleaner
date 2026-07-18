@@ -13,10 +13,13 @@ instead of flat debug colours. The same neutral scene retains separate physical
 material, collision, interaction-role, and cleanability truth.
 
 The O5 front-garden portfolio resolves `SurfaceMaterial.GRASS` to the curated
-Poly Haven `leafy_grass` set. Its diffuse, roughness, normal and source
-displacement channels use the same pinned preparation path. Displacement
-strengthens visual normal detail only: lawn geometry, support, interaction role
-and collision representation stay unchanged, and no grass-blade mesh is added.
+Poly Haven `leafy_grass` set and dresses the front lawn with the requested
+Poly Haven [`grass_medium_01`](https://polyhaven.com/a/grass_medium_01) 3D model.
+The model path verifies the glTF, binary, diffuse, ARM, normal and separate
+alpha-map pins, derives a deterministic dense tile from the imported tuft
+variants, and retains cutout blade geometry and authored UVs. The original lawn
+remains the only collidable/support surface; all grass-model instances are
+collision-disabled `KINEMATIC_VISUAL` entities.
 
 ## Source Requirements
 
@@ -46,13 +49,16 @@ and collision representation stay unchanged, and no grass-blade mesh is added.
   O2 and O5 review scenes, without a parallel scene renderer.
 - Bounded material-specific visual relief derived from Poly Haven displacement
   because Genesis 1.2.2 cannot consume a height channel directly.
+- Deterministic preparation and lawn placement of the CC0 `grass_medium_01`
+  imported model, including its separate alpha cutout map and a bounded visual
+  triangle ceiling.
 - Offline tests and an executable review artifact.
 
 ## Out Of Scope
 
 - Publishing the derived pack to the owner-controlled Hugging Face namespace.
 - Ray-traced HDRI lighting, wet-weather simulation, decals, geometry
-  displacement, or calibrated sim-to-real appearance.
+  displacement, collidable grass blades, or calibrated sim-to-real appearance.
 - Re-authoring imported O8 GLB materials; imported assets keep their authored
   material slots and texture payloads.
 - M8 final acceptance or any model-backed policy qualification claim.
@@ -86,6 +92,11 @@ and collision representation stay unchanged, and no grass-blade mesh is added.
   apertures do not receive ordinary curtains.
 - Downloaded and derived texture binaries remain under ignored `data/` or
   `artifacts/` paths and are not committed to Git.
+- `grass_medium_01` preparation verifies every upstream MD5 before deriving a
+  reusable 1.15 m tile. Each scene instance references the prepared mesh, keeps
+  the authored cutout material, and must materialize as `KinematicEntity` with
+  collision disabled. The static lawn remains responsible for support and
+  navigation.
 
 ## Acceptance Scenarios
 
@@ -114,6 +125,14 @@ and collision representation stay unchanged, and no grass-blade mesh is added.
   rigid entities, scene geometry, cameras, diagnostic passes, and task truth do
   not change.
 
+### Scenario: Show real grass blades without physical intersections
+
+- Given: the pinned `grass_medium_01` source and fixed O5 seed/profile.
+- When: model preparation and the O5 review command run.
+- Then: the shaded close-up shows imported tuft/blade geometry, the manifest
+  records every grass instance as `KinematicEntity`, and every corresponding
+  sidecar entry has `collision_enabled=false` while the lawn collider remains.
+
 ## Model And Data Work
 
 Not applicable. This task adds deterministic visual assets and rendering
@@ -126,7 +145,9 @@ just check
 just file-size
 just check-genesis-lifecycle
 uv run --locked pytest -q tests/general/test_residential_texture_catalog.py
+uv run --locked pytest -q tests/general/test_front_garden_access.py tests/general/test_front_garden_access_stage.py tests/general/test_grass_model_catalog.py
 just prepare-m8-residential-textures
+just prepare-m8-grass-model
 just render-dispatch render-m8-textured-environment artifacts/milestone-8/residential-textures
 ```
 
@@ -145,15 +166,12 @@ pending independent visual acceptance.
 
 The O5 follow-up command writes
 `artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`.
-At seed 0 the manifest binds scene digest `9ff88eae...ac7`, prepared catalog
-digest `9bb7f264...9e6d`, the four prepared `leafy_grass` channel hashes, and 565
-collision-disabled kinematic review mappings with zero rigid context entities.
-Original-resolution inspection of the front and front-garden close-up confirms
-that the lawn and surrounding grass regions carry visible photographic detail
-without a grass mesh, missing surface, clipping, or texture contamination of
-the semantic-ID and collision-role passes. This is `FAST_KINEMATIC_VISUAL`
-appearance evidence only; collision, contact, support, dynamics, navigation and
-policy remain `NOT_EVALUATED`.
+At seed 0 it records the exact `grass_medium_01` source nodes, CC0 authors,
+scatter seed, prepared GLB/USD hashes, tile/source triangle counts and all lawn
+instance runtime types. Original-resolution inspection uses the dedicated
+`grass-model-closeup` shaded, semantic-ID and collision-role passes. This is
+`FAST_KINEMATIC_VISUAL` appearance evidence only; collision, contact, support,
+dynamics, navigation and policy remain `NOT_EVALUATED`.
 
 ## Documentation Impact
 

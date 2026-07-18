@@ -985,12 +985,14 @@ contact, support, stability, navigation, dynamics, and policy behavior
 
 Dependent visual-material follow-up: the O5 shaded portfolio now binds the
 hash-pinned CC0 Poly Haven `leafy_grass` PBR set to the existing lawn and native
-terrain material regions. This adds visible grass texture without adding grass
-geometry or changing lawn collision/support truth. Semantic and collision
-passes remain untextured diagnostics; the manifest records the exact source,
-prepared channel hashes, visual-normal-only height effect and unchanged
-physical/collision boundary. The inspected seed-0 follow-up maps 565
-collision-disabled kinematic entities and adds zero rigid context entities.
+terrain material regions and places the exact requested Poly Haven
+`grass_medium_01` model over the front lawn. Its imported blade/tuft geometry,
+authored UVs and separately pinned alpha map are prepared into a deterministic
+reusable visual tile. The static lawn remains the only collision/support
+surface; every grass tile is `KINEMATIC_VISUAL`, collision-disabled and excluded
+from route obstacles. Semantic and collision passes remain diagnostic; the
+manifest records the source pins, prepared hashes, triangle budget and observed
+runtime entity type for every model instance.
 This is implementation evidence only and does not change O5's unaccepted
 status.
 

@@ -349,6 +349,11 @@ def _garden_composition(
                 "garden.lawn.front", "garden.lawn", GardenContentCategory.VEGETATION
             ),
             *placements_for_prefixes(
+                ("garden.lawn.front.grass-model.",),
+                "garden.lawn",
+                GardenContentCategory.VEGETATION,
+            ),
+            *placements_for_prefixes(
                 ("access.entrance", "garden.planter.front", "garden.lightwell"),
                 "garden.front-access",
                 GardenContentCategory.STRUCTURE,

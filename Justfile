@@ -192,6 +192,10 @@ render-m8-o8-imported-development asset_root="artifacts/milestone-8/o8-imported-
 prepare-m8-residential-textures profile="review" output_dir="data/m8-residential-textures/review":
     uv run --locked python scripts/prepare_m8_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
 
+# Fetch, verify, scatter, and prepare the requested Poly Haven Grass Medium 01 tile.
+prepare-m8-grass-model output_dir="data/m8-grass-model/review":
+    uv run --locked python scripts/prepare_m8_grass_model.py --output-dir {{quote(output_dir)}}
+
 # Render the existing accepted O2 review scene with Poly Haven PBR materials.
 render-m8-textured-environment seed="202" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" output_dir="artifacts/milestone-8/residential-textures":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o2-house-structural --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --output-dir {{quote(output_dir)}}
@@ -277,9 +281,9 @@ render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" o
 render-m8-o4-operable-motion seed="801" profile="dublin-operable-windows" output_dir="artifacts/milestone-8/o4-operable-motion":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-operable-motion --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
-# Render O5 with the imported Poly Haven grass/PBR catalog on visual-only Genesis entities.
-render-m8-o5-front-garden-access seed="0" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" output_dir="artifacts/milestone-8/o5-front-garden-access":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o5-front-garden-access --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --output-dir {{quote(output_dir)}}
+# Render O5 with imported Poly Haven PBR surfaces and real grass-model instances.
+render-m8-o5-front-garden-access seed="0" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" grass_model_manifest="data/m8-grass-model/review/prepared-grass-model.json" output_dir="artifacts/milestone-8/o5-front-garden-access":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o5-front-garden-access --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --grass-model {{quote(grass_model_manifest)}} --output-dir {{quote(output_dir)}}
 
 # Repeated full articulated-robot resets on the exact O1 collision heightfield.
 qualify-m8-o5-rigid-spawn seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-rigid-spawn":

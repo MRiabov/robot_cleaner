@@ -105,6 +105,7 @@ class SceneValidator:
                     "transform-derived",
                     INTERIOR_BACKGROUND_TAG,
                 }.intersection(item.tags)
+                and not _is_lawn_grass_model_dressing(item)
             ):
                 reject(
                     SceneValidationReason.VISUAL_ROLE_INTERSECTION, (item.semantic_id,)
@@ -558,6 +559,15 @@ def _intersects_task_envelope(
     geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
 ) -> bool:
     return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5
+
+
+def _is_lawn_grass_model_dressing(item: SceneObject) -> bool:
+    """Allow only the named non-physical imported model over its lawn parent."""
+    return (
+        item.kind is SceneObjectKind.PLANT
+        and item.parent_id == "garden.lawn.front"
+        and {"imported-grass-model", "visual-ground-dressing"} <= set(item.tags)
+    )
 
 
 def _polygon_has_area(polygon: Polygon2D) -> bool:

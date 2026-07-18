@@ -12,6 +12,10 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 
+_GRASS_MODEL_TILE_SIZE_M = 1.16
+_GRASS_MODEL_HEIGHT_M = 0.34
+_GRASS_MODEL_TAG = "imported-grass-model"
+
 
 def build_front_garden_objects(
     objects: list[SceneObject],
@@ -43,20 +47,24 @@ def build_front_garden_objects(
     lawn_front_m = topology.lot_origin.y_m - topology.house_translation.y_m + 0.35
     lawn_rear_m = max(lawn_front_m + 0.8, foundation.world_bounds.minimum.y_m - 0.35)
     if lawn_right_m - lawn_left_m > 0.5:
-        result.append(
-            _object(
-                "garden.lawn.front",
-                SceneObjectKind.LAWN,
-                InteractionRole.STATIC_COLLIDABLE,
-                (lawn_left_m + lawn_right_m) / 2.0,
-                (lawn_front_m + lawn_rear_m) / 2.0,
-                0.025,
-                lawn_right_m - lawn_left_m,
-                lawn_rear_m - lawn_front_m,
-                0.05,
-                SurfaceMaterial.GRASS,
-                "customer",
-                tags=("garden-region", "front-lawn", f"seed-variant:{seed % 3}"),
+        lawn = _object(
+            "garden.lawn.front",
+            SceneObjectKind.LAWN,
+            InteractionRole.STATIC_COLLIDABLE,
+            (lawn_left_m + lawn_right_m) / 2.0,
+            (lawn_front_m + lawn_rear_m) / 2.0,
+            0.025,
+            lawn_right_m - lawn_left_m,
+            lawn_rear_m - lawn_front_m,
+            0.05,
+            SurfaceMaterial.GRASS,
+            "customer",
+            tags=("garden-region", "front-lawn", f"seed-variant:{seed % 3}"),
+        )
+        result.append(lawn)
+        result.extend(
+            _grass_model_dressing(
+                _box({lawn.semantic_id: lawn}, lawn.semantic_id), seed
             )
         )
     result.extend(_bed_edging(bed))
@@ -66,6 +74,44 @@ def build_front_garden_objects(
     result.extend(_planters(path, seed))
     if "basement" in profile_id or seed % 5 == 0:
         result.extend(_lightwell_assembly(foundation, seed))
+    return tuple(result)
+
+
+def _grass_model_dressing(lawn: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+    """Place real-model proxies over the physical lawn without adding colliders."""
+    columns = max(1, int(lawn.size_x_m / _GRASS_MODEL_TILE_SIZE_M))
+    rows = max(1, int(lawn.size_y_m / _GRASS_MODEL_TILE_SIZE_M))
+    step_x_m = lawn.size_x_m / columns
+    step_y_m = lawn.size_y_m / rows
+    top_z_m = lawn.world_bounds.maximum.z_m
+    result: list[SceneObject] = []
+    for row in range(rows):
+        for column in range(columns):
+            index = row * columns + column + 1
+            yaw_deg = (seed * 90 + index * 90) % 360
+            result.append(
+                _object(
+                    f"garden.lawn.front.grass-model.{index:03d}",
+                    SceneObjectKind.PLANT,
+                    InteractionRole.KINEMATIC_VISUAL,
+                    lawn.world_bounds.minimum.x_m + (column + 0.5) * step_x_m,
+                    lawn.world_bounds.minimum.y_m + (row + 0.5) * step_y_m,
+                    top_z_m + _GRASS_MODEL_HEIGHT_M / 2.0,
+                    min(_GRASS_MODEL_TILE_SIZE_M, step_x_m),
+                    min(_GRASS_MODEL_TILE_SIZE_M, step_y_m),
+                    _GRASS_MODEL_HEIGHT_M,
+                    SurfaceMaterial.GRASS,
+                    "customer",
+                    parent_id="garden.lawn.front",
+                    reachable=False,
+                    tags=(
+                        _GRASS_MODEL_TAG,
+                        "visual-ground-dressing",
+                        "preserve-authored-material",
+                        f"model-yaw-deg:{yaw_deg}",
+                    ),
+                )
+            )
     return tuple(result)
 
 

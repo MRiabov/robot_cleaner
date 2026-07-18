@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
     SceneObjectKind,
     SceneValidationReason,
 )
@@ -32,6 +33,25 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
     assert by_id["garden.lawn.front"].kind is SceneObjectKind.LAWN
     assert by_id["access.entrance.railing.west.top"].kind is SceneObjectKind.RAILING
     assert by_id["garden.lightwell.floor"].protected
+
+
+def test_front_lawn_uses_visible_imported_models_without_new_collision() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    lawn = next(
+        item for item in scene.objects if item.semantic_id == "garden.lawn.front"
+    )
+    grass = tuple(item for item in scene.objects if "imported-grass-model" in item.tags)
+
+    assert len(grass) >= 12
+    assert lawn.interaction_role is InteractionRole.STATIC_COLLIDABLE
+    assert all(item.kind is SceneObjectKind.PLANT for item in grass)
+    assert all(
+        item.interaction_role is InteractionRole.KINEMATIC_VISUAL for item in grass
+    )
+    assert all(item.parent_id == lawn.semantic_id for item in grass)
+    assert all("visual-ground-dressing" in item.tags for item in grass)
+    assert all(item.geometry.size_z_m >= 0.17 for item in grass)
+    assert SceneValidator().validate(scene).valid
 
 
 def test_o5_gate_variants_change_leaf_orientation_and_physical_members() -> None:

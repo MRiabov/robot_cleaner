@@ -98,6 +98,7 @@ from robot_cleaner.simulation.openusd.assets import (
     prepare_runtime_asset,
     write_tiny_project_owned_runtime_fixture,
 )
+from robot_cleaner.simulation.openusd.grass_model import load_prepared_grass_model
 from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
 )
@@ -838,6 +839,13 @@ def render_m8_o5_front_garden_access(
         readable=True,
         help="Prepared Poly Haven catalog for the shaded lawn and garden pass.",
     ),
+    grass_model: Path | None = typer.Option(
+        None,
+        "--grass-model",
+        exists=True,
+        readable=True,
+        help="Prepared Poly Haven 3D grass-model manifest for lawn instances.",
+    ),
 ) -> None:
     """Render O5 front-garden and access assemblies through actual Genesis."""
     prepared = (
@@ -845,12 +853,16 @@ def render_m8_o5_front_garden_access(
         if texture_catalog is not None
         else None
     )
+    prepared_grass_model = (
+        load_prepared_grass_model(grass_model) if grass_model is not None else None
+    )
     typer.echo(
         render_o5_front_garden_access_review(
             seed,
             profile,
             output_dir,
             texture_catalog=prepared,
+            grass_model=prepared_grass_model,
         )
     )
 

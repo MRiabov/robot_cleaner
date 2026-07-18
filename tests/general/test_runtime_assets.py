@@ -40,6 +40,51 @@ def _source_glb(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
 
 
+def test_runtime_asset_preparation_preserves_foliage_cutout_alpha(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "foliage.glb"
+    mesh = trimesh.creation.box(extents=(1.0, 0.5, 0.25))
+    uv = np.tile(np.array(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))), (3, 1))[
+        : len(mesh.vertices)
+    ]
+    texture = Image.new("RGBA", (2, 2), (42, 96, 31, 255))
+    texture.putpixel((0, 0), (0, 0, 0, 0))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        uv=uv,
+        material=trimesh.visual.material.PBRMaterial(
+            baseColorTexture=texture,
+            alphaMode="MASK",
+            alphaCutoff=0.32,
+            doubleSided=True,
+        ),
+    )
+    mesh.export(source, file_type="glb")
+
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.foliage-cutout",
+            source_glb=source,
+            source_sha256=sha256(source.read_bytes()).hexdigest(),
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/foliage-cutout",
+            source_revision="fixture-v1",
+            target_triangles=len(mesh.faces),
+            texture_max_px=256,
+        ),
+        tmp_path / "prepared",
+    )
+    runtime = trimesh.load(prepared.runtime_glb, force="scene", process=False)
+    assert isinstance(runtime, trimesh.Scene)
+    materials = tuple(item.visual.material for item in runtime.geometry.values())
+
+    assert materials
+    assert all(item.alphaMode == "MASK" for item in materials)
+    assert all(item.alphaCutoff == pytest.approx(0.32) for item in materials)
+    assert all(item.doubleSided for item in materials)
+    assert Image.open(prepared.base_colour_texture.texture_path).mode == "RGBA"
+
+
 def test_decimation_fidelity_rejects_candidate_that_drops_source_region() -> None:
     primary = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
     offset = trimesh.transformations.translation_matrix((2.0, 0.0, 0.0))
