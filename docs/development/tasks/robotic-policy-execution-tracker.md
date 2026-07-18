@@ -380,10 +380,15 @@ Cache-available runs measured 51.35--75.19 seconds; the separately measured
 180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
 sources and controller-backed `LOAD-1B` evidence.
 
+Those rigid counts and timings belong to the pre-PR-164 development source.
+The latest merged source structurally compiles 497 non-terrain collidables (491
+boxes and six procedural meshes) into the same aggregate contract; its full
+rigid build/reset timing remains to be rerun.
+
 The dependent [admitted residential visual preview](m9-residential-visual-preview.md)
 provides a reproducible `FAST_VISUAL_ONLY` review path over that same verified
 registration. The inspected seed-0 camera-v2 artifact contains five canonical
-views, 423 semantic bindings over 421 environment `KinematicEntity` objects,
+views, 496 semantic bindings over 494 environment `KinematicEntity` objects,
 one kinematic robot, zero rigid entities, and no collision. It is useful M9
 development evidence for admitted geometry, composition, spawn placement, and
 camera framing only; it does not evaluate reset stability, contact, motion,

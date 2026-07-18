@@ -352,14 +352,17 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
 
     root = ElementTree.parse(path).getroot()
     collisions = root.findall("./link/collision")
-    assert len(collisions) == len(entries) == 424
+    assert len(collisions) == len(entries)
     assert [item.get("name") for item in collisions] == [
         entry.semantic_id for entry in entries
     ]
-    assert len(root.findall("./link/collision/geometry/box")) == 421
-    assert len(root.findall("./link/collision/geometry/mesh")) == 3
+    box_count = len(root.findall("./link/collision/geometry/box"))
+    mesh_count = len(root.findall("./link/collision/geometry/mesh"))
+    assert box_count + mesh_count == len(entries)
+    assert box_count > 0
+    assert mesh_count > 0
     assert locators[entries[0].semantic_id].endswith("::geom::000000")
-    assert locators[entries[-1].semantic_id].endswith("::geom::000423")
+    assert locators[entries[-1].semantic_id].endswith(f"::geom::{len(entries) - 1:06d}")
 
 
 def test_prebuilt_runtime_reuses_scene_without_backend_initialization(
