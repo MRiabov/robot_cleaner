@@ -9,6 +9,7 @@ Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 Platform companion: [Platform Architecture](../platform/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
+Cleaning-execution decision: [Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
 
 ## 1. Purpose
 
@@ -604,6 +605,22 @@ This prevents a cloud model or VLA delay from becoming a stability hazard.
 ## 13. Cleaning Workflow Software
 
 The non-ML cleaning workflow should support deterministic execution after an autonomously selected target passes the required safety and stability gates.
+
+This is a permanent command-authority boundary, not only the first reference
+implementation. Once `MAST_OPERATION` and a pane target are accepted, the local
+deterministic cleaning executor owns alignment motion, contact acquisition and
+maintenance, coverage-path generation and tracking, water timing, interruption
+and bounded back-off behavior, and safe retraction. It advances from measured
+joint, contact, force, water, and safety state rather than from accepted commands
+or model acknowledgements.
+
+AI/ML may supply revisioned pane geometry, a target pose or approach vector,
+obstruction or accident evidence, visibility/contact estimates, and completion
+or second-pass proposals. Those inputs can cause deterministic start, stop,
+reobserve, skip, review, or repeat decisions. They do not contain mounted-
+cleaning mast trajectories or action chunks, and their loss cannot leave mast
+motion or water enabled. Routine human alignment and per-pane confirmation are
+not part of the nominal workflow.
 
 Flow:
 

@@ -963,9 +963,10 @@ Acceptance gate:
   data-plan conclusion. A replay or stub cannot satisfy the probe.
 - The frozen list of model-owned tasks includes image-space perception, a
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
-  fast embodied action for at least one navigation and one alignment/cleaning
-  responsibility, unless the paper and implementation scope are explicitly
-  revised before downstream qualification.
+  fast embodied action for at least one navigation or local-obstacle-response
+  responsibility. Under [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md),
+  mounted-cleaning model work ends at target, anomaly, visibility, contact, or
+  completion evidence and cannot own the physical cleaning trajectory.
 - Raw images, credentials, and unstructured model reasoning are absent from
   persistent proposal and evaluation records.
 - Fixed fixtures serialize deterministically; missing, failed, unsupported, and
@@ -1342,13 +1343,14 @@ Acceptance gate:
 Concurrency: M18 may begin after M11-M12 and relevant M8 fixtures; it does not
 need to wait for the final fast-policy representation decision.
 
-### Milestone 19: Fast Embodied VLA Policy
+### Milestone 19: Fast Embodied Action And Cleaning Supervision
 
 Branch slug: `feature/p0-fast-embodied-policy`
 
-Goal: select and evaluate bounded model-backed action generation for
-latency-sensitive navigation, alignment, and cleaning responsibilities without
-reducing embodied policy to LLM tool calling.
+Goal: select and evaluate bounded model-backed action generation for latency-
+sensitive navigation and local obstacle response, plus model-backed target and
+supervision evidence around deterministic mounted cleaning, without reducing
+embodied policy to LLM tool calling.
 
 Data adequacy gate: `DQA-19` validates embodied trajectories after `FAST-1`
 defines the action representation. It covers observation/action alignment,
@@ -1357,30 +1359,34 @@ contact/recovery transitions, scenario diversity, and held-out leakage. Failure
 routes to M8, M11, M13-M17, or the trajectory-generation/collection source.
 
 Embodied data: `TRAJ-1` creates the model-ready temporal data required by the
-selected representation before `DQA-19`. It includes navigation, alignment,
-cleaning, contact, interruption, recovery, negative, and unsafe-action
+selected representation before `DQA-19`. It includes navigation and local-
+obstacle actions plus alignment targets, deterministic cleaning/contact
+execution, interruption, recovery, anomaly, completion, negative, and unsafe
 sequences; observation/action history; train/development/held-out splits; and
-trajectory/checkpoint provenance. The fast policy cannot work around missing
-trajectories by moving the substantive action choice back into deterministic
-code.
+trajectory/checkpoint provenance. Deterministic cleaning actions are context
+and labels for supervision models, not model action targets. The fast mobility
+policy cannot work around missing trajectories by moving its substantive action
+choice back into deterministic code.
 
 Implement:
 
 - An equivalent fixed benchmark of semantic/spatial goals, trajectories, and
-  bounded action chunks where each is technically credible for navigation,
-  alignment, or cleaning.
+  bounded action chunks where each is technically credible for navigation or
+  local obstacle response, plus target/evidence representations for mounted-
+  cleaning supervision.
 - A decision record selecting representation, observation context, horizon,
   cadence, termination, authorization, and runtime limiting behaviour per
   responsibility rather than selecting one universal action form.
 - A selected VLA, learned local policy, or measured hybrid for navigation and
   local obstacle response.
-- Model-backed or measured hybrid proposals for visual alignment, coordinated
-  mast motion, contact-sensitive motion, or cleaning movement inside the
-  declared operating slice.
-- Alignment/contact and cleaning-motion delivery may use explicitly linked
-  sub-batches when their selected models, data, or control rates differ; every
-  evaluated responsibility retains a separate model work package and cannot be
-  closed by endorsing a geometric reference trajectory.
+- Model-backed or measured hybrid pane-pose/alignment-target refinement and
+  obstruction, accident, visibility, contact, completion, stop, reobserve, or
+  second-pass proposals inside the declared operating slice.
+- The M5 deterministic executor remains the sole owner of mounted alignment,
+  contact acquisition and maintenance, coverage movement, water control,
+  interruption handling, and retraction. Model work cannot emit mast or
+  cleaning-head trajectories/action chunks or claim motion ownership by
+  endorsing the geometric reference trajectory.
 - Observation/action history, slow-context input, expected progress, visibility
   loss, contact, latency, interruption, and deterministic fallback behaviour.
 - A complete model work-package record covering model/weights/license,
@@ -1395,13 +1401,18 @@ Acceptance gate:
   deterministic runtime authority; unsupported candidates remain explicit.
 - Held-out navigation covers route, narrow access, obstacle, boundary, terrain,
   latency, and dynamic response.
-- Held-out alignment/cleaning covers target error, coverage progress, contact,
-  frame/obstruction, visibility, force, latency, and action limits.
+- Held-out mounted-cleaning supervision covers target error, anomaly and
+  obstruction detection, visibility/contact evidence, coverage/completion
+  error, false stop/continue/complete/second-pass outcomes, latency, and its
+  downstream effect on the deterministic executor.
 - Unsafe-proposal rejection, false-safe acceptance, policy failure, and physical
   safety violation remain separate metrics.
-- For each evaluated responsibility, changing the model output can change the
-  proposed/executed action. A model that only approves or paraphrases a
-  deterministic action does not satisfy the fast-policy gate.
+- For mobility responsibilities, changing the model output can change the
+  proposed/executed action. For mounted-cleaning supervision, changing the
+  model evidence can change the accepted target or deterministic
+  start/stop/reobserve/skip/review/second-pass decision, but never the physical
+  cleaning trajectory. A model that only paraphrases deterministic evidence or
+  decisions does not satisfy the fast-policy gate.
 - Timeout or low-confidence output cannot leave persistent actuation, and all
   M1-M7 safety invariants remain independent of the model. M3/M5/M7
   Genesis-motion acceptance must be current; a model policy cannot qualify
@@ -1670,6 +1681,12 @@ Represent alignment as a bounded target pose and approach vector. The alignment 
 - Contact-speed and force limits.
 - Abort and back-off behavior.
 
+After the target pose and approach vector are accepted, the deterministic
+mounted-cleaning executor converts them into yaw, elevation, and extension
+references, reconciles progress to measured state, acquires contact, and backs
+off or stops on invalidation. A model may refine the target evidence but does
+not generate the mounted alignment trajectory.
+
 ### 6.4 Cleaning
 
 P0 cleaning quality means geometric coverage and correct workflow, not
@@ -1678,6 +1695,14 @@ use it to determine coverage gaps and second-pass decisions. M3 supplies only a
 coarse, compute-bounded compliant brush for contact execution. Detailed water
 flow, dirt, streak, calibrated bristle/force behaviour, and real glass quality
 remain physical validation work.
+
+The cleaning executor is deterministic by architecture, not merely as an M5
+baseline. It owns contact maintenance, coverage-path generation and tracking,
+water timing, interruption handling, bounded back-off, and retraction after
+`MAST_OPERATION` and the target are authorized. Model-derived anomaly,
+visibility, contact, and completion evidence may stop, reobserve, skip, review,
+or request another deterministic pass; it cannot command brush strokes or mast
+action chunks. See [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
 
 ### 6.5 Stability And Wind
 
