@@ -11,6 +11,8 @@ from robot_cleaner.domain.cleaning import (
     WindowTarget,
 )
 from robot_cleaner.domain.commands import MastPositionCommand
+from robot_cleaner.domain.events import EventName
+from robot_cleaner.domain.faults import CleaningFaultCode
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import ActuatorCommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
@@ -297,3 +299,31 @@ def test_missing_measured_pose_pauses_before_water_is_enabled() -> None:
     assert workflow.phase is WindowCleaningPhase.PAUSED
     assert environment.water_enabled is False
     assert environment.received_water_commands == []
+
+
+def test_clearance_fault_flattens_coordinate_evidence_into_event_scalars() -> None:
+    workflow, _ = make_workflow()
+    assessment = MountedClearanceAssessment(
+        parameter_revision="test-diagnostics",
+        safe=False,
+        reason=MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+        uncertainty_inflation_m=0.08,
+        target_head_position_m=(0.6, 0.1, 2.5),
+        measured_head_position_m=(0.5, 0.2, 2.4),
+    )
+
+    workflow._pause_for_clearance(  # noqa: SLF001 - verifies event boundary
+        CleaningFaultCode.SAFETY_GATE_REJECTED,
+        assessment,
+        "fallback",
+        correction_attempt=1,
+    )
+
+    event = next(
+        item
+        for item in workflow.runtime.event_log.events
+        if item.event_name is EventName.CLEANING_FAULT
+    )
+    assert event.fields["target_head_x_m"] == 0.6
+    assert event.fields["measured_head_z_m"] == 2.4
+    assert "target_head_position_m" not in event.fields
