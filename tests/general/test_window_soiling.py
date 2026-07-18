@@ -20,6 +20,7 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.environment.site.residential.soiling import (
     removed_soiling_instance_ids,
     removed_soiling_visual_ids,
+    soiling_instance_ids,
 )
 
 
@@ -101,7 +102,7 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
         if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
             assert len(assignment.visual_object_ids) == len(assignment.regions)
         else:
-            assert len(assignment.visual_object_ids) == 10
+            assert len(assignment.visual_object_ids) == 1
         for visual_id in assignment.visual_object_ids:
             visual = by_id[visual_id]
             assert visual.kind is SceneObjectKind.PANE_SOILING
@@ -150,16 +151,16 @@ def test_film_soiling_is_removed_progressively_by_completed_vertical_passes() ->
     )
     assert removed_soiling_visual_ids(
         assignment, completed_passes=2, total_passes=5
-    ) == frozenset(assignment.visual_object_ids[:4])
+    ) == frozenset(soiling_instance_ids(assignment)[:4])
     assert removed_soiling_visual_ids(
         assignment, completed_passes=5, total_passes=5
-    ) == frozenset(assignment.visual_object_ids)
+    ) == frozenset(soiling_instance_ids(assignment))
 
     with pytest.raises(ValueError, match="PANE_SOILING_COMPLETED_PASSES_INVALID"):
         removed_soiling_visual_ids(assignment, completed_passes=6, total_passes=5)
 
     assert removed_soiling_instance_ids(assignment, completed_instances=1) == frozenset(
-        assignment.visual_object_ids[:1]
+        soiling_instance_ids(assignment)[:1]
     )
     with pytest.raises(ValueError, match="PANE_SOILING_COMPLETED_INSTANCES_INVALID"):
         removed_soiling_instance_ids(assignment, completed_instances=11)

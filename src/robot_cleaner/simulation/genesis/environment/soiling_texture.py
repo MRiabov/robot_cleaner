@@ -42,13 +42,10 @@ def film_opacity_textures(
             continue
         shift = int.from_bytes(sha256(assignment.pane_id.encode()).digest()[:2])
         shifted = np.roll(source, shift % source.shape[1], axis=1)
-        strips = np.array_split(shifted, len(assignment.visual_object_ids), axis=1)
         textures.update(
             {
-                visual_id: (np.ascontiguousarray(strip), opacity)
-                for visual_id, strip in zip(
-                    assignment.visual_object_ids, strips, strict=True
-                )
+                visual_id: (np.ascontiguousarray(shifted), opacity)
+                for visual_id in assignment.visual_object_ids
             }
         )
     return textures

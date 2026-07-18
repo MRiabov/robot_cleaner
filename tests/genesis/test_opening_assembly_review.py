@@ -3,7 +3,6 @@
 from json import loads
 from pathlib import Path
 
-import numpy as np
 import pytest
 from PIL import Image
 
@@ -108,9 +107,7 @@ def test_film_opacity_accumulates_toward_pane_top() -> None:
         if item.soiling_class is PaneSoilingClass.MODERATE_FILM
     )
     textures = film_opacity_textures(specification)
-    complete_mask = np.hstack(
-        [textures[visual_id][0] for visual_id in assignment.visual_object_ids]
-    )
+    complete_mask = textures[assignment.visual_object_ids[0]][0]
     quarter_height = complete_mask.shape[0] // 4
 
     assert complete_mask[:quarter_height].mean() > (
