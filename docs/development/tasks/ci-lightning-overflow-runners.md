@@ -54,9 +54,10 @@ Genesis-affecting changes reserve the OVH runner roles.
 - The listener count defaults to three and rejects a value above three.
 - Each listener owns a distinct installation and `_work` directory. A
   process-held `flock` prevents duplicate listeners for the same registration.
-- Each listener owns a persistent `uv` cache beneath its Actions tool directory
-  and uses its runner name as the GitHub cache suffix. Concurrent listeners must
-  never mutate one shared package archive cache.
+- Each listener owns a persistent `uv` cache and project environment beneath
+  its Actions tool directory. Lightning jobs do not upload or restore dependency
+  archives through GitHub's cache service. Concurrent listeners must never
+  mutate one shared package archive cache or project environment.
 - The initial GitHub runner archive is selected by an explicit version and
   SHA-256. GitHub's normal runner self-update behavior remains enabled.
 - The short-lived registration token enters through standard input and is
