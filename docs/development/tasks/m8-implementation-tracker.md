@@ -1019,9 +1019,28 @@ runtime entity type for every model instance. Repeated lawn tiles are decoded
 once per prepared GLB revision and passed to Genesis 1.2.2 through one
 collision-disabled `gs.morphs.MeshSet`; the semantic IDs alias that single
 runtime entity instead of reparsing the same GLB into 20 separate entities.
-The dense review tile uses 900 imported tufts with a 20,000-triangle prepared
-ceiling; iterative visual review renders one shaded grass close-up, while the
-full diagnostic portfolio is deferred until the appearance is accepted.
+The review tile uses 900 imported tufts with a 20,000-triangle prepared ceiling;
+the measured asset has 19,999 triangles, or 399,980 triangles across 20 visual
+placements. Iterative visual review renders one shaded grass close-up, while the
+full diagnostic portfolio is deferred until the appearance is accepted. The
+remote focused run measured 5.51 seconds for the Genesis build, 9.34 seconds for
+the frame and derived shaded diagnostics, and 172.50 seconds total scene
+materialization plus review. The earlier unbatched full workflow measured
+441.15 seconds total; these timings are development-performance evidence, not
+acceptance evidence.
+
+The stacked integrated-render benchmark exposes an opt-in `render_benchmark`
+input on the CI workflow. It builds one fixed O1--O8 residential property with
+every semantic object, the 20-tile decimated grass batch, the complete O8 CI
+fixture catalog, and the canonical articulated robot. Five frames warm the
+renderer; 120 measured frames translate the robot deterministically while
+timing robot update, Genesis step, and forced RGB render together. The job
+uploads its manifest and final frame and fails when p95 total frame time exceeds
+33.33 ms (30 FPS). It does not run for ordinary pull requests, pushes, schedules,
+or manual workflows unless explicitly selected. The CI fixture catalog proves
+integrated workload mechanics and count, not final imported-asset fidelity or
+M8 visual acceptance.
+
 This is implementation evidence only and does not change O5's unaccepted
 status.
 

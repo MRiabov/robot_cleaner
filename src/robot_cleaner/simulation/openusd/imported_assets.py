@@ -16,6 +16,13 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
     SceneObjectKind,
 )
+from robot_cleaner.simulation.openusd.front_garden_access import (
+    compose_grass_model_instances,
+)
+from robot_cleaner.simulation.openusd.grass_model import (
+    GRASS_MODEL_TAG,
+    PreparedGrassModel,
+)
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     LOCAL_FIXTURE_PROFILES,
     O8AssetFamily,
@@ -27,6 +34,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,
+    export_geometry_stage,
     stage_inventory_digest,
     validate_fixture_stage,
 )
@@ -67,20 +75,33 @@ def export_o8_imported_assets_stage(
     *,
     asset_root: Path | None = None,
     catalog_profile: O8CatalogProfile,
+    grass_model: PreparedGrassModel | None = None,
+    complete_property_context: bool = False,
 ) -> UsdStageSidecar:
     """Compose every selected O8 object from one generic hash-bound catalog path."""
     catalog_root = asset_root or output_dir / "catalog"
     catalog = _catalog(catalog_root, catalog_profile)
-    o7 = export_o7_vegetation_stage(specification, output_dir / "o7-context")
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o8-imported-assets.usda"
-    stage_path.write_bytes(
-        (output_dir / "o7-context" / "o7-vegetation.usda").read_bytes()
-    )
+    if complete_property_context:
+        base_objects = tuple(
+            item for item in specification.objects if item.kind not in _O8_KINDS
+        )
+        base = export_geometry_stage(
+            output_dir,
+            stage_path.name,
+            {item.semantic_id: item.geometry.shared_geometry for item in base_objects},
+            {item.semantic_id: item.interaction_role for item in base_objects},
+        )
+    else:
+        base = export_o7_vegetation_stage(specification, output_dir / "o7-context")
+        stage_path.write_bytes(
+            (output_dir / "o7-context" / "o7-vegetation.usda").read_bytes()
+        )
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise RuntimeError("O8_IMPORTED_ASSETS_STAGE_OPEN_FAILED")
-    entries = list(o7.entries)
+    entries = list(base.entries)
     selected = tuple(item for item in specification.objects if item.kind in _O8_KINDS)
     if not selected:
         raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_OBJECTS")
@@ -91,8 +112,21 @@ def export_o8_imported_assets_stage(
             )
         )
     stage.GetRootLayer().Save()
-    return _write_sidecar(
+    sidecar_path = output_dir / "o8-imported-assets.sidecar.json"
+    sidecar = _write_sidecar(
         stage, entries, output_dir / "o8-imported-assets.sidecar.json"
+    )
+    if grass_model is None:
+        return sidecar
+    grass_objects = tuple(
+        item for item in specification.objects if GRASS_MODEL_TAG in item.tags
+    )
+    return compose_grass_model_instances(
+        stage_path,
+        sidecar_path,
+        sidecar,
+        grass_objects,
+        grass_model,
     )
 
 

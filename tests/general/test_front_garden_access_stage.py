@@ -18,6 +18,10 @@ from robot_cleaner.simulation.openusd.grass_model import (
     GRASS_MODEL_CATALOG_REVISION,
     PreparedGrassModel,
 )
+from robot_cleaner.simulation.openusd.imported_assets import (
+    export_o8_imported_assets_stage,
+)
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 
 
@@ -135,3 +139,22 @@ def test_o5_stage_references_imported_grass_meshes_as_visual_only(
     )
     assert all(not entry.collision_enabled for entry in grass_entries)
     validate_fixture_stage(tmp_path / "stage" / "o5-front-garden-access.usda", sidecar)
+
+    integrated = export_o8_imported_assets_stage(
+        specification,
+        tmp_path / "integrated",
+        catalog_profile=O8CatalogProfile.CI_FIXTURE,
+        grass_model=grass_model,
+        complete_property_context=True,
+    )
+    integrated_ids = {entry.semantic_id for entry in integrated.entries}
+    expected_ids = {
+        (
+            f"asset.{item.semantic_id}"
+            if item.kind.value in {"VEHICLE", "BICYCLE", "BIN", "CLUTTER"}
+            else item.semantic_id
+        )
+        for item in specification.objects
+    }
+    assert integrated_ids == expected_ids
+    assert {entry.semantic_id for entry in grass_entries} <= integrated_ids

@@ -291,6 +291,18 @@ render-m8-o5-front-garden-access-remote seed="0" profile="dublin-raised-basement
     uv run --locked python scripts/prepare_m8_grass_model.py --output-dir data/m8-grass-model/review
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o5-front-garden-access --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --grass-closeup-only --output-dir {{quote(output_dir)}}
 
+# Opt-in integrated O1--O8 house and moving-robot RGB benchmark used by CI.
+ci-m8-production-render-benchmark output_dir="artifacts/benchmarks/m8-production-render":
+    uv run --locked python scripts/prepare_m8_residential_textures.py --profile review --output-dir data/m8-residential-textures/review
+    uv run --locked python scripts/prepare_m8_grass_model.py --output-dir data/m8-grass-model/review
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/benchmark_m8_production_render.py --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --frames 120 --target-fps 30 --output-dir {{quote(output_dir)}}
+
+# Collect the same benchmark for development without suppressing a slow report.
+render-m8-production-benchmark output_dir="artifacts/benchmarks/m8-production-render":
+    uv run --locked python scripts/prepare_m8_residential_textures.py --profile review --output-dir data/m8-residential-textures/review
+    uv run --locked python scripts/prepare_m8_grass_model.py --output-dir data/m8-grass-model/review
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/benchmark_m8_production_render.py --texture-catalog data/m8-residential-textures/review/prepared-texture-catalog.json --grass-model data/m8-grass-model/review/prepared-grass-model.json --frames 120 --target-fps 30 --report-only --output-dir {{quote(output_dir)}}
+
 # Repeated full articulated-robot resets on the exact O1 collision heightfield.
 qualify-m8-o5-rigid-spawn seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-rigid-spawn":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} qualify-m8-o5-rigid-spawn --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

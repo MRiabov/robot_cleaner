@@ -95,7 +95,7 @@ def export_o5_front_garden_access_stage(
     )
     if grass_model is None:
         return sidecar
-    return _compose_grass_model_instances(
+    return compose_grass_model_instances(
         output_dir / "o5-front-garden-access.usda",
         output_dir / "o5-front-garden-access.sidecar.json",
         sidecar,
@@ -104,7 +104,7 @@ def export_o5_front_garden_access_stage(
     )
 
 
-def _compose_grass_model_instances(
+def compose_grass_model_instances(
     stage_path: Path,
     sidecar_path: Path,
     base_sidecar: UsdStageSidecar,
@@ -116,13 +116,16 @@ def _compose_grass_model_instances(
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise RuntimeError("O5_GRASS_MODEL_STAGE_OPEN_FAILED")
-    entries = list(base_sidecar.entries)
+    replaced_ids = {item.semantic_id for item in objects}
+    entries = [
+        entry for entry in base_sidecar.entries if entry.semantic_id not in replaced_ids
+    ]
     for item in objects:
         entries.append(_add_grass_model_reference(stage, item, grass_model))
     stage.GetRootLayer().Save()
     ordered = tuple(sorted(entries, key=lambda entry: entry.semantic_id))
     sidecar = UsdStageSidecar(
-        export_revision="m8-o5-grass-model-v1",
+        export_revision="m8-grass-model-composition-v1",
         inventory_digest=canonical_json_sha256(
             [entry.model_dump(mode="json") for entry in ordered]
         ),
@@ -144,6 +147,8 @@ def _add_grass_model_reference(
     box = item.geometry
     prepared = grass_model.asset
     path = f"/M8/s_{item.semantic_id.encode().hex()}"
+    if stage.GetPrimAtPath(path).IsValid():
+        stage.RemovePrim(path)
     instance = UsdGeom.Xform.Define(stage, path)
     instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
     instance.AddTranslateOp().Set(

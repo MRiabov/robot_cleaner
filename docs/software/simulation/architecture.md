@@ -955,6 +955,14 @@ visual evidence and early perception variation, but does not claim
 photorealism, calibrated weather/material optics, or production sim-to-real
 transfer.
 
+The hardware-sensitive integrated M8 render benchmark is opt-in CI. Its fixed
+workload contains one complete O1--O8 residential property plus the canonical
+moving robot. After warm-up it gates the p95 duration of robot update, Genesis
+step, and forced RGB render at 33.33 ms (30 FPS), while recording render-only and
+update/step timing separately. Offline evidence capture, normal/edge derivation,
+PNG encoding, and cold scene construction are reported separately and cannot
+satisfy this steady-state production-render gate.
+
 Visual acceptance is per model, not only per scene portfolio. Every distinct
 generated geometry or assembly family, imported render LOD/collision proxy,
 terrain/structure join, and fixed reference/business scene has a registered

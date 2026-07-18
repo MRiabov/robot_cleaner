@@ -9,6 +9,12 @@ on:
     - cron: "0 14 * * *"
       timezone: "Europe/Dublin"
   workflow_dispatch:
+    inputs:
+      render_benchmark:
+        description: Benchmark one integrated M8 house and moving robot at 30 FPS
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -356,6 +362,51 @@ jobs:
           (success() || failure()) &&
           (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         run: echo "completed=true" >> "$GITHUB_OUTPUT"
+
+  render-benchmark:
+    name: Opt-in integrated M8 moving-scene render benchmark
+    needs: [changes, general, genesis]
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.render_benchmark == true &&
+      needs.general.result == 'success' &&
+      needs.genesis.result == 'success'
+    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
+    timeout-minutes: 30
+    env:
+      PYOPENGL_PLATFORM: egl
+      GS_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
+      QD_OFFLINE_CACHE: "1"
+      QD_OFFLINE_CACHE_CLEANING_POLICY: never
+      QD_OFFLINE_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python
+        run: uv python install 3.12
+
+      - name: Run integrated O1--O8 moving-robot 30 FPS p95 gate
+        run: >-
+          uv tool run --from rust-just==1.56.0 just
+          ci-m8-production-render-benchmark
+
+      - name: Upload benchmark manifest and focused frame
+        if: success() || failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: m8-production-render-benchmark
+          path: artifacts/benchmarks/m8-production-render
+          if-no-files-found: warn
+          retention-days: 14
 
   daily-marker:
     name: Record completed daily CI
