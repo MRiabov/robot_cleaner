@@ -42,14 +42,24 @@ _JOINED_FACADE_MATERIALS = frozenset(
     }
 )
 _REVIEW_GLASS_OPACITY = 0.28
+_REVIEW_PRIVACY_GLASS_OPACITY = 0.58
+_PARAMETER_ONLY_MATERIALS = frozenset(
+    {
+        SurfaceMaterial.INTERIOR_PAINT,
+        SurfaceMaterial.TEXTILE,
+        SurfaceMaterial.CERAMIC,
+        SurfaceMaterial.WARM_LIGHT,
+    }
+)
 
 
 def genesis_surface_for_material(
     gs: Any,
     material: SurfaceMaterial | None,
-    catalog: PreparedResidentialTextureCatalog,
+    catalog: PreparedResidentialTextureCatalog | None,
     *,
     opacity: float | None = None,
+    privacy_glazing: bool = False,
 ) -> Any:
     """Resolve appearance without granting collision or physical authority."""
     if material is SurfaceMaterial.GLASS:
@@ -57,9 +67,15 @@ def genesis_surface_for_material(
         # its opacity field is set. Smooth retains the explicit alpha needed by
         # shaded review renders; the scene object remains semantically GLASS.
         return gs.surfaces.Smooth(
-            color=(0.72, 0.86, 0.94),
-            opacity=_REVIEW_GLASS_OPACITY if opacity is None else opacity,
-            roughness=0.08,
+            color=(0.80, 0.88, 0.90) if privacy_glazing else (0.72, 0.86, 0.94),
+            opacity=(
+                _REVIEW_PRIVACY_GLASS_OPACITY
+                if privacy_glazing
+                else _REVIEW_GLASS_OPACITY
+            )
+            if opacity is None
+            else opacity,
+            roughness=0.46 if privacy_glazing else 0.08,
             ior=1.5,
             double_sided=True,
         )
@@ -69,6 +85,8 @@ def genesis_surface_for_material(
         )
     if material is None:
         return gs.surfaces.Default(color=(0.55, 0.40, 0.65), opacity=opacity)
+    if catalog is None:
+        raise ValueError("a prepared texture catalog is required for PBR materials")
     texture_set = catalog.for_material(material)
     arguments = _texture_arguments(gs, texture_set)
     if material is SurfaceMaterial.METAL:
@@ -80,7 +98,7 @@ def genesis_surface_for_material(
 
 def genesis_review_surface_resolver(
     specification: ResidentialSceneSpec,
-    catalog: PreparedResidentialTextureCatalog,
+    catalog: PreparedResidentialTextureCatalog | None,
 ) -> Any:
     """Resolve materials for the review scene without replacing its geometry."""
     objects = {item.semantic_id: item for item in specification.objects}
@@ -89,8 +107,18 @@ def genesis_review_surface_resolver(
         item = objects[semantic_id]
         material = item.material
         if material in (SurfaceMaterial.GLASS, SurfaceMaterial.UPVC):
-            return genesis_surface_for_material(gs, material, catalog)
-        if material is None or not supports_uv:
+            return genesis_surface_for_material(
+                gs,
+                material,
+                catalog,
+                privacy_glazing="privacy-glazing" in item.tags,
+            )
+        if (
+            catalog is None
+            or material is None
+            or material in _PARAMETER_ONLY_MATERIALS
+            or not supports_uv
+        ):
             return _parameter_surface(gs, material)
         return genesis_surface_for_material(gs, material, catalog)
 
@@ -110,7 +138,7 @@ def genesis_review_uv_resolver(
         if material is None or material in (
             SurfaceMaterial.GLASS,
             SurfaceMaterial.UPVC,
-        ):
+        ) or material in _PARAMETER_ONLY_MATERIALS:
             return None
         texture_set = catalog.for_material(material)
         if (

@@ -165,6 +165,8 @@ class _Opening:
     is_door: bool = False
     reachable: bool | None = None
     facade: str = "front"
+    room_use: str | None = None
+    privacy_glazing: bool = False
 
 
 @dataclass(frozen=True)

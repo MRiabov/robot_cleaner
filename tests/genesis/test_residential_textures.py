@@ -118,3 +118,18 @@ def test_review_glass_respects_explicit_zero_opacity() -> None:
     )
 
     assert surface.get_rgba().color[-1] == 0.0
+
+
+def test_review_privacy_glass_is_milky_but_still_translucent() -> None:
+    import genesis as gs
+
+    surface = genesis_surface_for_material(
+        gs,
+        SurfaceMaterial.GLASS,
+        PreparedResidentialTextureCatalog.model_construct(textures=()),
+        privacy_glazing=True,
+    )
+
+    assert isinstance(surface, gs.surfaces.Smooth)
+    assert surface.get_rgba().color == (0.80, 0.88, 0.90, 0.58)
+    assert 0.0 < surface.get_rgba().color[-1] < 1.0

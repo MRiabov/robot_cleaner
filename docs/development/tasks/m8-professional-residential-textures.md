@@ -72,6 +72,12 @@ material, collision, interaction-role, and cleanability truth.
   derived normal strength uses the calibrated pixel scale.
 - Glass and uPVC use dedicated Genesis surface parameters because an image
   texture is not an appropriate substitute for those material responses.
+  Ordinary panes remain clear and translucent. Seeded procedural generation
+  assigns one plausible rear/side bathroom aperture and independently treats
+  most exterior-door glazing as privacy glass. Those panes remain semantically
+  `GLASS` and keep their cleaning/task truth, while a `privacy-glazing` tag
+  selects a milkier, rougher, semi-transparent review surface. Bathroom
+  apertures do not receive ordinary curtains.
 - Downloaded and derived texture binaries remain under ignored `data/` or
   `artifacts/` paths and are not committed to Git.
 
