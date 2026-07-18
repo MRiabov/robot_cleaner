@@ -730,14 +730,7 @@ def _vehicle_bypass_points(
         x_m=bypass_x_m,
         y_m=maximum_y_m + _ROUTE_OBSTACLE_CLEARANCE_M,
     )
-    points = (spawn, bypass)
-    if (
-        route_centerline_is_valid(points, stay_region, no_go_regions)
-        and route_region_clearance(points, stay_region, no_go_regions)
-        - _ROUTE_ENVELOPE_RADIUS_M
-        + 1.0e-9
-        >= _BOUNDARY_MARGIN_M
-    ):
+    if _route_is_clear((spawn, bypass), stay_region, no_go_regions):
         return (bypass,)
     return ()
 
@@ -757,25 +750,11 @@ def _approach_visible_staging_position(
         (
             candidate
             for candidate in candidates
-            if route_centerline_is_valid(
-                (route_entry, candidate), stay_region, no_go_regions
-            )
-            and route_region_clearance(
-                (route_entry, candidate), stay_region, no_go_regions
-            )
-            - _ROUTE_ENVELOPE_RADIUS_M
-            + 1.0e-9
-            >= _BOUNDARY_MARGIN_M
+            if _route_is_clear((route_entry, candidate), stay_region, no_go_regions)
             and all(
-                route_centerline_is_valid(
+                _route_is_clear(
                     (candidate, approach.position), stay_region, no_go_regions
                 )
-                and route_region_clearance(
-                    (candidate, approach.position), stay_region, no_go_regions
-                )
-                - _ROUTE_ENVELOPE_RADIUS_M
-                + 1.0e-9
-                >= _BOUNDARY_MARGIN_M
                 for approach in approaches
             )
         ),
@@ -1018,16 +997,7 @@ def _bounded_approach_position(
             continue
         if fallback is None:
             fallback = candidate
-        if route_centerline_is_valid(
-            (route_origin, candidate), stay_region, no_go_regions
-        ) and (
-            route_region_clearance(
-                (route_origin, candidate), stay_region, no_go_regions
-            )
-            - _ROUTE_ENVELOPE_RADIUS_M
-            + 1.0e-9
-            >= _BOUNDARY_MARGIN_M
-        ):
+        if _route_is_clear((route_origin, candidate), stay_region, no_go_regions):
             return candidate
     if fallback is None:
         raise ValueError(f"O5_WINDOW_APPROACH_BLOCKED:{surface.window_id}")
@@ -1104,6 +1074,19 @@ def _spawn_check_clearance(
     if check in {SpawnQualificationCheck.ROUTE, SpawnQualificationCheck.RETREAT}:
         return route_clearance_m
     return None
+
+
+def _route_is_clear(
+    points: tuple[Point2D, ...],
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> bool:
+    return route_centerline_is_valid(points, stay_region, no_go_regions) and (
+        route_region_clearance(points, stay_region, no_go_regions)
+        - _ROUTE_ENVELOPE_RADIUS_M
+        + 1.0e-9
+        >= _BOUNDARY_MARGIN_M
+    )
 
 
 def _spawn_footprint(center: Point2D) -> tuple[Point2D, ...]:
