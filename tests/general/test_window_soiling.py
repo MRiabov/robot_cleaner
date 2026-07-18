@@ -50,12 +50,23 @@ def test_soiling_truth_is_seeded_bounded_and_labels_extra_treatment() -> None:
 
     assert first.pane_soiling == repeated.pane_soiling
     assert first.pane_soiling != changed.pane_soiling
-    assert all(item.region.area_fraction <= 0.25 for item in first.pane_soiling)
+    assert all(item.generation_seed == 101 for item in first.pane_soiling)
+    assert all(
+        region.area_fraction <= 0.25
+        for item in first.pane_soiling
+        for region in item.regions
+    )
+    assert {item.soiling_class: item.severity for item in first.pane_soiling} == {
+        PaneSoilingClass.LIGHT_FILM: 0.25,
+        PaneSoilingClass.MODERATE_FILM: 0.50,
+        PaneSoilingClass.HEAVY_FILM: 0.80,
+        PaneSoilingClass.ADHERED_SPOT: 0.95,
+    }
     assert {
         item.soiling_class: (item.extra_pass_count, item.extra_scrub_required)
         for item in first.pane_soiling
     } == {
-        PaneSoilingClass.LIGHT_FILM: (0, False),
+        PaneSoilingClass.LIGHT_FILM: (1, False),
         PaneSoilingClass.MODERATE_FILM: (1, False),
         PaneSoilingClass.HEAVY_FILM: (2, False),
         PaneSoilingClass.ADHERED_SPOT: (2, True),
@@ -68,32 +79,34 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
 
     for assignment in scene.pane_soiling:
         pane = by_id[assignment.pane_id]
-        visual = by_id[assignment.visual_object_id]
-        assert visual.kind is SceneObjectKind.PANE_SOILING
-        assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
-        assert visual.parent_id == pane.semantic_id
-        assert visual.protected and visual.reachable is False
         assert isinstance(pane.geometry, BoxGeometry)
-        assert isinstance(visual.geometry, BoxGeometry)
-        facade = assignment.window_id.split(".")[2]
-        if facade == "front":
-            assert visual.geometry.world_bounds.maximum.y_m < (
-                pane.geometry.world_bounds.minimum.y_m
-            )
-        elif facade == "rear":
-            assert visual.geometry.world_bounds.minimum.y_m > (
-                pane.geometry.world_bounds.maximum.y_m
-            )
-        elif facade == "side":
-            side = assignment.window_id.split(".")[3]
-            if side == "east":
-                assert visual.geometry.world_bounds.minimum.x_m > (
-                    pane.geometry.world_bounds.maximum.x_m
+        assert len(assignment.visual_object_ids) == len(assignment.regions)
+        for visual_id in assignment.visual_object_ids:
+            visual = by_id[visual_id]
+            assert visual.kind is SceneObjectKind.PANE_SOILING
+            assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            assert visual.parent_id == pane.semantic_id
+            assert visual.protected and visual.reachable is False
+            assert isinstance(visual.geometry, BoxGeometry)
+            facade = assignment.window_id.split(".")[2]
+            if facade == "front":
+                assert visual.geometry.world_bounds.maximum.y_m < (
+                    pane.geometry.world_bounds.minimum.y_m
                 )
-            else:
-                assert visual.geometry.world_bounds.maximum.x_m < (
-                    pane.geometry.world_bounds.minimum.x_m
+            elif facade == "rear":
+                assert visual.geometry.world_bounds.minimum.y_m > (
+                    pane.geometry.world_bounds.maximum.y_m
                 )
+            elif facade == "side":
+                side = assignment.window_id.split(".")[3]
+                if side == "east":
+                    assert visual.geometry.world_bounds.minimum.x_m > (
+                        pane.geometry.world_bounds.maximum.x_m
+                    )
+                else:
+                    assert visual.geometry.world_bounds.maximum.x_m < (
+                        pane.geometry.world_bounds.minimum.x_m
+                    )
 
 
 def test_soiling_contract_rejects_oversized_region_and_invalid_scrub_label() -> None:
@@ -102,11 +115,13 @@ def test_soiling_contract_rejects_oversized_region_and_invalid_scrub_label() -> 
 
     with pytest.raises(ValidationError, match="PANE_SOILING_SCRUB_LABEL_MISMATCH"):
         ResidentialPaneSoiling(
+            generation_seed=1,
             pane_id="pane",
             window_id="window",
             soiling_class=PaneSoilingClass.HEAVY_FILM,
-            region=PaneSoilingRegion(u_min=0.1, v_min=0.1, u_max=0.3, v_max=0.3),
+            severity=0.8,
+            regions=(PaneSoilingRegion(u_min=0.1, v_min=0.1, u_max=0.3, v_max=0.3),),
             extra_pass_count=2,
             extra_scrub_required=True,
-            visual_object_id="pane.soiling",
+            visual_object_ids=("pane.soiling",),
         )

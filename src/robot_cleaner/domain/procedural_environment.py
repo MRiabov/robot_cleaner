@@ -664,7 +664,11 @@ class ResidentialSceneSpec(BaseModel):
         if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
             raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
         soiled_pane_ids = [item.pane_id for item in self.pane_soiling]
-        soiling_visual_ids = [item.visual_object_id for item in self.pane_soiling]
+        soiling_visual_ids = [
+            visual_id
+            for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
+        ]
         if len(soiled_pane_ids) != len(set(soiled_pane_ids)):
             raise ValueError("PANE_SOILING_DUPLICATE_PANE")
         if len(soiling_visual_ids) != len(set(soiling_visual_ids)):
@@ -682,10 +686,10 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("PANE_SOILING_WINDOW_MISMATCH")
         objects_by_id = {item.semantic_id: item for item in self.objects}
         if any(
-            objects_by_id[item.visual_object_id].kind
-            is not SceneObjectKind.PANE_SOILING
-            or objects_by_id[item.visual_object_id].parent_id != item.pane_id
+            objects_by_id[visual_id].kind is not SceneObjectKind.PANE_SOILING
+            or objects_by_id[visual_id].parent_id != item.pane_id
             for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
         ):
             raise ValueError("PANE_SOILING_VISUAL_MISMATCH")
         operating_pane_ids = [state.pane_id for state in self.operable_window_states]

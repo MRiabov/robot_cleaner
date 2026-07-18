@@ -375,8 +375,9 @@ def _soiling_camera_poses(
         window_id = window_ids.pop()
         bounds = _combined_bounds(
             tuple(
-                by_id[item.visual_object_id].geometry.world_bounds
+                by_id[visual_id].geometry.world_bounds
                 for item in assignments
+                for visual_id in item.visual_object_ids
             )
         )
         poses[f"soiling-{soiling_class.value.lower().replace('_', '-')}"] = (
