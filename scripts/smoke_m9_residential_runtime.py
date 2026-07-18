@@ -42,6 +42,38 @@ def main() -> None:
     environment = bind_loaded_residential_runtime(loaded)
     try:
         initial = environment.observe()
+        initial_planar_speed_mps = hypot(*initial.chassis_velocity[:2])
+        initial_angular_speed_rad_s = hypot(*initial.chassis_velocity[3:])
+        if initial_planar_speed_mps > 0.02:
+            failure = f"LOAD_RESET_PLANAR_SPEED_EXCEEDED:{initial_planar_speed_mps:.9f}"
+            _write_reset_failure_report(
+                arguments.report,
+                artifact_bundle_digest=source.registration.artifacts.digest,
+                runtime_mapping_digest=canonical_json_sha256(
+                    [asdict(item) for item in loaded.bindings]
+                ),
+                initial=initial.model_dump(mode="json"),
+                initial_planar_speed_mps=initial_planar_speed_mps,
+                initial_angular_speed_rad_s=initial_angular_speed_rad_s,
+                failure=failure,
+            )
+            raise RuntimeError(failure)
+        if initial_angular_speed_rad_s > 0.05:
+            failure = (
+                f"LOAD_RESET_ANGULAR_SPEED_EXCEEDED:{initial_angular_speed_rad_s:.9f}"
+            )
+            _write_reset_failure_report(
+                arguments.report,
+                artifact_bundle_digest=source.registration.artifacts.digest,
+                runtime_mapping_digest=canonical_json_sha256(
+                    [asdict(item) for item in loaded.bindings]
+                ),
+                initial=initial.model_dump(mode="json"),
+                initial_planar_speed_mps=initial_planar_speed_mps,
+                initial_angular_speed_rad_s=initial_angular_speed_rad_s,
+                failure=failure,
+            )
+            raise RuntimeError(failure)
         drive = environment.execute_drive(
             DriveVelocityCommand(
                 sequence_id=1,
@@ -99,6 +131,7 @@ def main() -> None:
                 raise RuntimeError(f"LOAD_MAST_MEASURED_TARGET_MISMATCH:{semantic_id}")
         report = {
             "report_revision": "m9-load1b-controller-smoke-v1",
+            "outcome": "PASSED",
             "claim_boundary": "BOUNDED_CONTROLLER_MOTION_ONLY",
             "artifact_bundle_digest": source.registration.artifacts.digest,
             "runtime_mapping_digest": canonical_json_sha256(
@@ -113,6 +146,8 @@ def main() -> None:
                 "linear_velocity_mps": _DRIVE_LINEAR_VELOCITY_MPS,
                 "steps": _DRIVE_STEPS,
             },
+            "initial_planar_speed_mps": initial_planar_speed_mps,
+            "initial_angular_speed_rad_s": initial_angular_speed_rad_s,
             "drive_displacement_m": displacement_m,
             "stopped_planar_speed_mps": stopped_planar_speed_mps,
             "mast_targets": measured_targets,
@@ -138,6 +173,48 @@ def main() -> None:
     finally:
         environment.close()
         release_genesis_runtime()
+
+
+def _write_reset_failure_report(
+    path: Path,
+    *,
+    artifact_bundle_digest: str,
+    runtime_mapping_digest: str,
+    initial: dict[str, object],
+    initial_planar_speed_mps: float,
+    initial_angular_speed_rad_s: float,
+    failure: str,
+) -> None:
+    report = {
+        "report_revision": "m9-load1b-controller-smoke-v1",
+        "outcome": "FAILED",
+        "claim_boundary": "BOUNDED_CONTROLLER_MOTION_ONLY",
+        "artifact_bundle_digest": artifact_bundle_digest,
+        "runtime_mapping_digest": runtime_mapping_digest,
+        "failure_reason": failure,
+        "initial_planar_speed_mps": initial_planar_speed_mps,
+        "initial_angular_speed_rad_s": initial_angular_speed_rad_s,
+        "reset_thresholds": {
+            "maximum_planar_speed_mps": 0.02,
+            "maximum_angular_speed_rad_s": 0.05,
+            "settle_time_s": 1.5,
+        },
+        "initial_observation": initial,
+        "not_evaluated": [
+            "drive controller motion",
+            "mast controller motion",
+            "route execution",
+            "cleaning contact",
+            "sensor observations",
+            "policy behavior",
+            "M8 or M9 acceptance",
+        ],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, indent=2, sort_keys=True, default=str) + "\n",
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

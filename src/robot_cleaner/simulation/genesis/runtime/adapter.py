@@ -345,6 +345,7 @@ class GenesisPrebuiltAssembly:
     robot: GenesisEntityProtocol
     time_step_s: float
     solver_substeps: int
+    reset_settle_time_s: float
 
 
 @dataclass
@@ -908,9 +909,13 @@ class GenesisEnvironment:
 
     def _settle_reset_fixture(self) -> None:
         """Settle the allowed reset fixture before episode time starts."""
-        settle_steps = round(
-            self._mechanisms.articulation_parameters.settle_time_s / self.time_step_s
-        )
+        settle_time_s = self._mechanisms.articulation_parameters.settle_time_s
+        if self.prebuilt_assembly is not None:
+            settle_time_s = max(
+                settle_time_s,
+                self.prebuilt_assembly.reset_settle_time_s,
+            )
+        settle_steps = round(settle_time_s / self.time_step_s)
         for _ in range(settle_steps):
             self._mechanisms.prepare_step()
             self._scene.step()

@@ -45,8 +45,9 @@ from robot_cleaner.simulation.residential_source import (
     load_residential_registration_manifest,
 )
 
-_TERRAIN_SDF_RESOLUTION = 32
+_TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
+_QUALIFIED_RESET_SETTLE_TIME_S = 1.5
 
 
 class _Joint(Protocol):
@@ -140,6 +141,7 @@ def load_registered_residential_bundle(
         sidecar,
         seed=specification.seed,
         solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+        accepted_runtime_rigid_options=True,
         build=False,
         terrain_height_field=np.asarray(
             specification.terrain.height_samples, dtype=np.int16
@@ -203,6 +205,7 @@ def bind_loaded_residential_runtime(
                 robot=cast(object, result.robot),
                 time_step_s=GENESIS_CONTROL_TIME_STEP_S,
                 solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+                reset_settle_time_s=_QUALIFIED_RESET_SETTLE_TIME_S,
             ),
         )
     except BaseException:

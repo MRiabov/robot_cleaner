@@ -380,6 +380,16 @@ Cache-available runs measured 51.35--75.19 seconds; the separately measured
 180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
 sources and controller-backed `LOAD-1B` evidence.
 
+The active [controller-backed residential smoke](m9-load1b-controller-smoke.md)
+transfers the built assembly into the accepted M3 runtime without a second
+backend initialization, scene, or build. It also aligns the loader with O5's
+16³ terrain SDF and explicit rigid integrator/collision options. The exact
+seed-0 full O1--O6 scene still measures 0.204673161 m/s planar speed after the
+1.5-second reset settle, above the 0.02 m/s gate, so drive and mast are not
+evaluated and `LOAD-1` remains `[-]`. The admitted closure is empty and no new
+O7/O8 mesh asset was loaded; remediation is routed to the full-scene
+collision/reset boundary rather than weakening the accepted threshold.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
