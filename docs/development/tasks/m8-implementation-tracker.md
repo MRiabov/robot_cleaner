@@ -951,14 +951,14 @@ corresponding task contracts.
 
 `just qualify-m8-o5-rigid-spawn` now supplies standalone rigid evidence through
 the motion-capable M3-R1 path. Seed 0 binds exact scene digest
-`37ba3e743e30ae8041f5f6d69d844e7082037cf6f4145aad63d6c1223f8c5815`,
+`797066dd5f0487cfab78ff2df7609f21c5cc3b2896f339d0d7b05764e0f88b83`,
 the `ff29b5...85b9` articulated URDF, one exact collision terrain, and the
 nearby west-wall/coping/customer-vehicle colliders. Three resets reproduced
 the same settled pose exactly; all four wheels were geometrically supported and
 observed in contact, no non-wheel contact occurred, maximum roll was
 `0.2003 rad`, final planar/angular speeds were `0.0012 m/s` and `0.0358 rad/s`,
-and the footprint stayed in-region. Exact-terrain build time was `61.77 s` with
-a 16-cubed auxiliary SDF; evaluation took `1.66 s`. The digest-bound manifest
+and the footprint stayed in-region. Exact-terrain build time was `13.13 s` with
+a 16-cubed auxiliary SDF; evaluation took `1.55 s`. The digest-bound manifest
 is `artifacts/milestone-8/o5-rigid-spawn/o5-rigid-spawn-qualification-manifest.json`.
 This evidence does not claim route execution, mast deployment, policy behavior,
 or collision with site objects outside the reset neighbourhood, and independent
