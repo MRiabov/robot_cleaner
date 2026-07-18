@@ -1,0 +1,381 @@
+"""LOAD-1 assembly of one admitted residential source in Genesis."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, cast
+
+import numpy as np
+
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+)
+from robot_cleaner.domain.residential_access import (
+    RobotInitialState,
+    RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.factory import canonical_model_digest
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_NAME,
+)
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    MAST_EXTENSION_JOINTS,
+    get_genesis_module,
+    robot_description_path,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+from robot_cleaner.simulation.residential_source import (
+    ResidentialEnvironmentRegistrationManifest,
+    load_residential_registration_manifest,
+)
+
+_TERRAIN_SDF_RESOLUTION = 32
+_RIGID_SDF_RESOLUTION = 16
+
+
+class _Joint(Protocol):
+    name: str
+    dofs_idx_local: tuple[int, ...]
+
+
+class _Robot(Protocol):
+    name: str
+    n_dofs: int
+    joints: tuple[_Joint, ...]
+
+    def set_dofs_position(
+        self,
+        positions: list[float],
+        indices: list[int],
+        *,
+        zero_velocity: bool,
+    ) -> None: ...
+
+    def set_dofs_velocity(
+        self, velocities: list[float], dofs_idx_local: list[int]
+    ) -> None: ...
+
+
+class _RigidLink(Protocol):
+    geoms: tuple[object, ...]
+
+
+class _StaticAggregate(Protocol):
+    name: str
+    links: tuple[_RigidLink, ...]
+
+
+class _Scene(Protocol):
+    def add_entity(self, morph: object, *, name: str) -> object: ...
+
+    def destroy(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class ResidentialRuntimeBinding:
+    """One source semantic root bound to its exact Genesis runtime entity."""
+
+    semantic_id: str
+    root_prim_path: str
+    geometry_prim_path: str
+    interaction_role: InteractionRole
+    source_runtime_locator: str
+    runtime_entity_name: str
+    runtime_entity_kind: str
+    runtime_geometry_locator: str
+
+
+@dataclass(frozen=True)
+class ResidentialLoadResult:
+    """Inspectable development assembly; the caller owns scene destruction."""
+
+    scene: object
+    robot: object
+    bindings: tuple[ResidentialRuntimeBinding, ...]
+    spawn_candidate_id: str
+    initial_state_digest: str
+    terrain_heightmap_digest: str
+    terrain_entity_name: str
+    robot_entity_name: str
+    robot_entity_kind: str
+
+
+def load_registered_residential_bundle(
+    registration_path: Path,
+    resolved_spawn_candidate_id: str,
+) -> ResidentialLoadResult:
+    """Materialize an admitted source without re-export, repair, or relocation."""
+    source = load_residential_registration_manifest(registration_path)
+    specification = _load_specification(source)
+    candidate = _resolved_candidate(
+        specification,
+        source,
+        resolved_spawn_candidate_id,
+    )
+    artifacts = source.registration.artifacts
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    scene, mapping = build_usd_fixture_scene(
+        Path(artifacts.openusd_stage.location),
+        sidecar,
+        seed=specification.seed,
+        build=False,
+        terrain_height_field=np.asarray(
+            specification.terrain.height_samples, dtype=np.int16
+        ),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
+        terrain_sdf_resolution=_TERRAIN_SDF_RESOLUTION,
+        rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
+        native_terrain_semantic_id=specification.terrain.semantic_id,
+        runtime_entities=runtime_entities,
+        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        ),
+        aggregate_static_collidables=True,
+    )
+    typed_scene = cast(_Scene, scene)
+    try:
+        bindings = _validated_bindings(sidecar, mapping, runtime_entities)
+        robot = _add_robot(typed_scene, specification, candidate)
+        if _runtime_entity_kind(robot) != "RigidEntity":
+            raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
+        build_genesis_scene(typed_scene)
+        _validate_static_aggregate(sidecar, runtime_entities)
+        _apply_initial_state(cast(_Robot, robot), candidate.initial_state)
+        terrain = runtime_entities[specification.terrain.semantic_id]
+        return ResidentialLoadResult(
+            scene=scene,
+            robot=robot,
+            bindings=bindings,
+            spawn_candidate_id=candidate.candidate_id,
+            initial_state_digest=canonical_model_digest(candidate.initial_state),
+            terrain_heightmap_digest=canonical_model_digest(specification.terrain),
+            terrain_entity_name=terrain.name,
+            robot_entity_name=str(getattr(robot, "name", "")),
+            robot_entity_kind=_runtime_entity_kind(robot),
+        )
+    except BaseException:
+        typed_scene.destroy()
+        raise
+
+
+def _load_specification(
+    source: ResidentialEnvironmentRegistrationManifest,
+) -> ResidentialSceneSpec:
+    return ResidentialSceneSpec.model_validate_json(
+        Path(source.registration.artifacts.neutral_manifest.location).read_text(
+            encoding="utf-8"
+        )
+    )
+
+
+def _resolved_candidate(
+    specification: ResidentialSceneSpec,
+    source: ResidentialEnvironmentRegistrationManifest,
+    candidate_id: str,
+) -> RobotSpawnCandidate:
+    if candidate_id not in source.registration.qualified_spawn_candidate_ids:
+        raise ValueError("LOAD_SPAWN_NOT_ADMITTED")
+    candidate = next(
+        (
+            item
+            for item in specification.access_plan.spawn_candidates
+            if item.candidate_id == candidate_id
+        ),
+        None,
+    )
+    if candidate is None or not candidate.qualified:
+        raise ValueError("LOAD_SPAWN_SOURCE_MISMATCH")
+    return candidate
+
+
+def _add_robot(
+    scene: _Scene,
+    specification: ResidentialSceneSpec,
+    candidate: RobotSpawnCandidate,
+) -> object:
+    if (
+        candidate.initial_state.robot_revision
+        != specification.access_plan.robot_revision
+    ):
+        raise ValueError("LOAD_ROBOT_REVISION_MISMATCH")
+    state = candidate.initial_state
+    xyzw = state.quaternion_xyzw
+    gs = get_genesis_module(specification.seed)
+    return scene.add_entity(
+        gs.morphs.URDF(
+            file=str(robot_description_path()),
+            pos=(
+                state.position_site_m.x_m,
+                state.position_site_m.y_m,
+                state.position_site_m.z_m,
+            ),
+            quat=(xyzw[3], xyzw[0], xyzw[1], xyzw[2]),
+            fixed=False,
+            merge_fixed_links=False,
+        ),
+        name="p0_robot",
+    )
+
+
+def _validated_bindings(
+    sidecar: UsdStageSidecar,
+    mapping: dict[str, str],
+    entities: dict[str, RuntimeEntityProtocol],
+) -> tuple[ResidentialRuntimeBinding, ...]:
+    expected_ids = {entry.semantic_id for entry in sidecar.entries}
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(expected_ids)
+    expected_entity_ids = expected_ids | {"terrain.site.heightfield"}
+    if set(mapping) != expected_ids:
+        raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
+    if set(entities) != expected_entity_ids:
+        raise RuntimeError("LOAD_RUNTIME_ENTITY_SET_MISMATCH")
+    bindings: list[ResidentialRuntimeBinding] = []
+    static_index = 0
+    for entry in sidecar.entries:
+        entity = entities[entry.semantic_id]
+        terrain_bound = entry.semantic_id in terrain_ids
+        expected_locator = (
+            "terrain.site.heightfield"
+            if terrain_bound
+            else STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{static_index:06d}"
+            if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+            else entry.geometry_prim_path
+        )
+        if mapping[entry.semantic_id] != expected_locator:
+            raise RuntimeError(
+                f"LOAD_RUNTIME_MAPPING_PATH_MISMATCH:{entry.semantic_id}"
+            )
+        expected_name = (
+            "terrain.site.heightfield"
+            if terrain_bound
+            else STATIC_COLLIDABLE_AGGREGATE_NAME
+            if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+            else entry.semantic_id
+        )
+        if entity.name != expected_name:
+            raise RuntimeError(f"LOAD_RUNTIME_ENTITY_NAME_MISMATCH:{entry.semantic_id}")
+        expected_kind = (
+            "RigidEntity"
+            if terrain_bound
+            else "KinematicEntity"
+            if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            else "RigidEntity"
+        )
+        actual_kind = _runtime_entity_kind(entity)
+        if actual_kind != expected_kind:
+            raise RuntimeError(
+                "LOAD_RUNTIME_ENTITY_KIND_MISMATCH:"
+                f"{entry.semantic_id}:{expected_kind}:{actual_kind}"
+            )
+        bindings.append(
+            ResidentialRuntimeBinding(
+                semantic_id=entry.semantic_id,
+                root_prim_path=entry.prim_path,
+                geometry_prim_path=entry.geometry_prim_path,
+                interaction_role=entry.interaction_role,
+                source_runtime_locator=entry.genesis_locator,
+                runtime_entity_name=entity.name,
+                runtime_entity_kind=actual_kind,
+                runtime_geometry_locator=expected_locator,
+            )
+        )
+        if (
+            not terrain_bound
+            and entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        ):
+            static_index += 1
+    return tuple(bindings)
+
+
+def _validate_static_aggregate(
+    sidecar: UsdStageSidecar,
+    entities: dict[str, RuntimeEntityProtocol],
+) -> None:
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
+    static_entries = tuple(
+        entry
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and entry.semantic_id not in terrain_ids
+    )
+    if not static_entries:
+        return
+    aggregate = cast(_StaticAggregate, entities[static_entries[0].semantic_id])
+    if aggregate.name != STATIC_COLLIDABLE_AGGREGATE_NAME:
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_NAME_MISMATCH")
+    if any(entities[entry.semantic_id] is not aggregate for entry in static_entries):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_ENTITY_MISMATCH")
+    if len(aggregate.links) != 1:
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_LINK_COUNT_MISMATCH")
+    if len(aggregate.links[0].geoms) != len(static_entries):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_GEOMETRY_COUNT_MISMATCH")
+
+
+def _runtime_entity_kind(entity: object) -> str:
+    declared = getattr(entity, "genesis_entity_kind", None)
+    if isinstance(declared, str):
+        return declared
+    from genesis.engine.entities import KinematicEntity, RigidEntity
+
+    if isinstance(entity, RigidEntity):
+        return "RigidEntity"
+    if isinstance(entity, KinematicEntity):
+        return "KinematicEntity"
+    raise RuntimeError(f"LOAD_RUNTIME_ENTITY_KIND_UNKNOWN:{type(entity).__name__}")
+
+
+def _apply_initial_state(robot: _Robot, state: RobotInitialState) -> None:
+    joints = {joint.name: joint for joint in robot.joints}
+    indices: list[int] = []
+    positions: list[float] = []
+    for semantic_id, value in state.actuator_positions.items():
+        joint_targets = _joint_targets(semantic_id, value)
+        for joint_name, target in joint_targets:
+            joint = joints.get(joint_name)
+            if joint is None or len(joint.dofs_idx_local) != 1:
+                raise ValueError(f"LOAD_INITIAL_STATE_JOINT_MISSING:{joint_name}")
+            indices.extend(joint.dofs_idx_local)
+            positions.append(target)
+    robot.set_dofs_position(positions, indices, zero_velocity=True)
+    all_indices = list(range(robot.n_dofs))
+    robot.set_dofs_velocity([0.0] * len(all_indices), all_indices)
+
+
+def _joint_targets(semantic_id: str, value: float) -> tuple[tuple[str, float], ...]:
+    mapping = {
+        "mast.yaw": "mast_yaw",
+        "mast.elevation": "mast_elevation",
+        "stabilizer.left": "stabilizer_left",
+        "stabilizer.right": "stabilizer_right",
+        "camera.elevated.extension": "elevated_camera_extension",
+    }
+    if semantic_id == "mast.extension":
+        return tuple(
+            (joint_name, value / len(MAST_EXTENSION_JOINTS))
+            for joint_name in MAST_EXTENSION_JOINTS
+        )
+    joint_name = mapping.get(semantic_id)
+    if joint_name is None:
+        raise ValueError(f"LOAD_INITIAL_STATE_ACTUATOR_UNKNOWN:{semantic_id}")
+    return ((joint_name, value),)

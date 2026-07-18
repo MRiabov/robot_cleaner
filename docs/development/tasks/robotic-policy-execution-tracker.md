@@ -370,6 +370,16 @@ publishes a development-grade M8 bundle through the final `ENVF-1` interface.
 It remains `[-]`: development admission against an unaccepted upstream source
 does not close the every-accepted-scene or `M8-FINAL` evidence requirements.
 
+The dependent [residential materialization batch](m9-load1-residential-materialization.md)
+implements `LOAD-1A`: exact O1--O6 stage/terrain/robot assembly, initial-state
+application, and runtime mapping. Static batching preserves 425 semantic
+bindings and 424 non-terrain rigid geometries while reducing the environment
+from 425 unique rigid entities to one static aggregate plus the native terrain.
+Cache-available runs measured 51.35--75.19 seconds; the separately measured
+205.08-second isolated-cache benchmark is not governed by the ordinary
+180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
+sources and controller-backed `LOAD-1B` evidence.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |

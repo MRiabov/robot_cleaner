@@ -3,9 +3,7 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 from pathlib import Path
-from tempfile import gettempdir
 from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
@@ -15,9 +13,14 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialTerrainProfile,
 )
+from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_NAME,
+    write_static_collidable_aggregate_urdf,
+)
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
 )
+from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisSceneProtocol,
     get_genesis_module,
@@ -28,7 +31,6 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.openusd.stage import (
-    UsdSidecarEntry,
     UsdStageSidecar,
     validate_fixture_stage,
 )
@@ -74,6 +76,7 @@ def build_usd_fixture_scene(
     stage_path: Path,
     sidecar: UsdStageSidecar,
     *,
+    seed: int = 20260712,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
@@ -94,6 +97,8 @@ def build_usd_fixture_scene(
     selected_semantic_ids: frozenset[str] | None = None,
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
+    aggregate_static_collidables: bool = False,
+    static_aggregate_name: str = STATIC_COLLIDABLE_AGGREGATE_NAME,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
@@ -136,7 +141,7 @@ def build_usd_fixture_scene(
         )
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
-    gs = get_genesis_module(seed=20260712)
+    gs = get_genesis_module(seed=seed)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
         sim_options=gs.options.SimOptions(dt=0.01, gravity=gravity),
@@ -255,6 +260,47 @@ def build_usd_fixture_scene(
                 name="m8.review.cleaning-head-clearance",
             )
         mapping: dict[str, str] = {}
+        aggregate_entries = tuple(
+            entry
+            for entry in sidecar.entries
+            if aggregate_static_collidables
+            and entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+            and entry.semantic_id not in terrain_bound_semantic_ids
+            and (
+                selected_semantic_ids is None
+                or entry.semantic_id in selected_semantic_ids
+            )
+        )
+        if aggregate_entries:
+            aggregate_path, aggregate_locators = write_static_collidable_aggregate_urdf(
+                stage,
+                aggregate_entries,
+                runtime_meshes=runtime_meshes,
+            )
+            aggregate_entity = cast(
+                RuntimeEntityProtocol,
+                scene.add_entity(
+                    gs.morphs.URDF(
+                        file=str(aggregate_path),
+                        fixed=True,
+                        merge_fixed_links=True,
+                        collision=True,
+                    ),
+                    material=(
+                        gs.materials.Rigid(
+                            sdf_min_res=rigid_sdf_resolution,
+                            sdf_max_res=rigid_sdf_resolution,
+                        )
+                        if rigid_sdf_resolution is not None
+                        else None
+                    ),
+                    name=static_aggregate_name,
+                ),
+            )
+            for entry in aggregate_entries:
+                if runtime_entities is not None:
+                    runtime_entities[entry.semantic_id] = aggregate_entity
+                mapping[entry.semantic_id] = aggregate_locators[entry.semantic_id]
         for entry in sidecar.entries:
             if (
                 selected_semantic_ids is not None
@@ -269,6 +315,8 @@ def build_usd_fixture_scene(
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
+                continue
+            if entry in aggregate_entries:
                 continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
@@ -333,7 +381,7 @@ def build_usd_fixture_scene(
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
                 }
-                mesh_path = _runtime_mesh_path(
+                mesh_path = runtime_mesh_path(
                     root,
                     entry,
                     runtime_meshes,
@@ -401,62 +449,3 @@ def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
         scene.step()
     finally:
         scene.destroy()
-
-
-def _resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:
-    """Cache a deterministic native mesh derived from the resolved USD prim."""
-    points = tuple(
-        tuple(float(value) for value in point) for point in mesh.GetPointsAttr().Get()
-    )
-    counts = tuple(int(value) for value in mesh.GetFaceVertexCountsAttr().Get())
-    indices = tuple(int(value) for value in mesh.GetFaceVertexIndicesAttr().Get())
-    digest = sha256(repr((points, counts, indices)).encode()).hexdigest()
-    path = (
-        Path(gettempdir()) / "robot-cleaner" / "resolved-usd-meshes" / f"{digest}.obj"
-    )
-    if path.is_file():
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    faces: list[tuple[int, ...]] = []
-    offset = 0
-    for count in counts:
-        faces.append(tuple(index + 1 for index in indices[offset : offset + count]))
-        offset += count
-    path.write_text(
-        "\n".join(
-            (
-                *(f"v {x} {y} {z}" for x, y, z in points),
-                *("f " + " ".join(map(str, face)) for face in faces),
-            )
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    return path
-
-
-def _runtime_mesh_path(
-    root: Usd.Prim,
-    entry: UsdSidecarEntry,
-    runtime_meshes: Mapping[str, Path] | None,
-    *,
-    fallback_mesh: UsdGeom.Mesh,
-) -> Path:
-    """Use the exact reviewed GLB when a stage supplies its hash-bound asset.
-
-    Generic generated meshes still materialise deterministically from USD.  A
-    referenced authored asset must instead be supplied by the caller's local
-    asset catalog: silently converting it to OBJ would lose its material and
-    texture payload and make a visual review misleading.
-    """
-    runtime_digest = root.GetCustomDataByKey("m8:runtime_glb_sha256")
-    if runtime_digest is None:
-        return _resolved_usd_mesh_path(fallback_mesh)
-    if not isinstance(runtime_digest, str) or runtime_digest != entry.geometry_digest:
-        raise ValueError(f"RUNTIME_ASSET_STAGE_HASH_MISMATCH:{entry.semantic_id}")
-    if runtime_meshes is None or runtime_digest not in runtime_meshes:
-        raise ValueError(f"RUNTIME_ASSET_MESH_MISSING:{entry.semantic_id}")
-    path = runtime_meshes[runtime_digest]
-    if not path.is_file() or sha256(path.read_bytes()).hexdigest() != runtime_digest:
-        raise ValueError(f"RUNTIME_ASSET_MESH_HASH_MISMATCH:{entry.semantic_id}")
-    return path

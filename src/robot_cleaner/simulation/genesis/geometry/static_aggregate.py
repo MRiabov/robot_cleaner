@@ -1,0 +1,115 @@
+"""Exact fixed-collider batching for Genesis OpenUSD materialization."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+from math import radians
+from pathlib import Path
+from tempfile import gettempdir
+from typing import Mapping
+from xml.etree import ElementTree
+
+from pxr import Usd, UsdGeom
+
+from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
+from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
+
+STATIC_COLLIDABLE_AGGREGATE_NAME = "m8.static-collidable.aggregate"
+
+
+def write_static_collidable_aggregate_urdf(
+    stage: Usd.Stage,
+    entries: tuple[UsdSidecarEntry, ...],
+    *,
+    runtime_meshes: Mapping[str, Path] | None,
+) -> tuple[Path, dict[str, str]]:
+    """Compile fixed collidables into one rigid entity with named subgeometry."""
+    digest = sha256(
+        (
+            "m8-static-aggregate-urdf-v1\n"
+            + "\n".join(
+                f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
+            )
+        ).encode()
+    ).hexdigest()
+    path = Path(gettempdir()) / "robot-cleaner" / "static-aggregates" / f"{digest}.urdf"
+    locators = {
+        entry.semantic_id: (STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{index:06d}")
+        for index, entry in enumerate(entries)
+    }
+    if path.is_file():
+        return path, locators
+
+    robot = ElementTree.Element("robot", name="m8_static_collidable_aggregate")
+    link = ElementTree.SubElement(robot, "link", name="m8_static_collidable_aggregate")
+    for entry in entries:
+        root = stage.GetPrimAtPath(entry.prim_path)
+        prim = stage.GetPrimAtPath(entry.geometry_prim_path)
+        values = {
+            op.GetOpName().split(":")[-1]: op.Get()
+            for op in UsdGeom.Xformable(root).GetOrderedXformOps()
+        }
+        translate = tuple(values.get("translate", (0.0, 0.0, 0.0)))
+        rotate_degrees = tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0)))
+        rpy = tuple(radians(float(value)) for value in rotate_degrees)
+        geometry: tuple[str, tuple[float, float, float] | Path]
+        if prim.IsA(UsdGeom.Cube):
+            scale = next(
+                op.Get()
+                for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
+                if op.GetOpName().split(":")[-1] == "scale"
+            )
+            geometry = ("box", tuple(float(value) * 2.0 for value in scale))
+        else:
+            geometry = (
+                "mesh",
+                runtime_mesh_path(
+                    root,
+                    entry,
+                    runtime_meshes,
+                    fallback_mesh=UsdGeom.Mesh(prim),
+                ),
+            )
+        _append_geometry(link, entry.semantic_id, translate, rpy, geometry)
+    ElementTree.indent(robot, space="  ")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ElementTree.ElementTree(robot).write(
+        path,
+        encoding="utf-8",
+        xml_declaration=True,
+    )
+    return path, locators
+
+
+def _append_geometry(
+    link: ElementTree.Element,
+    semantic_id: str,
+    translate: tuple[object, ...],
+    rpy: tuple[float, ...],
+    geometry: tuple[str, tuple[float, float, float] | Path],
+) -> None:
+    for element_name in ("visual", "collision"):
+        member = ElementTree.SubElement(link, element_name, name=semantic_id)
+        ElementTree.SubElement(
+            member,
+            "origin",
+            xyz=" ".join(f"{float(value):.9f}" for value in translate),
+            rpy=" ".join(f"{value:.12f}" for value in rpy),
+        )
+        geometry_element = ElementTree.SubElement(member, "geometry")
+        geometry_kind, geometry_value = geometry
+        if geometry_kind == "box":
+            assert isinstance(geometry_value, tuple)
+            ElementTree.SubElement(
+                geometry_element,
+                "box",
+                size=" ".join(f"{value:.9f}" for value in geometry_value),
+            )
+        else:
+            assert isinstance(geometry_value, Path)
+            ElementTree.SubElement(
+                geometry_element,
+                "mesh",
+                filename=str(geometry_value),
+                scale="1 1 1",
+            )
