@@ -66,7 +66,7 @@ class WaterState(StrEnum):
 
 @dataclass(frozen=True)
 class PaneCleaningResult:
-    """Deterministic completion evidence for one pane-cleaning attempt."""
+    """Separate planned and measured-stroke evidence for one pane attempt."""
 
     pane_id: str
     planned_coverage_ratio: float

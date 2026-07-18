@@ -52,7 +52,7 @@ from robot_cleaner.simulation.scenarios.single_pane import (
     run_single_pane_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-motion-review-v1"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-motion-review-v2"
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.60
 _REVIEW_PANE_CENTER_Z_M = 2.50
@@ -322,9 +322,9 @@ def _review_manifest(
                 source_geometry.center_z_m,
             ),
             "rotation_about_z_deg": -90.0,
-            "target_pane_front_x_m": pane_front_x(
-                BrushParameters(seed=run.manifest.seed)
-            ),
+            "target_pane_front_x_m": review.pane_provider.mapping.pane_front_x_m,
+            "target_pane_center_z_m": review.pane_provider.mapping.pane_center_z_m,
+            "contact_depth_m": review.pane_provider.mapping.contact_depth_m,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
@@ -347,10 +347,12 @@ def _review_manifest(
         },
         "result": {
             "pane_id": run.result.pane_id,
-            "coverage_ratio": run.result.coverage_ratio,
-            "completed_passes": run.result.completed_passes,
+            "planned_coverage_ratio": run.result.planned_coverage_ratio,
+            "measured_executed_coverage_ratio": run.result.coverage_ratio,
+            "confirmed_stroke_count": run.result.completed_passes,
             "edge_or_rinse_completed": run.result.edge_or_rinse_completed,
             "water_state": run.result.water_state.value,
+            "visual_completion_status": "PENDING_HUMAN_REVIEW",
         },
         "motion_evidence": motion.model_dump(mode="json"),
         "render_duration_s": render_duration_s,
