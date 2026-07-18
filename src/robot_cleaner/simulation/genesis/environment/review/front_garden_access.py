@@ -15,6 +15,17 @@ from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
+from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    PreparedResidentialTextureCatalog,
+    TextureChannel,
+    prepared_catalog_digest,
+)
+from robot_cleaner.simulation.genesis.environment.residential_textures import (
+    genesis_review_surface_resolver,
+    genesis_review_uv_resolver,
+    genesis_terrain_surface,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
@@ -33,8 +44,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
+from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v2"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v3"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
@@ -48,6 +60,7 @@ def render_o5_front_garden_access_review(
     output_dir: Path,
     *,
     resolution: tuple[int, int] = (960, 720),
+    texture_catalog: PreparedResidentialTextureCatalog | None = None,
 ) -> Path:
     """Camera-render O5's real USD meshes in their complete street/house scene.
 
@@ -85,11 +98,22 @@ def render_o5_front_garden_access_review(
     render_duration_s = 0.0
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
+        active_texture_catalog = texture_catalog if pass_id == "shaded" else None
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o5-front-garden-access.usda",
             sidecar,
             build=False,
             surface_colours=colours,
+            surface_resolver=(
+                genesis_review_surface_resolver(specification, active_texture_catalog)
+                if active_texture_catalog is not None
+                else None
+            ),
+            review_uv_resolver=(
+                genesis_review_uv_resolver(specification, active_texture_catalog)
+                if active_texture_catalog is not None
+                else None
+            ),
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -101,9 +125,24 @@ def render_o5_front_garden_access_review(
                 specification.terrain.origin_y_m,
                 0.0,
             ),
-            terrain_colour=(0.20, 0.42, 0.16),
+            terrain_colour=(
+                (0.20, 0.42, 0.16) if active_texture_catalog is None else None
+            ),
+            terrain_surface_resolver=(
+                (
+                    lambda gs: genesis_terrain_surface(
+                        gs, specification, active_texture_catalog
+                    )
+                )
+                if active_texture_catalog is not None
+                else None
+            ),
+            terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+                entry.semantic_id for entry in sidecar.entries
+            ),
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
+            review_lighting=True,
         )
         typed = cast(O1ReviewScene, scene)
         try:
@@ -178,6 +217,9 @@ def render_o5_front_garden_access_review(
             "mapped_entity_count": len(mapping),
             "rigid_entity_count_from_context": 0,
         },
+        "professional_grass_texture": _grass_texture_record(
+            specification, texture_catalog
+        ),
         "timings_s": {
             "build_all_passes": build_duration_s,
             "render_all_views": render_duration_s,
@@ -193,6 +235,41 @@ def render_o5_front_garden_access_review(
     path = output_dir / "o5-runtime-review-manifest.json"
     path.write_text(dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
+
+
+def _grass_texture_record(
+    specification: ResidentialSceneSpec,
+    texture_catalog: PreparedResidentialTextureCatalog | None,
+) -> dict[str, object] | None:
+    """Record the exact visual-only grass source without implying geometry."""
+    if texture_catalog is None:
+        return None
+    grass = texture_catalog.for_material(SurfaceMaterial.GRASS)
+    lawn = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "garden.lawn.front"
+    )
+    return {
+        "catalog_revision": texture_catalog.catalog_revision,
+        "prepared_catalog_digest": prepared_catalog_digest(texture_catalog),
+        "texture_set_id": grass.texture_set_id,
+        "polyhaven_id": grass.polyhaven_id,
+        "source_page": grass.source_page,
+        "authors": grass.authors,
+        "license_id": grass.license_id,
+        "physical_size_m": grass.physical_size_m,
+        "visual_size_m": grass.visual_size_m,
+        "prepared_channel_sha256": {
+            channel.value: grass.channel(channel).sha256 for channel in TextureChannel
+        },
+        "lawn_semantic_id": lawn.semantic_id,
+        "lawn_interaction_role": lawn.interaction_role.value,
+        "geometry_displacement": False,
+        "height_effect": "VISUAL_NORMAL_ONLY",
+        "additional_collision_geometry": False,
+        "physical_material_and_collision_changed": False,
+    }
 
 
 def _poses(

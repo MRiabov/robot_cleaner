@@ -52,6 +52,24 @@ def test_checked_in_texture_catalog_covers_nineteen_professional_surfaces() -> N
     assert weathered.visual_scale_multiplier == 2.0
 
 
+def test_checked_in_grass_is_the_pinned_polyhaven_leafy_grass_pbr_set() -> None:
+    manifest = load_texture_manifest(_MANIFEST)
+    grass = next(
+        item
+        for item in manifest.textures
+        if item.surface_material is SurfaceMaterial.GRASS
+    )
+
+    assert grass.texture_set_id == "polyhaven.leafy-grass"
+    assert grass.polyhaven_id == "leafy_grass"
+    assert grass.source_page == "https://polyhaven.com/a/leafy_grass"
+    assert grass.authors == ("Charlotte Baglioni",)
+    assert grass.license_id == "CC0-1.0"
+    assert grass.physical_size_m == (2.0, 2.0)
+    assert set(grass.channels) == set(TextureChannel)
+    assert grass.height_scale_m == 0.03
+
+
 def test_polyhaven_descriptor_rejects_changed_channel_pin() -> None:
     selection = load_texture_manifest(_MANIFEST).textures[0]
     descriptor = _descriptor_for(selection)

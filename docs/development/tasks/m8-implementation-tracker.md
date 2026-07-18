@@ -983,6 +983,15 @@ independent owner review, and the visual renderer explicitly leaves collision,
 contact, support, stability, navigation, dynamics, and policy behavior
 `NOT_EVALUATED`.
 
+Dependent visual-material follow-up: the O5 shaded portfolio can bind the
+hash-pinned CC0 Poly Haven `leafy_grass` PBR set to the existing lawn and native
+terrain material regions. This adds visible grass texture without adding grass
+geometry or changing lawn collision/support truth. Semantic and collision
+passes remain untextured diagnostics; the manifest records the exact source,
+prepared channel hashes, visual-normal-only height effect and unchanged
+physical/collision boundary. This is implementation evidence only and does not
+change O5's unaccepted status.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

@@ -831,9 +831,28 @@ def render_m8_o5_front_garden_access(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/o5-front-garden-access"), "--output-dir"
     ),
+    texture_catalog: Path | None = typer.Option(
+        None,
+        "--texture-catalog",
+        exists=True,
+        readable=True,
+        help="Prepared Poly Haven catalog for the shaded lawn and garden pass.",
+    ),
 ) -> None:
     """Render O5 front-garden and access assemblies through actual Genesis."""
-    typer.echo(render_o5_front_garden_access_review(seed, profile, output_dir))
+    prepared = (
+        load_prepared_texture_catalog(texture_catalog)
+        if texture_catalog is not None
+        else None
+    )
+    typer.echo(
+        render_o5_front_garden_access_review(
+            seed,
+            profile,
+            output_dir,
+            texture_catalog=prepared,
+        )
+    )
 
 
 @app.command("qualify-m8-o5-rigid-spawn")

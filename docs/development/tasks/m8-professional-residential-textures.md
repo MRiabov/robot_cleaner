@@ -12,6 +12,12 @@ site surfaces with hash-pinned, correctly scaled Poly Haven CC0 texture sets
 instead of flat debug colours. The same neutral scene retains separate physical
 material, collision, interaction-role, and cleanability truth.
 
+The O5 front-garden portfolio resolves `SurfaceMaterial.GRASS` to the curated
+Poly Haven `leafy_grass` set. Its diffuse, roughness, normal and source
+displacement channels use the same pinned preparation path. Displacement
+strengthens visual normal detail only: lawn geometry, support, interaction role
+and collision representation stay unchanged, and no grass-blade mesh is added.
+
 ## Source Requirements
 
 - Product requirement: PRD realistic-rendering requirement and `ENV-005`,
@@ -37,7 +43,7 @@ material, collision, interaction-role, and cleanability truth.
 - Selective acquisition and deterministic `review`/`ci_fast` preparation of
   diffuse, roughness, OpenGL-normal, and displacement channels.
 - Per-face metric tiled UVs and shared Genesis PBR surfaces applied to the existing
-  O2 review scene, without a parallel scene renderer.
+  O2 and O5 review scenes, without a parallel scene renderer.
 - Bounded material-specific visual relief derived from Poly Haven displacement
   because Genesis 1.2.2 cannot consume a height channel directly.
 - Offline tests and an executable review artifact.
