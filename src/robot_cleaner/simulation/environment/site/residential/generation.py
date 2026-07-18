@@ -40,9 +40,6 @@ from robot_cleaner.simulation.environment.architecture.residential.decorative_wi
 from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
     compile_operable_window_examples,
 )
-from robot_cleaner.simulation.environment.residential_visuals import (
-    build_residential_visual_specification,
-)
 from robot_cleaner.simulation.environment.site.residential.access import (
     _frontage_access_outcomes,
     _frontage_drive_support_decision,
@@ -1091,9 +1088,6 @@ class ResidentialSceneGenerator:
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
             objects=compiled_objects,
-            visual=build_residential_visual_specification(
-                seed, terrain.semantic_id, compiled_objects
-            ),
             composition=_composition_evidence(
                 compiled_objects,
                 topology.house_translation,

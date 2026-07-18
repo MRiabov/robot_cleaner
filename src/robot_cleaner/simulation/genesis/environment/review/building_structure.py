@@ -15,6 +15,15 @@ from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    PreparedResidentialTextureCatalog,
+    prepared_catalog_digest,
+)
+from robot_cleaner.simulation.genesis.environment.residential_textures import (
+    genesis_review_surface_resolver,
+    genesis_review_uv_resolver,
+    genesis_terrain_surface,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
     o1_terrain_material_texture,
@@ -102,9 +111,17 @@ class _Scene(Protocol):
     def destroy(self) -> None: ...
 
 
-def render_o2_house_structural(seed: int, profile_id: str, output_dir: Path) -> Path:
+def render_o2_house_structural(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    texture_catalog: PreparedResidentialTextureCatalog | None = None,
+) -> Path:
     """Render the canonical O2 shaded overview and its complete review portfolio."""
-    render_o2_house_structural_review(seed, profile_id, output_dir)
+    render_o2_house_structural_review(
+        seed, profile_id, output_dir, texture_catalog=texture_catalog
+    )
     return output_dir / "o2-house-structural.png"
 
 
@@ -115,6 +132,7 @@ def render_o2_house_structural_review(
     *,
     resolution: tuple[int, int] = (960, 720),
     view_ids: tuple[str, ...] = O2_RUNTIME_VIEW_IDS,
+    texture_catalog: PreparedResidentialTextureCatalog | None = None,
 ) -> Path:
     """Render O2's compiled USD stage through Genesis in every required pass."""
     if resolution[0] < 64 or resolution[1] < 64:
@@ -152,6 +170,16 @@ def render_o2_house_structural_review(
             sidecar,
             build=False,
             surface_colours=colours,
+            surface_resolver=(
+                genesis_review_surface_resolver(specification, texture_catalog)
+                if texture_catalog is not None
+                else None
+            ),
+            review_uv_resolver=(
+                genesis_review_uv_resolver(specification, texture_catalog)
+                if texture_catalog is not None
+                else None
+            ),
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -163,6 +191,11 @@ def render_o2_house_structural_review(
                 0.0,
             ),
             terrain_diffuse_texture=o1_terrain_material_texture(specification),
+            terrain_surface_resolver=(
+                (lambda gs: genesis_terrain_surface(gs, specification, texture_catalog))
+                if texture_catalog is not None
+                else None
+            ),
             terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
                 entry.semantic_id for entry in sidecar.entries
             ),
@@ -291,6 +324,23 @@ def render_o2_house_structural_review(
             "collision_enabled": False,
             "reason": "camera review does not create physics evidence",
         },
+        "professional_texture_catalog": (
+            {
+                "catalog_revision": texture_catalog.catalog_revision,
+                "prepared_catalog_digest": prepared_catalog_digest(texture_catalog),
+                "channels": (
+                    "diffuse",
+                    "roughness",
+                    "normal",
+                    "displacement",
+                ),
+                "geometry_displacement": False,
+                "height_effect": "VISUAL_NORMAL_ONLY",
+                "physical_material_and_collision_changed": False,
+            }
+            if texture_catalog is not None
+            else None
+        ),
         "ci_terrain_grid_size": genesis_ci_terrain_grid_size(),
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
