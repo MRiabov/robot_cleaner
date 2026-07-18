@@ -77,6 +77,31 @@ def test_o3_unequal_vertical_split_mirrors_the_narrow_opening_light() -> None:
     assert "unequal-vertical-narrow-west" in by_id[f"{right}.pane"].tags
 
 
+def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    front_frame = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
+    front_sill = by_id["house.window.front.left.sill"].geometry.world_bounds
+    side_frame = by_id[
+        "house.window.side.east.front.frame.bottom"
+    ].geometry.world_bounds
+    side_sill = by_id["house.window.side.east.front.sill"].geometry.world_bounds
+
+    assert front_frame.minimum.y_m - front_sill.minimum.y_m >= 0.16
+    assert front_sill.maximum.y_m - front_frame.maximum.y_m >= 0.16
+    assert side_frame.minimum.x_m - side_sill.minimum.x_m >= 0.16
+    assert side_sill.maximum.x_m - side_frame.maximum.x_m >= 0.16
+    assert by_id["house.window.front.left.sill"].geometry.size_z_m == pytest.approx(
+        0.16
+    )
+    assert all(
+        item.geometry.size_y_m == pytest.approx(0.30)
+        for item in scene.objects
+        if item.semantic_id.startswith("house.facade.front.band.")
+    )
+
+
 def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     topology_tags = {
