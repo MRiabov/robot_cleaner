@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol, cast
 
 import numpy as np
 
+from robot_cleaner.domain.policy_observation import CameraCalibration
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
@@ -16,7 +17,11 @@ from robot_cleaner.domain.residential_access import (
     RobotInitialState,
     RobotSpawnCandidate,
 )
-from robot_cleaner.simulation.factory import canonical_model_digest
+from robot_cleaner.simulation.artifact_contracts import canonical_json_sha256
+from robot_cleaner.simulation.factory import (
+    EnvironmentFactoryRequest,
+    canonical_model_digest,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -36,6 +41,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     GENESIS_SOLVER_SUBSTEPS,
     build_genesis_scene,
 )
+from robot_cleaner.simulation.observation_binding import ObservationBindingContext
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
@@ -48,6 +54,7 @@ from robot_cleaner.simulation.residential_source import (
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
 _QUALIFIED_RESET_SETTLE_TIME_S = 1.5
+RESIDENTIAL_RUNTIME_MAPPING_REVISION = "m9-load1-residential-runtime-mapping-v1"
 
 
 class _Joint(Protocol):
@@ -117,6 +124,13 @@ class ResidentialLoadResult:
     robot_entity_name: str
     robot_entity_kind: str
     seed: int
+    environment_configuration_digest: str
+    stage_inventory_digest: str
+    sidecar_inventory_digest: str
+    runtime_mapping_revision: str
+    runtime_mapping_digest: str
+    sensor_rig_revision: str
+    scene_id: str
 
 
 def load_registered_residential_bundle(
@@ -172,6 +186,16 @@ def load_registered_residential_bundle(
         _validate_static_aggregate(sidecar, runtime_entities)
         _apply_initial_state(cast(_Robot, robot), candidate.initial_state)
         terrain = runtime_entities[specification.terrain.semantic_id]
+        runtime_mapping_digest = canonical_json_sha256(
+            [asdict(item) for item in bindings]
+        )
+        request = EnvironmentFactoryRequest(
+            request_id="residential-load-identity",
+            simulation_seed=specification.seed,
+            artifacts=artifacts,
+            revisions=source.revisions,
+            requested_spawn_candidate_id=candidate.candidate_id,
+        )
         return ResidentialLoadResult(
             scene=scene,
             terrain=terrain,
@@ -184,6 +208,13 @@ def load_registered_residential_bundle(
             robot_entity_name=str(getattr(robot, "name", "")),
             robot_entity_kind=_runtime_entity_kind(robot),
             seed=specification.seed,
+            environment_configuration_digest=(request.environment_configuration_digest),
+            stage_inventory_digest=artifacts.canonical_stage_inventory_digest,
+            sidecar_inventory_digest=sidecar.inventory_digest,
+            runtime_mapping_revision=RESIDENTIAL_RUNTIME_MAPPING_REVISION,
+            runtime_mapping_digest=runtime_mapping_digest,
+            sensor_rig_revision=source.revisions.sensor_rig_revision,
+            scene_id=f"residential:{artifacts.neutral_manifest.sha256}",
         )
     except BaseException:
         typed_scene.destroy()
@@ -211,6 +242,23 @@ def bind_loaded_residential_runtime(
     except BaseException:
         cast(_Scene, result.scene).destroy()
         raise
+
+
+def residential_observation_context(
+    result: ResidentialLoadResult,
+    calibration: CameraCalibration,
+) -> ObservationBindingContext:
+    """Expose only policy-safe LOAD identities to the OBS-1 binder."""
+    return ObservationBindingContext(
+        environment_configuration_digest=result.environment_configuration_digest,
+        stage_inventory_digest=result.stage_inventory_digest,
+        sidecar_inventory_digest=result.sidecar_inventory_digest,
+        runtime_mapping_revision=result.runtime_mapping_revision,
+        runtime_mapping_digest=result.runtime_mapping_digest,
+        sensor_rig_revision=result.sensor_rig_revision,
+        scene_id=result.scene_id,
+        calibration=calibration,
+    )
 
 
 def _load_specification(

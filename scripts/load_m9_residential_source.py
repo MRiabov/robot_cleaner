@@ -6,12 +6,10 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
-from robot_cleaner.simulation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.genesis.environment.loading import (
     load_registered_residential_bundle,
 )
@@ -42,9 +40,6 @@ def main() -> None:
             for item in result.bindings
         }
         runtime_kind_counts = Counter(kind for _, kind in runtime_entities)
-        runtime_mapping_digest = canonical_json_sha256(
-            [asdict(item) for item in result.bindings]
-        )
         terrain_alias_count = sum(
             item.runtime_geometry_locator == result.terrain_entity_name
             for item in result.bindings
@@ -60,7 +55,7 @@ def main() -> None:
             "stage_inventory_digest": (
                 source.registration.artifacts.canonical_stage_inventory_digest
             ),
-            "runtime_mapping_digest": runtime_mapping_digest,
+            "runtime_mapping_digest": result.runtime_mapping_digest,
             "spawn_candidate_id": result.spawn_candidate_id,
             "initial_state_digest": result.initial_state_digest,
             "terrain_heightmap_digest": result.terrain_heightmap_digest,

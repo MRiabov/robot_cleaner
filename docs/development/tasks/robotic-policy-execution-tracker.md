@@ -390,6 +390,14 @@ evaluated and `LOAD-1` remains `[-]`. The admitted closure is empty and no new
 O7/O8 mesh asset was loaded; remediation is routed to the full-scene
 collision/reset boundary rather than weakening the accepted threshold.
 
+The dependent [residential observation binding](m9-obs1-residential-binding.md)
+starts `OBS-1` real-source integration. It carries the admitted environment,
+stage, sidecar, runtime-mapping and sensor-rig identities into a policy-safe
+record, maps measured velocity/joints/contacts, drops exact Genesis pose, and
+fails mixed-time available channels. `OBS-1` remains `[-]`: robot-mounted
+Genesis capture, calibrated instantiated transforms, semantic visibility, and
+every-accepted-scene evidence are still open.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |

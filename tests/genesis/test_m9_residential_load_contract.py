@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Never, cast
@@ -11,6 +11,7 @@ from xml.etree import ElementTree
 import pytest
 from pxr import Usd
 
+from robot_cleaner.domain.policy_observation import CameraCalibration
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
@@ -269,6 +270,37 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
         item.runtime_entity_name == result.terrain_entity_name
         for item in terrain_aliases
     )
+    assert len(result.environment_configuration_digest) == 64
+    assert (
+        result.stage_inventory_digest
+        == source.registration.artifacts.canonical_stage_inventory_digest
+    )
+    assert (
+        result.sidecar_inventory_digest
+        == cast(UsdStageSidecar, captured["sidecar"]).inventory_digest
+    )
+    assert result.runtime_mapping_digest == canonical_json_sha256(
+        [asdict(item) for item in result.bindings]
+    )
+    assert result.sensor_rig_revision == source.revisions.sensor_rig_revision
+    assert result.scene_id == (
+        f"residential:{source.registration.artifacts.neutral_manifest.sha256}"
+    )
+    calibration = CameraCalibration(
+        sensor_id="camera.front",
+        sensor_frame_id="robot.camera.front",
+        robot_frame_id="robot.base",
+        site_frame_id="site.local",
+        width_px=640,
+        height_px=480,
+        focal_length_px=(500.0, 500.0),
+        principal_point_px=(319.5, 239.5),
+        robot_from_sensor_translation_m=(0.2, 0.0, 0.4),
+        robot_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+    )
+    observation_context = loading.residential_observation_context(result, calibration)
+    assert observation_context.runtime_mapping_digest == result.runtime_mapping_digest
+    assert observation_context.calibration == calibration
 
     environment_arguments: dict[str, object] = {}
     sentinel_environment = object()
