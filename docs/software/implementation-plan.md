@@ -191,9 +191,11 @@ Acceptance gate:
 
 Branch slug: `feature/p0-robot-simulation`
 
-Status: `M3-R1` implementation and measured R1-R6 reruns are complete. R3,
-R3E, R4, R5, and R5E are accepted; current-digest R1/R2 independent visual
-acceptance remains before M3 closes, and the final integrated CI gate passes.
+Status: `M3-R1` implementation through R5E and the M7 portion of R6 is
+accepted. R6's M5 portion reopened on 2026-07-18 because the motion-backed run
+used the obsolete standalone pane fixture and the first binding to exact M8
+pane geometry exceeds the brush-compression limit. The prior integrated CI
+result remains useful regression evidence but cannot close this geometry gap.
 The prior gate proved only a loader, command plumbing, fake localization, and
 final mast coordinates; the remediation now supplies the articulated moving
 robot. The complete, measurable execution record is
@@ -298,10 +300,11 @@ Acceptance gate:
 
 Branch slug: `feature/p0-single-pane-cleaning`
 
-Status: deterministic policy and endpoint integration are implemented, and the
-single-pane R6 Genesis actuator/contact rerun passes on the integrated R5E
-robot. Formal M5 acceptance remains coupled to M3's current-digest R1/R2
-independent review and final integrated CI gate.
+Status: deterministic policy and endpoint integration are implemented. Final
+Genesis acceptance is open: the July 17 R6 rerun used `single_pane.urdf`, not
+current M8 window geometry, and had no reviewable motion recording. The July 18
+exact-M8-pane rerun reaches `0.033434 m` compression against a `0.020 m`
+maximum and is retained as `NOT_ACCEPTABLE` failure evidence.
 
 Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
 
@@ -334,11 +337,12 @@ M5 unit and fake-environment work, but M5 must not duplicate stability logic
 and cannot claim its final Genesis acceptance gate until it replaces that fake
 with M4's implementation.
 
-M5's `M3-R1/R5E` runtime-bound mast/compliant-brush dependency and the M5
-portion of `R6` now pass with measured Genesis execution. The existing
-deterministic coverage plan, safety integration, and endpoint tests remain
-supporting evidence; formal acceptance follows when the parent M3 independent
-review and final CI gate close.
+M5's `M3-R1/R5E` runtime-bound mast/compliant-brush dependency works against
+the historical contact fixture, but the M5 portion of R6 does not pass on the
+current M8 pane. The existing deterministic coverage plan, safety integration,
+and endpoint tests remain supporting evidence only. Acceptance requires a
+passing exact-M8-geometry episode plus a hash-bound motion recording that is
+actually inspected and accepted by the product owner.
 
 ### Milestone 6: Multi-Window Job Execution
 
