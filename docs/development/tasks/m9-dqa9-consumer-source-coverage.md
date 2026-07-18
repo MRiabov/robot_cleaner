@@ -1,6 +1,6 @@
 # Agent Task: M9 DQA-9 Downstream Data-Supply Coverage
 
-Status: Implemented; acceptance remains blocked on accepted source evidence
+Status: `[-]` Implemented; acceptance remains blocked on accepted source evidence
 Owner: Maksym Riabov
 Branch: `feature/m9-dqa9-consumer-source-coverage`
 Base: `origin/feature/m9-load1-runtime-mapping`

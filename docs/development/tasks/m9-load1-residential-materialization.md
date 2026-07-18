@@ -21,7 +21,7 @@ integration remain in `LOAD-1B`.
 
 - Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
 - Owning architecture: [OpenUSD and Genesis delivery boundary](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
-- Execution batch: [`LOAD-1`](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
+- Execution batch: [`LOAD-1`](./m9-implementation-tracker.md#delivery-map).
 - Related decisions: [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md) and [articulated robot abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
 
 ## Dependencies

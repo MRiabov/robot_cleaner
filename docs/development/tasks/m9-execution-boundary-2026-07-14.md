@@ -11,7 +11,7 @@ fixture-backed contracts as final environment, motion, data, or policy
 evidence.
 
 The authoritative batch definitions remain in the [robotic policy execution
-tracker](./robotic-policy-execution-tracker.md#m9-batches-policy-ready-simulation-and-data-handoff).
+tracker](./m9-implementation-tracker.md).
 This dated note narrows their current execution boundary; it does not weaken or
 replace their acceptance criteria.
 
