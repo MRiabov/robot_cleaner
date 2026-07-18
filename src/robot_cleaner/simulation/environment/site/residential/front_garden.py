@@ -508,6 +508,12 @@ def _path_and_entrance_assembly(
 def _front_boundary_details(
     by_id: dict[str, SceneObject], seed: int
 ) -> tuple[SceneObject, ...]:
+    front_gate = by_id["access.front-gate"]
+    front_gate_geometry = _box_geometry(front_gate)
+    gate_top_z_m = (
+        front_gate_geometry.world_bounds.minimum.z_m
+        + _gate_leaf_height_m(front_gate)
+    )
     result: list[SceneObject] = []
     for semantic_id in (
         "boundary.front-wall.west",
@@ -541,8 +547,9 @@ def _front_boundary_details(
         )
         if "iron-railing-plinth" not in boundary.tags:
             continue
-        railing_height_m = (0.56, 0.62, 0.70)[seed % 3]
-        top_z_m = geometry.world_bounds.maximum.z_m + railing_height_m
+        railing_height_m = gate_top_z_m - geometry.world_bounds.maximum.z_m
+        if railing_height_m <= 0.20:
+            raise ValueError("O5_FRONT_RAILING_GATE_HEIGHT_INVALID")
         result.append(
             _object(
                 f"{semantic_id}.railing.top",
@@ -550,7 +557,7 @@ def _front_boundary_details(
                 InteractionRole.STATIC_COLLIDABLE,
                 geometry.center_x_m,
                 geometry.center_y_m,
-                top_z_m,
+                gate_top_z_m,
                 max(geometry.size_x_m - 0.08, 0.08),
                 0.05,
                 0.055,
