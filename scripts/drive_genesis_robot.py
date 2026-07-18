@@ -4,16 +4,18 @@
 from __future__ import annotations
 
 import os
+import queue
 import select
 import sys
 import termios
 import time
 import tty
 from argparse import ArgumentParser
+from collections.abc import Callable
 from math import atan2
 from pathlib import Path
 from types import TracebackType
-from typing import TextIO
+from typing import Protocol, TextIO
 
 from robot_cleaner.domain.commands import DriveVelocityCommand, MastPositionCommand
 from robot_cleaner.domain.faults import CommandRejectionReason
@@ -59,6 +61,43 @@ class RawTerminal:
         return os.read(self._stream.fileno(), 1024).decode(errors="ignore")
 
 
+class ViewerControlEnvironment(Protocol):
+    """The viewer callback surface required by the input queue."""
+
+    def register_manual_viewer_controls(
+        self, on_key: Callable[[str], None]
+    ) -> None: ...
+
+
+class ViewerKeys:
+    """Receive robot commands from the focused Genesis viewer window."""
+
+    def __init__(self, environment: ViewerControlEnvironment) -> None:
+        self._environment = environment
+        self._keys: queue.SimpleQueue[str] = queue.SimpleQueue()
+
+    def __enter__(self) -> ViewerKeys:
+        self._environment.register_manual_viewer_controls(self._keys.put)
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        return None
+
+    def read_available(self) -> str:
+        """Drain viewer-thread callbacks without blocking the physics loop."""
+        buffered: list[str] = []
+        while True:
+            try:
+                buffered.append(self._keys.get_nowait())
+            except queue.Empty:
+                return "".join(buffered)
+
+
 def main() -> None:
     arguments = _parser().parse_args()
     configure_logging(arguments.logs_path)
@@ -67,6 +106,7 @@ def main() -> None:
         seed=arguments.seed,
         solver_substeps=arguments.solver_substeps,
         show_viewer=not arguments.headless,
+        manual_viewer_controls=not arguments.headless,
     )
     runtime: RuntimeController | None = None
     sequence_id = 0
@@ -76,10 +116,13 @@ def main() -> None:
     try:
         runtime = _mobility_runtime(environment, arguments.seed)
         _print_controls()
-        with RawTerminal(sys.stdin) as terminal:
+        key_source = (
+            RawTerminal(sys.stdin) if arguments.headless else ViewerKeys(environment)
+        )
+        with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
-                for key in terminal.read_available():
+                for key in controls.read_available():
                     normalized = key.lower()
                     if normalized in {"q", "\x1b"}:
                         exit_requested = True
@@ -287,7 +330,7 @@ def _print_status(
 
 def _print_controls() -> None:
     print(
-        "Controls (keep this terminal focused):\n"
+        "Controls (focus the Genesis viewer window):\n"
         "  MOBILITY  W/S throttle, A/D steering, C straighten, M mast mode\n"
         "  MAST      J/L yaw left/right, I/K raise/lower, U/O extend/retract\n"
         "            0 operating home, V park mast and return to mobility\n"
