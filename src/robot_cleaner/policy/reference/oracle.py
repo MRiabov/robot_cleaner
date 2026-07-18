@@ -51,6 +51,13 @@ class WindowTargetProvider(Protocol):
         self, pose: MastTargetPose
     ) -> tuple[float, float, float]: ...
 
+    def compensated_pose_for_head_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose: ...
+
 
 @dataclass(frozen=True)
 class DeterministicOraclePaneProvider:
@@ -187,6 +194,44 @@ class CartesianPaneMapping:
             pivot_z + axis_length * cos(pose.elevation_rad),
         )
 
+    def compensated_pose_for_head_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        """Apply measured Cartesian error to the nominal rigid head target."""
+        nominal = self.cleaning_head_target_for_pose(pose)
+        compensated = tuple(
+            predicted + desired - measured
+            for predicted, desired, measured in zip(
+                nominal,
+                desired_head_position_m,
+                measured_head_position_m,
+                strict=True,
+            )
+        )
+        pivot_x, pivot_y, pivot_z = self.mast_pivot_m
+        delta_x = compensated[0] - pivot_x
+        delta_y = compensated[1] - pivot_y
+        delta_z = compensated[2] - pivot_z
+        horizontal_radius = sqrt(delta_x**2 + delta_y**2)
+        axis_length = sqrt(horizontal_radius**2 + delta_z**2)
+        extension_m = axis_length - self.minimum_head_axis_length_m
+        yaw_rad = atan2(delta_y, delta_x)
+        elevation_rad = atan2(horizontal_radius, delta_z)
+        if not (
+            -3.14 <= yaw_rad <= 3.14
+            and 0.0 <= elevation_rad <= 1.57
+            and 0.0 <= extension_m <= 6.0
+        ):
+            raise ValueError("Cartesian correction lies outside the mast workspace")
+        return MastTargetPose(
+            yaw_rad=yaw_rad,
+            elevation_rad=elevation_rad,
+            extension_m=extension_m,
+        )
+
 
 @dataclass(frozen=True)
 class DeterministicCartesianPaneProvider:
@@ -257,6 +302,16 @@ class DeterministicCartesianWindowProvider:
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return self.mapping.cleaning_head_target_for_pose(pose)
+
+    def compensated_pose_for_head_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        return self.mapping.compensated_pose_for_head_error(
+            pose, desired_head_position_m, measured_head_position_m
+        )
 
     def _validate_target(self, target: WindowTarget) -> None:
         if target.geometry.window_id != self.target.geometry.window_id:
