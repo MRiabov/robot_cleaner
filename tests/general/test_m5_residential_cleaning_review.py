@@ -6,16 +6,17 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.domain.procedural_environment import BoxGeometry
-from robot_cleaner.policy.pane_cleaning import PaneCleaningResult, WaterState
+from robot_cleaner.policy.pane_cleaning import WaterState
+from robot_cleaner.policy.window_cleaning import WindowCleaningResult
 from robot_cleaner.simulation.brush import BrushCapabilityMode
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
     build_m5_residential_review_scene,
     render_m5_residential_cleaning_review,
 )
-from robot_cleaner.simulation.scenarios.single_pane import (
-    SinglePaneMotionEvidence,
-    SinglePaneScenarioRun,
-    single_pane_manifest,
+from robot_cleaner.orchestration.scenarios.single_pane import SinglePaneMotionEvidence
+from robot_cleaner.orchestration.scenarios.window_cleaning import (
+    WindowCleaningScenarioManifest,
+    WindowCleaningScenarioRun,
 )
 
 
@@ -23,9 +24,11 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     review = build_m5_residential_review_scene(
         701, "dublin-zero-setback-bay", "house.window.front.left.pane"
     )
-    source = review.source_pane.geometry
+    source = review.source_window_anchor
 
     assert isinstance(source, BoxGeometry)
+    assert len(review.source_panes) == 2
+    assert review.target.geometry.width_m == pytest.approx(1.268)
     assert review.target.geometry.width_m == source.size_x_m
     assert review.target.geometry.height_m == source.size_z_m
     assert "house.window.front.left.frame.west" in review.context_semantic_ids
@@ -33,11 +36,12 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert "house.facade.front.band.1.pier.0" in review.context_semantic_ids
 
     colliders = tuple(asset for asset in review.assets if asset.collision)
-    assert len(colliders) == 1
-    assert colliders[0].name.endswith("house.window.front.left.pane")
-    assert colliders[0].center_m[0] - source.size_y_m / 2.0 == pytest.approx(0.60)
-    assert colliders[0].center_m[2] == pytest.approx(2.50)
-    assert review.pane_provider.mapping.pane_front_x_m == pytest.approx(0.60)
+    collider_names = {asset.name.removeprefix("m8-review::") for asset in colliders}
+    assert "house.window.front.left.pane" in collider_names
+    assert "house.window.front.left.pane.column.1" in collider_names
+    assert "house.window.front.left.mullion.center" in collider_names
+    assert "house.window.front.left.sill" in collider_names
+    assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.60)
     assert review.target.cleaning_start_pose.extension_m > 0.0
 
 
@@ -66,7 +70,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
 
     monkeypatch.setattr(
         "robot_cleaner.simulation.genesis.robot.cleaning.review."
-        "run_single_pane_genesis_scenario",
+        "run_window_cleaning_genesis_scenario",
         fail_with_recording,
     )
 
@@ -77,7 +81,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
 
     assert manifest["scenario_status"] == "FAIL"
     assert manifest["review_status"] == "NOT_ACCEPTABLE"
-    assert manifest["target_pane_source_geometry"]["size_y_m"] == 0.035
+    assert manifest["target_window_source_geometry"]["size_x_m"] == pytest.approx(1.268)
     assert "COMPRESSION_OUT_OF_BOUNDS" in manifest["failure"]
     assert (tmp_path / "m5-residential-cleaning.mp4").is_file()
 
@@ -87,27 +91,31 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
 ) -> None:
     def complete_with_recording(
         *_args: object, **kwargs: object
-    ) -> SinglePaneScenarioRun:
+    ) -> WindowCleaningScenarioRun:
         video_path = kwargs["video_path"]
-        planner = kwargs["planner_override"]
-        target = kwargs["target_override"]
+        planner = kwargs["planner"]
+        target = kwargs["target"]
         assert isinstance(video_path, Path)
-        assert planner.include_edge_or_rinse_pass is False
+        assert planner.top_sweep_count == 5
         video_path.write_bytes(b"review-video")
-        return SinglePaneScenarioRun(
-            manifest=single_pane_manifest(
-                701,
-                "p0-feasibility-v1",
-                planner,
-                scenario_id="single-pane-genesis-v1",
-                target=target,
+        return WindowCleaningScenarioRun(
+            manifest=WindowCleaningScenarioManifest(
+                seed=701,
+                safety_parameter_revision="p0-feasibility-v1",
+                window_id=target.geometry.window_id,
+                panel_ids=tuple(panel.panel_id for panel in target.geometry.panels),
+                width_m=target.geometry.width_m,
+                height_m=target.geometry.height_m,
+                top_sweep_count=5,
+                minimum_coverage_ratio=0.8,
             ),
-            result=PaneCleaningResult(
-                pane_id=target.geometry.pane_id,
+            result=WindowCleaningResult(
+                window_id=target.geometry.window_id,
                 planned_coverage_ratio=1.0,
-                coverage_ratio=1.0,
-                completed_passes=4,
-                edge_or_rinse_completed=False,
+                measured_executed_coverage_ratio=1.0,
+                confirmed_stroke_count=30,
+                confirmed_top_stroke_count=20,
+                panel_transition_count=6,
                 water_state=WaterState.AVAILABLE,
             ),
             events=(),
@@ -126,7 +134,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
 
     monkeypatch.setattr(
         "robot_cleaner.simulation.genesis.robot.cleaning.review."
-        "run_single_pane_genesis_scenario",
+        "run_window_cleaning_genesis_scenario",
         complete_with_recording,
     )
 
@@ -138,12 +146,13 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
     assert manifest["scenario_status"] == "PASS"
     assert manifest["review_status"] == "PENDING_HUMAN_REVIEW"
     assert manifest["result"] == {
-        "confirmed_stroke_count": 4,
-        "edge_or_rinse_completed": False,
+        "confirmed_stroke_count": 30,
+        "confirmed_top_stroke_count": 20,
         "measured_executed_coverage_ratio": 1.0,
-        "pane_id": "house.window.front.left.pane",
+        "panel_transition_count": 6,
         "planned_coverage_ratio": 1.0,
         "visual_completion_status": "PENDING_HUMAN_REVIEW",
         "water_state": "AVAILABLE",
+        "window_id": "house.window.front.left",
     }
-    assert manifest["task_local_transform"]["target_pane_front_x_m"] == 0.60
+    assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.60

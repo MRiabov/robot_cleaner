@@ -10,7 +10,9 @@ from robot_cleaner.domain.cleaning import (
     WindowPanelGeometry,
     WindowTarget,
 )
+from robot_cleaner.domain.commands import MastPositionCommand
 from robot_cleaner.domain.observations import SafetyInputs
+from robot_cleaner.domain.results import ActuatorCommandResult
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
 from robot_cleaner.policy.window_cleaning import (
@@ -101,9 +103,7 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
         cleaning_start_pose=MastTargetPose(
             yaw_rad=0.0, elevation_rad=0.5, extension_m=0.62
         ),
-        retracted_pose=MastTargetPose(
-            yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0
-        ),
+        retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
     )
     workflow = WindowCleaningWorkflow(
         runtime=runtime,
@@ -120,10 +120,10 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
     mast_water_states: list[tuple[float, bool]] = []
     execute_mast = environment.execute_mast
 
-    def record_water_state(command: object):  # type: ignore[no-untyped-def]
-        extension_m = getattr(command, "extension_m")
+    def record_water_state(command: MastPositionCommand) -> ActuatorCommandResult:
+        extension_m = command.extension_m
         mast_water_states.append((extension_m, environment.water_enabled))
-        return execute_mast(command)  # type: ignore[arg-type]
+        return execute_mast(command)
 
     environment.execute_mast = record_water_state  # type: ignore[method-assign]
     for _ in range(800):
@@ -156,11 +156,11 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
 def test_missing_measured_pose_pauses_before_water_is_enabled() -> None:
     workflow, environment = make_workflow()
 
-    def acknowledge_without_measurement(command: object):  # type: ignore[no-untyped-def]
-        from robot_cleaner.domain.results import ActuatorCommandResult
-
+    def acknowledge_without_measurement(
+        command: MastPositionCommand,
+    ) -> ActuatorCommandResult:
         return ActuatorCommandResult(
-            command_sequence_id=getattr(command, "sequence_id"),
+            command_sequence_id=command.sequence_id,
             completed_at_s=workflow.runtime.clock.now_s,
             command_type="mast_position",
         )

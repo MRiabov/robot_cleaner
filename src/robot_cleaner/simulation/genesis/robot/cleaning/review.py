@@ -11,10 +11,12 @@ from pathlib import Path
 from time import perf_counter
 
 from robot_cleaner.domain.cleaning import (
+    ExteriorMemberInterval,
     MastTargetPose,
-    PaneGeometry,
     PanePoint,
-    PaneTarget,
+    WindowGeometry,
+    WindowPanelGeometry,
+    WindowTarget,
 )
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
@@ -22,11 +24,11 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.cleaning import VerticalPassPlanner
 from robot_cleaner.policy.oracle import (
     CartesianPaneMapping,
-    DeterministicCartesianPaneProvider,
+    DeterministicCartesianWindowProvider,
 )
+from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.environment.site.residential import (
     GENERATOR_REVISION,
@@ -47,12 +49,12 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisCameraSpec,
     GenesisStaticBoxAsset,
 )
-from robot_cleaner.simulation.scenarios.single_pane import (
-    SinglePaneScenarioRun,
-    run_single_pane_genesis_scenario,
+from robot_cleaner.orchestration.scenarios.window_cleaning import (
+    WindowCleaningScenarioRun,
+    run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-motion-review-v2"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v3"
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.60
 _REVIEW_PANE_CENTER_Z_M = 2.50
@@ -63,13 +65,14 @@ class M5ResidentialReviewScene:
     """Exact M8 source binding and its task-local Genesis materialization."""
 
     specification: ResidentialSceneSpec
-    target: PaneTarget
-    pane_provider: DeterministicCartesianPaneProvider
+    target: WindowTarget
+    window_provider: DeterministicCartesianWindowProvider
     assets: tuple[GenesisStaticBoxAsset, ...]
-    source_pane: SceneObject
+    source_panes: tuple[SceneObject, ...]
+    source_window_anchor: BoxGeometry
     context_semantic_ids: tuple[str, ...]
     scene_spec_digest: str
-    pane_geometry_digest: str
+    window_geometry_digest: str
 
 
 def render_m5_residential_cleaning_review(
@@ -94,20 +97,20 @@ def render_m5_residential_cleaning_review(
     )
     started_at = perf_counter()
     try:
-        run = run_single_pane_genesis_scenario(
+        planner = TopFirstWindowPlanner(
+            brush_width_m=BrushParameters(seed=seed).brush_size_m[1],
+            brush_height_m=BrushParameters(seed=seed).brush_size_m[2],
+        )
+        run = run_window_cleaning_genesis_scenario(
             seed,
-            target_override=review.target,
+            target=review.target,
+            provider=review.window_provider,
+            planner=planner,
             static_box_assets=review.assets,
             camera_spec=camera,
             video_path=video_path,
             video_fps=frames_per_second,
             recording_capture_stride_steps=capture_stride_steps,
-            pane_provider_override=review.pane_provider,
-            planner_override=VerticalPassPlanner(
-                brush_width_m=0.3,
-                overlap_ratio=0.2,
-                include_edge_or_rinse_pass=False,
-            ),
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -147,7 +150,7 @@ def render_m5_residential_cleaning_review(
 def build_m5_residential_review_scene(
     seed: int, profile_id: str, pane_id: str = _DEFAULT_PANE_ID
 ) -> M5ResidentialReviewScene:
-    """Bind one exact rectangular M8 pane and its authored facade context."""
+    """Bind the complete exact M8 window assembly containing ``pane_id``."""
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
     by_id = {item.semantic_id: item for item in specification.objects}
     source_pane = by_id.get(pane_id)
@@ -159,12 +162,75 @@ def build_m5_residential_review_scene(
     if not isinstance(source_pane.geometry, BoxGeometry):
         raise ValueError(f"M5_REVIEW_RECTANGULAR_PANE_REQUIRED:{pane_id}")
     source_geometry = source_pane.geometry
+    window_id = pane_id.split(".pane", maxsplit=1)[0]
+    source_panes = tuple(
+        sorted(
+            (
+                item
+                for item in specification.objects
+                if item.semantic_id.startswith(f"{window_id}.pane")
+                and item.semantic_id in cleanable_pane_ids
+                and isinstance(item.geometry, BoxGeometry)
+            ),
+            key=lambda item: item.geometry.center_x_m,  # type: ignore[union-attr]
+        )
+    )
+    if not source_panes:
+        raise RuntimeError("M5_REVIEW_WINDOW_HAS_NO_CLEANABLE_PANELS")
+    pane_boxes = tuple(item.geometry for item in source_panes)
+    if not all(isinstance(item, BoxGeometry) for item in pane_boxes):
+        raise RuntimeError("M5_REVIEW_WINDOW_PANEL_GEOMETRY_CHANGED")
+    typed_pane_boxes = tuple(
+        item for item in pane_boxes if isinstance(item, BoxGeometry)
+    )
+    lower_x_m = min(item.center_x_m - item.size_x_m / 2.0 for item in typed_pane_boxes)
+    upper_x_m = max(item.center_x_m + item.size_x_m / 2.0 for item in typed_pane_boxes)
+    lower_z_m = min(item.center_z_m - item.size_z_m / 2.0 for item in typed_pane_boxes)
+    upper_z_m = max(item.center_z_m + item.size_z_m / 2.0 for item in typed_pane_boxes)
+    source_window_anchor = source_geometry.model_copy(
+        update={
+            "center_x_m": (lower_x_m + upper_x_m) / 2.0,
+            "center_z_m": (lower_z_m + upper_z_m) / 2.0,
+            "size_x_m": upper_x_m - lower_x_m,
+            "size_z_m": upper_z_m - lower_z_m,
+        }
+    )
     parameters = BrushParameters(seed=seed)
-    geometry = PaneGeometry(
-        pane_id=pane_id,
-        frame_id=pane_id.split(".pane", maxsplit=1)[0],
-        width_m=source_geometry.size_x_m,
-        height_m=source_geometry.size_z_m,
+    panels = tuple(
+        WindowPanelGeometry(
+            panel_id=item.semantic_id,
+            lower_x_m=box.center_x_m - box.size_x_m / 2.0 - lower_x_m,
+            upper_x_m=box.center_x_m + box.size_x_m / 2.0 - lower_x_m,
+            lower_y_m=box.center_z_m - box.size_z_m / 2.0 - lower_z_m,
+            upper_y_m=box.center_z_m + box.size_z_m / 2.0 - lower_z_m,
+        )
+        for item, box in zip(source_panes, typed_pane_boxes, strict=True)
+    )
+    member_objects = tuple(
+        item
+        for item in specification.objects
+        if item.semantic_id.startswith(f"{window_id}.mullion")
+        and isinstance(item.geometry, BoxGeometry)
+    )
+    geometry = WindowGeometry(
+        window_id=window_id,
+        frame_id=f"{window_id}.frame",
+        width_m=source_window_anchor.size_x_m,
+        height_m=source_window_anchor.size_z_m,
+        panels=panels,
+        exterior_members=tuple(
+            ExteriorMemberInterval(
+                member_id=item.semantic_id,
+                lower_x_m=item.geometry.center_x_m
+                - item.geometry.size_x_m / 2.0
+                - lower_x_m,
+                upper_x_m=item.geometry.center_x_m
+                + item.geometry.size_x_m / 2.0
+                - lower_x_m,
+            )
+            for item in member_objects
+            if isinstance(item.geometry, BoxGeometry)
+        ),
     )
     fixture_front_x_m = pane_front_x(parameters)
     contact_depth_m = (
@@ -185,7 +251,7 @@ def build_m5_residential_review_scene(
         contact_depth_m=contact_depth_m,
     )
     target_center = (
-        _REVIEW_PANE_FRONT_X_M + source_geometry.size_y_m / 2.0,
+        _REVIEW_PANE_FRONT_X_M + source_window_anchor.size_y_m / 2.0,
         0.0,
         _REVIEW_PANE_CENTER_Z_M,
     )
@@ -194,18 +260,21 @@ def build_m5_residential_review_scene(
         for item in specification.objects
         if isinstance(item.geometry, BoxGeometry) and _is_front_house_context(item)
     )
-    if source_pane not in context:
-        raise RuntimeError("M5_REVIEW_TARGET_NOT_IN_WINDOW_CONTEXT")
+    if not all(item in context for item in source_panes):
+        raise RuntimeError("M5_REVIEW_WINDOW_NOT_IN_CONTEXT")
+    collision_semantic_ids = {
+        item.semantic_id for item in context if item.semantic_id.startswith(window_id)
+    }
     assets = tuple(
         _transformed_asset(
             item,
-            source_anchor=source_geometry,
+            source_anchor=source_window_anchor,
             target_center=target_center,
-            collision=item.semantic_id == pane_id,
+            collision=item.semantic_id in collision_semantic_ids,
         )
         for item in context
     )
-    target = PaneTarget(
+    target = WindowTarget(
         geometry=geometry,
         cleaning_start_pose=mapping.mast_target_for(
             geometry,
@@ -220,12 +289,13 @@ def build_m5_residential_review_scene(
     return M5ResidentialReviewScene(
         specification=specification,
         target=target,
-        pane_provider=DeterministicCartesianPaneProvider(target, mapping),
+        window_provider=DeterministicCartesianWindowProvider(target, mapping),
         assets=assets,
-        source_pane=source_pane,
+        source_panes=source_panes,
+        source_window_anchor=source_window_anchor,
         context_semantic_ids=tuple(item.semantic_id for item in context),
         scene_spec_digest=_digest_json(specification.model_dump(mode="json")),
-        pane_geometry_digest=_digest_json(source_geometry.model_dump(mode="json")),
+        window_geometry_digest=_digest_json(geometry.model_dump(mode="json")),
     )
 
 
@@ -280,7 +350,7 @@ def _review_colour(material: SurfaceMaterial | None) -> tuple[float, float, floa
 
 def _review_manifest(
     review: M5ResidentialReviewScene,
-    run: SinglePaneScenarioRun,
+    run: WindowCleaningScenarioRun,
     video_path: Path,
     camera: GenesisCameraSpec,
     *,
@@ -291,20 +361,18 @@ def _review_manifest(
     motion = run.motion_evidence
     if motion is None:
         raise RuntimeError("M5_REVIEW_MOTION_EVIDENCE_MISSING")
-    source_geometry = review.source_pane.geometry
-    if not isinstance(source_geometry, BoxGeometry):
-        raise RuntimeError("M5_REVIEW_SOURCE_GEOMETRY_CHANGED")
+    source_geometry = review.source_window_anchor
     return {
         "review_revision": M5_RESIDENTIAL_REVIEW_REVISION,
         "scenario_status": "PASS",
         "review_status": "PENDING_HUMAN_REVIEW",
         "preview_mode": "FULL_PHYSICS_ROBOT_WITH_TIERED_M8_CONTEXT",
         "claim_boundary": (
-            "The robot, mast, target pane collider and 76-particle brush use the "
-            "runtime full-physics path. Surrounding M8 facade/window/roof objects "
-            "are exact transformed visual geometry with collision disabled. The "
-            "recording supports visual M5 motion/contact review but does not prove "
-            "frame collision, dirt removal, water transport or real cleaning quality."
+            "The robot, mast, both exact M8 glass panels, reachable window members "
+            "and 76-particle brush use the runtime physics path. More distant M8 "
+            "facade/roof context is exact transformed visual geometry. The recording "
+            "supports M5 motion/contact review but does not prove dirt removal, water "
+            "transport or real cleaning quality."
         ),
         "seed": run.manifest.seed,
         "profile_id": review.specification.profile_id,
@@ -312,9 +380,12 @@ def _review_manifest(
         "genesis_version": version("genesis-world"),
         "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
         "scene_spec_digest": review.scene_spec_digest,
-        "target_pane_id": review.target.geometry.pane_id,
-        "target_pane_geometry_digest": review.pane_geometry_digest,
-        "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
+        "target_window_id": review.target.geometry.window_id,
+        "target_panel_ids": tuple(
+            panel.panel_id for panel in review.target.geometry.panels
+        ),
+        "target_window_geometry_digest": review.window_geometry_digest,
+        "target_window_source_geometry": source_geometry.model_dump(mode="json"),
         "task_local_transform": _task_local_transform(review, source_geometry),
         "executor": {
             "stroke_waypoint_spacing_m": 0.25,
@@ -322,7 +393,11 @@ def _review_manifest(
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
-        "collision_semantic_ids": (review.target.geometry.pane_id,),
+        "collision_semantic_ids": tuple(
+            asset.name.removeprefix("m8-review::")
+            for asset in review.assets
+            if asset.collision
+        ),
         "robot_description_digest": sha256(
             robot_description_path().read_bytes()
         ).hexdigest(),
@@ -340,11 +415,14 @@ def _review_manifest(
             "capture_stride_steps": capture_stride_steps,
         },
         "result": {
-            "pane_id": run.result.pane_id,
+            "window_id": run.result.window_id,
             "planned_coverage_ratio": run.result.planned_coverage_ratio,
-            "measured_executed_coverage_ratio": run.result.coverage_ratio,
-            "confirmed_stroke_count": run.result.completed_passes,
-            "edge_or_rinse_completed": run.result.edge_or_rinse_completed,
+            "measured_executed_coverage_ratio": (
+                run.result.measured_executed_coverage_ratio
+            ),
+            "confirmed_stroke_count": run.result.confirmed_stroke_count,
+            "confirmed_top_stroke_count": run.result.confirmed_top_stroke_count,
+            "panel_transition_count": run.result.panel_transition_count,
             "water_state": run.result.water_state.value,
             "visual_completion_status": "PENDING_HUMAN_REVIEW",
         },
@@ -363,9 +441,7 @@ def _failed_review_manifest(
     capture_stride_steps: int,
     render_duration_s: float,
 ) -> dict[str, object]:
-    source_geometry = review.source_pane.geometry
-    if not isinstance(source_geometry, BoxGeometry):
-        raise RuntimeError("M5_REVIEW_SOURCE_GEOMETRY_CHANGED")
+    source_geometry = review.source_window_anchor
     parameters = BrushParameters(seed=review.specification.seed)
     return {
         "review_revision": M5_RESIDENTIAL_REVIEW_REVISION,
@@ -375,8 +451,8 @@ def _failed_review_manifest(
         "preview_mode": "FULL_PHYSICS_ROBOT_WITH_TIERED_M8_CONTEXT",
         "claim_boundary": (
             "This is retained failure evidence from the real M5 runtime path. "
-            "The target pane collider uses exact M8 geometry; surrounding M8 "
-            "context is visual-only. A recorded failure cannot satisfy M5."
+            "The target panels and reachable window members use exact M8 geometry; "
+            "surrounding context is visual-only. A recorded failure cannot satisfy M5."
         ),
         "seed": review.specification.seed,
         "profile_id": review.specification.profile_id,
@@ -384,9 +460,12 @@ def _failed_review_manifest(
         "genesis_version": version("genesis-world"),
         "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
         "scene_spec_digest": review.scene_spec_digest,
-        "target_pane_id": review.target.geometry.pane_id,
-        "target_pane_geometry_digest": review.pane_geometry_digest,
-        "target_pane_source_geometry": source_geometry.model_dump(mode="json"),
+        "target_window_id": review.target.geometry.window_id,
+        "target_panel_ids": tuple(
+            panel.panel_id for panel in review.target.geometry.panels
+        ),
+        "target_window_geometry_digest": review.window_geometry_digest,
+        "target_window_source_geometry": source_geometry.model_dump(mode="json"),
         "task_local_transform": _task_local_transform(review, source_geometry),
         "executor": {
             "stroke_waypoint_spacing_m": 0.25,
@@ -394,7 +473,11 @@ def _failed_review_manifest(
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
-        "collision_semantic_ids": (review.target.geometry.pane_id,),
+        "collision_semantic_ids": tuple(
+            asset.name.removeprefix("m8-review::")
+            for asset in review.assets
+            if asset.collision
+        ),
         "brush_acceptance_bounds_m": {
             "minimum_compression": parameters.minimum_compression_m,
             "maximum_compression": parameters.maximum_compression_m,
@@ -421,15 +504,16 @@ def _task_local_transform(
     review: M5ResidentialReviewScene, source_geometry: BoxGeometry
 ) -> dict[str, object]:
     return {
-        "source_pane_center_m": (
+        "source_window_center_m": (
             source_geometry.center_x_m,
             source_geometry.center_y_m,
             source_geometry.center_z_m,
         ),
         "rotation_about_z_deg": -90.0,
-        "target_pane_front_x_m": review.pane_provider.mapping.pane_front_x_m,
-        "target_pane_center_z_m": review.pane_provider.mapping.pane_center_z_m,
-        "contact_depth_m": review.pane_provider.mapping.contact_depth_m,
+        "target_window_front_x_m": review.window_provider.mapping.pane_front_x_m,
+        "target_window_center_z_m": review.window_provider.mapping.pane_center_z_m,
+        "contact_depth_m": review.window_provider.mapping.contact_depth_m,
+        "panel_transition_backoff_m": review.window_provider.backoff_distance_m,
     }
 
 
