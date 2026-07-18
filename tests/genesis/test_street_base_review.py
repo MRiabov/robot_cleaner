@@ -44,6 +44,7 @@ from robot_cleaner.simulation.openusd.terrain_evidence import (
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script")
 
 
+@pytest.mark.genesis
 def test_corner_side_road_is_a_native_terrain_material_region() -> None:
     specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
     objects = {item.semantic_id: item for item in specification.objects}
@@ -93,6 +94,7 @@ def test_corner_side_road_is_a_native_terrain_material_region() -> None:
         ),
     ),
 )
+@pytest.mark.genesis
 def test_reference_ground_finishes_are_native_terrain_material_regions(
     seed: int,
     profile_id: str,
