@@ -91,6 +91,15 @@ class WindowCleaningWorkflow:
     _next_sequence_id: int = field(default=1, init=False)
     _transitioning_panel: bool = field(default=False, init=False)
     _last_commanded_pose: MastTargetPose | None = field(default=None, init=False)
+    _pending_correction_pose: MastTargetPose | None = field(default=None, init=False)
+    _pending_correction_head_m: tuple[float, float, float] | None = field(
+        default=None, init=False
+    )
+    _pending_desired_head_m: tuple[float, float, float] | None = field(
+        default=None, init=False
+    )
+    _pending_correction_attempt: int = field(default=0, init=False)
+    _pending_step_completes_motion: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -292,28 +301,37 @@ class WindowCleaningWorkflow:
         panel_id: str,
         head_target_m: tuple[float, float, float],
     ) -> bool:
+        if self._pending_correction_pose is not None:
+            desired_head_m = self._pending_desired_head_m
+            if desired_head_m is None:
+                raise RuntimeError("pending Cartesian correction target is unavailable")
+            completes_motion = self._pending_step_completes_motion
+            if not self._execute_safe_mast_step(
+                self._pending_correction_pose,
+                panel_id,
+                desired_head_m,
+            ):
+                return False
+            return completes_motion
         start_pose = self._last_commanded_pose
         if start_pose is None:
             raise RuntimeError("window-cleaning commanded mast pose is unavailable")
         start_head_m = self.window_provider.head_target_for_pose(start_pose)
+        remaining_distance_m = dist(start_head_m, head_target_m)
         step_count = max(
-            1,
-            ceil(
-                dist(start_head_m, head_target_m)
-                / self.mounted_motion_waypoint_spacing_m
-            ),
+            1, ceil(remaining_distance_m / self.mounted_motion_waypoint_spacing_m)
         )
-        for step_index in range(1, step_count + 1):
-            fraction = step_index / step_count
-            intermediate_pose = _interpolate_mast_pose(start_pose, pose, fraction)
-            intermediate_head_m = self.window_provider.head_target_for_pose(
-                intermediate_pose
-            )
-            if not self._execute_safe_mast_step(
-                intermediate_pose, panel_id, intermediate_head_m
-            ):
-                return False
-        return True
+        fraction = 1.0 / step_count
+        intermediate_pose = _interpolate_mast_pose(start_pose, pose, fraction)
+        intermediate_head_m = self.window_provider.head_target_for_pose(
+            intermediate_pose
+        )
+        self._pending_step_completes_motion = step_count == 1
+        if not self._execute_safe_mast_step(
+            intermediate_pose, panel_id, intermediate_head_m
+        ):
+            return False
+        return step_count == 1
 
     def _execute_safe_mast_step(
         self,
@@ -321,89 +339,96 @@ class WindowCleaningWorkflow:
         panel_id: str,
         head_target_m: tuple[float, float, float],
     ) -> bool:
-        commanded_pose = pose
-        clearance_target_m = head_target_m
-        correction_attempt = 0
-        while True:
-            if not self._safe_to_clean(commanded_pose, panel_id):
-                return False
-            clearance = (
-                self.clearance_gate.authorize(
-                    clearance_target_m, at_s=self.runtime.clock.now_s
-                )
-                if correction_attempt == 0
-                else self.clearance_gate.authorize_correction(
-                    clearance_target_m,
-                    head_target_m,
-                    at_s=self.runtime.clock.now_s,
-                )
+        commanded_pose = self._pending_correction_pose or pose
+        clearance_target_m = self._pending_correction_head_m or head_target_m
+        correction_attempt = self._pending_correction_attempt
+        if not self._safe_to_clean(commanded_pose, panel_id):
+            return False
+        clearance = (
+            self.clearance_gate.authorize(
+                clearance_target_m, at_s=self.runtime.clock.now_s
             )
-            if not clearance.safe:
+            if correction_attempt == 0
+            else self.clearance_gate.authorize_correction(
+                clearance_target_m,
+                head_target_m,
+                at_s=self.runtime.clock.now_s,
+            )
+        )
+        if not clearance.safe:
+            self._pause_for_clearance(
+                CleaningFaultCode.SAFETY_GATE_REJECTED,
+                clearance,
+                "MOUNTED_CLEARANCE_DENIED",
+                correction_attempt=correction_attempt,
+            )
+            return False
+        result = self.runtime.execute_mast(
+            MastPositionCommand(
+                sequence_id=self._sequence_id(),
+                issued_at_s=self.runtime.clock.now_s,
+                authority=CommandAuthority.AUTONOMY,
+                yaw_rad=commanded_pose.yaw_rad,
+                elevation_rad=commanded_pose.elevation_rad,
+                extension_m=commanded_pose.extension_m,
+            )
+        )
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+            and self._pose_confirmed(result, commanded_pose)
+        ):
+            self._last_commanded_pose = commanded_pose
+            arrival = self.clearance_gate.confirm_arrival(
+                head_target_m, at_s=self.runtime.clock.now_s
+            )
+            if arrival.safe:
+                self._clear_pending_correction()
+                return True
+            if not self._can_correct_arrival(arrival, correction_attempt):
                 self._pause_for_clearance(
-                    CleaningFaultCode.SAFETY_GATE_REJECTED,
-                    clearance,
-                    "MOUNTED_CLEARANCE_DENIED",
+                    CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                    arrival,
+                    "MOUNTED_TOOL_ARRIVAL_INVALID",
                     correction_attempt=correction_attempt,
                 )
                 return False
-            result = self.runtime.execute_mast(
-                MastPositionCommand(
-                    sequence_id=self._sequence_id(),
-                    issued_at_s=self.runtime.clock.now_s,
-                    authority=CommandAuthority.AUTONOMY,
-                    yaw_rad=commanded_pose.yaw_rad,
-                    elevation_rad=commanded_pose.elevation_rad,
-                    extension_m=commanded_pose.extension_m,
+            assert arrival.measured_head_position_m is not None
+            try:
+                self._pending_correction_pose = (
+                    self.window_provider.compensated_pose_for_head_error(
+                        commanded_pose,
+                        head_target_m,
+                        arrival.measured_head_position_m,
+                    )
                 )
+            except ValueError as error:
+                self._pause(
+                    CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                    str(error),
+                    correction_attempt=correction_attempt,
+                )
+                return False
+            self._pending_correction_head_m = self.window_provider.head_target_for_pose(
+                self._pending_correction_pose
             )
-            if isinstance(result, ActuatorCommandResult) and (
-                result.status is CommandResultStatus.SUCCEEDED
-                and self._pose_confirmed(result, commanded_pose)
-            ):
-                arrival = self.clearance_gate.confirm_arrival(
-                    head_target_m, at_s=self.runtime.clock.now_s
-                )
-                if arrival.safe:
-                    self._last_commanded_pose = commanded_pose
-                    return True
-                if not self._can_correct_arrival(arrival, correction_attempt):
-                    self._pause_for_clearance(
-                        CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                        arrival,
-                        "MOUNTED_TOOL_ARRIVAL_INVALID",
-                        correction_attempt=correction_attempt,
-                    )
-                    return False
-                assert arrival.measured_head_position_m is not None
-                try:
-                    commanded_pose = (
-                        self.window_provider.compensated_pose_for_head_error(
-                            commanded_pose,
-                            head_target_m,
-                            arrival.measured_head_position_m,
-                        )
-                    )
-                except ValueError as error:
-                    self._pause(
-                        CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                        str(error),
-                        correction_attempt=correction_attempt,
-                    )
-                    return False
-                clearance_target_m = self.window_provider.head_target_for_pose(
-                    commanded_pose
-                )
-                correction_attempt += 1
-                continue
-            code = CleaningFaultCode.ACTUATOR_LIMIT
-            detail = "mast command was rejected"
-            if isinstance(result, ActuatorCommandResult) and (
-                result.status is CommandResultStatus.SUCCEEDED
-            ):
-                code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
-                detail = "mast terminal pose did not match measured feedback"
-            self._pause(code, detail, correction_attempt=correction_attempt)
+            self._pending_desired_head_m = head_target_m
+            self._pending_correction_attempt = correction_attempt + 1
             return False
+        code = CleaningFaultCode.ACTUATOR_LIMIT
+        detail = "mast command was rejected"
+        if isinstance(result, ActuatorCommandResult) and (
+            result.status is CommandResultStatus.SUCCEEDED
+        ):
+            code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
+            detail = "mast terminal pose did not match measured feedback"
+        self._pause(code, detail, correction_attempt=correction_attempt)
+        return False
+
+    def _clear_pending_correction(self) -> None:
+        self._pending_correction_pose = None
+        self._pending_correction_head_m = None
+        self._pending_desired_head_m = None
+        self._pending_correction_attempt = 0
 
     def _can_correct_arrival(
         self,
