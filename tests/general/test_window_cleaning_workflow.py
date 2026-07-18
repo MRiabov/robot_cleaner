@@ -234,7 +234,9 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
         workflow.runtime.update_safety_inputs(
             current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
         )
+        command_count = len(environment.received_mast_commands)
         workflow.advance()
+        assert len(environment.received_mast_commands) - command_count <= 1
 
     assert workflow.phase is WindowCleaningPhase.COMPLETED
     result = workflow.result()
@@ -266,7 +268,9 @@ def test_window_applies_one_bounded_cartesian_feedback_correction() -> None:
         workflow.runtime.update_safety_inputs(
             current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
         )
+        command_count = len(environment.received_mast_commands)
         workflow.advance()
+        assert len(environment.received_mast_commands) - command_count <= 1
 
     assert workflow.phase is WindowCleaningPhase.COMPLETED
     assert gate.correction_calls == 1
