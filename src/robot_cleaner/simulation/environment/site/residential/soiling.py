@@ -61,7 +61,7 @@ _EXTRA_PASSES = {
 }
 _VISUAL_THICKNESS_M = 0.004
 _VISUAL_OFFSET_M = 0.001
-_FILM_STRIP_COUNT = 5
+_FILM_STRIP_COUNT = 10
 
 
 def compile_window_soiling(
@@ -328,7 +328,16 @@ def removed_soiling_visual_ids(
     removed_count = int(
         len(assignment.visual_object_ids) * completed_passes / total_passes
     )
-    return frozenset(assignment.visual_object_ids[:removed_count])
+    return removed_soiling_instance_ids(assignment, completed_instances=removed_count)
+
+
+def removed_soiling_instance_ids(
+    assignment: ResidentialPaneSoiling, *, completed_instances: int
+) -> frozenset[str]:
+    """Remove stable texture instances individually in their authored order."""
+    if not 0 <= completed_instances <= len(assignment.visual_object_ids):
+        raise ValueError("PANE_SOILING_COMPLETED_INSTANCES_INVALID")
+    return frozenset(assignment.visual_object_ids[:completed_instances])
 
 
 def _facade(pane: SceneObject) -> str:

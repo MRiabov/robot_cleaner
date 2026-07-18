@@ -36,7 +36,12 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_surface_colour,
 )
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    FILM_BOTTOM_OPACITY_FRACTION,
     FILM_OPACITY_BY_CLASS,
+    FILM_PATTERN_CONTRAST,
+    FILM_TEXTURE_SCALE,
+    FILM_TOP_ACCUMULATION_POWER,
+    FILM_UNIFORM_FLOOR,
     SOILING_OPACITY_PATH,
     film_opacity_textures,
 )
@@ -329,11 +334,24 @@ def render_o3_doors_windows_review(
             "film_opacity_by_class": {
                 key.value: value for key, value in FILM_OPACITY_BY_CLASS.items()
             },
+            "vertical_accumulation": {
+                "top_fraction": 1.0,
+                "bottom_fraction": FILM_BOTTOM_OPACITY_FRACTION,
+                "falloff_power": FILM_TOP_ACCUMULATION_POWER,
+                "direction": "PANE_LOCAL_TOP_TO_BOTTOM",
+            },
+            "texture_instances_per_pane": 10,
+            "source_scale_divisor": FILM_TEXTURE_SCALE,
+            "uniform_floor": FILM_UNIFORM_FLOOR,
+            "pattern_contrast": FILM_PATTERN_CONTRAST,
         },
         "soiling_progress_views": {
             "partial_completed_passes": 2,
             "total_passes": 5,
-            "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_FILM_STRIPS",
+            "partial_removed_instances": 4,
+            "instances_per_pane": 10,
+            "removal_granularity": "INDIVIDUAL_TEXTURE_INSTANCE",
+            "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_TEXTURE_INSTANCES",
         },
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
