@@ -32,12 +32,17 @@ from robot_cleaner.simulation.environment.architecture.residential.features impo
     _add_rear_conservatory,
     _contained_canted_bay_centre_x_m,
 )
+from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+    build_interior_background,
+    validate_interior_background,
+)
 from robot_cleaner.simulation.environment.architecture.residential.openings import (
     _add_opening_geometry,
     _add_x_aperture_wall,
     _add_y_aperture_wall,
     _east_openings,
     _rear_openings,
+    assign_opening_privacy_roles,
     build_front_openings,
 )
 from robot_cleaner.simulation.environment.architecture.residential.roofs import (
@@ -78,7 +83,7 @@ def build_house_shell(
             profile_id, seed, "adjoining-west"
         ),
     )
-    return _build(profile)
+    return _build(profile, seed)
 
 
 def _sample_facade_material(
@@ -378,7 +383,7 @@ def _reference_shell_profile(house_form: str, width_offset: float) -> HouseShell
     )
 
 
-def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
+def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     """Compose walls with real front apertures, glazing, frames, sills and roof."""
     objects: list[SceneObject] = []
     add = objects.append
@@ -501,6 +506,17 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         )
     rear_openings = _rear_openings(profile)
     east_openings = _east_openings(profile)
+    opening_inventory = assign_opening_privacy_roles(
+        (
+            *openings,
+            *rear_openings,
+            *east_openings,
+        ),
+        seed,
+    )
+    openings = tuple(item for item in opening_inventory if item.facade == "front")
+    rear_openings = tuple(item for item in opening_inventory if item.facade == "rear")
+    east_openings = tuple(item for item in opening_inventory if item.facade == "east")
     _add_x_aperture_wall(
         objects,
         profile,
@@ -598,6 +614,15 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         _add_dormer_and_clerestory_glazing(objects, profile, centre_x_m)
     if profile.has_rear_conservatory:
         _add_rear_conservatory(objects, profile, centre_x_m)
+    objects.extend(
+        build_interior_background(
+            profile,
+            planes,
+            (*openings, *rear_openings, *east_openings),
+            seed=seed,
+        )
+    )
+    validate_interior_background(objects)
     _validate_window_assembly_clearance(objects)
     _validate_window_projection_clearance(objects)
     return tuple(objects)
