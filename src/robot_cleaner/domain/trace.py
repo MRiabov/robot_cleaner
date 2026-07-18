@@ -10,7 +10,14 @@ class TraceIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     environment_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    runtime_mapping_revision: str = Field(min_length=1)
+    runtime_mapping_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sensor_rig_revision: str = Field(min_length=1)
+    scene_id: str = Field(min_length=1)
+    sensor_id: str = Field(min_length=1)
+    sensor_frame_id: str = Field(min_length=1)
     frame_id: str = Field(min_length=1)
 
 
@@ -27,6 +34,21 @@ class RawTraceRecord(BaseModel):
     command_result_reference: str | None = Field(default=None, min_length=1)
     faults_reference: str | None = Field(default=None, min_length=1)
     dynamic_events_reference: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def require_observable_aligned_payload(self) -> "RawTraceRecord":
+        if (self.command_reference is None) != (self.command_result_reference is None):
+            raise ValueError("TRACE_COMMAND_RESULT_ALIGNMENT")
+        if not any(
+            (
+                self.observation_reference,
+                self.command_reference,
+                self.faults_reference,
+                self.dynamic_events_reference,
+            )
+        ):
+            raise ValueError("TRACE_UNOBSERVABLE_RECORD")
+        return self
 
 
 class RawTrace(BaseModel):

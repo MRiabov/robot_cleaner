@@ -17,7 +17,14 @@ def _record(
     return RawTraceRecord(
         identity=TraceIdentity(
             environment_configuration_digest="a" * 64,
+            stage_inventory_digest="b" * 64,
+            sidecar_inventory_digest="c" * 64,
+            runtime_mapping_revision="m9-load-fixture-v1",
+            runtime_mapping_digest="d" * 64,
             sensor_rig_revision="m9-obs-fixture-v1",
+            scene_id="residential:fixture",
+            sensor_id="camera.front",
+            sensor_frame_id="robot.camera.front",
             frame_id=frame_id,
         ),
         sequence_id=sequence_id,
@@ -52,3 +59,21 @@ def test_trace_rejects_repairable_alignment_failures(
 ) -> None:
     with pytest.raises(ValidationError, match=reason):
         RawTrace(trace_id="fixture-episode", records=records)
+
+
+def test_trace_rejects_unpaired_command_or_unobservable_record() -> None:
+    payload = _record(1, 0.1).model_dump()
+    payload["command_result_reference"] = None
+    with pytest.raises(ValidationError, match="COMMAND_RESULT_ALIGNMENT"):
+        RawTraceRecord.model_validate(payload)
+    payload = _record(1, 0.1).model_dump()
+    for field in (
+        "observation_reference",
+        "command_reference",
+        "command_result_reference",
+        "faults_reference",
+        "dynamic_events_reference",
+    ):
+        payload[field] = None
+    with pytest.raises(ValidationError, match="UNOBSERVABLE_RECORD"):
+        RawTraceRecord.model_validate(payload)
