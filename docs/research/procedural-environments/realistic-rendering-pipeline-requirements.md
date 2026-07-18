@@ -55,9 +55,10 @@ derived-pack ceiling.
   They may appear only in isolated `debug_fixture_only` loader/unit tests and
   cannot be selected by any M8 renderer profile, fixed scene, generated corpus
   or visual-review path.
-- An unofficial Hugging Face mirror is not an authoritative source. The project
-  publishes its own processed pack as a public Hugging Face dataset and consumes
-  only an immutable commit revision with expected hashes and allowlisted paths.
+- An unofficial asset mirror is not an authoritative source. The project
+  publishes its own processed pack to private R2 content-addressed keys and
+  consumes only Git-tracked lock manifests with expected hashes and allowlisted
+  logical paths.
 - Derived runtime models use deterministic GLB LODs; foreground textures default
   to at most `1024 px` per dimension and ordinary/distant textures to `512 px` or
   less unless measured visual evidence justifies a catalog exception.

@@ -23,6 +23,11 @@ MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
 SYNC_EXCLUDED_ROOTS = frozenset({".git", ".venv", "artifacts", "logs"})
+R2_CREDENTIAL_KEYS = (
+    "CLOUDFLARE_S3_API_ENDPOINT",
+    "CLOUDFLARE_R2_ACCESS_KEY_ID",
+    "CLOUDFLARE_SECRET_ACCESS_KEY",
+)
 
 
 class LightningStudioSettings(BaseSettings):
@@ -166,6 +171,38 @@ def local_env_file(root: Path) -> Path | None:
     )
     primary_env = Path(result.stdout.strip()).resolve().parent / ".env"
     return primary_env if primary_env.is_file() else None
+
+
+def local_r2_env_file(root: Path) -> Path | None:
+    """Find the ignored R2 credential file in this or the primary checkout."""
+    worktree_env = root / ".env.r2"
+    if worktree_env.is_file():
+        return worktree_env
+    result = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    primary_env = Path(result.stdout.strip()).resolve().parent / ".env.r2"
+    return primary_env if primary_env.is_file() else None
+
+
+def r2_credential_payload(path: Path) -> bytes:
+    """Return only the S3 variables needed by remote asset fetches."""
+    values: dict[str, str] = {}
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", maxsplit=1)
+        if key in R2_CREDENTIAL_KEYS:
+            values[key] = value
+    missing = tuple(key for key in R2_CREDENTIAL_KEYS if not values.get(key))
+    if missing:
+        raise ValueError(f"R2 credential file is missing required keys: {missing}")
+    return "".join(f"{key}={values[key]}\n" for key in R2_CREDENTIAL_KEYS).encode()
 
 
 def lifecycle_environment(
@@ -591,6 +628,56 @@ def upload_archive(
         )
 
 
+def sync_r2_credentials(settings: LightningStudioSettings, root: Path) -> bool:
+    """Provision only R2 S3 credentials when the persistent remote copy changed."""
+    local_path = local_r2_env_file(root)
+    if local_path is None:
+        return False
+    payload = r2_credential_payload(local_path)
+    local_digest = hashlib.sha256(payload).hexdigest()
+    remote_paths = (
+        settings.repo_dir / ".env.r2",
+        settings.repo_dir.parent / ".env.r2",
+    )
+    quoted_paths = tuple(shlex.quote(str(path)) for path in remote_paths)
+    digest_command = "\n".join(
+        (
+            "set -euo pipefail",
+            *(
+                f"if [ -f {path} ]; then sha256sum {path} | cut -d' ' -f1; fi"
+                for path in quoted_paths
+            ),
+        )
+    )
+    result = subprocess.run(
+        ssh_command(settings, digest_command),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    remote_digests = result.stdout.splitlines()
+    if remote_digests == [local_digest, local_digest]:
+        return False
+    repo = shlex.quote(str(settings.repo_dir))
+    parent = shlex.quote(str(settings.repo_dir.parent))
+    install_command = "\n".join(
+        (
+            "set -euo pipefail",
+            f"mkdir -p {repo} {parent}",
+            "umask 077",
+            f"tee {' '.join(quoted_paths)} >/dev/null",
+            f"chmod 600 {' '.join(quoted_paths)}",
+        )
+    )
+    subprocess.run(
+        ssh_command(settings, install_command),
+        check=True,
+        input=payload,
+    )
+    print("Provisioned narrowed R2 S3 credentials to the persistent Studio")
+    return True
+
+
 def sync_source(settings: LightningStudioSettings, root: Path) -> int:
     """Synchronize the current Git-visible worktree to the persistent Studio."""
     with tempfile.TemporaryDirectory(prefix="robot-cleaner-lightning-") as directory:
@@ -608,6 +695,7 @@ def sync_source(settings: LightningStudioSettings, root: Path) -> int:
             ),
             check=True,
         )
+    sync_r2_credentials(settings, root)
     print(
         f"Synchronized {len(changed_paths)} changed of {len(paths)} Git-visible "
         f"files to {settings.repo_dir}"

@@ -16,6 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
+    PreparedRuntimeComponent,
+    PreparedTexture,
     RuntimeAssetRequest,
     prepare_runtime_asset,
 )
@@ -28,6 +30,13 @@ class O8AssetOrigin(StrEnum):
 
     IMPORTED_CC0 = "IMPORTED_CC0"
     PROJECT_AUTHORED_FIXTURE = "PROJECT_AUTHORED_FIXTURE"
+
+
+class O8AssetPathBase(StrEnum):
+    """Path interpretation declared by persisted catalog manifests."""
+
+    WORKING_DIRECTORY = "WORKING_DIRECTORY"
+    CATALOG_ROOT = "CATALOG_ROOT"
 
 
 class O8CatalogProfile(StrEnum):
@@ -90,6 +99,7 @@ class O8CatalogAsset(BaseModel):
     origin: O8AssetOrigin
     specification: O8AssetSpec
     prepared: PreparedRuntimeAsset
+    path_base: O8AssetPathBase = O8AssetPathBase.WORKING_DIRECTORY
 
 
 class O8ImportedAssetSource(BaseModel):
@@ -348,7 +358,10 @@ def load_o8_asset_catalog(
         path = output_dir / f"{family.value}.catalog.json"
         if not path.is_file():
             raise ValueError(f"O8_ASSET_CATALOG_ENTRY_MISSING:{family.value}")
-        asset = O8CatalogAsset.model_validate_json(path.read_text(encoding="utf-8"))
+        asset = _resolve_catalog_asset_paths(
+            O8CatalogAsset.model_validate_json(path.read_text(encoding="utf-8")),
+            output_dir,
+        )
         if asset.specification != O8_ASSET_SPECS[family]:
             raise ValueError(f"O8_ASSET_CATALOG_SPECIFICATION_MISMATCH:{family.value}")
         prepared = asset.prepared
@@ -375,6 +388,54 @@ def load_o8_asset_catalog(
             raise ValueError(f"O8_IMPORTED_PROVENANCE_INVALID:{family.value}")
         catalog[family] = asset
     return catalog
+
+
+def _resolve_catalog_asset_paths(
+    asset: O8CatalogAsset, catalog_root: Path
+) -> O8CatalogAsset:
+    """Resolve portable catalog-relative closure paths at the consumer boundary."""
+    if asset.path_base is O8AssetPathBase.WORKING_DIRECTORY:
+        return asset
+    root = catalog_root.resolve()
+    prepared = asset.prepared
+    base_texture = _resolve_texture_path(prepared.base_colour_texture, root)
+    components = tuple(
+        _resolve_component_paths(component, root) for component in prepared.components
+    )
+    return asset.model_copy(
+        update={
+            "prepared": prepared.model_copy(
+                update={
+                    "runtime_glb": _resolve_path(prepared.runtime_glb, root),
+                    "usd_layer": _resolve_path(prepared.usd_layer, root),
+                    "base_colour_texture": base_texture,
+                    "components": components,
+                }
+            )
+        }
+    )
+
+
+def _resolve_component_paths(
+    component: PreparedRuntimeComponent, root: Path
+) -> PreparedRuntimeComponent:
+    return component.model_copy(
+        update={
+            "base_colour_texture": _resolve_texture_path(
+                component.base_colour_texture, root
+            )
+        }
+    )
+
+
+def _resolve_texture_path(texture: PreparedTexture, root: Path) -> PreparedTexture:
+    return texture.model_copy(
+        update={"texture_path": _resolve_path(texture.texture_path, root)}
+    )
+
+
+def _resolve_path(path: Path, root: Path) -> Path:
+    return path if path.is_absolute() else root / path
 
 
 def _write_source_glb(path: Path, grouped_parts: MeshParts) -> None:

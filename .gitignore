@@ -15,6 +15,7 @@ wheels/
 logs/
 
 .env
+.env.r2
 
 # Reproducible Milestone 8 per-seed qualification output; curated evidence is
 # versioned beneath docs/evaluations/milestone-8/current/ instead.
