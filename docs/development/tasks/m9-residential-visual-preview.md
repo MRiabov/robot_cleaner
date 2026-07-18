@@ -1,0 +1,72 @@
+# Agent Task: Preview The Admitted M9 Residential Source
+
+Status: `[-]` In progress
+Owner: Maksym Riabov
+Branch: `feature/m9-load1-residential-materialization`
+
+## Outcome
+
+Provide a fast, reproducible Genesis review of the exact admitted O1--O6
+development bundle without paying for or implying rigid-scene evidence. The
+preview consumes the verified registration, its exact OpenUSD stage and
+sidecar, the native terrain height field, and the admitted articulated robot
+spawn. It does not export, repair, relocate, or substitute source geometry.
+
+The scene is built once with collision disabled and requires every environment
+entity and the robot to be a Genesis `KinematicEntity`. Five deterministic
+camera views and a contact sheet are emitted with source, mapping, camera,
+spawn, image, timing, and claim-boundary digests in `preview-manifest.json`.
+
+## Scope And Claim Boundary
+
+This is `FAST_VISUAL_ONLY` development evidence for geometry, transforms,
+scale, materials, visibility, composition, admitted spawn placement, and
+camera framing. Collision, contact, support, reset stability, dynamics,
+navigation, sensor observations, and policy behavior are `NOT_EVALUATED`.
+The preview therefore does not close `LOAD-1`, replace the controller-backed
+rigid smoke, or accept M8/M9.
+
+## Canonical Views
+
+- `site-overview`: complete lot, house, front access, side access, and robot.
+- `street-approach`: resolved robot, front garden, access gate, and façade.
+- `front-facade`: complete front elevation and surrounding access geometry.
+- `resolved-spawn`: unobstructed articulated robot at the admitted default
+  spawn.
+- `backyard`: rear elevation, extension, pergola, sheds, beds, and terrain.
+
+## Visual Inspection — 2026-07-18
+
+The initial camera revision exposed three framing defects: gate occlusion in
+the street view, a clipped façade, and west-boundary occlusion of the robot
+mast. Camera revision `m9-residential-canonical-cameras-v2` was rendered and
+all six PNG files were inspected at original resolution. The final views keep
+their intended subject in frame and show no missing or obviously displaced
+admitted geometry. Flat procedural materials, hard shadows, and simplified
+visual detail remain expected development-preview limitations.
+
+The inspected seed-0 run records 423 semantic bindings over 421 unique
+environment `KinematicEntity` objects, one kinematic robot, zero rigid
+entities, and collision disabled. The final cache-available run measured
+1.27 seconds for `Scene.build()`, 1.04 seconds for all five renders, and
+78.55 seconds total including Genesis initialization and materialization.
+
+## Reproduction And Verification
+
+```bash
+just prepare-m9-residential-source 0 dublin-raised-basement-terrace \
+  artifacts/milestone-9/environment-source
+just render-dispatch render-m9-residential-preview \
+  artifacts/milestone-9/residential-preview \
+  "artifacts/milestone-9/environment-source/environment-registration.json artifacts/milestone-9/residential-preview"
+uv run --locked pytest -n 0 -q \
+  tests/genesis/test_m9_residential_preview_contract.py
+just check-genesis-lifecycle
+just check
+```
+
+The development images remain untracked under
+`artifacts/milestone-9/residential-preview/`. The implementation fails closed
+if an admitted artifact changes, a nonzero actuator state would be silently
+lost, RGB is unavailable, or any rigid entity enters this visual-only scene.
+
