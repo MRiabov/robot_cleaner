@@ -48,10 +48,7 @@ def plan_clear_route(
             local_regions = _regions_near_segment(
                 start, end, planning_no_go_regions, padding_m=1.0
             )
-            support_nodes = _routing_support_nodes(
-                planning_stay_region,
-                local_regions,
-            )
+            support_nodes = _obstacle_corner_points(planning_stay_region, local_regions)
         leg = _plan_leg(
             start,
             end,
@@ -113,7 +110,7 @@ def _plan_leg(
     if _edge_is_clear(start, end, stay_region, no_go_regions):
         return (start, end)
     if support_nodes is None:
-        support_nodes = _routing_support_nodes(stay_region, no_go_regions)
+        support_nodes = _obstacle_corner_points(stay_region, no_go_regions)
     nodes = (start, end, *support_nodes)
     frontier: list[tuple[float, float, int]] = [(0.0, 0.0, 0)]
     costs = {0: 0.0}
@@ -146,13 +143,6 @@ def _plan_leg(
             heuristic = hypot(end.x_m - second.x_m, end.y_m - second.y_m)
             heappush(frontier, (next_cost + heuristic, next_cost, neighbor))
     return None
-
-
-def _routing_support_nodes(
-    stay_region: Polygon2D,
-    no_go_regions: tuple[Polygon2D, ...],
-) -> tuple[Point2D, ...]:
-    return _obstacle_corner_points(stay_region, no_go_regions)
 
 
 def _neighbor_indices(
