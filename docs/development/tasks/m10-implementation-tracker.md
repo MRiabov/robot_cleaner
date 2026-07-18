@@ -351,7 +351,7 @@ this table is a readable view of the same five batches.
 
 | Order | Batch | Plain-language question | Concrete output | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `EVID-1` | What happened during this provider or model run? | Versioned result schemas and fixed example records | `[ ]` |
+| 1 | `EVID-1` | What happened during this provider or model run? | Versioned result schemas and fixed example records | `[-]` |
 | 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[ ]` |
 | 3 | `MLP-10` | What do real 2D, 3D, slow-reasoning, and fast-action models require from our interfaces and data? | Four small real-model experiment reports and a frozen model-responsibility map | `[ ]` |
 | 4 | `KRN-1` | Which exact observation, world estimate, job state, and instructions produced an output? | Immutable state snapshots, revision IDs, and invalidation rules | `[ ]` |
@@ -387,6 +387,34 @@ records.
 Fixed examples serialize identically on repeated runs; missing and failed
 results remain explicit; and tests demonstrate that an oracle result cannot be
 reported as evidence that a model performed the same task.
+
+### Current Implementation Foundation
+
+The [EVID-1 implementation task](./m10-evid1-experiment-records.md) delivers a
+strict, immutable `ExperimentResultRecord` with five deliberately separate
+parts:
+
+1. `invocation` says whether the provider call ran and identifies its true
+   model, oracle, deterministic, replay, stub, or hybrid origin;
+2. `capability` measures whether the output was correct for one named
+   responsibility;
+3. `policy_effect` records whether that output changed a policy decision;
+4. `authorization` records the deterministic accept, limit, reject, stop, or
+   escalation result; and
+5. `job` records success, failure, incomplete, or unevaluated job effect.
+
+The [generator](../../../scripts/generate_m10_evid1_fixture.py) writes a
+canonical example in which a model returns the wrong target, changes the policy
+decision, is rejected by the site-boundary authorization check, and leaves the
+job incomplete. The checked-in
+[record](../../../tests/fixtures/m10/evid1-model-boundary-rejection.json) and
+[contract tests](../../../tests/general/test_policy_evidence.py) prove stable
+serialization, explicit timeout handling, strict unknown-field rejection, and
+model/oracle non-substitutability.
+
+This is implementation evidence, so the batch is `[-]`, not accepted. It
+cannot become `[x]` until `DQA-9` supplies accepted source evidence and EVID-1
+receives independent acceptance.
 
 ### What This Does Not Prove
 
