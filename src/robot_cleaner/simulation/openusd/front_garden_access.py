@@ -12,6 +12,23 @@ from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
 )
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+
+O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
+    {
+        "garden.bed",
+        "garden.lawn.front",
+    }
+)
+"""Frontage regions whose visible surface is the one native terrain.
+
+The neutral boxes retain stable ownership and bounds for compilation, but they
+must not become raised visual slabs or duplicate ground entities in Genesis.
+The entrance path is deliberately absent: it remains explicit hardscape where
+the frontage compiler uses a landing, slope, or structural transition.
+"""
 
 _O5_PREFIXES = (
     "access.",

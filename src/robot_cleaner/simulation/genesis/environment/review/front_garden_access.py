@@ -25,16 +25,20 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
     o1_normal_rgb,
     o1_review_reference_position,
 )
+from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
+    o1_terrain_material_texture,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v2"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v3"
 O5_RUNTIME_VIEW_IDS = (
     *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
     "front-garden-access-closeup",
@@ -101,7 +105,10 @@ def render_o5_front_garden_access_review(
                 specification.terrain.origin_y_m,
                 0.0,
             ),
-            terrain_colour=(0.20, 0.42, 0.16),
+            terrain_diffuse_texture=o1_terrain_material_texture(specification),
+            terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS.intersection(
+                entry.semantic_id for entry in sidecar.entries
+            ),
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
         )
