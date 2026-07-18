@@ -69,6 +69,7 @@ class MountedClearanceParameters:
     future_flex_error_bound_m: float = 0.03
     maximum_tracking_error_m: float = 0.03
     maximum_correction_error_m: float = 0.20
+    maximum_base_drift_m: float = 0.02
     maximum_head_step_m: float = 0.25
     maximum_pose_age_s: float = 0.10
 
@@ -84,6 +85,7 @@ class MountedClearanceParameters:
             self.future_flex_error_bound_m,
             self.maximum_tracking_error_m,
             self.maximum_correction_error_m,
+            self.maximum_base_drift_m,
             self.maximum_head_step_m,
             self.maximum_pose_age_s,
         )
@@ -138,6 +140,9 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
     )
     geometry_complete: bool = True
     _expected_head_position_m: tuple[float, float, float] | None = field(
+        default=None, init=False
+    )
+    _reference_pivot_m: tuple[float, float, float] | None = field(
         default=None, init=False
     )
 
@@ -348,18 +353,32 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 geometry_consistency_error_m=endpoint_error_m,
             )
         pivot_error_m = dist(centerline[0], self.mast_pivot_m)
-        if (
-            pivot_error_m
-            > geometry.position_error_bound_m
-            + self.parameters.base_pose_error_bound_m
-            + 1.0e-3
-        ):
-            return geometry, self._rejected(
-                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
-                pose,
-                geometry_consistency_component="pivot",
-                geometry_consistency_error_m=pivot_error_m,
-            )
+        if self._reference_pivot_m is None:
+            if pivot_error_m > (
+                geometry.position_error_bound_m
+                + self.parameters.base_pose_error_bound_m
+                + 1.0e-3
+            ):
+                return geometry, self._rejected(
+                    MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                    pose,
+                    geometry_consistency_component="pivot_registration",
+                    geometry_consistency_error_m=pivot_error_m,
+                )
+            self._reference_pivot_m = centerline[0]
+        else:
+            pivot_drift_m = dist(centerline[0], self._reference_pivot_m)
+            if pivot_drift_m > (
+                self.parameters.maximum_base_drift_m
+                + 2.0 * geometry.position_error_bound_m
+                + 1.0e-3
+            ):
+                return geometry, self._rejected(
+                    MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                    pose,
+                    geometry_consistency_component="pivot_drift",
+                    geometry_consistency_error_m=pivot_drift_m,
+                )
         return geometry, None
 
     def _tracking_error(self, measured_m: tuple[float, float, float]) -> float | None:
