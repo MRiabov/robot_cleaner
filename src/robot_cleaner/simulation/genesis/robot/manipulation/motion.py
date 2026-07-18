@@ -143,6 +143,7 @@ class AxisParameters:
     tolerance: float
     residual_speed: float
     timeout_s: float
+    actuated_joint_names: tuple[str, ...] | None = None
     distribution: str = "single"
     lower_target_margin: float | None = None
     upper_target_margin: float | None = None
@@ -169,7 +170,7 @@ class AxisParameters:
         )
         if (
             not self.joint_names
-            or len(self.force_limits) != len(self.joint_names)
+            or len(self.force_limits) != len(self.actuator_joint_names)
             or self.distribution not in {"single", "equal", "mirrored"}
             or not isfinite(self.lower)
             or not isfinite(self.upper)
@@ -195,13 +196,47 @@ class AxisParameters:
             raise ValueError(f"invalid controller parameters for {self.name}")
         if self.distribution == "single" and len(self.joint_names) != 1:
             raise ValueError("single-axis distribution requires exactly one joint")
+        if (
+            not self.actuator_joint_names
+            or len(set(self.joint_names)) != len(self.joint_names)
+            or len(set(self.actuator_joint_names)) != len(self.actuator_joint_names)
+            or any(name not in self.joint_names for name in self.actuator_joint_names)
+        ):
+            raise ValueError("actuated joints must be a unique subset of joint names")
+
+    @property
+    def actuator_joint_names(self) -> tuple[str, ...]:
+        """Return only joints that receive independent controller authority."""
+        return (
+            self.joint_names
+            if self.actuated_joint_names is None
+            else self.actuated_joint_names
+        )
 
     def physical_targets(self, semantic_target: float) -> tuple[float, ...]:
-        """Map one public coordinate to the controlled Genesis joint targets."""
+        """Map one public coordinate to every represented joint position."""
         if self.distribution == "equal":
             per_joint = semantic_target / len(self.joint_names)
             return (per_joint,) * len(self.joint_names)
         return (semantic_target,) * len(self.joint_names)
+
+    def actuator_targets(self, semantic_target: float) -> tuple[float, ...]:
+        """Map one public coordinate to independently commanded joint targets."""
+        by_name = dict(
+            zip(self.joint_names, self.physical_targets(semantic_target), strict=True)
+        )
+        return tuple(by_name[name] for name in self.actuator_joint_names)
+
+    def measured_actuator_targets(
+        self, physical_positions: tuple[float, ...]
+    ) -> tuple[float, ...]:
+        """Select independent hold targets from a complete measured joint state."""
+        if len(physical_positions) != len(self.joint_names):
+            raise ValueError(
+                "physical position count does not match represented joints"
+            )
+        by_name = dict(zip(self.joint_names, physical_positions, strict=True))
+        return tuple(by_name[name] for name in self.actuator_joint_names)
 
     @property
     def physical_limits(self) -> tuple[tuple[float, float], ...]:
@@ -258,7 +293,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v1"
+    revision: str = "m3-r3-articulation-v2"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
@@ -303,10 +338,11 @@ class ArticulationParameters:
         maximum_velocity=0.60,
         position_gain=30000.0,
         velocity_gain=1000.0,
-        force_limits=(200.0, 160.0, 120.0, 80.0),
+        force_limits=(200.0,),
         tolerance=0.01,
         residual_speed=0.03,
         timeout_s=10.0,
+        actuated_joint_names=("mast_extension",),
         distribution="equal",
         lower_target_margin=0.01,
     )
@@ -544,6 +580,12 @@ class GenesisArticulationEvaluator:
             axis.name: [self._single_dof_index(name) for name in axis.joint_names]
             for axis in self.parameters.axes
         }
+        self._actuator_indices = {
+            axis.name: [
+                self._single_dof_index(name) for name in axis.actuator_joint_names
+            ]
+            for axis in self.parameters.axes
+        }
         self._wheel_indices = [
             self._single_dof_index(name) for name in WHEEL_JOINT_NAMES
         ]
@@ -740,7 +782,7 @@ class GenesisArticulationEvaluator:
 
     def _configure_controllers(self) -> None:
         for axis in self.parameters.axes:
-            indices = self._indices[axis.name]
+            indices = self._actuator_indices[axis.name]
             self._robot.set_dofs_kp(
                 [axis.position_gain] * len(indices), dofs_idx_local=indices
             )
@@ -756,8 +798,8 @@ class GenesisArticulationEvaluator:
     def _command_all_targets(self) -> None:
         for axis in self.parameters.axes:
             self._robot.control_dofs_position(
-                list(axis.physical_targets(self._targets[axis.name])),
-                dofs_idx_local=self._indices[axis.name],
+                list(axis.actuator_targets(self._targets[axis.name])),
+                dofs_idx_local=self._actuator_indices[axis.name],
             )
 
     def _hold_measured_positions(self) -> dict[str, tuple[float, ...]]:
@@ -768,7 +810,10 @@ class GenesisArticulationEvaluator:
             indices = self._indices[axis.name]
             measured = tuple(positions[index] for index in indices)
             self._targets[axis.name] = axis.semantic_position(measured)
-            self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+            self._robot.control_dofs_position(
+                list(axis.measured_actuator_targets(measured)),
+                dofs_idx_local=self._actuator_indices[axis.name],
+            )
             held[axis.name] = measured
         return held
 

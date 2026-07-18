@@ -12,6 +12,7 @@ from robot_cleaner.contracts.control.commands import (
     WaterSetCommand,
 )
 from robot_cleaner.contracts.control.results import CommandResultStatus
+from robot_cleaner.contracts.control.stability import WindProfile, WindProfileKind
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     SimulationFaultCode,
@@ -47,6 +48,13 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
         assert environment.elastic_mast_dof_count == 10
         assert environment.elastic_mast_revision == parameters.revision
         initial = environment.observe()
+        assert initial.measured_cleaning_head_pose is not None
+        assert initial.measured_cleaning_head_pose.state_valid
+        assert initial.measured_cleaning_head_pose.position_m is not None
+        assert initial.measured_cleaning_head_pose.reference_frame == "simulation.world"
+        assert initial.measured_cleaning_head_pose.observed_at_s == pytest.approx(
+            initial.simulation_time_s
+        )
         with ExitStack() as guards:
             for method_name in forbidden:
                 guards.enter_context(
@@ -97,6 +105,19 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 _step_for_duration(environment, 5.0)
                 loaded = environment.observe()
                 assert loaded.elastic_mast_state_valid
+                assert gravity.measured_cleaning_head_pose is not None
+                assert loaded.measured_cleaning_head_pose is not None
+                assert gravity.measured_cleaning_head_pose.position_m is not None
+                assert loaded.measured_cleaning_head_pose.position_m is not None
+                assert loaded.measured_cleaning_head_pose.state_valid
+                if extension_m >= 2.5:
+                    assert (
+                        abs(
+                            loaded.measured_cleaning_head_pose.position_m[1]
+                            - gravity.measured_cleaning_head_pose.position_m[1]
+                        )
+                        > 0.001
+                    )
                 assert gravity.elastic_mast_deflection_m is not None
                 assert loaded.elastic_mast_deflection_m is not None
                 measured = abs(
@@ -128,6 +149,14 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 )
 
             full_gravity = environment.observe()
+            environment.set_wind_profile(
+                WindProfile(
+                    kind=WindProfileKind.MEAN,
+                    observed_at_s=environment.clock.now_s,
+                    started_at_s=environment.clock.now_s,
+                    mean_force_n=5.0,
+                )
+            )
             environment.set_elastic_mast_diagnostic_load(
                 ElasticMastLoadCase(name="brush-hose-lateral-reference-v1")
             )
@@ -150,6 +179,14 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
                 > 0.001
             )
             assert two_axis.elastic_mast_state_valid
+            assert two_axis.elastic_mast_wind_force_robot_n == pytest.approx((5.0, 0.0))
+            assert two_axis.elastic_mast_wind_force_mast_n is not None
+            assert two_axis.elastic_mast_wind_force_mast_n[0] == pytest.approx(
+                5.0 * 0.955336489125606,
+                rel=1.0e-3,
+            )
+            assert two_axis.elastic_mast_wind_force_mast_n[1] == pytest.approx(0.0)
+            environment.set_wind_profile(None)
             environment.set_elastic_mast_diagnostic_load(None)
             _step_for_duration(environment, 5.0)
             named_recovered = environment.observe()

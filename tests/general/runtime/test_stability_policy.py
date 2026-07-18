@@ -90,6 +90,34 @@ def test_hand_calculated_symmetric_fixture_matches_signed_edge_margin() -> None:
     assert result.reasons == ()
 
 
+def test_elevation_coordinate_matches_genesis_tilt_from_vertical() -> None:
+    """Zero elevation is upright; pi/2 tilts the mast onto robot-forward."""
+    configured = parameters().model_copy(
+        update={
+            "mast_retracted_length_m": 1.0,
+            "mast_cases": {
+                MastMassCase.LIGHT: MastMassModel(mass_kg=1.0, center_fraction=1.0),
+                MastMassCase.NOMINAL: MastMassModel(mass_kg=1.0, center_fraction=1.0),
+                MastMassCase.HEAVY: MastMassModel(mass_kg=1.0, center_fraction=1.0),
+            },
+            "cleaning_head_mass_kg": 0.0,
+            "chassis_mass_kg": 1.0,
+            "chassis_com_m": Point3D(x_m=0.0, y_m=0.0, z_m=0.5),
+        }
+    )
+    evaluator = StabilityEvaluator(configured)
+
+    upright = evaluator.projected_center_of_mass(stability_input())
+    horizontal = evaluator.projected_center_of_mass(
+        stability_input().model_copy(update={"elevation_rad": pi / 2})
+    )
+
+    assert upright.x_m == pytest.approx(0.0)
+    assert upright.y_m == pytest.approx(0.0)
+    assert horizontal.x_m == pytest.approx(0.5)
+    assert horizontal.y_m == pytest.approx(0.0)
+
+
 @pytest.mark.parametrize(
     ("kind", "at_s", "expected_force_x_n"),
     [

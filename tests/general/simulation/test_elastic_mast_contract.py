@@ -14,6 +14,7 @@ from robot_cleaner.simulation.robot.elastic_mast import (
     analytical_tip_deflection_m,
     runtime_condensed_damping_nms_rad,
     runtime_condensed_stiffnesses_nm_rad,
+    wind_force_in_mast_frame,
 )
 
 
@@ -120,3 +121,15 @@ def test_r5e_powered_case_keeps_distributed_cable_mechanism_mass() -> None:
     assert (
         sum(parameters.stage_masses_kg) - parameters.beam.physical_tube_mass_kg
     ) == pytest.approx(2.37048695)
+
+
+def test_wind_force_uses_yaw_and_tilt_from_vertical_mast_frame() -> None:
+    assert wind_force_in_mast_frame(
+        (10.0, 0.0), mast_yaw_rad=0.0, elevation_tilt_rad=0.0
+    ) == pytest.approx((10.0, 0.0))
+    assert wind_force_in_mast_frame(
+        (10.0, 0.0), mast_yaw_rad=1.5707963267948966, elevation_tilt_rad=0.0
+    ) == pytest.approx((0.0, -10.0), abs=1.0e-12)
+    assert wind_force_in_mast_frame(
+        (10.0, 0.0), mast_yaw_rad=0.0, elevation_tilt_rad=1.5707963267948966
+    ) == pytest.approx((0.0, 0.0), abs=1.0e-12)

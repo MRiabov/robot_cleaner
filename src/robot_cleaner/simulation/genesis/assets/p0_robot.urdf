@@ -188,8 +188,10 @@
 
   <!--
     Four 1.45 m stages nest inside the 1.5 m outer boom at home. Each stage
-    retains 0.20 m overlap at its 1.25 m limit. R5 will bind the one semantic
-    extension coordinate to this Genesis joint group.
+    retains 0.20 m overlap at its 1.25 m limit. mast_extension is the sole
+    powered P0 coordinate; the three followers use equal-travel constraints.
+    This represents coordinated extension without selecting the eventual
+    pneumatic or internal-cable physical transmission.
   -->
   <link name="mast_extension_stage">
     <inertial>
@@ -221,6 +223,7 @@
   <joint name="mast_extension_stage_2" type="prismatic">
     <parent link="mast_extension_stage"/><child link="mast_elastic_y_2"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="160" velocity="0.3"/>
+    <mimic joint="mast_extension" multiplier="1.0" offset="0.0"/>
   </joint>
   <link name="mast_elastic_y_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_2"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
@@ -236,6 +239,7 @@
   <joint name="mast_extension_stage_3" type="prismatic">
     <parent link="mast_extension_stage_2"/><child link="mast_elastic_y_3"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="120" velocity="0.3"/>
+    <mimic joint="mast_extension" multiplier="1.0" offset="0.0"/>
   </joint>
   <link name="mast_elastic_y_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_3"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
@@ -251,6 +255,7 @@
   <joint name="mast_extension_stage_4" type="prismatic">
     <parent link="mast_extension_stage_3"/><child link="mast_elastic_y_4"/>
     <axis xyz="0 0 1"/><limit lower="0" upper="1.25" effort="80" velocity="0.3"/>
+    <mimic joint="mast_extension" multiplier="1.0" offset="0.0"/>
   </joint>
   <link name="mast_elastic_y_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>
   <link name="mast_elastic_x_4"><inertial><origin xyz="0 0 0"/><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial></link>

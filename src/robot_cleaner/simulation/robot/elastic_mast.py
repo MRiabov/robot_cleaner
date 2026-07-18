@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from math import isfinite, pi
+from math import cos, isfinite, pi, sin
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -288,8 +288,26 @@ class RuntimeElasticMastObservation(BaseModel):
     deflection_magnitude_m: float = Field(ge=0.0)
     maximum_reduced_curvature_rad_m: float = Field(ge=0.0)
     estimated_head_speed_m_s: float = Field(ge=0.0)
+    applied_wind_force_robot_n: tuple[float, float] = (0.0, 0.0)
+    applied_wind_force_mast_n: tuple[float, float] = (0.0, 0.0)
     state_valid: bool
     faults: tuple[ElasticMastFaultCode, ...] = ()
+
+
+def wind_force_in_mast_frame(
+    wind_force_robot_n: tuple[float, float],
+    *,
+    mast_yaw_rad: float,
+    elevation_tilt_rad: float,
+) -> tuple[float, float]:
+    """Rotate robot-ground-plane force into the mast's transverse X/Y axes."""
+    force_x, force_y = wind_force_robot_n
+    values = (force_x, force_y, mast_yaw_rad, elevation_tilt_rad)
+    if any(not isfinite(value) for value in values):
+        raise ValueError("wind transform inputs must be finite")
+    yaw_x = cos(mast_yaw_rad) * force_x + sin(mast_yaw_rad) * force_y
+    yaw_y = -sin(mast_yaw_rad) * force_x + cos(mast_yaw_rad) * force_y
+    return cos(elevation_tilt_rad) * yaw_x, yaw_y
 
 
 def runtime_condensed_stiffnesses_nm_rad(

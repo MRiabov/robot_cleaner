@@ -65,6 +65,9 @@ vegetation, or another obstacle before valid brush-on-glass contact.
 - Only the leader DOF receives controller gains, force range, or target commands.
   Followers move through Genesis equality constraints. All stages remain
   measured, finite, and independently limit-checked.
+- Semantic `elevation_rad` is mast tilt from the vertical home axis (`0` upright,
+  `pi/2` horizontal), matching the Genesis joint. Stability and wind transforms
+  may not reinterpret it as elevation above the ground plane.
 - Reset may place complete fixture state before stepping. No accepted motion,
   stop, halt, timeout, or recovery path directly assigns follower position.
 - Tool pose is expressed in the declared simulation/world frame after the
@@ -188,4 +191,3 @@ replaced or omitted.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
-

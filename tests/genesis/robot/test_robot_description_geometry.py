@@ -87,6 +87,22 @@ def test_r3_controller_limits_match_each_controlled_urdf_joint(
             assert float(_required(limit, "upper")) == pytest.approx(expected_upper)
 
 
+def test_telescope_has_one_powered_leader_and_three_equal_travel_followers(
+    robot: ElementTree.Element,
+) -> None:
+    """Nested geometry remains articulated without inventing four actuators."""
+    parameters = ArticulationParameters().extension
+
+    assert parameters.actuator_joint_names == ("mast_extension",)
+    assert _named(robot, "joint", "mast_extension").find("mimic") is None
+    for joint_name in parameters.joint_names[1:]:
+        mimic = _named(robot, "joint", joint_name).find("mimic")
+
+        assert _required(mimic, "joint") == "mast_extension"
+        assert float(_required(mimic, "multiplier")) == pytest.approx(1.0)
+        assert float(_required(mimic, "offset")) == pytest.approx(0.0)
+
+
 def test_complete_r1_inventory_has_visible_and_collision_assemblies(
     robot: ElementTree.Element,
 ) -> None:
