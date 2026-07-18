@@ -29,7 +29,7 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "door-closeup",
         "rear-door-closeup",
         "side-door-closeup",
-        "rectangular-bay-closeup",
+        "integrated-bay-closeup",
         "porch-closeup",
     } <= set(manifest["views"])
     assert set(manifest["passes"]) == {
