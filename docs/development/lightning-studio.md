@@ -137,10 +137,11 @@ gh api repos/MRiabov/robot_cleaner/actions/runners \
 
 Three listeners share the four-vCPU Studio, so the CI workflow reduces each
 Lightning general-test job to one xdist worker. Each listener keeps its own
-persistent `uv` cache beneath its Actions tool directory and uses its runner
-name in the GitHub cache key. This avoids concurrent mutation of large package
-archives while ensuring later jobs relink already prepared dependencies without
-downloading them again. The manual development
+persistent `uv` cache and project environment beneath its Actions tool
+directory. Lightning jobs disable setup-uv's GitHub dependency cache: packages
+stay at the edge, and later jobs reuse the prepared environment without a cache
+upload, restore, or download. The separate paths also prevent concurrent
+mutation of large package archives. The manual development
 dispatcher and GitHub Actions listeners do not share one cross-system capacity
 lock; do not intentionally submit three development renders while all three CI
 listeners are busy. If Lightning is offline, required jobs remain queued for a
