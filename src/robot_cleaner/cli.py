@@ -49,6 +49,7 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
 )
 from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
     render_o4_complex_glazing,
+    render_o4_operable_motion,
 )
 from robot_cleaner.simulation.genesis.environment.review.defects import (
     render_runtime_review_defect_portfolio,
@@ -776,6 +777,18 @@ def render_m8_o4_complex_glazing(
 ) -> None:
     """Render O4's compiled complex glazing through Genesis."""
     typer.echo(render_o4_complex_glazing(seed, profile, output_dir))
+
+
+@app.command("render-m8-o4-operable-motion")
+def render_m8_o4_operable_motion(
+    seed: int = typer.Option(801, "--seed", min=0),
+    profile: str = typer.Option("dublin-operable-windows", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o4-operable-motion"), "--output-dir"
+    ),
+) -> None:
+    """Record O4 side-hung, top-hung, and vertical-sash motion in Genesis."""
+    typer.echo(render_o4_operable_motion(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")

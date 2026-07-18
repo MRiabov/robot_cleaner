@@ -207,6 +207,7 @@ def _shell_profile(
             # Projected panes need reserved structural apertures.  Do not emit
             # the old overlay-only form into a real house facade.
             has_projected_glazing=False,
+            front_window_count=4 if profile_id == "dublin-operable-windows" else 0,
             front_elevation_pattern=random.randrange(3),
             front_elevation_mirrored=random.choice((False, True)),
         )

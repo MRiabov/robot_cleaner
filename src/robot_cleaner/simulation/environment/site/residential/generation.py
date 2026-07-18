@@ -36,6 +36,12 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     build_neighbour_shell,
     house_rear_structural_boundary_y_m,
 )
+from robot_cleaner.simulation.environment.architecture.residential.decorative_window_grids import (
+    compile_between_glass_window_grids,
+)
+from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
+    compile_operable_window_examples,
+)
 from robot_cleaner.simulation.environment.site.residential.access import (
     _frontage_access_outcomes,
     _frontage_drive_support_decision,
@@ -1028,6 +1034,10 @@ class ResidentialSceneGenerator:
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
         objects = _apply_frontage_grade(objects, terrain_profile)
+        objects = compile_between_glass_window_grids(objects, profile.profile_id)
+        objects, operable_window_states = compile_operable_window_examples(
+            objects, profile.profile_id
+        )
         compiled_objects = _compile_generated_objects(objects)
         driveway = next(
             (
@@ -1098,6 +1108,7 @@ class ResidentialSceneGenerator:
             ),
             task_truth=_task_truth(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
+            operable_window_states=operable_window_states,
             objects=compiled_objects,
             composition=_composition_evidence(
                 compiled_objects,

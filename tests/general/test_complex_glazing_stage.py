@@ -35,3 +35,21 @@ def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> No
         "house.conservatory.rear.pane.1",
         "house.conservatory.roof.pane.1",
     } <= conservatory_ids
+
+
+def test_o4_stage_exports_open_leaves_moving_frames_and_hardware(
+    tmp_path: Path,
+) -> None:
+    specification = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    sidecar = export_o4_complex_glazing_stage(specification, tmp_path / "operable")
+    ids = {entry.semantic_id for entry in sidecar.entries}
+
+    for state in specification.operable_window_states:
+        assert state.pane_id in ids
+        assert set(state.hardware_ids) <= ids
+        assert {
+            f"{state.pane_id}.sash-frame.west",
+            f"{state.pane_id}.sash-frame.east",
+            f"{state.pane_id}.sash-frame.bottom",
+            f"{state.pane_id}.sash-frame.top",
+        } <= ids
