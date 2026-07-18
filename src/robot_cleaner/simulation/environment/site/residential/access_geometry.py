@@ -2,28 +2,47 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 from math import hypot
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 
+_GEOMETRY_CACHE_LIMIT = 4096
+_polygon_bounds_cache: dict[
+    int, tuple[Polygon2D, tuple[float, float, float, float]]
+] = {}
+_polygon_edges_cache: dict[
+    int, tuple[Polygon2D, tuple[tuple[Point2D, Point2D], ...]]
+] = {}
 
-@lru_cache(maxsize=4096)
+
 def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
     """Return minimum x, maximum x, minimum y, and maximum y."""
+    cache_key = id(polygon)
+    cached = _polygon_bounds_cache.get(cache_key)
+    if cached is not None and cached[0] is polygon:
+        return cached[1]
     x_coordinates = tuple(vertex.x_m for vertex in polygon.vertices)
     y_coordinates = tuple(vertex.y_m for vertex in polygon.vertices)
-    return (
+    bounds = (
         min(x_coordinates),
         max(x_coordinates),
         min(y_coordinates),
         max(y_coordinates),
     )
+    _cache_geometry(_polygon_bounds_cache, cache_key, polygon, bounds)
+    return bounds
 
 
-def point_in_polygon(point: Point2D, polygon: Polygon2D) -> bool:
+def point_in_polygon(
+    point: Point2D,
+    polygon: Polygon2D,
+    *,
+    bounds: tuple[float, float, float, float] | None = None,
+) -> bool:
     """Return whether a point is inside or on the polygon boundary."""
-    minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = polygon_bounds(polygon)
+    minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = (
+        polygon_bounds(polygon) if bounds is None else bounds
+    )
     if (
         point.x_m < minimum_x_m
         or point.x_m > maximum_x_m
@@ -55,12 +74,24 @@ def route_centerline_is_valid(
     points: tuple[Point2D, ...],
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
+    *,
+    stay_bounds: tuple[float, float, float, float] | None = None,
+    no_go_bounds: tuple[tuple[float, float, float, float], ...] | None = None,
 ) -> bool:
     """Reject centerlines that leave stay truth or cross no-go truth."""
-    if not all(point_in_polygon(point, stay_region) for point in points):
+    if not all(
+        point_in_polygon(point, stay_region, bounds=stay_bounds) for point in points
+    ):
         return False
+    resolved_no_go_bounds = (
+        tuple(polygon_bounds(region) for region in no_go_regions)
+        if no_go_bounds is None
+        else no_go_bounds
+    )
     if any(
-        point_in_polygon(point, region) for point in points for region in no_go_regions
+        point_in_polygon(point, region, bounds=bounds)
+        for point in points
+        for region, bounds in zip(no_go_regions, resolved_no_go_bounds, strict=True)
     ):
         return False
     for start, end in zip(points, points[1:]):
@@ -155,13 +186,29 @@ def _segment_to_polygon_boundary_distance(
     )
 
 
-@lru_cache(maxsize=4096)
 def _polygon_edges(polygon: Polygon2D) -> tuple[tuple[Point2D, Point2D], ...]:
+    cache_key = id(polygon)
+    cached = _polygon_edges_cache.get(cache_key)
+    if cached is not None and cached[0] is polygon:
+        return cached[1]
     vertices = polygon.vertices
-    return tuple(
+    edges = tuple(
         (vertices[index], vertices[(index + 1) % len(vertices)])
         for index in range(len(vertices))
     )
+    _cache_geometry(_polygon_edges_cache, cache_key, polygon, edges)
+    return edges
+
+
+def _cache_geometry[ValueT](
+    cache: dict[int, tuple[Polygon2D, ValueT]],
+    cache_key: int,
+    polygon: Polygon2D,
+    value: ValueT,
+) -> None:
+    if len(cache) >= _GEOMETRY_CACHE_LIMIT:
+        del cache[next(iter(cache))]
+    cache[cache_key] = (polygon, value)
 
 
 def _point_to_segment_distance(point: Point2D, start: Point2D, end: Point2D) -> float:
