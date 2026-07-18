@@ -43,8 +43,8 @@ def _policy(sequence_id: int = 1) -> PolicyObservationRecord:
 def _training(sequence_id: int = 1) -> TrainingTruthRecord:
     return TrainingTruthRecord(
         join_key=_key(sequence_id),
-        exact_sensor_from_site_translation_m=(1.0, 2.0, 0.5),
-        exact_sensor_from_site_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_site_from_sensor_translation_m=(1.0, 2.0, 0.5),
+        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference=f"artifact:labels:{sequence_id}",
     )
 

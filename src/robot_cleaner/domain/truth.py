@@ -1,5 +1,7 @@
 """M9 TRUTH-1 physically separate policy, training, and evaluator records."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -31,9 +33,10 @@ class TrainingTruthRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    schema_revision: Literal["m9-training-truth-v1"] = "m9-training-truth-v1"
     join_key: ObservationJoinKey
-    exact_sensor_from_site_translation_m: tuple[float, float, float]
-    exact_sensor_from_site_quaternion_wxyz: tuple[float, float, float, float]
+    exact_site_from_sensor_translation_m: tuple[float, float, float]
+    exact_site_from_sensor_quaternion_wxyz: tuple[float, float, float, float]
     semantic_labels_reference: str = Field(min_length=1)
 
 

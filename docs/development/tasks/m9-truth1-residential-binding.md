@@ -1,19 +1,15 @@
-# M9 TRUTH-1 Residential Policy/Evaluator Binding
+# M9 TRUTH-1 Residential Policy/Training/Evaluator Binding
 
 Status: `[-]` In progress
 
 ## Observable Outcome
 
-This batch connects the active residential `OBS-1` frame to the merged
-`TRUTH-1` storage schemas without combining policy and evaluator payloads. It
-derives one authorized join key from the policy observation, emits the policy
-storage record without reading scene truth, and independently loads the exact
-registered neutral manifest to emit evaluator-only task and denominator
-references.
-
-It does not produce `TrainingTruthRecord`: exact robot-mounted sensor transforms
-and semantic-label captures remain unavailable until the open `OBS-1` sensor
-rig work is delivered.
+This batch connects active residential `OBS-1` identities to the `TRUTH-1`
+storage schemas without combining policy, training, and evaluator payloads. It
+derives one authorized join key from a policy observation, emits the policy
+storage record without reading scene truth, independently loads the exact
+registered neutral manifest for evaluator truth, and binds verified private
+robot-camera semantic rasters and exact site-frame sensor poses for training.
 
 ## Dependencies And Scope
 
@@ -24,8 +20,10 @@ rig work is delivered.
   task, or expected-outcome input.
 - Starts no Genesis backend, scene, build, step, or renderer and does not depend
   on the blocked full-scene stationary reset.
-- Does not claim training labels, task execution, policy behavior, model data,
-  M8 acceptance, or M9 acceptance.
+- Accepts an externally supplied complete observation join key. It does not
+  manufacture a policy observation from the current visual-only sensor capture.
+- Does not claim measured training episodes, task execution, policy behavior,
+  model data, M8 acceptance, or M9 acceptance.
 
 ## Delivered Contract
 
@@ -44,6 +42,15 @@ from another environment configuration, or a different scene identity. Its
 references address exact neutral-manifest bytes plus JSON fragments rather than
 leaking a local filesystem path. The completion denominator is the canonical
 digest of the typed residential task truth.
+
+`residential_training_truth_record` verifies the capture manifest against the
+admitted environment configuration, stage and sidecar inventories, scene,
+sensor-rig and robot revisions, selected spawn, camera role, and complete frame
+identity. It verifies the private semantic raster's canonical training-only
+path, media type, availability, and SHA-256 bytes before returning an opaque
+content address. It composes `T_site_sensor = T_site_robot * T_robot_sensor`
+from the admitted spawn and calibrated camera extrinsic. The convention is
+owned by [decision 0010](../../decisions/0010-training-truth-sensor-pose-frame.md).
 
 The [physically separated episode storage](./m9-separated-episode-storage.md)
 persists policy, training, and evaluator schemas beneath distinct roots. Each
@@ -64,6 +71,11 @@ store has neither a truth-store dependency nor a join API.
 - Given an exact registered qualified spawn, when evaluator truth is produced,
   then qualification, task-reference, expected-target-reference, and canonical
   denominator identity come only from the private neutral source.
+- Given a matching camera capture and externally supplied frame key, when
+  training truth is produced, then its exact site-frame pose and semantic
+  content address derive only from verified private sources.
+- Given a cross-frame key or modified semantic bytes, training truth fails
+  closed before a record exists.
 
 ## Verification
 
@@ -78,8 +90,8 @@ just file-size
 
 ## Remaining TRUTH-1 Gates
 
-- Produce training-only exact sensor transforms and semantic labels from the
-  final robot-mounted sensor capture, never from the policy record.
+- Repeat training binding after rear-camera remediation and against measured,
+  motion-qualified frames rather than visual-only development input.
 - Define accepted expected-outcome artifacts beyond the current immutable task
   target/denominator source where scenario outcomes require richer truth.
 - Populate the separated stores from representative measured episodes and
@@ -96,5 +108,6 @@ just file-size
 - [x] Cross-environment and unknown-spawn joins fail closed.
 - [x] Policy, training, and evaluator schemas have physically separate typed
   writers/readers and authorized joins.
-- [ ] Training-only sensor transform and semantic-label records are delivered.
+- [x] Training-only sensor transform and semantic-label records bind verified
+  development captures without entering policy serialization.
 - [ ] Every accepted compatible M8 source passes the truth contract.
