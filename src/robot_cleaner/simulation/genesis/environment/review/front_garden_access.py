@@ -38,9 +38,19 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v3"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v4"
 O5_RUNTIME_VIEW_IDS = (
-    *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
+    *(
+        view_id
+        for view_id in O1_RUNTIME_VIEW_IDS
+        if view_id
+        not in {
+            "bottom",
+            "foundation-entrance-path-join-close-up",
+            "side-grade-elevation",
+        }
+    ),
+    "entrance-path-stair-toe-closeup",
     "front-garden-access-closeup",
     "side-gate-closeup",
 )
@@ -216,6 +226,12 @@ def _poses(
     # O1's underside diagnostic is intentionally occluded by the native terrain.
     # It provides no O5 access evidence, so do not emit a knowingly blank frame.
     poses.pop("bottom", None)
+    # The O1 foundation diagnostic looks through the raised-entry enclosure for
+    # this profile, while its low side elevation is hidden by the terrain.  O5
+    # owns the observable gate/path/stair relationship instead of retaining
+    # inherited frames that cannot show the claimed join.
+    poses.pop("foundation-entrance-path-join-close-up", None)
+    poses.pop("side-grade-elevation", None)
     objects = {item.semantic_id: item for item in specification.objects}
     path = objects["terrain.entrance-path"].geometry.world_bounds
     gate = objects["access.side-gate"].geometry.world_bounds
@@ -228,6 +244,28 @@ def _poses(
         (gate.minimum.x_m + gate.maximum.x_m) / 2.0,
         (gate.minimum.y_m + gate.maximum.y_m) / 2.0,
         (gate.minimum.z_m + gate.maximum.z_m) / 2.0,
+    )
+    stair_toe = objects.get("house.entry.extension.tread.01")
+    stair_toe_bounds = (
+        stair_toe.geometry.world_bounds if stair_toe is not None else path
+    )
+    stair_toe_center = (
+        (stair_toe_bounds.minimum.x_m + stair_toe_bounds.maximum.x_m) / 2.0,
+        stair_toe_bounds.minimum.y_m,
+        stair_toe_bounds.minimum.z_m,
+    )
+    poses["entrance-path-stair-toe-closeup"] = (
+        (
+            stair_toe_center[0] + 4.2,
+            stair_toe_center[1] - 3.0,
+            stair_toe_center[2] + 2.2,
+        ),
+        (
+            stair_toe_center[0],
+            stair_toe_center[1] + 0.25,
+            stair_toe_center[2] + 0.18,
+        ),
+        (0.0, 0.0, 1.0),
     )
     poses["front-garden-access-closeup"] = (
         (path_center[0] + 8.0, path_center[1] - 12.0, path_center[2] + 4.5),
