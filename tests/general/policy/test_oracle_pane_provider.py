@@ -57,6 +57,7 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
         pane_center_z_m=2.75,
         mast_pivot_m=(-0.27, 0.0, 0.47),
         minimum_axis_length_m=1.56,
+        minimum_head_axis_length_m=1.50,
         brush_normal_offset_m=0.165,
         contact_depth_m=0.01,
     )
@@ -76,6 +77,16 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
     assert upper_right.yaw_rad < 0.0
     assert upper_right.extension_m > lower_left.extension_m
     assert upper_right.elevation_rad < lower_left.elevation_rad
+    head = mapping.cleaning_head_target_for_pose(lower_left)
+    rigid_axis_length_m = 1.50 + lower_left.extension_m
+    measured_axis_length_m = (
+        sum(
+            (actual - pivot) ** 2
+            for actual, pivot in zip(head, mapping.mast_pivot_m, strict=True)
+        )
+        ** 0.5
+    )
+    assert measured_axis_length_m == pytest.approx(rigid_axis_length_m)
 
 
 def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
@@ -85,6 +96,7 @@ def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
         pane_center_z_m=0.5,
         mast_pivot_m=(-0.27, 0.0, 0.47),
         minimum_axis_length_m=1.56,
+        minimum_head_axis_length_m=1.50,
         brush_normal_offset_m=0.165,
         contact_depth_m=0.01,
     )
