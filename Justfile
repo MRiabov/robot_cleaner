@@ -180,6 +180,10 @@ load-m9-residential-source registration="artifacts/milestone-9/environment-sourc
 smoke-m9-residential-runtime registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/controller-smoke-report.json":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/smoke_m9_residential_runtime.py --registration {{registration}} --report {{report}}
 
+# Diagnose one explicit static-collider prefix at the M9 stationary-reset gate.
+ablate-m9-residential-reset mode="neighborhood" prefix_count="0" registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/reset-ablation-report.json":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/ablate_m9_residential_reset.py --registration {{registration}} --report {{report}} --mode {{mode}} {{ if mode == "prefix" { "--additional-prefix-count=" + prefix_count } else { "" } }}
+
 # Render the exact admitted M9 bundle as visual-only Genesis geometry.
 render-m9-residential-preview registration="artifacts/milestone-9/environment-source/environment-registration.json" output_dir="artifacts/milestone-9/residential-preview":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_m9_residential_preview.py --registration {{registration}} --output-dir {{output_dir}}

@@ -139,6 +139,26 @@ deliberately isolated-cache benchmark measured 205.08 seconds; that cold
 benchmark is recorded separately and is not judged against the ordinary
 180-second cache-available atlas deadline.
 
+A diagnostic-only partial loader and `just ablate-m9-residential-reset` now
+materialize terrain plus an explicit source-ordered static subset. Terrain-only
+and the two available O5-neighbourhood members reproduce the reset motion, so
+the aggregate members are not the immediate cause. The integrated runtime had
+also applied R3 articulation gains to the parked assembly; it now reuses the
+accepted R2/O5 `500/50` hold gains. That reduces the terrain-only reset from
+`0.207599951 m/s` planar and `0.316010060 rad/s` angular to `0.013345003 m/s`
+and `0.102325063 rad/s`, respectively. The planar gate passes, but the angular
+gate remains above `0.05 rad/s`.
+
+The remaining failure exposes an upstream state disagreement. The admitted
+M8/O5 source declares and rigid-qualifies all-zero actuator positions, whereas
+the accepted M3 chassis-travel controller requires `mast.elevation=0.26 rad`
+and M9 replaces the source pose during reset. A diagnostic O5 run using the M3
+pose remained over the angular limit at `0.070936791 rad/s` and failed intended
+wheel support. M9 therefore does not adopt that unqualified source mutation;
+the complete pose and exact spawn route back to their M3/M8 owners. These
+development measurements are diagnostic artifacts, not LOAD, M8, or M9
+acceptance evidence.
+
 ## Documentation Impact
 
 The M9 tracker records this active `[-]` `LOAD-1A` development batch, static
@@ -150,6 +170,9 @@ and acceptance criteria are unchanged.
 - `LOAD-1B` must retain the cache-available atlas margin while adding bounded
   controller-backed motion and must not weaken collision, support, cleaning, or
   failure envelopes to improve performance.
+- M3 and M8 must publish one coherent complete chassis-travel reset state. M9
+  must consume that exact independently qualified state and must not translate
+  the all-zero M8 pose into the current M3 mobility hold after materialization.
 - O7--O9 must prove that external visual context contributes zero rigid-solver
   entities/geometries through this same loader.
 

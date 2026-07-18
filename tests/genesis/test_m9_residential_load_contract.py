@@ -43,6 +43,7 @@ from robot_cleaner.simulation.openusd.street_base import (
 from robot_cleaner.simulation.residential_source import (
     load_residential_registration_manifest,
 )
+from scripts.ablate_m9_residential_reset import select_reset_ablation_members
 
 
 @dataclass
@@ -159,6 +160,11 @@ def _fake_stage_builder(
             for entry in sidecar.entries
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
             and entry.semantic_id not in terrain_bound
+            and (
+                kwargs.get("selected_semantic_ids") is None
+                or entry.semantic_id
+                in cast(frozenset[str], kwargs["selected_semantic_ids"])
+            )
         )
         aggregate = FakeEntity(
             "wrong.runtime.name"
@@ -182,6 +188,12 @@ def _fake_stage_builder(
         mapping: dict[str, str] = {}
         static_index = 0
         for entry in sidecar.entries:
+            if kwargs.get(
+                "selected_semantic_ids"
+            ) is not None and entry.semantic_id not in cast(
+                frozenset[str], kwargs["selected_semantic_ids"]
+            ):
+                continue
             if entry.semantic_id in terrain_bound:
                 entities[entry.semantic_id] = terrain
                 mapping[entry.semantic_id] = terrain_id
@@ -362,6 +374,79 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert assembly.time_step_s == 0.01
     assert assembly.solver_substeps == 2
     assert assembly.reset_settle_time_s == 1.5
+
+
+def test_reset_ablation_materializes_only_explicit_static_members(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(source.registration.artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
+    selected_ids = tuple(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and entry.semantic_id not in terrain_ids
+    )[:2]
+    scene = FakeScene()
+    captured, builder = _fake_stage_builder(scene)
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", builder)
+    monkeypatch.setattr(loading, "get_genesis_module", lambda seed: FakeGenesis())
+    monkeypatch.setattr(loading, "build_genesis_scene", lambda value: None)
+
+    result = loading.load_registered_residential_reset_ablation(
+        registration_path,
+        source.registration.default_spawn_candidate_id,
+        selected_static_collidable_ids=frozenset(selected_ids),
+    )
+
+    assert result.selected_static_collidable_ids == selected_ids
+    selected_semantic_ids = cast(
+        frozenset[str],
+        cast(dict[str, object], captured["kwargs"])["selected_semantic_ids"],
+    )
+    assert selected_semantic_ids == frozenset((*terrain_ids, *selected_ids))
+    assert len(cast(Any, scene.robot).position_calls) == 1
+
+
+def test_reset_ablation_selection_preserves_source_order_and_prefix() -> None:
+    static_ids = ("far.0", "near.0", "far.1", "near.1", "far.2")
+
+    selection = select_reset_ablation_members(
+        static_ids,
+        ("near.0", "near.1", "missing"),
+        mode="prefix",
+        additional_prefix_count=2,
+    )
+
+    assert selection.qualification_neighborhood_ids == ("near.0", "near.1")
+    assert selection.missing_neighborhood_ids == ("missing",)
+    assert selection.additional_ids == ("far.0", "far.1", "far.2")
+    assert selection.selected_ids == ("far.0", "near.0", "far.1", "near.1")
+    assert selection.additional_prefix_count == 2
+
+
+def test_reset_ablation_selection_rejects_invalid_prefix_contract() -> None:
+    with pytest.raises(ValueError, match="PREFIX_REQUIRED"):
+        select_reset_ablation_members(
+            ("near", "far"),
+            ("near",),
+            mode="prefix",
+            additional_prefix_count=None,
+        )
+    with pytest.raises(ValueError, match="PREFIX_OUT_OF_RANGE"):
+        select_reset_ablation_members(
+            ("near", "far"),
+            ("near",),
+            mode="prefix",
+            additional_prefix_count=2,
+        )
 
 
 def test_static_collidables_compile_to_ordered_exact_aggregate_members(
