@@ -1037,22 +1037,18 @@ Batch-specific acceptance:
 - [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
   requirements pass; missing owner publication authority remains explicit.
 
-Implementation handoff (2026-07-18): branch
-`feature/m8-o8-ordinary-assets-completion` implements a compact project-owned
-catalog for 12 unbranded ordinary-object families through one generic,
-hash-bound preparation and runtime-composition path. Fixed residential scenes
-now select the exact prepared sedan, bicycle, movable wheelie bin, bench and
-hose-reel GLBs, and their measured bounds affect the simulator-neutral
-clearance/task truth. `just render-m8-o8-ordinary-assets` regenerates the exact
-Genesis evidence at `artifacts/milestone-8/o8-ordinary-assets/`: 79 isolated
-catalog artifacts across 13 views and 25 integrated artifacts across four
-views, each with shaded, semantic-ID, collision-role, normal, edge and
-world-bounds passes. Internal visual QA found all 12 assets grounded,
-recognisable and materially coherent, including their integrated front-drive
-and rear-clutter placement. O8 remains **Not accepted** pending independent
-review and owner-authorized immutable Hugging Face publication; the manifests
-retain `PENDING_VISUAL_INSPECTION` and explicitly avoid claims about contact,
-dynamics, navigation or policy qualification.
+Corrective implementation note (2026-07-18): the initial project-authored
+12-family catalog is retained only as lightweight CI, pipeline-diagnostic and
+explicitly labelled synthetic-training fixture data. It is not an O8 visual
+candidate. Catalog entries now carry an origin and every consumer names an
+explicit profile: `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and
+`SYNTHETIC_TRAINING` may select local fixtures, while `M8_RUNTIME`, `M8_REVIEW`,
+`PERCEPTION_EVAL`, and `ENV_012` fail closed unless every selected entry is an
+imported, hash-pinned CC0 asset. `just render-m8-o8-local-fixtures` regenerates
+the former portfolio with an explicit non-acceptance claim boundary. O8 remains
+**Not accepted** while the Poly Haven-first catalog, verified CC0 gap assets,
+imported review portfolio, immutable distribution lock and independent review
+are pending.
 
 ## O9 — Neighbourhood And External Context Objects
 

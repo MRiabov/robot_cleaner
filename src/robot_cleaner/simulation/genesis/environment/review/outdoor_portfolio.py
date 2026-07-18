@@ -63,6 +63,7 @@ def render_outdoor_portfolio(
     runtime_meshes: Mapping[str, Path] | None = None,
     focus_bounds: Mapping[str, Bounds3D] | None = None,
     flat_terrain: bool = False,
+    claim_boundary: str | None = None,
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
@@ -232,7 +233,8 @@ def render_outdoor_portfolio(
             "render_all_views": render_duration_s,
             "total": perf_counter() - started,
         },
-        "claim_boundary": (
+        "claim_boundary": claim_boundary
+        or (
             "Visual geometry, transforms, materials, visibility, composition, "
             "semantic identity, and camera framing only. Collision colours show "
             "neutral declared roles; contact, support, dynamics, and policy behavior "

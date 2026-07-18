@@ -17,10 +17,12 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    LOCAL_FIXTURE_PROFILES,
     O8AssetFamily,
     O8CatalogAsset,
+    O8CatalogProfile,
     load_o8_asset_catalog,
-    prepare_o8_asset_catalog,
+    prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
@@ -49,10 +51,11 @@ def export_o8_imported_assets_stage(
     output_dir: Path,
     *,
     asset_root: Path | None = None,
+    catalog_profile: O8CatalogProfile,
 ) -> UsdStageSidecar:
     """Compose every selected O8 object from one generic hash-bound catalog path."""
     catalog_root = asset_root or output_dir / "catalog"
-    catalog = _catalog(catalog_root)
+    catalog = _catalog(catalog_root, catalog_profile)
     o7 = export_o7_vegetation_stage(specification, output_dir / "o7-context")
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o8-imported-assets.usda"
@@ -67,7 +70,11 @@ def export_o8_imported_assets_stage(
     if not selected:
         raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_OBJECTS")
     for item in selected:
-        entries.append(_add_asset_instance(stage, item, catalog[_asset_family(item)]))
+        entries.append(
+            _add_asset_instance(
+                stage, item, catalog[_asset_family(item)], catalog_profile
+            )
+        )
     stage.GetRootLayer().Save()
     return _write_sidecar(
         stage, entries, output_dir / "o8-imported-assets.sidecar.json"
@@ -75,11 +82,14 @@ def export_o8_imported_assets_stage(
 
 
 def export_o8_catalog_stage(
-    output_dir: Path, *, asset_root: Path | None = None
+    output_dir: Path,
+    *,
+    asset_root: Path | None = None,
+    catalog_profile: O8CatalogProfile,
 ) -> UsdStageSidecar:
     """Place every prepared family in a spaced isolated-review grid."""
     catalog_root = asset_root or output_dir / "catalog"
-    catalog = _catalog(catalog_root)
+    catalog = _catalog(catalog_root, catalog_profile)
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o8-asset-catalog.usda"
     stage = Usd.Stage.CreateNew(str(stage_path))
@@ -99,6 +109,7 @@ def export_o8_catalog_stage(
                 f"catalog.{family.value}",
                 role,
                 catalog[family],
+                catalog_profile,
                 translate=(-15.0 + column * 10.0, -10.0 + row * 10.0, 0.0),
                 source_semantic_id=f"catalog.{family.value}",
             )
@@ -107,18 +118,25 @@ def export_o8_catalog_stage(
     return _write_sidecar(stage, entries, output_dir / "o8-asset-catalog.sidecar.json")
 
 
-def load_o8_runtime_meshes(asset_root: Path) -> dict[str, Path]:
+def load_o8_runtime_meshes(
+    asset_root: Path, *, catalog_profile: O8CatalogProfile
+) -> dict[str, Path]:
     """Return only verified prepared GLBs indexed by their embedded digest."""
     return {
         asset.prepared.runtime_glb_sha256: asset.prepared.runtime_glb
-        for asset in load_o8_asset_catalog(asset_root).values()
+        for asset in load_o8_asset_catalog(asset_root, profile=catalog_profile).values()
     }
 
 
-def _catalog(root: Path) -> dict[O8AssetFamily, O8CatalogAsset]:
+def _catalog(
+    root: Path, profile: O8CatalogProfile
+) -> dict[O8AssetFamily, O8CatalogAsset]:
     if all((root / relative).is_file() for relative in O8_ASSET_MANIFESTS.values()):
-        return load_o8_asset_catalog(root)
-    return prepare_o8_asset_catalog(root)
+        return load_o8_asset_catalog(root, profile=profile)
+    if profile not in LOCAL_FIXTURE_PROFILES:
+        raise ValueError(f"O8_IMPORTED_CATALOG_REQUIRED:{profile.value}")
+    prepare_o8_local_fixture_catalog(root)
+    return load_o8_asset_catalog(root, profile=profile)
 
 
 def _asset_family(item: SceneObject) -> O8AssetFamily:
@@ -138,7 +156,10 @@ def _asset_family(item: SceneObject) -> O8AssetFamily:
 
 
 def _add_asset_instance(
-    stage: Usd.Stage, item: SceneObject, asset: O8CatalogAsset
+    stage: Usd.Stage,
+    item: SceneObject,
+    asset: O8CatalogAsset,
+    catalog_profile: O8CatalogProfile,
 ) -> UsdSidecarEntry:
     if not isinstance(item.geometry, BoxGeometry):
         raise ValueError(f"O8_ASSET_PROXY_BOX_REQUIRED:{item.semantic_id}")
@@ -162,6 +183,7 @@ def _add_asset_instance(
         f"asset.{item.semantic_id}",
         item.interaction_role,
         asset,
+        catalog_profile,
         translate=(
             box.center_x_m,
             box.center_y_m,
@@ -176,6 +198,7 @@ def _add_catalog_reference(
     identifier: str,
     role: InteractionRole,
     asset: O8CatalogAsset,
+    catalog_profile: O8CatalogProfile,
     *,
     translate: tuple[float, float, float],
     source_semantic_id: str,
@@ -192,6 +215,8 @@ def _add_catalog_reference(
     prim.SetCustomDataByKey("m8:source_semantic_id", source_semantic_id)
     prim.SetCustomDataByKey("m8:license_id", prepared.license_id)
     prim.SetCustomDataByKey("m8:source_uri", prepared.source_uri)
+    prim.SetCustomDataByKey("m8:asset_origin", asset.origin.value)
+    prim.SetCustomDataByKey("m8:catalog_profile", catalog_profile.value)
     geometry_name = "mesh" if len(prepared.components) == 1 else "mesh_000"
     return UsdSidecarEntry(
         semantic_id=identifier,
