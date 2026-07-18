@@ -19,10 +19,15 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8AssetOrigin,
+    O8CatalogProfile,
+    load_o8_asset_catalog,
+)
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
+O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v1"
 _LOCAL_FIXTURE_CLAIM = (
     "NON-ACCEPTANCE PIPELINE EVIDENCE. Project-authored lightweight fixtures prove "
     "catalog, preparation, hash, OpenUSD, material and Genesis render plumbing only. "
@@ -40,8 +45,83 @@ def render_o8_local_asset_fixtures(
 ) -> Path:
     """Render lightweight local fixtures as explicit non-acceptance diagnostics."""
     specification = materialize_o1_runtime_specification(seed, profile_id)
+    return _render_o8_portfolio(
+        specification,
+        output_dir,
+        output_dir / "prepared-catalog",
+        review_revision=O8_LOCAL_FIXTURE_REVIEW_REVISION,
+        catalog_title="O8 local fixture catalog (non-acceptance)",
+        integrated_title="O8 integrated local fixtures (non-acceptance)",
+        claim_boundary=_LOCAL_FIXTURE_CLAIM,
+        resolution=resolution,
+    )
+
+
+def render_o8_imported_development_assets(
+    seed: int,
+    profile_id: str,
+    output_dir: Path,
+    *,
+    asset_root: Path,
+    resolution: tuple[int, int] = (960, 720),
+) -> Path:
+    """Render a prepared mixed-provider catalog as development-only evidence."""
+    catalog = load_o8_asset_catalog(
+        asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+    )
+    imported_count = sum(
+        asset.origin is O8AssetOrigin.IMPORTED_CC0 for asset in catalog.values()
+    )
+    fixture_count = len(catalog) - imported_count
+    fixture_families = tuple(
+        family.value
+        for family, asset in catalog.items()
+        if asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE
+    )
+    claim = (
+        f"DEVELOPMENT VISUAL EVIDENCE: {imported_count} imported CC0 families and "
+        f"{fixture_count} local gap fixtures. Local fixtures remain ineligible for "
+        "M8 acceptance. Kinematic render previews evaluate appearance and placement "
+        "only; loose-object dynamics and robot-push response are NOT_EVALUATED."
+    )
+    specification = materialize_o1_runtime_specification(seed, profile_id)
+    return _render_o8_portfolio(
+        specification,
+        output_dir,
+        asset_root,
+        review_revision=O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION,
+        catalog_title="O8 imported development catalog",
+        integrated_title="O8 integrated imported development assets",
+        claim_boundary=claim,
+        catalog_view_notices={
+            "catalog-overview": "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES",
+            **{
+                f"closeup-{family}": "LOCAL FIXTURE — NON-ACCEPTANCE PIPELINE ASSET"
+                for family in fixture_families
+            },
+        },
+        integrated_view_notices={
+            view_id: "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES"
+            for view_id in _integrated_poses(specification)
+        },
+        resolution=resolution,
+    )
+
+
+def _render_o8_portfolio(
+    specification: ResidentialSceneSpec,
+    output_dir: Path,
+    catalog_root: Path,
+    *,
+    review_revision: str,
+    catalog_title: str,
+    integrated_title: str,
+    claim_boundary: str,
+    resolution: tuple[int, int],
+    catalog_view_notices: dict[str, str] | None = None,
+    integrated_view_notices: dict[str, str] | None = None,
+) -> Path:
     catalog_stage_dir = output_dir / "catalog" / "stage"
-    catalog_root = output_dir / "prepared-catalog"
     catalog_sidecar = export_o8_catalog_stage(
         catalog_stage_dir,
         asset_root=catalog_root,
@@ -54,8 +134,8 @@ def render_o8_local_asset_fixtures(
         catalog_sidecar,
         catalog_stage,
         output_dir / "catalog",
-        review_revision=O8_LOCAL_FIXTURE_REVIEW_REVISION,
-        title="O8 local fixture catalog (non-acceptance)",
+        review_revision=review_revision,
+        title=catalog_title,
         manifest_name="o8-catalog-review-manifest.json",
         overview_name="o8-asset-catalog.png",
         overview_view_id="catalog-overview",
@@ -69,7 +149,8 @@ def render_o8_local_asset_fixtures(
             catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
         ),
         flat_terrain=True,
-        claim_boundary=_LOCAL_FIXTURE_CLAIM,
+        claim_boundary=claim_boundary,
+        view_notices=catalog_view_notices,
     )
     stage_dir = output_dir / "integrated" / "stage"
     sidecar = export_o8_imported_assets_stage(
@@ -90,8 +171,8 @@ def render_o8_local_asset_fixtures(
         sidecar,
         stage,
         output_dir / "integrated",
-        review_revision=O8_LOCAL_FIXTURE_REVIEW_REVISION,
-        title="O8 integrated local fixtures (non-acceptance)",
+        review_revision=review_revision,
+        title=integrated_title,
         manifest_name="o8-runtime-review-manifest.json",
         overview_name="o8-ordinary-assets.png",
         overview_view_id="dense-clutter",
@@ -103,7 +184,8 @@ def render_o8_local_asset_fixtures(
             catalog_root,
             catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
         ),
-        claim_boundary=_LOCAL_FIXTURE_CLAIM,
+        claim_boundary=claim_boundary,
+        view_notices=integrated_view_notices,
     )
 
 

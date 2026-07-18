@@ -64,6 +64,7 @@ from robot_cleaner.simulation.genesis.environment.review.opening_assemblies impo
     render_o3_doors_windows,
 )
 from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
+    render_o8_imported_development_assets,
     render_o8_local_asset_fixtures,
 )
 from robot_cleaner.simulation.genesis.environment.review.runtime import (
@@ -864,6 +865,25 @@ def render_m8_o8_local_fixtures(
 ) -> None:
     """Render lightweight O8 fixtures as non-acceptance pipeline diagnostics."""
     typer.echo(render_o8_local_asset_fixtures(seed, profile, output_dir))
+
+
+@app.command("render-m8-o8-imported-development")
+def render_m8_o8_imported_development(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("rear-family-clutter", "--profile"),
+    asset_root: Path = typer.Option(
+        Path("artifacts/milestone-8/o8-imported-catalog"), "--asset-root"
+    ),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o8-imported-development"), "--output-dir"
+    ),
+) -> None:
+    """Render a prepared mixed-provider O8 catalog in actual Genesis."""
+    typer.echo(
+        render_o8_imported_development_assets(
+            seed, profile, output_dir, asset_root=asset_root
+        )
+    )
 
 
 @app.command("record-m8-fixture-review")

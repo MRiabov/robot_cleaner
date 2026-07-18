@@ -508,6 +508,17 @@ by immutable revision and file hashes. Runtime and always-on tests never query
 marketplace APIs; tiny fixtures remain local and the complete pack is fetched
 only by an explicit setup or evaluation command.
 
+The explicit O8 preparation command may authenticate to BlenderKit for a
+manifest-pinned CC0 gap asset. It resolves the signed source URL in memory,
+verifies the `.blend` byte count and SHA-256, invokes an external Blender binary
+headlessly to export GLB, then enters the shared normalization and decimation
+path. The acquisition lock records public identifiers, source/runtime hashes and
+the Blender version, but not credentials or signed URLs. Successful preparation
+moves source/intermediate files into an ignored provider/revision review cache
+and records its path in the lock. Those files are deleted only after explicit
+approval of the simplified mesh. Blender remains outside the uv project
+environment and all ordinary CI tiers.
+
 The catalog boundary records asset origin separately from its consumer profile.
 Project-authored lightweight assets may be selected only by the explicit
 `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, or separately labelled
@@ -522,10 +533,11 @@ realistic-scene coverage or sealed evaluation denominators.
 
 Selective upstream acquisition uses a curated, hash-pinned manifest and a
 scoped temporary workspace. Successful preparation records upstream file URLs
-and hashes plus derived runtime hashes, then deletes the downloaded source
-bundle; failed preparation retains only its named workspace for diagnosis. This
-keeps ordinary clones and derived packs source-free while preserving
-deterministic reacquisition from the authoritative provider. Loose small props
+and hashes plus derived runtime hashes, then moves the downloaded source bundle
+to an ignored provider/revision review cache. Failed preparation retains its
+named workspace for diagnosis. Source deletion follows explicit simplified-mesh
+approval, keeping ordinary clones and derived packs source-free while allowing
+adaptive decimation without another download. Loose small props
 are `DYNAMIC_RIGID` inside the interaction region so robot contact can displace
 them; mounted reels and heavy furniture remain static colliders.
 

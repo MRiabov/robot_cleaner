@@ -6,7 +6,7 @@ from __future__ import annotations
 from hashlib import md5, sha256
 from json import dumps, loads
 from pathlib import Path
-from shutil import rmtree
+from shutil import move
 from tempfile import mkdtemp
 from typing import Any, Literal
 from urllib.request import Request, urlopen
@@ -32,6 +32,7 @@ class PolyHavenAssetSelection(BaseModel):
 
     family: O8AssetFamily
     polyhaven_id: str = Field(pattern=r"^[A-Za-z0-9_]+$")
+    source_node_name: str | None = Field(default=None, min_length=1)
     gltf_md5: str = Field(pattern=r"^[0-9a-f]{32}$")
     include_md5: dict[str, str]
 
@@ -74,22 +75,57 @@ class PolyHavenCatalogManifest(BaseModel):
 def prepare_polyhaven_development_catalog(
     manifest_path: Path, output_dir: Path
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Fetch, verify, assemble and prepare imports, then remove source bundles."""
+    """Fetch, verify and prepare imports while retaining review sources."""
     manifest = PolyHavenCatalogManifest.model_validate_json(
         manifest_path.read_text(encoding="utf-8")
     )
     source_root = Path(mkdtemp(prefix="m8-o8-polyhaven-"))
+    retained_source_root = source_root
     try:
         sources, acquisition_records = _acquire_sources(manifest, source_root)
         catalog = prepare_o8_development_asset_catalog(sources, output_dir)
-        _write_acquisition_lock(manifest, catalog, acquisition_records, output_dir)
+        review_source_root = _retain_review_sources(
+            source_root,
+            output_dir / "review-sources" / "polyhaven" / manifest.catalog_revision,
+        )
+        retained_source_root = review_source_root
+        _write_acquisition_lock(
+            manifest,
+            catalog,
+            acquisition_records,
+            output_dir,
+            review_source_root,
+        )
     except BaseException as error:
         error.add_note(
-            f"verified Poly Haven source workspace retained at {source_root}"
+            f"verified Poly Haven source workspace retained at {retained_source_root}"
         )
         raise
-    rmtree(source_root)
     return catalog
+
+
+def prepare_polyhaven_retained_catalog(
+    manifest_path: Path, retained_source_root: Path, output_dir: Path
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Reprepare verified retained sources without downloading their payloads."""
+    manifest = PolyHavenCatalogManifest.model_validate_json(
+        manifest_path.read_text(encoding="utf-8")
+    )
+    sources, records = _load_retained_sources(manifest, retained_source_root)
+    catalog = prepare_o8_development_asset_catalog(sources, output_dir)
+    review_source_root = _retain_review_sources(
+        retained_source_root,
+        output_dir / "review-sources" / "polyhaven" / manifest.catalog_revision,
+    )
+    _write_acquisition_lock(manifest, catalog, records, output_dir, review_source_root)
+    return catalog
+
+
+def _retain_review_sources(source_root: Path, destination: Path) -> Path:
+    if destination.exists():
+        raise ValueError(f"O8_REVIEW_SOURCE_CACHE_EXISTS:{destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return Path(move(str(source_root), destination))
 
 
 def _acquire_sources(
@@ -115,7 +151,9 @@ def _acquire_sources(
                 {"path": relative_path, "url": entry["url"], "md5": expected_md5}
             )
         source_glb = source_root / "assembled" / f"{selection.family.value}.glb"
-        _assemble_glb(gltf_path, source_glb)
+        _assemble_glb(
+            gltf_path, source_glb, source_node_name=selection.source_node_name
+        )
         source_sha256 = _sha256(source_glb)
         sources.append(
             O8ImportedAssetSource(
@@ -134,6 +172,7 @@ def _acquire_sources(
             {
                 "family": selection.family.value,
                 "polyhaven_id": selection.polyhaven_id,
+                "source_node_name": selection.source_node_name,
                 "source_page": f"https://polyhaven.com/a/{selection.polyhaven_id}",
                 "gltf_url": gltf["url"],
                 "gltf_md5": selection.gltf_md5,
@@ -142,6 +181,71 @@ def _acquire_sources(
             }
         )
     return tuple(sources), tuple(records)
+
+
+def _load_retained_sources(
+    manifest: PolyHavenCatalogManifest, source_root: Path
+) -> tuple[tuple[O8ImportedAssetSource, ...], tuple[dict[str, object], ...]]:
+    """Validate a complete retained closure and reconstruct its provenance."""
+    sources: list[O8ImportedAssetSource] = []
+    records: list[dict[str, object]] = []
+    for selection in manifest.assets:
+        descriptor = _api_descriptor(selection.polyhaven_id)
+        gltf = _validated_gltf_descriptor(
+            selection, manifest.source_resolution, descriptor
+        )
+        asset_root = source_root / selection.polyhaven_id
+        gltf_path = asset_root / f"{selection.polyhaven_id}.gltf"
+        _verify_retained_file(gltf_path, selection.gltf_md5)
+        downloaded: list[dict[str, str]] = []
+        for relative_path, expected_md5 in sorted(selection.include_md5.items()):
+            _verify_retained_file(asset_root / relative_path, expected_md5)
+            downloaded.append(
+                {
+                    "path": relative_path,
+                    "url": gltf["include"][relative_path]["url"],
+                    "md5": expected_md5,
+                }
+            )
+        source_glb = source_root / "assembled" / f"{selection.family.value}.glb"
+        _assemble_glb(
+            gltf_path, source_glb, source_node_name=selection.source_node_name
+        )
+        source_sha256 = _sha256(source_glb)
+        sources.append(
+            O8ImportedAssetSource(
+                family=selection.family,
+                source_glb=source_glb,
+                source_sha256=source_sha256,
+                source_uri=f"https://polyhaven.com/a/{selection.polyhaven_id}",
+                source_revision=(
+                    f"{manifest.catalog_revision}:{selection.polyhaven_id}:"
+                    f"{selection.gltf_md5}"
+                ),
+                up_axis="Y",
+            )
+        )
+        records.append(
+            {
+                "family": selection.family.value,
+                "polyhaven_id": selection.polyhaven_id,
+                "source_node_name": selection.source_node_name,
+                "source_page": f"https://polyhaven.com/a/{selection.polyhaven_id}",
+                "gltf_url": gltf["url"],
+                "gltf_md5": selection.gltf_md5,
+                "includes": downloaded,
+                "assembled_source_sha256": source_sha256,
+            }
+        )
+    return tuple(sources), tuple(records)
+
+
+def _verify_retained_file(path: Path, expected_md5: str) -> None:
+    if not path.is_file():
+        raise ValueError(f"O8_POLYHAVEN_RETAINED_SOURCE_MISSING:{path.name}")
+    digest = md5(path.read_bytes(), usedforsecurity=False).hexdigest()
+    if digest != expected_md5:
+        raise ValueError(f"O8_POLYHAVEN_RETAINED_SOURCE_HASH_MISMATCH:{path.name}")
 
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
@@ -191,10 +295,21 @@ def _download_verified(url: str, expected_md5: str, target: Path) -> None:
     target.write_bytes(content)
 
 
-def _assemble_glb(gltf_path: Path, output_path: Path) -> None:
+def _assemble_glb(
+    gltf_path: Path, output_path: Path, *, source_node_name: str | None = None
+) -> None:
     loaded = trimesh.load(gltf_path, force="scene", process=False)
     if not isinstance(loaded, trimesh.Scene) or not loaded.geometry:
         raise ValueError(f"O8_POLYHAVEN_SOURCE_GEOMETRY_MISSING:{gltf_path.stem}")
+    if source_node_name is not None:
+        if source_node_name not in loaded.graph.nodes_geometry:
+            raise ValueError(
+                f"O8_POLYHAVEN_SOURCE_NODE_MISSING:{gltf_path.stem}:{source_node_name}"
+            )
+        transform, geometry_name = loaded.graph[source_node_name]
+        selected = loaded.geometry[geometry_name].copy()
+        selected.apply_transform(transform)
+        loaded = trimesh.Scene(selected)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     loaded.export(output_path, file_type="glb")
 
@@ -204,6 +319,7 @@ def _write_acquisition_lock(
     catalog: dict[O8AssetFamily, O8CatalogAsset],
     records: tuple[dict[str, object], ...],
     output_dir: Path,
+    review_source_root: Path,
 ) -> None:
     imported = {
         family: asset
@@ -213,7 +329,8 @@ def _write_acquisition_lock(
     payload = {
         "schema_version": 1,
         "catalog_revision": manifest.catalog_revision,
-        "source_bundles_retained": False,
+        "source_bundles_retained": True,
+        "review_source_root": str(review_source_root),
         "assets": [
             {
                 **record,

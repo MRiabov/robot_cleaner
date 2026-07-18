@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "catalog_revision": "m8-o8-blenderkit-catalog-v1",
+  "assets": [
+    {
+      "family": "bicycle",
+      "asset_id": "78f9edc6-f820-4803-8541-d8c268363d1c",
+      "asset_base_id": "ef778d6c-78cc-49fd-9f34-2347c23fd915",
+      "file_id": 182490,
+      "file_type": "blend",
+      "file_size": 2923029,
+      "source_sha256": "a84d9859549f7f6f233fbca2fefa8734a2e65402580971ebb293c66fea45994d",
+      "author_name": "Salman Ramezani",
+      "license_slug": "cc_zero",
+      "decimation_scale_compensation": 1.0
+    }
+  ]
+}

@@ -21,7 +21,10 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
     prepare_o8_local_fixture_catalog,
 )
-from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from robot_cleaner.simulation.openusd.stage import (
+    stage_geometry_bounds,
+    validate_fixture_stage,
+)
 
 
 def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
@@ -75,6 +78,10 @@ def test_o8_isolated_stage_contains_every_catalog_family(tmp_path: Path) -> None
     assert {entry.semantic_id for entry in sidecar.entries} == {
         f"catalog.{family.value}" for family in O8AssetFamily
     }
+    bounds = stage_geometry_bounds(
+        tmp_path / "catalog-stage" / "o8-asset-catalog.usda", sidecar
+    )
+    assert all(minimum[2] == pytest.approx(0.0) for minimum, _ in bounds.values())
 
 
 @pytest.mark.genesis

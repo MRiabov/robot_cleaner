@@ -1112,16 +1112,39 @@ imported review portfolio, immutable distribution lock and independent review
 are pending.
 
 Acquisition progress (2026-07-18): the first curated Poly Haven preparation
-manifest covers eleven of fifteen ordinary families. The Shed collection is a
+manifest covers twelve of fifteen ordinary families. The Shed collection is a
 coherent backyard source for garden tools, furniture and small clutter; other
 Poly Haven collections are used when their object identity is a better match.
-Sedan, van, bicycle and wheelie-bin remain explicit CC0 gap families.
+Van, bicycle and wheelie-bin remain explicit CC0 gap families. Poly Haven's
+realistically proportioned `covered_car` supplies the first sedan-family
+obstacle; its cover makes it a valid stored/parked-car variant rather than the
+eventual complete sedan variation set.
 Development preparation overlays local fixtures for those four, while accepted
 profiles continue to fail closed. General props are capped at `900` runtime
-triangles and small props at `300`, with `128 px` textures for the small-prop
-tier. Verified upstream download bundles are deleted after the derived runtime
-GLB, USD layer and acquisition lock are complete; a failed preparation retains
-its scoped temporary workspace for diagnosis.
+triangles. The topologically simple tiny ball, planter-pot and glove families
+use the stronger `300`-triangle, `128 px` tier. Fewer than twenty percent of the
+fifteen families may use a measured complex/large-mesh exception of at most
+`1,500` triangles; the bicycle is the first such exception after the `900`-face
+attempt failed visual recognition and its thin material regions reached their
+topology floor. The prepared GLB count, not Blender's transient edit-mesh count,
+enforces the ceiling.
+Verified upstream download bundles are retained in an ignored,
+provider-scoped review cache after the derived runtime GLB, USD layer and
+acquisition lock are complete. The lock names that cache, and deletion requires
+explicit reviewer approval of the corresponding simplified meshes. A failed
+preparation likewise retains its scoped temporary workspace for another pass.
+
+The curated BlenderKit overlay pins a CC0 city bicycle by public asset/version
+identifier, file identifier, byte size and SHA-256. `just
+prepare-m8-o8-imported-catalog` reads `BLENDKIT_API_KEY` only from the process or
+an ignored env file and invokes a separately installed Blender executable for
+headless `.blend` to GLB conversion. Blender is not a project or CI Python
+dependency. The lock records the Blender version but never the credential or
+temporary signed URL; successful preparation retains both `.blend` and
+converted source GLB in the ignored review cache until the decimated mesh is
+explicitly approved. Sedan, van
+and wheelie-bin remain the external-source gaps after this bicycle overlay is
+materialized and visually reviewed.
 
 Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
 bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,

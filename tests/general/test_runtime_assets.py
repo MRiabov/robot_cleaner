@@ -18,6 +18,8 @@ from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetCatalogEntry,
     RuntimeAssetRequest,
     RuntimeRenderProfile,
+    _decimation_distortion_exceeds_limit,
+    _project_vertex_uv,
     compose_catalog_asset_reference,
     prepare_runtime_asset,
     runtime_profile_manifest,
@@ -36,6 +38,32 @@ def _source_glb(path: Path) -> str:
     )
     mesh.export(path, file_type="glb")
     return sha256(path.read_bytes()).hexdigest()
+
+
+def test_decimation_fidelity_rejects_candidate_that_drops_source_region() -> None:
+    primary = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    offset = trimesh.transformations.translation_matrix((2.0, 0.0, 0.0))
+    secondary = trimesh.creation.box(extents=(0.4, 0.4, 0.4), transform=offset)
+    source = trimesh.util.concatenate((primary, secondary))
+
+    assert _decimation_distortion_exceeds_limit(
+        source,
+        np.asarray(primary.vertices, dtype=np.float64),
+        np.asarray(primary.faces, dtype=np.int64),
+    )
+
+
+def test_runtime_uv_projection_interpolates_authored_triangle_surface() -> None:
+    source = trimesh.Trimesh(
+        vertices=((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+        faces=((0, 1, 2),),
+        process=False,
+    )
+    source_uv = np.asarray(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0)))
+
+    projected = _project_vertex_uv(source, source_uv, np.asarray(((0.25, 0.5, 0.1),)))
+
+    assert np.allclose(projected, ((0.25, 0.5),))
 
 
 def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
