@@ -727,6 +727,16 @@ def _mount_customer_components_to_frontage(
             geometry = item.geometry.model_copy(
                 update={"center_z_m": item.geometry.center_z_m + tree_lifts[tree_id]}
             )
+        elif (
+            item.parent_id in {"access.front-gate", "access.side-gate"}
+            and "operable-hardware" in item.tags
+        ):
+            geometry = item.geometry.model_copy(
+                update={
+                    "center_z_m": item.geometry.center_z_m
+                    + support_height_m(item.geometry.center_y_m)
+                }
+            )
         elif item.kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
             start_height_m = support_height_m(bounds.minimum.y_m)
             end_height_m = support_height_m(bounds.maximum.y_m)
