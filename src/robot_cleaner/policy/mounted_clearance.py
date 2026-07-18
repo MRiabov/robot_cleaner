@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
-from math import dist, hypot, isfinite
+from math import asin, atan2, copysign, dist, hypot, isfinite, pi
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -70,6 +70,7 @@ class MountedClearanceParameters:
     maximum_tracking_error_m: float = 0.03
     maximum_correction_error_m: float = 0.20
     maximum_base_drift_m: float = 0.02
+    maximum_base_tilt_rad: float = 0.08726646259971647
     maximum_head_step_m: float = 0.25
     maximum_pose_age_s: float = 0.10
 
@@ -86,6 +87,7 @@ class MountedClearanceParameters:
             self.maximum_tracking_error_m,
             self.maximum_correction_error_m,
             self.maximum_base_drift_m,
+            self.maximum_base_tilt_rad,
             self.maximum_head_step_m,
             self.maximum_pose_age_s,
         )
@@ -135,6 +137,12 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
     mast_geometry_provider: Callable[[], MeasuredMastGeometry | None]
     mast_pivot_m: tuple[float, float, float]
     obstacles: tuple[MountedObstacle, ...]
+    base_pose_provider: (
+        Callable[
+            [], tuple[tuple[float, float, float], tuple[float, float, float, float]]
+        ]
+        | None
+    ) = None
     parameters: MountedClearanceParameters = field(
         default_factory=MountedClearanceParameters
     )
@@ -143,6 +151,9 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         default=None, init=False
     )
     _reference_pivot_m: tuple[float, float, float] | None = field(
+        default=None, init=False
+    )
+    _reference_base_position_m: tuple[float, float, float] | None = field(
         default=None, init=False
     )
 
@@ -182,6 +193,9 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         if not self.geometry_complete:
             return self._rejected(MountedClearanceReason.GEOMETRY_INCOMPLETE, pose)
         assert pose is not None and pose.position_m is not None
+        base_rejected = self._base_stability(pose)
+        if base_rejected is not None:
+            return base_rejected
         mast_geometry, rejected = self._current_mast_geometry(at_s, pose)
         if rejected is not None:
             return rejected
@@ -352,6 +366,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 geometry_consistency_component="endpoint",
                 geometry_consistency_error_m=endpoint_error_m,
             )
+        if self.base_pose_provider is not None:
+            return geometry, None
         pivot_error_m = dist(centerline[0], self.mast_pivot_m)
         if self._reference_pivot_m is None:
             if pivot_error_m > (
@@ -383,6 +399,45 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                     geometry_consistency_error_m=pivot_drift_m,
                 )
         return geometry, None
+
+    def _base_stability(
+        self, pose: MeasuredToolPose
+    ) -> MountedClearanceAssessment | None:
+        if self.base_pose_provider is None:
+            return None
+        position, quaternion = self.base_pose_provider()
+        if not all(isfinite(value) for value in (*position, *quaternion)):
+            return self._rejected(MountedClearanceReason.MAST_GEOMETRY_INVALID, pose)
+        w, x, y, z = quaternion
+        roll = atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
+        pitch_sine = 2.0 * (w * y - z * x)
+        pitch = (
+            copysign(pi / 2.0, pitch_sine)
+            if abs(pitch_sine) >= 1.0
+            else asin(pitch_sine)
+        )
+        if max(abs(roll), abs(pitch)) > self.parameters.maximum_base_tilt_rad:
+            return self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                pose,
+                geometry_consistency_component="base_tilt",
+                geometry_consistency_error_m=max(abs(roll), abs(pitch)),
+            )
+        if self._reference_base_position_m is None:
+            self._reference_base_position_m = position
+            return None
+        drift_m = hypot(
+            position[0] - self._reference_base_position_m[0],
+            position[1] - self._reference_base_position_m[1],
+        )
+        if drift_m > self.parameters.maximum_base_drift_m:
+            return self._rejected(
+                MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT,
+                pose,
+                geometry_consistency_component="base_planar_drift",
+                geometry_consistency_error_m=drift_m,
+            )
+        return None
 
     def _tracking_error(self, measured_m: tuple[float, float, float]) -> float | None:
         return (

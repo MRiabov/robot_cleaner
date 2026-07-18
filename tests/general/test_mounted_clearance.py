@@ -299,3 +299,26 @@ def test_vertical_support_settlement_is_not_counted_as_planar_base_drift() -> No
     geometry[0] = _mast(centerline=((-1.0, 0.0, 0.46), (0.0, 0.0, 2.0)))
 
     assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
+
+
+def test_measured_chassis_pose_owns_planar_drift_when_available() -> None:
+    base_position = [(0.0, 0.0, 0.15)]
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        base_pose_provider=lambda: (
+            base_position[0],
+            (1.0, 0.0, 0.0, 0.0),
+        ),
+        parameters=_parameters(maximum_base_drift_m=0.02),
+    )
+
+    assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
+    base_position[0] = (0.03, 0.0, 0.15)
+    refused = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert refused.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
+    assert refused.geometry_consistency_component == "base_planar_drift"
+    assert refused.geometry_consistency_error_m == pytest.approx(0.03)
