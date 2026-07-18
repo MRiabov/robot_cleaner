@@ -144,6 +144,10 @@ capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/mil
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
 
+# Render O7's exact procedural vegetation meshes and diagnostic passes in Genesis.
+render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --output-dir {{output_dir}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
@@ -220,3 +224,15 @@ render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" o
 # Record the three O4 operable mechanisms from closed to their declared open state.
 render-m8-o4-operable-motion seed="801" profile="dublin-operable-windows" output_dir="artifacts/milestone-8/o4-operable-motion":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-operable-motion --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render actual O5 front-garden/access meshes through visual-only Genesis entities.
+render-m8-o5-front-garden-access seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-front-garden-access":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o5-front-garden-access --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Repeated full articulated-robot resets on the exact O1 collision heightfield.
+qualify-m8-o5-rigid-spawn seed="0" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o5-rigid-spawn":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} qualify-m8-o5-rigid-spawn --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Render actual O6 side/rear/backyard meshes through visual-only Genesis entities.
+render-m8-o6-backyard-access seed="2" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o6-backyard-access":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o6-backyard-access --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}

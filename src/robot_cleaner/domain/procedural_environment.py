@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from functools import cached_property
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
+from robot_cleaner.domain.residential_access import ResidentialAccessPlan
 from robot_cleaner.domain.residential_garden import ResidentialGardenComposition
 from robot_cleaner.domain.residential_openings import ResidentialPaneSurface
 from robot_cleaner.domain.residential_operable_windows import OperableWindowState
@@ -67,6 +69,8 @@ class SceneObjectKind(StrEnum):
     GATE = "GATE"
     STEP = "STEP"
     TREE_TRUNK = "TREE_TRUNK"
+    TREE_ROOT = "TREE_ROOT"
+    TREE_BRANCH = "TREE_BRANCH"
     TREE_CANOPY = "TREE_CANOPY"
     VEHICLE = "VEHICLE"
     SHED = "SHED"
@@ -76,6 +80,7 @@ class SceneObjectKind(StrEnum):
     RAILING = "RAILING"
     HEDGE = "HEDGE"
     SHRUB = "SHRUB"
+    PLANT = "PLANT"
     PLANTER = "PLANTER"
     BICYCLE = "BICYCLE"
     BIN = "BIN"
@@ -86,6 +91,25 @@ class SceneObjectKind(StrEnum):
     DRAIN = "DRAIN"
     NEIGHBOUR_HOUSE = "NEIGHBOUR_HOUSE"
     WATER_EXCLUSION = "WATER_EXCLUSION"
+    PERGOLA = "PERGOLA"
+    RAISED_BED = "RAISED_BED"
+    CLOTHESLINE = "CLOTHESLINE"
+    STORAGE = "STORAGE"
+    COMPOST = "COMPOST"
+    WATER_SOURCE = "WATER_SOURCE"
+
+
+class VegetationForm(StrEnum):
+    """Low-resolution procedural forms that remain recognisable after decimation."""
+
+    TRUNK = "TRUNK"
+    ROOT = "ROOT"
+    BRANCH = "BRANCH"
+    CANOPY = "CANOPY"
+    HEDGE = "HEDGE"
+    SHRUB = "SHRUB"
+    TOPIARY = "TOPIARY"
+    PLANT = "PLANT"
 
 
 class HeightFieldTerrain(BaseModel):
@@ -224,6 +248,35 @@ class BoxGeometry(BaseModel):
             < (self.size_x_m + other.size_x_m) / 2.0
             and abs(self.center_y_m - other.center_y_m)
             < (self.size_y_m + other.size_y_m) / 2.0
+        )
+
+
+class VegetationGeometry(BoxGeometry):
+    """Conservative bounds plus one deterministic recognisable vegetation mesh."""
+
+    geometry_type: Literal["VEGETATION"] = "VEGETATION"
+    form: VegetationForm
+    variation_seed: Annotated[int, Field(ge=0)]
+
+    @cached_property
+    def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]
+        """Compile the bounded form through the shared triangle-mesh vocabulary."""
+        from robot_cleaner.domain.vegetation_meshes import build_vegetation_mesh
+
+        return build_vegetation_mesh(
+            form=self.form.value,
+            size_m=(self.size_x_m, self.size_y_m, self.size_z_m),
+            variation_seed=self.variation_seed,
+            transform=Transform3D(
+                translation=Vec3(
+                    x_m=self.center_x_m,
+                    y_m=self.center_y_m,
+                    z_m=self.center_z_m,
+                ),
+                roll_deg=self.roll_deg,
+                pitch_deg=self.pitch_deg,
+                yaw_deg=self.yaw_deg,
+            ),
         )
 
 
@@ -441,7 +494,11 @@ class SceneObject(BaseModel):
     kind: SceneObjectKind
     interaction_role: InteractionRole
     geometry: Annotated[
-        BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry,
+        BoxGeometry
+        | VegetationGeometry
+        | GablePrismGeometry
+        | HipRoofGeometry
+        | PolygonPaneGeometry,
         Field(discriminator="geometry_type"),
     ]
     material: SurfaceMaterial | None = None
@@ -570,6 +627,7 @@ class ResidentialSceneSpec(BaseModel):
     active_lot: Polygon2D
     topology: ResidentialSiteTopology | None = None
     garden: ResidentialGardenComposition | None = None
+    access_plan: ResidentialAccessPlan
     stay_region: Polygon2D
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
@@ -646,6 +704,8 @@ class SceneValidationReason(StrEnum):
     INCOHERENT_JOIN = "INCOHERENT_JOIN"
     INVALID_PARTIAL_SCENE = "INVALID_PARTIAL_SCENE"
     INVALID_GARDEN_PLACEMENT = "INVALID_GARDEN_PLACEMENT"
+    INVALID_ACCESS_PLAN = "INVALID_ACCESS_PLAN"
+    INVALID_VEGETATION_ASSEMBLY = "INVALID_VEGETATION_ASSEMBLY"
 
 
 class SupportExpectation(BaseModel):

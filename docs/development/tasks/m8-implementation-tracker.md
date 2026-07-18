@@ -924,6 +924,55 @@ Batch-specific acceptance:
   poses and back to a safe pose begins at that qualified spawn and is
   geometrically valid.
 
+Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
+implements the O5 assemblies, qualified-spawn/default contract, two-approach
+front route, retreat/safe-completion truth, full owner/support validation, and
+the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
+Access contract `m8-o5-o6-access-v4` records each spawn check as
+`DETERMINISTIC_SCENE_PREFLIGHT`. It uses the articulated robot's longitudinal-X
+and lateral-Y footprint, rejects protruding fixed-object overlap (including the
+generated customer vehicle), searches the declared support before a bounded
+task-region fallback, and evaluates support margin, stay/no-go clearance and
+the front-route swept envelope. The Genesis O1 materialization boundary now
+recompiles this plan against the final exact heightfield instead of retaining
+neutral-planning support samples. On sloped support, `T_site_chassis` aligns the
+URDF local-Z axis to the sampled plane and places the chassis-root datum
+`0.155 m` normal to it; this replaces both the earlier unbound `0.28 m` height
+and the unsafe level-body reset.
+
+Revision v4 also replaces the former fixed diagonal with deterministic planar
+search over chassis-level obstacles. It stages before non-traversable entrance
+steps, selects collision-clear window poses, routes around vehicles and grade
+barriers with a `0.12 m` swept-body margin, returns to the qualified spawn, and
+emits `OBSTACLE_BLOCKED` for procedurally sealed sites. Roof, glazing, canopy
+and other overhead/detail bounds are intentionally excluded from the chassis
+projection; their independent mast/visibility constraints remain owned by the
+corresponding task contracts.
+
+`just qualify-m8-o5-rigid-spawn` now supplies standalone rigid evidence through
+the motion-capable M3-R1 path. Seed 0 binds exact scene digest
+`797066dd5f0487cfab78ff2df7609f21c5cc3b2896f339d0d7b05764e0f88b83`,
+the `ff29b5...85b9` articulated URDF, one exact collision terrain, and the
+nearby west-wall/coping/customer-vehicle colliders. Three resets reproduced
+the same settled pose exactly; all four wheels were geometrically supported and
+observed in contact, no non-wheel contact occurred, maximum roll was
+`0.2003 rad`, final planar/angular speeds were `0.0012 m/s` and `0.0358 rad/s`,
+and the footprint stayed in-region. Exact-terrain build time was `13.13 s` with
+a 16-cubed auxiliary SDF; evaluation took `1.55 s`. The digest-bound manifest
+is `artifacts/milestone-8/o5-rigid-spawn/o5-rigid-spawn-qualification-manifest.json`.
+This evidence does not claim route execution, mast deployment, policy behavior,
+or collision with site objects outside the reset neighbourhood, and independent
+owner review remains required before acceptance.
+The review manifest is written to
+`artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`;
+the inspected seed-0 portfolio maps 357 collision-disabled kinematic visual
+entities. Internal visual QA found the dedicated garden/gate shaded,
+semantic-ID, collision-role, normal, edge, and world-bounds passes readable.
+This is implementation evidence only: the batch remains **Not accepted** until
+independent owner review, and the visual renderer explicitly leaves collision,
+contact, support, stability, navigation, dynamics, and policy behavior
+`NOT_EVALUATED`.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:
@@ -955,6 +1004,22 @@ Batch-specific acceptance:
   seeded grammar/configuration changes, not a new whole-garden template or
   semantic-kind-specific placement code.
 
+Implementation handoff (2026-07-17): the same branch implements seeded side
+passage outcomes, deck/patio assemblies, sheds, greenhouses, pergolas, raised
+beds, clotheslines, storage/compost, utilities, water-source anchors and a
+protected water no-go envelope. `just render-m8-o6-backyard-access` writes its
+manifest to
+`artifacts/milestone-8/o6-backyard-access/o6-runtime-review-manifest.json`;
+the inspected seed-2 portfolio maps 425 collision-disabled kinematic visual
+entities across side-access, backyard, rear-facade, robot-height and overhead
+views. Internal visual QA passed those views, including the deliberately
+narrowed side passage. O6 remains **Not accepted** pending independent review,
+and the visual evidence carries the same explicit physics/navigation claim
+boundary. Access contract `m8-o5-o6-access-v4` additionally sweeps the complete
+rear-access and retreat centerline against stay/no-go boundaries, combines that
+result with the physical side-passage clearance, and emits a stable blocked
+outcome when either envelope is invalid.
+
 ## O7 — Vegetation Objects
 
 Add these 3D objects:
@@ -980,6 +1045,22 @@ Batch-specific acceptance:
   clearance evidence.
 - [ ] Distant vegetation renders without collision; reachable vegetation retains
   the required collision/protected-object behavior.
+
+Implementation handoff (2026-07-18): branch
+`feature/m8-o7-vegetation-completion` implements deterministic mature, young
+and contextual tree assemblies with separately selectable root, trunk, branch
+and canopy semantics, generated low-poly meshes, grounded aggregate placement,
+plant/planter integration and a seed-3 front-root route effect. Distant context
+vegetation is proven outside the task-interaction envelope and remains
+visual-only; reachable members retain their simulator-neutral protected/static
+roles. `just render-m8-o7-vegetation` regenerates the exact Genesis review at
+`artifacts/milestone-8/o7-vegetation/`: 49 isolated-model artifacts across
+eight canonical views and 13 integrated-site artifacts, with shaded,
+semantic-ID, collision-role, normal, edge and world-bounds passes. Internal
+visual QA inspected the post-debloat outputs and found the assemblies grounded,
+connected and materially coherent. O7 remains **Not accepted** pending
+independent review; the manifests explicitly mark collision/contact, support,
+dynamics, navigation and policy outcomes as not evaluated.
 
 ## O8 — Vehicles And Ordinary Imported Assets
 

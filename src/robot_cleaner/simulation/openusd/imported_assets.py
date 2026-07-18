@@ -24,7 +24,6 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_vegetation_stage,
-    load_o7_vegetation_assets,
 )
 
 O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v1"
@@ -99,7 +98,7 @@ def _load_asset(root: Path, name: str) -> PreparedRuntimeAsset:
 def load_o8_runtime_meshes(asset_root: Path | None = None) -> dict[str, Path]:
     """Return only verified local GLBs indexed by the digest embedded in USD."""
     root = asset_root or Path(__file__).resolve().parents[4]
-    assets = [*load_o7_vegetation_assets(root).values(), _load_asset(root, "sedan")]
+    assets = [_load_asset(root, "sedan")]
     return {asset.runtime_glb_sha256: asset.runtime_glb for asset in assets}
 
 

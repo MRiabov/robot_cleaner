@@ -7,7 +7,6 @@ import pytest
 from typer.testing import CliRunner
 
 from robot_cleaner.cli import app
-from robot_cleaner.domain.procedural_environment import BoxGeometry
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
@@ -35,7 +34,7 @@ def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> No
             item.semantic_id for item in specification.objects
         )
         expected_entity_count = 1 + sum(
-            not isinstance(item.geometry, BoxGeometry) for item in specification.objects
+            item.geometry.geometry_type != "BOX" for item in specification.objects
         )
         assert (
             len({id(entity) for entity in scene.semantic_entities.values()})

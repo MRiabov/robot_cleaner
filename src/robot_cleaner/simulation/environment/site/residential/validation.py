@@ -1,5 +1,7 @@
 """Deterministic semantic and spatial validation for generated scenes."""
 
+from weakref import ReferenceType, ref
+
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
@@ -29,11 +31,31 @@ from robot_cleaner.simulation.environment.site.residential.panes import (
     invalid_o3_window_partitions,
 )
 
+_VALIDATION_CACHE: dict[
+    int, tuple[ReferenceType[ResidentialSceneSpec], SceneValidationReport]
+] = {}
+
 
 class SceneValidator:
     """Reject invalid scene semantics before materialization or policy evaluation."""
 
     def validate(self, scene: ResidentialSceneSpec) -> SceneValidationReport:
+        """Reuse validation only for the same live immutable scene instance."""
+        scene_id = id(scene)
+        cached = _VALIDATION_CACHE.get(scene_id)
+        if cached is not None and cached[0]() is scene:
+            return cached[1]
+        report = self._validate_uncached(scene)
+
+        def discard(reference: ReferenceType[ResidentialSceneSpec]) -> None:
+            current = _VALIDATION_CACHE.get(scene_id)
+            if current is not None and current[0] is reference:
+                _VALIDATION_CACHE.pop(scene_id, None)
+
+        _VALIDATION_CACHE[scene_id] = (ref(scene, discard), report)
+        return report
+
+    def _validate_uncached(self, scene: ResidentialSceneSpec) -> SceneValidationReport:
         """Return stable failures for references, pane ownership, task, and visual roles."""
         identifiers = {item.semantic_id for item in scene.objects}
         reasons: list[SceneValidationReason] = []
@@ -116,11 +138,52 @@ class SceneValidator:
         self._validate_opening_joins(scene, reject)
         self._validate_composition(scene, identifiers, reject)
         self._validate_garden(scene, identifiers, reject)
+        self._validate_access(scene, reject)
+        self._validate_vegetation(scene, reject)
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
             evidence=tuple(evidence),
         )
+
+    def _validate_vegetation(self, scene: ResidentialSceneSpec, reject: object) -> None:
+        """Require grounded trees with distinct root, branch, and canopy semantics."""
+        by_id = {item.semantic_id: item for item in scene.objects}
+        for trunk in (
+            item for item in scene.objects if item.kind is SceneObjectKind.TREE_TRUNK
+        ):
+            root_id = f"{trunk.semantic_id.removesuffix('.trunk')}.root"
+            member_prefix = trunk.semantic_id.removesuffix(".trunk")
+            root = by_id.get(root_id)
+            branches = tuple(
+                item
+                for item in scene.objects
+                if item.semantic_id.startswith(f"{member_prefix}.branch.")
+                and item.kind is SceneObjectKind.TREE_BRANCH
+            )
+            canopy = by_id.get(f"{member_prefix}.canopy")
+            if (
+                root is None
+                or not branches
+                or canopy is None
+                or canopy.kind is not SceneObjectKind.TREE_CANOPY
+            ):
+                reject(  # type: ignore[operator]
+                    SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
+                    (trunk.semantic_id,),
+                )
+                continue
+            support_z_m = scene.terrain.height_at_m(
+                trunk.geometry.center_x_m, trunk.geometry.center_y_m
+            )
+            for grounded in (trunk, root):
+                gap_m = abs(grounded.geometry.world_bounds.minimum.z_m - support_z_m)
+                if gap_m > 0.08:
+                    reject(  # type: ignore[operator]
+                        SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
+                        (grounded.semantic_id,),
+                        support_gap_m=gap_m,
+                    )
 
     def _validate_pane_surfaces(
         self, scene: ResidentialSceneSpec, reject: object
@@ -263,6 +326,68 @@ class SceneValidator:
                     SceneValidationReason.INVALID_GARDEN_PLACEMENT,
                     (item.semantic_id, region.region_id),
                 )  # type: ignore[operator]
+            if _requires_full_garden_bounds(item) and not _bounds_inside_polygon(
+                item.geometry.world_bounds, region.polygon
+            ):
+                reject(
+                    SceneValidationReason.INVALID_GARDEN_PLACEMENT,
+                    (item.semantic_id, region.region_id),
+                )  # type: ignore[operator]
+
+    def _validate_access(self, scene: ResidentialSceneSpec, reject: object) -> None:
+        """Bind spawn and route truth back to the scene boundary and approaches."""
+        plan = scene.access_plan
+        default = next(
+            (
+                item
+                for item in plan.spawn_candidates
+                if item.candidate_id == plan.default_spawn_candidate_id
+            ),
+            None,
+        )
+        if default is None or not default.qualified:
+            reject(SceneValidationReason.INVALID_ACCESS_PLAN)  # type: ignore[operator]
+            return
+        spawn_point = Point2D(
+            x_m=default.initial_state.position_site_m.x_m,
+            y_m=default.initial_state.position_site_m.y_m,
+        )
+        if not _point_in_polygon(spawn_point, scene.stay_region) or any(
+            _point_in_polygon(spawn_point, region) for region in scene.no_go_regions
+        ):
+            reject(
+                SceneValidationReason.INVALID_ACCESS_PLAN,
+                (default.candidate_id,),
+            )  # type: ignore[operator]
+        known_windows = {surface.window_id for surface in scene.pane_surfaces}
+        for route in plan.routes:
+            if (
+                (
+                    route.executable
+                    and any(
+                        not _point_in_polygon(point, scene.stay_region)
+                        for point in route.points
+                    )
+                )
+                or set(route.approach_window_ids) - known_windows
+                or (route.executable and route.minimum_clearance_m <= 0.0)
+                or (
+                    route.safe_completion_pose_included
+                    and route.points[-1] != scene.safe_completion_pose
+                )
+                or (
+                    route.executable
+                    and any(
+                        _point_in_polygon(point, region)
+                        for point in route.points
+                        for region in scene.no_go_regions
+                    )
+                )
+            ):
+                reject(
+                    SceneValidationReason.INVALID_ACCESS_PLAN,
+                    (route.route_id,),
+                )  # type: ignore[operator]
 
     def _validate_composition(
         self,
@@ -282,7 +407,7 @@ class SceneValidator:
             reject(SceneValidationReason.INCOHERENT_JOIN, error.involved_ids)  # type: ignore[operator]
         objects = {item.semantic_id: item for item in scene.objects}
         entries = tuple(
-            SpatialEntry(
+            SpatialEntry.model_construct(
                 geometry_id=item.semantic_id, geometry=item.geometry.shared_geometry
             )
             for item in scene.objects
@@ -455,6 +580,29 @@ def _bounds_inside_polygon(bounds: Bounds3D, polygon: Polygon2D) -> bool:
             Point2D(x_m=minimum.x_m, y_m=maximum.y_m),
             Point2D(x_m=maximum.x_m, y_m=minimum.y_m),
             Point2D(x_m=maximum.x_m, y_m=maximum.y_m),
+        )
+    )
+
+
+def _requires_full_garden_bounds(item: SceneObject) -> bool:
+    """Apply O5/O6's full-bounds rule to every newly owned assembly member."""
+    return item.semantic_id.startswith(
+        (
+            "access.",
+            "garden.bed.edging.",
+            "garden.deck.",
+            "garden.lawn.front",
+            "garden.lightwell.",
+            "garden.planter.front.",
+            "garden.raised-bed.",
+            "garden.water-exclusion.edge.",
+            "rear.shed.",
+            "rear.greenhouse.",
+            "rear.pergola.",
+            "rear.clothesline.",
+            "rear.storage-box",
+            "rear.compost-bin",
+            "rear.utility.",
         )
     )
 
