@@ -147,8 +147,9 @@ gh api repos/MRiabov/robot_cleaner/actions/runners \
   --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
 ```
 
-Each listener owns a four-vCPU Studio, so Lightning ordinary jobs use the same
-two-worker xdist bound as OVH ordinary jobs. Each listener keeps its own
+Each listener owns a four-vCPU Studio, so Lightning ordinary jobs use four
+xdist workers. OVH ordinary jobs retain two workers because their host also
+owns the Genesis service. Each listener keeps its own
 persistent `uv` cache and project environment beneath its Actions tool
 directory. Lightning jobs disable setup-uv's GitHub dependency cache: packages
 stay at the edge, and later jobs reuse the prepared environment without a cache
