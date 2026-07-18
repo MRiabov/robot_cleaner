@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
+from tempfile import gettempdir
 from typing import Any, Mapping, Protocol, cast
 
 import numpy as np
@@ -410,17 +412,29 @@ def build_usd_fixture_scene(
                     for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
                     if op.GetOpName().split(":")[-1] == "scale"
                 )
-                entity = scene.add_entity(
-                    gs.morphs.Box(
+                size = tuple(float(value * 2.0) for value in scale)
+                morph = (
+                    gs.morphs.Mesh(
+                        file=str(_textured_box_quad_path(size)),
                         pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
-                        size=tuple(value * 2.0 for value in scale),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                        fixed=fixed,
+                        collision=False,
+                    )
+                    if opacity_texture is not None
+                    else gs.morphs.Box(
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
+                        size=size,
                         euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         enable_custom_vverts=(
                             entry.semantic_id in custom_vertex_semantic_ids
                         ),
                         fixed=fixed,
                         collision=collision,
-                    ),
+                    )
+                )
+                entity = scene.add_entity(
+                    morph,
                     material=material,
                     surface=surface,
                     name=entry.semantic_id,
@@ -464,6 +478,54 @@ def build_usd_fixture_scene(
     except BaseException:
         scene.destroy()
         raise
+
+
+def _textured_box_quad_path(size: tuple[float, float, float]) -> Path:
+    """Cache a UV-mapped visual quad on the two dominant box dimensions."""
+    digest = sha256(repr(size).encode()).hexdigest()[:20]
+    path = Path(gettempdir()) / "robot-cleaner" / "textured-quads" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    half = tuple(value / 2.0 for value in size)
+    thin_axis = min(range(3), key=size.__getitem__)
+    if thin_axis == 0:
+        vertices = (
+            (0.0, -half[1], -half[2]),
+            (0.0, half[1], -half[2]),
+            (0.0, half[1], half[2]),
+            (0.0, -half[1], half[2]),
+        )
+    elif thin_axis == 1:
+        vertices = (
+            (-half[0], 0.0, -half[2]),
+            (half[0], 0.0, -half[2]),
+            (half[0], 0.0, half[2]),
+            (-half[0], 0.0, half[2]),
+        )
+    else:
+        vertices = (
+            (-half[0], -half[1], 0.0),
+            (half[0], -half[1], 0.0),
+            (half[0], half[1], 0.0),
+            (-half[0], half[1], 0.0),
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in vertices),
+                "vt 0 0",
+                "vt 1 0",
+                "vt 1 1",
+                "vt 0 1",
+                "f 1/1 2/2 3/3",
+                "f 1/1 3/3 4/4",
+                "",
+            )
+        ),
+        encoding="utf-8",
+    )
+    return path
 
 
 def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
