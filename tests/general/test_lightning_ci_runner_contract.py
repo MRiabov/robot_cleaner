@@ -51,7 +51,7 @@ def test_ci_workflow_keeps_genesis_on_ovh_and_bounds_lightning_xdist() -> None:
     assert 'if [[ "$RUNNER_NAME" == lightning-ci-* ]]' in workflow
     assert 'echo "PYTEST_XDIST_AUTO_NUM_WORKERS=1" >> "$GITHUB_ENV"' in workflow
     assert workflow.count("Select Lightning edge dependency environment") == 2
-    assert workflow.count('if: startsWith(runner.name, \'lightning-ci-\')') == 2
+    assert workflow.count("if: startsWith(runner.name, 'lightning-ci-')") == 2
     assert workflow.count('echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache"') == 2
     assert (
         workflow.count(
@@ -60,9 +60,7 @@ def test_ci_workflow_keeps_genesis_on_ovh_and_bounds_lightning_xdist() -> None:
         == 2
     )
     assert (
-        workflow.count(
-            "enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}"
-        )
+        workflow.count("enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}")
         == 2
     )
     assert "cache-local-path:" not in workflow
