@@ -13,7 +13,7 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_region_clearance,
 )
 
-_GRID_STEP_M = 0.5
+_GRID_STEP_M = 0.75
 _CONNECTION_RADIUS_M = _GRID_STEP_M * 1.5
 _CORNER_EPSILON_M = 0.01
 
@@ -267,10 +267,12 @@ def _point_is_clear(
     *,
     center_clearance_m: float,
 ) -> bool:
-    return (
-        point_in_polygon(point, stay_region)
-        and not any(point_in_polygon(point, region) for region in no_go_regions)
-        and point_region_clearance(point, stay_region, no_go_regions) + 1.0e-9
+    if not point_in_polygon(point, stay_region) or any(
+        point_in_polygon(point, region) for region in no_go_regions
+    ):
+        return False
+    return center_clearance_m == 0.0 or (
+        point_region_clearance(point, stay_region, no_go_regions) + 1.0e-9
         >= center_clearance_m
     )
 
@@ -284,10 +286,31 @@ def _edge_is_clear(
     center_clearance_m: float,
 ) -> bool:
     points = (start, end)
-    return (
-        route_centerline_is_valid(points, stay_region, no_go_regions)
-        and route_region_clearance(points, stay_region, no_go_regions) + 1.0e-9
+    nearby_regions = _regions_near_segment(start, end, no_go_regions)
+    if not route_centerline_is_valid(points, stay_region, nearby_regions):
+        return False
+    return center_clearance_m == 0.0 or (
+        route_region_clearance(points, stay_region, nearby_regions) + 1.0e-9
         >= center_clearance_m
+    )
+
+
+def _regions_near_segment(
+    start: Point2D,
+    end: Point2D,
+    regions: tuple[Polygon2D, ...],
+) -> tuple[Polygon2D, ...]:
+    minimum_x_m = min(start.x_m, end.x_m)
+    maximum_x_m = max(start.x_m, end.x_m)
+    minimum_y_m = min(start.y_m, end.y_m)
+    maximum_y_m = max(start.y_m, end.y_m)
+    return tuple(
+        region
+        for region in regions
+        if max(point.x_m for point in region.vertices) >= minimum_x_m
+        and min(point.x_m for point in region.vertices) <= maximum_x_m
+        and max(point.y_m for point in region.vertices) >= minimum_y_m
+        and min(point.y_m for point in region.vertices) <= maximum_y_m
     )
 
 
