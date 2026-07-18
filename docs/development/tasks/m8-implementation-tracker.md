@@ -728,6 +728,12 @@ is aligned to an existing facade aperture rather than placed over an unrelated
 solid wall. Current implementation evidence and its non-acceptance boundary are
 recorded in [the canted-bay task](m8-canted-bay-windows.md).
 
+Irish masonry-envelope correction — 2026-07-18: customer-house exterior walls
+use a 300 mm assembly depth. Rectangular-window stone sills are 160 mm thick and
+derive their 500 mm horizontal depth from that wall thickness, spanning the
+complete recessed lower frame instead of exposing a wall strip in oblique
+views.
+
 Batch-specific acceptance:
 
 - [-] Actual close-up and in-scene renders visibly show apertures, frames,

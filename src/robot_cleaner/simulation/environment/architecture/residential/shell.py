@@ -360,7 +360,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
     left_x_m = centre_x_m - profile.width_m / 2.0
     right_x_m = centre_x_m + profile.width_m / 2.0
     rear_y_m = profile.front_y_m + profile.depth_m
-    wall_thickness_m = 0.24
+    wall_thickness_m = 0.30
     wall_height_m = profile.wall_height_m
     wall_centre_z_m = profile.base_floor_z_m + wall_height_m / 2.0
 
