@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 from heapq import heappop, heappush
-from math import ceil, hypot, sqrt
+from math import hypot, sqrt
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.simulation.environment.site.residential.access_geometry import (
     point_in_polygon,
-    point_region_clearance,
     route_centerline_is_valid,
     route_region_clearance,
 )
 
-_GRID_STEP_M = 0.75
-_CONNECTION_RADIUS_M = _GRID_STEP_M * 1.5
 _CORNER_EPSILON_M = 0.01
 
 
@@ -47,7 +44,6 @@ def plan_clear_route(
             end,
             planning_stay_region,
             planning_no_go_regions,
-            center_clearance_m=0.0,
         ):
             local_regions = _regions_near_segment(
                 start, end, planning_no_go_regions, padding_m=1.0
@@ -55,14 +51,12 @@ def plan_clear_route(
             support_nodes = _routing_support_nodes(
                 planning_stay_region,
                 local_regions,
-                center_clearance_m=0.0,
             )
         leg = _plan_leg(
             start,
             end,
             planning_stay_region,
             planning_no_go_regions,
-            center_clearance_m=0.0,
             support_nodes=support_nodes,
         )
         if leg is None:
@@ -114,19 +108,12 @@ def _plan_leg(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     *,
-    center_clearance_m: float,
     support_nodes: tuple[Point2D, ...] | None = None,
 ) -> tuple[Point2D, ...] | None:
-    if _edge_is_clear(
-        start, end, stay_region, no_go_regions, center_clearance_m=center_clearance_m
-    ):
+    if _edge_is_clear(start, end, stay_region, no_go_regions):
         return (start, end)
     if support_nodes is None:
-        support_nodes = _routing_support_nodes(
-            stay_region,
-            no_go_regions,
-            center_clearance_m=center_clearance_m,
-        )
+        support_nodes = _routing_support_nodes(stay_region, no_go_regions)
     nodes = (start, end, *support_nodes)
     frontier: list[tuple[float, float, int]] = [(0.0, 0.0, 0)]
     costs = {0: 0.0}
@@ -140,7 +127,6 @@ def _plan_leg(
                 _reconstruct(nodes, previous),
                 stay_region,
                 no_go_regions,
-                center_clearance_m=center_clearance_m,
             )
         for neighbor in _neighbor_indices(current, nodes):
             first = nodes[current]
@@ -150,7 +136,6 @@ def _plan_leg(
                 second,
                 stay_region,
                 no_go_regions,
-                center_clearance_m=center_clearance_m,
             ):
                 continue
             next_cost = cost + hypot(second.x_m - first.x_m, second.y_m - first.y_m)
@@ -166,42 +151,8 @@ def _plan_leg(
 def _routing_support_nodes(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
 ) -> tuple[Point2D, ...]:
-    return _obstacle_corner_points(
-        stay_region, no_go_regions, center_clearance_m=center_clearance_m
-    )
-
-
-def _valid_grid_points(
-    stay_region: Polygon2D,
-    no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
-) -> tuple[Point2D, ...]:
-    minimum_x_m = min(point.x_m for point in stay_region.vertices)
-    maximum_x_m = max(point.x_m for point in stay_region.vertices)
-    minimum_y_m = min(point.y_m for point in stay_region.vertices)
-    maximum_y_m = max(point.y_m for point in stay_region.vertices)
-    x_count = ceil((maximum_x_m - minimum_x_m) / _GRID_STEP_M)
-    y_count = ceil((maximum_y_m - minimum_y_m) / _GRID_STEP_M)
-    return tuple(
-        point
-        for x_index in range(x_count + 1)
-        for y_index in range(y_count + 1)
-        if _point_is_clear(
-            (
-                point := Point2D(
-                    x_m=minimum_x_m + x_index * _GRID_STEP_M,
-                    y_m=minimum_y_m + y_index * _GRID_STEP_M,
-                )
-            ),
-            stay_region,
-            no_go_regions,
-            center_clearance_m=center_clearance_m,
-        )
-    )
+    return _obstacle_corner_points(stay_region, no_go_regions)
 
 
 def _neighbor_indices(
@@ -220,10 +171,8 @@ def _neighbor_indices(
 def _obstacle_corner_points(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
 ) -> tuple[Point2D, ...]:
-    offset_m = center_clearance_m + _CORNER_EPSILON_M
+    offset_m = _CORNER_EPSILON_M
     bounds_candidates = tuple(
         Point2D(x_m=x_m, y_m=y_m)
         for region in no_go_regions
@@ -255,12 +204,7 @@ def _obstacle_corner_points(
     return tuple(
         point
         for point in (*bounds_candidates, *vertex_candidates)
-        if _point_is_clear(
-            point,
-            stay_region,
-            no_go_regions,
-            center_clearance_m=center_clearance_m,
-        )
+        if _point_is_clear(point, stay_region, no_go_regions)
     )
 
 
@@ -268,16 +212,9 @@ def _point_is_clear(
     point: Point2D,
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
 ) -> bool:
-    if not point_in_polygon(point, stay_region) or any(
+    return point_in_polygon(point, stay_region) and not any(
         point_in_polygon(point, region) for region in no_go_regions
-    ):
-        return False
-    return center_clearance_m == 0.0 or (
-        point_region_clearance(point, stay_region, no_go_regions) + 1.0e-9
-        >= center_clearance_m
     )
 
 
@@ -286,17 +223,10 @@ def _edge_is_clear(
     end: Point2D,
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
 ) -> bool:
     points = (start, end)
     nearby_regions = _regions_near_segment(start, end, no_go_regions)
-    if not route_centerline_is_valid(points, stay_region, nearby_regions):
-        return False
-    return center_clearance_m == 0.0 or (
-        route_region_clearance(points, stay_region, nearby_regions) + 1.0e-9
-        >= center_clearance_m
-    )
+    return route_centerline_is_valid(points, stay_region, nearby_regions)
 
 
 def _regions_near_segment(
@@ -333,8 +263,6 @@ def _simplify(
     points: tuple[Point2D, ...],
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    *,
-    center_clearance_m: float,
 ) -> tuple[Point2D, ...]:
     result = [points[0]]
     current = 0
@@ -345,7 +273,6 @@ def _simplify(
             points[target],
             stay_region,
             no_go_regions,
-            center_clearance_m=center_clearance_m,
         ):
             target -= 1
         result.append(points[target])
