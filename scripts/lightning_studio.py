@@ -18,7 +18,8 @@ from pathlib import Path, PurePosixPath
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v2"
+BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v3"
+MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
 SYNC_EXCLUDED_ROOTS = frozenset({".git", ".venv", "artifacts", "logs"})
@@ -386,7 +387,7 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "    done",
             "  }",
             "  apt_with_retry update",
-            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git",
+            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git util-linux",
             "  if ! command -v uv >/dev/null 2>&1; then",
             "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
             "  fi",
@@ -396,6 +397,49 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "if ! command -v python3.12 >/dev/null 2>&1; then",
             "  uv python install 3.12",
             "fi",
+        )
+    )
+
+
+def remote_ci_provision_command(
+    settings: LightningStudioSettings,
+    repository_url: str,
+    runner_version: str,
+    runner_sha256: str,
+    runner_count: int,
+) -> str:
+    """Build the remote command without embedding its registration token."""
+    if not repository_url.startswith("https://github.com/"):
+        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
+    repository_path = repository_url.removeprefix("https://github.com/")
+    if repository_path.count("/") != 1 or not all(repository_path.split("/")):
+        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
+    version_parts = runner_version.split(".")
+    if len(version_parts) != 3 or not all(part.isdigit() for part in version_parts):
+        raise ValueError("runner version must contain a semantic version")
+    if len(runner_sha256) != 64 or any(
+        character not in "0123456789abcdef" for character in runner_sha256
+    ):
+        raise ValueError(
+            "runner SHA-256 must contain 64 lowercase hexadecimal characters"
+        )
+    if not 1 <= runner_count <= MAX_LIGHTNING_CI_RUNNERS:
+        raise ValueError(
+            f"runner count must be between 1 and {MAX_LIGHTNING_CI_RUNNERS}"
+        )
+    script = settings.repo_dir / "scripts/provision_lightning_github_runners.sh"
+    return shlex.join(
+        (
+            "bash",
+            str(script),
+            "--repository-url",
+            repository_url,
+            "--runner-version",
+            runner_version,
+            "--runner-sha256",
+            runner_sha256,
+            "--runner-count",
+            str(runner_count),
         )
     )
 
@@ -622,6 +666,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     pull = subparsers.add_parser("pull", help="download one artifact path")
     pull.add_argument("path")
+
+    provision_ci = subparsers.add_parser(
+        "provision-ci", help="install persistent ordinary GitHub runners"
+    )
+    provision_ci.add_argument("--repository-url", required=True)
+    provision_ci.add_argument("--runner-version", required=True)
+    provision_ci.add_argument("--runner-sha256", required=True)
+    provision_ci.add_argument(
+        "--runner-count",
+        type=int,
+        choices=tuple(range(1, MAX_LIGHTNING_CI_RUNNERS + 1)),
+        default=MAX_LIGHTNING_CI_RUNNERS,
+    )
     return parser
 
 
@@ -677,6 +734,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if arguments.action == "pull":
         pull_path(settings, root, arguments.path)
+        return 0
+    if arguments.action == "provision-ci":
+        registration_token = sys.stdin.readline().strip()
+        if not registration_token:
+            raise ValueError("a GitHub runner registration token is required on stdin")
+        subprocess.run(
+            lightning_start_command(settings),
+            check=True,
+            env=lifecycle_environment(authentication),
+        )
+        subprocess.run(
+            ssh_command(settings, remote_bootstrap_command(settings)), check=True
+        )
+        sync_source(settings, root)
+        subprocess.run(
+            ssh_command(
+                settings,
+                remote_ci_provision_command(
+                    settings,
+                    arguments.repository_url,
+                    arguments.runner_version,
+                    arguments.runner_sha256,
+                    arguments.runner_count,
+                ),
+            ),
+            check=True,
+            input=f"{registration_token}\n",
+            text=True,
+        )
         return 0
     raise AssertionError(f"unsupported action: {arguments.action}")
 

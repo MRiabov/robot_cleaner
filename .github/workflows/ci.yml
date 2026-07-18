@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 env:
-  # Bound duplicate Python dependency state while allowing native work to use
-  # the dedicated host's shared CPU pool.
+  # OVH ordinary jobs may use two workers. Lightning ordinary jobs override
+  # this to one below because three listeners share one four-vCPU Studio.
   PYTEST_XDIST_AUTO_NUM_WORKERS: "2"
 
 concurrency:
@@ -195,6 +195,12 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
+
+      - name: Bound Lightning ordinary-test parallelism
+        run: |
+          if [[ "$RUNNER_NAME" == lightning-ci-* ]]; then
+            echo "PYTEST_XDIST_AUTO_NUM_WORKERS=1" >> "$GITHUB_ENV"
+          fi
 
       - name: Restore general affected-test data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
