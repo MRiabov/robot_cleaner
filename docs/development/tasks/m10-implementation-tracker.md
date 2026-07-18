@@ -5,7 +5,7 @@ accepted because `DQA-9` has not passed
 Owner: Maksym Riabov
 Milestone definition: [Milestone 10 in the software implementation plan](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation)
 Authoritative batch status: [robotic policy execution tracker](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation)
-Audited revisions: `origin/main` at `00b0c65`; reusable unmerged branch
+Audited revisions: `origin/main` at `77e6003`; reusable unmerged branch
 `feature/p0-model-integration` at `963f619`
 
 ## What M10 Is For
@@ -20,8 +20,8 @@ five practical questions:
 3. What input, output, history, latency, and compute constraints do real models
    impose?
 4. How do we identify the exact robot and world state seen by a model?
-5. What forms of output may a model return without directly commanding the
-   robot?
+5. What exact request do we send, and what output forms may a model return
+   without directly commanding the robot?
 
 Those questions correspond to `EVID-1`, `DQA-10`, `MLP-10`, `KRN-1`, and
 `PROP-1` respectively.
@@ -82,6 +82,237 @@ that must survive.
   the model real responsibility. M10 freezes this before later results are
   inspected so failures cannot be removed from scope after the fact.
 
+## Model Request And Invocation Schema
+
+This is the planned M10 v1 boundary for data sent to an inference worker. The
+rationale and alternatives are recorded in [Decision 0010](../../decisions/0010-model-request-envelope.md).
+The field names below are normative for the M10 implementation. `MLP-10` may
+propose a revision before the decision and contracts are accepted, but provider
+adapters must not invent competing authoritative request formats.
+
+### Why Request And Invocation Are Separate
+
+`ModelRequest` describes the robotics question independently of the model used
+to answer it. `ModelInvocation` describes one attempt to answer that question
+with a particular provider, model, prompt, and inference configuration.
+
+For example, one pane-alignment request can be sent to a deterministic baseline
+and two VLA checkpoints. All three invocations share `request_id` and
+`request_digest`; each has a different `invocation_id` and
+`invocation_digest`. This makes paired evaluation possible without pretending
+the model configurations were identical.
+
+### Complete Envelope
+
+```yaml
+schema_version: m10.model-invocation.v1
+invocation_id: invocation-000042
+
+request:
+  schema_version: m10.model-request.v1
+  request_id: request-000017
+  access_scope: POLICY_VISIBLE
+  created_at_simulation_time_s: 31.0
+  valid_until_simulation_time_s: 31.5
+
+  source_state:
+    policy_observation_revisions:
+      - observation-0181
+      - observation-0182
+      - observation-0183
+      - observation-0184
+    belief_revision: belief-0052
+    job_revision: job-0019
+    mission_revision: mission-0007
+    policy_history_revision: history-0028
+    runtime_state_revision: runtime-0310
+
+  inputs:
+    - input_id: cleaning-head-rgb-0181
+      role: cleaning_head_rgb
+      state: AVAILABLE
+      source_revision: observation-0181
+      artifact:
+        media_type: image/png
+        sha256: "<sha256 of observation 181>"
+        storage_reference: observations/0181/cleaning-head-rgb
+        captured_at_simulation_time_s: 30.7
+        frame_id: cleaning_head_camera_optical
+        calibration_revision: m9-sensor-rig-development-v1
+    - input_id: cleaning-head-rgb-0182
+      role: cleaning_head_rgb
+      state: AVAILABLE
+      source_revision: observation-0182
+      artifact:
+        media_type: image/png
+        sha256: "<sha256 of observation 182>"
+        storage_reference: observations/0182/cleaning-head-rgb
+        captured_at_simulation_time_s: 30.8
+        frame_id: cleaning_head_camera_optical
+        calibration_revision: m9-sensor-rig-development-v1
+    - input_id: cleaning-head-rgb-0183
+      role: cleaning_head_rgb
+      state: AVAILABLE
+      source_revision: observation-0183
+      artifact:
+        media_type: image/png
+        sha256: "<sha256 of observation 183>"
+        storage_reference: observations/0183/cleaning-head-rgb
+        captured_at_simulation_time_s: 30.9
+        frame_id: cleaning_head_camera_optical
+        calibration_revision: m9-sensor-rig-development-v1
+    - input_id: cleaning-head-rgb-0184
+      role: cleaning_head_rgb
+      state: AVAILABLE
+      source_revision: observation-0184
+      artifact:
+        media_type: image/png
+        sha256: "<64 lowercase hexadecimal characters>"
+        storage_reference: observations/0184/cleaning-head-rgb
+        captured_at_simulation_time_s: 31.0
+        frame_id: cleaning_head_camera_optical
+        calibration_revision: m9-sensor-rig-development-v1
+    - input_id: cleaning-head-depth-0184
+      role: cleaning_head_depth
+      state: MISSING
+      source_revision: observation-0184
+      unavailable_reason: capture_not_available
+
+  task:
+    kind: fast_alignment_cleaning
+    target_pane_id: pane-0012
+    phase: approach
+    observation_history_input_ids:
+      - cleaning-head-rgb-0181
+      - cleaning-head-rgb-0182
+      - cleaning-head-rgb-0183
+      - cleaning-head-rgb-0184
+    slow_context_revision: slow-context-0004
+    requested_action_semantics: cleaning_head_pose_increment
+
+  allowed_output:
+    proposal_families:
+      - spatial_goal
+      - bounded_action_chunk
+    required_frame_id: robot_base
+    maximum_horizon_s: 0.5
+    maximum_action_count: 8
+    required_runtime_mode: MAST_OPERATION
+
+execution:
+  provider_kind: MODEL
+  provider_id: local-vla-worker
+  model_revision: checkpoint-sha256:<digest>
+  prompt_revision: null
+  inference_configuration_digest: "<64 lowercase hexadecimal characters>"
+  wall_clock_timeout_ms: 450
+```
+
+The serialized `request` has a canonical digest independent of `execution`.
+Canonical bytes are UTF-8 JSON with sorted keys, compact separators, ASCII
+escaping, and non-finite numbers rejected. `request_digest` is SHA-256 over the
+request with `request_id` excluded. `invocation_digest` is SHA-256 over
+the top-level invocation `schema_version`, `request_digest`, and `execution`,
+with `invocation_id` excluded. Schema versions remain inside both digested
+values. This follows the repository's
+existing content-digest convention without making correlation IDs part of
+content identity.
+
+The response echoes `request_id`, `request_digest`, `invocation_id`,
+`invocation_digest`, and every source-state revision used to produce it.
+
+### Common Fields
+
+| Field | Required meaning |
+| --- | --- |
+| Top-level `schema_version` | Exact invocation schema version. Unknown major versions reject. |
+| `invocation_id` | Unique identity for one provider execution. Retries, when permitted by a non-qualification workflow, receive new invocation IDs. |
+| `request.schema_version` | Exact provider-neutral request schema version used to calculate `request_digest`. |
+| `request.request_id` | Identity of the provider-neutral robotics question. Paired providers share it. |
+| `access_scope` | Must be `POLICY_VISIBLE` for online inference. Training and evaluator views use separate contracts. |
+| `created_at_simulation_time_s` | Simulation time of request construction. It is not wall-clock inference start. |
+| `valid_until_simulation_time_s` | Last simulation time at which the output may be considered. It must be later than creation time. |
+| `source_state` | Exact observation, belief, job, mission, history, and runtime revisions from which the model view was derived. |
+| `inputs` | Selected model inputs, including explicit unavailable slots. This is not the complete policy state. |
+| `task.kind` | Discriminator selecting one task-specific payload from the table below. |
+| `allowed_output` | Proposal forms, frame, action semantics, horizon, count, and runtime-mode limits the response must obey. |
+| `execution` | True provider kind and its exact implementation/configuration identity plus the provider timeout for this invocation. |
+
+`wall_clock_timeout_ms` controls the inference call only. It is recorded for
+latency analysis but does not advance simulation time or extend the request's
+validity.
+
+`execution` is also a strict discriminated union. `MODEL` records model weights,
+prompt where applicable, and inference configuration. `ORACLE` records the
+oracle and simulator-truth query revisions. `DETERMINISTIC` records algorithm
+and parameter revisions. `REPLAY` records the source invocation and replay
+artifact digest. `STUB` records the stub/worker revision and configured failure
+behaviour. `HYBRID` records its component invocation IDs and the revision that
+assigns each component's responsibility. Fields from one provider kind cannot
+be used to make another kind look model-backed.
+
+### Input Slots And Attachments
+
+Every selected input is an `InputSlot` with a stable `input_id`, semantic role,
+source revision, and state:
+
+- `AVAILABLE` requires an `artifact` and forbids `unavailable_reason`;
+- `MISSING`, `OCCLUDED`, `UNSUPPORTED`, and `STALE` require an
+  `unavailable_reason` and forbid an artifact reference.
+
+An available artifact records media/data type, SHA-256 digest, capture
+simulation time, and applicable frame and calibration revision.
+`storage_reference` is optional when retention policy allows only transient
+delivery; the digest and metadata remain mandatory.
+
+Image, clip, audio, depth, point-cloud, tensor, and large structured-context
+bytes are not embedded in the request JSON. The transport supplies them as
+`attachments[input_id]`, or the worker resolves an authorized
+`storage_reference`. The worker verifies the digest before inference. Routine
+events and evaluation records persist the envelope, digests, and allowed
+references, not attachment bytes.
+
+### Task Payload Variants
+
+`task` is a strict discriminated union. A request contains exactly one of these
+payloads; it does not expose every field as optional.
+
+| `task.kind` | Required task-specific content |
+| --- | --- |
+| `perception_2d` | Selected camera input IDs and history order; requested classes, masks, boxes, keypoints, or pointing outputs; optional allowed target IDs; camera/image coordinate convention. |
+| `spatial_3d` | Ordered RGB/depth/point-cloud input IDs; camera and calibration revisions; site/robot frame query; requested objects, surfaces, occupied regions, localization update, or reconstruction query; required uncertainty form. |
+| `slow_reasoning` | References to structured belief, job, mission, policy-history, and selected visual/audio/text inputs; the decision question; allowed outputs limited to mission constraints, priorities, semantic subgoals, recovery choices, or clarification. Raw motion is forbidden. |
+| `fast_navigation` | Ordered observation history; current localization/runtime and slow-context revisions; route or local-goal context; requested action semantics, cadence, and bounded horizon. |
+| `fast_alignment_cleaning` | Ordered cleaning-head/elevated observation history; target pane; current mast/head/contact state reference; cleaning phase; requested action semantics; bounded horizon and termination/contact expectations. |
+
+The model view referenced by a task payload is derived from authoritative state.
+It must not contain evaluator-only task truth, exact simulator-only pose,
+qualification answers, expected outcomes, or safety authorization decisions.
+
+### Validation And Logging Rules
+
+The Pydantic implementation uses `extra="forbid"`, strict values, immutable
+models, and a discriminator on `task.kind`. It also enforces:
+
+1. `access_scope` is `POLICY_VISIBLE` for online inference.
+2. Source observations are not newer than request creation time.
+3. Spatial inputs and outputs name compatible frames and calibration revisions.
+4. Every task input ID resolves to exactly one declared input slot.
+5. Output families and action semantics are allow-listed for that task.
+6. Requested horizons are finite and within task/runtime limits.
+7. No credential, evaluator-truth record, exact simulator pose, expected job
+   answer, or hidden model reasoning is serializable through the schema.
+8. Provider failures return a typed failure tied to the same request and
+   invocation IDs; they do not fabricate an empty proposal.
+9. A valid response remains a proposal. Deterministic runtime safety separately
+   decides whether any bounded motion may execute.
+
+The append-only invocation event records both digests, timing, input-slot
+states, provider/model/prompt/configuration revisions, response or failure
+identity, and measured wall-clock latency. Later evaluation joins that event to
+model-quality, policy-decision, authorization, and job outcomes without copying
+those later outcomes into the original request.
+
 ## Current M9 Input And Its Limits
 
 The newly merged M9 work gives M10 a useful development input:
@@ -99,8 +330,10 @@ accepted experiment data:
 
 - the source covers O1--O6 rather than the final accepted O1--O9 corpus;
 - the rigid scene does not pass its stationary-reset threshold;
-- final synchronized robot-camera RGB, depth, semantic, and normal observations
-  have not been captured;
+- a four-role development rig now captures synchronized RGB/depth plus separate
+  training-only semantic/normal truth, but its rear view is unusable, it does
+  not yet emit measured-state `PolicyObservation` records, and missingness,
+  staleness, and accepted-source coverage remain open;
 - training and evaluator data have logical separation, but their physically
   separate storage paths are not yet proven;
 - representative motion-qualified episode traces do not exist; and
@@ -122,7 +355,7 @@ this table is a readable view of the same five batches.
 | 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[ ]` |
 | 3 | `MLP-10` | What do real 2D, 3D, slow-reasoning, and fast-action models require from our interfaces and data? | Four small real-model experiment reports and a frozen model-responsibility map | `[ ]` |
 | 4 | `KRN-1` | Which exact observation, world estimate, job state, and instructions produced an output? | Immutable state snapshots, revision IDs, and invalidation rules | `[ ]` |
-| 5 | `PROP-1` | What may a provider suggest, and what information must accompany the suggestion? | One typed provider API covering four bounded proposal forms | `[ ]` |
+| 5 | `PROP-1` | What exact request does a provider receive, and what may it suggest in response? | One typed request/invocation API with detached inputs and four bounded response forms | `[ ]` |
 
 ## EVID-1 — Record What Actually Happened
 
@@ -239,7 +472,8 @@ cannot be converted into collision margins. It is not a capability pass.
 The four reports produce concrete interface and data decisions, and the project
 freezes which navigation and alignment/cleaning responsibilities must be
 produced or selected by models in later evaluation, rather than being computed
-first by deterministic code and merely approved by a model. That commitment includes real
+first by deterministic code and merely approved by a model. That commitment
+includes real
 image-space perception, a model-backed 3D/reconstruction path, persistent world
 updates, slow reasoning, and fast embodied action.
 
@@ -274,12 +508,13 @@ Tests cover stale, future-dated, missing, wrong-frame, expired, superseded, and
 partly invalidated inputs. Replaying the same accepted input stream recreates
 the same policy-visible revisions.
 
-## PROP-1 — Define What A Model May Suggest
+## PROP-1 — Define What A Model Receives And May Suggest
 
 ### Goal
 
-Support different model output styles without allowing any provider to send an
-open-ended actuator command.
+Implement the common request/invocation schema above, then support different
+model output styles without allowing any provider to send an open-ended
+actuator command.
 
 ### Four Proposal Forms
 
@@ -310,9 +545,10 @@ compete with the four-form M10 API.
 
 ### Done When
 
-All four proposal forms round-trip through one provider API, invalid mixtures
-are rejected, every motion-producing form is bounded, and the repository has no
-second pane-only provider protocol.
+Provider-neutral requests, provider-specific invocations, detached inputs, and
+all four proposal forms round-trip through one API. Invalid request/response
+mixtures are rejected, every motion-producing form is bounded, and the
+repository has no second pane-only provider protocol.
 
 ## What Can Be Implemented Now
 
@@ -349,6 +585,11 @@ M10 is accepted only when:
   are frozen before later capability results are inspected.
 - [ ] Every proposal names the exact state revisions and simulation-time window
   from which it was produced.
+- [ ] The same provider-neutral request can be invoked through a baseline and
+  multiple model configurations while retaining one request digest and distinct
+  invocation digests.
+- [ ] Large sensor inputs are digest-verified attachments or authorized
+  references rather than embedded event/log payloads.
 - [ ] Stale, missing, uncertain, expired, or wrong-frame inputs fail closed.
 - [ ] All four proposal forms are supported without granting open-ended motion
   or bypassing deterministic safety.

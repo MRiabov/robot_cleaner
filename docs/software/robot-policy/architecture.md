@@ -192,6 +192,12 @@ representation.
 The types in this section are conceptual contracts. Their exact Python schema
 belongs to the milestone that implements each boundary.
 
+M10's proposed external inference boundary uses one provider-neutral request,
+typed task payloads, detached large inputs, and provider-specific invocation
+metadata as recorded in [Decision 0010](../../decisions/0010-model-request-envelope.md).
+The model view is derived from the authoritative types below; it is not a second
+copy of policy state.
+
 ### 5.1 Observation Bundle
 
 An observation bundle groups raw and derived inputs that refer to a common
