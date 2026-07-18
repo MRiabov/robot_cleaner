@@ -51,6 +51,10 @@ class WindowTargetProvider(Protocol):
         self, pose: MastTargetPose
     ) -> tuple[float, float, float]: ...
 
+    def pose_for_head_target(
+        self, head_position_m: tuple[float, float, float]
+    ) -> MastTargetPose: ...
+
     def compensated_pose_for_head_error(
         self,
         pose: MastTargetPose,
@@ -211,10 +215,18 @@ class CartesianPaneMapping:
                 strict=True,
             )
         )
+        return self.mast_pose_for_head_target(compensated)
+
+    def mast_pose_for_head_target(
+        self, head_position_m: tuple[float, float, float]
+    ) -> MastTargetPose:
+        """Solve joint targets for a cleaning-head link origin in world space."""
+        if not all(isfinite(value) for value in head_position_m):
+            raise ValueError("cleaning-head target must be finite")
         pivot_x, pivot_y, pivot_z = self.mast_pivot_m
-        delta_x = compensated[0] - pivot_x
-        delta_y = compensated[1] - pivot_y
-        delta_z = compensated[2] - pivot_z
+        delta_x = head_position_m[0] - pivot_x
+        delta_y = head_position_m[1] - pivot_y
+        delta_z = head_position_m[2] - pivot_z
         horizontal_radius = sqrt(delta_x**2 + delta_y**2)
         axis_length = sqrt(horizontal_radius**2 + delta_z**2)
         extension_m = axis_length - self.minimum_head_axis_length_m
@@ -302,6 +314,11 @@ class DeterministicCartesianWindowProvider:
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return self.mapping.cleaning_head_target_for_pose(pose)
+
+    def pose_for_head_target(
+        self, head_position_m: tuple[float, float, float]
+    ) -> MastTargetPose:
+        return self.mapping.mast_pose_for_head_target(head_position_m)
 
     def compensated_pose_for_head_error(
         self,
