@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
-from typing import Any, Mapping, Protocol, cast
+from tempfile import gettempdir
+from typing import Any, Callable, Mapping, Protocol, cast
 
 import numpy as np
 from pxr import Usd, UsdGeom
@@ -50,6 +53,16 @@ class RuntimeEntityProtocol(Protocol):
     def set_vverts(self, vertices: Any) -> Any: ...
 
 
+@dataclass(frozen=True)
+class ReviewUvMapping:
+    """Metric tiled-UV selection for one visual-only review primitive."""
+
+    physical_size_m: tuple[float, float]
+    rotation_quadrants: int
+    offset_u: float
+    offset_v: float
+
+
 def _terrain_surface(
     gs: Any,
     *,
@@ -80,6 +93,8 @@ def build_usd_fixture_scene(
     solver_substeps: int = 1,
     accepted_runtime_rigid_options: bool = False,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
+    surface_resolver: Callable[[Any, str, bool], Any] | None = None,
+    review_uv_resolver: Callable[[str], ReviewUvMapping | None] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
     terrain_profile: ResidentialTerrainProfile | None = None,
@@ -88,6 +103,7 @@ def build_usd_fixture_scene(
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
     terrain_diffuse_texture: np.ndarray | None = None,
+    terrain_surface_resolver: Callable[[Any], Any] | None = None,
     terrain_sdf_resolution: int | None = None,
     rigid_sdf_resolution: int | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
@@ -227,11 +243,13 @@ def build_usd_fixture_scene(
                     )
                 ),
                 surface=(
+                    terrain_surface_resolver(gs)
+                    if terrain_surface_resolver is not None
                     # Genesis otherwise selects its top-only visual mesh for a
                     # height field.  Double-sided terrain uses the same
                     # watertight mesh, including boundary faces; it does not
                     # add review-only geometry.
-                    _terrain_surface(
+                    else _terrain_surface(
                         gs,
                         terrain_colour=terrain_colour,
                         terrain_diffuse_texture=terrain_diffuse_texture,
@@ -354,10 +372,25 @@ def build_usd_fixture_scene(
             collision = not visual_only and (
                 entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
             )
-            surface = (
-                gs.surfaces.Default(color=surface_colours[entry.semantic_id])
-                if surface_colours is not None and entry.semantic_id in surface_colours
+            uv_mapping = (
+                review_uv_resolver(entry.semantic_id)
+                if review_uv_resolver is not None
                 else None
+            )
+            supports_uv = (
+                visual_only
+                and uv_mapping is not None
+                and (prim.IsA(UsdGeom.Cube) or prim.IsA(UsdGeom.Mesh))
+            )
+            surface = (
+                surface_resolver(gs, entry.semantic_id, supports_uv)
+                if surface_resolver is not None
+                else (
+                    gs.surfaces.Default(color=surface_colours[entry.semantic_id])
+                    if surface_colours is not None
+                    and entry.semantic_id in surface_colours
+                    else None
+                )
             )
             if prim.IsA(UsdGeom.Cube):
                 values = {
@@ -369,17 +402,31 @@ def build_usd_fixture_scene(
                     for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
                     if op.GetOpName().split(":")[-1] == "scale"
                 )
-                entity = scene.add_entity(
-                    gs.morphs.Box(
+                size = tuple(value * 2.0 for value in scale)
+                morph = (
+                    gs.morphs.Mesh(
+                        file=str(
+                            _review_uv_box_path(size, cast(ReviewUvMapping, uv_mapping))
+                        ),
                         pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
-                        size=tuple(value * 2.0 for value in scale),
+                        euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
+                        fixed=True,
+                        collision=False,
+                    )
+                    if supports_uv
+                    else gs.morphs.Box(
+                        pos=tuple(values.get("translate", (0.0, 0.0, 0.0))),
+                        size=size,
                         euler=tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0))),
                         enable_custom_vverts=(
                             entry.semantic_id in custom_vertex_semantic_ids
                         ),
                         fixed=fixed,
                         collision=collision,
-                    ),
+                    )
+                )
+                entity = scene.add_entity(
+                    morph,
                     material=material,
                     surface=surface,
                     name=entry.semantic_id,
@@ -394,11 +441,19 @@ def build_usd_fixture_scene(
                     op.GetOpName().split(":")[-1]: op.Get()
                     for op in UsdGeom.Xformable(root).GetOrderedXformOps()
                 }
-                mesh_path = runtime_mesh_path(
-                    root,
-                    entry,
-                    runtime_meshes,
-                    fallback_mesh=UsdGeom.Mesh(prim),
+                fallback_mesh = UsdGeom.Mesh(prim)
+                mesh_path = (
+                    _review_uv_mesh_path(
+                        fallback_mesh, cast(ReviewUvMapping, uv_mapping)
+                    )
+                    if supports_uv
+                    and root.GetCustomDataByKey("m8:runtime_glb_sha256") is None
+                    else runtime_mesh_path(
+                        root,
+                        entry,
+                        runtime_meshes,
+                        fallback_mesh=fallback_mesh,
+                    )
                 )
                 entity = scene.add_entity(
                     gs.morphs.Mesh(
@@ -423,6 +478,144 @@ def build_usd_fixture_scene(
     except BaseException:
         scene.destroy()
         raise
+
+
+def _review_uv_box_path(
+    size: tuple[float, float, float], mapping: ReviewUvMapping
+) -> Path:
+    """Cache an exact visual-only box with independent per-face UVs."""
+    digest = sha256(
+        f"m8-review-metric-uv-v1:{size!r}:{mapping!r}".encode()
+    ).hexdigest()[:20]
+    path = Path(gettempdir()) / "robot-cleaner" / "review-uv-boxes" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    half_x, half_y, half_z = (value / 2.0 for value in size)
+    corners = (
+        (-half_x, -half_y, -half_z),
+        (-half_x, -half_y, half_z),
+        (-half_x, half_y, -half_z),
+        (-half_x, half_y, half_z),
+        (half_x, -half_y, -half_z),
+        (half_x, -half_y, half_z),
+        (half_x, half_y, -half_z),
+        (half_x, half_y, half_z),
+    )
+    source_faces = (
+        (0, 2, 3, 1),
+        (4, 5, 7, 6),
+        (0, 1, 5, 4),
+        (2, 6, 7, 3),
+        (0, 4, 6, 2),
+        (1, 3, 7, 5),
+    )
+    face_dimensions_m = (
+        (size[1], size[2]),
+        (size[1], size[2]),
+        (size[0], size[2]),
+        (size[0], size[2]),
+        (size[0], size[1]),
+        (size[0], size[1]),
+    )
+    texture_coordinates: list[tuple[float, float]] = []
+    for width_m, height_m in face_dimensions_m:
+        face_uv = (
+            (0.0, 0.0),
+            (width_m / mapping.physical_size_m[0], 0.0),
+            (
+                width_m / mapping.physical_size_m[0],
+                height_m / mapping.physical_size_m[1],
+            ),
+            (0.0, height_m / mapping.physical_size_m[1]),
+        )
+        for _ in range(mapping.rotation_quadrants):
+            face_uv = tuple((v, -u) for u, v in face_uv)
+        texture_coordinates.extend(
+            (u + mapping.offset_u, v + mapping.offset_v) for u, v in face_uv
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    vertices = [corners[index] for face in source_faces for index in face]
+    faces = [
+        triangle
+        for offset in range(0, len(vertices), 4)
+        for triangle in (
+            (offset, offset + 1, offset + 2),
+            (offset, offset + 2, offset + 3),
+        )
+    ]
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in vertices),
+                *(f"vt {u} {v}" for u, v in texture_coordinates),
+                *(
+                    "f " + " ".join(f"{index + 1}/{index + 1}" for index in face)
+                    for face in faces
+                ),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _review_uv_mesh_path(mesh: UsdGeom.Mesh, mapping: ReviewUvMapping) -> Path:
+    """Cache a generated mesh with face-local metric planar UV coordinates."""
+    points = np.asarray(mesh.GetPointsAttr().Get(), dtype=np.float64)
+    counts = tuple(int(value) for value in mesh.GetFaceVertexCountsAttr().Get())
+    indices = tuple(int(value) for value in mesh.GetFaceVertexIndicesAttr().Get())
+    digest = sha256(
+        repr((points.tolist(), counts, indices, mapping)).encode()
+    ).hexdigest()[:20]
+    path = Path(gettempdir()) / "robot-cleaner" / "review-uv-meshes" / f"{digest}.obj"
+    if path.is_file():
+        return path
+    vertices: list[tuple[float, float, float]] = []
+    texture_coordinates: list[tuple[float, float]] = []
+    triangles: list[tuple[int, int, int]] = []
+    offset = 0
+    for count in counts:
+        face = points[np.asarray(indices[offset : offset + count], dtype=np.intp)]
+        offset += count
+        normal = np.cross(face[1] - face[0], face[2] - face[0])
+        dominant_axis = int(np.argmax(np.abs(normal)))
+        if dominant_axis == 2:
+            projected = face[:, (0, 1)]
+        elif dominant_axis == 1:
+            projected = face[:, (0, 2)]
+        else:
+            projected = face[:, (1, 2)]
+        u = projected[:, 0] / mapping.physical_size_m[0]
+        v = projected[:, 1] / mapping.physical_size_m[1]
+        for _ in range(mapping.rotation_quadrants):
+            u, v = v, -u
+        vertex_offset = len(vertices)
+        vertices.extend(tuple(float(value) for value in point) for point in face)
+        texture_coordinates.extend(
+            (float(value_u + mapping.offset_u), float(value_v + mapping.offset_v))
+            for value_u, value_v in zip(u, v, strict=True)
+        )
+        triangles.extend(
+            (vertex_offset, vertex_offset + index, vertex_offset + index + 1)
+            for index in range(1, count - 1)
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "\n".join(
+            (
+                *(f"v {x} {y} {z}" for x, y, z in vertices),
+                *(f"vt {u} {v}" for u, v in texture_coordinates),
+                *(
+                    "f " + " ".join(f"{index + 1}/{index + 1}" for index in face)
+                    for face in triangles
+                ),
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:

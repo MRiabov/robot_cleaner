@@ -1186,6 +1186,20 @@ static colliders. O8 is still **Not accepted** pending the four gap imports,
 imported isolated/integrated renders, Genesis dynamics evidence, distribution
 publication and independent review.
 
+Professional-surface implementation progress (2026-07-18): a separately
+hash-pinned Poly Haven CC0 catalog now covers sixteen architectural and terrain
+material families with 1K diffuse, roughness, OpenGL-normal and displacement
+channels. The opt-in material pass reuses the existing O2 Genesis review scene;
+it does not introduce another scene, camera portfolio or physics path. Visual
+boxes retain their exact compiled transforms and dimensions but materialize as
+non-colliding six-face metric-UV meshes that share the prepared source textures,
+so every face uses Poly Haven's declared metre-scale tiling. Genesis 1.2.2 has
+no displacement surface input, so bounded
+catalogued height amplitudes strengthen the visual normal only. Collision,
+support, cleanability and task truth remain unchanged. This is implementation
+progress, not O1/O2/O8 acceptance; the generated portfolio still requires
+independent visual review.
+
 ## O9 — Neighbourhood And External Context Objects
 
 Add these 3D objects:
