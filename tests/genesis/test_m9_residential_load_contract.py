@@ -1,0 +1,388 @@
+"""LOAD-1 residential assembly contracts without constructing Genesis."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Callable, Never, cast
+from xml.etree import ElementTree
+
+import pytest
+from pxr import Usd
+
+from robot_cleaner.domain.procedural_environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+)
+from robot_cleaner.simulation.artifact_contracts import (
+    UsdSidecarEntry,
+    canonical_json_sha256,
+)
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment import loading
+from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_NAME,
+    write_static_collidable_aggregate_urdf,
+)
+from robot_cleaner.simulation.openusd.residential_source import (
+    write_development_residential_source,
+)
+from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+from robot_cleaner.simulation.residential_source import (
+    load_residential_registration_manifest,
+)
+
+
+@dataclass
+class FakeEntity:
+    name: str
+    genesis_entity_kind: str
+    links: tuple[object, ...] = ()
+
+
+@dataclass
+class FakeJoint:
+    name: str
+    dofs_idx_local: tuple[int, ...]
+
+
+class FakeRobot(FakeEntity):
+    def __init__(self) -> None:
+        super().__init__("p0_robot", "RigidEntity")
+        names = (
+            "mast_yaw",
+            "mast_elevation",
+            "mast_extension",
+            "mast_extension_stage_2",
+            "mast_extension_stage_3",
+            "mast_extension_stage_4",
+            "stabilizer_left",
+            "stabilizer_right",
+            "elevated_camera_extension",
+        )
+        self.joints = tuple(
+            FakeJoint(name, (index + 6,)) for index, name in enumerate(names)
+        )
+        self.n_dofs = 20
+        self.position_calls: list[tuple[list[float], list[int], bool]] = []
+        self.velocity_calls: list[tuple[list[float], list[int]]] = []
+
+    def set_dofs_position(
+        self,
+        positions: list[float],
+        indices: list[int],
+        *,
+        zero_velocity: bool,
+    ) -> None:
+        self.position_calls.append((positions, indices, zero_velocity))
+
+    def set_dofs_velocity(
+        self, velocities: list[float], dofs_idx_local: list[int]
+    ) -> None:
+        self.velocity_calls.append((velocities, dofs_idx_local))
+
+
+class FakeScene:
+    def __init__(self) -> None:
+        self.robot = FakeRobot()
+        self.robot_morph: object | None = None
+        self.destroyed = False
+
+    def add_entity(self, morph: object, *, name: str) -> FakeRobot:
+        assert name == "p0_robot"
+        self.robot_morph = morph
+        return self.robot
+
+    def destroy(self) -> None:
+        self.destroyed = True
+
+
+class FakeMorphs:
+    def URDF(self, **kwargs: object) -> object:
+        return kwargs
+
+
+class FakeGenesis:
+    morphs = FakeMorphs()
+
+
+def _source(tmp_path: Path) -> tuple[Path, ResidentialSceneSpec]:
+    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    path = write_development_residential_source(
+        scene,
+        tmp_path,
+        renderer_revision="m8-o6-runtime-review-v2",
+        terrain_revision="m8-o1-genesis-terrain-v10",
+        backend_revision="genesis-1.2.2-cpu",
+        sensor_rig_revision="m9-sensor-rig-development-v1",
+    )
+    return path, scene
+
+
+def _fake_stage_builder(
+    scene: FakeScene,
+    *,
+    corrupt_entity_name: bool = False,
+) -> tuple[
+    dict[str, object],
+    Callable[..., tuple[FakeScene, dict[str, str]]],
+]:
+    captured: dict[str, object] = {}
+
+    def build(
+        stage_path: Path,
+        sidecar: UsdStageSidecar,
+        **kwargs: object,
+    ) -> tuple[FakeScene, dict[str, str]]:
+        captured.update(stage_path=stage_path, sidecar=sidecar, kwargs=kwargs)
+        entities = cast(dict[str, FakeEntity], kwargs["runtime_entities"])
+        terrain_id = cast(str, kwargs["native_terrain_semantic_id"])
+        terrain = FakeEntity(terrain_id, "RigidEntity")
+        entities[terrain_id] = terrain
+        terrain_bound = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+            entry.semantic_id for entry in sidecar.entries
+        )
+        aggregate = FakeEntity(
+            "wrong.runtime.name"
+            if corrupt_entity_name
+            else STATIC_COLLIDABLE_AGGREGATE_NAME,
+            "RigidEntity",
+            links=(
+                SimpleNamespace(
+                    geoms=tuple(
+                        object()
+                        for entry in sidecar.entries
+                        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+                        and entry.semantic_id not in terrain_bound
+                    )
+                ),
+            ),
+        )
+        mapping: dict[str, str] = {}
+        static_index = 0
+        for entry in sidecar.entries:
+            if entry.semantic_id in terrain_bound:
+                entities[entry.semantic_id] = terrain
+                mapping[entry.semantic_id] = terrain_id
+                continue
+            if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE:
+                entities[entry.semantic_id] = aggregate
+                mapping[entry.semantic_id] = (
+                    STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{static_index:06d}"
+                )
+                static_index += 1
+                continue
+            kind = (
+                "KinematicEntity"
+                if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+                else "RigidEntity"
+            )
+            name = (
+                "wrong.runtime.name"
+                if corrupt_entity_name
+                and not any(
+                    item.name == "wrong.runtime.name" for item in entities.values()
+                )
+                else entry.semantic_id
+            )
+            entities[entry.semantic_id] = FakeEntity(name, kind)
+            mapping[entry.semantic_id] = entry.geometry_prim_path
+        return scene, mapping
+
+    return captured, build
+
+
+def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registration_path, specification = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    scene = FakeScene()
+    captured, builder = _fake_stage_builder(scene)
+    build_count = 0
+
+    def build_once(value: object) -> None:
+        nonlocal build_count
+        assert value is scene
+        build_count += 1
+
+    robot_path = tmp_path / "robot.urdf"
+    robot_path.write_text("<robot name='fixture'/>", encoding="utf-8")
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", builder)
+    monkeypatch.setattr(loading, "get_genesis_module", lambda seed: FakeGenesis())
+    monkeypatch.setattr(loading, "robot_description_path", lambda: robot_path)
+    monkeypatch.setattr(loading, "build_genesis_scene", build_once)
+
+    result = loading.load_registered_residential_bundle(
+        registration_path,
+        source.registration.default_spawn_candidate_id,
+    )
+
+    assert result.scene is scene
+    assert result.spawn_candidate_id == "spawn.front.default"
+    assert result.terrain_entity_name == specification.terrain.semantic_id
+    assert result.robot_entity_name == "p0_robot"
+    assert result.robot_entity_kind == "RigidEntity"
+    assert build_count == 1
+    assert cast(dict[str, Any], captured["kwargs"])["build"] is False
+    assert cast(dict[str, Any], captured["kwargs"])["seed"] == specification.seed
+    assert cast(dict[str, Any], captured["kwargs"])["aggregate_static_collidables"]
+    spawn = next(
+        candidate
+        for candidate in specification.access_plan.spawn_candidates
+        if candidate.candidate_id == result.spawn_candidate_id
+    )
+    assert cast(dict[str, Any], scene.robot_morph)["pos"] == (
+        spawn.initial_state.position_site_m.x_m,
+        spawn.initial_state.position_site_m.y_m,
+        spawn.initial_state.position_site_m.z_m,
+    )
+    assert scene.robot.position_calls
+    assert scene.robot.position_calls[0][2]
+    assert scene.robot.velocity_calls == [([0.0] * 20, list(range(20)))]
+    assert {item.runtime_entity_kind for item in result.bindings} == {"RigidEntity"}
+    assert {item.runtime_entity_name for item in result.bindings} == {
+        specification.terrain.semantic_id,
+        STATIC_COLLIDABLE_AGGREGATE_NAME,
+    }
+    terrain_aliases = tuple(
+        item
+        for item in result.bindings
+        if item.runtime_geometry_locator == specification.terrain.semantic_id
+    )
+    assert terrain_aliases
+    assert all(
+        item.runtime_entity_name == result.terrain_entity_name
+        for item in terrain_aliases
+    )
+
+
+def test_static_collidables_compile_to_ordered_exact_aggregate_members(
+    tmp_path: Path,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    artifacts = source.registration.artifacts
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    stage = Usd.Stage.Open(artifacts.openusd_stage.location)
+    assert stage is not None
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
+    entries = tuple(
+        entry
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and entry.semantic_id not in terrain_ids
+    )
+
+    path, locators = write_static_collidable_aggregate_urdf(
+        stage,
+        entries,
+        runtime_meshes=None,
+    )
+
+    root = ElementTree.parse(path).getroot()
+    collisions = root.findall("./link/collision")
+    assert len(collisions) == len(entries) == 424
+    assert [item.get("name") for item in collisions] == [
+        entry.semantic_id for entry in entries
+    ]
+    assert len(root.findall("./link/collision/geometry/box")) == 421
+    assert len(root.findall("./link/collision/geometry/mesh")) == 3
+    assert locators[entries[0].semantic_id].endswith("::geom::000000")
+    assert locators[entries[-1].semantic_id].endswith("::geom::000423")
+
+
+def test_runtime_mapping_disagreement_is_destroyed_before_build(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    scene = FakeScene()
+    _, builder = _fake_stage_builder(scene, corrupt_entity_name=True)
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", builder)
+
+    with pytest.raises(RuntimeError, match="LOAD_RUNTIME_ENTITY_NAME_MISMATCH"):
+        loading.load_registered_residential_bundle(
+            registration_path,
+            source.registration.default_spawn_candidate_id,
+        )
+
+    assert scene.destroyed
+
+
+def test_nonterrain_visual_context_cannot_enter_the_rigid_solver(
+    tmp_path: Path,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(source.registration.artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    selected = next(
+        entry
+        for entry in sidecar.entries
+        if entry.semantic_id not in O1_TERRAIN_BOUND_SURFACE_IDS
+    )
+    visual = UsdSidecarEntry.model_validate(
+        selected.model_dump(mode="json")
+        | {
+            "interaction_role": InteractionRole.KINEMATIC_VISUAL,
+            "collision_enabled": False,
+        }
+    )
+    entries = tuple(
+        visual if entry.semantic_id == visual.semantic_id else entry
+        for entry in sidecar.entries
+    )
+    visual_sidecar = sidecar.model_copy(
+        update={
+            "entries": entries,
+            "inventory_digest": canonical_json_sha256(
+                [entry.model_dump(mode="json") for entry in entries]
+            ),
+        }
+    )
+    terrain = FakeEntity("terrain.site.heightfield", "RigidEntity")
+    mapping: dict[str, str] = {}
+    entities: dict[str, FakeEntity] = {"terrain.site.heightfield": terrain}
+    for entry in visual_sidecar.entries:
+        if entry.semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS:
+            mapping[entry.semantic_id] = "terrain.site.heightfield"
+            entities[entry.semantic_id] = terrain
+        else:
+            mapping[entry.semantic_id] = entry.geometry_prim_path
+            entities[entry.semantic_id] = FakeEntity(entry.semantic_id, "RigidEntity")
+
+    with pytest.raises(RuntimeError, match="LOAD_RUNTIME_ENTITY_KIND_MISMATCH"):
+        loading._validated_bindings(visual_sidecar, mapping, entities)  # noqa: SLF001
+
+
+def test_unadmitted_spawn_fails_before_genesis_materialization(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+
+    def must_not_build(*args: object, **kwargs: object) -> Never:
+        del args, kwargs
+        pytest.fail("Genesis materializer called for an unadmitted spawn")
+
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", must_not_build)
+
+    with pytest.raises(ValueError, match="LOAD_SPAWN_NOT_ADMITTED"):
+        loading.load_registered_residential_bundle(
+            registration_path,
+            "spawn.fabricated",
+        )

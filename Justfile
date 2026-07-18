@@ -1,6 +1,6 @@
 set shell := ["bash", "-uc"]
 
-general_test_paths := "tests/general tests/genesis/test_articulation_motion_contract.py tests/genesis/test_brush_contact_contract.py tests/genesis/test_m9_load_fixture.py tests/genesis/test_street_base_review.py tests/genesis/test_terrain_evidence.py tests/genesis/test_imported_assets_stage.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_description_geometry.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
+general_test_paths := "tests/general tests/genesis/test_articulation_motion_contract.py tests/genesis/test_brush_contact_contract.py tests/genesis/test_m9_load_fixture.py tests/genesis/test_m9_residential_load_contract.py tests/genesis/test_street_base_review.py tests/genesis/test_terrain_evidence.py tests/genesis/test_imported_assets_stage.py tests/genesis/test_openusd_export.py tests/genesis/test_robot_description_geometry.py tests/genesis/test_robot_review_contract.py tests/genesis/test_runtime_review_contract.py tests/genesis/test_scene_composition_validation.py"
 
 default: help
 
@@ -143,6 +143,10 @@ capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/mil
 # Publish one O1--O6 development source through the final M9 ENVF-1 contract.
 prepare-m9-residential-source seed="2" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-9/environment-source":
     uv run --locked python scripts/prepare_m9_residential_source.py --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
+# Materialize an admitted O1--O6 source with one native terrain and M3 robot.
+load-m9-residential-source registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/load-report.json":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/load_m9_residential_source.py --registration {{registration}} --report {{report}}
 
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
