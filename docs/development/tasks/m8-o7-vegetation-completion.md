@@ -4,6 +4,7 @@ Status: Ready for independent review
 Owner: Maksym Riabov
 Branch: `feature/m8-o7-vegetation-completion`
 Base: `feature/m8-o5-o6-completion`
+Pull request: [#152](https://github.com/MRiabov/robot_cleaner/pull/152)
 
 ## Outcome
 
@@ -157,4 +158,4 @@ evidence; only an independent review may change O7 acceptance status.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
