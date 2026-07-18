@@ -21,7 +21,7 @@ def test_single_pane_scenario_is_replayable_and_records_completion_evidence() ->
     assert first.manifest == second.manifest
     assert first.result == second.result
     assert first.result.coverage_ratio == 1.0
-    assert first.manifest.safety_parameter_revision == "p0-feasibility-v1"
+    assert first.manifest.safety_parameter_revision == "p0-feasibility-v2"
     assert first.manifest.edge_or_rinse_pass_enabled is True
     assert first.result.edge_or_rinse_completed is True
     assert first.events == second.events
@@ -49,7 +49,7 @@ def test_single_pane_demo_writes_a_jsonl_event_artifact(tmp_path: Path) -> None:
     assert "coverage" in result.stdout
     assert '"event_name":"cleaning.result"' in events_path.read_text(encoding="utf-8")
     assert (tmp_path / "single-pane-events.manifest.json").is_file()
-    assert '"safety_parameter_revision": "p0-feasibility-v1"' in (
+    assert '"safety_parameter_revision": "p0-feasibility-v2"' in (
         tmp_path / "single-pane-events.manifest.json"
     ).read_text(encoding="utf-8")
 
