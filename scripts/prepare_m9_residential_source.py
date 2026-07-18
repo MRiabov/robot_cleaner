@@ -6,8 +6,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
@@ -33,7 +33,7 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.seed < 0:
         parser.error("--seed must be non-negative")
-    scene = ResidentialSceneGenerator().generate(arguments.seed, arguments.profile)
+    scene = materialize_o1_runtime_specification(arguments.seed, arguments.profile)
     registration = write_development_residential_source(
         scene,
         arguments.output_dir,

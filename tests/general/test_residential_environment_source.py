@@ -151,3 +151,12 @@ def test_registration_loader_imports_without_pxr_or_genesis() -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_preparation_uses_exact_o1_runtime_specification() -> None:
+    source = Path("scripts/prepare_m9_residential_source.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "materialize_o1_runtime_specification(" in source
+    assert "ResidentialSceneGenerator().generate(" not in source
