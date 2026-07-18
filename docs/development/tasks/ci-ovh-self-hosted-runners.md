@@ -51,6 +51,11 @@ integration on a generated hash mismatch.
 - Organization-wide runners or runners shared with untrusted repositories.
 - ARM64 support; the locked OpenUSD runtime requires Linux x86_64 wheels.
 
+Ordinary CI may additionally use the separately owned
+[Lightning overflow runners](ci-lightning-overflow-runners.md). That extension
+does not change this task's OVH host contract or move Genesis off its dedicated
+OVH listener.
+
 ## Contracts And Invariants
 
 - CPU and memory are shared at host level. A single active job may use the full
