@@ -398,6 +398,14 @@ fails mixed-time available channels. `OBS-1` remains `[-]`: robot-mounted
 Genesis capture, calibrated instantiated transforms, semantic visibility, and
 every-accepted-scene evidence are still open.
 
+The dependent [residential truth binding](m9-truth1-residential-binding.md)
+starts `TRUTH-1` real-source integration. Policy records derive only from the
+policy observation, while an independent evaluator path verifies the exact
+registered source, environment/scene join, resolved spawn, task reference, and
+canonical denominator. `TRUTH-1` remains `[-]`: training-only robot-mounted
+sensor transforms/labels, richer accepted outcome artifacts, physical-store
+evidence, and every-accepted-scene coverage remain open.
+
 ## M10 Batches: Policy Contracts And Evidence Foundation
 
 | Status | ID | Complexity | Depends on | Deliver | Acceptance evidence |
