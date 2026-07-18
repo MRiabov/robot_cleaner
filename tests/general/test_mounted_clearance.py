@@ -1,5 +1,7 @@
 """Fail-closed Cartesian clearance for facade, uncertainty, and vegetation."""
 
+import pytest
+
 from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
 from robot_cleaner.policy.mounted_clearance import (
     MountedClearanceParameters,
@@ -242,3 +244,21 @@ def test_bounded_feedback_correction_is_authorized_but_large_error_is_not() -> N
     )
     assert refused.reason is MountedClearanceReason.TRACKING_ERROR
     assert refused.tracking_error_m == 1.0
+
+
+def test_shifted_measured_pivot_reports_consistency_component_and_error() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(
+            centerline=((-0.8, 0.0, 0.5), (0.0, 0.0, 2.0))
+        ),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(),
+    )
+
+    result = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert result.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
+    assert result.geometry_consistency_component == "pivot"
+    assert result.geometry_consistency_error_m == pytest.approx(0.2)
