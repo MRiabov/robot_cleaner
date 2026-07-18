@@ -140,8 +140,10 @@ P0 still models the contracts and failure semantics needed to represent later ph
   bounds local work and sends overflow to either of two isolated cloud
   worktrees; use `remote` mode when the laptop is already busy. See
   [the Lightning Studio development runner](docs/development/lightning-studio.md)
-  for configuration, cleanup, evidence boundaries, and examples. This applies
-  to development render artifacts, not focused local tests or canonical
+  for configuration, cleanup, evidence boundaries, and examples. Invocation
+  records from every worktree are centralized beneath the primary checkout's
+  `artifacts/development/render-dispatch/` directory. This applies to
+  development render artifacts, not focused local tests or canonical
   qualification evidence.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
   not import or initialize Genesis, generate or mesh Genesis terrain, construct

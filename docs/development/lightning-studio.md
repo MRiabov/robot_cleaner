@@ -159,12 +159,18 @@ Cleanup is activation-driven: if the Studio is asleep and receives no later
 request, expired files remain until its next activation instead of a daemon
 keeping billable compute awake.
 
-Every attempt, including a failure, writes a JSON record beneath
-`artifacts/development/render-dispatch/`. The record contains the selected
-route, Git revision, dirty-source digest, recipe arguments, Studio CPU profile,
-per-stage worktree-preparation/render/artifact-pull timings, total time, and
-retrieved artifact bytes. Locks live in a per-user temporary directory so independent Git
-worktrees on the same laptop share the same capacity limit.
+Every attempt, including a failure, writes a JSON record beneath the primary
+checkout's `artifacts/development/render-dispatch/` directory. The dispatcher
+resolves Git's common directory, so invocations from every linked development
+worktree converge on this one ignored local directory. An append-only
+`invocations.jsonl` in the same directory mirrors `started` and `finished`
+events through the repository's `structlog` JSON pipeline. Each event identifies
+the originating worktree, selected route, Git revision, dirty-source digest,
+recipe arguments, Studio CPU profile, per-stage preparation/render/artifact-pull
+timings, status, total time, and retrieved artifact bytes. An absolute
+`RENDER_DISPATCH_RECORD_DIR` remains an explicit override. Locks live in a
+per-user temporary directory so independent Git worktrees on the same laptop
+share both the capacity limit and serialized invocation-log writes.
 
 This experiment is accepted only when it saves developer time. For `N` local
 slots, compare at least three warm submissions of `N + 1` representative
