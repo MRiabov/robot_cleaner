@@ -51,6 +51,7 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     brush_normal_offset,
     mast_pivot,
     minimum_brush_axis_length,
+    minimum_head_axis_length,
     pane_front_x,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import robot_description_path
@@ -258,6 +259,7 @@ def build_m5_residential_review_scene(
         pane_center_z_m=_REVIEW_PANE_CENTER_Z_M,
         mast_pivot_m=mast_pivot(),
         minimum_axis_length_m=minimum_brush_axis_length(parameters),
+        minimum_head_axis_length_m=minimum_head_axis_length(),
         brush_normal_offset_m=brush_normal_offset(parameters),
         contact_depth_m=contact_depth_m,
     )
