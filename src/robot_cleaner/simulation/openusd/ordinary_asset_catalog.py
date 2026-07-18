@@ -1,4 +1,4 @@
-"""Compact project-owned O8 source models and prepared runtime catalog."""
+"""O8 catalog contracts plus compact project-owned non-acceptance fixtures."""
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownVariableType=false
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from hashlib import sha256
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import trimesh
@@ -20,6 +21,34 @@ from robot_cleaner.simulation.openusd.assets import (
 )
 
 O8_PROJECT_ASSET_REVISION = "m8-o8-project-owned-assets-v1"
+
+
+class O8AssetOrigin(StrEnum):
+    """Provenance class used to keep test fixtures out of accepted M8 scenes."""
+
+    IMPORTED_CC0 = "IMPORTED_CC0"
+    PROJECT_AUTHORED_FIXTURE = "PROJECT_AUTHORED_FIXTURE"
+
+
+class O8CatalogProfile(StrEnum):
+    """Explicit consumers; accepted selectors never fall back to local fixtures."""
+
+    CI_FIXTURE = "CI_FIXTURE"
+    QUICK_PIPELINE_REVIEW = "QUICK_PIPELINE_REVIEW"
+    SYNTHETIC_TRAINING = "SYNTHETIC_TRAINING"
+    M8_RUNTIME = "M8_RUNTIME"
+    M8_REVIEW = "M8_REVIEW"
+    PERCEPTION_EVAL = "PERCEPTION_EVAL"
+    ENV_012 = "ENV_012"
+
+
+LOCAL_FIXTURE_PROFILES = frozenset(
+    {
+        O8CatalogProfile.CI_FIXTURE,
+        O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        O8CatalogProfile.SYNTHETIC_TRAINING,
+    }
+)
 
 
 class O8AssetFamily(StrEnum):
@@ -40,7 +69,7 @@ class O8AssetFamily(StrEnum):
 
 
 class O8AssetSpec(BaseModel):
-    """Immutable dimensions and preparation budget for one project-owned model."""
+    """Immutable family dimensions and preparation budget, independent of source."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -55,8 +84,24 @@ class O8CatalogAsset(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
+    origin: O8AssetOrigin
     specification: O8AssetSpec
     prepared: PreparedRuntimeAsset
+
+
+class O8ImportedAssetSource(BaseModel):
+    """Pinned local input for a selectively acquired external CC0 source GLB."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    family: O8AssetFamily
+    source_glb: Path
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_uri: str = Field(pattern=r"^https://")
+    source_revision: str = Field(min_length=1)
+    license_id: Literal["CC0-1.0"] = "CC0-1.0"
+    units: Literal["m"] = "m"
+    up_axis: Literal["Y", "Z"]
 
 
 O8_ASSET_SPECS = {
@@ -130,8 +175,10 @@ MeshParts = dict[Colour, list[trimesh.Trimesh]]
 ModelBuilder = Callable[[], MeshParts]
 
 
-def prepare_o8_asset_catalog(output_dir: Path) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Prepare every deterministic project-owned model through P4's shared path."""
+def prepare_o8_local_fixture_catalog(
+    output_dir: Path,
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Prepare lightweight project-owned fixtures for CI and pipeline diagnostics."""
     source_dir = output_dir / "source"
     prepared_dir = output_dir / "prepared"
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
@@ -155,7 +202,11 @@ def prepare_o8_asset_catalog(output_dir: Path) -> dict[O8AssetFamily, O8CatalogA
         )
         if prepared.triangle_count > specification.triangle_ceiling:
             raise ValueError(f"O8_ASSET_TRIANGLE_CEILING_EXCEEDED:{family.value}")
-        asset = O8CatalogAsset(specification=specification, prepared=prepared)
+        asset = O8CatalogAsset(
+            origin=O8AssetOrigin.PROJECT_AUTHORED_FIXTURE,
+            specification=specification,
+            prepared=prepared,
+        )
         manifest = output_dir / f"{family.value}.catalog.json"
         manifest.parent.mkdir(parents=True, exist_ok=True)
         manifest.write_text(asset.model_dump_json(indent=2) + "\n", encoding="utf-8")
@@ -163,8 +214,63 @@ def prepare_o8_asset_catalog(output_dir: Path) -> dict[O8AssetFamily, O8CatalogA
     return catalog
 
 
-def load_o8_asset_catalog(output_dir: Path) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Load a complete prepared catalog and reject missing or altered runtime files."""
+def prepare_o8_imported_asset_catalog(
+    sources: tuple[O8ImportedAssetSource, ...], output_dir: Path
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Prepare one complete, explicitly pinned CC0 catalog through the P4 path.
+
+    Acquisition is deliberately outside this function. Callers use the curated
+    Poly Haven manifest/download step (or an individually verified CC0 gap
+    source), then pass only local source files whose hashes are already pinned.
+    """
+    by_family = {source.family: source for source in sources}
+    if len(by_family) != len(sources):
+        raise ValueError("O8_IMPORTED_SOURCE_FAMILY_DUPLICATE")
+    missing = set(O8AssetFamily) - set(by_family)
+    if missing:
+        family = min(missing, key=str)
+        raise ValueError(f"O8_IMPORTED_SOURCE_FAMILY_MISSING:{family.value}")
+    catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
+    prepared_dir = output_dir / "prepared"
+    for family, specification in O8_ASSET_SPECS.items():
+        source = by_family[family]
+        if (
+            not source.source_glb.is_file()
+            or _digest(source.source_glb) != source.source_sha256
+        ):
+            raise ValueError(f"O8_IMPORTED_SOURCE_CLOSURE_INVALID:{family.value}")
+        prepared = prepare_runtime_asset(
+            RuntimeAssetRequest(
+                asset_id=f"o8.{family.value}",
+                source_glb=source.source_glb,
+                source_sha256=source.source_sha256,
+                license_id=source.license_id,
+                source_uri=source.source_uri,
+                source_revision=source.source_revision,
+                target_triangles=specification.triangle_ceiling,
+                texture_max_px=specification.texture_max_px,
+                units=source.units,
+                up_axis=source.up_axis,
+            ),
+            prepared_dir / family.value,
+        )
+        asset = O8CatalogAsset(
+            origin=O8AssetOrigin.IMPORTED_CC0,
+            specification=specification,
+            prepared=prepared,
+        )
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / f"{family.value}.catalog.json").write_text(
+            asset.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+        catalog[family] = asset
+    return catalog
+
+
+def load_o8_asset_catalog(
+    output_dir: Path, *, profile: O8CatalogProfile
+) -> dict[O8AssetFamily, O8CatalogAsset]:
+    """Load a complete prepared catalog and enforce its consumer boundary."""
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
     for family in O8_ASSET_SPECS:
         path = output_dir / f"{family.value}.catalog.json"
@@ -175,14 +281,26 @@ def load_o8_asset_catalog(output_dir: Path) -> dict[O8AssetFamily, O8CatalogAsse
             raise ValueError(f"O8_ASSET_CATALOG_SPECIFICATION_MISMATCH:{family.value}")
         prepared = asset.prepared
         if (
-            prepared.license_id != "PROJECT-OWNED"
-            or prepared.source_revision != O8_PROJECT_ASSET_REVISION
-            or not prepared.runtime_glb.is_file()
+            not prepared.runtime_glb.is_file()
             or _digest(prepared.runtime_glb) != prepared.runtime_glb_sha256
             or not prepared.usd_layer.is_file()
             or _digest(prepared.usd_layer) != prepared.usd_layer_sha256
         ):
             raise ValueError(f"O8_ASSET_CATALOG_CLOSURE_INVALID:{family.value}")
+        if asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE:
+            if (
+                prepared.license_id != "PROJECT-OWNED"
+                or prepared.source_revision != O8_PROJECT_ASSET_REVISION
+            ):
+                raise ValueError(f"O8_LOCAL_FIXTURE_PROVENANCE_INVALID:{family.value}")
+            if profile not in LOCAL_FIXTURE_PROFILES:
+                raise ValueError(
+                    f"O8_IMPORTED_CATALOG_REQUIRED:{profile.value}:{family.value}"
+                )
+        elif prepared.license_id != "CC0-1.0" or not prepared.source_uri.startswith(
+            "https://"
+        ):
+            raise ValueError(f"O8_IMPORTED_PROVENANCE_INVALID:{family.value}")
         catalog[family] = asset
     return catalog
 

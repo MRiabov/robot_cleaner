@@ -16,19 +16,24 @@ from robot_cleaner.simulation.openusd.imported_assets import (
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8_PROJECT_ASSET_REVISION,
     O8AssetFamily,
-    prepare_o8_asset_catalog,
+    O8AssetOrigin,
+    O8CatalogProfile,
+    load_o8_asset_catalog,
+    prepare_o8_imported_asset_catalog,
+    prepare_o8_local_fixture_catalog,
 )
 
 
-def test_o8_catalog_covers_required_real_scale_project_owned_families(
+def test_o8_local_fixture_catalog_covers_required_real_scale_families(
     tmp_path: Path,
 ) -> None:
-    catalog = prepare_o8_asset_catalog(tmp_path / "catalog")
+    catalog = prepare_o8_local_fixture_catalog(tmp_path / "catalog")
 
     assert set(catalog) == set(O8AssetFamily)
     assert len(catalog) == 12
     for family, asset in catalog.items():
         prepared = asset.prepared
+        assert asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE
         assert prepared.license_id == "PROJECT-OWNED"
         assert prepared.source_uri == f"project://m8/o8/{family.value}"
         assert prepared.source_revision == O8_PROJECT_ASSET_REVISION
@@ -59,8 +64,12 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
     stage_dir = tmp_path / "stage"
 
-    sidecar = export_o8_imported_assets_stage(scene, stage_dir)
-    runtime_meshes = load_o8_runtime_meshes(stage_dir / "catalog")
+    sidecar = export_o8_imported_assets_stage(
+        scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    runtime_meshes = load_o8_runtime_meshes(
+        stage_dir / "catalog", catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
     entries = {
         entry.semantic_id: entry
         for entry in sidecar.entries
@@ -82,6 +91,12 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         root = stage.GetPrimAtPath(entry.prim_path)
         assert root.GetCustomDataByKey("m8:runtime_glb_sha256") == entry.geometry_digest
         assert root.GetCustomDataByKey("m8:license_id") == "PROJECT-OWNED"
+        assert root.GetCustomDataByKey("m8:asset_origin") == (
+            O8AssetOrigin.PROJECT_AUTHORED_FIXTURE.value
+        )
+        assert root.GetCustomDataByKey("m8:catalog_profile") == (
+            O8CatalogProfile.CI_FIXTURE.value
+        )
 
 
 def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) -> None:
@@ -103,7 +118,39 @@ def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) ->
     )
 
     with pytest.raises(ValueError, match="O8_ASSET_FAMILY_UNKNOWN:clutter.1"):
-        export_o8_imported_assets_stage(invalid, tmp_path / "stage")
+        export_o8_imported_assets_stage(
+            invalid,
+            tmp_path / "stage",
+            catalog_profile=O8CatalogProfile.CI_FIXTURE,
+        )
+
+
+def test_o8_accepted_runtime_selector_rejects_local_fixture_catalog(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "catalog"
+    prepare_o8_local_fixture_catalog(root)
+
+    with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_RUNTIME"):
+        load_o8_asset_catalog(root, profile=O8CatalogProfile.M8_RUNTIME)
+
+
+def test_o8_imported_catalog_requires_every_family_before_preparation(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ValueError, match="O8_IMPORTED_SOURCE_FAMILY_MISSING"):
+        prepare_o8_imported_asset_catalog((), tmp_path / "catalog")
+
+
+def test_o8_accepted_review_never_auto_generates_local_fixtures(tmp_path: Path) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+
+    with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_REVIEW"):
+        export_o8_imported_assets_stage(
+            scene,
+            tmp_path / "stage",
+            catalog_profile=O8CatalogProfile.M8_REVIEW,
+        )
 
 
 def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() -> None:

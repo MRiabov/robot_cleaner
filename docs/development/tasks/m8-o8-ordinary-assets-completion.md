@@ -1,6 +1,6 @@
 # M8 O8 Vehicles And Ordinary Assets Completion
 
-Status: Ready for independent review
+Status: In progress — imported CC0 catalog pending
 Owner: Maksym Riabov
 Branch: `feature/m8-o8-ordinary-assets-completion`
 Base: `feature/m8-o7-vegetation-completion`
@@ -8,11 +8,12 @@ Pull request: [#153](https://github.com/MRiabov/robot_cleaner/pull/153)
 
 ## Outcome
 
-Generated residential scenes contain realistically proportioned, recognisable
-vehicles, bicycles, bins, tools, tyres, furniture, toys, hose equipment and
-storage clutter. Every selected object resolves through one hash-bound catalog
-path to the exact prepared runtime GLB loaded by Genesis, with explicit
-project-owned provenance, metre normalization, bounds and collision policy.
+Generated residential scenes will contain realistically proportioned,
+recognisable imported CC0 vehicles, bicycles, bins, tools, tyres, furniture,
+toys, hose equipment and storage clutter. Every selected object resolves
+through one hash-bound catalog path to the exact prepared runtime GLB loaded by
+Genesis. Lightweight project-authored equivalents remain available only to
+explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 
 ## Source Requirements
 
@@ -30,8 +31,13 @@ project-owned provenance, metre normalization, bounds and collision policy.
 
 ## In Scope
 
-- A compact project-owned catalog covering sedan, van, bicycle, wheelie bin,
-  shovel, tyre, bench, patio furniture, toy, hose reel and storage/debris.
+- A curated Poly Haven-first imported CC0 catalog covering sedan, van, bicycle,
+  wheelie bin, shovel, tyre, bench, patio furniture, toy, hose reel and
+  storage/debris, with individually verified CC0 gap sources where Poly Haven
+  has no suitable family.
+- An explicit catalog-origin/profile split that preserves compact
+  project-authored assets for CI/debug and labelled synthetic use while making
+  them mechanically unselectable by accepted M8 consumers.
 - Shared deterministic source generation, preparation, catalog lookup,
   transforms, bounds, roles and exact Genesis runtime loading.
 - Integrated seeded placement and task-clearance effects.
@@ -52,8 +58,11 @@ project-owned provenance, metre normalization, bounds and collision policy.
   selectable catalog path.
 - Family-specific geometry creation is offline-only. Runtime composition is a
   generic catalog loop and never branches on Genesis behavior per asset family.
-- Every source is `PROJECT-OWNED`, Z-up, metre-normalized, unbranded and below
-  its Decision 0005 triangle/texture ceiling.
+- Accepted catalog sources are imported, pinned `CC0-1.0`, metre-normalized,
+  unbranded and below their Decision 0005 triangle/texture ceilings.
+- `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and `SYNTHETIC_TRAINING` may select the
+  project-authored fixtures. `M8_RUNTIME`, `M8_REVIEW`, `PERCEPTION_EVAL`, and
+  `ENV_012` reject them with `O8_IMPORTED_CATALOG_REQUIRED`.
 - Reachable or protected objects retain static/dynamic collision truth; an
   object proven outside the task region may be collision-free visual context.
 - Missing files, hashes, family IDs, geometry, support or role decisions fail
@@ -83,8 +92,10 @@ project-owned provenance, metre normalization, bounds and collision policy.
 
 ## Model And Data Work
 
-No learned model is changed. The project-owned source models are deterministic
-code-derived artifacts with explicit revision, license and SHA-256 closure.
+No learned model is changed. Project-authored fixtures may later contribute to
+an explicitly labelled synthetic-training ablation, but their samples retain a
+distinct origin/domain label and cannot count as realistic-scene coverage or
+sealed evaluation data.
 
 ## Required Verification
 
@@ -102,20 +113,13 @@ just ci-genesis
 - Integrated front/rear dense-clutter views from the exact selected GLBs.
 - Shaded, semantic-ID, collision-role, normal, edge and world-bounds passes.
 
-The exact Genesis review output is reproducible with
-`just render-m8-o8-ordinary-assets` at
-`artifacts/milestone-8/o8-ordinary-assets/`. The isolated catalog manifest
-binds 79 artifacts for 12 runtime assets across 13 views and six passes. The
-integrated manifest binds 25 artifacts across four views and six passes, with
-421 scene mappings. Both manifests retain `PENDING_VISUAL_INSPECTION` so that
-this implementation handoff cannot self-accept the batch.
-
-Internal visual QA inspected every shaded catalog and integrated view plus the
-representative semantic-ID, collision-role, normal, edge and world-bounds
-diagnostics. The 12 objects are upright, grounded, recognisable and materially
-distinct; the integrated front-drive and rear-clutter views preserve the
-nominal site routes while exposing the sedan, bicycle, movable bin, bench and
-hose reel in their task context.
+`just render-m8-o8-local-fixtures` writes explicit non-acceptance pipeline
+diagnostics to `artifacts/milestone-8/o8-local-fixtures/`. Its manifest claim
+boundary states that the project-authored assets prove only preparation, hash,
+OpenUSD, material and Genesis-render plumbing. The earlier 79 isolated and 25
+integrated images are reclassified under this boundary and cannot accept O8.
+The imported-CC0 review portfolio will be regenerated after the curated catalog
+is prepared.
 
 ## Validation Record
 
@@ -130,8 +134,9 @@ hose reel in their task context.
 
 ## Documentation Impact
 
-The tracker remains **Not accepted**. This task and its PR hand off evidence for
-independent review; implementation does not self-accept O8.
+The tracker remains **Not accepted**. The catalog split is reviewable now, but
+O8 cannot return to independent visual review until imported CC0 assets replace
+the local fixtures in every accepted selector.
 
 ## Open Decisions And Escalation Points
 
@@ -142,10 +147,10 @@ independent review; implementation does not self-accept O8.
 
 ## Completion Checklist
 
-- [x] Observable outcome is implemented.
+- [ ] Observable outcome is implemented with imported CC0 assets.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
-- [x] Required demonstration or evaluation evidence is reproducible.
+- [ ] Required imported-asset demonstration or evaluation evidence is reproducible.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.

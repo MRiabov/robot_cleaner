@@ -64,7 +64,7 @@ from robot_cleaner.simulation.genesis.environment.review.opening_assemblies impo
     render_o3_doors_windows,
 )
 from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
-    render_o8_ordinary_assets_review,
+    render_o8_local_asset_fixtures,
 )
 from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
@@ -854,16 +854,16 @@ def render_m8_o7_vegetation(
     typer.echo(render_o7_vegetation_review(seed, profile, output_dir))
 
 
-@app.command("render-m8-o8-ordinary-assets")
-def render_m8_o8_ordinary_assets(
+@app.command("render-m8-o8-local-fixtures")
+def render_m8_o8_local_fixtures(
     seed: int = typer.Option(202, "--seed", min=0),
     profile: str = typer.Option("rear-family-clutter", "--profile"),
     output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o8-ordinary-assets"), "--output-dir"
+        Path("artifacts/milestone-8/o8-local-fixtures"), "--output-dir"
     ),
 ) -> None:
-    """Render the exact O8 prepared GLBs in isolated and integrated Genesis views."""
-    typer.echo(render_o8_ordinary_assets_review(seed, profile, output_dir))
+    """Render lightweight O8 fixtures as non-acceptance pipeline diagnostics."""
+    typer.echo(render_o8_local_asset_fixtures(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")
