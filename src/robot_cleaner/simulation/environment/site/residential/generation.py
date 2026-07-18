@@ -669,7 +669,7 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.VEHICLE,
                 InteractionRole.STATIC_COLLIDABLE,
                 3.2,
-                3.6,
+                3.5,
                 vehicle_size[2] / 2.0,
                 *vehicle_size,
                 None,
