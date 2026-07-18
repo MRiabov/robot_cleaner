@@ -6,7 +6,11 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
     PreparedResidentialTextureCatalog,
@@ -26,6 +30,15 @@ _HALF_TURN_ONLY_MATERIALS = frozenset(
         SurfaceMaterial.DECKING,
         SurfaceMaterial.SLATE,
         SurfaceMaterial.TIMBER,
+    }
+)
+_JOINED_FACADE_MATERIALS = frozenset(
+    {
+        SurfaceMaterial.BRICK,
+        SurfaceMaterial.RENDER,
+        SurfaceMaterial.ROUGHCAST,
+        SurfaceMaterial.PAINTED_MASONRY,
+        SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
     }
 )
 _REVIEW_GLASS_OPACITY = 0.28
@@ -92,26 +105,53 @@ def genesis_review_uv_resolver(
     objects = {item.semantic_id: item for item in specification.objects}
 
     def resolve(semantic_id: str) -> ReviewUvMapping | None:
-        material = objects[semantic_id].material
+        item = objects[semantic_id]
+        material = item.material
         if material is None or material in (
             SurfaceMaterial.GLASS,
             SurfaceMaterial.UPVC,
         ):
             return None
         texture_set = catalog.for_material(material)
+        if (
+            item.kind in {SceneObjectKind.FACADE, SceneObjectKind.GABLE}
+            and material in _JOINED_FACADE_MATERIALS
+        ):
+            return _joined_facade_uv_mapping(specification.seed, item, texture_set)
         transform = _seeded_uv_transform(
             specification.seed,
             semantic_id,
             half_turn_only=material in _HALF_TURN_ONLY_MATERIALS,
         )
         return ReviewUvMapping(
-            physical_size_m=texture_set.physical_size_m,
+            physical_size_m=texture_set.visual_size_m,
             rotation_quadrants=transform[0],
             offset_u=transform[1],
             offset_v=transform[2],
         )
 
     return resolve
+
+
+def _joined_facade_uv_mapping(
+    seed: int, item: SceneObject, texture_set: PreparedTextureSet
+) -> ReviewUvMapping:
+    """Anchor joined wall members to one world-metric facade texture phase."""
+    bounds = item.geometry.world_bounds
+    width_x_m = bounds.maximum.x_m - bounds.minimum.x_m
+    width_y_m = bounds.maximum.y_m - bounds.minimum.y_m
+    horizontal_origin_m = (
+        bounds.minimum.x_m if width_x_m >= width_y_m else bounds.minimum.y_m
+    )
+    phase = _seeded_uv_transform(
+        seed, f"joined-facade:{item.material}", half_turn_only=True
+    )
+    return ReviewUvMapping(
+        physical_size_m=texture_set.visual_size_m,
+        rotation_quadrants=0,
+        offset_u=horizontal_origin_m / texture_set.visual_size_m[0] + phase[1],
+        offset_v=bounds.minimum.z_m / texture_set.visual_size_m[1] + phase[2],
+    )
 
 
 def genesis_terrain_surface(
@@ -221,8 +261,8 @@ def _world_uv(
     texture_set: PreparedTextureSet,
     transform: tuple[int, float, float],
 ) -> tuple[np.ndarray, np.ndarray]:
-    u = x_m / texture_set.physical_size_m[0]
-    v = y_m / texture_set.physical_size_m[1]
+    u = x_m / texture_set.visual_size_m[0]
+    v = y_m / texture_set.visual_size_m[1]
     for _ in range(transform[0]):
         u, v = v, -u
     return (u + transform[1]) % 1.0, (v + transform[2]) % 1.0

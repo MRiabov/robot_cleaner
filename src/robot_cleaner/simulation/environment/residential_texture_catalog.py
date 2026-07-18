@@ -8,7 +8,9 @@ from json import dumps, loads
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
+from time import sleep
 from typing import Any, Literal
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 import numpy as np
@@ -21,7 +23,8 @@ from robot_cleaner.domain.visual_rendering import RuntimeRenderProfile
 _API_ROOT = "https://api.polyhaven.com/files"
 _DOWNLOAD_ROOT = "https://dl.polyhaven.org/"
 _USER_AGENT = "robot-cleaner-m8-selective-acquisition/1"
-TEXTURE_CATALOG_REVISION = "m8-residential-polyhaven-textures-v1"
+_DOWNLOAD_ATTEMPTS = 5
+TEXTURE_CATALOG_REVISION = "m8-residential-polyhaven-textures-v2"
 POLYHAVEN_TEXTURE_SET_IDS: dict[SurfaceMaterial, str] = {
     SurfaceMaterial.CONCRETE: "polyhaven.concrete-floor-02",
     SurfaceMaterial.TARMAC: "polyhaven.asphalt-02",
@@ -36,6 +39,9 @@ POLYHAVEN_TEXTURE_SET_IDS: dict[SurfaceMaterial, str] = {
     SurfaceMaterial.DECKING: "polyhaven.wood-planks-grey",
     SurfaceMaterial.BRICK: "polyhaven.red-brick-03",
     SurfaceMaterial.RENDER: "polyhaven.beige-wall-001",
+    SurfaceMaterial.ROUGHCAST: "polyhaven.plastered-wall",
+    SurfaceMaterial.PAINTED_MASONRY: "polyhaven.painted-plaster-wall",
+    SurfaceMaterial.WEATHERED_PAINTED_MASONRY: "polyhaven.concrete-wall-003",
     SurfaceMaterial.SLATE: "polyhaven.roof-slates-02",
     SurfaceMaterial.TIMBER: "polyhaven.wood-plank-wall",
     SurfaceMaterial.METAL: "polyhaven.metal-plate-02",
@@ -77,6 +83,7 @@ class PolyHavenTextureSelection(BaseModel):
     authors: tuple[str, ...] = Field(min_length=1)
     license_id: Literal["CC0-1.0"]
     physical_size_m: tuple[float, float]
+    visual_scale_multiplier: float = Field(default=1.0, ge=0.5, le=4.0)
     height_scale_m: float = Field(gt=0.0, le=0.1)
     channels: dict[TextureChannel, TextureChannelPin]
 
@@ -148,6 +155,7 @@ class PreparedTextureSet(BaseModel):
     authors: tuple[str, ...]
     license_id: Literal["CC0-1.0"]
     physical_size_m: tuple[float, float]
+    visual_scale_multiplier: float = Field(default=1.0, ge=0.5, le=4.0)
     height_scale_m: float = Field(gt=0.0, le=0.1)
     channels: tuple[PreparedTextureChannel, ...]
 
@@ -163,6 +171,13 @@ class PreparedTextureSet(BaseModel):
             return next(item for item in self.channels if item.channel is channel)
         except StopIteration as error:
             raise ValueError("M8_TEXTURE_PREPARED_CHANNEL_MISSING") from error
+
+    @property
+    def visual_size_m(self) -> tuple[float, float]:
+        """Return calibrated tiling size without overwriting source provenance."""
+        return tuple(
+            size * self.visual_scale_multiplier for size in self.physical_size_m
+        )
 
 
 class PreparedResidentialTextureCatalog(BaseModel):
@@ -308,7 +323,10 @@ def _prepare_texture_set(
     _enhance_normal_map(
         normal_path,
         target_dir / f"{TextureChannel.DISPLACEMENT.value}.png",
-        selection.physical_size_m,
+        tuple(
+            size * selection.visual_scale_multiplier
+            for size in selection.physical_size_m
+        ),
         selection.height_scale_m,
     )
     channels = [
@@ -325,6 +343,7 @@ def _prepare_texture_set(
         authors=selection.authors,
         license_id=selection.license_id,
         physical_size_m=selection.physical_size_m,
+        visual_scale_multiplier=selection.visual_scale_multiplier,
         height_scale_m=selection.height_scale_m,
         channels=tuple(channels),
     )
@@ -332,8 +351,7 @@ def _prepare_texture_set(
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
     request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _USER_AGENT})
-    with urlopen(request, timeout=60) as response:  # noqa: S310 - pinned HTTPS host
-        payload = loads(response.read())
+    payload = loads(_read_url_with_retries(request, timeout=60))
     if not isinstance(payload, dict):
         raise ValueError(f"M8_TEXTURE_API_INVALID:{asset_id}")
     return payload
@@ -370,8 +388,7 @@ def _download_verified(url: str, pin: TextureChannelPin, target: Path) -> None:
     if not url.startswith(_DOWNLOAD_ROOT):
         raise ValueError("M8_TEXTURE_DOWNLOAD_HOST_INVALID")
     request = Request(url, headers={"User-Agent": _USER_AGENT})
-    with urlopen(request, timeout=120) as response:  # noqa: S310 - validated host
-        content = response.read()
+    content = _read_url_with_retries(request, timeout=120)
     if (
         len(content) != pin.size_bytes
         or md5(content, usedforsecurity=False).hexdigest() != pin.md5
@@ -379,6 +396,21 @@ def _download_verified(url: str, pin: TextureChannelPin, target: Path) -> None:
         raise ValueError(f"M8_TEXTURE_DOWNLOAD_HASH_MISMATCH:{target.name}")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
+
+
+def _read_url_with_retries(request: Request, *, timeout: int) -> bytes:
+    """Read one pinned Poly Haven response through bounded transient retries."""
+    for attempt in range(_DOWNLOAD_ATTEMPTS):
+        try:
+            with urlopen(  # noqa: S310 - validated host
+                request, timeout=timeout
+            ) as response:
+                return response.read()
+        except (ConnectionError, TimeoutError, URLError):
+            if attempt + 1 == _DOWNLOAD_ATTEMPTS:
+                raise
+            sleep(0.5 * (attempt + 1))
+    raise AssertionError("unreachable Poly Haven retry state")
 
 
 def _prepare_channel(source: Path, target: Path, texture_max_px: int) -> None:

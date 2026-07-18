@@ -380,7 +380,7 @@ def _add_gable_roof(
                     size_z_m=wall_rise_m,
                     pitch_deg=profile.roof_pitch_deg,
                 ),
-                material=SurfaceMaterial.BRICK,
+                material=profile.facade_material,
                 owner="customer",
                 parent_id="house.main",
                 protected=True,

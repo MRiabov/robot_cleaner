@@ -70,8 +70,33 @@ def build_house_shell(
     merely change coverage tags or material colours.
     """
     profile = _shell_profile(profile_id, seed, house_form=house_form)
-    profile = replace(profile, rear_extension_rear_y_m=rear_extension_rear_y_m)
+    profile = replace(
+        profile,
+        rear_extension_rear_y_m=rear_extension_rear_y_m,
+        facade_material=_sample_facade_material(profile_id, seed, "customer"),
+        adjoining_facade_material=_sample_facade_material(
+            profile_id, seed, "adjoining-west"
+        ),
+    )
     return _build(profile)
+
+
+def _sample_facade_material(
+    profile_id: str, seed: int, house_key: str
+) -> SurfaceMaterial:
+    """Sample one reproducible Irish residential finish per generated house."""
+    random = Random(f"facade-finish:{profile_id}:{seed}:{house_key}")
+    return random.choices(
+        (
+            SurfaceMaterial.BRICK,
+            SurfaceMaterial.ROUGHCAST,
+            SurfaceMaterial.RENDER,
+            SurfaceMaterial.PAINTED_MASONRY,
+            SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
+        ),
+        weights=(25, 30, 25, 15, 5),
+        k=1,
+    )[0]
 
 
 def house_rear_structural_boundary_y_m(
@@ -482,6 +507,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         planes["front"],
         openings,
         wall_thickness_m,
+        material=profile.facade_material,
     )
     _add_x_aperture_wall(
         objects,
@@ -489,6 +515,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         planes["rear"],
         rear_openings,
         wall_thickness_m,
+        material=profile.facade_material,
     )
     _add_y_aperture_wall(
         objects,
@@ -496,6 +523,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
         planes["east"],
         east_openings,
         wall_thickness_m,
+        material=profile.facade_material,
     )
     if profile.settlement_attachment == "detached":
         add(
@@ -508,7 +536,7 @@ def _build(profile: HouseShellProfile) -> tuple[SceneObject, ...]:
                 wall_thickness_m,
                 profile.depth_m,
                 wall_height_m,
-                SurfaceMaterial.BRICK,
+                profile.facade_material,
                 parent_id="house.main",
                 tags=("structural-wall", "west", "detached-edge"),
             )
@@ -714,7 +742,7 @@ def _add_adjoining_settlement_shell(
                 wall_thickness_m,
                 profile.depth_m,
                 adjoining_wall_height_m,
-                SurfaceMaterial.BRICK,
+                profile.adjoining_facade_material,
                 parent_id="house.main",
                 owner="neighbour",
                 tags=("settlement-attachment", "outer-wall", "adjoining-house"),
@@ -758,6 +786,7 @@ def _add_adjoining_settlement_shell(
             semantic_prefix="house.adjoining.west.facade",
             parent_id="house.main",
             owner="neighbour",
+            material=profile.adjoining_facade_material,
         )
         for opening in openings:
             _add_opening_geometry(
@@ -808,7 +837,7 @@ def _add_adjoining_settlement_shell(
                     size_z_m=rise_m,
                     pitch_deg=profile.roof_pitch_deg,
                 ),
-                material=SurfaceMaterial.BRICK,
+                material=profile.adjoining_facade_material,
                 owner="neighbour",
                 parent_id="house.main",
                 protected=True,

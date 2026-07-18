@@ -1,6 +1,7 @@
 from copy import deepcopy
-from hashlib import sha256
+from hashlib import md5, sha256
 from pathlib import Path
+from urllib.error import URLError
 
 import pytest
 from PIL import Image
@@ -11,6 +12,8 @@ from robot_cleaner.simulation.environment.residential_texture_catalog import (
     TEXTURE_CATALOG_REVISION,
     PolyHavenTextureSelection,
     TextureChannel,
+    TextureChannelPin,
+    _download_verified,
     _prepare_channel,
     _validated_channel_descriptors,
     load_texture_manifest,
@@ -20,15 +23,15 @@ _MANIFEST = (
     Path(__file__).parents[2]
     / "config"
     / "procedural-environments"
-    / "m8-polyhaven-residential-textures-v1.json"
+    / "m8-polyhaven-residential-textures-v2.json"
 )
 
 
-def test_checked_in_texture_catalog_covers_sixteen_professional_surfaces() -> None:
+def test_checked_in_texture_catalog_covers_nineteen_professional_surfaces() -> None:
     manifest = load_texture_manifest(_MANIFEST)
 
     assert manifest.catalog_revision == TEXTURE_CATALOG_REVISION
-    assert len(manifest.textures) == 16
+    assert len(manifest.textures) == 19
     assert {item.surface_material for item in manifest.textures} == set(
         POLYHAVEN_TEXTURE_SET_IDS
     )
@@ -40,6 +43,13 @@ def test_checked_in_texture_catalog_covers_sixteen_professional_surfaces() -> No
     assert all(0.0 < item.height_scale_m <= 0.1 for item in manifest.textures)
     assert SurfaceMaterial.GLASS not in POLYHAVEN_TEXTURE_SET_IDS
     assert SurfaceMaterial.UPVC not in POLYHAVEN_TEXTURE_SET_IDS
+    weathered = next(
+        item
+        for item in manifest.textures
+        if item.surface_material is SurfaceMaterial.WEATHERED_PAINTED_MASONRY
+    )
+    assert weathered.physical_size_m == (3.0, 3.0)
+    assert weathered.visual_scale_multiplier == 2.0
 
 
 def test_polyhaven_descriptor_rejects_changed_channel_pin() -> None:
@@ -66,6 +76,51 @@ def test_profile_preparation_is_bounded_and_deterministic(tmp_path: Path) -> Non
         sha256(first.read_bytes()).hexdigest()
         == sha256(second.read_bytes()).hexdigest()
     )
+
+
+def test_verified_download_retries_transient_connection_failures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = b"pinned-texture-channel"
+    attempts = 0
+
+    class Response:
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return content
+
+    def open_with_transient_failures(*_: object, **__: object) -> Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise URLError("temporary reset")
+        return Response()
+
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.environment.residential_texture_catalog.urlopen",
+        open_with_transient_failures,
+    )
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.environment.residential_texture_catalog.sleep",
+        lambda _: None,
+    )
+    target = tmp_path / "channel.jpg"
+    _download_verified(
+        "https://dl.polyhaven.org/pinned-channel.jpg",
+        TextureChannelPin(
+            md5=md5(content, usedforsecurity=False).hexdigest(),
+            size_bytes=len(content),
+        ),
+        target,
+    )
+
+    assert attempts == 3
+    assert target.read_bytes() == content
 
 
 def _descriptor_for(
