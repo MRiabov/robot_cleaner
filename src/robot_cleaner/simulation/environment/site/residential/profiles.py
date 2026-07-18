@@ -1,6 +1,7 @@
 """Fixed and grammar-backed residential generation profiles."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 from robot_cleaner.domain.procedural_environment import (
     EnvironmentDifficulty,
@@ -31,6 +32,9 @@ class ExtensionDoorSpec:
     width_m: float = 1.0
     height_m: float = 2.1
     glazed: bool = True
+    arrangement: Literal["single-hinged", "french-pair", "sliding-patio"] = (
+        "single-hinged"
+    )
 
 
 @dataclass(frozen=True)

@@ -75,6 +75,33 @@ def test_o2_robot_view_stays_above_the_camera_location_terrain() -> None:
     )
 
 
+def test_o2_extension_door_detail_tracks_the_complete_door_assembly() -> None:
+    specification = materialize_o1_runtime_specification(205, "tralee-reference-10")
+    door_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith("rear.extension.")
+        and ".door." in item.semantic_id
+    ]
+    expected_center_x = (
+        min(bounds.minimum.x_m for bounds in door_bounds)
+        + max(bounds.maximum.x_m for bounds in door_bounds)
+    ) / 2.0
+    expected_center_z = (
+        min(bounds.minimum.z_m for bounds in door_bounds)
+        + max(bounds.maximum.z_m for bounds in door_bounds)
+    ) / 2.0
+    garden_edge_y = max(bounds.maximum.y_m for bounds in door_bounds)
+
+    position, target, _up = house_camera_poses(specification)["extension-door-detail"]
+
+    assert target == pytest.approx(
+        (expected_center_x, garden_edge_y, expected_center_z)
+    )
+    assert position[0] > target[0]
+    assert position[1] > target[1]
+
+
 @pytest.mark.genesis_case("o2-visual")
 def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) -> None:
     render_o2_house_structural_review(
@@ -90,6 +117,7 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
             "robot-height-front",
             "facade-aperture-close-up",
             "extension-join-close-up",
+            "extension-door-detail",
         ),
     )
     image_path = tmp_path / "o2-house-structural.png"
@@ -132,6 +160,7 @@ def test_o2_runtime_render_contains_compiled_structural_house(tmp_path: Path) ->
         "robot-height-front",
         "facade-aperture-close-up",
         "extension-join-close-up",
+        "extension-door-detail",
     } <= set(manifest["views"])
     for view_id in manifest["views"]:
         for pass_id in manifest["passes"]:

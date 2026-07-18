@@ -35,7 +35,7 @@ from robot_cleaner.simulation.openusd.building_structure import (
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
 
-O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v11"
+O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v12"
 O2_RUNTIME_VIEW_IDS = (
     "front",
     "rear",
@@ -50,6 +50,7 @@ O2_RUNTIME_VIEW_IDS = (
     "facade-aperture-close-up",
     "roof-drainage-close-up",
     "extension-join-close-up",
+    "extension-door-detail",
     "foundation-join-close-up",
 )
 O2_STRUCTURAL_FORM_CASES = (
@@ -560,6 +561,42 @@ def _camera_poses(
         if front_aperture_bounds
         else minimum_z + house_height * 0.38
     )
+    extension_door_bounds = [
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith("rear.extension.")
+        and ".door." in item.semantic_id
+    ]
+    if extension_door_bounds:
+        door_minimum_x = min(bounds.minimum.x_m for bounds in extension_door_bounds)
+        door_maximum_x = max(bounds.maximum.x_m for bounds in extension_door_bounds)
+        door_maximum_y = max(bounds.maximum.y_m for bounds in extension_door_bounds)
+        door_minimum_z = min(bounds.minimum.z_m for bounds in extension_door_bounds)
+        door_maximum_z = max(bounds.maximum.z_m for bounds in extension_door_bounds)
+        door_center_x = (door_minimum_x + door_maximum_x) / 2.0
+        door_center_z = (door_minimum_z + door_maximum_z) / 2.0
+        door_width = door_maximum_x - door_minimum_x
+        door_height = door_maximum_z - door_minimum_z
+        door_camera_distance = max(door_width * 1.45, 2.6)
+        extension_door_detail = (
+            (
+                door_center_x + door_width * 0.8,
+                door_maximum_y + door_camera_distance,
+                door_center_z + door_height * 0.03,
+            ),
+            (door_center_x, door_maximum_y, door_center_z),
+            (0.0, 0.0, 1.0),
+        )
+    else:
+        extension_door_detail = (
+            (
+                maximum_x + max(span * 0.18, 2.6),
+                maximum_y + max(span * 0.18, 2.6),
+                minimum_z + house_height * 0.28,
+            ),
+            (center_x, maximum_y, minimum_z + house_height * 0.28),
+            (0.0, 0.0, 1.0),
+        )
     robot_camera_y = minimum_y - max(span * 0.65, 8.0)
     robot_camera_z = specification.terrain.height_at_m(center_x, robot_camera_y) + 1.2
     return {
@@ -636,6 +673,7 @@ def _camera_poses(
             (center_x, maximum_y - span * 0.18, minimum_z + house_height * 0.28),
             (0.0, 0.0, 1.0),
         ),
+        "extension-door-detail": extension_door_detail,
         "foundation-join-close-up": (
             (
                 minimum_x - max(span * 0.28, 4.0),
