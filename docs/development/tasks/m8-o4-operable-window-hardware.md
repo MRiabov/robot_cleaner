@@ -121,8 +121,10 @@ development review evidence and is not an O4 acceptance verdict.
 Record the motion portfolio with:
 
 ```bash
-just render-m8-o4-operable-motion 801 dublin-operable-windows \
-  /tmp/m8-o4-operable-motion
+just render-dispatch render-m8-o4-operable-motion \
+  artifacts/milestone-8/o4-final-window-motion-20260718 \
+  '801 dublin-operable-windows \
+  artifacts/milestone-8/o4-final-window-motion-20260718' remote 1 2
 ```
 
 The three MP4s interpolate the exact scene pane, moving sash-frame, and stay
@@ -143,6 +145,28 @@ passes plus the overview, for 91 digest-recorded images. The shaded,
 semantic-ID, and collision-colour decorative-grid close-ups were inspected with
 the side-hung, top-hung, and vertical-sash shaded close-ups. Ten decorative bar
 IDs are visible and the collision pass classifies them as visual-only.
+
+The final post-review correction uses 300 mm customer-house exterior walls and
+160 mm-thick, 500 mm-deep stone sills derived from the wall depth. Their rear
+bearing and exterior projection now cover the complete recessed lower-frame
+depth, removing the wall strip exposed by oblique cameras. The motion recorder
+also isolates one active mechanism per clip while keeping the other two closed,
+so the narrow side-hung and wider awning sections cannot be visually confused.
+
+Both final native-resolution portfolios were dispatched to the two isolated
+Lightning CPU workers from source revision `9a8d3dc3ef50ae4d076fd0f403d0e18086c11760`:
+
+- `o4-final-window-review-20260718`: 18 views, five passes and one overview;
+  5,944,700 bytes retrieved in 58.43 seconds, including 42.44 seconds for the
+  remote recipe;
+- `o4-final-window-motion-20260718`: three isolated 48-frame MP4s plus three
+  frame strips; 1,509,240 bytes retrieved in 57.69 seconds, including 37.81
+  seconds for the remote recipe.
+
+The front, rear, left, right, north-east perspective, four window close-ups,
+decorative semantic/collision passes and all three motion strips were inspected
+at original detail. This remains `FAST_KINEMATIC_VISUAL` evidence; physics,
+contact, cleaning and policy behavior are not evaluated.
 
 ## Documentation Impact
 
