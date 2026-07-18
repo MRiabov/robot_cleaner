@@ -2,9 +2,6 @@
 
 set -euo pipefail
 
-readonly DEFAULT_RUNNER_COUNT=3
-readonly MAX_RUNNER_COUNT=3
-readonly RUNNER_NAME_PREFIX=lightning-ci
 readonly RUNNER_LABELS=robot-ci,robot-ci-ordinary,robot-ci-lightning
 readonly MANAGED_START='# BEGIN robot-cleaner Lightning CI runners'
 readonly MANAGED_END='# END robot-cleaner Lightning CI runners'
@@ -15,15 +12,18 @@ Usage:
   scripts/provision_lightning_github_runners.sh \
     --repository-url https://github.com/OWNER/REPOSITORY \
     --runner-version VERSION \
-    --runner-sha256 SHA256 [options]
+    --runner-sha256 SHA256 \
+    --runner-name lightning-ci-N
 
 Run this command inside the configured Lightning Studio. It reads one
 repository runner registration token from standard input. The token is used
 only for missing runner registrations and is never written to disk.
 
+Exactly one listener is installed in this Studio. The fleet orchestrator maps
+lightning-ci-1 through lightning-ci-3 onto distinct Studio machines.
+
 Options:
-  --runner-count COUNT    Ordinary runner listeners to maintain (default: 3; max: 3)
-  --help                  Show this help
+  --help    Show this help
 EOF
 }
 
@@ -35,7 +35,7 @@ fail() {
 repository_url=
 runner_version=
 runner_sha256=
-runner_count=$DEFAULT_RUNNER_COUNT
+runner_name=
 
 while (($# > 0)); do
     case "$1" in
@@ -51,8 +51,8 @@ while (($# > 0)); do
             runner_sha256=${2:-}
             shift 2
             ;;
-        --runner-count)
-            runner_count=${2:-}
+        --runner-name)
+            runner_name=${2:-}
             shift 2
             ;;
         --help)
@@ -72,10 +72,8 @@ done
     fail "--runner-version must contain a semantic version"
 [[ $runner_sha256 =~ ^[0-9a-f]{64}$ ]] || \
     fail "--runner-sha256 must contain 64 lowercase hexadecimal characters"
-[[ $runner_count =~ ^[1-9][0-9]*$ ]] || \
-    fail "--runner-count must be a positive integer"
-((runner_count <= MAX_RUNNER_COUNT)) || \
-    fail "--runner-count must not exceed ${MAX_RUNNER_COUNT}"
+[[ $runner_name =~ ^lightning-ci-[123]$ ]] || \
+    fail "--runner-name must be lightning-ci-1, lightning-ci-2, or lightning-ci-3"
 [[ $(uname -m) == x86_64 ]] || fail "Lightning CI runners require x86_64"
 command -v curl >/dev/null || fail "curl is required"
 command -v flock >/dev/null || fail "flock is required"
@@ -97,43 +95,36 @@ curl --fail --location --retry 3 --output "$temporary_archive" "$runner_url"
 echo "${runner_sha256}  ${temporary_archive}" | sha256sum --check --status || \
     fail "downloaded runner archive failed checksum verification"
 
-for runner_number in $(seq 1 "$runner_count"); do
-    runner_name="${RUNNER_NAME_PREFIX}-${runner_number}"
-    runner_directory="${runner_root}/${runner_name}"
-    if [[ ! -e ${runner_directory}/.runner ]]; then
-        mkdir -p "$runner_directory"
-        tar -xzf "$temporary_archive" -C "$runner_directory"
-        (
-            cd "$runner_directory"
-            ./config.sh \
-                --unattended \
-                --replace \
-                --url "$repository_url" \
-                --token "$registration_token" \
-                --name "$runner_name" \
-                --labels "$RUNNER_LABELS" \
-                --work _work
-        )
-    fi
-done
+runner_directory="${runner_root}/${runner_name}"
+if [[ ! -e ${runner_directory}/.runner ]]; then
+    mkdir -p "$runner_directory"
+    tar -xzf "$temporary_archive" -C "$runner_directory"
+    (
+        cd "$runner_directory"
+        ./config.sh \
+            --unattended \
+            --replace \
+            --url "$repository_url" \
+            --token "$registration_token" \
+            --name "$runner_name" \
+            --labels "$RUNNER_LABELS" \
+            --work _work
+    )
+fi
 registration_token=
 
 launcher="${runner_root}/start-runners.sh"
 cat >"$launcher" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
-runner_root=$(printf '%q' "$runner_root")
-runner_count=$runner_count
-for runner_number in \$(seq 1 "\$runner_count"); do
-    runner_directory="\${runner_root}/${RUNNER_NAME_PREFIX}-\${runner_number}"
-    mkdir -p "\${runner_directory}/logs"
-    (
-        exec 9>"\${runner_directory}/.listener.lock"
-        flock --nonblock 9 || exit 0
-        cd "\$runner_directory"
-        exec ./run.sh
-    ) >>"\${runner_directory}/logs/listener.log" 2>&1 </dev/null &
-done
+runner_directory=$(printf '%q' "$runner_directory")
+mkdir -p "\${runner_directory}/logs"
+(
+    exec 9>"\${runner_directory}/.listener.lock"
+    flock --nonblock 9 || exit 0
+    cd "\$runner_directory"
+    exec ./run.sh
+) >>"\${runner_directory}/logs/listener.log" 2>&1 </dev/null &
 EOF
 chmod 0700 "$launcher"
 
@@ -161,4 +152,4 @@ PY
 chmod 0700 "$on_start"
 
 "$launcher"
-echo "Configured ${runner_count} Lightning ordinary CI runners beneath ${runner_root}"
+echo "Configured ${runner_name} beneath ${runner_root}"

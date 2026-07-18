@@ -92,13 +92,25 @@ just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 
 ## GitHub Actions Overflow Runners
 
-The same persistent CPU Studio can expose three repository-scoped GitHub
-Actions listeners for ordinary CI overflow. They carry `robot-ci`,
+Up to three persistent CPU Studios can each expose one repository-scoped
+GitHub Actions listener for ordinary CI overflow. They carry `robot-ci`,
 `robot-ci-ordinary`, and `robot-ci-lightning`; they deliberately do not carry
 `robot-ci-genesis`. Static quality and simulator-neutral general tests may use
 these listeners, while Genesis integration remains on the dedicated OVH runner.
 
-Provision the pinned Linux x64 Actions runner by streaming a short-lived
+Define the independent fleet in the ignored local `.env`. The JSON order maps
+to `lightning-ci-1` through `lightning-ci-3`, and names and SSH targets must be
+unique:
+
+```bash
+LIGHTNING_CI_STUDIOS='[
+  {"name":"ci-studio-1","ssh":"<studio-1-id>@ssh.lightning.ai"},
+  {"name":"ci-studio-2","ssh":"<studio-2-id>@ssh.lightning.ai"},
+  {"name":"ci-studio-3","ssh":"<studio-3-id>@ssh.lightning.ai"}
+]'
+```
+
+Provision the pinned Linux x64 Actions runners by streaming one short-lived
 repository registration token directly into the Lightning lifecycle command:
 
 ```bash
@@ -109,22 +121,22 @@ gh api --method POST \
   --jq .token | \
   just lightning-ci-provision \
     https://github.com/MRiabov/robot_cleaner \
-    "$runner_version" "$runner_sha256" 3
+    "$runner_version" "$runner_sha256"
 ```
 
-The local command starts and bootstraps the Studio, synchronizes Git-visible
-source, and passes the token over SSH standard input. The token is never placed
-in a command argument or file. The remote provisioner verifies the archive
-hash, creates distinct `lightning-ci-1` through `lightning-ci-3` installations
-and work directories, and stores GitHub's generated repository-runner
-credentials in the persistent Studio. Those credentials make the Studio part
-of the private repository's CI trust boundary.
+The local command starts and bootstraps every configured Studio, synchronizes
+Git-visible source to each one, and passes the token over each SSH connection's
+standard input. The token is never placed in a command argument or file. The
+remote provisioner verifies the archive hash and creates exactly one mapped
+listener and work directory per Studio. GitHub's generated repository-runner
+credentials make every configured Studio part of the private repository's CI
+trust boundary.
 
 Provisioning also adds one marked block to
 `~/.lightning_studio/on_start.sh`. The block preserves unrelated startup
 commands and invokes a process-locked launcher after every Studio restart.
 Starting the launcher again is safe: `flock` permits at most one listener for
-each registration. GitHub's normal runner self-update behavior remains enabled;
+that Studio's registration. GitHub's normal runner self-update behavior remains enabled;
 rerun provisioning with a newly verified release when an explicit repair or
 replacement is required.
 
@@ -135,16 +147,16 @@ gh api repos/MRiabov/robot_cleaner/actions/runners \
   --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
 ```
 
-Three listeners share the four-vCPU Studio, so the CI workflow reduces each
-Lightning general-test job to one xdist worker. Each listener keeps its own
+Each listener owns a four-vCPU Studio, so Lightning ordinary jobs use the same
+two-worker xdist bound as OVH ordinary jobs. Each listener keeps its own
 persistent `uv` cache and project environment beneath its Actions tool
 directory. Lightning jobs disable setup-uv's GitHub dependency cache: packages
 stay at the edge, and later jobs reuse the prepared environment without a cache
-upload, restore, or download. The separate paths also prevent concurrent
-mutation of large package archives. The manual development
+upload, restore, or download. The machine boundary and separate paths prevent
+concurrent mutation of large package archives. The manual development
 dispatcher and GitHub Actions listeners do not share one cross-system capacity
-lock; do not intentionally submit three development renders while all three CI
-listeners are busy. If Lightning is offline, required jobs remain queued for a
+lock; do not intentionally submit development renders on a Studio whose CI
+listener is busy. If Lightning is offline, required jobs remain queued for a
 matching OVH ordinary listener.
 
 ## Development Job Dispatcher
