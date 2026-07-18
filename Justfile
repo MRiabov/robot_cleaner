@@ -145,6 +145,10 @@ render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures"
 prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-catalog":
     uv run --locked python scripts/prepare_m8_o8_polyhaven_catalog.py --output-dir {{output_dir}}
 
+# Selectively fetch and prepare the 16-family professional residential PBR catalog.
+prepare-m8-residential-textures profile="review" output_dir="data/m8-residential-textures/review":
+    uv run --locked python scripts/prepare_m8_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}
