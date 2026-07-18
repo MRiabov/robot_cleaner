@@ -320,7 +320,12 @@ wheel-controller targets only in `MOBILITY`; an adapter-side measured parked-
 assembly check supplements the runtime safety gate. Accepted mast-position
 commands in `MAST_OPERATION` are synchronous bounded requests: the adapter
 deploys supports, executes the accepted multi-step servos, and reports success
-only from measured terminal position and residual speed. Runtime-authorized
+only when every requested support and mast axis is simultaneously within its
+measured terminal-position and residual-speed tolerance. Its typed result
+returns the measured yaw/elevation/extension pose so deterministic workflows
+can reconcile execution rather than advance from acknowledgement. A later axis
+movement invalidating an earlier axis tolerance prevents success.
+Runtime-authorized
 mast-velocity commands install persistent yaw/elevation/extension targets for
 manual dead-man control; every non-zero command requires the same stationary,
 drive-hold, deployed-support and measured-load evidence plus command keepalive.
@@ -334,7 +339,7 @@ All workflow stop paths call one simulator-neutral halt boundary. In Genesis it
 sets desired and current wheel targets to zero and changes each articulation
 target to its measured position; it does not write free-base or joint state.
 No successful mast-position command returns while an axis trajectory remains
-active. Mast-velocity acknowledgements mean the bounded persistent target was
+active or the complete requested terminal pose is unsettled. Mast-velocity acknowledgements mean the bounded persistent target was
 installed, not that an endpoint was reached. This software-only behavior
 validates the P0 contract, not physical firmware or motor-controller
 implementation.
