@@ -364,7 +364,43 @@ class GenesisRuntimeMechanisms:
             if not outcome.completed:
                 self.halt()
                 return outcome
-        return MastExecutionOutcome(completed=True)
+        outcome = self._confirm_terminal_axes(requests, step_once)
+        if not outcome.completed:
+            self.halt()
+        return outcome
+
+    def _confirm_terminal_axes(
+        self,
+        requests: tuple[tuple[AxisParameters, float], ...],
+        step_once: Callable[[], None],
+    ) -> MastExecutionOutcome:
+        """Settle every requested axis together before reporting success."""
+        maximum_steps = max(
+            ceil(axis.timeout_s / self.articulation_parameters.timestep_s)
+            for axis, _ in requests
+        )
+        for _ in range(maximum_steps):
+            if all(
+                abs(self._semantic_position(axis) - requested) <= axis.tolerance
+                and self._semantic_speed(axis) <= axis.residual_speed
+                for axis, requested in requests
+            ):
+                return MastExecutionOutcome(completed=True)
+            self._command_all_axes()
+            step_once()
+        terminal = tuple(
+            (
+                axis.name,
+                requested,
+                self._semantic_position(axis),
+                self._semantic_speed(axis),
+            )
+            for axis, requested in requests
+        )
+        return MastExecutionOutcome(
+            completed=False,
+            failure_reason=f"mast terminal pose did not settle: axes={terminal!r}",
+        )
 
     def _is_mobility_hold(
         self, yaw_rad: float, elevation_rad: float, extension_m: float
