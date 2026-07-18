@@ -34,6 +34,9 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert "house.window.front.left.frame.west" in review.context_semantic_ids
     assert "house.window.front.left.mullion.center" in review.context_semantic_ids
     assert "house.facade.front.band.1.pier.0" in review.context_semantic_ids
+    assert "tree.front.trunk" in review.context_semantic_ids
+    assert "tree.front.canopy" in review.context_semantic_ids
+    assert "garden.planter.front.east.plant" in review.context_semantic_ids
 
     colliders = tuple(asset for asset in review.assets if asset.collision)
     collider_names = {asset.name.removeprefix("m8-review::") for asset in colliders}
@@ -41,6 +44,7 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert "house.window.front.left.pane.column.1" in collider_names
     assert "house.window.front.left.mullion.center" in collider_names
     assert "house.window.front.left.sill" in collider_names
+    assert "tree.front.canopy" not in collider_names
     assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.60)
     assert review.target.cleaning_start_pose.extension_m > 0.0
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from importlib.metadata import version
 from json import dumps
@@ -22,6 +22,8 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     ResidentialSceneSpec,
     SceneObject,
+    VegetationForm,
+    VegetationGeometry,
 )
 from robot_cleaner.domain.scene_geometry import (
     OrientedBox,
@@ -61,7 +63,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v3"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v4"
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.60
 _REVIEW_PANE_CENTER_Z_M = 2.50
@@ -267,21 +269,28 @@ def build_m5_residential_review_scene(
     context = tuple(
         item
         for item in specification.objects
-        if isinstance(item.geometry, BoxGeometry) and _is_front_house_context(item)
+        if isinstance(item.geometry, BoxGeometry) and _is_review_context(item)
     )
     if not all(item in context for item in source_panes):
         raise RuntimeError("M5_REVIEW_WINDOW_NOT_IN_CONTEXT")
-    collision_semantic_ids = {
-        item.semantic_id for item in context if item.semantic_id.startswith(window_id)
-    }
-    assets = tuple(
+    preliminary_assets = tuple(
         _transformed_asset(
             item,
             source_anchor=source_window_anchor,
             target_center=target_center,
-            collision=item.semantic_id in collision_semantic_ids,
+            collision=False,
         )
         for item in context
+    )
+    assets = tuple(
+        replace(
+            asset,
+            collision=(
+                item.semantic_id.startswith(window_id)
+                or _asset_enters_mounted_envelope(asset)
+            ),
+        )
+        for item, asset in zip(context, preliminary_assets, strict=True)
     )
     target = WindowTarget(
         geometry=geometry,
@@ -308,7 +317,7 @@ def build_m5_residential_review_scene(
     )
 
 
-def _is_front_house_context(item: SceneObject) -> bool:
+def _is_review_context(item: SceneObject) -> bool:
     semantic_id = item.semantic_id
     return semantic_id.startswith(
         (
@@ -319,6 +328,11 @@ def _is_front_house_context(item: SceneObject) -> bool:
             "house.roof.",
             "house.gutter.front",
             "house.downpipe.front",
+        )
+    ) or (
+        isinstance(item.geometry, VegetationGeometry)
+        and semantic_id.startswith(
+            ("tree.front.", "garden.planter.front.", "boundary.front-wall")
         )
     )
 
@@ -345,16 +359,57 @@ def _transformed_asset(
         size_m=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
         euler_deg=(geometry.roll_deg, geometry.pitch_deg, geometry.yaw_deg - 90.0),
         name=f"m8-review::{item.semantic_id}",
-        colour=_review_colour(item.material),
+        colour=_review_colour(item),
         collision=collision,
         opacity=0.42 if item.material is SurfaceMaterial.GLASS else None,
     )
 
 
-def _review_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
+def _review_colour(item: SceneObject) -> tuple[float, float, float]:
+    if isinstance(item.geometry, VegetationGeometry):
+        if item.geometry.form in {
+            VegetationForm.TRUNK,
+            VegetationForm.BRANCH,
+            VegetationForm.ROOT,
+        }:
+            return (0.30, 0.17, 0.08)
+        return (0.18, 0.42, 0.16)
+    material = item.material
     if material is SurfaceMaterial.GLASS:
         return (0.16, 0.52, 0.72)
     return house_surface_colour(material)
+
+
+def _asset_enters_mounted_envelope(asset: GenesisStaticBoxAsset) -> bool:
+    """Make only M8 vegetation that can physically reach the mast corridor rigid."""
+    if "tree." not in asset.name and "plant" not in asset.name:
+        return False
+    geometry = OrientedBox(
+        size_x_m=asset.size_m[0],
+        size_y_m=asset.size_m[1],
+        size_z_m=asset.size_m[2],
+        transform=Transform3D(
+            translation=Vec3(
+                x_m=asset.center_m[0],
+                y_m=asset.center_m[1],
+                z_m=asset.center_m[2],
+            ),
+            roll_deg=asset.euler_deg[0],
+            pitch_deg=asset.euler_deg[1],
+            yaw_deg=asset.euler_deg[2],
+        ),
+    )
+    bounds = world_bounds(geometry)
+    if bounds is None:
+        return True
+    return not (
+        bounds.maximum.x_m < -1.5
+        or bounds.minimum.x_m > 1.2
+        or bounds.maximum.y_m < -1.5
+        or bounds.minimum.y_m > 1.5
+        or bounds.maximum.z_m < 0.0
+        or bounds.minimum.z_m > 7.0
+    )
 
 
 def _mounted_obstacles(
@@ -411,9 +466,11 @@ def _review_manifest(
         "claim_boundary": (
             "The robot, mast, both exact M8 glass panels, reachable window members "
             "and 76-particle brush use the runtime physics path. More distant M8 "
-            "facade/roof context is exact transformed visual geometry. The recording "
-            "supports M5 motion/contact review but does not prove dirt removal, water "
-            "transport or real cleaning quality."
+            "facade/roof context is exact transformed visual geometry. M8 vegetation "
+            "uses its source conservative bounds; only bounds entering the mounted "
+            "envelope participate in collision. The recording supports M5 motion/"
+            "contact review but does not prove dirt removal, water transport or real "
+            "cleaning quality."
         ),
         "seed": run.manifest.seed,
         "profile_id": review.specification.profile_id,
@@ -493,7 +550,8 @@ def _failed_review_manifest(
         "claim_boundary": (
             "This is retained failure evidence from the real M5 runtime path. "
             "The target panels and reachable window members use exact M8 geometry; "
-            "surrounding context is visual-only. A recorded failure cannot satisfy M5."
+            "surrounding facade context is visual-only and vegetation uses M8's "
+            "conservative bounds. A recorded failure cannot satisfy M5."
         ),
         "seed": review.specification.seed,
         "profile_id": review.specification.profile_id,
