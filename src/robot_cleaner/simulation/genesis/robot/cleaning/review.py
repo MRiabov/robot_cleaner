@@ -63,8 +63,8 @@ def render_m5_residential_cleaning_review(
     *,
     pane_id: str = _DEFAULT_PANE_ID,
     resolution: tuple[int, int] = (1200, 720),
-    frames_per_second: int = 20,
-    capture_stride_steps: int = 100,
+    frames_per_second: int = 10,
+    capture_stride_steps: int = 20,
 ) -> Path:
     """Record the real M5 workflow against one exact generated M8 pane."""
     review = build_m5_residential_review_scene(seed, profile_id, pane_id)
@@ -72,8 +72,8 @@ def render_m5_residential_cleaning_review(
     video_path = output_dir / "m5-residential-cleaning.mp4"
     camera = GenesisCameraSpec(
         resolution=resolution,
-        position_m=(0.10, -4.60, 3.10),
-        lookat_m=(0.85, -0.15, 1.65),
+        position_m=(-4.80, -2.80, 3.00),
+        lookat_m=(1.45, 0.0, 1.75),
         field_of_view_deg=44.0,
     )
     started_at = perf_counter()

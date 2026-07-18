@@ -223,7 +223,7 @@ CAD, suspension, tyre, actuator, or sim-to-real decision.
 | `R4` | The coarse compliant brush compresses against a pane and recovers within its compute budget | `R1`, `R3`, `R3E` | Accepted direct and on the elastic runtime head 2026-07-16 |
 | `R5` | Existing runtime commands drive the accepted wheel, mast, and brush-capability modes | `R2`-`R4` | Elastic runtime binding accepted through R5E 2026-07-16 |
 | `R5E` | One runtime robot combines R3 articulation, passive R3E mechanics, and R4 brush contact with neutral observations and faults | `R3E`, `R4`, `R5` | Reacceptance pending coupled telescope and measured tool pose |
-| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Reacceptance pending guarded Cartesian M5 rerun |
+| `R6` | M5 and M7 succeed using measured Genesis robot movement and cleaning contact | `R5E` | Reacceptance pending guarded Cartesian M5 rerun; prior M8 pane-geometry failure retained |
 
 Evidence is produced with the batch that owns the mechanism. There is no
 separate “verification plumbing” batch.
@@ -989,18 +989,18 @@ full 29-minute local suite were deliberately not run.
 
 ### Deliver And Acceptance
 
-- [x] The M5 single-pane scenario aligns, executes its bounded mast path, and
+- [ ] The M5 single-pane scenario aligns, executes its bounded mast path, and
   makes compliant brush contact before retracting using measured R5E
   trajectories. Its existing coverage and safety evidence remains separate
   from this actuator/contact-execution result.
 - [x] The M7 two-window scenario drives the Genesis robot between both approach
   poses and to the safe completion pose using R5E. Every transition reconciles
   to measured body pose, wheel/contact state, and collision result.
-- [x] M5/M7 cannot pass by mutating fake localization, setting the free base,
+- [ ] M5/M7 cannot pass by mutating fake localization, setting the free base,
   assigning mast endpoints, or replaying the old fixture evidence.
-- [x] M8's motion-dependent spawn/route/task gate is unblocked only after the
+- [ ] M8's motion-dependent spawn/route/task gate is unblocked only after the
   accepted R6 robot/controller/brush revision is used in its scene.
-- [x] `just check`, the focused Genesis commands, and `just ci` pass at the
+- [ ] `just check`, the focused Genesis commands, and `just ci` pass at the
   integrated revision.
 
 ### R6 Implementation Evidence — 2026-07-17
@@ -1015,6 +1015,28 @@ specified one simulated second. The accepted run took `264.57 s` wall time and
 passes; the faster implicit rigid integrator is intentionally limited to
 non-PBD mobility scenes because applying it to the coupled brush scene changed
 the accepted recovery behavior.
+
+That result used the hand-authored `single_pane.urdf` contact fixture. It did
+not resolve or materialize an M8 pane, frame, sill, mullion, reveal, facade, or
+house revision, and it emitted no recorded motion sequence. It therefore
+remains historical robot/controller integration evidence rather than accepted
+M5 execution on the current residential geometry.
+
+### R6 M5 Residential-Geometry Failure — 2026-07-18
+
+The new `render-m5-residential-cleaning` evidence path resolves
+`house.window.front.left.pane` from seed `701` of
+`dublin-zero-setback-bay`, derives the collidable target from that exact M8
+`0.81124 x 0.035 x 1.43 m` box, and materializes 75 surrounding M8
+window/facade/roof members as collision-disabled kinematic context. The real
+R5E robot and 76-particle brush remain full physics.
+
+The first current-geometry episode fails closed at `0.033434 m` maximum brush
+compression, above the unchanged `0.020 m` acceptance limit. The prior fixture
+was `0.020 m` thick while the selected M8 pane is `0.035 m` thick. Do not tune
+the limit, offset the pane, or relabel this failure as visual acceptance. M5
+and the combined R6 gate remain open until the earliest geometry-to-contact
+binding is repaired and a new hash-bound recording passes human review.
 
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
@@ -1037,8 +1059,9 @@ progress.
 These results make the accepted robot/controller revision available to M8;
 they do not themselves execute or accept `M8-FINAL`, and they are deterministic
 robotics evidence rather than model-backed policy qualification. The 2026-07-17
-product-owner acceptance of R1 and R2 closes the final formal R6 dependency, so
-R6 is accepted at the integrated revision described here.
+product-owner acceptance of R1 and R2 closes those independent review
+dependencies, but it does not accept the later-discovered M5/M8 geometry gap.
+R6 is reopened for its M5 portion; the M7 motion result remains accepted.
 
 The integrated gate passed on 2026-07-17: `just check` and `just file-size`
 passed; `just test-general` passed `443` tests; the lifecycle check reported
