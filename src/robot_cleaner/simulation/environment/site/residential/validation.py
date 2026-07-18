@@ -616,6 +616,7 @@ def _requires_full_garden_bounds(item: SceneObject) -> bool:
             "garden.lawn.front",
             "garden.lightwell.",
             "garden.planter.front.",
+            "front.clutter.",
             "garden.raised-bed.",
             "garden.water-exclusion.edge.",
             "rear.shed.",

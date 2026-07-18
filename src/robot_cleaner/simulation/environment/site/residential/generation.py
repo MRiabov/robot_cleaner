@@ -4,6 +4,7 @@ from random import Random
 
 from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
+    BoxGeometry,
     DynamicSiteChange,
     DynamicSiteResponse,
     InteractionRole,
@@ -76,6 +77,7 @@ from robot_cleaner.simulation.environment.site.residential.neighbourhood import 
 )
 from robot_cleaner.simulation.environment.site.residential.objects import (
     _object,
+    build_o8_frontage_objects,
     build_o8_ordinary_objects,
 )
 from robot_cleaner.simulation.environment.site.residential.panes import (
@@ -999,9 +1001,7 @@ class ResidentialSceneGenerator:
             item for item in objects if item.semantic_id == "access.side-passage"
         )
         side_passage_bounds = side_passage.geometry.world_bounds
-        lot_left_local_x_m = (
-            topology.lot_origin.x_m - topology.house_translation.x_m
-        )
+        lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
         gate_opening_min_x_m = (
             max(side_passage_bounds.minimum.x_m, lot_left_local_x_m) + 0.15
         )
@@ -1074,6 +1074,18 @@ class ResidentialSceneGenerator:
                 topology,
                 profile_id=profile.profile_id,
                 seed=seed,
+            )
+        )
+        front_lawn = next(
+            item for item in objects if item.semantic_id == "garden.lawn.front"
+        )
+        if not isinstance(front_lawn.geometry, BoxGeometry):
+            raise TypeError("front lawn must use box geometry")
+        objects.extend(
+            build_o8_frontage_objects(
+                front_lawn.geometry,
+                profile.difficulty.clutter,
+                seed,
             )
         )
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
