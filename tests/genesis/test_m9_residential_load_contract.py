@@ -283,6 +283,11 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
         specification.terrain.semantic_id,
         STATIC_COLLIDABLE_AGGREGATE_NAME,
     }
+    assert all(
+        item.runtime_entity_name == item.semantic_id
+        for item in result.bindings
+        if item.runtime_entity_kind == "KinematicEntity"
+    )
     terrain_aliases = tuple(
         item
         for item in result.bindings
