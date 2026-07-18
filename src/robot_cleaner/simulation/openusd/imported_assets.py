@@ -1,4 +1,4 @@
-"""O8 imported vehicle meshes composed over the O7 residential stage."""
+"""O8 exact-runtime ordinary assets composed over the O7 residential stage."""
 # pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportAttributeAccessIssue=false
 
 from __future__ import annotations
@@ -13,23 +13,35 @@ from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.openusd.assets import PreparedRuntimeAsset
+from robot_cleaner.simulation.openusd.o8_asset_catalog import (
+    O8AssetFamily,
+    O8CatalogAsset,
+    load_o8_asset_catalog,
+    prepare_o8_asset_catalog,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdSidecarEntry,
     UsdStageSidecar,
     stage_inventory_digest,
     validate_fixture_stage,
 )
-from robot_cleaner.simulation.openusd.vegetation import (
-    export_o7_vegetation_stage,
-)
+from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
 
-O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v1"
+O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v2"
 O8_ASSET_MANIFESTS = {
-    "sedan": "data/m8-runtime-assets/kenney/car-sedan/kenney.car-sedan.prepared.json",
+    family.value: f"{family.value}.catalog.json" for family in O8AssetFamily
 }
+_O8_KINDS = frozenset(
+    {
+        SceneObjectKind.VEHICLE,
+        SceneObjectKind.BICYCLE,
+        SceneObjectKind.BIN,
+        SceneObjectKind.CLUTTER,
+    }
+)
 
 
 def export_o8_imported_assets_stage(
@@ -38,12 +50,10 @@ def export_o8_imported_assets_stage(
     *,
     asset_root: Path | None = None,
 ) -> UsdStageSidecar:
-    """Add the exact prepared sedan mesh, not the old vehicle box, to the site."""
-    root = asset_root or Path(__file__).resolve().parents[4]
-    sedan = _load_asset(root, "sedan")
-    o7 = export_o7_vegetation_stage(
-        specification, output_dir / "o7-context", asset_root=root
-    )
+    """Compose every selected O8 object from one generic hash-bound catalog path."""
+    catalog_root = asset_root or output_dir / "catalog"
+    catalog = _catalog(catalog_root)
+    o7 = export_o7_vegetation_stage(specification, output_dir / "o7-context")
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o8-imported-assets.usda"
     stage_path.write_bytes(
@@ -53,89 +63,161 @@ def export_o8_imported_assets_stage(
     if stage is None:
         raise RuntimeError("O8_IMPORTED_ASSETS_STAGE_OPEN_FAILED")
     entries = list(o7.entries)
-    vehicles = tuple(
-        item for item in specification.objects if item.kind is SceneObjectKind.VEHICLE
+    selected = tuple(item for item in specification.objects if item.kind in _O8_KINDS)
+    if not selected:
+        raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_OBJECTS")
+    for item in selected:
+        entries.append(_add_asset_instance(stage, item, catalog[_asset_family(item)]))
+    stage.GetRootLayer().Save()
+    return _write_sidecar(
+        stage, entries, output_dir / "o8-imported-assets.sidecar.json"
     )
-    if not vehicles:
-        raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_VEHICLE")
-    for item in vehicles:
-        if not isinstance(item.geometry, BoxGeometry):
-            raise ValueError(
-                f"O8_IMPORTED_ASSETS_UNSUPPORTED_VEHICLE_GEOMETRY:{item.semantic_id}"
-            )
+
+
+def export_o8_catalog_stage(
+    output_dir: Path, *, asset_root: Path | None = None
+) -> UsdStageSidecar:
+    """Place every prepared family in a spaced isolated-review grid."""
+    catalog_root = asset_root or output_dir / "catalog"
+    catalog = _catalog(catalog_root)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stage_path = output_dir / "o8-asset-catalog.usda"
+    stage = Usd.Stage.CreateNew(str(stage_path))
+    root = UsdGeom.Xform.Define(stage, "/M8")
+    stage.SetDefaultPrim(root.GetPrim())
+    entries: list[UsdSidecarEntry] = []
+    for index, family in enumerate(O8AssetFamily):
+        column, row = index % 4, index // 4
+        role = (
+            InteractionRole.DYNAMIC_RIGID
+            if family is O8AssetFamily.WHEELIE_BIN
+            else InteractionRole.STATIC_COLLIDABLE
+        )
         entries.append(
-            _add_sedan_instance(
-                stage, item.semantic_id, item.interaction_role, item.geometry, sedan
+            _add_catalog_reference(
+                stage,
+                f"catalog.{family.value}",
+                role,
+                catalog[family],
+                translate=(-15.0 + column * 10.0, -10.0 + row * 10.0, 0.0),
+                source_semantic_id=f"catalog.{family.value}",
             )
         )
     stage.GetRootLayer().Save()
-    sidecar = UsdStageSidecar(
-        export_revision=O8_ASSET_CATALOG_REVISION,
-        inventory_digest=_entry_digest(entries),
-        stage_inventory_digest=stage_inventory_digest(stage),
-        entries=tuple(sorted(entries, key=lambda entry: entry.semantic_id)),
+    return _write_sidecar(stage, entries, output_dir / "o8-asset-catalog.sidecar.json")
+
+
+def load_o8_runtime_meshes(asset_root: Path) -> dict[str, Path]:
+    """Return only verified prepared GLBs indexed by their embedded digest."""
+    return {
+        asset.prepared.runtime_glb_sha256: asset.prepared.runtime_glb
+        for asset in load_o8_asset_catalog(asset_root).values()
+    }
+
+
+def _catalog(root: Path) -> dict[O8AssetFamily, O8CatalogAsset]:
+    if all((root / relative).is_file() for relative in O8_ASSET_MANIFESTS.values()):
+        return load_o8_asset_catalog(root)
+    return prepare_o8_asset_catalog(root)
+
+
+def _asset_family(item: SceneObject) -> O8AssetFamily:
+    families = tuple(
+        tag.removeprefix("asset-family:")
+        for tag in item.tags
+        if tag.startswith("asset-family:")
     )
-    (output_dir / "o8-imported-assets.sidecar.json").write_text(
-        sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
-    validate_fixture_stage(stage_path, sidecar)
-    return sidecar
+    if len(families) != 1:
+        raise ValueError(f"O8_ASSET_FAMILY_REQUIRED:{item.semantic_id}")
+    try:
+        return O8AssetFamily(families[0])
+    except ValueError as error:
+        raise ValueError(
+            f"O8_ASSET_FAMILY_UNKNOWN:{item.semantic_id}:{families[0]}"
+        ) from error
 
 
-def _load_asset(root: Path, name: str) -> PreparedRuntimeAsset:
-    relative = O8_ASSET_MANIFESTS[name]
-    manifest = root / relative
-    if not manifest.is_file():
-        raise ValueError(f"O8_IMPORTED_ASSET_MANIFEST_MISSING:{relative}")
-    asset = PreparedRuntimeAsset.model_validate_json(
-        manifest.read_text(encoding="utf-8")
-    )
-    if not asset.runtime_glb.is_file() or not asset.usd_layer.is_file():
-        raise ValueError(f"O8_IMPORTED_ASSET_DERIVED_FILE_MISSING:{asset.asset_id}")
-    return asset
-
-
-def load_o8_runtime_meshes(asset_root: Path | None = None) -> dict[str, Path]:
-    """Return only verified local GLBs indexed by the digest embedded in USD."""
-    root = asset_root or Path(__file__).resolve().parents[4]
-    assets = [_load_asset(root, "sedan")]
-    return {asset.runtime_glb_sha256: asset.runtime_glb for asset in assets}
-
-
-def _add_sedan_instance(
-    stage: Usd.Stage,
-    source_id: str,
-    role: InteractionRole,
-    geometry: BoxGeometry,
-    asset: PreparedRuntimeAsset,
+def _add_asset_instance(
+    stage: Usd.Stage, item: SceneObject, asset: O8CatalogAsset
 ) -> UsdSidecarEntry:
-    box = geometry
-    identifier = f"asset.vehicle.{source_id}.sedan"
+    if not isinstance(item.geometry, BoxGeometry):
+        raise ValueError(f"O8_ASSET_PROXY_BOX_REQUIRED:{item.semantic_id}")
+    box = item.geometry
+    prepared = asset.prepared
+    actual_size = tuple(
+        maximum - minimum
+        for minimum, maximum in zip(
+            prepared.bounds_min_m, prepared.bounds_max_m, strict=True
+        )
+    )
+    proxy_size = (box.size_x_m, box.size_y_m, box.size_z_m)
+    tolerance_m = 0.16
+    if any(
+        abs(actual - proxy) > tolerance_m
+        for actual, proxy in zip(actual_size, proxy_size, strict=True)
+    ):
+        raise ValueError(f"O8_ASSET_PROXY_BOUNDS_MISMATCH:{item.semantic_id}")
+    return _add_catalog_reference(
+        stage,
+        f"asset.{item.semantic_id}",
+        item.interaction_role,
+        asset,
+        translate=(
+            box.center_x_m,
+            box.center_y_m,
+            box.center_z_m - box.size_z_m / 2.0 - prepared.bounds_min_m[2],
+        ),
+        source_semantic_id=item.semantic_id,
+    )
+
+
+def _add_catalog_reference(
+    stage: Usd.Stage,
+    identifier: str,
+    role: InteractionRole,
+    asset: O8CatalogAsset,
+    *,
+    translate: tuple[float, float, float],
+    source_semantic_id: str,
+) -> UsdSidecarEntry:
+    prepared = asset.prepared
     path = f"/M8/s_{identifier.encode().hex()}"
     instance = UsdGeom.Xform.Define(stage, path)
-    instance.GetPrim().GetReferences().AddReference(str(asset.usd_layer), "/Asset")
-    instance.AddTranslateOp().Set(
-        (box.center_x_m, box.center_y_m, box.center_z_m - box.size_z_m / 2.0)
-    )
-    instance.AddScaleOp().Set(
-        (box.size_x_m / 1.5, box.size_y_m / 2.55, box.size_z_m / 1.3)
-    )
+    instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
+    instance.AddTranslateOp().Set(translate)
     prim = instance.GetPrim()
-    prim.SetCustomDataByKey("m8:runtime_glb_sha256", asset.runtime_glb_sha256)
-    prim.SetCustomDataByKey("m8:asset_id", asset.asset_id)
-    prim.SetCustomDataByKey("m8:usd_layer_sha256", asset.usd_layer_sha256)
-    prim.SetCustomDataByKey("m8:source_semantic_id", source_id)
+    prim.SetCustomDataByKey("m8:runtime_glb_sha256", prepared.runtime_glb_sha256)
+    prim.SetCustomDataByKey("m8:asset_id", prepared.asset_id)
+    prim.SetCustomDataByKey("m8:usd_layer_sha256", prepared.usd_layer_sha256)
+    prim.SetCustomDataByKey("m8:source_semantic_id", source_semantic_id)
+    prim.SetCustomDataByKey("m8:license_id", prepared.license_id)
+    prim.SetCustomDataByKey("m8:source_uri", prepared.source_uri)
+    geometry_name = "mesh" if len(prepared.components) == 1 else "mesh_000"
     return UsdSidecarEntry(
         semantic_id=identifier,
         prim_path=path,
-        geometry_prim_path=f"{path}/mesh",
-        geometry_digest=asset.runtime_glb_sha256,
+        geometry_prim_path=f"{path}/{geometry_name}",
+        geometry_digest=prepared.runtime_glb_sha256,
         interaction_role=role,
         geometry_form="mesh",
         collision_enabled=role is not InteractionRole.KINEMATIC_VISUAL,
         genesis_entity_name=identifier,
         genesis_locator=f"genesis.entity:{identifier}",
     )
+
+
+def _write_sidecar(
+    stage: Usd.Stage, entries: list[UsdSidecarEntry], path: Path
+) -> UsdStageSidecar:
+    sidecar = UsdStageSidecar(
+        export_revision=O8_ASSET_CATALOG_REVISION,
+        inventory_digest=_entry_digest(entries),
+        stage_inventory_digest=stage_inventory_digest(stage),
+        entries=tuple(sorted(entries, key=lambda entry: entry.semantic_id)),
+    )
+    path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    validate_fixture_stage(Path(stage.GetRootLayer().realPath), sidecar)
+    return sidecar
 
 
 def _entry_digest(entries: list[UsdSidecarEntry]) -> str:
