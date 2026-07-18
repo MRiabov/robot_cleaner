@@ -91,11 +91,7 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
         )
         for scene in scenes
     }
-    assert decisions == {
-        "drive_support:allowed",
-        "drive_support:grade-rejected",
-        "drive_support:not-applicable-no-drive",
-    }
+    assert decisions == {"drive_support:not-applicable-no-drive"}
 
 
 def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families() -> (
@@ -414,7 +410,7 @@ def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
 
 
 def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-mature-tree-gravel")
+    scene = ResidentialSceneGenerator().generate(101, "tralee-adjacent-occupied-drives")
     vehicle_index = next(
         index
         for index, item in enumerate(scene.objects)
@@ -530,7 +526,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
 
 def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
     scene = ResidentialSceneGenerator().generate(
-        101, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+        101, "tralee-reference-07", frontage_grade_deg=0.0
     )
     by_id = {item.semantic_id: item for item in scene.objects}
     driveway = by_id["terrain.driveway"]

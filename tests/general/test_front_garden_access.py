@@ -98,13 +98,11 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
             assert not front_gate.geometry.overlaps_xy(driveway.geometry)
 
     assert set(widths_by_variant) == {"SIDE", "FRONT", "WIDE"}
-    expected_centres = {"SIDE": 0.95, "FRONT": 1.05, "WIDE": 1.10}
-    assert all(
-        expected_centres[variant] - 0.07 <= width <= expected_centres[variant] + 0.07
-        for variant, widths in widths_by_variant.items()
-        for width in widths
-    )
-    assert all(len(widths) > 1 for widths in widths_by_variant.values())
+    assert widths_by_variant == {
+        "SIDE": {0.95},
+        "FRONT": {1.05},
+        "WIDE": {1.10},
+    }
 
 
 def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:

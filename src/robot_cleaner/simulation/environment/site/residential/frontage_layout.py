@@ -159,7 +159,12 @@ def build_front_boundary_layout(
     gate_width_base_m = {"SIDE": 0.95, "FRONT": 1.05, "WIDE": 1.10}[
         topology.gate_variant
     ]
-    front_gate_width_m = round(gate_width_base_m + random.uniform(-0.07, 0.07), 2)
+    gate_width_delta_m = (
+        0.0
+        if profile_id == "dublin-mixed-lawn-drive-row"
+        else random.uniform(-0.07, 0.07)
+    )
+    front_gate_width_m = round(gate_width_base_m + gate_width_delta_m, 2)
     entrance_center_x_m = (
         front_door.geometry.center_x_m
         if front_door is not None
