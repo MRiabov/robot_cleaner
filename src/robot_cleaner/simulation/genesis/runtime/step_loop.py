@@ -81,6 +81,7 @@ class GenesisStepLoop:
         started_ns = profiler.mark() if profiler is not None else 0
         self.clock.advanced()
         self._sequence_id += 1
+        self._capture_recording_frame_if_due()
         if profiler is not None:
             profiler.record(STEP_BOOKKEEPING_STAGE, started_ns)
 
@@ -115,6 +116,10 @@ class GenesisStepLoop:
                 simulation_time_s=self.clock.now_s
             )
         return self._mechanism_observation_cache
+
+    def _capture_recording_frame_if_due(self) -> None:
+        """Run the adapter's explicitly lower-cadence evidence capture hook."""
+        raise NotImplementedError
 
     def _settle_reset_fixture(self) -> None:
         """Settle reset at full diagnostic rate before episode time starts."""

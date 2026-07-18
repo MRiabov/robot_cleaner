@@ -33,6 +33,42 @@ class GenesisStaticUrdfAsset:
     collision: bool = False
 
 
+@dataclass(frozen=True)
+class GenesisStaticBoxAsset:
+    """One exact neutral box materialized before the Genesis scene is built."""
+
+    center_m: tuple[float, float, float]
+    size_m: tuple[float, float, float]
+    euler_deg: tuple[float, float, float]
+    name: str
+    colour: tuple[float, float, float]
+    collision: bool = False
+    opacity: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.name:
+            raise ValueError("GENESIS_STATIC_BOX_NAME_REQUIRED")
+        if any(dimension <= 0.0 for dimension in self.size_m):
+            raise ValueError("GENESIS_STATIC_BOX_SIZE_INVALID")
+
+
+@dataclass(frozen=True)
+class GenesisCameraSpec:
+    """Deterministic camera configuration for runtime-backed review evidence."""
+
+    resolution: tuple[int, int]
+    position_m: tuple[float, float, float]
+    lookat_m: tuple[float, float, float]
+    up: tuple[float, float, float] = (0.0, 0.0, 1.0)
+    field_of_view_deg: float = 42.0
+
+    def __post_init__(self) -> None:
+        if any(dimension < 64 for dimension in self.resolution):
+            raise ValueError("GENESIS_CAMERA_RESOLUTION_TOO_SMALL")
+        if not 1.0 <= self.field_of_view_deg <= 179.0:
+            raise ValueError("GENESIS_CAMERA_FIELD_OF_VIEW_INVALID")
+
+
 class GenesisRobotEntityMode(StrEnum):
     """Physics capability required from the process-scoped robot entity."""
 

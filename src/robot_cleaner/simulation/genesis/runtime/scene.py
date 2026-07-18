@@ -15,7 +15,11 @@ from robot_cleaner.simulation.genesis.runtime.protocols import (
     _CameraProtocol,
     _GenesisModule,
 )
-from robot_cleaner.simulation.genesis.runtime.types import GenesisStaticUrdfAsset
+from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
+    GenesisStaticBoxAsset,
+    GenesisStaticUrdfAsset,
+)
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     manual_viewer_options,
 )
@@ -43,7 +47,9 @@ class GenesisRuntimeSceneConfig:
     time_step_s: float
     solver_substeps: int
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...]
+    static_box_assets: tuple[GenesisStaticBoxAsset, ...]
     camera_resolution: tuple[int, int] | None
+    camera_spec: GenesisCameraSpec | None
     brush_capability_mode: BrushCapabilityMode
     brush_parameters: BrushParameters
     include_r4_contact_fixture: bool
@@ -133,6 +139,23 @@ def build_runtime_scene(
             material=None if asset.collision else genesis.materials.Kinematic(),
             name=asset.name,
         )
+    for asset in config.static_box_assets:
+        scene.add_entity(
+            genesis.morphs.Box(
+                pos=asset.center_m,
+                size=asset.size_m,
+                euler=asset.euler_deg,
+                fixed=True,
+                collision=asset.collision,
+            ),
+            material=None if asset.collision else genesis.materials.Kinematic(),
+            surface=genesis.surfaces.Default(
+                color=asset.colour,
+                opacity=asset.opacity,
+                double_sided=asset.opacity is not None,
+            ),
+            name=asset.name,
+        )
     robot = scene.add_entity(
         genesis.morphs.URDF(
             file=str(robot_description_path()),
@@ -152,7 +175,7 @@ def build_runtime_scene(
         if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
         else None
     )
-    camera = _add_shared_camera(scene, config.camera_resolution)
+    camera = _add_shared_camera(scene, config.camera_resolution, config.camera_spec)
     review_cameras = _add_review_cameras(scene) if config.render_review_frames else {}
     build_genesis_scene(scene)
     return GenesisBuiltRuntimeScene(
@@ -168,15 +191,21 @@ def build_runtime_scene(
 def _add_shared_camera(
     scene: GenesisSceneProtocol,
     resolution: tuple[int, int] | None,
+    spec: GenesisCameraSpec | None,
 ) -> GenesisCameraProtocol | None:
-    if resolution is None:
+    if resolution is None and spec is None:
         return None
+    selected = spec or GenesisCameraSpec(
+        resolution=resolution or (960, 720),
+        position_m=(3.2, -3.2, 2.4),
+        lookat_m=(0.0, 0.0, 1.0),
+    )
     return scene.add_camera(
-        res=resolution,
-        pos=(3.2, -3.2, 2.4),
-        lookat=(0.0, 0.0, 1.0),
-        up=(0.0, 0.0, 1.0),
-        fov=42.0,
+        res=selected.resolution,
+        pos=selected.position_m,
+        lookat=selected.lookat_m,
+        up=selected.up,
+        fov=selected.field_of_view_deg,
         GUI=False,
     )
 
