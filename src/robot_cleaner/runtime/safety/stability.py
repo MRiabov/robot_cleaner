@@ -5,6 +5,7 @@ from math import cos, sin
 from pathlib import Path
 
 from robot_cleaner.contracts.control.stability import (
+    MastElevationReference,
     Point2D,
     Point3D,
     StabilityAssessment,
@@ -134,7 +135,11 @@ class StabilityEvaluator:
     def _mass_components(self, inputs: StabilityInput) -> list[tuple[float, Point3D]]:
         mast = self.parameters.mast_cases[inputs.mast_case]
         mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
-        direction = _mast_direction(inputs.yaw_rad, inputs.elevation_rad)
+        direction = _mast_direction(
+            inputs.yaw_rad,
+            inputs.elevation_rad,
+            self.parameters.elevation_reference,
+        )
         mast_com = _advance(
             self.parameters.mast_base_m, direction, mast_length * mast.center_fraction
         )
@@ -154,7 +159,11 @@ class StabilityEvaluator:
         mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         return _advance(
             self.parameters.mast_base_m,
-            _mast_direction(inputs.yaw_rad, inputs.elevation_rad),
+            _mast_direction(
+                inputs.yaw_rad,
+                inputs.elevation_rad,
+                self.parameters.elevation_reference,
+            ),
             mast_length * mast.center_fraction,
         )
 
@@ -234,14 +243,21 @@ def _append_once(reasons: list[StabilityReason], reason: StabilityReason) -> Non
         reasons.append(reason)
 
 
-def _mast_direction(yaw_rad: float, elevation_rad: float) -> Point3D:
-    # The articulated Genesis coordinate is tilt away from the vertical home
-    # axis. A value of zero is upright; pi/2 is horizontal.
-    horizontal = sin(elevation_rad)
+def _mast_direction(
+    yaw_rad: float,
+    elevation_rad: float,
+    reference: MastElevationReference,
+) -> Point3D:
+    if reference is MastElevationReference.VERTICAL_HOME:
+        horizontal = sin(elevation_rad)
+        vertical = cos(elevation_rad)
+    else:
+        horizontal = cos(elevation_rad)
+        vertical = sin(elevation_rad)
     return Point3D(
         x_m=horizontal * cos(yaw_rad),
         y_m=horizontal * sin(yaw_rad),
-        z_m=cos(elevation_rad),
+        z_m=vertical,
     )
 
 

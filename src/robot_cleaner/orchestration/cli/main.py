@@ -262,7 +262,7 @@ def genesis_demo(
 @app.command("stability-demo")
 def stability_demo(
     parameter_path: Path = typer.Option(
-        Path("config/stability/p0-feasibility-v1.json"),
+        Path("config/stability/p0-feasibility-v2.json"),
         "--parameters",
         exists=True,
         readable=True,

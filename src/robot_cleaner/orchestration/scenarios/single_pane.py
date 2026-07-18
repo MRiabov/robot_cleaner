@@ -344,7 +344,7 @@ class SinglePaneStabilityInputProvider:
 
 def stability_parameter_path() -> Path:
     """Return M4's checked-in feasibility configuration without CWD dependence."""
-    return Path(__file__).parents[4] / "config/stability/p0-feasibility-v1.json"
+    return Path(__file__).parents[4] / "config/stability/p0-feasibility-v2.json"
 
 
 def _prepare_for_stabilized_autonomy(

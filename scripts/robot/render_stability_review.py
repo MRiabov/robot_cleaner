@@ -13,7 +13,7 @@ from robot_cleaner.runtime.safety.stability import load_stability_parameters
 
 def main(
     parameters: Path = typer.Option(
-        Path("config/stability/p0-feasibility-v1.json"), "--parameters", exists=True
+        Path("config/stability/p0-feasibility-v2.json"), "--parameters", exists=True
     ),
     scenarios: Path = typer.Option(
         Path("config/stability/p0-review-scenarios-v1.json"), "--scenarios", exists=True
