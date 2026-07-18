@@ -174,13 +174,13 @@ is evidence of known upstream gaps, not an accepted dataset.
 
 ## Completion Checklist
 
-- [ ] Exact probe-data contracts and requirements are implemented.
-- [ ] Complete, current-failure, view-leakage, timing, source, and mutation paths
+- [x] Exact probe-data contracts and requirements are implemented.
+- [x] Complete, current-failure, view-leakage, timing, source, and mutation paths
   are tested.
-- [ ] Current-source report regenerates byte-for-byte and fails honestly.
-- [ ] Every failure routes to an earliest owner and invalidation target.
-- [ ] Required focused tests pass through the development dispatcher.
-- [ ] `just development-dispatch 'just check'` passes.
-- [ ] Documentation and authoritative tracker match the verified result.
-- [ ] Dependent PR identifies merge order, artifacts, blockers, and reviewer
+- [x] Current-source report regenerates byte-for-byte and fails honestly.
+- [x] Every failure routes to an earliest owner and invalidation target.
+- [x] Required focused tests pass through the development dispatcher.
+- [x] `just development-dispatch 'just check'` passes.
+- [x] Documentation and authoritative tracker match the verified result.
+- [x] Dependent PR identifies merge order, artifacts, blockers, and reviewer
   focus.

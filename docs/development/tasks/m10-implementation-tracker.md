@@ -352,7 +352,7 @@ this table is a readable view of the same five batches.
 | Order | Batch | Plain-language question | Concrete output | Status |
 | --- | --- | --- | --- | --- |
 | 1 | `EVID-1` | What happened during this provider or model run? | Versioned result schemas and fixed example records | `[-]` |
-| 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[ ]` |
+| 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[-]` |
 | 3 | `MLP-10` | What do real 2D, 3D, slow-reasoning, and fast-action models require from our interfaces and data? | Four small real-model experiment reports and a frozen model-responsibility map | `[ ]` |
 | 4 | `KRN-1` | Which exact observation, world estimate, job state, and instructions produced an output? | Immutable state snapshots, revision IDs, and invalidation rules | `[ ]` |
 | 5 | `PROP-1` | What exact request does a provider receive, and what may it suggest in response? | One typed request/invocation API with detached inputs and four bounded response forms | `[ ]` |
@@ -457,6 +457,49 @@ trace production, not in a special-case M10 data loader.
 Every required input either passes or produces a specific failure naming the
 source that must change and the derived artifacts invalidated by that change.
 After repair, the audit is rerun against the new source revisions.
+
+### Current Executable Audit
+
+The [DQA-10 implementation task](./m10-dqa10-input-audit.md) defines a strict
+sample-level manifest for the four M10 probes. This is intentionally finer than
+DQA-9's source-supply inventory. For example, DQA-9 can require an accepted
+observation source; DQA-10 additionally checks that one proposed 3D sample has
+synchronized RGB and depth, camera calibration, policy-safe localization,
+separately stored spatial truth, matching stable identities, compatible frames
+and units, and an authorized development split.
+
+The [audit command](../../../scripts/audit_m10_probe_data.py),
+[contracts](../../../src/robot_cleaner/domain/m10_data_adequacy.py), and
+[tests](../../../tests/general/test_m10_data_adequacy.py) cover:
+
+- exact source revision and evidence-digest matching against DQA-9 manifests;
+- accepted source maturity rather than code or fixture existence;
+- policy/training/evaluator view separation;
+- stable scene, sensor, frame, job, window, pane, sequence, and population
+  identity;
+- explicit available, missing, occluded, unsupported, and stale input states;
+- frame, unit, calibration, timestamp, action/result, and terminal-outcome
+  alignment; and
+- required condition coverage for image-space, 3D, slow-reasoning, and
+  fast-action probes.
+
+The checked-in [current-source report](../../../tests/fixtures/m10/dqa10-current-audit-report.json)
+fails with 24 structured findings: 14 missing accepted-source mappings and 10
+uncovered probe conditions. The source findings route to `M9-OBS-1`,
+`M9-TRUTH-1`, `M9-TRACE-1`, and `M9-POP-1`; condition coverage remains owned by
+`M10-MLP-10` after those sources exist. This means no MLP-10 probe is ready to
+claim an adequate data basis.
+
+The older `feature/p0-model-integration` examples at `963f619` are explicitly
+excluded from the audited data program. They demonstrate a bounded provider
+and deterministic gate, but use fixture image bytes, cover only pane selection,
+lack complete M9 observation/calibration provenance and verified physical view
+separation, and contain no real-model evidence. Their useful concepts may be
+migrated later; their fixtures cannot make DQA-10 pass.
+
+DQA-10 is therefore `[-]`: the executable audit and verified failure evidence
+exist, but `[x]` requires the upstream accepted sources, complete exact samples,
+a passing rerun, and independent acceptance.
 
 ## MLP-10 — Probe Real Models Before Freezing Interfaces
 
