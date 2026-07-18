@@ -24,7 +24,8 @@ def build_front_garden_objects(
     by_id = {item.semantic_id: item for item in objects}
     bed = _box(by_id, "garden.bed")
     path = _box(by_id, "terrain.entrance-path")
-    gate = _box(by_id, "access.side-gate")
+    front_gate = _box(by_id, "access.front-gate")
+    side_gate = _box(by_id, "access.side-gate")
     foundation = _box(
         by_id,
         "house.foundation.plinth"
@@ -60,7 +61,10 @@ def build_front_garden_objects(
             )
         )
     result.extend(_bed_edging(bed))
-    result.extend(_gate_assembly(gate, topology.gate_variant))
+    result.extend(
+        _gate_assembly("access.front-gate", front_gate, topology.gate_variant)
+    )
+    result.extend(_gate_assembly("access.side-gate", side_gate, topology.gate_variant))
     result.extend(_path_and_entrance_assembly(path, foundation, seed))
     result.extend(_front_boundary_details(by_id))
     result.extend(_planters(path, seed))
@@ -122,7 +126,9 @@ def _bed_edging(bed: BoxGeometry) -> tuple[SceneObject, ...]:
     )
 
 
-def _gate_assembly(gate: BoxGeometry, gate_variant: str) -> tuple[SceneObject, ...]:
+def _gate_assembly(
+    semantic_id: str, gate: BoxGeometry, gate_variant: str
+) -> tuple[SceneObject, ...]:
     along_x = gate.size_x_m > gate.size_y_m
     half_span_m = (gate.size_x_m if along_x else gate.size_y_m) / 2.0
     post_offsets = ((-half_span_m - 0.09), (half_span_m + 0.09))
@@ -130,7 +136,7 @@ def _gate_assembly(gate: BoxGeometry, gate_variant: str) -> tuple[SceneObject, .
     for index, offset_m in enumerate(post_offsets, start=1):
         result.append(
             _object(
-                f"access.side-gate.post.{index}",
+                f"{semantic_id}.post.{index}",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 gate.center_x_m + (offset_m if along_x else 0.0),
@@ -141,27 +147,8 @@ def _gate_assembly(gate: BoxGeometry, gate_variant: str) -> tuple[SceneObject, .
                 2.1,
                 SurfaceMaterial.STONE,
                 "customer",
-                parent_id="access.side-gate",
+                parent_id=semantic_id,
                 tags=("gate-post", f"gate-form:{gate_variant}"),
-            )
-        )
-    for index in range(5):
-        fraction = (index + 0.5) / 5.0 - 0.5
-        result.append(
-            _object(
-                f"access.side-gate.picket.{index + 1}",
-                SceneObjectKind.GATE,
-                InteractionRole.STATIC_COLLIDABLE,
-                gate.center_x_m + (fraction * gate.size_x_m if along_x else 0.0),
-                gate.center_y_m + (0.0 if along_x else fraction * gate.size_y_m),
-                1.0,
-                0.07 if along_x else gate.size_x_m,
-                gate.size_y_m if along_x else 0.07,
-                1.75,
-                SurfaceMaterial.METAL,
-                "customer",
-                parent_id="access.side-gate",
-                tags=("gate-leaf", "picket", f"gate-form:{gate_variant}"),
             )
         )
     return tuple(result)
@@ -263,7 +250,11 @@ def _front_boundary_details(by_id: dict[str, SceneObject]) -> tuple[SceneObject,
     result: list[SceneObject] = []
     for semantic_id in ("boundary.front-wall", "boundary.west.front-wall"):
         boundary = by_id.get(semantic_id)
-        if boundary is None or not isinstance(boundary.geometry, BoxGeometry):
+        if (
+            boundary is None
+            or boundary.kind is not SceneObjectKind.WALL
+            or not isinstance(boundary.geometry, BoxGeometry)
+        ):
             continue
         geometry = boundary.geometry
         result.append(

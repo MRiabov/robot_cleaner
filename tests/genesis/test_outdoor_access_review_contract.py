@@ -88,6 +88,7 @@ def test_outdoor_review_portfolios_include_dedicated_access_evidence() -> None:
     assert {
         "entrance-path-stair-toe-closeup",
         "front-garden-access-closeup",
+        "front-gate-closeup",
         "side-gate-closeup",
     } <= set(O5_RUNTIME_VIEW_IDS)
     assert {

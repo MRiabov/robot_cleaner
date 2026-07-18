@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from robot_cleaner.domain.procedural_environment import (
     SceneObjectKind,
     SceneValidationReason,
@@ -20,42 +22,69 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         "garden.lawn.front",
         "garden.bed.edging.front",
         "garden.bed.edging.rear",
+        "access.front-gate",
+        "access.front-gate.post.1",
+        "access.side-gate",
         "access.side-gate.post.1",
-        "access.side-gate.picket.3",
+        "access.side-gate.fixed-panel",
         "access.entrance.landing",
         "access.entrance.railing.west.top",
         "garden.lightwell.floor",
         "garden.lightwell.grate.3",
         "garden.planter.front.west",
-        "boundary.front-wall.coping",
     } <= set(by_id)
     assert by_id["garden.lawn.front"].kind is SceneObjectKind.LAWN
     assert by_id["access.entrance.railing.west.top"].kind is SceneObjectKind.RAILING
     assert by_id["garden.lightwell.floor"].protected
+    if by_id["boundary.front-wall"].kind is SceneObjectKind.WALL:
+        assert "boundary.front-wall.coping" in by_id
+    else:
+        assert "boundary.front-wall.coping" not in by_id
 
 
-def test_o5_gate_variants_change_leaf_orientation_and_physical_members() -> None:
+def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
     scenes = tuple(
         ResidentialSceneGenerator().generate(seed, "dublin-mixed-lawn-drive-row")
         for seed in range(30)
     )
-    signatures = {
-        (
-            scene.topology.gate_variant,
-            next(
-                item for item in scene.objects if item.semantic_id == "access.side-gate"
-            ).geometry.size_x_m,
-            next(
-                item for item in scene.objects if item.semantic_id == "access.side-gate"
-            ).geometry.size_y_m,
-        )
-        for scene in scenes
-        if scene.topology is not None
-    }
+    signatures: set[tuple[str, float]] = set()
+    for scene in scenes:
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        front_gate = by_id["access.front-gate"]
+        side_gate = by_id["access.side-gate"]
+        side_passage = by_id["access.side-passage"]
+        signatures.add((scene.topology.gate_variant, front_gate.geometry.size_x_m))
 
-    assert {variant for variant, _, _ in signatures} == {"SIDE", "FRONT", "WIDE"}
-    assert any(size_x_m > size_y_m for _, size_x_m, size_y_m in signatures)
-    assert any(size_y_m > size_x_m for _, size_x_m, size_y_m in signatures)
+        assert {"front-pedestrian-gate", "operable-hinged"} <= set(
+            front_gate.tags
+        )
+        assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
+        assert front_gate.geometry.size_y_m == pytest.approx(0.12)
+        assert side_gate.geometry.size_y_m == pytest.approx(0.12)
+        assert side_passage.geometry.world_bounds.minimum.x_m <= (
+            side_gate.geometry.world_bounds.minimum.x_m
+        )
+        assert side_gate.geometry.world_bounds.maximum.x_m <= (
+            side_passage.geometry.world_bounds.maximum.x_m
+        )
+        driveway = by_id.get("terrain.driveway")
+        if driveway is not None:
+            assert not front_gate.geometry.overlaps_xy(driveway.geometry)
+
+    assert {variant for variant, _ in signatures} == {"SIDE", "FRONT", "WIDE"}
+    assert {width for _, width in signatures} == {0.95, 1.05, 1.1}
+
+
+def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    front = by_id["boundary.west.front-wall"].geometry.world_bounds
+    rear = by_id["boundary.west.rear-wall"].geometry.world_bounds
+
+    assert front.maximum.y_m == pytest.approx(rear.minimum.y_m)
+    assert front.minimum.z_m <= 0.0
+    assert rear.minimum.z_m <= 0.0
 
 
 def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() -> None:

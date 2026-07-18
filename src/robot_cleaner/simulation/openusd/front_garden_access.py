@@ -20,6 +20,7 @@ O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
     {
         "garden.bed",
         "garden.lawn.front",
+        "terrain.front-gate-path",
     }
 )
 """Frontage regions whose visible surface is the one native terrain.
@@ -38,15 +39,18 @@ _O5_PREFIXES = (
     "garden.lightwell",
     "garden.planter.front",
     "garden.retaining-edge",
+    "terrain.front-gate-path",
 )
 _O5_REQUIRED_IDS = frozenset(
     {
+        "access.front-gate",
         "access.side-gate",
         "boundary.front-wall",
         "boundary.west.front-wall",
         "garden.bed",
         "garden.retaining-edge",
         "terrain.entrance-path",
+        "terrain.front-gate-path",
     }
 )
 

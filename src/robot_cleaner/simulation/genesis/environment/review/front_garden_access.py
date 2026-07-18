@@ -38,7 +38,7 @@ from robot_cleaner.simulation.openusd.front_garden_access import (
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v4"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v5"
 O5_RUNTIME_VIEW_IDS = (
     *(
         view_id
@@ -52,6 +52,7 @@ O5_RUNTIME_VIEW_IDS = (
     ),
     "entrance-path-stair-toe-closeup",
     "front-garden-access-closeup",
+    "front-gate-closeup",
     "side-gate-closeup",
 )
 
@@ -234,16 +235,22 @@ def _poses(
     poses.pop("side-grade-elevation", None)
     objects = {item.semantic_id: item for item in specification.objects}
     path = objects["terrain.entrance-path"].geometry.world_bounds
-    gate = objects["access.side-gate"].geometry.world_bounds
+    front_gate = objects["access.front-gate"].geometry.world_bounds
+    side_gate = objects["access.side-gate"].geometry.world_bounds
     path_center = (
         (path.minimum.x_m + path.maximum.x_m) / 2.0,
         (path.minimum.y_m + path.maximum.y_m) / 2.0,
         (path.minimum.z_m + path.maximum.z_m) / 2.0,
     )
-    gate_center = (
-        (gate.minimum.x_m + gate.maximum.x_m) / 2.0,
-        (gate.minimum.y_m + gate.maximum.y_m) / 2.0,
-        (gate.minimum.z_m + gate.maximum.z_m) / 2.0,
+    front_gate_center = (
+        (front_gate.minimum.x_m + front_gate.maximum.x_m) / 2.0,
+        (front_gate.minimum.y_m + front_gate.maximum.y_m) / 2.0,
+        (front_gate.minimum.z_m + front_gate.maximum.z_m) / 2.0,
+    )
+    side_gate_center = (
+        (side_gate.minimum.x_m + side_gate.maximum.x_m) / 2.0,
+        (side_gate.minimum.y_m + side_gate.maximum.y_m) / 2.0,
+        (side_gate.minimum.z_m + side_gate.maximum.z_m) / 2.0,
     )
     stair_toe = objects.get("house.entry.extension.tread.01")
     stair_toe_bounds = (
@@ -272,9 +279,30 @@ def _poses(
         (path_center[0] + 1.5, path_center[1] - 3.0, path_center[2] - 0.4),
         (0.0, 0.0, 1.0),
     )
+    poses["front-gate-closeup"] = (
+        (
+            front_gate_center[0] + 3.6,
+            front_gate_center[1] - 5.0,
+            front_gate_center[2] + 1.9,
+        ),
+        (
+            front_gate_center[0],
+            front_gate_center[1],
+            front_gate_center[2],
+        ),
+        (0.0, 0.0, 1.0),
+    )
     poses["side-gate-closeup"] = (
-        (gate_center[0], gate_center[1] - 6.0, gate_center[2] + 2.3),
-        (gate_center[0], gate_center[1], gate_center[2] + 0.45),
+        (
+            side_gate_center[0],
+            side_gate_center[1] - 6.0,
+            side_gate_center[2] + 2.3,
+        ),
+        (
+            side_gate_center[0],
+            side_gate_center[1],
+            side_gate_center[2] + 0.45,
+        ),
         (0.0, 0.0, 1.0),
     )
     return poses
@@ -310,6 +338,8 @@ def _surface_colour(material: object) -> tuple[float, float, float]:
         return (0.14, 0.15, 0.16)
     if "METAL" in text:
         return (0.22, 0.25, 0.28)
+    if "TIMBER" in text:
+        return (0.34, 0.20, 0.11)
     return (0.55, 0.52, 0.46)
 
 

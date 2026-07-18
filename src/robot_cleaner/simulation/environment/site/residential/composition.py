@@ -217,13 +217,13 @@ def _composition_evidence(
         ),
         GateAnchor(
             anchor_id="gate",
-            owner_id="access.side-gate",
+            owner_id="access.front-gate",
             position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=outward,
         ),
         PathAnchor(
             anchor_id="path-gate",
-            owner_id="terrain.entrance-path",
+            owner_id="terrain.front-gate-path",
             position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=inward,
         ),
@@ -270,8 +270,8 @@ def _composition_evidence(
             kind=AnchorConnectionKind.GATE_PATH,
             source_anchor_id="gate",
             target_anchor_id="path-gate",
-            source_owner_id="access.side-gate",
-            target_owner_id="terrain.entrance-path",
+            source_owner_id="access.front-gate",
+            target_owner_id="terrain.front-gate-path",
         ),
         AnchorConnection(
             connection_id="extension-house",

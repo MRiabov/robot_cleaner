@@ -725,6 +725,27 @@ def _mount_customer_components_to_frontage(
                     "roll_deg": grade_deg,
                 }
             )
+        elif item.semantic_id.startswith("boundary.") and item.kind in {
+            SceneObjectKind.FENCE,
+            SceneObjectKind.HEDGE,
+            SceneObjectKind.WALL,
+        }:
+            # A long plumb boundary cannot be grounded by lifting its centre:
+            # that makes the uphill half float and buries the downhill half.
+            # Preserve the intended visible height above the highest endpoint,
+            # and extend the member down to the scene datum (or lower for a
+            # downhill frontage). The buried portion acts as the retaining
+            # foundation and leaves no daylight under the wall.
+            support_start_m = support_height_m(bounds.minimum.y_m)
+            support_end_m = support_height_m(bounds.maximum.y_m)
+            bottom_z_m = min(0.0, support_start_m, support_end_m)
+            top_z_m = max(support_start_m, support_end_m) + item.geometry.size_z_m
+            geometry = item.geometry.model_copy(
+                update={
+                    "center_z_m": (bottom_z_m + top_z_m) / 2.0,
+                    "size_z_m": top_z_m - bottom_z_m,
+                }
+            )
         else:
             elevation_m = support_height_m(item.geometry.center_y_m)
             geometry = item.geometry.model_copy(
