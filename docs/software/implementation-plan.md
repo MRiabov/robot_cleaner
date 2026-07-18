@@ -619,7 +619,11 @@ Implement:
   coverage basis includes the decomposed [Dublin residential frontage
   references](../research/procedural-environments/dublin-residential-frontages/README.md)
   and [Tralee residential frontage
-  references](../research/procedural-environments/tralee-residential-frontages/README.md).
+  references](../research/procedural-environments/tralee-residential-frontages/README.md),
+  plus the external-context axes in the [Dublin residential street
+  references](../research/procedural-environments/dublin-residential-streets/README.md)
+  and [Tralee residential street
+  references](../research/procedural-environments/tralee-residential-streets/README.md).
 - A real 3D review path in which Genesis cameras render the actual runtime
   entities and meshes. Diagrams, SVGs, plotting-library output, projected
   bounds, or separately reconstructed illustration geometry may support
@@ -682,6 +686,11 @@ Acceptance gate:
   lot, adjacent occupied drives, wide gated semi-detached drives, car-occluded
   hardstanding, multi-glazed bungalow, hedge-partitioned bungalow, and
   topiary-dense pedestrian-gate site.
+- Fixed neighbourhood profiles derived from the Dublin and Tralee street
+  references collectively cover an enclosed close or estate court, a marked or
+  bus corridor, a dense inner-urban street, a public-green edge, a curved estate
+  road, an open-land or other bounded non-residential edge, a bungalow estate,
+  and a mature tree-lined street.
 - Fixed backyard profiles cover narrow side access with reverse-only retreat,
   split levels, rear extension/conservatory geometry, family clutter,
   utility/outbuilding density, mature-tree soft ground with no valid base pose,

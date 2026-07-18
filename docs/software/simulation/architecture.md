@@ -441,8 +441,13 @@ features, a bounded optional-feature count, difficulty, and optional source
 provenance. A seed selects one permitted form and feature subset, records those
 decisions in the manifest, and produces one valid neutral specification. The
 checked-in Dublin and Tralee profiles are fixed regression anchors derived from
-the supplied images; they are not one-off scene templates and do not restrict a
-caller from supplying a broader profile and generating a thousand or more
+the supplied frontage images. O9 neighbourhood profiles likewise derive
+composable street and external-context axes from the supplied [Dublin
+street](../../research/procedural-environments/dublin-residential-streets/README.md)
+and [Tralee
+street](../../research/procedural-environments/tralee-residential-streets/README.md)
+references. These profiles are not one-off scene templates and do not restrict
+a caller from supplying a broader profile and generating a thousand or more
 reproducible variations. The checked-in
 `config/procedural-environments/suburban-mixed-v1.json` is a representative
 external profile input.
