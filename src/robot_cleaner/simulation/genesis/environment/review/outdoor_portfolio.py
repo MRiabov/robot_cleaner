@@ -65,11 +65,13 @@ def render_outdoor_portfolio(
     flat_terrain: bool = False,
     claim_boundary: str | None = None,
     view_notices: Mapping[str, str] | None = None,
+    pass_excluded_ids: Mapping[str, frozenset[str]] | None = None,
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError(f"{error_prefix}_RESOLUTION_TOO_SMALL")
     notices = dict(view_notices or {})
+    excluded_by_pass = dict(pass_excluded_ids or {})
     unknown_notice_views = notices.keys() - poses.keys()
     if unknown_notice_views:
         unknown = ",".join(sorted(unknown_notice_views))
@@ -110,6 +112,7 @@ def render_outdoor_portfolio(
     render_duration_s = 0.0
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
+        excluded_ids = excluded_by_pass.get(pass_id, frozenset())
         runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
             stage_path,
@@ -136,6 +139,7 @@ def render_outdoor_portfolio(
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
             runtime_meshes=runtime_meshes,
+            selected_semantic_ids=set(identifiers) - set(excluded_ids),
         )
         typed = cast(O1ReviewScene, scene)
         try:
