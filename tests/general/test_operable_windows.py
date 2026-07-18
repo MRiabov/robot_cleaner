@@ -216,3 +216,19 @@ def test_o4_motion_frame_rejects_invalid_progress(
         operable_motion_frame_geometries(
             operable_scene.objects, operable_scene.operable_window_states, 1.01
         )
+
+
+def test_o4_motion_frame_can_isolate_one_operating_section(
+    operable_scene: ResidentialSceneSpec,
+) -> None:
+    states = operable_scene.operable_window_states
+
+    for active_state in states:
+        frame = operable_motion_frame_geometries(
+            operable_scene.objects, (active_state,), 0.5
+        )
+
+        assert active_state.pane_id in frame
+        assert not {state.pane_id for state in states if state != active_state} & set(
+            frame
+        )
