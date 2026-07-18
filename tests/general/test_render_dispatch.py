@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import pytest
+import structlog
 from pydantic import ValidationError
 
 from scripts import render_dispatch
@@ -18,9 +19,18 @@ from scripts.render_dispatch import (
     dispatch_render,
     ensure_remote_ready,
     local_recipe_command,
+    record_directory,
+    repository_common_root,
     source_state,
     validate_render_recipe,
 )
+
+
+@pytest.fixture(autouse=True)
+def reset_structlog_after_test() -> None:
+    """Keep the dispatcher's process-global sink isolated between tests."""
+    yield
+    structlog.reset_defaults()
 
 
 def settings(tmp_path: Path, **overrides: object) -> RenderDispatchSettings:
@@ -47,6 +57,30 @@ def initialize_repository(root: Path) -> None:
     subprocess.run(["git", "add", "tracked.py"], cwd=root, check=True)
     subprocess.run(
         ["git", "commit", "--quiet", "-m", "test fixture"], cwd=root, check=True
+    )
+
+
+def test_relative_records_converge_on_primary_checkout_from_linked_worktree(
+    tmp_path: Path,
+) -> None:
+    primary = tmp_path / "primary"
+    primary.mkdir()
+    initialize_repository(primary)
+    linked = tmp_path / "linked"
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", str(linked), "HEAD"],
+        cwd=primary,
+        check=True,
+        capture_output=True,
+    )
+    configured = RenderDispatchSettings(
+        lock_dir=tmp_path / "locks",
+        record_dir=Path("artifacts/development/render-dispatch"),
+    )
+
+    assert repository_common_root(linked) == primary
+    assert record_directory(linked, configured) == (
+        primary / "artifacts/development/render-dispatch"
     )
 
 
@@ -206,6 +240,19 @@ def test_auto_mode_uses_local_capacity_before_cloud(
     assert record.artifact_bytes == 3
     saved = json.loads(next((tmp_path / "records").glob("*.json")).read_text())
     assert saved["route"] == "local"
+    events = [
+        json.loads(line)
+        for line in (tmp_path / "records" / "invocations.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert [event["event"] for event in events] == [
+        "development.render_dispatch.started",
+        "development.render_dispatch.finished",
+    ]
+    assert events[0]["status"] == "running"
+    assert events[1]["status"] == "succeeded"
+    assert events[1]["run_id"] == record.run_id
 
 
 def test_auto_mode_sends_overflow_to_available_cloud_worker(
@@ -297,6 +344,14 @@ def test_failed_render_still_writes_timing_record(
     assert saved["status"] == "failed"
     assert "CalledProcessError" in saved["failure"]
     assert saved["finished_at"] is not None
+    events = [
+        json.loads(line)
+        for line in (tmp_path / "records" / "invocations.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert [event["status"] for event in events] == ["running", "failed"]
+    assert "CalledProcessError" in events[1]["failure"]
 
 
 def test_source_digest_changes_with_uncommitted_content(tmp_path: Path) -> None:
