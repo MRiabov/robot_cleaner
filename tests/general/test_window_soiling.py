@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
     InteractionRole,
+    PolygonPaneGeometry,
     SceneObjectKind,
 )
 from robot_cleaner.domain.residential_openings import (
@@ -87,7 +88,9 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
             assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
             assert visual.parent_id == pane.semantic_id
             assert visual.protected and visual.reachable is False
-            assert isinstance(visual.geometry, BoxGeometry)
+            assert isinstance(visual.geometry, (BoxGeometry, PolygonPaneGeometry))
+            if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
+                assert isinstance(visual.geometry, PolygonPaneGeometry)
             facade = assignment.window_id.split(".")[2]
             if facade == "front":
                 assert visual.geometry.world_bounds.maximum.y_m < (

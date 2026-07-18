@@ -384,7 +384,7 @@ def _soiling_camera_poses(
             _facade_closeup_pose(
                 bounds,
                 outward_xy=_window_outward_xy(window_id),
-                distance_m=2.4,
+                distance_m=4.0,
             )
         )
     return poses
