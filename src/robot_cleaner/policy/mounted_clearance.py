@@ -48,6 +48,8 @@ class MountedClearanceAssessment(BaseModel):
     minimum_clearance_m: float | None = Field(default=None, ge=0.0)
     uncertainty_inflation_m: float = Field(ge=0.0)
     tracking_error_m: float | None = Field(default=None, ge=0.0)
+    target_head_position_m: tuple[float, float, float] | None = None
+    measured_head_position_m: tuple[float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,7 @@ class MountedClearanceParameters:
     geometry_error_bound_m: float = 0.01
     future_flex_error_bound_m: float = 0.03
     maximum_tracking_error_m: float = 0.03
+    maximum_correction_error_m: float = 0.20
     maximum_head_step_m: float = 0.25
     maximum_pose_age_s: float = 0.10
 
@@ -78,6 +81,7 @@ class MountedClearanceParameters:
             self.geometry_error_bound_m,
             self.future_flex_error_bound_m,
             self.maximum_tracking_error_m,
+            self.maximum_correction_error_m,
             self.maximum_head_step_m,
             self.maximum_pose_age_s,
         )
@@ -110,6 +114,14 @@ class MountedClearanceGate:
         self, target_head_position_m: tuple[float, float, float], *, at_s: float
     ) -> MountedClearanceAssessment: ...
 
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment: ...
+
 
 @dataclass
 class PredictiveMountedClearanceGate(MountedClearanceGate):
@@ -130,6 +142,33 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
     def authorize(
         self, target_head_position_m: tuple[float, float, float], *, at_s: float
     ) -> MountedClearanceAssessment:
+        return self._authorize_motion(
+            target_head_position_m,
+            at_s=at_s,
+            recovery_target_m=None,
+        )
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        """Authorize a bounded recovery sweep from valid measured feedback."""
+        return self._authorize_motion(
+            target_head_position_m,
+            at_s=at_s,
+            recovery_target_m=desired_head_position_m,
+        )
+
+    def _authorize_motion(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        recovery_target_m: tuple[float, float, float] | None,
+    ) -> MountedClearanceAssessment:
         pose, rejected = self._current_pose(at_s)
         if rejected is not None:
             return rejected
@@ -141,16 +180,28 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             return rejected
         assert mast_geometry is not None
         assert mast_geometry.centerline_positions_m is not None
-        tracking_error = self._tracking_error(pose.position_m)
-        if (
-            tracking_error is not None
-            and tracking_error
-            > self.parameters.maximum_tracking_error_m + pose.position_error_bound_m
+        tracking_error = (
+            dist(pose.position_m, recovery_target_m)
+            if recovery_target_m is not None
+            else self._tracking_error(pose.position_m)
+        )
+        tracking_limit_m = (
+            self.parameters.maximum_correction_error_m
+            if recovery_target_m is not None
+            else self.parameters.maximum_tracking_error_m
+        )
+        if tracking_error is not None and tracking_error > (
+            tracking_limit_m + pose.position_error_bound_m
         ):
             return self._rejected(
                 MountedClearanceReason.TRACKING_ERROR,
                 pose,
                 tracking_error_m=tracking_error,
+                target_head_position_m=(
+                    recovery_target_m
+                    if recovery_target_m is not None
+                    else target_head_position_m
+                ),
             )
         head_step_m = dist(pose.position_m, target_head_position_m)
         if (
@@ -161,6 +212,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 MountedClearanceReason.MOTION_STEP_TOO_LARGE,
                 pose,
                 tracking_error_m=head_step_m,
+                target_head_position_m=target_head_position_m,
             )
         inflation = self.parameters.static_uncertainty_m + pose.position_error_bound_m
         tool_path = (pose.position_m, target_head_position_m)
@@ -203,6 +255,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                     minimum_clearance_m=0.0,
                     uncertainty_inflation_m=inflation,
                     tracking_error_m=tracking_error,
+                    target_head_position_m=target_head_position_m,
+                    measured_head_position_m=pose.position_m,
                 )
         return MountedClearanceAssessment(
             parameter_revision=self.parameters.revision,
@@ -210,6 +264,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             minimum_clearance_m=minimum_clearance,
             uncertainty_inflation_m=inflation,
             tracking_error_m=tracking_error,
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=pose.position_m,
         )
 
     def confirm_arrival(
@@ -228,6 +284,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 MountedClearanceReason.TRACKING_ERROR,
                 pose,
                 tracking_error_m=error,
+                target_head_position_m=target_head_position_m,
             )
         self._expected_head_position_m = target_head_position_m
         return MountedClearanceAssessment(
@@ -237,6 +294,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 self.parameters.static_uncertainty_m + pose.position_error_bound_m
             ),
             tracking_error_m=error,
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=pose.position_m,
         )
 
     def _current_pose(
@@ -303,6 +362,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         pose: MeasuredToolPose | None,
         *,
         tracking_error_m: float | None = None,
+        target_head_position_m: tuple[float, float, float] | None = None,
     ) -> MountedClearanceAssessment:
         pose_error = 0.0 if pose is None else pose.position_error_bound_m
         return MountedClearanceAssessment(
@@ -311,6 +371,8 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             reason=reason,
             uncertainty_inflation_m=self.parameters.static_uncertainty_m + pose_error,
             tracking_error_m=tracking_error_m,
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=(None if pose is None else pose.position_m),
         )
 
 
@@ -331,6 +393,16 @@ class FakeMountedClearanceGate(MountedClearanceGate):
         self, target_head_position_m: tuple[float, float, float], *, at_s: float
     ) -> MountedClearanceAssessment:
         del target_head_position_m, at_s
+        return self._assessment()
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        del target_head_position_m, desired_head_position_m, at_s
         return self._assessment()
 
     def _assessment(self) -> MountedClearanceAssessment:

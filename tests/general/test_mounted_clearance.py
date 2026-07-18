@@ -214,3 +214,31 @@ def test_stale_pose_and_metre_scale_tracking_error_fail_closed() -> None:
     assert gate.authorize((1.1, 0.0, 2.0), at_s=1.0).reason is (
         MountedClearanceReason.TRACKING_ERROR
     )
+
+
+def test_bounded_feedback_correction_is_authorized_but_large_error_is_not() -> None:
+    current = [_pose((0.10, 0.0, 2.0), error_m=0.0)]
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: current[0],
+        mast_geometry_provider=lambda: _mast(current[0].position_m or (0.0, 0.0, 0.0)),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(),
+        parameters=_parameters(maximum_correction_error_m=0.20),
+    )
+
+    correction = gate.authorize_correction(
+        (0.15, 0.0, 2.0),
+        (0.0, 0.0, 2.0),
+        at_s=1.0,
+    )
+    assert correction.safe
+    assert correction.tracking_error_m == 0.10
+
+    current[0] = _pose((1.0, 0.0, 2.0), error_m=0.0)
+    refused = gate.authorize_correction(
+        (1.05, 0.0, 2.0),
+        (0.0, 0.0, 2.0),
+        at_s=1.0,
+    )
+    assert refused.reason is MountedClearanceReason.TRACKING_ERROR
+    assert refused.tracking_error_m == 1.0
