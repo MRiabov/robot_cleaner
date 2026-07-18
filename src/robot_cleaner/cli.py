@@ -63,6 +63,9 @@ from robot_cleaner.simulation.genesis.environment.review.front_garden_access imp
 from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
     render_o3_doors_windows,
 )
+from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
+    render_o8_ordinary_assets_review,
+)
 from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
 )
@@ -849,6 +852,18 @@ def render_m8_o7_vegetation(
 ) -> None:
     """Render O7 vegetation assemblies and task-role diagnostics in Genesis."""
     typer.echo(render_o7_vegetation_review(seed, profile, output_dir))
+
+
+@app.command("render-m8-o8-ordinary-assets")
+def render_m8_o8_ordinary_assets(
+    seed: int = typer.Option(202, "--seed", min=0),
+    profile: str = typer.Option("rear-family-clutter", "--profile"),
+    output_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/o8-ordinary-assets"), "--output-dir"
+    ),
+) -> None:
+    """Render the exact O8 prepared GLBs in isolated and integrated Genesis views."""
+    typer.echo(render_o8_ordinary_assets_review(seed, profile, output_dir))
 
 
 @app.command("record-m8-fixture-review")

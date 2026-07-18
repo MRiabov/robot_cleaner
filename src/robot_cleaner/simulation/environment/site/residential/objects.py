@@ -52,3 +52,60 @@ def _object(
         reachable=reachable,
         tags=tags,
     )
+
+
+_O8_CLUTTER = (
+    (
+        "hose-reel",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.STATIC_COLLIDABLE,
+        (0.56, 0.51, 0.56),
+        (4.7, 15.0),
+    ),
+    (
+        "wheelie-bin",
+        SceneObjectKind.BIN,
+        InteractionRole.DYNAMIC_RIGID,
+        (0.70, 0.76, 1.10),
+        (5.8, 16.2),
+    ),
+    (
+        "bicycle",
+        SceneObjectKind.BICYCLE,
+        InteractionRole.STATIC_COLLIDABLE,
+        (0.64, 1.82, 1.18),
+        (6.8, 14.8),
+    ),
+    (
+        "bench",
+        SceneObjectKind.CLUTTER,
+        InteractionRole.STATIC_COLLIDABLE,
+        (1.62, 0.66, 0.92),
+        (8.1, 16.2),
+    ),
+)
+
+
+def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
+    """Return the bounded ordinary-object selections for one clutter level."""
+    return tuple(
+        _object(
+            f"clutter.{index + 1}",
+            kind,
+            role,
+            x_m,
+            y_m,
+            size[2] / 2.0,
+            *size,
+            None,
+            "customer",
+            protected=index <= 1,
+            tags=(
+                "hose" if index == 0 else "garden-item",
+                f"asset-family:{family}",
+            ),
+        )
+        for index, (family, kind, role, size, (x_m, y_m)) in enumerate(
+            _O8_CLUTTER[: 1 + clutter_level]
+        )
+    )

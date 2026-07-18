@@ -137,6 +137,10 @@ render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
 render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --output-dir {{output_dir}}
 
+# Render every exact O8 prepared GLB plus the integrated dense-clutter site.
+render-m8-o8-ordinary-assets output_dir="artifacts/milestone-8/o8-ordinary-assets":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-ordinary-assets --output-dir {{output_dir}}
+
 # Render the actual Genesis fixture that proves the P1 shared geometry path.
 render-m8-p1-fixture output_dir="artifacts/milestone-8/p1-fixture":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-p1-fixture --output-dir {{output_dir}}

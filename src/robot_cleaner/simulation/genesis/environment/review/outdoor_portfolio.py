@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from hashlib import sha256
 from json import dumps
 from pathlib import Path
@@ -14,6 +15,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     ResidentialSceneSpec,
 )
+from robot_cleaner.domain.scene_geometry import Bounds3D
 from robot_cleaner.simulation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
@@ -58,6 +60,9 @@ def render_outdoor_portfolio(
     focus_ids: tuple[str, ...],
     resolution: tuple[int, int],
     error_prefix: str,
+    runtime_meshes: Mapping[str, Path] | None = None,
+    focus_bounds: Mapping[str, Bounds3D] | None = None,
+    flat_terrain: bool = False,
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
@@ -66,11 +71,24 @@ def render_outdoor_portfolio(
     output_dir.mkdir(parents=True, exist_ok=True)
     materials = {item.semantic_id: item.material for item in specification.objects}
     identifiers = tuple(entry.semantic_id for entry in sidecar.entries)
+    compiled_focus_bounds = (
+        dict(focus_bounds)
+        if focus_bounds is not None
+        else {
+            semantic_id: next(
+                item
+                for item in specification.objects
+                if item.semantic_id == semantic_id
+            ).geometry.world_bounds
+            for semantic_id in focus_ids
+        }
+    )
     semantic_colours = _semantic_colours(identifiers)
     passes = {
         "shaded": {
             semantic_id: _outdoor_surface_colour(semantic_id, materials[semantic_id])
             for semantic_id in identifiers
+            if semantic_id in materials
         },
         "semantic-id": semantic_colours,
         "collision": {
@@ -91,8 +109,12 @@ def render_outdoor_portfolio(
             sidecar,
             build=False,
             surface_colours=colours,
-            terrain_height_field=np.asarray(
-                specification.terrain.height_samples, dtype=np.int16
+            terrain_height_field=(
+                np.zeros_like(
+                    np.asarray(specification.terrain.height_samples, dtype=np.int16)
+                )
+                if flat_terrain
+                else np.asarray(specification.terrain.height_samples, dtype=np.int16)
             ),
             terrain_profile=specification.terrain_profile,
             terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
@@ -106,6 +128,7 @@ def render_outdoor_portfolio(
             runtime_entities=runtime_entities,
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
+            runtime_meshes=runtime_meshes,
         )
         typed = cast(O1ReviewScene, scene)
         try:
@@ -159,8 +182,7 @@ def render_outdoor_portfolio(
                         bounds_path,
                         title,
                         view_id,
-                        specification,
-                        focus_ids,
+                        compiled_focus_bounds,
                     )
                     digests[bounds_path.name] = o1_digest_file(bounds_path)
             render_duration_s += perf_counter() - render_started
@@ -170,7 +192,6 @@ def render_outdoor_portfolio(
     overview = output_dir / overview_name
     overview.write_bytes((output_dir / f"{overview_view_id}-shaded.png").read_bytes())
     digests[overview.name] = o1_digest_file(overview)
-    by_id = {item.semantic_id: item for item in specification.objects}
     manifest = {
         "review_revision": review_revision,
         "seed": specification.seed,
@@ -193,10 +214,8 @@ def render_outdoor_portfolio(
         "runtime_entity_types": runtime_types,
         "semantic_colours": semantic_colours,
         "compiled_world_bounds": {
-            semantic_id: by_id[semantic_id].geometry.world_bounds.model_dump(
-                mode="json"
-            )
-            for semantic_id in focus_ids
+            semantic_id: bounds.model_dump(mode="json")
+            for semantic_id, bounds in compiled_focus_bounds.items()
         },
         "interaction_roles": {
             entry.semantic_id: entry.interaction_role.value for entry in sidecar.entries
@@ -275,20 +294,17 @@ def _save_bounds(
     path: Path,
     title: str,
     view_id: str,
-    specification: ResidentialSceneSpec,
-    focus_ids: tuple[str, ...],
+    focus_bounds: Mapping[str, Bounds3D],
 ) -> None:
     image = Image.fromarray(pixels.astype(np.uint8)).convert("RGB")
     draw = ImageDraw.Draw(image)
     draw.rectangle(
-        (12, 10, min(image.width - 12, 760), 38 + 18 * len(focus_ids)), fill="black"
+        (12, 10, min(image.width - 12, 760), 38 + 18 * len(focus_bounds)), fill="black"
     )
     draw.text(
         (20, 18), f"Genesis runtime | {title} | {view_id} | world-bounds", fill="white"
     )
-    by_id = {item.semantic_id: item for item in specification.objects}
-    for index, semantic_id in enumerate(focus_ids, start=1):
-        bounds = by_id[semantic_id].geometry.world_bounds
+    for index, (semantic_id, bounds) in enumerate(focus_bounds.items(), start=1):
         draw.text(
             (20, 18 + 18 * index),
             f"{semantic_id}: ({bounds.minimum.x_m:.2f}, {bounds.minimum.y_m:.2f}, {bounds.minimum.z_m:.2f}) -> "
