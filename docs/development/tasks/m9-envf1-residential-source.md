@@ -105,7 +105,10 @@ just prepare-m9-residential-source
 
 `just prepare-m9-residential-source` writes a reproducible development bundle
 beneath `artifacts/milestone-9/environment-source/`. The output is ignored
-runtime evidence and must retain the admission-only claim boundary.
+runtime evidence and must retain the admission-only claim boundary. Preparation
+uses the exact O1 runtime specification rather than the planning-relief scene,
+so the serialized terrain, mounted objects, access plan, and terrain-aligned
+spawn are the same source family used by rigid spawn qualification.
 
 ## Documentation Impact
 
