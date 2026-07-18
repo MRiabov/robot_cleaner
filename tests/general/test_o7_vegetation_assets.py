@@ -175,14 +175,15 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
         identifier
         for identifier in visual_ids
         if identifier.startswith(f"visual.{proxy_id}.")
-        and ".foliage-core." not in identifier
+        and ".foliage-core" not in identifier
     )
     hedge_core_ids = tuple(
         identifier
         for identifier in visual_ids
-        if identifier.startswith(f"visual.{proxy_id}.foliage-core.")
+        if identifier == f"visual.{proxy_id}.foliage-core"
     )
-    assert len(hedge_leaf_ids) == len(hedge_core_ids) == 6
+    assert len(hedge_leaf_ids) == 6
+    assert len(hedge_core_ids) == 1
     assert len(hedge_leaf_ids) * prepared.triangle_count <= 8000
     assert "visual.boundary.east.wall.vine.1" in visual_ids
     assert all(

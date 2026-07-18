@@ -314,7 +314,7 @@ def _shaded_surface_colours(
         {
             semantic_id: _foliage_core_colour(semantic_id)
             for semantic_id in geometry_digests
-            if ".foliage-core." in semantic_id
+            if ".foliage-core" in semantic_id
         }
     )
     return colours

@@ -153,7 +153,7 @@ def test_shaded_review_preserves_imported_cutout_materials() -> None:
     colours = _shaded_surface_colours(
         {
             "visual.hedge": "a" * 64,
-            "visual.hedge.foliage-core.1": "c" * 64,
+            "visual.hedge.foliage-core": "c" * 64,
             "wall.procedural": "b" * 64,
         },
         {
@@ -164,5 +164,5 @@ def test_shaded_review_preserves_imported_cutout_materials() -> None:
     )
 
     assert "visual.hedge" not in colours
-    assert colours["visual.hedge.foliage-core.1"] == (0.12, 0.31, 0.08)
+    assert colours["visual.hedge.foliage-core"] == (0.12, 0.31, 0.08)
     assert colours["wall.procedural"] == (0.48, 0.22, 0.14)
