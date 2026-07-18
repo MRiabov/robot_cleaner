@@ -26,6 +26,11 @@ def build_front_garden_objects(
     path = _box(by_id, "terrain.entrance-path")
     front_gate = _box(by_id, "access.front-gate")
     side_gate = _box(by_id, "access.side-gate")
+    driveway_gate_leaves = tuple(
+        _box(by_id, f"access.driveway-gate.leaf.{side}")
+        for side in ("west", "east")
+        if f"access.driveway-gate.leaf.{side}" in by_id
+    )
     foundation = _box(
         by_id,
         "house.foundation.plinth"
@@ -64,6 +69,8 @@ def build_front_garden_objects(
     result.extend(
         _gate_assembly("access.front-gate", front_gate, topology.gate_variant)
     )
+    if driveway_gate_leaves:
+        result.extend(_driveway_gate_assembly(driveway_gate_leaves))
     result.extend(_gate_assembly("access.side-gate", side_gate, topology.gate_variant))
     result.extend(_path_and_entrance_assembly(path, foundation, seed))
     result.extend(_front_boundary_details(by_id))
@@ -186,7 +193,100 @@ def _gate_assembly(
                 tags=("gate-hinge-strap", "operable-hardware"),
             )
         )
+    result.extend(_gate_leaf_details(semantic_id, gate))
     return tuple(result)
+
+
+def _driveway_gate_assembly(
+    leaves: tuple[BoxGeometry, ...],
+) -> tuple[SceneObject, ...]:
+    if len(leaves) != 2:
+        raise ValueError("O5_DRIVEWAY_GATE_REQUIRES_TWO_LEAVES")
+    west, east = leaves
+    result: list[SceneObject] = [
+        _object(
+            "access.driveway-gate.post.west",
+            SceneObjectKind.WALL,
+            InteractionRole.STATIC_COLLIDABLE,
+            west.world_bounds.minimum.x_m - 0.09,
+            west.center_y_m,
+            0.82,
+            0.18,
+            0.18,
+            1.64,
+            SurfaceMaterial.STONE,
+            "customer",
+            parent_id="access.driveway-gate.leaf.west",
+            tags=("gate-post", "driveway-vehicle-gate"),
+        )
+    ]
+    for side, leaf in (("west", west), ("east", east)):
+        semantic_id = f"access.driveway-gate.leaf.{side}"
+        result.extend(_gate_leaf_details(semantic_id, leaf))
+        latch_direction = 1.0 if side == "west" else -1.0
+        result.append(
+            _object(
+                f"access.driveway-gate.latch.{side}",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                leaf.center_x_m + latch_direction * (leaf.size_x_m / 2.0 - 0.12),
+                leaf.center_y_m - 0.07,
+                leaf.center_z_m,
+                0.12,
+                0.05,
+                0.10,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id=semantic_id,
+                tags=("gate-latch", "operable-hardware"),
+            )
+        )
+    return tuple(result)
+
+
+def _gate_leaf_details(semantic_id: str, gate: BoxGeometry) -> tuple[SceneObject, ...]:
+    """Give a neutral gate leaf a readable framed-door construction."""
+    face_y_m = gate.center_y_m - gate.size_y_m / 2.0 - 0.025
+    stile_offset_m = max(gate.size_x_m / 2.0 - 0.075, 0.0)
+    rail_offset_m = gate.size_z_m * 0.34
+    members: list[SceneObject] = []
+    for side, direction in (("west", -1.0), ("east", 1.0)):
+        members.append(
+            _object(
+                f"{semantic_id}.frame.stile.{side}",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                gate.center_x_m + direction * stile_offset_m,
+                face_y_m,
+                gate.center_z_m,
+                0.075,
+                0.05,
+                max(gate.size_z_m - 0.12, 0.12),
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id=semantic_id,
+                tags=("gate-leaf-frame", "operable-hardware"),
+            )
+        )
+    for position, direction in (("bottom", -1.0), ("middle", 0.0), ("top", 1.0)):
+        members.append(
+            _object(
+                f"{semantic_id}.frame.rail.{position}",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                gate.center_x_m,
+                face_y_m,
+                gate.center_z_m + direction * rail_offset_m,
+                max(gate.size_x_m - 0.12, 0.12),
+                0.05,
+                0.075,
+                SurfaceMaterial.METAL,
+                "customer",
+                parent_id=semantic_id,
+                tags=("gate-leaf-frame", "operable-hardware"),
+            )
+        )
+    return tuple(members)
 
 
 def _path_and_entrance_assembly(

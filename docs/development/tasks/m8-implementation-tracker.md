@@ -1020,6 +1020,20 @@ provide baseline front-lawn obstacles through O8; their CI geometry remains the
 lightweight catalog proxy, while imported-catalog review composes the prepared
 runtime meshes. Loose front objects are `DYNAMIC_RIGID`, not fixed scenery.
 
+Corrective review revision v8 aligns the complete front boundary, pedestrian
+gate and paired driveway-gate leaves on one frontage plane. The driveway's
+east leaf terminates at the pedestrian gate's shared west post, and the hedge
+starts at its east post, avoiding both duplicate posts and unguarded openings.
+The side-passage leaf is a conventional 1.0-by-1.95-m framed door with fixed
+infill across the remaining passage width. All at-grade lawn, bed, drive,
+entrance-path, front-gate-path and side-passage regions remain neutral planning
+boxes only: Genesis binds their semantics and materials to the single native
+heightfield and never renders them as raised terrain slabs. Explicit landings,
+pavers, steps and edging remain structural or decorative geometry. The seed-0
+sedan is inset from the raised stair, and two-window facade patterns retain
+balanced corner reveals so neither the vehicle nor window assemblies intersect
+the entrance flight.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

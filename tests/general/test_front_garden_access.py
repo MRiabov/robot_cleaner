@@ -26,10 +26,15 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         "access.front-gate.post.1",
         "access.front-gate.handle",
         "access.front-gate.hinge-strap.1",
+        "access.front-gate.frame.rail.middle",
+        "access.driveway-gate.leaf.west",
+        "access.driveway-gate.leaf.east",
+        "access.driveway-gate.post.west",
         "access.side-gate",
         "access.side-gate.post.1",
         "access.side-gate.handle",
         "access.side-gate.fixed-panel",
+        "access.side-gate.frame.stile.west",
         "access.entrance.landing",
         "access.entrance.railing.west.top",
         "garden.lightwell.floor",
@@ -96,6 +101,57 @@ def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
     assert front.maximum.z_m == pytest.approx(rear.maximum.z_m)
     assert front.minimum.z_m <= 0.0
     assert rear.minimum.z_m <= 0.0
+
+
+def test_o5_frontage_gates_and_boundaries_share_one_opening_plane() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    front_gate = by_id["access.front-gate"].geometry
+    front_wall = by_id["boundary.front-wall"].geometry
+    driveway_west = by_id["access.driveway-gate.leaf.west"].geometry
+    driveway_east = by_id["access.driveway-gate.leaf.east"].geometry
+    front_west_post = by_id["access.front-gate.post.1"].geometry.world_bounds
+    front_east_post = by_id["access.front-gate.post.2"].geometry.world_bounds
+
+    assert front_wall.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_west.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_east.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_east.world_bounds.maximum.x_m == pytest.approx(
+        front_west_post.minimum.x_m
+    )
+    assert front_gate.world_bounds.minimum.x_m == pytest.approx(
+        front_west_post.maximum.x_m
+    )
+    assert front_gate.world_bounds.maximum.x_m == pytest.approx(
+        front_east_post.minimum.x_m
+    )
+    assert front_wall.world_bounds.minimum.x_m == pytest.approx(
+        front_east_post.maximum.x_m
+    )
+    for leaf in (driveway_west, driveway_east):
+        assert leaf.world_bounds.minimum.z_m == pytest.approx(
+            front_gate.world_bounds.minimum.z_m
+        )
+
+
+def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    vehicle = by_id["vehicle.customer"].geometry.world_bounds
+    stair = by_id["house.entry.extension.tread.01"].geometry.world_bounds
+    left_window = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
+    right_window = by_id["house.window.front.right.frame.bottom"].geometry.world_bounds
+    window_centres = (
+        (left_window.minimum.x_m + left_window.maximum.x_m) / 2.0,
+        (right_window.minimum.x_m + right_window.maximum.x_m) / 2.0,
+    )
+    house_centre_x_m = by_id["house.main"].geometry.center_x_m
+
+    assert vehicle.maximum.x_m <= stair.minimum.x_m - 0.50
+    assert len(window_centres) == 2
+    assert abs(sum(window_centres) / 2.0 - house_centre_x_m) <= 0.35
+    assert left_window.maximum.x_m < stair.minimum.x_m
+    assert right_window.minimum.x_m > stair.maximum.x_m
 
 
 def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() -> None:
