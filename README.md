@@ -170,14 +170,21 @@ just setup
 Run the fast local formatting and lint check:
 
 ```bash
-just check
+just development-dispatch 'just check'
 ```
 
-Reproduce the complete CI setup and quality sequence, including annotation and
-lint checks, file-size enforcement, and all test tiers:
+The `just ci` recipe defines the complete server CI setup and quality sequence,
+including annotation and lint checks, file-size enforcement, and all test tiers.
+Do not run it on an ordinary development laptop; push focused changes and let the
+server execute it.
+
+Run a specific local test file or node with `just development-dispatch`; see the
+[development job dispatcher](./docs/development/lightning-studio.md).
+When a complete pre-push tier is justified, the same wrapper routes it to the
+configured Lightning CPU Studio instead of running it on the laptop:
 
 ```bash
-just ci
+just development-dispatch 'just test-general'
 ```
 
 List all available tasks:

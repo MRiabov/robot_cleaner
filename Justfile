@@ -38,7 +38,11 @@ lightning-studio-pull path:
 
 # Route one development render through bounded local capacity or the CPU Studio.
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="2":
-    uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+
+# Run one focused local validation through shared capacity and centralized logs.
+development-dispatch arguments mode="auto" local_slots="2" remote_slots="2":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
 
 # Synchronize all locked dependency groups.
 setup:

@@ -275,6 +275,7 @@ from pathlib import Path
 git_dir = Path({git_dir_literal})
 jobs_dir = Path({jobs_dir_literal})
 environments_dir = Path({environments_dir_literal})
+transfer_dir = Path({transfer_dir_literal})
 cutoff = time.time() - {ttl_seconds}
 if jobs_dir.is_dir():
     for candidate in jobs_dir.iterdir():
@@ -302,10 +303,19 @@ if environments_dir.is_dir():
     for candidate in environments_dir.iterdir():
         if candidate.is_dir() and not candidate.is_symlink() and candidate.stat().st_mtime < cutoff:
             shutil.rmtree(candidate)
+if transfer_dir.is_dir():
+    for candidate in transfer_dir.iterdir():
+        if (
+            candidate.is_file()
+            and candidate.name.startswith(("overlay-", "snapshot-"))
+            and candidate.stat().st_mtime < cutoff
+        ):
+            candidate.unlink()
 """.format(
         git_dir_literal=repr(str(workspace.git_dir)),
         jobs_dir_literal=repr(str(workspace.jobs_dir)),
         environments_dir_literal=repr(str(workspace.environments_dir)),
+        transfer_dir_literal=repr(str(workspace.jobs_dir.parent / REMOTE_TRANSFER_DIR)),
         ttl_seconds=ttl_seconds,
     )
 
@@ -329,7 +339,7 @@ def remote_prepare_job_command(
     if remote_bundle is not None:
         bundle = shlex.quote(str(remote_bundle))
         import_lines = (
-            f"git --git-dir={git_dir} fetch {bundle} HEAD:refs/render-dispatch/latest",
+            f"git --git-dir={git_dir} fetch {bundle} +HEAD:refs/render-dispatch/latest",
             f"python3 -c {shlex.quote(f'from pathlib import Path; Path({str(remote_bundle)!r}).unlink()')}",
         )
     else:
@@ -423,25 +433,13 @@ def prepare_remote_job(
     return workspace
 
 
-def remote_job_recipe_command(
+def remote_job_command(
     workspace: RemoteJobWorkspace,
-    recipe: str,
-    recipe_arguments: tuple[str, ...],
+    command_arguments: tuple[str, ...],
     slot_index: int,
 ) -> str:
-    """Run one recipe with shared dependencies and slot-isolated render caches."""
-    command = shlex.join(
-        (
-            "uv",
-            "tool",
-            "run",
-            "--from",
-            "rust-just==1.56.0",
-            "just",
-            recipe,
-            *recipe_arguments,
-        )
-    )
+    """Run one command with shared dependencies and slot-isolated caches."""
+    command = shlex.join(command_arguments)
     parent = workspace.jobs_dir.parent
     exports = {
         "PYOPENGL_PLATFORM": "egl",
@@ -495,6 +493,29 @@ temporary.replace(destination)
             "export UV_NO_SYNC=1",
             command,
         )
+    )
+
+
+def remote_job_recipe_command(
+    workspace: RemoteJobWorkspace,
+    recipe: str,
+    recipe_arguments: tuple[str, ...],
+    slot_index: int,
+) -> str:
+    """Run one Just recipe through the generic isolated remote command."""
+    return remote_job_command(
+        workspace,
+        (
+            "uv",
+            "tool",
+            "run",
+            "--from",
+            "rust-just==1.56.0",
+            "just",
+            recipe,
+            *recipe_arguments,
+        ),
+        slot_index,
     )
 
 
