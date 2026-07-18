@@ -357,7 +357,11 @@ def _transformed_asset(
     return GenesisStaticBoxAsset(
         center_m=centre,
         size_m=(geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
-        euler_deg=(geometry.roll_deg, geometry.pitch_deg, geometry.yaw_deg - 90.0),
+        euler_deg=(
+            geometry.roll_deg,
+            geometry.pitch_deg,
+            _normalize_degrees(geometry.yaw_deg - 90.0),
+        ),
         name=f"m8-review::{item.semantic_id}",
         colour=_review_colour(item),
         collision=collision,
@@ -378,6 +382,10 @@ def _review_colour(item: SceneObject) -> tuple[float, float, float]:
     if material is SurfaceMaterial.GLASS:
         return (0.16, 0.52, 0.72)
     return house_surface_colour(material)
+
+
+def _normalize_degrees(angle_deg: float) -> float:
+    return (angle_deg + 180.0) % 360.0 - 180.0
 
 
 def _asset_enters_mounted_envelope(asset: GenesisStaticBoxAsset) -> bool:
