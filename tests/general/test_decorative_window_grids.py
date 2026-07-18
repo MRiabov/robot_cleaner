@@ -29,6 +29,20 @@ def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
     )
 
 
+def test_o4_review_frontage_exercises_every_reference_derived_vertical_group() -> None:
+    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    tags = {tag for item in scene.objects for tag in item.tags}
+
+    assert {
+        "four-light",
+        "three-light",
+        "picture-with-sidelights",
+        "unequal-vertical-narrow-east",
+        "unequal-vertical-narrow-west",
+        "sash-two-part",
+    } <= tags
+
+
 def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
     scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
     bars = tuple(item for item in scene.objects if "between-glass-grid" in item.tags)
