@@ -46,7 +46,7 @@ from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
 )
 
-O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v5"
+O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v6"
 O4_MOTION_REVIEW_REVISION = "m8-o4-motion-review-v1"
 CameraPose = tuple[
     tuple[float, float, float],
@@ -67,6 +67,7 @@ O4_RUNTIME_VIEW_IDS = (
     "oriel-closeup",
     "dormer-closeup",
     "clerestory-closeup",
+    "decorative-grid-closeup",
 )
 
 
@@ -270,6 +271,11 @@ def render_o4_complex_glazing_review(
         specification, "house.conservatory.rear.pane.2"
     )
     by_id = {item.semantic_id: item for item in specification.objects}
+    decorative_grid = (
+        _optional_prefix_bounds(specification, "house.window.front.centre-west.")
+        if any("between-glass-grid" in item.tags for item in specification.objects)
+        else None
+    )
     projected = {
         form: by_id[semantic_id].geometry.world_bounds
         for form, semantic_id in {
@@ -328,6 +334,17 @@ def render_o4_complex_glazing_review(
                 conservatory_center[2],
             ),
             conservatory_center,
+            (0.0, 0.0, 1.0),
+        )
+    if decorative_grid is not None:
+        decorative_grid_center = _bounds_center(decorative_grid)
+        poses["decorative-grid-closeup"] = (
+            (
+                decorative_grid_center[0],
+                decorative_grid.minimum.y_m - 3.2,
+                decorative_grid_center[2],
+            ),
+            decorative_grid_center,
             (0.0, 0.0, 1.0),
         )
     if bay is not None:

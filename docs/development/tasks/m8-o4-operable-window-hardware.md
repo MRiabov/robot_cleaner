@@ -8,10 +8,13 @@ Base: `feature/m8-o3-openings`
 ## Outcome
 
 The O4 review scene contains recognisable Irish residential operating sections:
-a side-hung casement and a top-hung awning constrained by attached restrictor
-stays, plus a vertically sliding sash running in its own track. An open section
-replaces its closed pane under the same semantic identifier; it is never drawn
-as a second panel over intact glazing.
+a narrow side-hung casement and a wider top-hung awning section within one
+unevenly divided window, constrained by attached restrictor stays, plus a
+vertically sliding sash running in its own track. An open section replaces its
+closed pane under the same semantic identifier; it is never drawn as a second
+panel over intact glazing. A separate fixed picture-and-sidelight window carries
+reference-derived between-glass Georgian bars without splitting its cleanable
+panes.
 
 ## Source Requirements
 
@@ -31,6 +34,7 @@ as a second panel over intact glazing.
 - Simulator-neutral mechanism state, limits, motion envelopes, and hardware IDs.
 - Side-hung, top-hung, and vertical-sliding generated examples.
 - Moving sash frames and attached restrictor or balance-channel geometry.
+- Reference-derived, between-glass Georgian grid detail on fixed glazing.
 - OpenUSD export, Genesis visual-review close-ups, tests, and review manifest.
 - Deterministic closed-to-open MP4 clips and native-resolution frame strips for
   all three mechanisms.
@@ -54,6 +58,8 @@ as a second panel over intact glazing.
   a fixed four-sided rebate/channel showing where the sash seats when closed.
 - Every window assembly containing an open section is excluded from the cleaning
   target denominator and labelled `do-not-clean`.
+- Between-glass bars are stable-ID, non-colliding visual members parented to
+  structural panes; they never create pane surfaces or cleaning obstacles.
 - Review artifacts use `FAST_KINEMATIC_VISUAL`; they prove visual geometry,
   transforms, composition, and visibility only.
 
@@ -69,7 +75,7 @@ as a second panel over intact glazing.
 
 ### Scenario: A sash opens vertically
 
-- Given: the dedicated profile's right-hand window.
+- Given: the dedicated profile's upper centre sash window.
 - When: its lower sash is opened.
 - Then: that same pane ID translates upward in a separate track, remains
   unrotated, and has visible left and right balance channels.
@@ -92,6 +98,7 @@ review evidence; it makes no model-backed policy or qualification claim.
 just check
 just check-genesis-lifecycle
 uv run --locked pytest -n 0 -q tests/general/test_operable_windows.py \
+  tests/general/test_decorative_window_grids.py \
   tests/general/test_procedural_environment.py \
   tests/general/test_window_assemblies.py tests/general/test_complex_glazing.py
 uv run --locked pytest -n 0 -q tests/genesis/test_complex_glazing_review.py
@@ -102,7 +109,9 @@ uv run --locked pytest -n 0 -q tests/genesis/test_complex_glazing_review.py
 Render seed `801`, profile `dublin-operable-windows`, at 960 by 720. Inspect the
 shaded, semantic-ID, collision-colour, normal, and edge passes, including
 side-hung, top-hung, and vertical-sash close-ups. Record digests and the explicit
-visual-only claim boundary in the O4 review manifest.
+visual-only claim boundary in the O4 review manifest. The static portfolio also
+includes a front-on `decorative-grid-closeup` proving the grid remains aligned
+inside the fixed picture-and-sidelight glazing.
 
 After the outward-track/rebate correction, the regenerated local render produced
 85 diagnostic images plus the overview in 60.04 seconds with 924,620 KiB peak
@@ -127,6 +136,13 @@ evenly spaced decoded frames from each video and all three native-resolution
 frame strips were visually inspected. No moving pane or sash-frame crossed the
 fixed frame front plane; the rebate remained fixed and the restrictor stays
 followed their leaf anchors.
+
+The 2026-07-18 reference follow-up regenerated the native 960-by-720 static
+portfolio at `/tmp/m8-o4-decorative-review-20260718-v2`: 18 views across five
+passes plus the overview, for 91 digest-recorded images. The shaded,
+semantic-ID, and collision-colour decorative-grid close-ups were inspected with
+the side-hung, top-hung, and vertical-sash shaded close-ups. Ten decorative bar
+IDs are visible and the collision pass classifies them as visual-only.
 
 ## Documentation Impact
 

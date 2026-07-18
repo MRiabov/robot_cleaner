@@ -42,15 +42,18 @@ def compile_operable_window_examples(
     if profile_id not in OPERABLE_WINDOW_PROFILE_IDS:
         return objects, ()
     compiled = list(objects)
-    for window_id in ("house.window.front.left", "house.window.front.right"):
+    for window_id in (
+        "house.window.front.left",
+        "house.window.front.upper.centre",
+    ):
         _mark_operable_assembly_non_target(compiled, window_id)
 
-    side_source = _pane(compiled, "house.window.front.left.pane")
+    side_source = _pane(compiled, "house.window.front.left.pane.column.1")
     side_closed_leaf = _project_front_sash(_box(side_source))
     side_motion = derive_casement_motion_geometry(
         side_closed_leaf,
-        hinge_local_x_m=-side_closed_leaf.size_x_m / 2.0,
-        opening_yaw_deg=-55.0,
+        hinge_local_x_m=side_closed_leaf.size_x_m / 2.0,
+        opening_yaw_deg=55.0,
         maximum_opening_yaw_deg=90.0,
     )
     side_hardware = _replace_with_open_leaf(
@@ -66,7 +69,7 @@ def compile_operable_window_examples(
         hardware_role_tag="opening-restrictor",
     )
 
-    top_source = _pane(compiled, "house.window.front.left.pane.upper.right")
+    top_source = _pane(compiled, "house.window.front.left.pane")
     top_closed_leaf = _project_front_sash(_box(top_source))
     top_motion = derive_top_hung_motion_geometry(
         top_closed_leaf, opening_angle_deg=35.0, maximum_opening_angle_deg=45.0
@@ -84,7 +87,7 @@ def compile_operable_window_examples(
         hardware_role_tag="opening-restrictor",
     )
 
-    sash_source = _pane(compiled, "house.window.front.right.pane")
+    sash_source = _pane(compiled, "house.window.front.upper.centre.pane")
     sash_motion = derive_vertical_sash_motion_geometry(
         _box(sash_source),
         travel_m=0.28,
@@ -107,7 +110,7 @@ def compile_operable_window_examples(
         _hinged_state(
             side_source,
             WindowOperatingStyle.SIDE_HUNG_CASEMENT,
-            WindowHingeEdge.LEFT,
+            WindowHingeEdge.RIGHT,
             55.0,
             90.0,
             side_motion,
@@ -203,6 +206,8 @@ def operable_motion_frame_geometries(
             }[state.style],
         ):
             frame[member.semantic_id] = _box(member)
+    if progress == 1.0:
+        return {semantic_id: _box(by_id[semantic_id]) for semantic_id in frame}
     return frame
 
 

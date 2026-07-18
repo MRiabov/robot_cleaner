@@ -36,6 +36,9 @@ from robot_cleaner.simulation.environment.architecture.residential import (
     build_neighbour_shell,
     house_rear_structural_boundary_y_m,
 )
+from robot_cleaner.simulation.environment.architecture.residential.decorative_window_grids import (
+    compile_between_glass_window_grids,
+)
 from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
     compile_operable_window_examples,
 )
@@ -1031,6 +1034,7 @@ class ResidentialSceneGenerator:
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
         objects = _apply_frontage_grade(objects, terrain_profile)
+        objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(
             objects, profile.profile_id
         )
