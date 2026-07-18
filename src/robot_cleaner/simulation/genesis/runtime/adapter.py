@@ -47,7 +47,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     get_genesis_module as _get_genesis_module,
 )
 from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
     GenesisSimulationClock,
+    GenesisStaticBoxAsset,
     GenesisStaticUrdfAsset,
     JointBinding,
 )
@@ -126,6 +128,10 @@ class GenesisCameraProtocol(Protocol):
     def render(
         self, *, rgb: bool, force_render: bool
     ) -> tuple[object | None, object | None, object | None, object | None]: ...
+
+    def start_recording(self) -> None: ...
+
+    def stop_recording(self, *, save_to_filename: str, fps: int) -> None: ...
 
     def set_dofs_position(
         self,
@@ -368,7 +374,10 @@ class GenesisEnvironment:
     time_step_s: float = GENESIS_CONTROL_TIME_STEP_S
     solver_substeps: int = GENESIS_SOLVER_SUBSTEPS
     static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...] = ()
+    static_box_assets: tuple[GenesisStaticBoxAsset, ...] = ()
     camera_resolution: tuple[int, int] | None = None
+    camera_spec: GenesisCameraSpec | None = None
+    recording_capture_stride_steps: int = 100
     brush_capability_mode: BrushCapabilityMode = BrushCapabilityMode.VISUAL_ONLY
     brush_parameters: BrushParameters = field(default_factory=BrushParameters)
     include_r4_contact_fixture: bool = False
@@ -402,6 +411,7 @@ class GenesisEnvironment:
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
+    _recording_active: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -423,6 +433,10 @@ class GenesisEnvironment:
             dimension <= 0 for dimension in self.camera_resolution
         ):
             raise ValueError("Genesis camera resolution must be positive")
+        if self.camera_resolution is not None and self.camera_spec is not None:
+            raise ValueError("GENESIS_CAMERA_CONFIGURATION_CONFLICT")
+        if self.recording_capture_stride_steps <= 0:
+            raise ValueError("GENESIS_RECORDING_CAPTURE_STRIDE_INVALID")
         if (
             self.include_r4_contact_fixture
             and self.brush_capability_mode is not BrushCapabilityMode.SOFT_CONTACT
@@ -509,6 +523,23 @@ class GenesisEnvironment:
                 material=None if asset.collision else gs.materials.Kinematic(),
                 name=asset.name,
             )
+        for asset in self.static_box_assets:
+            self._scene.add_entity(
+                gs.morphs.Box(
+                    pos=asset.center_m,
+                    size=asset.size_m,
+                    euler=asset.euler_deg,
+                    fixed=True,
+                    collision=asset.collision,
+                ),
+                material=None if asset.collision else gs.materials.Kinematic(),
+                surface=gs.surfaces.Default(
+                    color=asset.colour,
+                    opacity=asset.opacity,
+                    double_sided=asset.opacity is not None,
+                ),
+                name=asset.name,
+            )
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
                 file=str(robot_description_path()),
@@ -528,7 +559,17 @@ class GenesisEnvironment:
             if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
             else None
         )
-        if self.camera_resolution is not None:
+        selected_camera = self.camera_spec
+        if selected_camera is not None:
+            self._camera = self._scene.add_camera(
+                res=selected_camera.resolution,
+                pos=selected_camera.position_m,
+                lookat=selected_camera.lookat_m,
+                up=selected_camera.up,
+                fov=selected_camera.field_of_view_deg,
+                GUI=False,
+            )
+        elif self.camera_resolution is not None:
             self._camera = self._scene.add_camera(
                 res=self.camera_resolution,
                 pos=(3.2, -3.2, 2.4),
@@ -561,7 +602,9 @@ class GenesisEnvironment:
     def _initialize_prebuilt_assembly(self) -> None:
         if (
             self.static_urdf_assets
+            or self.static_box_assets
             or self.camera_resolution is not None
+            or self.camera_spec is not None
             or self.brush_capability_mode is not BrushCapabilityMode.VISUAL_ONLY
             or self.include_r4_contact_fixture
             or self.render_review_frames
@@ -719,6 +762,27 @@ class GenesisEnvironment:
         if rgb is None:
             raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_RGB_MISSING")
         return rgb
+
+    def start_video_recording(self) -> None:
+        """Begin deterministic capture from the configured runtime review camera."""
+        if self._camera is None:
+            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_NOT_CONFIGURED")
+        if self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_ALREADY_ACTIVE")
+        self._camera.start_recording()
+        self._recording_active = True
+        self.render_rgb()
+
+    def stop_video_recording(self, output_path: Path, *, fps: int) -> None:
+        """Encode all captured review frames and end the active recording."""
+        if self._camera is None or not self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_NOT_ACTIVE")
+        if fps <= 0:
+            raise ValueError("GENESIS_ENVIRONMENT_RECORDING_FPS_INVALID")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.render_rgb()
+        self._camera.stop_recording(save_to_filename=str(output_path), fps=fps)
+        self._recording_active = False
 
     def observe(self) -> SimulationObservation:
         """Map Genesis tensors into stable simulator-neutral semantic fields."""
@@ -965,6 +1029,8 @@ class GenesisEnvironment:
 
     def close(self) -> None:
         """Release the Genesis scene owned by this adapter."""
+        if self._recording_active:
+            raise RuntimeError("GENESIS_ENVIRONMENT_RECORDING_MUST_BE_STOPPED")
         self._scene.destroy()
         logger.info(
             "simulation.environment_closed",
@@ -978,6 +1044,11 @@ class GenesisEnvironment:
         self._scene.step()
         self.clock.advanced()
         self._sequence_id += 1
+        if (
+            self._recording_active
+            and self.clock.step_count % self.recording_capture_stride_steps == 0
+        ):
+            self.render_rgb()
         self._reconcile_elastic_mast(
             self._mechanisms.observe_elastic_mast(simulation_time_s=self.clock.now_s)
         )

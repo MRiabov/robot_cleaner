@@ -49,6 +49,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisStaticUrdfAsset,
     single_pane_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisCameraSpec,
+    GenesisStaticBoxAsset,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
 logger = structlog.get_logger(__name__)
@@ -103,16 +107,17 @@ def single_pane_manifest(
     safety_parameter_revision: str,
     planner: VerticalPassPlanner,
     scenario_id: str = "single-pane-flat-v1",
+    target: PaneTarget | None = None,
 ) -> SinglePaneScenarioManifest:
     """Describe the fixed rectangular target and M4 parameter revision for replay."""
-    target = _target()
+    selected_target = target or _target()
     return SinglePaneScenarioManifest(
         scenario_id=scenario_id,
         seed=seed,
         safety_parameter_revision=safety_parameter_revision,
-        pane_id=target.geometry.pane_id,
-        width_m=target.geometry.width_m,
-        height_m=target.geometry.height_m,
+        pane_id=selected_target.geometry.pane_id,
+        width_m=selected_target.geometry.width_m,
+        height_m=selected_target.geometry.height_m,
         brush_width_m=planner.brush_width_m,
         overlap_ratio=planner.overlap_ratio,
         edge_or_rinse_pass_enabled=planner.include_edge_or_rinse_pass,
@@ -158,18 +163,33 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     )
 
 
-def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
+def run_single_pane_genesis_scenario(
+    seed: int,
+    *,
+    target_override: PaneTarget | None = None,
+    static_box_assets: tuple[GenesisStaticBoxAsset, ...] = (),
+    camera_spec: GenesisCameraSpec | None = None,
+    video_path: Path | None = None,
+    video_fps: int = 20,
+    recording_capture_stride_steps: int = 100,
+) -> SinglePaneScenarioRun:
     """Run the M4-gated workflow against Genesis with its static pane asset mounted."""
     total_started_at = perf_counter()
+    if video_path is not None and camera_spec is None:
+        raise ValueError("GENESIS_SINGLE_PANE_VIDEO_REQUIRES_CAMERA")
+    if video_fps <= 0:
+        raise ValueError("GENESIS_SINGLE_PANE_VIDEO_FPS_INVALID")
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
+    brush_parameters = BrushParameters(seed=seed)
+    selected_target = target_override or _genesis_target(brush_parameters)
     manifest = single_pane_manifest(
         seed,
         parameters.revision,
         planner,
         scenario_id="single-pane-genesis-v1",
+        target=selected_target,
     )
-    brush_parameters = BrushParameters(seed=seed)
     pane_x = pane_front_x(brush_parameters) + brush_parameters.pane_thickness_m / 2
     pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
     scene_build_started_at = perf_counter()
@@ -179,14 +199,23 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         brush_parameters=brush_parameters,
         static_urdf_assets=(
-            GenesisStaticUrdfAsset(
-                path=single_pane_description_path(),
-                position_m=(pane_x, 0.0, pane_base_z),
-                name="single_pane",
-            ),
+            ()
+            if target_override is not None
+            else (
+                GenesisStaticUrdfAsset(
+                    path=single_pane_description_path(),
+                    position_m=(pane_x, 0.0, pane_base_z),
+                    name="single_pane",
+                ),
+            )
         ),
+        static_box_assets=static_box_assets,
+        camera_spec=camera_spec,
+        recording_capture_stride_steps=recording_capture_stride_steps,
     )
     scene_build_duration_s = perf_counter() - scene_build_started_at
+    recording_active = False
+    recording_started_step: int | None = None
     try:
         reset_started_at = perf_counter()
         environment.reset(seed)
@@ -199,7 +228,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         runtime.record_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime, environment.clock)
         provider = DeterministicOraclePaneProvider(
-            _genesis_target(brush_parameters),
+            selected_target,
             yaw_span_rad=0.18,
             elevation_span_rad=0.0,
             extension_span_m=0.20,
@@ -214,6 +243,10 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             planner=planner,
         )
         workflow.start(manifest.pane_id)
+        if video_path is not None:
+            environment.start_video_recording()
+            recording_active = True
+            recording_started_step = environment.clock.step_count
         compressions = [environment.observe_brush_compression()]
         workflow_started_at = perf_counter()
         for _ in range(20):
@@ -262,6 +295,16 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             raise RuntimeError(
                 f"GENESIS_SINGLE_PANE_RECOVERY_OUT_OF_BOUNDS:{recovery_error}"
             )
+        recorded_frame_count = 0
+        if video_path is not None:
+            environment.stop_video_recording(video_path, fps=video_fps)
+            recording_active = False
+            if recording_started_step is not None:
+                recorded_frame_count = (
+                    2
+                    + environment.clock.step_count // recording_capture_stride_steps
+                    - recording_started_step // recording_capture_stride_steps
+                )
         logger.info(
             "simulation.single_pane_performance",
             scene_build_duration_s=scene_build_duration_s,
@@ -271,7 +314,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             total_duration_s=perf_counter() - total_started_at,
             simulation_time_s=environment.clock.now_s,
             step_count=environment.clock.step_count,
-            recorded_frame_count=0,
+            recorded_frame_count=recorded_frame_count,
         )
         return SinglePaneScenarioRun(
             manifest=manifest,
@@ -296,6 +339,8 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             ),
         )
     finally:
+        if recording_active and video_path is not None:
+            environment.stop_video_recording(video_path, fps=video_fps)
         environment.close()
 
 

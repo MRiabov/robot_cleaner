@@ -386,6 +386,10 @@ render-m8-o3-doors-windows seed="701" profile="dublin-zero-setback-bay" output_d
 render-m8-o4-complex-glazing seed="101" profile="tralee-multi-glazed-bungalow" output_dir="artifacts/milestone-8/o4-complex-glazing":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-complex-glazing --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
+# Record the real M5 controller and compliant brush against an exact M8 window assembly.
+render-m5-residential-cleaning seed="701" profile="dublin-zero-setback-bay" pane_id="house.window.front.left.pane" output_dir="artifacts/milestone-5/residential-cleaning-review":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m5-residential-cleaning --seed {{seed}} --profile {{profile}} --pane-id {{pane_id}} --output-dir {{output_dir}}
+
 # Record the three O4 operable mechanisms from closed to their declared open state.
 render-m8-o4-operable-motion seed="801" profile="dublin-operable-windows" output_dir="artifacts/milestone-8/o4-operable-motion":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o4-operable-motion --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
