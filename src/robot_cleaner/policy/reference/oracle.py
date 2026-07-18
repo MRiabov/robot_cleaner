@@ -9,6 +9,8 @@ from robot_cleaner.contracts.jobs.cleaning import (
     PaneGeometry,
     PanePoint,
     PaneTarget,
+    WindowGeometry,
+    WindowTarget,
 )
 
 
@@ -23,6 +25,19 @@ class PaneTargetProvider(Protocol):
         """Map a pane-local path point to a bounded simulator-neutral mast pose."""
         ...
 
+
+class WindowTargetProvider(Protocol):
+    """Supplies one exact multi-panel window without simulator dependencies."""
+
+    def target_for(self, window_id: str) -> WindowTarget: ...
+
+    def contact_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose: ...
+
+    def backoff_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose: ...
 
 @dataclass(frozen=True)
 class DeterministicOraclePaneProvider:
@@ -92,7 +107,11 @@ class CartesianPaneMapping:
             raise ValueError("invalid cartesian pane mapping")
 
     def mast_target_for(
-        self, geometry: PaneGeometry, point: PanePoint
+        self,
+        geometry: PaneGeometry | WindowGeometry,
+        point: PanePoint,
+        *,
+        contact_depth_m: float | None = None,
     ) -> MastTargetPose:
         """Solve the yaw/elevation/extension pose for one brush-front point."""
         if not (
@@ -100,7 +119,14 @@ class CartesianPaneMapping:
             and 0.0 <= point.y_m <= geometry.height_m
         ):
             raise ValueError("pane-local point lies outside target geometry")
-        target_x = self.pane_front_x_m + self.contact_depth_m
+        selected_contact_depth_m = (
+            self.contact_depth_m
+            if contact_depth_m is None
+            else contact_depth_m
+        )
+        if selected_contact_depth_m < 0.0:
+            raise ValueError("contact depth must be non-negative")
+        target_x = self.pane_front_x_m + selected_contact_depth_m
         target_y = self.pane_center_y_m + self.pane_x_to_world_y_sign * (
             point.x_m - geometry.width_m / 2.0
         )
@@ -150,3 +176,43 @@ class DeterministicCartesianPaneProvider:
         if target.geometry.pane_id != self.target.geometry.pane_id:
             raise ValueError("target was not produced by this cartesian provider")
         return self.mapping.mast_target_for(target.geometry, point)
+
+
+@dataclass(frozen=True)
+class DeterministicCartesianWindowProvider:
+    """Exact contact and backed-off targets for one multi-panel window."""
+
+    target: WindowTarget
+    mapping: CartesianPaneMapping
+    backoff_distance_m: float = 0.08
+
+    def __post_init__(self) -> None:
+        if self.backoff_distance_m <= 0.0:
+            raise ValueError("window backoff distance must be positive")
+
+    def target_for(self, window_id: str) -> WindowTarget:
+        if window_id != self.target.geometry.window_id:
+            raise KeyError(f"unknown cartesian window: {window_id}")
+        return self.target
+
+    def contact_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose:
+        self._validate_target(target)
+        return self.mapping.mast_target_for(target.geometry, point)
+
+    def backoff_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> MastTargetPose:
+        self._validate_target(target)
+        return self.mapping.mast_target_for(
+            target.geometry,
+            point,
+            contact_depth_m=max(
+                0.0, self.mapping.contact_depth_m - self.backoff_distance_m
+            ),
+        )
+
+    def _validate_target(self, target: WindowTarget) -> None:
+        if target.geometry.window_id != self.target.geometry.window_id:
+            raise ValueError("target was not produced by this cartesian provider")
