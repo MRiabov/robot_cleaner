@@ -258,7 +258,7 @@ def test_remote_commands_isolate_jobs_share_locked_dependencies_and_expire() -> 
         workspace,
         "render-m8-p1-fixture",
         ("artifacts/job-123",),
-        1,
+        2,
     )
     validation = remote_job_command(
         workspace,
@@ -283,7 +283,7 @@ def test_remote_commands_isolate_jobs_share_locked_dependencies_and_expire() -> 
     assert "--no-install-project" in recipe
     assert "UV_NO_SYNC=1" in recipe
     assert str(workspace.path / "src") in recipe
-    assert ".robot-cleaner-genesis-cpu-cache-1" in recipe
+    assert ".robot-cleaner-genesis-cpu-cache-2" in recipe
     assert "pytest tests/general/test_example.py" in validation
     assert ".robot-cleaner-genesis-cpu-cache-0" in validation
     assert "--no-install-project" in validation
