@@ -597,6 +597,13 @@ These outputs should be visible to software and, where useful, to the operator.
 
 Milestone 4 implements this boundary as a simulator-neutral, immutable Pydantic contract with a checked-in versioned feasibility parameter set. It calculates signed restoring/overturning moments around every support-polygon edge, exposes the limiting edge and margin in `N·m`, and fails closed on stale/future support or wind data, wind uncertainty, inadequate support load, excessive slope, or a margin below the configured threshold. The numerical convention is recorded in [Decision 0002](../../decisions/0002-stability-edge-moment-convention.md). The P0 support points are scenario estimates only because the physical multi-link crane-leg layout remains undefined; they are not evidence of physical stability.
 
+The current articulated mast coordinate is tilt from vertical, not elevation
+above the ground plane: `elevation_rad = 0` is upright. Versioned stability
+parameters declare their reference explicitly so historical evidence is not
+silently reinterpreted. Mounted-cleaning execution consumes the measured
+cleaning-head Cartesian pose downstream of elastic bending; convergence of yaw,
+elevation, and extension targets alone cannot authorize glass contact or water.
+
 ### 12.4 Real-Time Requirements
 
 The stability loop should be fast enough to respond to pole movement and unexpected loads. It does not need to be a neural model. It should run locally and fail closed.
