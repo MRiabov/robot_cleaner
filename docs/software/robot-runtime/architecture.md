@@ -174,7 +174,9 @@ Example command categories:
 - `yaw_position`
 - `yaw_velocity_limited`
 - `elevation_position`
+- `elevation_velocity_limited`
 - `extension_position`
+- `extension_velocity_limited`
 - `water_set`
 - `stabilizer_deploy`
 - `stabilizer_retract`
@@ -305,19 +307,27 @@ For v1, there is no transition that permits simultaneous chassis driving and mas
 
 In the P0 Genesis reference runtime, accepted drive commands install persistent
 wheel-controller targets only in `MOBILITY`; an adapter-side measured parked-
-assembly check supplements the runtime safety gate. Accepted mast commands in
-`MAST_OPERATION` are synchronous bounded requests: the adapter deploys supports,
-executes the accepted multi-step servos, and reports success only from measured
-terminal position and residual speed. Returning to the mobility hold contracts
-the mast before restoring elevation/yaw and retracting the supports. Adapter
-rejection is represented by a typed command-result status and failure reason.
+assembly check supplements the runtime safety gate. Accepted mast-position
+commands in `MAST_OPERATION` are synchronous bounded requests: the adapter
+deploys supports, executes the accepted multi-step servos, and reports success
+only from measured terminal position and residual speed. Runtime-authorized
+mast-velocity commands install persistent yaw/elevation/extension targets for
+manual dead-man control; every non-zero command requires the same stationary,
+drive-hold, deployed-support and measured-load evidence plus command keepalive.
+A zero-velocity command holds the latest controller target, while watchdog,
+pause, fault and E-stop paths use the common measured-position halt boundary.
+Returning to the mobility hold contracts the mast before restoring
+elevation/yaw and retracting the supports. Adapter rejection is represented by
+a typed command-result status and failure reason.
 
 All workflow stop paths call one simulator-neutral halt boundary. In Genesis it
 sets desired and current wheel targets to zero and changes each articulation
 target to its measured position; it does not write free-base or joint state.
-Because mast execution is synchronous, no successful mast command returns while
-an axis trajectory remains active. This software-only behavior validates the P0
-contract, not physical firmware or motor-controller implementation.
+No successful mast-position command returns while an axis trajectory remains
+active. Mast-velocity acknowledgements mean the bounded persistent target was
+installed, not that an endpoint was reached. This software-only behavior
+validates the P0 contract, not physical firmware or motor-controller
+implementation.
 
 ### 7.2 Narrow-Passage Mobility Profile
 

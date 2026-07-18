@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from robot_cleaner.domain.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
+    MastVelocityCommand,
     WaterSetCommand,
 )
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResult
@@ -20,6 +21,9 @@ class FakeEnvironment:
     command_duration_s: float = 0.1
     received_commands: list[DriveVelocityCommand] = field(default_factory=list)
     received_mast_commands: list[MastPositionCommand] = field(default_factory=list)
+    received_mast_velocity_commands: list[MastVelocityCommand] = field(
+        default_factory=list
+    )
     received_water_commands: list[WaterSetCommand] = field(default_factory=list)
     water_enabled: bool = False
     motion_halt_count: int = 0
@@ -46,6 +50,17 @@ class FakeEnvironment:
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.advance(self.command_duration_s),
             command_type="mast_position",
+        )
+
+    def execute_mast_velocity(
+        self, command: MastVelocityCommand
+    ) -> ActuatorCommandResult:
+        """Record an authorized persistent mast velocity command."""
+        self.received_mast_velocity_commands.append(command)
+        return ActuatorCommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=self.clock.advance(self.command_duration_s),
+            command_type="mast_velocity",
         )
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:

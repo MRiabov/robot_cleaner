@@ -8,7 +8,11 @@ from unittest.mock import patch
 import pytest
 from genesis.engine.entities.rigid_entity.rigid_entity import RigidEntity
 
-from robot_cleaner.domain.commands import DriveVelocityCommand, MastPositionCommand
+from robot_cleaner.domain.commands import (
+    DriveVelocityCommand,
+    MastPositionCommand,
+    MastVelocityCommand,
+)
 from robot_cleaner.domain.faults import RuntimeFault, RuntimeFaultCode
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import (
@@ -203,6 +207,58 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
     assert (
         visual_environment.articulation_controller_revision == "m3-r3-articulation-v1"
     )
+
+
+def test_runtime_mast_velocity_crosses_old_waypoint_without_timeout_and_holds(
+    visual_environment: GenesisEnvironment,
+) -> None:
+    """Held manual yaw is persistent motion, not chained settle commands."""
+    runtime = _mast_runtime(visual_environment)
+    runtime.execute_mast(
+        MastPositionCommand(
+            sequence_id=1,
+            issued_at_s=runtime.clock.now_s,
+            yaw_rad=0.0,
+            elevation_rad=0.08,
+            extension_m=0.0,
+        )
+    )
+
+    with _forbid_post_reset_state_writes():
+        for sequence_id in range(2, 62):
+            runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
+            result = runtime.execute_mast_velocity(
+                MastVelocityCommand(
+                    sequence_id=sequence_id,
+                    issued_at_s=runtime.clock.now_s,
+                    yaw_velocity_radps=-0.3,
+                    elevation_velocity_radps=0.0,
+                    extension_velocity_mps=0.0,
+                )
+            )
+            assert isinstance(result, ActuatorCommandResult)
+            assert result.status is CommandResultStatus.SUCCEEDED
+            visual_environment.step(4)
+        runtime.update_safety_inputs(_loaded_supports(runtime.clock.now_s))
+        hold = runtime.execute_mast_velocity(
+            MastVelocityCommand(
+                sequence_id=62,
+                issued_at_s=runtime.clock.now_s,
+                yaw_velocity_radps=0.0,
+                elevation_velocity_radps=0.0,
+                extension_velocity_mps=0.0,
+            )
+        )
+        _step_for_duration(visual_environment, 0.5)
+    observation = visual_environment.observe()
+
+    assert isinstance(hold, ActuatorCommandResult)
+    assert hold.status is CommandResultStatus.SUCCEEDED
+    assert observation.joint_positions[ActuatorId.MAST_YAW] == pytest.approx(
+        -0.9, abs=0.03
+    )
+    assert not runtime.motion_active
+    assert visual_environment.faults == ()
 
 
 def test_runtime_drive_above_r2_actuator_limit_fails_stopped(

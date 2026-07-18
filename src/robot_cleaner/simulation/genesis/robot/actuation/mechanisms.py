@@ -130,6 +130,7 @@ class GenesisRuntimeMechanisms:
         }
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._configure_controllers(ground)
         self._elastic_mast = GenesisRuntimeElasticMast(robot)
 
@@ -201,6 +202,7 @@ class GenesisRuntimeMechanisms:
         self._robot.control_dofs_position([0.0], dofs_idx_local=[camera_index])
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._command_wheels(self._current_wheel_targets)
         self._elastic_mast.set_reference_load(None)
         self._elastic_mast.prepare_step(
@@ -219,6 +221,35 @@ class GenesisRuntimeMechanisms:
         self._desired_wheel_targets = self._wheel_targets(
             linear_velocity_mps, angular_velocity_rad_s
         )
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
+
+    def set_mast_velocity_target(
+        self,
+        *,
+        yaw_velocity_rad_s: float,
+        elevation_velocity_rad_s: float,
+        extension_velocity_m_s: float,
+    ) -> None:
+        """Install bounded mast velocities that persist until replaced or halted."""
+        requested = {
+            "yaw": yaw_velocity_rad_s,
+            "elevation": elevation_velocity_rad_s,
+            "extension": extension_velocity_m_s,
+        }
+        for axis in self._mast_axes:
+            velocity = requested[axis.name]
+            if abs(velocity) > axis.maximum_velocity:
+                raise ValueError(
+                    f"{axis.name} velocity {velocity} exceeds {axis.maximum_velocity}"
+                )
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._command_wheels(self._current_wheel_targets)
+        self._configure_articulation_controllers()
+        self._axis_targets["stabilizers"] = (
+            self.articulation_parameters.stabilizer_support_target_m
+        )
+        self._mast_velocities = requested
 
     def prepare_step(self) -> None:
         """Ramp wheel targets by the accepted R2 acceleration bound before stepping."""
@@ -235,6 +266,7 @@ class GenesisRuntimeMechanisms:
             )
         )
         self._command_wheels(self._current_wheel_targets)
+        self._advance_mast_velocity_targets()
         self._command_all_axes()
         self._elastic_mast.prepare_step(
             self._semantic_position(self.articulation_parameters.extension)
@@ -264,6 +296,7 @@ class GenesisRuntimeMechanisms:
         """Deploy supports and run accepted bounded servos to a measured terminal pose."""
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._command_wheels(self._current_wheel_targets)
         self._configure_articulation_controllers()
         if self._is_mobility_hold(yaw_rad, elevation_rad, extension_m):
@@ -322,6 +355,7 @@ class GenesisRuntimeMechanisms:
         """Zero wheel targets and hold every articulation axis at its measured pose."""
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._command_wheels(self._current_wheel_targets)
         positions = _float_list(self._robot.get_dofs_position())
         for axis in self.articulation_parameters.axes:
@@ -329,6 +363,24 @@ class GenesisRuntimeMechanisms:
             measured = tuple(positions[index] for index in indices)
             self._axis_targets[axis.name] = axis.semantic_position(measured)
             self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+
+    @property
+    def _mast_axes(self) -> tuple[AxisParameters, AxisParameters, AxisParameters]:
+        return (
+            self.articulation_parameters.yaw,
+            self.articulation_parameters.elevation,
+            self.articulation_parameters.extension,
+        )
+
+    def _advance_mast_velocity_targets(self) -> None:
+        for axis in self._mast_axes:
+            velocity = self._mast_velocities[axis.name]
+            if velocity == 0.0:
+                continue
+            requested = self._axis_targets[axis.name] + (
+                velocity * self.articulation_parameters.timestep_s
+            )
+            self._axis_targets[axis.name] = axis.controller_target(requested)
 
     def _execute_axis(
         self,

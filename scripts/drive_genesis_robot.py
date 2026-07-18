@@ -1,85 +1,50 @@
 #!/usr/bin/env python3
-"""Drive the articulated Genesis robot interactively through runtime safety."""
+"""Control the articulated Genesis robot interactively through runtime safety."""
 
 from __future__ import annotations
 
 import os
+import queue
 import select
 import sys
 import termios
 import time
 import tty
 from argparse import ArgumentParser
-from dataclasses import dataclass
+from collections.abc import Callable
 from math import atan2
 from pathlib import Path
 from types import TracebackType
-from typing import TextIO
+from typing import Protocol, TextIO
 
-from robot_cleaner.domain.commands import DriveVelocityCommand
+from robot_cleaner.domain.commands import (
+    DriveVelocityCommand,
+    MastPositionCommand,
+    MastVelocityCommand,
+)
 from robot_cleaner.domain.faults import CommandRejectionReason
 from robot_cleaner.domain.observations import SafetyInputs
 from robot_cleaner.domain.results import CommandResultStatus
+from robot_cleaner.domain.state import PhysicalMode
 from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.runtime.manual_control import (
+    DriveTarget,
+    ManualInputEvent,
+    MastTarget,
+    MastVelocityTarget,
+)
+from robot_cleaner.simulation.contracts import ActuatorId
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.telemetry.logger import configure_logging
 
-LINEAR_STEP_MPS = 0.05
-ANGULAR_STEP_RADPS = 0.10
-MAXIMUM_LINEAR_MPS = 0.20
-MAXIMUM_ANGULAR_RADPS = 0.30
 CONTROL_PERIOD_S = 0.05
-
-
-@dataclass(frozen=True)
-class DriveTarget:
-    """The bounded velocity target adjusted by terminal key presses."""
-
-    linear_mps: float = 0.0
-    angular_radps: float = 0.0
-
-    def apply(self, key: str) -> tuple[DriveTarget, bool]:
-        """Return the target produced by one key and whether to exit."""
-        normalized = key.lower()
-        if normalized in {"q", "\x1b"}:
-            return DriveTarget(), True
-        if key == " " or normalized == "x":
-            return DriveTarget(), False
-        if normalized == "c":
-            return DriveTarget(self.linear_mps, 0.0), False
-        if normalized == "w":
-            return DriveTarget(
-                _increment(self.linear_mps, LINEAR_STEP_MPS, MAXIMUM_LINEAR_MPS),
-                self.angular_radps,
-            ), False
-        if normalized == "s":
-            return DriveTarget(
-                _increment(self.linear_mps, -LINEAR_STEP_MPS, MAXIMUM_LINEAR_MPS),
-                self.angular_radps,
-            ), False
-        if normalized == "a":
-            return DriveTarget(
-                self.linear_mps,
-                _increment(
-                    self.angular_radps,
-                    ANGULAR_STEP_RADPS,
-                    MAXIMUM_ANGULAR_RADPS,
-                ),
-            ), False
-        if normalized == "d":
-            return DriveTarget(
-                self.linear_mps,
-                _increment(
-                    self.angular_radps,
-                    -ANGULAR_STEP_RADPS,
-                    MAXIMUM_ANGULAR_RADPS,
-                ),
-            ), False
-        return self, False
+SIMULATED_SUPPORT_LOAD_N = 60.0
 
 
 class RawTerminal:
     """Temporarily expose individual key presses from a terminal stream."""
+
+    continuous = False
 
     def __init__(self, stream: TextIO) -> None:
         self._stream = stream
@@ -101,11 +66,51 @@ class RawTerminal:
         if self._settings is not None:
             termios.tcsetattr(self._stream.fileno(), termios.TCSADRAIN, self._settings)
 
-    def read_available(self) -> str:
+    def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Return every key currently buffered without blocking physics."""
         if not select.select([self._stream], [], [], 0.0)[0]:
-            return ""
-        return os.read(self._stream.fileno(), 1024).decode(errors="ignore")
+            return ()
+        buffered = os.read(self._stream.fileno(), 1024).decode(errors="ignore")
+        return tuple(ManualInputEvent(key, True) for key in buffered)
+
+
+class ViewerControlEnvironment(Protocol):
+    """The viewer callback surface required by the input queue."""
+
+    def register_manual_viewer_controls(
+        self, on_event: Callable[[ManualInputEvent], None]
+    ) -> None: ...
+
+
+class ViewerKeys:
+    """Receive robot commands from the focused Genesis viewer window."""
+
+    continuous = True
+
+    def __init__(self, environment: ViewerControlEnvironment) -> None:
+        self._environment = environment
+        self._events: queue.SimpleQueue[ManualInputEvent] = queue.SimpleQueue()
+
+    def __enter__(self) -> ViewerKeys:
+        self._environment.register_manual_viewer_controls(self._events.put)
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        return None
+
+    def read_available(self) -> tuple[ManualInputEvent, ...]:
+        """Drain viewer-thread callbacks without blocking the physics loop."""
+        buffered: list[ManualInputEvent] = []
+        while True:
+            try:
+                buffered.append(self._events.get_nowait())
+            except queue.Empty:
+                return tuple(buffered)
 
 
 def main() -> None:
@@ -116,32 +121,114 @@ def main() -> None:
         seed=arguments.seed,
         solver_substeps=arguments.solver_substeps,
         show_viewer=not arguments.headless,
+        manual_viewer_controls=not arguments.headless,
     )
     runtime: RuntimeController | None = None
     sequence_id = 0
-    target = DriveTarget()
+    drive_target = DriveTarget()
+    mast_target = MastTarget()
+    mast_velocity_target = MastVelocityTarget()
+    pressed_keys: set[str] = set()
     exit_requested = False
     try:
         runtime = _mobility_runtime(environment, arguments.seed)
-        print(
-            "Controls (keep this terminal focused): W/S throttle, A/D steering, "
-            "C straighten, Space/X stop, Q/Esc stop and quit."
+        _print_controls(viewer_controls=not arguments.headless)
+        key_source = (
+            RawTerminal(sys.stdin) if arguments.headless else ViewerKeys(environment)
         )
-        with RawTerminal(sys.stdin) as terminal:
+        with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
-                for key in terminal.read_available():
-                    target, exit_requested = target.apply(key)
+                for event in controls.read_available():
+                    key = event.key
+                    normalized = key.lower()
+                    if controls.continuous:
+                        if event.pressed:
+                            pressed_keys.add(normalized)
+                        else:
+                            pressed_keys.discard(normalized)
+                    if not event.pressed:
+                        continue
+                    if normalized in {"q", "\x1b"}:
+                        exit_requested = True
+                        break
+                    if key == " " or normalized == "x":
+                        pressed_keys.clear()
+                        drive_target = DriveTarget()
+                        mast_velocity_target = MastVelocityTarget()
+                        environment.halt_motion()
+                        continue
+                    if runtime.physical_mode is PhysicalMode.MOBILITY:
+                        if normalized == "m":
+                            pressed_keys.clear()
+                            sequence_id, mast_target = _enter_mast_mode(
+                                runtime, environment, sequence_id
+                            )
+                            drive_target = DriveTarget()
+                            mast_velocity_target = MastVelocityTarget()
+                            continue
+                        if controls.continuous:
+                            if normalized == "c":
+                                pressed_keys.difference_update({"a", "d"})
+                        else:
+                            drive_target, _ = drive_target.apply(key)
+                        continue
+                    if normalized == "v":
+                        pressed_keys.clear()
+                        sequence_id = _enter_mobility_mode(
+                            runtime, environment, sequence_id
+                        )
+                        drive_target = DriveTarget()
+                        mast_velocity_target = MastVelocityTarget()
+                        continue
+                    if controls.continuous:
+                        if normalized == "0":
+                            pressed_keys.clear()
+                            mast_target = MastTarget()
+                            sequence_id += 1
+                            _require_mast(
+                                runtime, environment, sequence_id, mast_target
+                            )
+                        continue
+                    updated_target = mast_target.apply(key)
+                    if updated_target != mast_target:
+                        mast_target = updated_target
+                        sequence_id += 1
+                        _require_mast(runtime, environment, sequence_id, mast_target)
                 if exit_requested:
                     break
-                sequence_id += 1
-                _require_drive(runtime, environment, sequence_id, target)
+                if controls.continuous:
+                    if runtime.physical_mode is PhysicalMode.MOBILITY:
+                        drive_target = DriveTarget.from_pressed(pressed_keys)
+                    else:
+                        mast_velocity_target = MastVelocityTarget.from_pressed(
+                            pressed_keys
+                        )
+                if runtime.physical_mode is PhysicalMode.MOBILITY:
+                    sequence_id += 1
+                    _require_drive(runtime, environment, sequence_id, drive_target)
+                    steps_already_advanced = 1
+                elif controls.continuous:
+                    sequence_id += 1
+                    _require_mast_velocity(
+                        runtime, environment, sequence_id, mast_velocity_target
+                    )
+                    steps_already_advanced = 1
+                else:
+                    steps_already_advanced = 0
                 remaining_steps = max(
-                    0, round(CONTROL_PERIOD_S / environment.time_step_s) - 1
+                    0,
+                    round(CONTROL_PERIOD_S / environment.time_step_s)
+                    - steps_already_advanced,
                 )
                 if remaining_steps:
                     environment.step(remaining_steps)
-                _print_status(environment, target)
+                _print_status(
+                    environment,
+                    runtime.physical_mode,
+                    drive_target,
+                    mast_velocity_target,
+                )
                 remaining_wall_s = CONTROL_PERIOD_S - (time.monotonic() - started_at)
                 if remaining_wall_s > 0.0:
                     time.sleep(remaining_wall_s)
@@ -191,13 +278,108 @@ def _require_drive(
         raise RuntimeError(f"Genesis rejected drive command: {result.failure_reason}")
 
 
+def _require_mast(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+    target: MastTarget,
+) -> None:
+    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    result = runtime.execute_mast(
+        MastPositionCommand(
+            sequence_id=sequence_id,
+            issued_at_s=environment.clock.now_s,
+            yaw_rad=target.yaw_rad,
+            elevation_rad=target.elevation_rad,
+            extension_m=target.extension_m,
+        )
+    )
+    if isinstance(result, CommandRejectionReason):
+        raise RuntimeError(f"runtime rejected mast command: {result.value}")
+    if result.status is not CommandResultStatus.SUCCEEDED:
+        raise RuntimeError(f"Genesis rejected mast command: {result.failure_reason}")
+
+
+def _require_mast_velocity(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+    target: MastVelocityTarget,
+) -> None:
+    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    result = runtime.execute_mast_velocity(
+        MastVelocityCommand(
+            sequence_id=sequence_id,
+            issued_at_s=environment.clock.now_s,
+            yaw_velocity_radps=target.yaw_radps,
+            elevation_velocity_radps=target.elevation_radps,
+            extension_velocity_mps=target.extension_mps,
+        )
+    )
+    if isinstance(result, CommandRejectionReason):
+        raise RuntimeError(f"runtime rejected mast velocity: {result.value}")
+    if result.status is not CommandResultStatus.SUCCEEDED:
+        raise RuntimeError(f"Genesis rejected mast velocity: {result.failure_reason}")
+
+
+def _enter_mast_mode(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+) -> tuple[int, MastTarget]:
+    sequence_id += 1
+    _require_drive(runtime, environment, sequence_id, DriveTarget())
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.update_safety_inputs(_mast_safety_inputs(environment.clock.now_s))
+    runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
+    target = MastTarget()
+    sequence_id += 1
+    _require_mast(runtime, environment, sequence_id, target)
+    return sequence_id, target
+
+
+def _enter_mobility_mode(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+) -> int:
+    sequence_id += 1
+    _require_mast(runtime, environment, sequence_id, MastTarget.mobility_hold())
+    runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+    runtime.update_safety_inputs(_mobility_safety_inputs(environment.clock.now_s))
+    runtime.transition_physical_mode(PhysicalMode.MOBILITY)
+    return sequence_id
+
+
+def _mast_safety_inputs(observed_at_s: float) -> SafetyInputs:
+    return SafetyInputs(
+        observed_at_s=observed_at_s,
+        mast_head_mobility_safe=False,
+        stabilizers_retracted=False,
+        chassis_stationary=True,
+        drive_hold_engaged=True,
+        front_stabilizers_deployed=True,
+        left_support_load_n=SIMULATED_SUPPORT_LOAD_N,
+        right_support_load_n=SIMULATED_SUPPORT_LOAD_N,
+    )
+
+
+def _mobility_safety_inputs(observed_at_s: float) -> SafetyInputs:
+    return SafetyInputs(observed_at_s=observed_at_s)
+
+
 def _stop(
     runtime: RuntimeController,
     environment: GenesisEnvironment,
     sequence_id: int,
 ) -> None:
     try:
-        _require_drive(runtime, environment, sequence_id, DriveTarget())
+        if runtime.physical_mode is PhysicalMode.MOBILITY:
+            _require_drive(runtime, environment, sequence_id, DriveTarget())
+        elif runtime.physical_mode is PhysicalMode.MAST_OPERATION:
+            _require_mast_velocity(
+                runtime, environment, sequence_id, MastVelocityTarget()
+            )
     except Exception as error:  # the adapter halt remains the final fail-safe
         print(
             f"\nRuntime stop failed ({error}); applying adapter halt.", file=sys.stderr
@@ -206,23 +388,54 @@ def _stop(
         environment.halt_motion()
 
 
-def _print_status(environment: GenesisEnvironment, target: DriveTarget) -> None:
+def _print_status(
+    environment: GenesisEnvironment,
+    mode: PhysicalMode,
+    drive_target: DriveTarget,
+    mast_velocity_target: MastVelocityTarget,
+) -> None:
     observation = environment.observe()
     w, x, y, z = observation.chassis_quaternion_wxyz
     yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
     position = observation.chassis_position_m
+    if mode is PhysicalMode.MOBILITY:
+        target_status = (
+            f"v={drive_target.linear_mps:+.2f} m/s "
+            f"w={drive_target.angular_radps:+.2f} rad/s"
+        )
+    else:
+        joints = observation.joint_positions
+        target_status = (
+            f"mast yaw={joints[ActuatorId.MAST_YAW]:+.2f} "
+            f"elev={joints[ActuatorId.MAST_ELEVATION]:+.2f} "
+            f"ext={joints[ActuatorId.MAST_EXTENSION]:.2f} m | "
+            f"jog={mast_velocity_target.yaw_radps:+.2f}/"
+            f"{mast_velocity_target.elevation_radps:+.2f}/"
+            f"{mast_velocity_target.extension_mps:+.2f}"
+        )
     print(
         "\r"
-        f"target v={target.linear_mps:+.2f} m/s "
-        f"w={target.angular_radps:+.2f} rad/s | "
+        f"{mode.value} | {target_status} | "
         f"pose x={position[0]:+.2f} y={position[1]:+.2f} yaw={yaw:+.2f}",
         end="",
         flush=True,
     )
 
 
-def _increment(value: float, delta: float, limit: float) -> float:
-    return round(max(-limit, min(limit, value + delta)), 10)
+def _print_controls(*, viewer_controls: bool) -> None:
+    control_focus = "Genesis viewer window" if viewer_controls else "terminal"
+    mast_controls = (
+        "hold Left/Right yaw, Up/Down raise/lower, PageUp/PageDown extend/retract"
+        if viewer_controls
+        else "J/L yaw left/right, I/K raise/lower, U/O extend/retract"
+    )
+    print(
+        f"Controls (focus the {control_focus}):\n"
+        "  MOBILITY  hold W/S drive, hold A/D steer, C straighten, M mast mode\n"
+        f"  MAST      {mast_controls}\n"
+        "            0 operating home, V park mast and return to mobility\n"
+        "  GLOBAL    Space/X stop or hold, Q/Esc stop and quit"
+    )
 
 
 def _parser() -> ArgumentParser:
