@@ -1,6 +1,7 @@
 """Motion-backed Genesis scenario for a top-first multi-panel M8 window."""
 
 from dataclasses import dataclass
+from math import ceil
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -107,6 +108,12 @@ def run_window_cleaning_genesis_scenario(
     recording_active = False
     try:
         environment.reset(seed)
+        environment.step(
+            max(
+                1,
+                ceil(environment.articulation_settle_time_s / environment.time_step_s),
+            )
+        )
         runtime = RuntimeController(
             environment=environment,
             clock=environment.clock,
