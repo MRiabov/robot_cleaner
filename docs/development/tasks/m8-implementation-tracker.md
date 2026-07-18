@@ -1286,19 +1286,26 @@ ray behavior and final independent review remain open below.
 
 Development evidence for this slice (not acceptance evidence):
 
-- remote focused O9 contract coverage: `17 passed in 17.93s`;
+- remote focused O9 contract coverage after the primary-shell visual
+  remediation: `19 passed in 17.66s`;
 - remote legacy procedural/topology regression coverage: `53 passed in
   111.26s`;
 - remote exact Genesis aggregation/type and mesh-preservation coverage: `2
   passed in 21.72s`; the O9 semantic context shared one exact
   `KinematicEntity` and `KinematicSolver` aggregate;
-- remote post-opacity regression coverage: `18 passed in 16.34s` plus the
-  repository `just check` quality gate; and
-- forced-remote render dispatch job `20260718T175233Z-0181a893` produced the
-  seed-811 `dublin-street-close` development overview and valid manifest with
-  `2,218` semantic objects. The overview is a development composition check,
-  not the multi-view independently reviewed actual-3D evidence required to
-  accept O9.
+- remote post-opacity regression coverage: `18 passed in 16.34s`, followed by
+  `4 passed in 30.88s` for the rebased aggregation, textured-film,
+  non-target-glazing appearance and exact-Genesis materialization nodes; and
+- forced-remote render dispatch job `20260718T192304Z-f546ba10` produced the
+  seed-811 `dublin-street-close` development overview, central street close-up
+  and valid manifest with `1,951` semantic objects. The post-review remediation
+  excludes the active-property grammar's bounded adjoining-house preview from
+  every independently generated context property, retains simplified front
+  frames and sills around non-target glazing, uses muted blue-grey review
+  glazing without changing its `GLASS` material truth, and reduces the nearest
+  active-to-context center intervals to `13.25--14.15 m`. The overview and
+  close-up are development composition checks, not the multi-view independently
+  reviewed actual-3D evidence required to accept O9.
 
 Add these 3D objects:
 

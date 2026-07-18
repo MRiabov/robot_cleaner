@@ -129,8 +129,7 @@ def build_neighbourhood_context(
             ordinal += 1
             result = build_context_property(
                 f"context.property.customer-row.{side}.{index}",
-                lot_center_x_m
-                + direction * (topology.lot_width_m / 2.0 + spacing_m * index),
+                lot_center_x_m + direction * spacing_m * index,
                 customer_row_y_m,
                 faces_positive_y=False,
                 scene_seed=seed,
@@ -138,6 +137,11 @@ def build_neighbourhood_context(
                 layout=layout,
                 canonical_height=(ordinal + canonical_offset) % 5 != 0,
                 outside_side=side,
+                outside_edge_x_m=(
+                    topology.lot_origin.x_m - 0.2
+                    if side == "west"
+                    else topology.lot_origin.x_m + topology.lot_width_m + 0.2
+                ),
             )
             property_results.append(result)
             objects.extend(result.objects)
