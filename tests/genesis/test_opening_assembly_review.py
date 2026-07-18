@@ -3,11 +3,24 @@
 from json import loads
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 
+from robot_cleaner.domain.residential_openings import PaneSoilingClass
+from robot_cleaner.simulation.environment.site.residential import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
     render_o3_doors_windows,
+)
+from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    FILM_BOTTOM_OPACITY_FRACTION,
+    FILM_PATTERN_CONTRAST,
+    FILM_TEXTURE_SCALE,
+    FILM_TOP_ACCUMULATION_POWER,
+    FILM_UNIFORM_FLOOR,
+    film_opacity_textures,
 )
 
 pytestmark = [
@@ -57,10 +70,23 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     }
     assert manifest["soiling_texture"]["asset_id"] == "ambientcg-fingerprints009"
     assert manifest["soiling_texture"]["license"] == "CC0-1.0"
+    assert manifest["soiling_texture"]["vertical_accumulation"] == {
+        "top_fraction": 1.0,
+        "bottom_fraction": FILM_BOTTOM_OPACITY_FRACTION,
+        "falloff_power": FILM_TOP_ACCUMULATION_POWER,
+        "direction": "PANE_LOCAL_TOP_TO_BOTTOM",
+    }
+    assert manifest["soiling_texture"]["texture_instances_per_pane"] == 10
+    assert manifest["soiling_texture"]["source_scale_divisor"] == FILM_TEXTURE_SCALE
+    assert manifest["soiling_texture"]["uniform_floor"] == FILM_UNIFORM_FLOOR
+    assert manifest["soiling_texture"]["pattern_contrast"] == FILM_PATTERN_CONTRAST
     assert manifest["soiling_progress_views"] == {
         "partial_completed_passes": 2,
         "total_passes": 5,
-        "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_FILM_STRIPS",
+        "partial_removed_instances": 4,
+        "instances_per_pane": 10,
+        "removal_granularity": "INDIVIDUAL_TEXTURE_INSTANCE",
+        "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_TEXTURE_INSTANCES",
     }
     assert manifest["target_pane_count"] >= 4
     assert len(manifest["approach_window_ids"]) == 2
@@ -72,3 +98,22 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
     assert (tmp_path / "soiling-light-film-partial-shaded.png").is_file()
     assert (tmp_path / "soiling-light-film-complete-shaded.png").is_file()
     assert "house.window.front.left.mullion.center" in manifest["runtime_mapping"]
+
+
+def test_film_opacity_accumulates_toward_pane_top() -> None:
+    specification = ResidentialSceneGenerator().generate(713, "dublin-zero-setback-bay")
+    assignment = next(
+        item
+        for item in specification.pane_soiling
+        if item.soiling_class is PaneSoilingClass.MODERATE_FILM
+    )
+    textures = film_opacity_textures(specification)
+    complete_mask = np.hstack(
+        [textures[visual_id][0] for visual_id in assignment.visual_object_ids]
+    )
+    quarter_height = complete_mask.shape[0] // 4
+
+    assert complete_mask[:quarter_height].mean() > (
+        complete_mask[-quarter_height:].mean() * 2.0
+    )
+    assert complete_mask.min() > 0
