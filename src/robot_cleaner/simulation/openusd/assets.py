@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from scipy.spatial import cKDTree
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
+from robot_cleaner.domain.visual_rendering import RuntimeRenderProfile
 from robot_cleaner.simulation.artifact_contracts import (
     AssetClosure,
     AssetClosureEntry,
@@ -27,14 +28,6 @@ from robot_cleaner.simulation.artifact_contracts import (
 ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"
 _ALLOWED_LICENSES = frozenset({"CC0-1.0", "PROJECT-OWNED"})
-
-
-class RuntimeRenderProfile(StrEnum):
-    """The fixed asset profiles later site compilers extend instead of replacing."""
-
-    CI_FAST = "ci_fast"
-    REVIEW = "review"
-    PERCEPTION_EVAL = "perception_eval"
 
 
 class CollisionRepresentation(StrEnum):
