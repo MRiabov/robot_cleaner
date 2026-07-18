@@ -294,7 +294,7 @@ class AxisParameters:
 class ArticulationParameters:
     """Versioned R3 controller, geometry, stability, and timing inputs."""
 
-    revision: str = "m3-r3-articulation-v2"
+    revision: str = "m3-r3-articulation-v3"
     seed: int = 41
     timestep_s: float = 0.002
     initial_height_m: float = 0.155
@@ -337,7 +337,7 @@ class ArticulationParameters:
         upper=5.0,
         home=0.02,
         maximum_velocity=0.60,
-        position_gain=30000.0,
+        position_gain=150000.0,
         velocity_gain=1000.0,
         force_limits=(200.0,),
         tolerance=0.01,
