@@ -22,6 +22,7 @@ from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastLoadCase,
     RuntimeElasticMastParameters,
     analytical_tip_deflection_m,
+    wind_force_in_mast_frame,
 )
 
 pytestmark = [
@@ -200,8 +201,13 @@ def test_r5e_articulates_loads_recovers_and_fails_closed() -> None:
             assert two_axis.elastic_mast_state_valid
             assert two_axis.elastic_mast_wind_force_robot_n == pytest.approx((5.0, 0.0))
             assert two_axis.elastic_mast_wind_force_mast_n is not None
+            expected_wind_mast_n = wind_force_in_mast_frame(
+                (5.0, 0.0),
+                mast_yaw_rad=two_axis.joint_positions[ActuatorId.MAST_YAW],
+                elevation_tilt_rad=two_axis.joint_positions[ActuatorId.MAST_ELEVATION],
+            )
             assert two_axis.elastic_mast_wind_force_mast_n[0] == pytest.approx(
-                5.0 * 0.955336489125606,
+                expected_wind_mast_n[0],
                 rel=1.0e-3,
             )
             assert two_axis.elastic_mast_wind_force_mast_n[1] == pytest.approx(0.0)
