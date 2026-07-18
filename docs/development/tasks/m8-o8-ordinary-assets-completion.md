@@ -127,10 +127,10 @@ is prepared.
 - `just file-size`: passed; the shared residential generator remains below the
   repository hard limit after ordinary-object assembly was extracted into its
   narrow owning module.
-- Focused O8/access tests: 39 passed, one qualification test deselected.
-- `just ci-general-full`: 643 passed in 295.65 seconds.
-- `just ci-genesis`: 57 passed, 178 deselected in 102.90 seconds, with exactly
-  one Genesis initialization, scene, build and teardown.
+- Catalog-split focused tests: 9 passed, with the raw referenced-USD
+  qualification test deselected.
+- Full general and Genesis validation is delegated to the GitHub CI worker for
+  this iteration; it is not duplicated locally.
 
 ## Documentation Impact
 
