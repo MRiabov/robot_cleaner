@@ -422,11 +422,21 @@ class SceneValidator:
         except AnchorValidationError as error:
             reject(SceneValidationReason.INCOHERENT_JOIN, error.involved_ids)  # type: ignore[operator]
         objects = {item.semantic_id: item for item in scene.objects}
+        exclusive = tuple(
+            identifier
+            for identifier in composition.exclusive_object_ids
+            if identifier in objects
+        )
+        indexed_ids = set(exclusive)
+        for requirement in composition.clearance_expectations:
+            indexed_ids.add(requirement.first_object_id)
+            indexed_ids.add(requirement.second_object_id)
         entries = tuple(
             SpatialEntry.model_construct(
                 geometry_id=item.semantic_id, geometry=item.geometry.shared_geometry
             )
             for item in scene.objects
+            if item.semantic_id in indexed_ids
         )
         index = SpatialIndex(entries)
         for identifier in composition.context_object_ids:
@@ -459,11 +469,6 @@ class SceneValidator:
                     (requirement.object_id,),
                     clearance_m=result.clearance_m or 0.0,
                 )  # type: ignore[operator]
-        exclusive = tuple(
-            identifier
-            for identifier in composition.exclusive_object_ids
-            if identifier in objects
-        )
         for first_index, first_id in enumerate(exclusive):
             for second_id in exclusive[first_index + 1 :]:
                 result = index.query(first_id, second_id)

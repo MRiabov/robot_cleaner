@@ -10,6 +10,7 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
     SceneObjectKind,
 )
+from robot_cleaner.domain.scene_geometry import Bounds3D
 from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.architecture.residential.common import (
     HouseShellProfile,
@@ -97,16 +98,16 @@ def validate_interior_background(
     if any(item.parent_id != "house.main" for item in background):
         raise ValueError("M8_INTERIOR_BACKGROUND_PARENT_INVALID")
     house_bounds = house.geometry.world_bounds
+    background_bounds = {
+        item.semantic_id: item.geometry.world_bounds for item in background
+    }
     tolerance_m = 0.02
     if any(
-        item.geometry.world_bounds.minimum.x_m < house_bounds.minimum.x_m + tolerance_m
-        or item.geometry.world_bounds.maximum.x_m
-        > house_bounds.maximum.x_m - tolerance_m
-        or item.geometry.world_bounds.minimum.y_m
-        < house_bounds.minimum.y_m + tolerance_m
-        or item.geometry.world_bounds.maximum.y_m
-        > house_bounds.maximum.y_m - tolerance_m
-        for item in background
+        bounds.minimum.x_m < house_bounds.minimum.x_m + tolerance_m
+        or bounds.maximum.x_m > house_bounds.maximum.x_m - tolerance_m
+        or bounds.minimum.y_m < house_bounds.minimum.y_m + tolerance_m
+        or bounds.maximum.y_m > house_bounds.maximum.y_m - tolerance_m
+        for bounds in background_bounds.values()
     ):
         raise ValueError("M8_INTERIOR_BACKGROUND_OUTSIDE_SHELL")
     required_kinds = {
@@ -145,10 +146,11 @@ def validate_interior_background(
             SceneObjectKind.WINDOW_SILL,
         }
     )
+    exterior_bounds = tuple(item.geometry.world_bounds for item in exterior)
     if any(
-        _strict_bounds_overlap(member, exterior_member)
-        for member in background
-        for exterior_member in exterior
+        _strict_bounds_overlap(member_bounds, exterior_member_bounds)
+        for member_bounds in background_bounds.values()
+        for exterior_member_bounds in exterior_bounds
     ):
         raise ValueError("M8_INTERIOR_BACKGROUND_EXTERIOR_INTERSECTION")
 
@@ -601,9 +603,7 @@ def _storey_for_opening(opening: _Opening) -> int:
     return 1 if opening.bottom_v_m >= 2.85 else 0
 
 
-def _strict_bounds_overlap(first: SceneObject, second: SceneObject) -> bool:
-    a = first.geometry.world_bounds
-    b = second.geometry.world_bounds
+def _strict_bounds_overlap(a: Bounds3D, b: Bounds3D) -> bool:
     return (
         a.minimum.x_m < b.maximum.x_m
         and b.minimum.x_m < a.maximum.x_m
