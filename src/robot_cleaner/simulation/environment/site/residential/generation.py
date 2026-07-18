@@ -550,7 +550,7 @@ class ResidentialSceneGenerator:
         )
         boundary_kind, boundary_material, boundary_height_m = {
             "LOW_WALL": (SceneObjectKind.WALL, SurfaceMaterial.STONE, 1.1),
-            "HEDGE": (SceneObjectKind.HEDGE, None, 1.45),
+            "HEDGE": (SceneObjectKind.HEDGE, SurfaceMaterial.GRASS, 1.45),
             "MIXED": (SceneObjectKind.FENCE, SurfaceMaterial.TIMBER, 1.3),
         }[topology.boundary_variant]
         lot_right_local_x_m = (
@@ -559,8 +559,32 @@ class ResidentialSceneGenerator:
             - topology.house_translation.x_m
         )
         lot_front_local_y_m = topology.lot_origin.y_m - topology.house_translation.y_m
+        front_gate_width_m = {
+            "SIDE": 0.95,
+            "FRONT": 1.05,
+            "WIDE": 1.10,
+        }[topology.gate_variant]
+        # Centre the pedestrian gate on the entrance path while constraining
+        # its variants to that path's 1.10 m width.  The previous 1.40 m leaf
+        # intruded into the adjacent driveway.
+        entrance_center_x_m = (
+            front_door.geometry.center_x_m
+            if front_door is not None
+            else foundation.geometry.center_x_m
+        )
+        driveway_right_x_m = (
+            driveway_center_x_m + driveway_width_m / 2.0
+            if has_driveway
+            else float("-inf")
+        )
+        front_gate_x_m = max(
+            entrance_center_x_m,
+            driveway_right_x_m + 0.10 + front_gate_width_m / 2.0,
+        )
+        front_gate_left_x_m = front_gate_x_m - front_gate_width_m / 2.0
+        front_gate_right_x_m = front_gate_left_x_m + front_gate_width_m
         front_boundary_right_x_m = lot_right_local_x_m - 0.12
-        front_boundary_left_x_m = max(front_boundary_right_x_m - 4.0, 6.4)
+        front_boundary_left_x_m = front_gate_right_x_m + 0.18
         add(
             _object(
                 "boundary.front-wall",
@@ -577,16 +601,22 @@ class ResidentialSceneGenerator:
                 tags=("boundary", f"boundary-form:{topology.boundary_variant}"),
             )
         )
+        west_boundary_start_y_m = lot_front_local_y_m + 0.12
+        west_boundary_split_y_m = min(
+            lot_front_local_y_m + 9.20,
+            lot_front_local_y_m + topology.lot_depth_m,
+        )
+        west_boundary_end_y_m = lot_front_local_y_m + topology.lot_depth_m
         add(
             _object(
                 "boundary.west.front-wall",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 0.45,
-                4.81,
+                (west_boundary_start_y_m + west_boundary_split_y_m) / 2.0,
                 0.8,
                 0.18,
-                7.62,
+                west_boundary_split_y_m - west_boundary_start_y_m,
                 1.6,
                 SurfaceMaterial.STONE,
                 "customer",
@@ -599,10 +629,10 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
                 0.45,
-                13.64,
+                (west_boundary_split_y_m + west_boundary_end_y_m) / 2.0,
                 0.8,
                 0.18,
-                7.72,
+                west_boundary_end_y_m - west_boundary_split_y_m,
                 1.6,
                 SurfaceMaterial.STONE,
                 "customer",
@@ -641,31 +671,44 @@ class ResidentialSceneGenerator:
                 ),
             )
         )
-        lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
-        gate_x_m, gate_y_m, gate_width_m = {
-            "SIDE": (lot_left_local_x_m + 0.12, 9.2, 1.1),
-            "FRONT": (5.45, lot_front_local_y_m + 0.12, 1.4),
-            "WIDE": (lot_left_local_x_m + 0.12, 9.2, 1.8),
-        }[topology.gate_variant]
-        gate_size_x_m, gate_size_y_m = (
-            (gate_width_m, 0.12)
-            if topology.gate_variant == "FRONT"
-            else (0.12, gate_width_m)
-        )
         add(
             _object(
-                "access.side-gate",
+                "access.front-gate",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
-                gate_x_m,
-                gate_y_m,
-                1.75,
-                gate_size_x_m,
-                gate_size_y_m,
+                front_gate_x_m,
+                lot_front_local_y_m + 0.12,
+                0.85,
+                front_gate_width_m,
                 0.12,
-                SurfaceMaterial.METAL,
+                1.70,
+                SurfaceMaterial.TIMBER,
                 "customer",
-                tags=("customer-access", f"gate-form:{topology.gate_variant}"),
+                tags=(
+                    "customer-access",
+                    "front-pedestrian-gate",
+                    "operable-hinged",
+                    "gate-state:closed",
+                    "hinge:west",
+                    f"gate-form:{topology.gate_variant}",
+                ),
+            )
+        )
+        front_gate_path_start_y_m = lot_front_local_y_m + 0.18
+        add(
+            _object(
+                "terrain.front-gate-path",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                front_gate_x_m,
+                (front_gate_path_start_y_m + drive_end_y_m) / 2.0,
+                0.05,
+                front_gate_width_m,
+                drive_end_y_m - front_gate_path_start_y_m,
+                0.10,
+                SurfaceMaterial.PAVING,
+                "customer",
+                tags=("traversable", "front-pedestrian-access"),
             )
         )
         add(
@@ -951,6 +994,80 @@ class ResidentialSceneGenerator:
             )
         )
         objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
+        objects.extend(build_backyard_objects(objects, topology, seed=seed))
+        side_passage = next(
+            item for item in objects if item.semantic_id == "access.side-passage"
+        )
+        side_passage_bounds = side_passage.geometry.world_bounds
+        lot_left_local_x_m = (
+            topology.lot_origin.x_m - topology.house_translation.x_m
+        )
+        gate_opening_min_x_m = (
+            max(side_passage_bounds.minimum.x_m, lot_left_local_x_m) + 0.15
+        )
+        gate_opening_max_x_m = (
+            min(side_passage_bounds.maximum.x_m, lot_right_local_x_m) - 0.15
+        )
+        side_gate_width_m = min(
+            max(gate_opening_max_x_m - gate_opening_min_x_m, 0.04), 1.20
+        )
+        side_gate_on_west = "west" in side_passage.tags
+        side_gate_x_m = (
+            gate_opening_max_x_m - side_gate_width_m / 2.0
+            if side_gate_on_west
+            else gate_opening_min_x_m + side_gate_width_m / 2.0
+        )
+        side_gate_y_m = side_passage_bounds.minimum.y_m + 0.45
+        add(
+            _object(
+                "access.side-gate",
+                SceneObjectKind.GATE,
+                InteractionRole.STATIC_COLLIDABLE,
+                side_gate_x_m,
+                side_gate_y_m,
+                0.90,
+                side_gate_width_m,
+                0.12,
+                1.80,
+                SurfaceMaterial.METAL,
+                "customer",
+                tags=(
+                    "customer-access",
+                    "side-passage-gate",
+                    "operable-hinged",
+                    "gate-state:closed",
+                    "hinge:house-side",
+                    f"gate-form:{topology.gate_variant}",
+                ),
+            )
+        )
+        infill_min_x_m = (
+            gate_opening_min_x_m
+            if side_gate_on_west
+            else side_gate_x_m + side_gate_width_m / 2.0
+        )
+        infill_max_x_m = (
+            side_gate_x_m - side_gate_width_m / 2.0
+            if side_gate_on_west
+            else gate_opening_max_x_m
+        )
+        if infill_max_x_m - infill_min_x_m > 0.18:
+            add(
+                _object(
+                    "access.side-gate.fixed-panel",
+                    SceneObjectKind.FENCE,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    (infill_min_x_m + infill_max_x_m) / 2.0,
+                    side_gate_y_m,
+                    0.90,
+                    infill_max_x_m - infill_min_x_m,
+                    0.12,
+                    1.80,
+                    SurfaceMaterial.METAL,
+                    "customer",
+                    tags=("side-passage-gate", "fixed-infill"),
+                )
+            )
         objects.extend(
             build_front_garden_objects(
                 objects,
@@ -959,7 +1076,6 @@ class ResidentialSceneGenerator:
                 seed=seed,
             )
         )
-        objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
         neighbourhood = build_site_neighbourhood_context(
             topology, seed, profile.profile_id, profile.street_context
@@ -1092,7 +1208,10 @@ class ResidentialSceneGenerator:
             composition=_composition_evidence(
                 compiled_objects,
                 topology.house_translation,
-                Point2D(x_m=gate_x_m, y_m=gate_y_m),
+                Point2D(
+                    x_m=front_gate_x_m,
+                    y_m=lot_front_local_y_m + 0.12,
+                ),
             ),
             generation_decisions=decisions,
             coverage_tags=profile.coverage_tags

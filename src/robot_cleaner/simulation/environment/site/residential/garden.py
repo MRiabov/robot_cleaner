@@ -165,9 +165,9 @@ def _garden_composition(
             traversable=True,
         ),
         ResidentialRegion(
-            region_id="garden.gate",
+            region_id="garden.front-gate",
             parent_region_id="site",
-            polygon=group_rectangle(("access.side-gate",)),
+            polygon=group_rectangle(("access.front-gate",)),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=grass,
             use=RegionUse.SIDE,
@@ -189,8 +189,9 @@ def _garden_composition(
             # topology placement can move by a terrain-grid adjustment.  Its
             # ownership region must follow the compiled path rather than a
             # nominal world-space rectangle.
-            polygon=item_rectangle(
-                "terrain.entrance-path", margin_m=0.1 if driveway is not None else 0.0
+            polygon=group_rectangle(
+                ("terrain.entrance-path", "terrain.front-gate-path"),
+                margin_m=0.1 if driveway is not None else 0.0,
             ),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=SurfaceMaterial.PAVING,
@@ -237,6 +238,15 @@ def _garden_composition(
             use=RegionUse.SIDE,
             traversable=True,
             anchor_ids=("side.front", "side.rear"),
+        ),
+        ResidentialRegion(
+            region_id="garden.side-gate",
+            parent_region_id="site",
+            polygon=group_rectangle(("access.side-gate",)),
+            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+            material=grass,
+            use=RegionUse.SIDE,
+            traversable=True,
         ),
         ResidentialRegion(
             region_id="garden.structure",
@@ -333,6 +343,11 @@ def _garden_composition(
             placement(
                 "terrain.entrance-path", "garden.path", GardenContentCategory.STRUCTURE
             ),
+            placement(
+                "terrain.front-gate-path",
+                "garden.path",
+                GardenContentCategory.STRUCTURE,
+            ),
             placement("garden.bed", "garden.bed", GardenContentCategory.VEGETATION),
             *placements_for_prefixes(
                 ("garden.bed.edging.",),
@@ -354,11 +369,23 @@ def _garden_composition(
                 GardenContentCategory.STRUCTURE,
             ),
             placement(
-                "access.side-gate", "garden.gate", GardenContentCategory.STRUCTURE
+                "access.front-gate",
+                "garden.front-gate",
+                GardenContentCategory.STRUCTURE,
+            ),
+            placement(
+                "access.side-gate",
+                "garden.side-gate",
+                GardenContentCategory.STRUCTURE,
+            ),
+            *placements_for_prefixes(
+                ("access.front-gate.",),
+                "garden.front-gate",
+                GardenContentCategory.STRUCTURE,
             ),
             *placements_for_prefixes(
                 ("access.side-gate.",),
-                "garden.gate",
+                "garden.side-gate",
                 GardenContentCategory.STRUCTURE,
             ),
             *placements_for_prefixes(
