@@ -18,6 +18,9 @@ from robot_cleaner.domain.residential_topology import (
     ResidentialSiteTopology,
     StreetContextVariant,
 )
+from robot_cleaner.simulation.environment.architecture.residential import (
+    build_neighbour_shell,
+)
 from robot_cleaner.simulation.environment.site.residential.context_property import (
     ContextPropertyResult,
     build_context_property,
@@ -31,6 +34,49 @@ class NeighbourhoodContextResult:
 
     objects: tuple[SceneObject, ...]
     decisions: tuple[str, ...]
+
+
+def build_site_neighbourhood_context(
+    topology: ResidentialSiteTopology,
+    seed: int,
+    profile_id: str,
+    variant: StreetContextVariant | None,
+) -> NeighbourhoodContextResult:
+    """Select bounded O9 context or the legacy two-shell compatibility context."""
+    if variant is not None:
+        return build_neighbourhood_context(topology, seed, profile_id, variant)
+    road_center_y_m = topology.lot_origin.y_m - (
+        topology.kerb_width_m
+        + topology.verge_width_m
+        + topology.footpath_width_m
+        + topology.road_width_m / 2.0
+    )
+    objects = (
+        *build_neighbour_shell(
+            "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
+        ),
+        *build_neighbour_shell(
+            "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
+        ),
+        _object(
+            "street.utility-pole",
+            SceneObjectKind.UTILITY,
+            InteractionRole.KINEMATIC_VISUAL,
+            -2.0,
+            road_center_y_m,
+            3.0,
+            0.3,
+            0.3,
+            6.0,
+            None,
+            "public",
+            tags=("street", "overhead"),
+        ),
+    )
+    return NeighbourhoodContextResult(
+        objects=objects,
+        decisions=("street_context:legacy-lightweight",),
+    )
 
 
 @dataclass(frozen=True)
