@@ -61,7 +61,7 @@ _EXTRA_PASSES = {
 }
 _VISUAL_THICKNESS_M = 0.004
 _VISUAL_OFFSET_M = 0.001
-_FILM_STRIP_COUNT = 10
+FILM_INSTANCE_COUNT = 10
 
 
 def compile_window_soiling(
@@ -225,35 +225,20 @@ def _adhered_visual_object(
 def _film_visual_objects(
     pane: SceneObject, soiling_class: PaneSoilingClass
 ) -> tuple[SceneObject, ...]:
-    """Tile one continuous textured film into progressively removable strips."""
+    """Overlay one film whose runtime mesh owns ten removable texture cells."""
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
     facade = _facade(pane)
-    return tuple(
-        _film_strip_object(pane, geometry, facade, soiling_class, strip_index)
-        for strip_index in range(_FILM_STRIP_COUNT)
-    )
-
-
-def _film_strip_object(
-    pane: SceneObject,
-    geometry: BoxGeometry,
-    facade: str,
-    soiling_class: PaneSoilingClass,
-    strip_index: int,
-) -> SceneObject:
-    strip_fraction = 1.0 / _FILM_STRIP_COUNT
-    center_u = (strip_index + 0.5) * strip_fraction - 0.5
     if facade in {"front", "rear"}:
         outward = -1.0 if facade == "front" else 1.0
         visual_geometry = BoxGeometry(
-            center_x_m=geometry.center_x_m + center_u * geometry.size_x_m,
+            center_x_m=geometry.center_x_m,
             center_y_m=geometry.center_y_m
             + outward
             * (geometry.size_y_m / 2.0 + _VISUAL_THICKNESS_M / 2.0 + _VISUAL_OFFSET_M),
             center_z_m=geometry.center_z_m,
-            size_x_m=geometry.size_x_m * strip_fraction,
+            size_x_m=geometry.size_x_m,
             size_y_m=_VISUAL_THICKNESS_M,
             size_z_m=geometry.size_z_m,
         )
@@ -263,29 +248,31 @@ def _film_strip_object(
             center_x_m=geometry.center_x_m
             + outward
             * (geometry.size_x_m / 2.0 + _VISUAL_THICKNESS_M / 2.0 + _VISUAL_OFFSET_M),
-            center_y_m=geometry.center_y_m + center_u * geometry.size_y_m,
+            center_y_m=geometry.center_y_m,
             center_z_m=geometry.center_z_m,
             size_x_m=_VISUAL_THICKNESS_M,
-            size_y_m=geometry.size_y_m * strip_fraction,
+            size_y_m=geometry.size_y_m,
             size_z_m=geometry.size_z_m,
         )
-    return SceneObject(
-        semantic_id=f"{pane.semantic_id}.soiling.film.{strip_index}",
-        kind=SceneObjectKind.PANE_SOILING,
-        interaction_role=InteractionRole.KINEMATIC_VISUAL,
-        geometry=visual_geometry,
-        material=SurfaceMaterial.SOIL,
-        owner=pane.owner,
-        parent_id=pane.semantic_id,
-        protected=True,
-        reachable=False,
-        tags=(
-            "pane-soiling",
-            f"pane-soiling-{soiling_class.value.lower()}",
-            "pane-soiling-textured-film",
-            f"pane-soiling-film-strip-{strip_index}",
-            "texture-ambientcg-fingerprints009",
-            "transform-derived",
+    return (
+        SceneObject(
+            semantic_id=f"{pane.semantic_id}.soiling.film",
+            kind=SceneObjectKind.PANE_SOILING,
+            interaction_role=InteractionRole.KINEMATIC_VISUAL,
+            geometry=visual_geometry,
+            material=SurfaceMaterial.SOIL,
+            owner=pane.owner,
+            parent_id=pane.semantic_id,
+            protected=True,
+            reachable=False,
+            tags=(
+                "pane-soiling",
+                f"pane-soiling-{soiling_class.value.lower()}",
+                "pane-soiling-textured-film",
+                "pane-soiling-ten-removal-instances",
+                "texture-ambientcg-fingerprints009",
+                "transform-derived",
+            ),
         ),
     )
 
@@ -326,7 +313,7 @@ def removed_soiling_visual_ids(
     if not 0 <= completed_passes <= total_passes:
         raise ValueError("PANE_SOILING_COMPLETED_PASSES_INVALID")
     removed_count = int(
-        len(assignment.visual_object_ids) * completed_passes / total_passes
+        len(soiling_instance_ids(assignment)) * completed_passes / total_passes
     )
     return removed_soiling_instance_ids(assignment, completed_instances=removed_count)
 
@@ -335,9 +322,20 @@ def removed_soiling_instance_ids(
     assignment: ResidentialPaneSoiling, *, completed_instances: int
 ) -> frozenset[str]:
     """Remove stable texture instances individually in their authored order."""
-    if not 0 <= completed_instances <= len(assignment.visual_object_ids):
+    instance_ids = soiling_instance_ids(assignment)
+    if not 0 <= completed_instances <= len(instance_ids):
         raise ValueError("PANE_SOILING_COMPLETED_INSTANCES_INVALID")
-    return frozenset(assignment.visual_object_ids[:completed_instances])
+    return frozenset(instance_ids[:completed_instances])
+
+
+def soiling_instance_ids(assignment: ResidentialPaneSoiling) -> tuple[str, ...]:
+    """Return stable sub-entity removal IDs without inflating the scene graph."""
+    if assignment.soiling_class is PaneSoilingClass.ADHERED_SPOT:
+        return assignment.visual_object_ids
+    visual_id = assignment.visual_object_ids[0]
+    return tuple(
+        f"{visual_id}.instance.{index}" for index in range(FILM_INSTANCE_COUNT)
+    )
 
 
 def _facade(pane: SceneObject) -> str:
