@@ -7,7 +7,7 @@ from importlib.metadata import version
 from json import dumps
 from os import environ
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -22,6 +22,9 @@ from robot_cleaner.domain.surface_material import SurfaceMaterial
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.environment.site.residential.soiling import (
+    removed_soiling_visual_ids,
+)
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,
@@ -32,7 +35,15 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_review_reference_position,
     house_surface_colour,
 )
-from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
+from robot_cleaner.simulation.genesis.environment.soiling_texture import (
+    FILM_OPACITY_BY_CLASS,
+    SOILING_OPACITY_PATH,
+    film_opacity_textures,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
@@ -109,6 +120,7 @@ def render_o3_doors_windows_review(
     }
     artifact_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
+    opacity_textures = film_opacity_textures(specification)
     poses = {
         **house_camera_poses(specification),
         "window-closeup": _facade_closeup_pose(
@@ -161,11 +173,16 @@ def render_o3_doors_windows_review(
         **_soiling_camera_poses(specification, by_id),
     }
     for pass_id, colours in passes.items():
+        runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
             stage_dir / "o3-doors-windows.usda",
             sidecar,
             build=False,
             surface_colours=colours,
+            surface_opacity_textures=(
+                opacity_textures if pass_id == "shaded" else None
+            ),
+            runtime_entities=runtime_entities,
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -252,6 +269,16 @@ def render_o3_doors_windows_review(
                         mapping,
                     )
                     artifact_digests[edge_path.name] = _digest_file(edge_path)
+            if pass_id == "shaded":
+                _render_soiling_progress_views(
+                    typed,
+                    cameras,
+                    specification,
+                    runtime_entities,
+                    mapping,
+                    output_dir,
+                    artifact_digests,
+                )
         finally:
             typed.destroy()
     overview = output_dir / "o3-doors-windows.png"
@@ -294,6 +321,20 @@ def render_o3_doors_windows_review(
         "pane_soiling": [
             item.model_dump(mode="json") for item in specification.pane_soiling
         ],
+        "soiling_texture": {
+            "asset_id": "ambientcg-fingerprints009",
+            "source": "https://ambientcg.com/view?id=Fingerprints009",
+            "license": "CC0-1.0",
+            "sha256": _digest_file(SOILING_OPACITY_PATH),
+            "film_opacity_by_class": {
+                key.value: value for key, value in FILM_OPACITY_BY_CLASS.items()
+            },
+        },
+        "soiling_progress_views": {
+            "partial_completed_passes": 2,
+            "total_passes": 5,
+            "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_FILM_STRIPS",
+        },
         "semantic_colours": "GENESIS_COLORIZED_SEGMENTATION",
         "artifact_digests": artifact_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
@@ -349,6 +390,50 @@ def _combined_bounds(bounds: tuple[Bounds3D, ...]) -> Bounds3D:
             z_m=max(item.maximum.z_m for item in bounds),
         ),
     )
+
+
+def _render_soiling_progress_views(
+    scene: HouseReviewScene,
+    cameras: dict[str, Any],
+    specification: ResidentialSceneSpec,
+    runtime_entities: dict[str, RuntimeEntityProtocol],
+    mapping: dict[str, str],
+    output_dir: Path,
+    artifact_digests: dict[str, str],
+) -> None:
+    """Show deterministic film removal after partial and complete pass sets."""
+    for soiling_class in FILM_OPACITY_BY_CLASS:
+        view_id = f"soiling-{soiling_class.value.lower().replace('_', '-')}"
+        assignments = tuple(
+            item
+            for item in specification.pane_soiling
+            if item.soiling_class is soiling_class
+        )
+        hidden_ids: set[str] = set()
+        for label, completed_passes in (("partial", 2), ("complete", 5)):
+            target_hidden_ids = {
+                visual_id
+                for assignment in assignments
+                for visual_id in removed_soiling_visual_ids(
+                    assignment,
+                    completed_passes=completed_passes,
+                    total_passes=5,
+                )
+            }
+            for visual_id in sorted(target_hidden_ids - hidden_ids):
+                runtime_entities[visual_id].set_pos(
+                    (0.0, 0.0, -50.0), zero_velocity=True, relative=False
+                )
+            hidden_ids = target_hidden_ids
+            scene.step()
+            rgb, _, _, _ = cameras[view_id].render(rgb=True, force_render=True)
+            if rgb is None:
+                raise RuntimeError("O3_SOILING_PROGRESS_REVIEW_NO_RGB")
+            path = output_dir / f"{view_id}-{label}-shaded.png"
+            _save_runtime_pass(
+                np.asarray(rgb), path, f"{view_id}-{label}", "shaded", mapping
+            )
+            artifact_digests[path.name] = _digest_file(path)
 
 
 def _soiling_camera_poses(

@@ -55,11 +55,20 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
         "HEAVY_FILM",
         "ADHERED_SPOT",
     }
+    assert manifest["soiling_texture"]["asset_id"] == "ambientcg-fingerprints009"
+    assert manifest["soiling_texture"]["license"] == "CC0-1.0"
+    assert manifest["soiling_progress_views"] == {
+        "partial_completed_passes": 2,
+        "total_passes": 5,
+        "removal_order": "PANE_LOCAL_LEFT_TO_RIGHT_FILM_STRIPS",
+    }
     assert manifest["target_pane_count"] >= 4
     assert len(manifest["approach_window_ids"]) == 2
     assert {
         "house.bay.front.pane",
         "house.porch.canopy",
     } <= set(manifest["required_review_ids"])
-    assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 1
+    assert len(manifest["artifact_digests"]) == len(manifest["views"]) * 5 + 7
+    assert (tmp_path / "soiling-light-film-partial-shaded.png").is_file()
+    assert (tmp_path / "soiling-light-film-complete-shaded.png").is_file()
     assert "house.window.front.left.mullion.center" in manifest["runtime_mapping"]
