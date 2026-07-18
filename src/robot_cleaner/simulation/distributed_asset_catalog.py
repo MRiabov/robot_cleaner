@@ -1,4 +1,4 @@
-"""Portable R2 distribution for already-prepared O8 runtime asset catalogs."""
+"""Portable R2 distribution for already-prepared runtime asset catalogs."""
 
 from __future__ import annotations
 

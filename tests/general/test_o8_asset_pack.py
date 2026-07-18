@@ -9,7 +9,7 @@ from typing import BinaryIO
 from botocore.exceptions import ClientError
 
 from robot_cleaner.simulation.asset_store import AssetStoreConfig
-from robot_cleaner.simulation.o8_asset_pack import (
+from robot_cleaner.simulation.distributed_asset_catalog import (
     materialize_o8_catalog,
     publish_o8_catalog,
 )
