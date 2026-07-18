@@ -8,7 +8,11 @@ from robot_cleaner.contracts.jobs.cleaning import (
     PanePoint,
     PaneTarget,
 )
-from robot_cleaner.policy.reference.oracle import DeterministicOraclePaneProvider
+from robot_cleaner.policy.reference.oracle import (
+    CartesianPaneMapping,
+    DeterministicCartesianPaneProvider,
+    DeterministicOraclePaneProvider,
+)
 
 
 def target() -> PaneTarget:
@@ -44,3 +48,46 @@ def test_oracle_rejects_unknown_panes_and_out_of_bounds_path_points() -> None:
         provider.target_for("pane.unknown")
     with pytest.raises(ValueError, match="outside target geometry"):
         provider.mast_target_for(target(), PanePoint(x_m=1.3, y_m=0.5))
+
+
+def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> None:
+    mapping = CartesianPaneMapping(
+        pane_front_x_m=0.05,
+        pane_center_y_m=0.0,
+        pane_center_z_m=2.75,
+        mast_pivot_m=(-0.27, 0.0, 0.47),
+        minimum_axis_length_m=1.56,
+        brush_normal_offset_m=0.165,
+        contact_depth_m=0.01,
+    )
+    pane_target = target()
+    provider = DeterministicCartesianPaneProvider(pane_target, mapping)
+
+    lower_left = provider.mast_target_for(pane_target, PanePoint(x_m=0.0, y_m=0.0))
+    upper_right = provider.mast_target_for(
+        pane_target,
+        PanePoint(
+            x_m=pane_target.geometry.width_m,
+            y_m=pane_target.geometry.height_m,
+        ),
+    )
+
+    assert lower_left.yaw_rad > 0.0
+    assert upper_right.yaw_rad < 0.0
+    assert upper_right.extension_m > lower_left.extension_m
+    assert upper_right.elevation_rad < lower_left.elevation_rad
+
+
+def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
+    mapping = CartesianPaneMapping(
+        pane_front_x_m=0.05,
+        pane_center_y_m=0.0,
+        pane_center_z_m=0.5,
+        mast_pivot_m=(-0.27, 0.0, 0.47),
+        minimum_axis_length_m=1.56,
+        brush_normal_offset_m=0.165,
+        contact_depth_m=0.01,
+    )
+
+    with pytest.raises(ValueError, match="outside the mast workspace"):
+        mapping.mast_target_for(target().geometry, PanePoint(x_m=0.6, y_m=0.5))
