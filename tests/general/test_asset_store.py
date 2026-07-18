@@ -23,6 +23,7 @@ class FakeS3Client:
     def __init__(self) -> None:
         self.objects: dict[tuple[str, str], tuple[bytes, dict[str, str], str]] = {}
         self.upload_count = 0
+        self.download_count = 0
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
         try:
@@ -53,6 +54,7 @@ class FakeS3Client:
         )
 
     def download_file(self, bucket: str, key: str, destination: str) -> None:
+        self.download_count += 1
         payload, _, _ = self.objects[(bucket, key)]
         Path(destination).write_bytes(payload)
 
@@ -159,10 +161,13 @@ def test_fetch_is_explicit_hash_verified_and_cache_reusing(tmp_path: Path) -> No
     output = tmp_path / "checkout"
 
     fetched = fetch_manifest(client=client, manifest=manifest, output_root=output)
+    first_download_count = client.download_count
     fetched_again = fetch_manifest(client=client, manifest=manifest, output_root=output)
 
     assert fetched == fetched_again
     assert fetched[0].read_bytes() == b"prepared mesh"
+    assert first_download_count == 1
+    assert client.download_count == first_download_count
 
 
 def test_fetch_rejects_corrupt_download_without_installing_it(tmp_path: Path) -> None:
@@ -204,6 +209,7 @@ def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> Non
 
     payload = {
         "store": _store().model_dump(),
+        "logical_root": "models/tree/lod0",
         "objects": (
             {
                 "logical_path": "../escape.glb",
@@ -216,6 +222,32 @@ def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> Non
         ),
     }
     with pytest.raises(ValidationError, match="LOGICAL_PATH_INVALID"):
+        AssetPackManifest.model_validate(payload)
+
+
+def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
+    with pytest.raises(ValidationError, match="MANIFEST_EMPTY"):
+        AssetPackManifest(
+            store=_store(),
+            logical_root="models/tree/lod0",
+            objects=(),
+        )
+
+    payload = {
+        "store": _store().model_dump(),
+        "logical_root": "models/tree/lod0",
+        "objects": (
+            {
+                "logical_path": "models/other/runtime.glb",
+                "object_key": "v1/sha256/00/" + "0" * 64,
+                "sha256": sha256(b"").hexdigest(),
+                "size_bytes": 0,
+                "media_type": "model/gltf-binary",
+                "provenance": _provenance().model_dump(),
+            },
+        ),
+    }
+    with pytest.raises(ValidationError, match="OBJECT_OUTSIDE_LOGICAL_ROOT"):
         AssetPackManifest.model_validate(payload)
 
 

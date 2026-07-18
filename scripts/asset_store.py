@@ -91,12 +91,23 @@ def build_parser() -> argparse.ArgumentParser:
     publish.add_argument("--source-revision", required=True)
     publish.add_argument("--derivation-revision", required=True)
 
+    publish_o8 = commands.add_parser("publish-o8-catalog")
+    publish_o8.add_argument("catalog_root", type=Path)
+    publish_o8.add_argument("manifest", type=Path)
+    publish_o8.add_argument("--logical-root", required=True)
+    publish_o8.add_argument("--profile", default="QUICK_PIPELINE_REVIEW")
+
     verify = commands.add_parser("verify")
     verify.add_argument("manifest", type=Path)
 
     fetch = commands.add_parser("fetch")
     fetch.add_argument("manifest", type=Path)
     fetch.add_argument("output_root", type=Path, nargs="?", default=None)
+
+    fetch_o8 = commands.add_parser("fetch-o8-catalog")
+    fetch_o8.add_argument("manifest", type=Path)
+    fetch_o8.add_argument("output_root", type=Path, nargs="?", default=None)
+    fetch_o8.add_argument("--profile", default="QUICK_PIPELINE_REVIEW")
     return parser
 
 
@@ -137,6 +148,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(f"published {len(manifest.objects)} immutable objects")
         return 0
+    if arguments.command == "publish-o8-catalog":
+        from robot_cleaner.simulation.o8_asset_pack import publish_o8_catalog
+        from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+            O8CatalogProfile,
+        )
+
+        manifest = publish_o8_catalog(
+            client=client,
+            store=store,
+            catalog_root=arguments.catalog_root,
+            logical_root=arguments.logical_root,
+            profile=O8CatalogProfile(arguments.profile),
+        )
+        write_manifest(
+            arguments.manifest,
+            manifest.model_dump_json(indent=2) + "\n",
+        )
+        print(f"published {len(manifest.objects)} immutable O8 catalog objects")
+        return 0
     manifest = load_manifest(arguments.manifest)
     if manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
@@ -147,6 +177,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_root = arguments.output_root or (
         primary_checkout(root) / "data/distributed-assets"
     )
+    if arguments.command == "fetch-o8-catalog":
+        from robot_cleaner.simulation.o8_asset_pack import materialize_o8_catalog
+        from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+            O8CatalogProfile,
+        )
+
+        catalog_root = materialize_o8_catalog(
+            client=client,
+            manifest=manifest,
+            output_root=output_root,
+            profile=O8CatalogProfile(arguments.profile),
+        )
+        print(f"materialized immutable O8 catalog at {catalog_root}")
+        return 0
     fetched = fetch_manifest(
         client=client,
         manifest=manifest,

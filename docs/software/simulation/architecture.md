@@ -513,7 +513,12 @@ Git-tracked lock manifests bind logical paths to immutable content-addressed
 object keys, byte sizes, hashes, provenance, licenses, and preparation revisions.
 Runtime and always-on tests never query marketplace APIs or R2; tiny fixtures
 remain local and a complete pack is fetched and hash-verified only by an
-explicit setup or evaluation command.
+explicit setup, render, or evaluation command. Distributed catalog entries
+declare whether their relative paths are producer-working-directory-relative or
+materialized-pack-root-relative. The O8 publisher rewrites the latter form into
+the lock, and the consumer resolves it only after the complete locked closure is
+materialized. Missing or corrupt cache content fails the consumer and never
+invokes acquisition, Blender export, normalization, or decimation as a fallback.
 
 The explicit O8 preparation command may authenticate to BlenderKit for a
 manifest-pinned CC0 gap asset. It resolves the signed source URL in memory,

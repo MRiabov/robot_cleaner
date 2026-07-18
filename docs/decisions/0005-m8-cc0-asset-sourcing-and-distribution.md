@@ -257,19 +257,26 @@ record the expected byte size, media type, SHA-256, provider, provider asset ID,
 license, source URI/revision, and deterministic derivation revision.
 
 The commands in [the R2 asset-store guide](../development/r2-asset-store.md)
-publish prepared directories, verify remote metadata, and explicitly fetch a
-locked pack. Publishing reuses an existing object only when its stored SHA-256
-metadata and byte size match; a mismatch at a content-addressed key fails rather
-than overwriting it. Fetching downloads to a temporary file, verifies byte size
-and SHA-256, and atomically installs the result beneath an ignored output root.
+publish prepared directories or a complete mixed-provenance O8 catalog, verify
+remote metadata, and explicitly fetch a locked pack. A complete catalog lock
+contains portable catalog and runtime manifests whose paths are relative to the
+pack root; producer-worktree paths never enter the distributed closure.
+Publishing reuses an existing object only when its stored SHA-256 metadata and
+byte size match; a mismatch at a content-addressed key fails rather than
+overwriting it. Fetching downloads to a uniquely named temporary file, verifies
+byte size and SHA-256, and atomically installs the result beneath an ignored
+output root.
 
 Tiny license-safe fixtures needed by always-on tests remain in Git. Runtime and
 tests never fetch R2 objects implicitly. A render, evidence, or evaluation task
-that requires the complete pack runs the explicit fetch command first and then
-uses the primary checkout's shared verified cache. Remote Lightning worktrees
-follow the same lock. Git-visible source synchronization excludes `.env.r2`; a
-separate digest-aware SSH-stdin step provisions only the three required S3
-variables to the persistent Studio.
+that requires the complete pack either runs the explicit fetch command first or
+uses an owning render recipe whose explicit first phase materializes a required
+Git lock. It then consumes only the primary checkout's shared verified cache.
+Missing or corrupt locked objects fail the consumer; render recipes never fall
+back to source acquisition, Blender export, normalization, or decimation.
+Remote Lightning worktrees follow the same lock. Git-visible source
+synchronization excludes `.env.r2`; a separate digest-aware SSH-stdin step
+provisions only the three required S3 variables to the persistent Studio.
 
 GLB, PNG/JPEG, ZIP, and compressed USD payloads are already compressed or
 selectively useful as individual files. The store therefore does not wrap every

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import mimetypes
+from dataclasses import dataclass
 from hashlib import sha256
+from os import getpid
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, Mapping, Protocol, cast
+from typing import BinaryIO, Iterable, Mapping, Protocol, cast
+from uuid import uuid4
 
 import boto3
 import structlog
@@ -96,14 +99,33 @@ class AssetPackManifest(BaseModel):
 
     schema_version: int = Field(default=1, ge=1, le=1)
     store: AssetStoreConfig
+    logical_root: str
     objects: tuple[AssetObject, ...]
 
     def model_post_init(self, __context: object) -> None:
+        root = _validate_logical_path(self.logical_root)
         logical_paths = [item.logical_path for item in self.objects]
+        if not logical_paths:
+            raise ValueError("ASSET_STORE_MANIFEST_EMPTY")
         if logical_paths != sorted(logical_paths):
             raise ValueError("ASSET_STORE_MANIFEST_NOT_SORTED")
         if len(logical_paths) != len(set(logical_paths)):
             raise ValueError("ASSET_STORE_DUPLICATE_LOGICAL_PATH")
+        root_parts = PurePosixPath(root).parts
+        if any(
+            PurePosixPath(path).parts[: len(root_parts)] != root_parts
+            for path in logical_paths
+        ):
+            raise ValueError("ASSET_STORE_OBJECT_OUTSIDE_LOGICAL_ROOT")
+
+
+@dataclass(frozen=True)
+class AssetFileSource:
+    """One local file plus its checkout path and file-specific provenance."""
+
+    source_path: Path
+    logical_path: str
+    provenance: AssetProvenance
 
 
 def load_store_config(path: Path) -> AssetStoreConfig:
@@ -133,18 +155,55 @@ def publish_tree(
     if not files:
         raise ValueError("ASSET_STORE_SOURCE_ROOT_EMPTY")
 
+    return publish_files(
+        client=client,
+        store=store,
+        logical_root=prefix,
+        files=(
+            AssetFileSource(
+                source_path=path,
+                logical_path=f"{prefix}/{path.relative_to(root).as_posix()}",
+                provenance=provenance,
+            )
+            for path in files
+        ),
+    )
+
+
+def publish_files(
+    *,
+    client: S3Client,
+    store: AssetStoreConfig,
+    logical_root: str,
+    files: Iterable[AssetFileSource],
+) -> AssetPackManifest:
+    """Publish a mixed-provenance file closure beneath one logical pack root."""
+    root = _validate_logical_path(logical_root)
+    selected = tuple(sorted(files, key=lambda item: item.logical_path))
+    if not selected:
+        raise ValueError("ASSET_STORE_SOURCE_ROOT_EMPTY")
+    logical_paths = tuple(
+        _validate_logical_path(item.logical_path) for item in selected
+    )
+    if len(logical_paths) != len(set(logical_paths)):
+        raise ValueError("ASSET_STORE_DUPLICATE_LOGICAL_PATH")
+    root_parts = PurePosixPath(root).parts
+    if any(
+        PurePosixPath(path).parts[: len(root_parts)] != root_parts
+        for path in logical_paths
+    ):
+        raise ValueError("ASSET_STORE_OBJECT_OUTSIDE_LOGICAL_ROOT")
     objects = tuple(
-        _publish_path(
+        _publish_file(
             client=client,
             store=store,
-            root=root,
-            path=path,
-            logical_prefix=prefix,
-            provenance=provenance,
+            source=item.source_path,
+            logical_path=logical_path,
+            provenance=item.provenance,
         )
-        for path in files
+        for item, logical_path in zip(selected, logical_paths, strict=True)
     )
-    return AssetPackManifest(store=store, objects=objects)
+    return AssetPackManifest(store=store, logical_root=root, objects=objects)
 
 
 def verify_remote_manifest(*, client: S3Client, manifest: AssetPackManifest) -> None:
@@ -176,7 +235,7 @@ def fetch_manifest(
                 fetched.append(target)
                 continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        partial = target.with_name(f".{target.name}.part")
+        partial = target.with_name(f".{target.name}.part-{getpid()}-{uuid4().hex}")
         try:
             client.download_file(manifest.store.bucket, item.object_key, str(partial))
             if (
@@ -198,6 +257,11 @@ def fetch_manifest(
         )
         fetched.append(target)
     return tuple(fetched)
+
+
+def materialized_pack_root(*, output_root: Path, manifest: AssetPackManifest) -> Path:
+    """Return the local directory represented by one fetched manifest."""
+    return output_root.resolve().joinpath(*PurePosixPath(manifest.logical_root).parts)
 
 
 def make_r2_client(credentials: R2Credentials) -> S3Client:
@@ -261,28 +325,27 @@ def _put_immutable(
     )
 
 
-def _publish_path(
+def _publish_file(
     *,
     client: S3Client,
     store: AssetStoreConfig,
-    root: Path,
-    path: Path,
-    logical_prefix: str,
+    source: Path,
+    logical_path: str,
     provenance: AssetProvenance,
 ) -> AssetObject:
-    if path.is_symlink():
-        raise ValueError(f"ASSET_STORE_SYMLINK_FORBIDDEN:{path}")
-    relative = path.relative_to(root).as_posix()
-    logical_path = f"{logical_prefix}/{relative}"
-    digest = _sha256(path)
+    if source.is_symlink():
+        raise ValueError(f"ASSET_STORE_SYMLINK_FORBIDDEN:{source}")
+    if not source.is_file():
+        raise ValueError(f"ASSET_STORE_SOURCE_FILE_MISSING:{source}")
+    digest = _sha256(source)
     object_key = f"{store.object_prefix}/sha256/{digest[:2]}/{digest}"
-    size_bytes = path.stat().st_size
-    media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    size_bytes = source.stat().st_size
+    media_type = mimetypes.guess_type(source.name)[0] or "application/octet-stream"
     _put_immutable(
         client=client,
         bucket=store.bucket,
         object_key=object_key,
-        path=path,
+        path=source,
         digest=digest,
         size_bytes=size_bytes,
         media_type=media_type,
