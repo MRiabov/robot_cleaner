@@ -1098,8 +1098,8 @@ Batch-specific acceptance:
 - [-] Decision 0005 triangle/texture budgets and immutable Hugging Face pack
   requirements pass; missing owner publication authority remains explicit.
 
-Corrective implementation note (2026-07-18): the initial project-authored
-12-family catalog is retained only as lightweight CI, pipeline-diagnostic and
+Corrective implementation note (2026-07-18): the project-authored 15-family
+catalog is retained only as lightweight CI, pipeline-diagnostic and
 explicitly labelled synthetic-training fixture data. It is not an O8 visual
 candidate. Catalog entries now carry an origin and every consumer names an
 explicit profile: `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and
@@ -1110,6 +1110,26 @@ the former portfolio with an explicit non-acceptance claim boundary. O8 remains
 **Not accepted** while the Poly Haven-first catalog, verified CC0 gap assets,
 imported review portfolio, immutable distribution lock and independent review
 are pending.
+
+Acquisition progress (2026-07-18): the first curated Poly Haven preparation
+manifest covers eleven of fifteen ordinary families. The Shed collection is a
+coherent backyard source for garden tools, furniture and small clutter; other
+Poly Haven collections are used when their object identity is a better match.
+Sedan, van, bicycle and wheelie-bin remain explicit CC0 gap families.
+Development preparation overlays local fixtures for those four, while accepted
+profiles continue to fail closed. General props are capped at `900` runtime
+triangles and small props at `300`, with `128 px` textures for the small-prop
+tier. Verified upstream download bundles are deleted after the derived runtime
+GLB, USD layer and acquisition lock are complete; a failed preparation retains
+its scoped temporary workspace for diagnosis.
+
+Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
+bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,
+watering can, planter pot and garden gloves therefore remain physically
+pushable inside the interaction region. Furniture and mounted objects remain
+static colliders. O8 is still **Not accepted** pending the four gap imports,
+imported isolated/integrated renders, Genesis dynamics evidence, distribution
+publication and independent review.
 
 ## O9 — Neighbourhood And External Context Objects
 

@@ -10,6 +10,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.openusd.imported_assets import (
+    export_o8_catalog_stage,
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
@@ -30,7 +31,8 @@ def test_o8_local_fixture_catalog_covers_required_real_scale_families(
     catalog = prepare_o8_local_fixture_catalog(tmp_path / "catalog")
 
     assert set(catalog) == set(O8AssetFamily)
-    assert len(catalog) == 12
+    assert len(catalog) == 15
+    assert not (tmp_path / "catalog" / "source").exists()
     for family, asset in catalog.items():
         prepared = asset.prepared
         assert asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE
@@ -76,13 +78,13 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         if entry.semantic_id.startswith("asset.")
     }
 
-    assert set(entries) == {
-        "asset.vehicle.customer",
-        "asset.clutter.1",
-        "asset.clutter.2",
-        "asset.clutter.3",
-        "asset.clutter.4",
+    assert set(entries) == {"asset.vehicle.customer"} | {
+        f"asset.clutter.{index}" for index in range(1, 9)
     }
+    assert {
+        entries[f"asset.clutter.{index}"].interaction_role.value
+        for index in range(5, 9)
+    } == {"DYNAMIC_RIGID"}
     stage = Usd.Stage.Open(str(stage_dir / "o8-imported-assets.usda"))
     assert stage is not None
     for entry in entries.values():
@@ -161,6 +163,10 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
     assert by_id["clutter.2"].kind.value == "BIN"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
     assert by_id["clutter.3"].kind.value == "BICYCLE"
+    assert all(
+        by_id[f"clutter.{index}"].interaction_role.value == "DYNAMIC_RIGID"
+        for index in range(5, 9)
+    )
     rear_route = next(
         route
         for route in scene.access_plan.routes
@@ -168,3 +174,26 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
     )
     assert rear_route.executable
     assert rear_route.minimum_clearance_m <= 0.10
+
+
+def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
+    sidecar = export_o8_catalog_stage(
+        tmp_path / "review", catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    roles = {
+        entry.semantic_id.removeprefix("catalog."): entry.interaction_role.value
+        for entry in sidecar.entries
+    }
+
+    for family in (
+        O8AssetFamily.BICYCLE,
+        O8AssetFamily.SHOVEL,
+        O8AssetFamily.TYRE,
+        O8AssetFamily.PATIO_CHAIR,
+        O8AssetFamily.TOY_BALL,
+        O8AssetFamily.STORAGE_CRATE,
+        O8AssetFamily.WATERING_CAN,
+        O8AssetFamily.PLANTER_POT,
+        O8AssetFamily.GARDEN_GLOVES,
+    ):
+        assert roles[family.value] == "DYNAMIC_RIGID"
