@@ -1,8 +1,11 @@
 """Fail-closed contracts for O5/O6 Genesis visual review entry points."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from PIL import Image
 
 from robot_cleaner.simulation.genesis.environment.review.backyard_access import (
     O6_RUNTIME_VIEW_IDS,
@@ -12,15 +15,49 @@ from robot_cleaner.simulation.genesis.environment.review.front_garden_access imp
     O5_RUNTIME_VIEW_IDS,
     render_o5_front_garden_access_review,
 )
+from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
+    _shaded_surface_colours,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.environment.review.vegetation import (
     O7_RUNTIME_VIEW_IDS,
+    _integrated_poses,
     render_o7_vegetation_review,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    _runtime_texture_surface,
 )
 
 pytestmark = pytest.mark.genesis
+
+
+def test_runtime_foliage_surface_discards_resized_alpha_bleed(
+    tmp_path: Path,
+) -> None:
+    texture_path = tmp_path / "foliage.png"
+    Image.fromarray(
+        np.asarray(
+            (
+                ((20, 80, 20, 0), (20, 80, 20, 253)),
+                ((20, 80, 20, 254), (20, 80, 20, 255)),
+            ),
+            dtype=np.uint8,
+        ),
+        mode="RGBA",
+    ).save(texture_path)
+    gs = SimpleNamespace(
+        textures=SimpleNamespace(ImageTexture=lambda **values: values),
+        surfaces=SimpleNamespace(Default=lambda **values: values),
+    )
+
+    surface = _runtime_texture_surface(gs, texture_path)
+
+    assert np.array_equal(
+        surface["opacity_texture"]["image_array"],
+        np.asarray(((0, 0), (255, 255)), dtype=np.uint8),
+    )
 
 
 def test_o5_review_rejects_uninspectable_resolution_before_materialization(
@@ -93,3 +130,39 @@ def test_o7_materialized_tree_preserves_assembled_crown_height() -> None:
 
     assert abs(root.world_bounds.minimum.z_m - trunk.world_bounds.minimum.z_m) < 0.01
     assert canopy.center_z_m > trunk.center_z_m + 2.5
+
+
+def test_o7_neighbour_hedge_closeup_looks_from_the_customer_garden() -> None:
+    specification = materialize_o1_runtime_specification(3, "tralee-reference-12")
+    neighbour = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "boundary.east.neighbour-hedge.1"
+    )
+
+    camera_position = _integrated_poses(specification)["neighbour-hedge-closeup"][0]
+
+    assert (
+        neighbour.geometry.world_bounds.minimum.x_m - 1.6
+        < camera_position[0]
+        < neighbour.geometry.world_bounds.minimum.x_m
+    )
+
+
+def test_shaded_review_preserves_imported_cutout_materials() -> None:
+    colours = _shaded_surface_colours(
+        {
+            "visual.hedge": "a" * 64,
+            "visual.hedge.foliage-core.1": "c" * 64,
+            "wall.procedural": "b" * 64,
+        },
+        {
+            "visual.hedge": "GRASS",
+            "wall.procedural": "BRICK",
+        },
+        {"a" * 64: Path("hedge.runtime.glb")},
+    )
+
+    assert "visual.hedge" not in colours
+    assert colours["visual.hedge.foliage-core.1"] == (0.12, 0.31, 0.08)
+    assert colours["wall.procedural"] == (0.48, 0.22, 0.14)

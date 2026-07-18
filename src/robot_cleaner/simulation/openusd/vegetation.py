@@ -4,6 +4,8 @@ from hashlib import sha256
 from json import dumps
 from pathlib import Path
 
+import numpy as np
+import trimesh
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.domain.procedural_environment import (
@@ -118,6 +120,17 @@ def load_o7_runtime_meshes(asset_root: Path) -> dict[str, Path]:
     }
 
 
+def load_o7_runtime_textures(asset_root: Path) -> dict[str, Path]:
+    """Return verified base-colour/alpha textures by runtime GLB digest."""
+    catalog = load_o7_vegetation_catalog(asset_root)
+    return {
+        asset.prepared.runtime_glb_sha256: (
+            asset.prepared.base_colour_texture.texture_path
+        )
+        for asset in catalog.assets
+    }
+
+
 def o7_proxy_semantic_ids(specification: ResidentialSceneSpec) -> frozenset[str]:
     """Return bush/hedge IDs whose boxes are collision-only in imported reviews."""
     return frozenset(
@@ -184,7 +197,21 @@ def _compose_imported_foliage(
             hedge=item.kind is SceneObjectKind.HEDGE,
             variation_seed=item.geometry.variation_seed,
         )
+        core_size = _foliage_core_size(
+            item.geometry,
+            placements,
+            hedge=item.kind is SceneObjectKind.HEDGE,
+        )
         for index, placement in enumerate(placements, start=1):
+            entries.append(
+                _add_visual_core(
+                    stage,
+                    f"visual.{item.semantic_id}.foliage-core.{index}",
+                    placement,
+                    core_size,
+                    source_semantic_id=item.semantic_id,
+                )
+            )
             entries.append(
                 _add_visual_instance(
                     stage,
@@ -241,6 +268,86 @@ def _compose_imported_foliage(
     sidecar_path.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
     validate_fixture_stage(stage_path, result)
     return result
+
+
+def _foliage_core_size(
+    geometry: BoxGeometry,
+    placements: tuple[FoliagePlacement, ...],
+    *,
+    hedge: bool,
+) -> tuple[float, float, float]:
+    """Size rounded overlapping cores beneath one imported foliage shell."""
+    along_x = geometry.size_x_m >= geometry.size_y_m
+    along_positions = {
+        round(placement.center_m[0 if along_x else 1], 6) for placement in placements
+    }
+    columns = max(1, len(along_positions))
+    length_m = geometry.size_x_m if along_x else geometry.size_y_m
+    cross_m = geometry.size_y_m if along_x else geometry.size_x_m
+    core_length_m = length_m / columns * (1.34 if hedge else 1.06)
+    core_cross_m = cross_m * 0.72
+    core_height_m = geometry.size_z_m * 0.84
+    return (
+        (core_length_m, core_cross_m, core_height_m)
+        if along_x
+        else (core_cross_m, core_length_m, core_height_m)
+    )
+
+
+def _add_visual_core(
+    stage: Usd.Stage,
+    semantic_id: str,
+    placement: FoliagePlacement,
+    size_m: tuple[float, float, float],
+    *,
+    source_semantic_id: str,
+) -> UsdSidecarEntry:
+    """Add one low-cost, lobed foliage mass that closes foliage gaps."""
+    along_x = size_m[0] >= size_m[1]
+    long_axis = 0 if along_x else 1
+    cross_axis = 1 if along_x else 0
+    lobe_offsets = (-0.30, -0.20, -0.10, 0.0, 0.11, 0.21, 0.30)
+    lobes: list[trimesh.Trimesh] = []
+    for index, along_offset in enumerate(lobe_offsets):
+        lobe = trimesh.creation.icosphere(subdivisions=1, radius=0.5)
+        lobe_scale = np.asarray(size_m, dtype=np.float64)
+        lobe_scale[long_axis] *= 0.43 + 0.04 * (index % 3)
+        lobe_scale[cross_axis] *= 0.76 + 0.08 * ((index + 1) % 3)
+        lobe_scale[2] *= 0.58 + 0.06 * ((index + 2) % 3)
+        lobe.apply_scale(lobe_scale)
+        offset = np.zeros(3, dtype=np.float64)
+        offset[long_axis] = along_offset * size_m[long_axis]
+        offset[cross_axis] = (0.07 if index % 2 else -0.07) * size_m[cross_axis]
+        offset[2] = (-0.08 + 0.04 * (index % 4)) * size_m[2]
+        lobe.apply_translation(offset)
+        lobes.append(lobe)
+    cluster = trimesh.util.concatenate(lobes)
+    vertices = np.asarray(cluster.vertices, dtype=np.float64)
+    faces = np.asarray(cluster.faces, dtype=np.int64)
+    root_path = f"/M8/s_{semantic_id.encode().hex()}"
+    root = UsdGeom.Xform.Define(stage, root_path)
+    root.AddTranslateOp().Set(placement.center_m)
+    root.AddRotateXYZOp().Set((0.0, 0.0, placement.yaw_deg))
+    mesh = UsdGeom.Mesh.Define(stage, f"{root_path}/mesh")
+    mesh.CreatePointsAttr([tuple(point) for point in vertices])
+    mesh.CreateFaceVertexCountsAttr([3] * len(faces))
+    mesh.CreateFaceVertexIndicesAttr(faces.reshape(-1).tolist())
+    mesh.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
+    prim = root.GetPrim()
+    prim.SetCustomDataByKey("m8:source_semantic_id", source_semantic_id)
+    prim.SetCustomDataByKey("m8:collision_representation", "none")
+    digest = sha256(vertices.tobytes() + faces.tobytes()).hexdigest()
+    return UsdSidecarEntry(
+        semantic_id=semantic_id,
+        prim_path=root_path,
+        geometry_prim_path=f"{root_path}/mesh",
+        geometry_digest=digest,
+        interaction_role=InteractionRole.KINEMATIC_VISUAL,
+        geometry_form="mesh",
+        collision_enabled=False,
+        genesis_entity_name=semantic_id,
+        genesis_locator=f"genesis.entity:{semantic_id}",
+    )
 
 
 def _add_visual_instance(

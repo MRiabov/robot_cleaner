@@ -328,6 +328,54 @@ def load_o7_vegetation_catalog(output_dir: Path) -> O7VegetationCatalog:
     if not path.is_file():
         raise ValueError("O7_IMPORTED_VEGETATION_CATALOG_REQUIRED")
     catalog = O7VegetationCatalog.model_validate_json(path.read_text(encoding="utf-8"))
+    catalog = catalog.model_copy(
+        update={
+            "assets": tuple(
+                asset.model_copy(
+                    update={
+                        "prepared": asset.prepared.model_copy(
+                            update={
+                                "runtime_glb": _catalog_member_path(
+                                    output_dir, asset.prepared.runtime_glb
+                                ),
+                                "usd_layer": _catalog_member_path(
+                                    output_dir, asset.prepared.usd_layer
+                                ),
+                                "base_colour_texture": (
+                                    asset.prepared.base_colour_texture.model_copy(
+                                        update={
+                                            "texture_path": _catalog_member_path(
+                                                output_dir,
+                                                asset.prepared.base_colour_texture.texture_path,
+                                            )
+                                        }
+                                    )
+                                ),
+                                "components": tuple(
+                                    component.model_copy(
+                                        update={
+                                            "base_colour_texture": (
+                                                component.base_colour_texture.model_copy(
+                                                    update={
+                                                        "texture_path": _catalog_member_path(
+                                                            output_dir,
+                                                            component.base_colour_texture.texture_path,
+                                                        )
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    )
+                                    for component in asset.prepared.components
+                                ),
+                            }
+                        )
+                    }
+                )
+                for asset in catalog.assets
+            )
+        }
+    )
     for asset in catalog.assets:
         prepared = asset.prepared
         if (
@@ -345,6 +393,17 @@ def load_o7_vegetation_catalog(output_dir: Path) -> O7VegetationCatalog:
     return catalog
 
 
+def _catalog_member_path(output_dir: Path, authored_path: Path) -> Path:
+    """Resolve a prepared member after its catalog moves to another worktree."""
+    if authored_path.is_file():
+        return authored_path
+    try:
+        prepared_index = authored_path.parts.index("prepared")
+    except ValueError:
+        return authored_path
+    return output_dir.joinpath(*authored_path.parts[prepared_index:])
+
+
 def foliage_placements(
     geometry: BoxGeometry,
     variants: tuple[O7VegetationCatalogAsset, ...],
@@ -357,20 +416,30 @@ def foliage_placements(
         raise ValueError("O7_VEGETATION_PLACEMENT_VARIANTS_REQUIRED")
     along_x = geometry.size_x_m >= geometry.size_y_m
     length_m = geometry.size_x_m if along_x else geometry.size_y_m
-    # Dense garden hedges overlap naturally proportioned round crowns instead
-    # of stretching one plant into a leaf slab. The six-module cap keeps the
-    # complete hedge below the 8,000-triangle vegetation ceiling.
+    # A clipped garden hedge must read as one complete foliage volume from
+    # either side, not as a sparse row of round shrubs.  Use two staggered,
+    # strongly overlapping rows while retaining authored leaf silhouettes.
+    # The six-module cap keeps the complete hedge below the 8,000-triangle
+    # vegetation ceiling.
     module_budget = max(asset.prepared.triangle_count for asset in variants)
     max_modules = min(6, max(1, 8000 // module_budget))
     natural_module_length_m = max(0.6, geometry.size_z_m * 0.85)
-    count = (
-        min(max_modules, max(1, ceil(length_m / natural_module_length_m)))
+    dense_bush = not hedge and variants[0].family is O7VegetationAssetFamily.BUSH
+    row_count = 2 if hedge and max_modules >= 4 else (3 if dense_bush else 1)
+    column_count = (
+        min(
+            max_modules // row_count,
+            max(1, ceil(length_m / natural_module_length_m)),
+        )
         if hedge
         else 1
     )
-    cell_length_m = length_m / count
+    cell_length_m = length_m / column_count
+    length_overlap = 1.42 if hedge else 1.08
     placements: list[FoliagePlacement] = []
-    for index in range(count):
+    for index in range(column_count * row_count):
+        column = index % column_count
+        row = index // column_count
         variant = variants[(variation_seed + index * 3) % len(variants)]
         prepared = variant.prepared
         source_size = tuple(
@@ -380,25 +449,39 @@ def foliage_placements(
             )
         )
         target_size = (
-            (cell_length_m * 1.28, geometry.size_y_m, geometry.size_z_m)
+            (
+                cell_length_m * length_overlap,
+                geometry.size_y_m * (0.78 if row_count == 2 else 1.0),
+                geometry.size_z_m * 1.08,
+            )
             if along_x
-            else (geometry.size_x_m, cell_length_m * 1.28, geometry.size_z_m)
+            else (
+                geometry.size_x_m * (0.78 if row_count == 2 else 1.0),
+                cell_length_m * length_overlap,
+                geometry.size_z_m * 1.08,
+            )
         )
         scale = tuple(
             target / source
             for target, source in zip(target_size, source_size, strict=True)
         )
-        offset = ((index + 0.5) / count - 0.5) * length_m
+        length_offset = ((column + 0.5) / column_count - 0.5) * length_m
+        depth_offset = (
+            ((row + 0.5) / row_count - 0.5)
+            * (geometry.size_y_m if along_x else geometry.size_x_m)
+            * 0.42
+        )
         center = (
-            geometry.center_x_m + (offset if along_x else 0.0),
-            geometry.center_y_m + (0.0 if along_x else offset),
+            geometry.center_x_m + (length_offset if along_x else depth_offset),
+            geometry.center_y_m + (depth_offset if along_x else length_offset),
             geometry.center_z_m,
         )
-        yaw_variation = (
-            (variation_seed + index * 47) % 5 - 2
-            if hedge
-            else (variation_seed + index * 47) % 13 - 6
-        )
+        if hedge:
+            yaw_variation = (variation_seed + index * 47) % 3 - 1
+        elif dense_bush:
+            yaw_variation = variation_seed % 17 + index * 60
+        else:
+            yaw_variation = (variation_seed + index * 47) % 13 - 6
         yaw_deg = geometry.yaw_deg + yaw_variation
         placements.append(
             FoliagePlacement(
