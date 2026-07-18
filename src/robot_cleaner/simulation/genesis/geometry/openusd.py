@@ -77,6 +77,7 @@ def build_usd_fixture_scene(
     sidecar: UsdStageSidecar,
     *,
     seed: int = 20260712,
+    solver_substeps: int = 1,
     surface_colours: dict[str, tuple[float, float, float]] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
@@ -106,6 +107,8 @@ def build_usd_fixture_scene(
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     if terrain_sdf_resolution is not None and terrain_sdf_resolution < 16:
         raise ValueError("GENESIS_TERRAIN_SDF_RESOLUTION_TOO_SMALL")
+    if solver_substeps <= 0:
+        raise ValueError("GENESIS_SOLVER_SUBSTEPS_INVALID")
     if rigid_sdf_resolution is not None and rigid_sdf_resolution < 16:
         raise ValueError("GENESIS_RIGID_SDF_RESOLUTION_TOO_SMALL")
     validate_fixture_stage(stage_path, sidecar)
@@ -144,7 +147,9 @@ def build_usd_fixture_scene(
     gs = get_genesis_module(seed=seed)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
-        sim_options=gs.options.SimOptions(dt=0.01, gravity=gravity),
+        sim_options=gs.options.SimOptions(
+            dt=0.01, substeps=solver_substeps, gravity=gravity
+        ),
         show_viewer=False,
         vis_options=(
             gs.options.VisOptions(

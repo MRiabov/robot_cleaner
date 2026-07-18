@@ -26,10 +26,16 @@ from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     MAST_EXTENSION_JOINTS,
+    GenesisEnvironment,
+    GenesisPrebuiltAssembly,
     get_genesis_module,
     robot_description_path,
 )
-from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    GENESIS_CONTROL_TIME_STEP_S,
+    GENESIS_SOLVER_SUBSTEPS,
+    build_genesis_scene,
+)
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
@@ -100,6 +106,7 @@ class ResidentialLoadResult:
     """Inspectable development assembly; the caller owns scene destruction."""
 
     scene: object
+    terrain: object
     robot: object
     bindings: tuple[ResidentialRuntimeBinding, ...]
     spawn_candidate_id: str
@@ -108,6 +115,7 @@ class ResidentialLoadResult:
     terrain_entity_name: str
     robot_entity_name: str
     robot_entity_kind: str
+    seed: int
 
 
 def load_registered_residential_bundle(
@@ -131,6 +139,7 @@ def load_registered_residential_bundle(
         Path(artifacts.openusd_stage.location),
         sidecar,
         seed=specification.seed,
+        solver_substeps=GENESIS_SOLVER_SUBSTEPS,
         build=False,
         terrain_height_field=np.asarray(
             specification.terrain.height_samples, dtype=np.int16
@@ -163,6 +172,7 @@ def load_registered_residential_bundle(
         terrain = runtime_entities[specification.terrain.semantic_id]
         return ResidentialLoadResult(
             scene=scene,
+            terrain=terrain,
             robot=robot,
             bindings=bindings,
             spawn_candidate_id=candidate.candidate_id,
@@ -171,9 +181,32 @@ def load_registered_residential_bundle(
             terrain_entity_name=terrain.name,
             robot_entity_name=str(getattr(robot, "name", "")),
             robot_entity_kind=_runtime_entity_kind(robot),
+            seed=specification.seed,
         )
     except BaseException:
         typed_scene.destroy()
+        raise
+
+
+def bind_loaded_residential_runtime(
+    result: ResidentialLoadResult,
+) -> GenesisEnvironment:
+    """Transfer one built LOAD-1 assembly into the accepted runtime adapter."""
+    try:
+        return GenesisEnvironment(
+            seed=result.seed,
+            time_step_s=GENESIS_CONTROL_TIME_STEP_S,
+            solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+            prebuilt_assembly=GenesisPrebuiltAssembly(
+                scene=cast(object, result.scene),
+                ground=cast(object, result.terrain),
+                robot=cast(object, result.robot),
+                time_step_s=GENESIS_CONTROL_TIME_STEP_S,
+                solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+            ),
+        )
+    except BaseException:
+        cast(_Scene, result.scene).destroy()
         raise
 
 

@@ -27,6 +27,7 @@ from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
     write_static_collidable_aggregate_urdf,
 )
+from robot_cleaner.simulation.genesis.runtime import adapter as genesis_adapter
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
@@ -233,6 +234,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert build_count == 1
     assert cast(dict[str, Any], captured["kwargs"])["build"] is False
     assert cast(dict[str, Any], captured["kwargs"])["seed"] == specification.seed
+    assert cast(dict[str, Any], captured["kwargs"])["solver_substeps"] == 2
     assert cast(dict[str, Any], captured["kwargs"])["aggregate_static_collidables"]
     spawn = next(
         candidate
@@ -262,6 +264,25 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
         item.runtime_entity_name == result.terrain_entity_name
         for item in terrain_aliases
     )
+
+    environment_arguments: dict[str, object] = {}
+    sentinel_environment = object()
+
+    def environment_factory(**kwargs: object) -> object:
+        environment_arguments.update(kwargs)
+        return sentinel_environment
+
+    monkeypatch.setattr(loading, "GenesisEnvironment", environment_factory)
+    environment = loading.bind_loaded_residential_runtime(result)
+
+    assert environment is sentinel_environment
+    assert environment_arguments["seed"] == specification.seed
+    assembly = cast(Any, environment_arguments["prebuilt_assembly"])
+    assert assembly.scene is scene
+    assert assembly.ground is result.terrain
+    assert assembly.robot is result.robot
+    assert assembly.time_step_s == 0.01
+    assert assembly.solver_substeps == 2
 
 
 def test_static_collidables_compile_to_ordered_exact_aggregate_members(
@@ -301,6 +322,41 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     assert len(root.findall("./link/collision/geometry/mesh")) == 3
     assert locators[entries[0].semantic_id].endswith("::geom::000000")
     assert locators[entries[-1].semantic_id].endswith("::geom::000423")
+
+
+def test_prebuilt_runtime_reuses_scene_without_backend_initialization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scene = cast(Any, object())
+    ground = cast(Any, object())
+    robot = cast(Any, object())
+    initialized: list[object | None] = []
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: initialized.append(brush),
+    )
+    monkeypatch.setattr(
+        genesis_adapter,
+        "get_genesis_module",
+        lambda seed: pytest.fail(f"backend initialized for prebuilt seed {seed}"),
+    )
+
+    environment = genesis_adapter.GenesisEnvironment(
+        seed=2,
+        prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+            scene=scene,
+            ground=ground,
+            robot=robot,
+            time_step_s=0.01,
+            solver_substeps=2,
+        ),
+    )
+
+    assert environment._scene is scene  # noqa: SLF001
+    assert environment._ground is ground  # noqa: SLF001
+    assert environment._robot is robot  # noqa: SLF001
+    assert initialized == [None]
 
 
 def test_runtime_mapping_disagreement_is_destroyed_before_build(

@@ -336,6 +336,17 @@ def release_genesis_review_runtime() -> None:
     release_genesis_runtime()
 
 
+@dataclass(frozen=True)
+class GenesisPrebuiltAssembly:
+    """One already-built scene transferred into the runtime adapter."""
+
+    scene: GenesisSceneProtocol
+    ground: GenesisEntityProtocol
+    robot: GenesisEntityProtocol
+    time_step_s: float
+    solver_substeps: int
+
+
 @dataclass
 class GenesisEnvironment:
     """CPU Genesis environment implementing runtime command contracts."""
@@ -351,6 +362,7 @@ class GenesisEnvironment:
     render_review_frames: bool = False
     show_viewer: bool = False
     manual_viewer_controls: bool = False
+    prebuilt_assembly: GenesisPrebuiltAssembly | None = None
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
     _ground: GenesisEntityProtocol = field(init=False)
@@ -374,10 +386,6 @@ class GenesisEnvironment:
     )
 
     def __post_init__(self) -> None:
-        from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
-            GenesisRuntimeMechanisms,
-        )
-
         if self.seed < 0:
             raise ValueError("Genesis seed must be non-negative")
         if self.time_step_s <= 0.0:
@@ -396,6 +404,9 @@ class GenesisEnvironment:
         if self.manual_viewer_controls and not self.show_viewer:
             raise ValueError("manual viewer controls require show_viewer=True")
         self.clock = GenesisSimulationClock(self.time_step_s)
+        if self.prebuilt_assembly is not None:
+            self._initialize_prebuilt_assembly()
+            return
         gs = get_genesis_module(self.seed)
         self._scene = create_genesis_scene(
             gs,
@@ -518,6 +529,36 @@ class GenesisEnvironment:
                 for name, (position, lookat, fov) in camera_specs.items()
             }
         build_genesis_scene(self._scene)
+        self._initialize_runtime(brush_entity)
+
+    def _initialize_prebuilt_assembly(self) -> None:
+        if (
+            self.static_urdf_assets
+            or self.camera_resolution is not None
+            or self.brush_capability_mode is not BrushCapabilityMode.VISUAL_ONLY
+            or self.include_r4_contact_fixture
+            or self.render_review_frames
+            or self.show_viewer
+        ):
+            raise ValueError("GENESIS_PREBUILT_ASSEMBLY_OPTION_CONFLICT")
+        assembly = self.prebuilt_assembly
+        if assembly is None:
+            raise RuntimeError("GENESIS_PREBUILT_ASSEMBLY_MISSING")
+        if (
+            assembly.time_step_s != self.time_step_s
+            or assembly.solver_substeps != self.solver_substeps
+        ):
+            raise ValueError("GENESIS_PREBUILT_ASSEMBLY_TIMING_MISMATCH")
+        self._scene = assembly.scene
+        self._ground = assembly.ground
+        self._robot = assembly.robot
+        self._initialize_runtime(None)
+
+    def _initialize_runtime(self, brush_entity: object | None) -> None:
+        from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
+            GenesisRuntimeMechanisms,
+        )
+
         self._mechanisms = GenesisRuntimeMechanisms(
             cast(object, self._robot),
             cast(object, self._ground),
