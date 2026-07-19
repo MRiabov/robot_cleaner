@@ -39,6 +39,8 @@ _SKY_DOME_TEXTURE = (
     / "irish-overcast-sky-dome-v1.png"
 )
 
+_BatchGeometry = BoxGeometry | GablePrismGeometry | PolygonPaneGeometry
+
 
 class _ImageArray(Protocol):
     @property
@@ -104,35 +106,38 @@ class GenesisProceduralScene:
             name=self.specification.terrain.semantic_id,
         )
         semantic_entities: dict[str, object] = {}
-        remaining_items = self.specification.objects
-        if not self.collision_enabled:
-            box_items = tuple(
-                item
-                for item in self.specification.objects
-                if _is_box_primitive(item.geometry)
+        batched_items = tuple(
+            item
+            for item in self.specification.objects
+            if _is_batchable_geometry(item.geometry)
+            and (
+                not self.collision_enabled
+                or item.interaction_role is InteractionRole.KINEMATIC_VISUAL
             )
-            remaining_items = tuple(
-                item
-                for item in self.specification.objects
-                if not _is_box_primitive(item.geometry)
-            )
-            if box_items:
-                box_entity = self._scene.add_entity(
-                    gs.morphs.Mesh(
-                        file=str(
-                            _box_batch_mesh_path(
-                                tuple(item.geometry for item in box_items)
-                            )
-                        ),
-                        fixed=True,
-                        collision=False,
+        )
+        batched_ids = {item.semantic_id for item in batched_items}
+        remaining_items = tuple(
+            item
+            for item in self.specification.objects
+            if item.semantic_id not in batched_ids
+        )
+        if batched_items:
+            aggregate_entity = self._scene.add_entity(
+                gs.morphs.Mesh(
+                    file=str(
+                        _geometry_batch_mesh_path(
+                            tuple(item.geometry for item in batched_items)
+                        )
                     ),
-                    material=gs.materials.Kinematic(),
-                    name="residential.semantic.box-batch",
-                )
-                semantic_entities.update(
-                    (item.semantic_id, box_entity) for item in box_items
-                )
+                    fixed=True,
+                    collision=False,
+                ),
+                material=gs.materials.Kinematic(),
+                name="residential.semantic.kinematic-aggregate",
+            )
+            semantic_entities.update(
+                (item.semantic_id, aggregate_entity) for item in batched_items
+            )
         for item in remaining_items:
             geometry = item.geometry
             morph = _morph_for_geometry(
@@ -186,15 +191,47 @@ def render_procedural_scene(
             show_viewer=False,
         ),
     )
-    camera = scene.add_camera(
-        res=(960, 720),
-        pos=(19.0, -17.0, 16.0),
-        lookat=(6.0, 8.0, 2.0),
-        up=(0.0, 0.0, 1.0),
-        fov=45.0,
-        GUI=False,
-        far=100.0,
+    o9_context = any(
+        decision.startswith("street_context:")
+        and decision != "street_context:legacy-lightweight"
+        for decision in specification.generation_decisions
     )
+    topology = specification.topology
+    lot_center_x_m = (
+        topology.lot_origin.x_m + topology.lot_width_m / 2.0
+        if topology is not None
+        else 6.0
+    )
+    camera = scene.add_camera(
+        res=(1280, 720) if o9_context else (960, 720),
+        pos=(lot_center_x_m, -80.0, 45.0) if o9_context else (19.0, -17.0, 16.0),
+        lookat=(lot_center_x_m, 5.0, 2.5) if o9_context else (6.0, 8.0, 2.0),
+        up=(0.0, 0.0, 1.0),
+        fov=72.0 if o9_context else 45.0,
+        GUI=False,
+        far=220.0 if o9_context else 100.0,
+    )
+    street_camera = None
+    if o9_context and topology is not None:
+        road_center_y_m = topology.lot_origin.y_m - (
+            topology.kerb_width_m
+            + topology.verge_width_m
+            + topology.footpath_width_m
+            + topology.road_width_m / 2.0
+        )
+        street_camera = scene.add_camera(
+            res=(1280, 720),
+            pos=(lot_center_x_m, road_center_y_m - 1.5, 9.0),
+            lookat=(
+                lot_center_x_m,
+                topology.lot_origin.y_m + topology.front_setback_m + 2.0,
+                3.0,
+            ),
+            up=(0.0, 0.0, 1.0),
+            fov=74.0,
+            GUI=False,
+            far=120.0,
+        )
     try:
         scene.add_entity(
             gs.morphs.Terrain(
@@ -215,13 +252,13 @@ def render_procedural_scene(
             name=specification.terrain.semantic_id,
         )
         opacity_textures = film_opacity_textures(specification)
-        box_batches, remaining_items = _render_box_batches(specification)
-        for index, (mesh_path, colour, opacity) in enumerate(box_batches):
+        geometry_batches, remaining_items = _render_geometry_batches(specification)
+        for index, (mesh_path, colour, opacity) in enumerate(geometry_batches):
             scene.add_entity(
                 gs.morphs.Mesh(file=str(mesh_path), fixed=True, collision=False),
                 material=gs.materials.Kinematic(),
                 surface=gs.surfaces.Default(color=colour, opacity=opacity),
-                name=f"residential.render.box-batch.{index}",
+                name=f"residential.render.geometry-batch.{index}",
             )
         for item in remaining_items:
             geometry = item.geometry
@@ -260,9 +297,45 @@ def render_procedural_scene(
         Image.fromarray(composite_review_panorama(cast(_ImageArray, rgb))).save(
             output_path
         )
+        if street_camera is not None:
+            street_rgb, _, _, _ = street_camera.render(rgb=True, force_render=True)
+            if street_rgb is None:
+                raise RuntimeError("Genesis street camera did not return an RGB image")
+            Image.fromarray(
+                composite_review_panorama(cast(_ImageArray, street_rgb))
+            ).save(output_path.with_name("residential-scene-street-closeup.png"))
     finally:
         scene.destroy()
     return output_path
+
+
+def _render_geometry_batches(
+    specification: ResidentialSceneSpec,
+) -> tuple[
+    tuple[tuple[Path, tuple[float, float, float], float | None], ...],
+    tuple[object, ...],
+]:
+    """Group overview geometry by appearance into a few kinematic entities."""
+    groups: dict[
+        tuple[tuple[float, float, float], float | None], list[_BatchGeometry]
+    ] = {}
+    remaining: list[SceneObject] = []
+    for item in specification.objects:
+        if not _is_batchable_geometry(item.geometry) or (
+            "pane-soiling-textured-film" in item.tags
+        ):
+            remaining.append(item)
+            continue
+        groups.setdefault(_render_appearance(item), []).append(item.geometry)
+    batches = tuple(
+        (
+            _geometry_batch_mesh_path(tuple(geometries)),
+            colour,
+            opacity,
+        )
+        for (colour, opacity), geometries in groups.items()
+    )
+    return batches, tuple(remaining)
 
 
 def _render_box_batches(
@@ -271,33 +344,16 @@ def _render_box_batches(
     tuple[tuple[Path, tuple[float, float, float], float | None], ...],
     tuple[object, ...],
 ]:
-    """Group overview-only boxes by appearance without changing their geometry."""
-    groups: dict[
-        tuple[tuple[float, float, float], float | None], list[BoxGeometry]
-    ] = {}
-    remaining: list[SceneObject] = []
-    for item in specification.objects:
-        if not _is_box_primitive(item.geometry) or (
-            "pane-soiling-textured-film" in item.tags
-        ):
-            remaining.append(item)
-            continue
-        groups.setdefault(_render_appearance(item), []).append(item.geometry)
-    batches = tuple(
-        (
-            _box_batch_mesh_path(tuple(boxes)),
-            colour,
-            opacity,
-        )
-        for (colour, opacity), boxes in groups.items()
-    )
-    return batches, tuple(remaining)
+    """Compatibility name for the generalized overview geometry batching."""
+    return _render_geometry_batches(specification)
 
 
 def _render_appearance(
     item: SceneObject,
 ) -> tuple[tuple[float, float, float], float | None]:
     """Map explicit visual-soiling classes without changing physical material truth."""
+    if "non-target-glazing" in item.tags:
+        return (0.22, 0.36, 0.42), None
     soiling_appearances = {
         "pane-soiling-light_film": ((0.47, 0.43, 0.32), 0.28),
         "pane-soiling-moderate_film": ((0.40, 0.34, 0.22), 0.43),
@@ -307,43 +363,35 @@ def _render_appearance(
     for tag, appearance in soiling_appearances.items():
         if tag in item.tags:
             return appearance
-    return (
-        _color(item.material),
-        0.55 if item.interaction_role is InteractionRole.KINEMATIC_VISUAL else None,
-    )
+    return _color(item.material), None
 
 
-def _is_box_primitive(geometry: object) -> TypeGuard[BoxGeometry]:
-    """Select the exact box discriminator, not mesh-backed subclasses."""
-    return isinstance(geometry, BoxGeometry) and geometry.geometry_type == "BOX"
+def _is_batchable_geometry(
+    geometry: object,
+) -> TypeGuard[_BatchGeometry]:
+    """Select neutral geometry that can be compiled into one disconnected mesh."""
+    return isinstance(geometry, (BoxGeometry, GablePrismGeometry, PolygonPaneGeometry))
 
 
-def _box_batch_mesh_path(boxes: tuple[BoxGeometry, ...]) -> Path:
-    """Cache exact disconnected box surfaces as one overview-only OBJ."""
+def _geometry_batch_mesh_path(
+    geometries: tuple[_BatchGeometry, ...],
+) -> Path:
+    """Compile many neutral objects into one cached disconnected OBJ mesh."""
     digest = sha256(
-        "\n".join(box.model_dump_json() for box in boxes).encode()
+        "\n".join(geometry.model_dump_json() for geometry in geometries).encode()
     ).hexdigest()[:20]
-    path = Path(gettempdir()) / "robot-cleaner" / "box-batches" / f"{digest}.obj"
+    path = Path(gettempdir()) / "robot-cleaner" / "geometry-batches" / f"{digest}.obj"
     if path.is_file():
         return path
     vertices: list[tuple[float, float, float]] = []
-    faces: list[tuple[int, int, int, int]] = []
-    local_faces = (
-        (0, 2, 3, 1),
-        (4, 5, 7, 6),
-        (0, 1, 5, 4),
-        (2, 6, 7, 3),
-        (0, 4, 6, 2),
-        (1, 3, 7, 5),
-    )
-    for box in boxes:
-        box_vertices = world_vertices(box.shared_geometry)
-        if box_vertices is None:
-            raise RuntimeError("box has no materializable vertices")
+    faces: list[tuple[int, ...]] = []
+    for geometry in geometries:
+        geometry_vertices, geometry_faces = _geometry_mesh_data(geometry)
         offset = len(vertices) + 1
-        vertices.extend((vertex.x_m, vertex.y_m, vertex.z_m) for vertex in box_vertices)
+        vertices.extend(geometry_vertices)
         faces.extend(
-            tuple(offset + local_index for local_index in face) for face in local_faces
+            tuple(offset + local_index for local_index in face)
+            for face in geometry_faces
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -357,6 +405,55 @@ def _box_batch_mesh_path(boxes: tuple[BoxGeometry, ...]) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def _geometry_mesh_data(
+    geometry: _BatchGeometry,
+) -> tuple[
+    tuple[tuple[float, float, float], ...],
+    tuple[tuple[int, ...], ...],
+]:
+    if not _is_batchable_geometry(geometry):
+        raise TypeError(f"unsupported batch geometry: {type(geometry).__name__}")
+    shared = geometry.shared_geometry
+    shared_vertices = world_vertices(shared)
+    if shared_vertices is None:
+        raise RuntimeError("geometry has no materializable vertices")
+    if isinstance(geometry, BoxGeometry) and geometry.geometry_type == "BOX":
+        geometry_faces: tuple[tuple[int, ...], ...] = (
+            (0, 2, 3, 1),
+            (4, 5, 7, 6),
+            (0, 1, 5, 4),
+            (2, 6, 7, 3),
+            (0, 4, 6, 2),
+            (1, 3, 7, 5),
+        )
+    elif isinstance(geometry, PolygonPaneGeometry):
+        count = len(geometry.vertices_xz_m)
+        geometry_faces = (
+            tuple(range((count - 1) * 2, -1, -2)),
+            tuple(range(1, count * 2, 2)),
+            *(
+                (
+                    index * 2,
+                    ((index + 1) % count) * 2,
+                    ((index + 1) % count) * 2 + 1,
+                    index * 2 + 1,
+                )
+                for index in range(count)
+            ),
+        )
+    else:
+        raw_faces = getattr(shared, "faces", None)
+        if raw_faces is None:
+            raise RuntimeError("geometry has no materializable faces")
+        geometry_faces = tuple(
+            tuple(int(index) for index in face) for face in raw_faces
+        )
+    return (
+        tuple((vertex.x_m, vertex.y_m, vertex.z_m) for vertex in shared_vertices),
+        tuple(tuple(face) for face in geometry_faces),
+    )
 
 
 def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:

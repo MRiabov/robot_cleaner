@@ -541,7 +541,13 @@ def _threshold_joins_door(door_bounds: Bounds3D, threshold_bounds: Bounds3D) -> 
 def _intersects_task_envelope(
     geometry: BoxGeometry | GablePrismGeometry | PolygonPaneGeometry,
 ) -> bool:
-    return -0.5 <= geometry.center_x_m <= 12.5 and -0.5 <= geometry.center_y_m <= 12.5
+    bounds = geometry.world_bounds
+    return (
+        bounds.maximum.x_m >= -0.5
+        and bounds.minimum.x_m <= 12.5
+        and bounds.maximum.y_m >= -0.5
+        and bounds.minimum.y_m <= 12.5
+    )
 
 
 def _polygon_has_area(polygon: Polygon2D) -> bool:

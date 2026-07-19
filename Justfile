@@ -200,6 +200,10 @@ prepare-m8-o7-vegetation-catalog output_dir="artifacts/milestone-8/o7-imported-v
 render-m8-o7-vegetation asset_root="artifacts/milestone-8/o7-imported-vegetation-catalog" output_dir="artifacts/milestone-8/o7-vegetation" tree_model="include":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --asset-root {{quote(asset_root)}} --output-dir {{quote(output_dir)}} {{if tree_model == "skip" { "--skip-tree-model" } else { "--include-tree-model" }}}
 
+# Render one O9 seeded street row and its kinematic context aggregates.
+render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" output_dir="artifacts/milestone-8/o9-neighbourhood-context":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} residential-environment-demo --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
 render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --output-dir {{output_dir}}
