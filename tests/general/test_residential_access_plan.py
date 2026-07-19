@@ -5,6 +5,10 @@ from __future__ import annotations
 import pytest
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
+from robot_cleaner.domain.procedural_environment import (
+    ResidentialSceneSpec,
+    SceneObject,
+)
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
@@ -294,28 +298,7 @@ def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> No
 
 def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
     scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
-    stay_minimum_x_m = min(point.x_m for point in scene.stay_region.vertices)
-    stay_maximum_x_m = max(point.x_m for point in scene.stay_region.vertices)
-    seal = next(
-        item for item in scene.objects if item.semantic_id == "boundary.front-wall"
-    )
-    sealed_objects = tuple(
-        item.model_copy(
-            update={
-                "geometry": item.geometry.model_copy(
-                    update={
-                        "center_x_m": (stay_minimum_x_m + stay_maximum_x_m) / 2.0,
-                        "center_y_m": 4.5,
-                        "size_x_m": stay_maximum_x_m - stay_minimum_x_m,
-                        "size_y_m": 0.30,
-                    }
-                )
-            }
-        )
-        if item.semantic_id == seal.semantic_id
-        else item
-        for item in scene.objects
-    )
+    sealed_objects = _sealed_frontage_objects(scene)
     access_plan = compile_residential_access_plan(
         sealed_objects,
         scene.stay_region,
@@ -335,11 +318,38 @@ def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
     assert route.minimum_clearance_m == 0.0
 
 
+def _sealed_frontage_objects(
+    scene: ResidentialSceneSpec,
+) -> tuple[SceneObject, ...]:
+    stay_minimum_x_m = min(point.x_m for point in scene.stay_region.vertices)
+    stay_maximum_x_m = max(point.x_m for point in scene.stay_region.vertices)
+    seal = next(
+        item for item in scene.objects if item.semantic_id == "boundary.front-wall"
+    )
+    return tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={
+                        "center_x_m": (stay_minimum_x_m + stay_maximum_x_m) / 2.0,
+                        "center_y_m": 4.5,
+                        "size_x_m": stay_maximum_x_m - stay_minimum_x_m,
+                        "size_y_m": 0.30,
+                    }
+                )
+            }
+        )
+        if item.semantic_id == seal.semantic_id
+        else item
+        for item in scene.objects
+    )
+
+
 def test_o5_seeded_frontage_spawn_fails_when_site_has_no_qualified_route() -> None:
     scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
     with pytest.raises(ValueError, match="O5_FRONTAGE_SPAWN_SAMPLE_EXHAUSTED"):
         compile_residential_access_plan(
-            scene.objects,
+            _sealed_frontage_objects(scene),
             scene.stay_region,
             scene.no_go_regions,
             scene.safe_completion_pose,
