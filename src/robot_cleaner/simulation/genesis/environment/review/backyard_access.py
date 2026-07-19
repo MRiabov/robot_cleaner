@@ -32,10 +32,12 @@ from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
 
-O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v2"
+O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v3"
 O6_RUNTIME_VIEW_IDS = (
     "site-overview",
     "side-access",
+    "side-access-west-entry",
+    "side-access-east-entry",
     "backyard-oblique",
     "rear-facade",
     "robot-height",
@@ -135,7 +137,7 @@ def render_o6_backyard_access_review(
         ).hexdigest(),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": O6_RUNTIME_VIEW_IDS,
+        "views": tuple(poses),
         "passes": ("shaded", "normal", "edge"),
         "runtime_mapping": mapping,
         "artifact_digests": digests,
@@ -239,7 +241,7 @@ def _poses(
         )
         / 2.0,
     )
-    return {
+    poses = {
         "site-overview": (
             (target[0] - 13.0, target[1] + 16.0, 12.0),
             target,
@@ -283,6 +285,19 @@ def _poses(
             (0.0, 1.0, 0.0),
         ),
     }
+    for access in specification.access_plan.backyard_accesses:
+        access_passage = by_id[access.passage_id].geometry.world_bounds
+        entry_target = (
+            (access_passage.minimum.x_m + access_passage.maximum.x_m) / 2.0,
+            access_passage.minimum.y_m + 0.55,
+            1.0,
+        )
+        poses[f"side-access-{access.side.value.lower()}-entry"] = (
+            (entry_target[0], entry_target[1] - 5.0, 2.8),
+            entry_target,
+            (0.0, 0.0, 1.0),
+        )
+    return poses
 
 
 def _camera_fov(view_id: str) -> float:
@@ -294,6 +309,8 @@ def _camera_fov(view_id: str) -> float:
         return 55.0
     if view_id == "side-access":
         return 38.0
+    if view_id.startswith("side-access-"):
+        return 46.0
     return 44.0
 
 
