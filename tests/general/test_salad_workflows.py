@@ -22,7 +22,7 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
     assert workflow["jobs"]["pilot"]["environment"] == "salad-pilot"
     text = PILOT.read_text(encoding="utf-8")
     assert "just salad-session-start" in text
-    assert "--remote 1 salad" in text
+    assert "--provider salad" in text
     assert "SALAD_API_KEY" not in workflow["jobs"]["pilot"]["env"]
 
 

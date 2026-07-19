@@ -122,7 +122,10 @@ class SaladDispatcher:
                 metadata={"request_id": request_id, "profile": request.profile.value},
             )
             result = self._wait(
-                job.job_id, request.request_id, request.timeout_seconds + 1800
+                job.job_id,
+                request.request_id,
+                request.timeout_seconds + 1800,
+                submitted_at=_provider_time(job.create_time) or created,
             )
             self._restore_artifact(root, result, Path(directory))
         if result.exit_code != 0:
@@ -208,7 +211,12 @@ class SaladDispatcher:
         )
 
     def _wait(
-        self, job_id: str, request_id: str, timeout_seconds: int
+        self,
+        job_id: str,
+        request_id: str,
+        timeout_seconds: int,
+        *,
+        submitted_at: datetime,
     ) -> SaladJobResult:
         deadline = time.monotonic() + timeout_seconds
         while True:
@@ -221,7 +229,17 @@ class SaladDispatcher:
                     result = SaladJobResult.model_validate_json(json.dumps(job.output))
                 if result.request_id != request_id:
                     raise ValueError("SALAD_JOB_RESULT_REQUEST_MISMATCH")
-                return result
+                queue_seconds = max(
+                    0.0, (result.started_at - submitted_at).total_seconds()
+                )
+                return result.model_copy(
+                    update={
+                        "timings_seconds": {
+                            **result.timings_seconds,
+                            "queue": round(queue_seconds, 6),
+                        }
+                    }
+                )
             if status in {"failed", "cancelled"}:
                 raise RuntimeError(f"SALAD_QUEUE_JOB_{status.upper()}")
             if time.monotonic() >= deadline:
@@ -289,3 +307,13 @@ def submit_salad_job(
         source_digest=source_digest,
         artifact_paths=artifact_paths,
     )
+
+
+def _provider_time(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)

@@ -76,7 +76,9 @@ class SaladStateStore:
 
     def save(self, state: SaladSessionState) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, name = tempfile.mkstemp(prefix=".salad-state-", dir=self.path.parent)
+        descriptor, name = tempfile.mkstemp(
+            prefix=".salad-state-", dir=self.path.parent
+        )
         temporary = Path(name)
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
@@ -137,6 +139,8 @@ class SaladSessionManager:
             update={
                 "desired_replicas": self.settings.replicas,
                 "last_activity_at": timestamp,
+                "start_requested_at": timestamp,
+                "allocation_seconds": {},
                 "stopped_reason": None,
             }
         )
@@ -170,7 +174,11 @@ class SaladSessionManager:
         return state
 
     def stop(
-        self, *, force: bool = False, reason: str = "operator", now: datetime | None = None
+        self,
+        *,
+        force: bool = False,
+        reason: str = "operator",
+        now: datetime | None = None,
     ) -> SaladSessionState:
         """Scale to zero without silently terminating active jobs."""
         timestamp = now or datetime.now(tz=UTC)
@@ -222,16 +230,34 @@ class SaladSessionManager:
             for item in instances
             if item.state.casefold() in _RUNNING_INSTANCE_STATES
         }
+        instances_by_id = {item.instance_id: item for item in instances}
         elapsed = previous.running_instance_seconds + sum(
             max(0.0, (now - epoch.running_since).total_seconds())
             for instance_id, epoch in old_epochs.items()
             if instance_id not in running_ids
         )
         epochs = tuple(
-            old_epochs.get(instance_id)
-            or SaladInstanceEpoch(instance_id=instance_id, running_since=now)
+            _observed_epoch(
+                old_epochs.get(instance_id), instances_by_id[instance_id], now
+            )
             for instance_id in sorted(running_ids)
         )
+        allocation_seconds = dict(previous.allocation_seconds)
+        if previous.start_requested_at is not None:
+            for epoch in epochs:
+                if (
+                    epoch.ready_at is not None
+                    and epoch.instance_id not in allocation_seconds
+                ):
+                    allocation_seconds[epoch.instance_id] = round(
+                        max(
+                            0.0,
+                            (
+                                epoch.ready_at - previous.start_requested_at
+                            ).total_seconds(),
+                        ),
+                        6,
+                    )
         active = sum(job.status.casefold() in _ACTIVE_JOB_STATES for job in jobs)
         accounted = set(previous.accounted_job_ids)
         compute_seconds = previous.compute_seconds
@@ -265,6 +291,8 @@ class SaladSessionManager:
             last_activity_at=last_activity,
             epochs=epochs,
             accounted_job_ids=tuple(sorted(accounted))[-1000:],
+            start_requested_at=previous.start_requested_at,
+            allocation_seconds=allocation_seconds,
             stopped_reason=previous.stopped_reason,
         )
 
@@ -298,7 +326,7 @@ class SaladSessionManager:
         return {
             "name": self.settings.group_name,
             "display_name": "Robot cleaner CPU development workers",
-            "autostart_policy": True,
+            "autostart_policy": False,
             "restart_policy": "always",
             "replicas": 0,
             "container": container,
@@ -334,14 +362,40 @@ def _job_result(job: SaladQueueJob) -> SaladJobResult | None:
 
 
 def _empty_state(now: datetime) -> SaladSessionState:
-    return SaladSessionState(
-        billing_month=now.strftime("%Y-%m"), last_activity_at=now
-    )
+    return SaladSessionState(billing_month=now.strftime("%Y-%m"), last_activity_at=now)
+
+
+def _provider_time(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+def _observed_epoch(
+    previous: SaladInstanceEpoch | None, instance: SaladInstance, now: datetime
+) -> SaladInstanceEpoch:
+    ready_at = _provider_time(instance.update_time) if instance.ready else None
+    if previous is None:
+        return SaladInstanceEpoch(
+            instance_id=instance.instance_id,
+            machine_id=instance.machine_id,
+            running_since=_provider_time(instance.create_time) or now,
+            ready_at=ready_at,
+        )
+    if previous.ready_at is None and ready_at is not None:
+        return previous.model_copy(update={"ready_at": ready_at})
+    return previous
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("ensure", "start", "status", "stop", "reconcile"))
+    parser.add_argument(
+        "command", choices=("ensure", "start", "status", "stop", "reconcile")
+    )
     parser.add_argument("--force", action="store_true")
     arguments = parser.parse_args(argv)
     manager = SaladSessionManager(SaladSettings())

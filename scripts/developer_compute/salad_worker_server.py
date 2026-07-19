@@ -26,7 +26,9 @@ def serve(worker: SaladWorker, host: str = "127.0.0.1", port: int = 8080) -> Non
                 length = int(self.headers.get("Content-Length", "0"))
                 payload = json.loads(self.rfile.read(length))
                 envelope_payload = payload.get("input", payload)
-                result = worker.execute(SaladJobEnvelope.model_validate(envelope_payload))
+                result = worker.execute(
+                    SaladJobEnvelope.model_validate(envelope_payload)
+                )
             except Exception:
                 self.send_response(503)
                 self.end_headers()

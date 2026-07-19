@@ -112,7 +112,9 @@ def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
     assert client.updates == [0]
 
 
-def test_salad_session_accounts_instance_and_compute_seconds_once(tmp_path: Path) -> None:
+def test_salad_session_accounts_instance_and_compute_seconds_once(
+    tmp_path: Path,
+) -> None:
     client = _Client()
     client.replicas = 4
     manager = _manager(tmp_path, client)

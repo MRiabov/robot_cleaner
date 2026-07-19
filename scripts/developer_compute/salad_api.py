@@ -51,6 +51,7 @@ class SaladInstance:
     state: str
     ready: bool
     update_time: str
+    create_time: str = ""
 
 
 @dataclass(frozen=True)
@@ -140,7 +141,9 @@ class SaladClient:
 
     def get_queue(self, name: str) -> dict[str, object]:
         """Read one queue without exposing its connection details."""
-        return cast(dict[str, object], self._request_json("GET", self._queue_path(name)))
+        return cast(
+            dict[str, object], self._request_json("GET", self._queue_path(name))
+        )
 
     def submit_job(
         self, queue: str, payload: object, *, metadata: dict[str, object]
@@ -276,6 +279,7 @@ def _instance(payload: dict[str, object]) -> SaladInstance:
         state=str(payload.get("state", payload.get("status", "unknown"))),
         ready=bool(payload.get("ready", payload.get("readiness", False))),
         update_time=str(payload.get("update_time", payload.get("create_time", ""))),
+        create_time=str(payload.get("create_time", "")),
     )
 
 

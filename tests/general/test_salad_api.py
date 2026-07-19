@@ -116,4 +116,3 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
 
     assert jobs[0].job_id == "job-1"
     assert jobs[0].status == "running"
-

@@ -28,6 +28,7 @@ from scripts.developer_compute.command_policy import (
     REMOTE_JUST_RECIPES,
     validate_validation_command,
 )
+from scripts.developer_compute.salad_contracts import SaladJobResult
 from scripts.lightning_studio import (
     git_visible_paths,
     local_env_file,
@@ -106,6 +107,7 @@ class ValidationDispatchRecord(DispatchRecord):
     remote_provider: RemoteProvider = RemoteProvider.GITHUB
     remote_job_id: str | None = None
     github_run_id: int | None = None
+    salad_result: SaladJobResult | None = None
     exit_code: int | None = None
 
 
@@ -321,7 +323,7 @@ def run_remote_validation(
     if settings.provider is RemoteProvider.SALAD:
         from scripts.developer_compute.salad_dispatch import submit_salad_job
 
-        _, job_id, _ = submit_salad_job(
+        _, job_id, result = submit_salad_job(
             root=root,
             command=command,
             source_revision=record.source_revision,
@@ -329,6 +331,8 @@ def run_remote_validation(
             source_digest=record.source_digest,
         )
         record.remote_job_id = job_id
+        if isinstance(result, SaladJobResult):
+            record.salad_result = result
         return
     from scripts.developer_compute.remote_dispatch import submit_remote_job
 
@@ -448,6 +452,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides["mode"] = arguments.mode
     if arguments.provider is not None:
         overrides["provider"] = arguments.provider
+        if (
+            arguments.provider == RemoteProvider.SALAD
+            and arguments.mode is None
+            and not arguments.local_only
+        ):
+            overrides["mode"] = DispatchMode.REMOTE
     if arguments.local_only:
         overrides["mode"] = DispatchMode.LOCAL
         overrides["local_slots"] = 1

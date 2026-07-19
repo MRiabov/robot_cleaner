@@ -140,6 +140,7 @@ class SaladJobResult(StrictContract):
     cpu_features: tuple[str, ...]
     peak_rss_bytes: int = Field(default=0, ge=0)
     timings_seconds: dict[str, float] = Field(default_factory=dict)
+    attempt_evidence: dict[str, str | int] = Field(default_factory=dict)
     caches: tuple[SaladCacheObservation, ...] = ()
     artifact: SaladArtifact | None = None
 
@@ -163,6 +164,8 @@ class SaladInstanceEpoch(StrictContract):
 
     instance_id: str = Field(min_length=1)
     running_since: datetime
+    machine_id: str = Field(default="unknown", min_length=1)
+    ready_at: datetime | None = None
 
 
 class SaladSessionState(StrictContract):
@@ -181,4 +184,6 @@ class SaladSessionState(StrictContract):
     last_activity_at: datetime
     epochs: tuple[SaladInstanceEpoch, ...] = ()
     accounted_job_ids: tuple[str, ...] = ()
+    start_requested_at: datetime | None = None
+    allocation_seconds: dict[str, float] = Field(default_factory=dict)
     stopped_reason: str | None = None

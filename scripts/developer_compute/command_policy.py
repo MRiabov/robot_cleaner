@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 LOCAL_JUST_RECIPES = frozenset({"check", "lint", "file-size"})
@@ -19,6 +20,15 @@ REMOTE_JUST_RECIPES = frozenset(
 BROAD_PYTEST_TARGETS = frozenset(
     {"tests", "tests/general", "tests/genesis", "tests/rendering"}
 )
+RENDER_COMMAND_PREFIX = (
+    "uv",
+    "tool",
+    "run",
+    "--from",
+    "rust-just==1.56.0",
+    "just",
+)
+_RECIPE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
 def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
@@ -62,6 +72,15 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
             raise ValueError(
                 "focused pytest validation requires an explicit test file or node"
             )
+        return checked
+    if checked[: len(RENDER_COMMAND_PREFIX)] == RENDER_COMMAND_PREFIX:
+        if len(checked) <= len(RENDER_COMMAND_PREFIX):
+            raise ValueError("render command requires a Just recipe")
+        recipe = checked[len(RENDER_COMMAND_PREFIX)]
+        if not _RECIPE.fullmatch(recipe) or not recipe.startswith("render-"):
+            raise ValueError("remote render command requires a render-* recipe")
+        if any("\x00" in value for value in checked[len(RENDER_COMMAND_PREFIX) + 1 :]):
+            raise ValueError("render arguments cannot contain NUL bytes")
         return checked
     raise ValueError(
         "validation requires an allowlisted Just recipe or focused uv pytest command"

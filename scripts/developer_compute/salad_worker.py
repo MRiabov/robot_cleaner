@@ -117,21 +117,30 @@ class SaladWorker:
     ) -> SaladJobResult:
         command_started = time.monotonic()
         environment = self._environment(root)
-        try:
-            completed = subprocess.run(
-                command,
-                cwd=root,
-                env=environment,
-                check=False,
-                timeout=envelope.request.timeout_seconds,
-            )
-            exit_code = completed.returncode
-            status = SaladJobStatus.SUCCEEDED if exit_code == 0 else SaladJobStatus.FAILED
-            failure = None if exit_code == 0 else "SALAD_COMMAND_FAILED"
-        except subprocess.TimeoutExpired:
-            exit_code = 124
-            status = SaladJobStatus.TIMED_OUT
-            failure = "SALAD_COMMAND_TIMEOUT"
+        stdout_path = root.parent / "attempt.stdout"
+        stderr_path = root.parent / "attempt.stderr"
+        with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+            try:
+                completed = subprocess.run(
+                    command,
+                    cwd=root,
+                    env=environment,
+                    check=False,
+                    timeout=envelope.request.timeout_seconds,
+                    stdout=stdout,
+                    stderr=stderr,
+                )
+                exit_code = completed.returncode
+                status = (
+                    SaladJobStatus.SUCCEEDED
+                    if exit_code == 0
+                    else SaladJobStatus.FAILED
+                )
+                failure = None if exit_code == 0 else "SALAD_COMMAND_FAILED"
+            except subprocess.TimeoutExpired:
+                exit_code = 124
+                status = SaladJobStatus.TIMED_OUT
+                failure = "SALAD_COMMAND_TIMEOUT"
         return self._result(
             envelope,
             started,
@@ -140,6 +149,12 @@ class SaladWorker:
             failure,
             caches,
             command_seconds=round(time.monotonic() - command_started, 6),
+            attempt_evidence={
+                "stdout_sha256": _file_sha256(stdout_path),
+                "stdout_bytes": stdout_path.stat().st_size,
+                "stderr_sha256": _file_sha256(stderr_path),
+                "stderr_bytes": stderr_path.stat().st_size,
+            },
         )
 
     def _result(
@@ -152,6 +167,7 @@ class SaladWorker:
         caches: list[SaladCacheObservation],
         *,
         command_seconds: float = 0.0,
+        attempt_evidence: dict[str, str | int] | None = None,
     ) -> SaladJobResult:
         return SaladJobResult(
             request_id=envelope.request.request_id,
@@ -164,8 +180,10 @@ class SaladWorker:
             salad_machine_id=os.environ.get("SALAD_MACHINE_ID", "local-machine"),
             cpu_model=_cpu_model(),
             cpu_features=_cpu_features(),
-            peak_rss_bytes=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024,
+            peak_rss_bytes=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+            * 1024,
             timings_seconds={"command": command_seconds},
+            attempt_evidence=attempt_evidence or {},
             caches=tuple(caches),
         )
 
@@ -334,7 +352,9 @@ class SaladWorker:
             if not candidates:
                 break
             oldest = min(candidates, key=lambda path: path.stat().st_mtime)
-            shutil.rmtree(oldest, ignore_errors=True) if oldest.is_dir() else oldest.unlink()
+            shutil.rmtree(
+                oldest, ignore_errors=True
+            ) if oldest.is_dir() else oldest.unlink()
 
 
 def _cache_compatibility(item: SaladCacheInput, lock_digest: str | None) -> str | None:
@@ -360,7 +380,12 @@ def _extract_tar(archive: Path, destination: Path) -> None:
     with tarfile.open(archive, "r:gz") as stream:
         for member in stream.getmembers():
             path = PurePosixPath(member.name)
-            if path.is_absolute() or ".." in path.parts or member.issym() or member.islnk():
+            if (
+                path.is_absolute()
+                or ".." in path.parts
+                or member.issym()
+                or member.islnk()
+            ):
                 raise ValueError("SALAD_CACHE_ARCHIVE_INVALID")
         stream.extractall(destination, filter="data")
 

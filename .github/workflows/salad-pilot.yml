@@ -59,7 +59,7 @@ jobs:
       - name: Submit native queue job
         env:
           PILOT_COMMAND: ${{ inputs.command }}
-        run: just development-dispatch "$PILOT_COMMAND" --remote 1 salad
+        run: just development-dispatch --provider salad "$PILOT_COMMAND"
 
       - name: Record observed session state
         if: always()

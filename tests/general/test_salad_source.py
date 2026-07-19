@@ -14,7 +14,9 @@ def _repository(tmp_path: Path) -> Path:
     root = tmp_path / "repository"
     root.mkdir()
     subprocess.run(("git", "init", "-q"), cwd=root, check=True)
-    subprocess.run(("git", "config", "user.email", "test@example.com"), cwd=root, check=True)
+    subprocess.run(
+        ("git", "config", "user.email", "test@example.com"), cwd=root, check=True
+    )
     subprocess.run(("git", "config", "user.name", "Test"), cwd=root, check=True)
     (root / ".gitignore").write_text(".env.local\nignored/\n", encoding="utf-8")
     (root / "tracked.txt").write_text("base\n", encoding="utf-8")

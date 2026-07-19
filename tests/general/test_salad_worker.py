@@ -40,7 +40,9 @@ class _Response:
 
 
 class _ObjectTransport:
-    def __init__(self, downloads: dict[str, bytes], *, conflict_claim: bool = False) -> None:
+    def __init__(
+        self, downloads: dict[str, bytes], *, conflict_claim: bool = False
+    ) -> None:
         self.downloads = downloads
         self.uploads: dict[str, bytes] = {}
         self.conflict_claim = conflict_claim
@@ -59,14 +61,21 @@ def _source(tmp_path: Path) -> tuple[Path, str, int, str]:
     root = tmp_path / "repository"
     root.mkdir(parents=True)
     subprocess.run(("git", "init", "-q"), cwd=root, check=True)
-    subprocess.run(("git", "config", "user.email", "test@example.com"), cwd=root, check=True)
+    subprocess.run(
+        ("git", "config", "user.email", "test@example.com"), cwd=root, check=True
+    )
     subprocess.run(("git", "config", "user.name", "Test"), cwd=root, check=True)
     (root / "uv.lock").write_text("lock\n", encoding="utf-8")
     (root / "result.txt").write_text("artifact\n", encoding="utf-8")
     subprocess.run(("git", "add", "."), cwd=root, check=True)
     subprocess.run(("git", "commit", "-qm", "source"), cwd=root, check=True)
     archive = create_salad_source_archive(root, tmp_path / "source.tar.gz")
-    return archive.path, archive.sha256, archive.size_bytes, archive.manifest.base_revision
+    return (
+        archive.path,
+        archive.sha256,
+        archive.size_bytes,
+        archive.manifest.base_revision,
+    )
 
 
 def _envelope(
@@ -150,7 +159,9 @@ def test_salad_worker_never_reexecutes_an_existing_claim(
     def unexpected(*_args: object, **_kwargs: object) -> object:
         raise AssertionError("duplicate claim executed")
 
-    monkeypatch.setattr("scripts.developer_compute.salad_worker.subprocess.run", unexpected)
+    monkeypatch.setattr(
+        "scripts.developer_compute.salad_worker.subprocess.run", unexpected
+    )
     result = SaladWorker(
         work_root=tmp_path / "work", cache_root=tmp_path / "cache", opener=transport
     ).execute(envelope)

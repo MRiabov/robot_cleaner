@@ -52,9 +52,7 @@ class SaladSourceManifest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_version: str = Field(
-        default="salad-source-v1", pattern=r"^salad-source-v1$"
-    )
+    schema_version: str = Field(default="salad-source-v1", pattern=r"^salad-source-v1$")
     base_revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     source_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     files: tuple[SaladSourceFile, ...]
@@ -181,7 +179,10 @@ def extract_salad_source_archive(
     for item in manifest.files:
         path = source_root / item.path
         payload = path.read_bytes()
-        if len(payload) != item.size_bytes or sha256(payload).hexdigest() != item.sha256:
+        if (
+            len(payload) != item.size_bytes
+            or sha256(payload).hexdigest() != item.sha256
+        ):
             raise ValueError(f"SALAD_SOURCE_FILE_HASH_MISMATCH:{item.path}")
         digest.update(item.path.encode("utf-8"))
         digest.update(b"\0")

@@ -51,7 +51,9 @@ class _Store:
     bucket = "bucket"
     prefix = "developer-compute/v1"
 
-    def publish_file(self, path: Path, *, namespace: str, media_type: str) -> StoredObject:
+    def publish_file(
+        self, path: Path, *, namespace: str, media_type: str
+    ) -> StoredObject:
         assert namespace == "salad-source"
         assert media_type == "application/gzip"
         return StoredObject(
@@ -91,7 +93,9 @@ def _repository(tmp_path: Path) -> tuple[Path, str]:
     root = tmp_path / "repository"
     root.mkdir()
     subprocess.run(("git", "init", "-q"), cwd=root, check=True)
-    subprocess.run(("git", "config", "user.email", "test@example.com"), cwd=root, check=True)
+    subprocess.run(
+        ("git", "config", "user.email", "test@example.com"), cwd=root, check=True
+    )
     subprocess.run(("git", "config", "user.name", "Test"), cwd=root, check=True)
     (root / "file.py").write_text("value = 1\n", encoding="utf-8")
     subprocess.run(("git", "add", "."), cwd=root, check=True)
@@ -163,7 +167,9 @@ def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> N
     assert envelope.claim.if_none_match is True
     assert envelope.redacted_summary()["request_id"] == request.request_id
     assert all(expires == 28_800 for _, _, expires in presigner.calls)
-    claim = next(params for method, params, _ in presigner.calls if params.get("IfNoneMatch"))
+    claim = next(
+        params for method, params, _ in presigner.calls if params.get("IfNoneMatch")
+    )
     assert claim["IfNoneMatch"] == "*"
 
 
