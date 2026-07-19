@@ -39,6 +39,7 @@ def materialize_final_scene_assets(
     o7_source_manifest_path: Path,
     cache_root: Path,
     o7_asset_root: Path | None,
+    o8_catalog_profile: O8CatalogProfile,
 ) -> tuple[PreparedResidentialTextureCatalog, Path, Path]:
     """Fetch and prepare the exact shared asset inputs for an O1--O9 run."""
     configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
@@ -59,7 +60,7 @@ def materialize_final_scene_assets(
         client=client,
         manifest=o8_manifest,
         output_root=cache_root,
-        profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        profile=o8_catalog_profile,
     )
     o7_root = o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
     if not (o7_root / "o7-vegetation-catalog.json").is_file():
@@ -73,6 +74,12 @@ def main() -> int:
         "--texture-manifest",
         type=Path,
         default=Path("config/assets/locks/m8-residential-textures-development-v1.json"),
+    )
+    parser.add_argument(
+        "--o8-profile",
+        type=O8CatalogProfile,
+        choices=tuple(O8CatalogProfile),
+        default=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     )
     parser.add_argument(
         "--o8-manifest",
@@ -111,6 +118,7 @@ def main() -> int:
         o7_source_manifest_path=arguments.o7_source_manifest,
         cache_root=cache_root,
         o7_asset_root=arguments.o7_asset_root,
+        o8_catalog_profile=arguments.o8_profile,
     )
     result = render_m8_final_scene(
         arguments.seed,
@@ -120,6 +128,7 @@ def main() -> int:
         texture_catalog=texture_catalog,
         o7_asset_root=o7_root,
         o8_asset_root=o8_root,
+        o8_catalog_profile=arguments.o8_profile,
         resolution=(arguments.width, arguments.height),
     )
     print(result)  # noqa: T201 - command result

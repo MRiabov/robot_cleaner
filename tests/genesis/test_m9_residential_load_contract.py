@@ -33,13 +33,13 @@ from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     write_static_collidable_aggregate_urdf,
 )
 from robot_cleaner.simulation.genesis.runtime import adapter as genesis_adapter
+from robot_cleaner.simulation.openusd.backyard_access import (
+    O6_TERRAIN_BOUND_SURFACE_IDS,
+)
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
-from robot_cleaner.simulation.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
-)
 from robot_cleaner.simulation.residential_source import (
     load_residential_registration_manifest,
 )
@@ -160,7 +160,7 @@ def _fake_stage_builder(
         terrain_id = cast(str, kwargs["native_terrain_semantic_id"])
         terrain = FakeEntity(terrain_id, "RigidEntity")
         entities[terrain_id] = terrain
-        terrain_bound = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         )
         static_entries = tuple(
@@ -395,7 +395,7 @@ def test_reset_ablation_materializes_only_explicit_static_members(
     sidecar = UsdStageSidecar.model_validate_json(
         Path(source.registration.artifacts.sidecar.location).read_text(encoding="utf-8")
     )
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     selected_ids = tuple(
@@ -471,7 +471,7 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     )
     stage = Usd.Stage.Open(artifacts.openusd_stage.location)
     assert stage is not None
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     entries = tuple(
@@ -606,7 +606,7 @@ def test_nonterrain_visual_context_cannot_enter_the_rigid_solver(
     selected = next(
         entry
         for entry in sidecar.entries
-        if entry.semantic_id not in O1_TERRAIN_BOUND_SURFACE_IDS
+        if entry.semantic_id not in O6_TERRAIN_BOUND_SURFACE_IDS
     )
     visual = UsdSidecarEntry.model_validate(
         selected.model_dump(mode="json")
@@ -631,7 +631,7 @@ def test_nonterrain_visual_context_cannot_enter_the_rigid_solver(
     mapping: dict[str, str] = {}
     entities: dict[str, FakeEntity] = {"terrain.site.heightfield": terrain}
     for entry in visual_sidecar.entries:
-        if entry.semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS:
+        if entry.semantic_id in O6_TERRAIN_BOUND_SURFACE_IDS:
             mapping[entry.semantic_id] = "terrain.site.heightfield"
             entities[entry.semantic_id] = terrain
         else:

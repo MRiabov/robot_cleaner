@@ -23,6 +23,7 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     M8_FINAL_RENDER_REVISION,
     render_m8_final_scene,
 )
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.asset_store import primary_checkout, repository_root
 from scripts.render_m8_final_scene import materialize_final_scene_assets
 
@@ -69,6 +70,7 @@ def main(arguments: list[str] | None = None) -> int:
         o7_source_manifest_path=options.o7_source_manifest,
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
+        o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     )
     captures: list[FinalSceneCorpusCapture] = []
     failures: list[GenesisCaptureFailure] = []
@@ -97,6 +99,7 @@ def main(arguments: list[str] | None = None) -> int:
                 texture_catalog=texture_catalog,
                 o7_asset_root=o7_root,
                 o8_asset_root=o8_root,
+                o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
                 resolution=(options.width, options.height),
             )
             payload = loads(manifest_path.read_text(encoding="utf-8"))

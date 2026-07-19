@@ -6,6 +6,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.openusd.backyard_access import (
+    O6_TERRAIN_BOUND_SURFACE_IDS,
     export_o6_backyard_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -35,3 +36,4 @@ def test_o6_stage_keeps_backyard_objects_in_access_and_house_context(
         "rear.utility",
     } <= identifiers
     assert not {"tree.front.trunk", "vehicle.customer", "clutter.1"} & identifiers
+    assert "garden.rear-ground" in O6_TERRAIN_BOUND_SURFACE_IDS

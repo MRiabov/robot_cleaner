@@ -1,0 +1,64 @@
+{
+  "plan_revision": "m8-env011-population-plan-v1",
+  "blocks": [
+    {
+      "split": "DEVELOPMENT",
+      "seed_start": 1000000,
+      "count": 100,
+      "profile_ids": [
+        "dublin-raised-basement-terrace",
+        "tralee-wide-gated-semi",
+        "tralee-multi-glazed-bungalow",
+        "tralee-mature-tree-gravel",
+        "rear-family-clutter"
+      ]
+    },
+    {
+      "split": "VALIDATION",
+      "seed_start": 1100000,
+      "count": 500,
+      "profile_ids": [
+        "dublin-raised-basement-terrace",
+        "tralee-wide-gated-semi",
+        "tralee-multi-glazed-bungalow",
+        "tralee-mature-tree-gravel",
+        "dublin-high-wall-narrow-gate",
+        "dublin-occupied-shallow-drive",
+        "rear-split-level",
+        "rear-family-clutter",
+        "rear-tree-soft-ground",
+        "rear-reverse-only"
+      ]
+    },
+    {
+      "split": "FUTURE_QUALIFICATION",
+      "seed_start": 1200000,
+      "count": 500,
+      "profile_ids": [
+        "dublin-raised-basement-terrace",
+        "tralee-wide-gated-semi",
+        "tralee-multi-glazed-bungalow",
+        "tralee-mature-tree-gravel",
+        "dublin-high-wall-narrow-gate",
+        "dublin-occupied-shallow-drive",
+        "rear-split-level",
+        "rear-family-clutter",
+        "rear-tree-soft-ground",
+        "rear-reverse-only"
+      ]
+    },
+    {
+      "split": "CHALLENGE",
+      "seed_start": 1300000,
+      "count": 100,
+      "profile_ids": [
+        "dublin-high-wall-narrow-gate",
+        "dublin-occupied-shallow-drive",
+        "tralee-car-occluded-hardstanding",
+        "rear-split-level",
+        "rear-tree-soft-ground",
+        "rear-reverse-only"
+      ]
+    }
+  ]
+}

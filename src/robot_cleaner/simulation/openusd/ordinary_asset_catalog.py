@@ -60,6 +60,15 @@ LOCAL_FIXTURE_PROFILES = frozenset(
 )
 
 
+def o8_acceptance_status(profile: O8CatalogProfile) -> str:
+    """Return acceptance eligibility without conflating development consumers."""
+    return (
+        "M8_ACCEPTANCE_ELIGIBLE"
+        if profile is O8CatalogProfile.M8_REVIEW
+        else f"BLOCKED_BY_O8_{profile.value}_ASSET_CATALOG"
+    )
+
+
 class O8AssetFamily(StrEnum):
     """Required ordinary-object families with stable catalog identifiers."""
 

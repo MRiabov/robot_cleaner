@@ -1568,6 +1568,25 @@ entities and a fixed site camera do not satisfy the full per-scene
 materialization, robot reset/step, stable instance mapping, physics, visual
 sample review, or M8-FINAL requirements below.
 
+`just render-dispatch render-m8-final-qualification-corpus ...` is the separate
+full qualification executor. For every exact neutral unit it compiles the
+non-flat terrain, audits the post-compilation task oracle, renders a low-
+resolution lot-local O1--O9 overview with the locked texture/vegetation/asset
+catalogs, publishes an O1--O6 ENVF-1 bundle, loads the rigid robot through
+LOAD-1, resets at the qualified default spawn, advances simulation time, checks
+stable semantic mapping and one-native-terrain parity, records measured costs,
+and enforces the checked-in qualification budget. Every result remains in its
+original ordinal as either complete evidence or a stage-specific failure. A
+development-prefix run remains explicitly incomplete; only the full 1,000-unit
+report can pass.
+
+The same command writes the corpus-wide categorical, compatible-pair,
+continuous-bin, terrain, and abnormal-soiling report plus the deterministic
+review selection. The selection contains declared fixed Dublin, Tralee and rear
+profiles, at least two members per required bucket, all measured extrema and
+performance outliers, and deterministic fill to 100; it is not itself a human
+review record.
+
 ### Registered inputs and failure accounting
 
 - The ordered 1,000 seeds and generator, capability, asset, material, renderer,
@@ -1720,10 +1739,45 @@ reset, or motion; every requested sample remains either one capture or one
 recorded failure without retry or replacement. These outputs are source data
 for later `DATA-1`, `DQA-13`, and `DQA-14` work, not evidence that their label,
 diversity, split, reconstruction, or model-quality gates pass.
-Until an `M8_REVIEW` O8 catalog replaces the current
-`QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
-blocked from final acceptance rather than being mislabeled as qualification
-evidence.
+Development renders explicitly select `QUICK_PIPELINE_REVIEW` and remain
+blocked from final acceptance. The qualification executor instead selects
+`M8_REVIEW`; it accepts only a complete imported/provenance-valid catalog and
+cannot silently fall back to project fixtures. The currently checked-in
+development lock therefore fails that qualification boundary until a reviewed
+acceptance lock is supplied.
+
+`just reserve-m8-populations` consumes the checked-in outcome-independent
+ENV-011 population plan and writes immutable scene manifests, task-truth
+digests, structural fingerprints, mandatory and abnormal-soiling strata, exact
+generation failures, the sealed split catalog, and its audit. The catalog
+validator rejects cross-split exact or structural near-duplicates, unsealed or
+outcome-selected reservations, insufficient completion-eligible counts, and
+missing per-stratum/clean-control/abnormal-soiling coverage.
+
+`just evaluate-procedural-environments` no longer manufactures a one-scene PASS
+for four placeholder suites. It now reads the content-addressed neutral,
+execution, coverage, review-selection, independent-review, and population
+artifacts and fails closed on missing files, malformed/stale digests, incomplete
+denominators, budget/runtime failures, review gaps, task-oracle gaps, or split
+overlap. This implements the final orchestration contract but does not accept M8
+until the full corpus, reservations, and fresh independent reviews exist.
+`just render-dispatch render-m8-final-qualification ...` executes every
+machine-owned stage in order and always writes a preparation/evaluation result.
+`just close-m8-visual-review ...` is the only closure path: it consumes an
+independently authored decision for every selected unit and binds those
+decisions to the exact selection and render-manifest digests. It does not infer
+approval from successful rendering.
+
+The coverage contract now rejects newly observed but undeclared topology,
+terrain, water, or soiling values and undeclared continuous measurements. It
+also fixes terrain-case accounting to retain one complete bucket ID rather than
+accidentally splitting the ID into characters. Lot width uses ten bins; the
+four-choice lot-depth and setback axes carry checked-in reduced-domain
+justifications.
+The checked-in specification also names the exact 12 business handoff units.
+It is copied into qualification evidence and digest-bound to the report; the
+final evaluator independently recomputes coverage and review selection instead
+of trusting their internally consistent claims.
 
 The gate requires:
 

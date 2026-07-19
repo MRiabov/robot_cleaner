@@ -31,6 +31,7 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_visual_specification,
 )
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.asset_store import primary_checkout, repository_root
 from scripts.render_m8_final_scene import materialize_final_scene_assets
 
@@ -59,6 +60,7 @@ def capture_batch(options: Namespace) -> Path:
         o7_source_manifest_path=options.o7_source_manifest,
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
+        o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     )
     by_seed: dict[int, list[DqaRenderSample]] = defaultdict(list)
     for sample in samples:
@@ -82,6 +84,7 @@ def capture_batch(options: Namespace) -> Path:
                 texture_catalog=texture_catalog,
                 o7_asset_root=o7_root,
                 o8_asset_root=o8_root,
+                o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
                 resolution=(options.width, options.height),
                 specification=specification,
                 view_ids=tuple(sample.camera_id for sample in seed_samples),
