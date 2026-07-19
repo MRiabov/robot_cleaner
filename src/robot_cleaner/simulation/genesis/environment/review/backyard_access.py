@@ -290,10 +290,10 @@ def _poses(
         entry_target = (
             (access_passage.minimum.x_m + access_passage.maximum.x_m) / 2.0,
             access_passage.minimum.y_m + 0.55,
-            1.0,
+            1.15,
         )
         poses[f"side-access-{access.side.value.lower()}-entry"] = (
-            (entry_target[0], entry_target[1] - 5.0, 2.8),
+            (entry_target[0], entry_target[1] - 7.0, 2.7),
             entry_target,
             (0.0, 0.0, 1.0),
         )
@@ -310,7 +310,7 @@ def _camera_fov(view_id: str) -> float:
     if view_id == "side-access":
         return 38.0
     if view_id.startswith("side-access-"):
-        return 46.0
+        return 52.0
     return 44.0
 
 
