@@ -10,7 +10,9 @@ CHASSIS_WIDTH_M = 0.74
 CHASSIS_LENGTH_M = 0.92
 WHEEL_TRACK_M = 0.55
 WHEELBASE_M = 0.42
-_CHASSIS_CENTER_HEIGHT_M = 0.155
+_WHEEL_CENTER_BELOW_ROOT_M = 0.055
+_WHEEL_RADIUS_M = 0.10
+_WHEEL_HALF_WIDTH_M = 0.035
 
 
 def bidirectional_yaw(yaw_rad: float) -> float:
@@ -90,7 +92,17 @@ def terrain_aligned_reset(
             local_offsets, sampled_heights_m, strict=True
         )
     )
-    vertical_root_offset_m = _CHASSIS_CENTER_HEIGHT_M / (cos(roll_rad) * cos(pitch_rad))
+    root_axis_vertical = cos(roll_rad) * cos(pitch_rad)
+    wheel_axis_vertical = cos(pitch_rad) * sin(roll_rad)
+    # Each represented M3 wheel is a finite cylinder whose axle follows the
+    # chassis-local Y axis. Its lowest world-space point therefore includes
+    # both the radial support extent and the cylinder half-width when rolled.
+    wheel_vertical_extent_m = _WHEEL_RADIUS_M * (
+        1.0 - wheel_axis_vertical**2
+    ) ** 0.5 + _WHEEL_HALF_WIDTH_M * abs(wheel_axis_vertical)
+    vertical_root_offset_m = (
+        _WHEEL_CENTER_BELOW_ROOT_M * root_axis_vertical + wheel_vertical_extent_m
+    )
     return (
         quaternion_xyzw,
         support_intercept_m + vertical_root_offset_m,

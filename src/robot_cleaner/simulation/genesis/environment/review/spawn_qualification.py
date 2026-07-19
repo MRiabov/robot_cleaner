@@ -265,7 +265,11 @@ def render_o5_rigid_spawn_qualification(
     output_dir: Path,
 ) -> Path:
     """Run repeated full-robot resets on the exact O1 collision terrain."""
-    specification = materialize_o1_runtime_specification(seed, profile_id)
+    specification = materialize_o1_runtime_specification(
+        seed,
+        profile_id,
+        require_executable_front_route=True,
+    )
     candidate = _default_spawn(specification)
     output_dir.mkdir(parents=True, exist_ok=True)
     evaluator = _RigidSpawnEvaluator(specification, candidate)
