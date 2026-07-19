@@ -150,29 +150,27 @@ def test_topology_sampling_is_deterministic_without_reusing_site_signatures() ->
     assert len(signatures) > 1
 
 
-@pytest.mark.parametrize("seed_start", range(0, 100, 25))
+@pytest.mark.parametrize("seed", range(100))
 @pytest.mark.parametrize(("_family", "profile_id"), _FAMILY_PROFILES)
 def test_public_and_neighbour_context_never_enters_autonomous_authority_or_targets(
-    _family: SettlementFamily, profile_id: str, seed_start: int
+    _family: SettlementFamily, profile_id: str, seed: int
 ) -> None:
     """Road, footpath, and adjacent properties remain context, never work targets."""
-    generator = ResidentialSceneGenerator()
-    for seed in range(seed_start, seed_start + 25):
-        scene = generator.generate(seed, profile_id)
-        by_id = {item.semantic_id: item for item in scene.objects}
-        assert {"site.road", "site.footpath", "site.kerb"} <= by_id.keys()
-        assert by_id["site.road"].owner == "public"
-        assert by_id["site.footpath"].owner == "public"
-        assert any(item.owner == "neighbour" for item in scene.objects)
-        assert all(
-            item.owner == "customer"
-            for item in scene.objects
-            if item.kind is SceneObjectKind.PANE
-        )
-        for item in scene.objects:
-            if item.owner not in {"public", "neighbour"}:
-                continue
-            assert not _contains(
-                Point2D(x_m=item.geometry.center_x_m, y_m=item.geometry.center_y_m),
-                scene.stay_region,
-            ), item.semantic_id
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in scene.objects}
+    assert {"site.road", "site.footpath", "site.kerb"} <= by_id.keys()
+    assert by_id["site.road"].owner == "public"
+    assert by_id["site.footpath"].owner == "public"
+    assert any(item.owner == "neighbour" for item in scene.objects)
+    assert all(
+        item.owner == "customer"
+        for item in scene.objects
+        if item.kind is SceneObjectKind.PANE
+    )
+    for item in scene.objects:
+        if item.owner not in {"public", "neighbour"}:
+            continue
+        assert not _contains(
+            Point2D(x_m=item.geometry.center_x_m, y_m=item.geometry.center_y_m),
+            scene.stay_region,
+        ), item.semantic_id
