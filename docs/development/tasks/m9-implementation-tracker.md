@@ -124,6 +124,20 @@ to the M3 camera-mount geometry/calibration owner. The run remains visual-only:
 it emits no `PolicyObservation` and evaluates no measured robot state,
 collision, support, contact, dynamics, navigation, or policy behavior.
 
+The controller/runtime and camera paths now share a sequence-recorder entry
+point. `just render-dispatch render-m9-controller-sensor-sequence ...` adds the
+four versioned cameras before the rigid admitted scene is built, attaches them
+to instantiated robot links, and records an initial frame followed by bounded
+drive, stop, and mast actions. Every frame stores calibrated RGB/depth beneath
+the policy path, semantic/normal beneath `training-truth`, exact measured
+`SimulationObservation`, faults, and the serialized command/result pair at one
+strictly increasing simulator sequence/time. The recorder applies the existing
+stationary-reset thresholds before writing an episode, so any `LOAD-1B` reset
+regression blocks the command rather than producing mislabeled measured evidence.
+It emits no `PolicyObservation`, evaluator truth, task outcome, or
+accepted population and therefore does not close `OBS-1`, `TRUTH-1`, `TRACE-1`,
+or `DQA-9` by itself.
+
 That preview establishes geometry, transforms, scale, materials, visibility,
 composition, spawn placement, and camera framing only. Collision, contact,
 support, reset stability, dynamics, navigation, sensor observations, and
@@ -182,9 +196,10 @@ workarounds for upstream defects.
    source; do not mark `LOAD-1` complete from the development source alone.
 2. Preserve terrain/neighbourhood/full reset diagnostics and the bounded
    controller smoke as regressions for each admitted source.
-3. Route the rear-camera visibility failure to the M3 mount owner, recapture
-   the complete robot-mounted rig, then bind supported channels to measured
-   runtime observations with explicit unsupported/missing states.
+3. Route the rear-camera visibility failure to the M3 mount owner, then run the
+   controller sensor-sequence command over the repaired admitted source and
+   bind supported channels to policy observations with explicit
+   unsupported/missing states.
 4. Populate the separated policy/training/evaluator/trace stores from a
    representative measured episode containing commands, results, faults,
    observations, dynamic events, evaluator truth, and safe
