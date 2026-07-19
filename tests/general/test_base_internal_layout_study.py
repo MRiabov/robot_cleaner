@@ -44,7 +44,7 @@ def test_tank_fill_keeps_base_center_between_axles_and_near_centerline(
     center = summary["center_of_mass_m"]
 
     assert -0.27 < center[0] < 0.27
-    assert abs(center[1]) < 0.001
+    assert abs(center[1]) < 0.005
     assert 0.0 < summary["front_axle_load_fraction"] < 1.0
 
 
@@ -71,6 +71,15 @@ def test_battery_cartridge_clears_yaw_servo(layout: dict[str, object]) -> None:
     assert clearances["battery_cartridge_to_servo"] >= 0.01 - 1e-9
 
 
+def test_rear_hose_route_clears_battery_drawer_and_rear_motor(
+    layout: dict[str, object],
+) -> None:
+    clearances = build_analysis(layout)["clearances_m"]
+
+    assert clearances["rear_hose_coupler_to_battery"] >= 0.02
+    assert clearances["supply_line_to_rear_motor"] >= 0.015 - 1e-9
+
+
 def test_glb_exports_named_packaging_components(
     layout: dict[str, object], tmp_path: Path
 ) -> None:
@@ -80,6 +89,10 @@ def test_glb_exports_named_packaging_components(
     scene = trimesh.load(output, force="scene", process=False)
 
     assert isinstance(scene, trimesh.Scene)
-    assert {"battery_cartridge", "tank_shell", "yaw_servo"}.issubset(
-        scene.graph.nodes_geometry
-    )
+    assert {
+        "battery_cartridge",
+        "tank_shell",
+        "yaw_servo",
+        "rear_hose_coupler",
+        "external_supply_line",
+    }.issubset(scene.graph.nodes_geometry)

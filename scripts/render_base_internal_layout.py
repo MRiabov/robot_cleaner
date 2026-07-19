@@ -192,6 +192,11 @@ def horizontal_clearance(first: dict[str, Any], second: dict[str, Any]) -> float
     return float(np.linalg.norm(axis_gap(first, second)[:2]))
 
 
+def spatial_clearance(first: dict[str, Any], second: dict[str, Any]) -> float:
+    """Return Euclidean XYZ clearance between two conservative AABBs."""
+    return float(np.linalg.norm(axis_gap(first, second)))
+
+
 def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
     """Build the stable machine-readable report used by drawings and LaTeX."""
     scenario_specs = (
@@ -211,6 +216,9 @@ def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
     servo = component(layout, "yaw_servo")
     tank = component(layout, "tank_shell")
     pump = component(layout, "pump")
+    hose_coupler = component(layout, "rear_hose_coupler")
+    supply_line = component(layout, "external_supply_line")
+    rear_motor = component(layout, "motor_rear_right")
     return {
         "revision": layout["revision"],
         "tank_gross_geometric_capacity_l": tank_geometric_capacity_l(layout),
@@ -220,6 +228,8 @@ def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
             "battery_cartridge_to_servo": horizontal_clearance(battery, servo),
             "pump_to_tank": horizontal_clearance(pump, tank),
             "pump_to_servo": horizontal_clearance(pump, servo),
+            "rear_hose_coupler_to_battery": horizontal_clearance(hose_coupler, battery),
+            "supply_line_to_rear_motor": spatial_clearance(supply_line, rear_motor),
         },
     }
 
@@ -298,10 +308,12 @@ def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) 
         "extension_drive": "Winch",
         "tank_shell": "10 L baffled\ntank",
         "pump": "Pump",
+        "rear_hose_coupler": "Rear hose\ninlet",
     }
     label_offsets = {
         "battery_cartridge": (0.0, 0.06),
         "extension_drive": (0.0, -0.015),
+        "rear_hose_coupler": (0.015, 0.0),
     }
     for item in _drawable_components(layout):
         if item["shape"] == "cylinder_z":

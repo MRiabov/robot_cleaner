@@ -1,5 +1,5 @@
 {
-  "revision": "base-internal-layout-v1",
+  "revision": "base-internal-layout-v2",
   "status": "concept-study-only",
   "coordinate_frame": {
     "x": "forward",
@@ -34,7 +34,10 @@
     "usable_capacity_l": 10.0,
     "water_density_kg_per_l": 0.998,
     "baffles": 3,
-    "note": "Low-profile baffled tank; usable volume excludes expansion and plumbing space."
+    "primary_supply": "vehicle hose through rear quick-connect and protected starboard wet conduit",
+    "reserve_supply": "onboard baffled tank selected by a fail-closed changeover/check-valve manifold",
+    "rear_inlet_policy": "external hose coupling remains at the rear and outside the battery extraction envelope; the tank remains forward for mass balance",
+    "note": "Low-profile baffled access-reserve tank; usable volume excludes expansion and plumbing space."
   },
   "components": [
     {"id": "frame_shell", "label": "Frame + shell", "shape": "box", "size_m": [0.75, 0.4, 0.18], "center_m": [0.0, 0.0, 0.09], "mass_kg": 2.8, "group": "structure", "color": "#8aa4b8", "render": "wireframe"},
@@ -52,7 +55,10 @@
     {"id": "elevation_actuator", "label": "Elevation actuator", "shape": "box", "size_m": [0.24, 0.055, 0.055], "center_m": [-0.105, 0.0, 0.225], "mass_kg": 1.2, "group": "actuation", "color": "#c7a0dc"},
     {"id": "tank_shell", "label": "10 L baffled tank", "shape": "box", "size_m": [0.34, 0.28, 0.105], "center_m": [0.185, 0.0, 0.0675], "mass_kg": 0.8, "group": "water", "color": "#56ccf2"},
     {"id": "pump", "label": "Pump + strainer", "shape": "box", "size_m": [0.09, 0.06, 0.07], "center_m": [-0.0325, 0.0, 0.06], "mass_kg": 0.75, "group": "water", "color": "#27ae60"},
-    {"id": "valve_manifold", "label": "Valve + flow sensor", "shape": "box", "size_m": [0.09, 0.045, 0.04], "center_m": [-0.04, 0.0, 0.125], "mass_kg": 0.25, "group": "water", "color": "#6fcf97"},
+    {"id": "valve_manifold", "label": "Changeover valve + flow sensor", "shape": "box", "size_m": [0.09, 0.045, 0.04], "center_m": [-0.04, 0.0, 0.125], "mass_kg": 0.25, "group": "water", "color": "#6fcf97"},
+    {"id": "rear_hose_coupler", "label": "Rear vehicle-hose quick-connect", "shape": "box", "size_m": [0.035, 0.05, 0.05], "center_m": [-0.3375, -0.145, 0.135], "mass_kg": 0.18, "group": "water", "color": "#148f77"},
+    {"id": "external_supply_line", "label": "Protected external-supply conduit", "shape": "box", "size_m": [0.23, 0.025, 0.025], "center_m": [-0.205, -0.145, 0.135], "mass_kg": 0.12, "group": "water", "color": "#16a085"},
+    {"id": "supply_crossfeed", "label": "Wet-bay supply crossfeed", "shape": "box", "size_m": [0.025, 0.145, 0.025], "center_m": [-0.0775, -0.0725, 0.135], "mass_kg": 0.08, "group": "water", "color": "#16a085"},
     {"id": "stabilizer_left", "label": "Left stabilizer assembly", "shape": "box", "size_m": [0.28, 0.025, 0.04], "center_m": [0.11, 0.165, 0.05], "mass_kg": 1.0, "group": "actuation", "color": "#828282"},
     {"id": "stabilizer_right", "label": "Right stabilizer assembly", "shape": "box", "size_m": [0.28, 0.025, 0.04], "center_m": [0.11, -0.165, 0.05], "mass_kg": 1.0, "group": "actuation", "color": "#828282"},
     {"id": "pi_enclosure", "label": "Raspberry Pi box", "shape": "box", "size_m": [0.11, 0.075, 0.035], "center_m": [0.105, 0.055, 0.1525], "mass_kg": 0.25, "group": "electronics", "color": "#f2c94c"},

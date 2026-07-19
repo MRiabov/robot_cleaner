@@ -23,7 +23,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{Robot base internal mass layout}
-\rhead{Concept revision v1}
+\rhead{Concept revision v2}
 \cfoot{\thepage}
 
 \newcommand{\reportroot}{../../docs/research/hardware/base-internal-mass-layout}
@@ -39,7 +39,7 @@
   {\Large Swappable battery, water, actuation and electronics packaging\par}
   \vfill
   \begin{tabular}{@{}ll@{}}
-    Concept revision & \texttt{base-internal-layout-v1} \\
+    Concept revision & \texttt{base-internal-layout-v2} \\
     External envelope & \SI{750}{mm} $\times$ \SI{400}{mm} $\times$ \SI{180}{mm} \\
     Tank candidate & \SI{10}{L} usable, baffled \\
     Battery study size & 3 $\times$ \SI{25.6}{V}, \SI{10}{Ah}, \SI{256}{Wh} LiFePO4 \\
@@ -53,8 +53,11 @@
 
 \section*{Executive conclusion}
 
-The preferred arrangement is a low, forward \SI{10}{L} tank balanced by one
-rear-centre removable battery cartridge behind the yaw drive. The water mass
+The preferred arrangement is a low, forward \SI{10}{L} access-reserve tank
+balanced by one rear-centre removable battery cartridge behind the yaw drive.
+Normal water supply enters at a rear-starboard quick-connect and follows a
+protected wet conduit to the changeover manifold immediately aft of the tank.
+The water mass
 corrects the permanent rear bias as the tank fills: the calculated base
 centre of mass moves from \EmptyComX\ mm with an empty tank to \FullComX\ mm
 when full. Static front-axle share changes from \EmptyFrontLoad\% to
@@ -115,14 +118,16 @@ Zone & Placement rationale & Study mass \\
 \midrule
 Battery & One keyed rear-centre cartridge is installed at a time; two charged
 spares remain offboard. & \SI{2.83}{kg} installed \\
-Tank & Low transverse-front tank uses its variable water mass to correct the
-permanent rear bias while remaining inside the base. & \SI{0.8}{kg} shell + water \\
+Tank & Low transverse-front reserve tank uses its variable water mass to
+correct the rear bias; rear supply reaches it through the wet manifold rather
+than dictating a rear tank location. & \SI{0.8}{kg} shell + water \\
 Yaw drive & Rear-centre, directly below the turntable, isolated from water and
 batteries by dry structure and thermal barriers. & \SI{2.0}{kg} \\
 Drive & Four geared motors stay at the corners, close to wheels and short
 high-current paths. & \SI{5.0}{kg} motors + wheels \\
-Wet bay & Pump, strainer, valve and flow sensor sit immediately aft of the tank
-and ahead of a sealed transverse bulkhead. & \SI{1.0}{kg} \\
+Wet path & Rear-starboard quick-connect and protected conduit feed the
+changeover/check-valve manifold, pump and strainer immediately aft of the tank.
+& \SI{1.38}{kg} \\
 Dry tray & Compute, motor controllers, BMS, contactors, fuses and MCU sit above
 the tank on a removable, drained and thermally coupled tray. & \SI{1.3}{kg} \\
 \bottomrule
@@ -154,6 +159,13 @@ gap, then add the supplier clearances and a non-combustible thermal barrier.
 
 The tank needs at least three transverse baffles or equivalent anti-slosh
 geometry, a bottom drain, a protected fill/vent, level sensing, and headspace.
+The normal vehicle supply enters at the rear-starboard face, travels forward in
+a protected wet conduit above the rear motor, then turns inboard to a
+fail-closed changeover/check-valve manifold. This keeps the tank forward for
+trim while keeping the hose and conduit outside the battery drawer. The final
+hydraulic design must react hose strain into the chassis, respect coupling bend
+radius, prevent reverse flow and tank overpressure, and tolerate loss of
+external supply safely.
 The drawn rectangular volume is approximately \SI{10.0}{L} gross; production
 geometry must grow or sacrifice usable volume to add the specified 3\%
 expansion/headspace allowance.
@@ -225,13 +237,13 @@ before motion resumes. No keep-alive battery is included.
 \toprule
 Case & Mass kg & CoM X mm & CoM Z mm & Front share \\
 \midrule
-Base, empty tank & 21.4 & -48 & 89 & 41.2\% \\
-Base, half tank & 26.4 & -4 & 85 & 49.3\% \\
-Base, full tank & 31.4 & +26 & 82 & 54.8\% \\
-Travel mast/head, empty & 27.2 & -23 & 295 & 45.7\% \\
-Travel mast/head, full & 37.2 & +33 & 233 & 56.0\% \\
-Cleaning pose, empty & 27.2 & +132 & 870 & 74.4\% \\
-Cleaning pose, full & 37.2 & +146 & 655 & 77.0\% \\
+Base, empty tank & 21.8 & -51 & 89 & 40.5\% \\
+Base, half tank & 26.8 & -7 & 85 & 48.7\% \\
+Base, full tank & 31.8 & +23 & 83 & 54.3\% \\
+Travel mast/head, empty & 27.6 & -26 & 292 & 45.2\% \\
+Travel mast/head, full & 37.5 & +30 & 232 & 55.6\% \\
+Cleaning pose, empty & 27.6 & +127 & 861 & 73.4\% \\
+Cleaning pose, full & 37.5 & +142 & 650 & 76.3\% \\
 \bottomrule
 \end{tabular}
 
@@ -261,6 +273,10 @@ larger body or a revised component architecture.
 \begin{itemize}
   \item The installed cartridge extracts rearward without opening the wet bay
   or removing the tank.
+  \item The vehicle-hose quick-connect is offset to the rear-starboard face;
+  its conduit remains outside the rear-centre cartridge extraction envelope.
+  \item Rear hose strain is reacted into the chassis, and the wet conduit
+  passes above the rear motor before terminating at the changeover manifold.
   \item A mechanical/electrical interlock blocks unlatching until contactors are
   open and blocks startup until positive latching and BMS checks complete.
   \item Tank and pump service cannot spill across batteries or electronics.
@@ -289,19 +305,20 @@ packaging proceeds:
   \item Remove or simplify actuators after measured mechanism trials.
 \end{enumerate}
 
-The current model is approximately \SI{21.4}{kg} dry with one cartridge. The
+The current model is approximately \SI{21.8}{kg} dry with one cartridge. The
 next optimization target is \SIrange{15}{18}{kg} assembled dry through measured
 motor, frame and actuator choices. The full wet robot should be rolled, not
 specified as a routine one-person lift, until a manual-handling assessment says
 otherwise.
 
-\subsection*{Measurements for revision 1}
+\subsection*{Measurements for revision 2}
 
 \begin{enumerate}
   \item Motor/gearbox envelope, mass, stall current and terrain duty traces.
   \item Yaw torque-speed-hold duty, efficiency, temperatures and supplier limits.
   \item Elevation, extension and stabilizer force-speed-current traces.
-  \item Pump pressure-flow-current data at brush flow and bypass.
+  \item Vehicle-hose pressure/flow, coupling and bend radius, plus pump
+  pressure-flow-current data at brush flow, tank draw and external bypass.
   \item Cartridge drawing, discharge curve, BMS, blind-mate connector, ingress
   and certification evidence.
   \item Tank baffle/headspace geometry and measured slosh response.

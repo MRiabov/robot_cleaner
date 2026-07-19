@@ -33,6 +33,8 @@ qualification.
 - Existing `24 V` prototype-bus direction, four-hour runtime target, `10 L`
   access-reserve tank candidate, four-wheel drive, rear-offset yaw axis, and
   two front stabilizers.
+- Primary vehicle-fed water enters through a hose connection at the rear of the
+  robot; the onboard tank is an access reserve rather than the normal supply.
 - Supplier drawings and measured duty cycles are not yet available. Every
   undocumented dimension and mass is therefore an explicit study assumption.
 
@@ -63,6 +65,10 @@ qualification.
   below the electronics tray.
 - Tank fill must not move the base centre of mass outside the wheelbase.
 - The tank is physically separated from the dry power/electronics bay.
+- The rear hose coupling and protected internal supply path remain outside the
+  rear-centre battery extraction envelope and route only through the wet zone.
+- The supply manifold fails closed and prevents uncontrolled tank backfill,
+  reverse flow, or external pressure reaching a tank not rated for it.
 - The yaw drive rejects a packaging concept without an upward conductive heat
   path and temperature sensing.
 - Battery energy sizing retains 20% operational reserve at 85% end-of-life
@@ -76,8 +82,8 @@ qualification.
 
 - Given the recommended component layout,
 - when tank fill varies from 0% to 100%,
-- then the calculated base centre remains between the axles and the left/right
-  component arrangement remains symmetric within the provisional mass data.
+- then the calculated base centre remains between the axles and the intentional
+  rear-starboard plumbing keeps lateral centre-of-mass offset below `5 mm`.
 
 ### Scenario: four-hour battery estimate is not optimistic
 
@@ -92,6 +98,14 @@ qualification.
 - Given a tank fill outside `[0, 1]`,
 - when scenario mass properties are requested,
 - then the analysis rejects the input instead of extrapolating silently.
+
+### Scenario: rear vehicle hose does not compromise service access
+
+- Given the rear-centre battery drawer and rear-starboard vehicle-hose inlet,
+- when the cartridge is exchanged or the robot is supplied from the vehicle,
+- then the modeled inlet/conduit clears the drawer and rear motor, terminates
+  in the wet-bay changeover manifold, and does not cross the dry electronics
+  zone.
 
 ## Model And Data Work
 

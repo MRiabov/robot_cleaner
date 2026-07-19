@@ -1,6 +1,6 @@
 # Robot Base Internal Mass Layout Study
 
-- Revision: `base-internal-layout-v1`
+- Revision: `base-internal-layout-v2`
 - Status: Concept study only; not fabrication or procurement data
 - Coordinate frame: `+X` forward, `+Y` left, `+Z` up
 
@@ -11,23 +11,29 @@ when the `10 L` tank is full:
 
 1. Put a low-profile, baffled tank in the front half of the base, with its
    centre at approximately `X=+185 mm`, `Y=0`, `Z=+68 mm`. It remains behind
-   the front body edge and approximately behind the front axle load path.
-2. Use three identical operator-swappable `25.6 V`, `10 Ah`, `256 Wh` LiFePO4
+   the front body edge and approximately behind the front axle load path. This
+   is an access-reserve tank; the normal water source is the vehicle hose.
+2. Put the vehicle-hose quick-connect on the rear-starboard face at
+   approximately `X=-355 mm`, `Y=-145 mm`, `Z=+135 mm`. Route it forward in a
+   protected wet conduit above the rear motor and outside the rear-centre
+   battery drawer, then turn inboard to the changeover/check-valve manifold.
+3. Use three identical operator-swappable `25.6 V`, `10 Ah`, `256 Wh` LiFePO4
    cartridges, with only one installed at a time. Put the active cartridge in a
    low rear-centre drawer behind the yaw drive. The other two cartridges remain
    offboard until exchanged between jobs or during a safe powered-down pause.
-3. Keep the yaw servo and gearbox on the centreline at approximately
+4. Keep the yaw servo and gearbox on the centreline at approximately
    `X=-150 mm`. Give it a sealed dry chimney and conduct heat upward into the
    turret plate and an external finned heat spreader. Do not place a battery
    over it and do not rely on tank water for cooling.
-4. Put the pump, strainer, drain and valves in a small wet bay immediately aft
-   of the tank. A sealed transverse bulkhead separates this bay from the yaw,
-   battery and power compartments.
-5. Put the Raspberry Pi, BMS/contactors/fuses, and motor controllers on a dry,
+5. Put the pump, strainer, drain and changeover/check valves in a small wet bay
+   immediately aft of the tank. The manifold selects vehicle supply or onboard
+   reserve without allowing uncontrolled backfill. A sealed transverse
+   bulkhead separates this bay from the yaw, battery and power compartments.
+6. Put the Raspberry Pi, BMS/contactors/fuses, and motor controllers on a dry,
    removable upper tray over the tank. The tray needs a drip lip, drain route,
    conformal protection appropriate to the final service strategy, and a
    conductive path to the outer lid.
-6. Keep the four geared drive motors at the corners and the two stabilizer
+7. Keep the four geared drive motors at the corners and the two stabilizer
    mechanisms in the side rails. Their symmetric placement is more important
    than moving a few hundred grams to correct trim later.
 
@@ -35,7 +41,8 @@ when the `10 L` tank is full:
 
 ## Why This Placement Is Preferable
 
-The rear yaw assembly and installed cartridge are permanent operating masses.
+The rear yaw assembly, hose inlet and installed cartridge are permanent
+operating masses.
 The water is a variable mass of almost `10 kg`. Putting the tank forward uses
 its variable mass to correct the rear bias without placing water ahead of the
 chassis or relying on it for stability. The smaller single cartridge leaves
@@ -46,14 +53,16 @@ The resulting preliminary base-only trim is:
 
 | Tank state | Base mass | CoM X | CoM Z | Front axle static share |
 | --- | ---: | ---: | ---: | ---: |
-| Empty | `21.4 kg` | `-48 mm` | `89 mm` | `41.2%` |
-| Half | `26.4 kg` | `-4 mm` | `85 mm` | `49.3%` |
-| Full | `31.4 kg` | `+26 mm` | `82 mm` | `54.8%` |
-| Full, retracted `5 kg` mast and head | `37.2 kg` | `+33 mm` | `233 mm` | `56.0%` |
+| Empty | `21.8 kg` | `-51 mm` | `89 mm` | `40.5%` |
+| Half | `26.8 kg` | `-7 mm` | `85 mm` | `48.7%` |
+| Full | `31.8 kg` | `+23 mm` | `83 mm` | `54.3%` |
+| Full, retracted `5 kg` mast and head | `37.5 kg` | `+30 mm` | `232 mm` | `55.6%` |
 
 These are static arithmetic results from provisional point masses. They do not
 include suspension, acceleration, slope, hose drag, wind, slosh transient,
 brush contact, structural deformation, or measured support reactions.
+The asymmetric rear-starboard plumbing shifts lateral CoM only `1.9-2.8 mm`
+across the modeled fill states, inside the study's `5 mm` lateral limit.
 
 ![Fill sensitivity and power budget](generated/mass-power-balance.png)
 
@@ -142,8 +151,13 @@ and water temperature vary and condensation would occur at the wet/dry boundary.
 
 The tank should have three transverse baffles or an equivalent anti-slosh
 structure, `3%` expansion/headspace beyond the usable `10 L`, a bottom drain,
-top fill/vent routing that cannot spill onto the dry tray, and a level sensor
-whose reading feeds the stability model. The rendered rectangular volume is
+protected fill/vent routing that cannot spill onto the dry tray, and a level
+sensor whose reading feeds the stability model. Vehicle supply enters through
+the modeled rear quick-connect and a protected starboard conduit; it reaches a
+fail-closed changeover/check-valve manifold before either the pump or reserve
+tank. The exact hydraulic sequence depends on vehicle supply pressure and the
+selected pump, and must prevent tank overpressure and reverse flow. The
+rendered rectangular volume is
 approximately `10.0 L` gross and therefore does **not** yet include that
 headspace; a production tank must grow slightly or reduce usable capacity.
 
@@ -153,7 +167,7 @@ headspace; a production tank must grow slightly or reduce usable capacity.
 
 The three-cartridge strategy removes approximately `5.67 kg` from the robot
 relative to carrying all `768 Wh` onboard. The deliberately rough budget is now
-approximately `21.4 kg` dry before the detachable mast and `31.4 kg` with
+approximately `21.8 kg` dry before the detachable mast and `31.8 kg` with
 `10 L` of water. Only one `2.833 kg` cartridge is installed; all three
 cartridges still total the earlier `8.5 kg` route inventory offboard.
 
@@ -170,7 +184,7 @@ This is not a tolerance problem. It requires a product-level choice among:
 - reduce average power and validate whether smaller cartridges are practical; or
 - remove/replace major actuators after measured subsystem studies.
 
-The recommended near-term prototype is now a roughly `21 kg` dry study base with
+The recommended near-term prototype is now a roughly `22 kg` dry study base with
 one cartridge installed, while additional component optimization targets a
 `15-18 kg` assembled dry robot. One person can roll it on site, but the complete
 wet base should not be specified as a routine manual lift without a separate
@@ -179,6 +193,12 @@ manual-handling assessment.
 ## Service And Safety Details To Preserve
 
 - The single installed cartridge extracts rearward without removing the tank.
+- The rear hose quick-connect is offset to starboard so the connected hose and
+  protected internal conduit do not obstruct the rear-centre battery drawer.
+- The external-supply conduit stays in the wet zone, passes above the rear
+  motor with modeled clearance, and terminates at the changeover manifold.
+- Hose strain is reacted into the chassis at the rear port, not into the tank,
+  pump, valve bodies or internal tubing.
 - A mechanical/electrical interlock prevents unlatching before contactors open
   and prevents startup before positive latching and BMS checks complete.
 - The tank extracts forward/upward without disturbing battery high-current
@@ -210,14 +230,15 @@ uv run --locked python scripts/render_base_internal_layout.py
 
 ![Isometric packaging model](generated/layout-isometric.png)
 
-## Required Measurements Before Revision 1
+## Required Measurements Before Revision 2
 
 1. Four drive-motor mass, gearbox envelope, stall current and representative
    paving/grass duty traces.
 2. Yaw continuous/peak torque, speed, holding duty, gearbox efficiency, case
    temperature and supplier thermal limits.
 3. Elevation, extension and stabilizer actuator force-speed-current traces.
-4. Pump pressure/flow/current at the intended brush flow and bypass state.
+4. Vehicle-hose pressure/flow envelope, coupling and bend radius; pump
+   pressure/flow/current at brush flow, tank draw and external-supply bypass.
 5. Complete battery supplier drawing, discharge curve, BMS limits, ingress and
    certification evidence.
 6. Tank wall/baffle/headspace volume and measured slosh response.
