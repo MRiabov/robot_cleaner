@@ -79,7 +79,7 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
     )
     assert candidate.qualified
     assert candidate.scene_seed == 3012
-    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v2"
+    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v3"
     assert len(candidate.wheel_support_gaps_m) == 4
     assert max(candidate.wheel_support_gaps_m) <= 0.01
     assert candidate.initial_state.robot_revision == plan.robot_revision
