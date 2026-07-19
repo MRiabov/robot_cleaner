@@ -97,6 +97,36 @@ def test_salad_client_uses_merge_patch_for_replica_updates(tmp_path: Path) -> No
     assert json.loads(request.data) == {"replicas": 1}
 
 
+def test_salad_client_preserves_full_container_during_image_update(
+    tmp_path: Path,
+) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(
+            {
+                "name": "robot-compute",
+                "replicas": 4,
+                "container": {"image": "ghcr.io/robot/worker@sha256:new"},
+            }
+        )
+
+    container = {
+        "image": "ghcr.io/robot/worker@sha256:new",
+        "registry_authentication": {
+            "basic": {"username": "reader", "password": "read-token"}
+        },
+    }
+    client = _client(tmp_path, opener)
+
+    client.update_container_group("robot-compute", container=container, replicas=4)
+
+    request, _timeout = requests[0]
+    assert request.headers["Content-type"] == "application/merge-patch+json"
+    assert json.loads(request.data) == {"container": container, "replicas": 4}
+
+
 def test_salad_client_uses_explicit_container_group_lifecycle_actions(
     tmp_path: Path,
 ) -> None:

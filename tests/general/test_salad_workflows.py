@@ -36,8 +36,17 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
         "type": "choice",
         "options": ["1", "4"],
     }
+    assert workflow[True]["workflow_dispatch"]["inputs"]["rollout_image"] == {
+        "description": (
+            "Apply the configured image with protected registry authentication"
+        ),
+        "required": True,
+        "default": False,
+        "type": "boolean",
+    }
     text = PILOT.read_text(encoding="utf-8")
     assert "scripts.developer_compute.salad_session start" in text
+    assert "scripts.developer_compute.salad_session rollout-image" in text
     assert "scripts.development_dispatch" in text
     assert "--provider salad" in text
     assert "just salad-session-start" not in text

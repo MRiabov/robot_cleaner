@@ -159,6 +159,40 @@ class SaladSessionManager:
         self.store.save(updated)
         return updated
 
+    def rollout_image(self, timeout_seconds: int = 2700) -> SaladSessionState:
+        """Deploy the configured image with the complete authenticated container."""
+        self.ensure()
+        payload = self._group_payload()
+        container = payload["container"]
+        if not isinstance(container, dict):
+            raise AssertionError("SALAD_CONTAINER_PAYLOAD_INVALID")
+        self.client.update_container_group(
+            self.settings.group_name,
+            container=container,
+            replicas=self.settings.replicas,
+        )
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            group = self.client.get_container_group(self.settings.group_name)
+            instances = self.client.instances(self.settings.group_name)
+            matching = tuple(
+                instance
+                for instance in instances
+                if instance.ready
+                and instance.version == group.version
+                and group.image == self.settings.worker_image
+            )
+            print(
+                "Salad rollout ready: "
+                f"{len(matching)} matching worker(s), version {group.version}",
+                flush=True,
+            )
+            if matching and not group.pending_change:
+                return self.status()
+            if time.monotonic() >= deadline:
+                raise TimeoutError("SALAD_IMAGE_ROLLOUT_TIMEOUT")
+            time.sleep(self.client.rate_limit.poll_seconds)
+
     def wait_ready(
         self, timeout_seconds: int = 2700, *, minimum_ready: int = 1
     ) -> SaladSessionState:
@@ -441,7 +475,8 @@ def _observed_epoch(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("ensure", "start", "status", "stop", "reconcile")
+        "command",
+        choices=("ensure", "rollout-image", "start", "status", "stop", "reconcile"),
     )
     parser.add_argument("--force", action="store_true")
     arguments = parser.parse_args(argv)
@@ -449,7 +484,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "ensure":
         manager.ensure()
         return 0
-    if arguments.command == "start":
+    if arguments.command == "rollout-image":
+        state = manager.rollout_image()
+    elif arguments.command == "start":
         manager.start()
         state = manager.wait_ready()
     elif arguments.command == "status":

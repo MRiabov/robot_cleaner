@@ -77,6 +77,12 @@ the operating-system and locked-dependency layers. Image-push progress is
 streamed into the build log. Copy the coordinate into
 `salad.conf`, then install the OVH timer and stream credentials over stdin:
 
+Salad registry authentication is write-only and must be supplied again for
+every container-version update. Never patch only `container.image`. Use
+`salad_session rollout-image` from the protected `salad-pilot` environment so
+the complete container definition and dedicated read-only registry credential
+are submitted together without entering logs or repository state.
+
 ```bash
 sudo /opt/robot-cleaner/scripts/provision_developer_compute_salad.sh \
   --install-service

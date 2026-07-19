@@ -54,6 +54,7 @@ class SaladInstance:
     ready: bool
     update_time: str
     create_time: str = ""
+    version: int = 0
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,8 @@ class SaladContainerGroup:
     replicas: int
     ready_replicas: int
     pending_change: bool
+    version: int = 0
+    image: str = ""
 
 
 @dataclass(frozen=True)
@@ -124,6 +127,20 @@ class SaladClient:
             "PATCH",
             self._container_path(name),
             {"replicas": replicas},
+            content_type="application/merge-patch+json",
+        )
+        return _container_group(cast(dict[str, object], payload))
+
+    def update_container_group(
+        self, name: str, *, container: dict[str, object], replicas: int
+    ) -> SaladContainerGroup:
+        """Create a new image version without dropping nested registry auth."""
+        if not 1 <= replicas <= 4:
+            raise ValueError("SALAD_REPLICA_LIMIT_INVALID")
+        payload = self._request_json(
+            "PATCH",
+            self._container_path(name),
+            {"container": container, "replicas": replicas},
             content_type="application/merge-patch+json",
         )
         return _container_group(cast(dict[str, object], payload))
@@ -292,12 +309,16 @@ def _container_group(payload: dict[str, object]) -> SaladContainerGroup:
     ready = payload.get("ready_replicas")
     if ready is None:
         ready = payload.get("current_replicas", 0)
+    container = payload.get("container")
+    image = container.get("image", "") if isinstance(container, dict) else ""
     return SaladContainerGroup(
         name=str(payload["name"]),
         status=str(payload.get("status", payload.get("state", nested_status))),
         replicas=replicas,
         ready_replicas=int(ready),
         pending_change=bool(payload.get("pending_change", False)),
+        version=int(payload.get("version", 0)),
+        image=str(image),
     )
 
 
@@ -309,6 +330,7 @@ def _instance(payload: dict[str, object]) -> SaladInstance:
         ready=bool(payload.get("ready", payload.get("readiness", False))),
         update_time=str(payload.get("update_time", payload.get("create_time", ""))),
         create_time=str(payload.get("create_time", "")),
+        version=int(payload.get("version", 0)),
     )
 
 

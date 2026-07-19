@@ -29,13 +29,18 @@ class _Client:
         self.jobs_value: tuple[SaladQueueJob, ...] = ()
         self.updates: list[int] = []
         self.lifecycle: list[str] = []
+        self.image = "ghcr.io/robot/worker@sha256:old"
+        self.version = 1
+        self.container_updates: list[dict[str, object]] = []
 
     def get_queue(self, _name: str) -> dict[str, object]:
         return {"name": "queue"}
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
         status = "running" if self.replicas else "stopped"
-        return SaladContainerGroup(name, status, self.replicas, 0, False)
+        return SaladContainerGroup(
+            name, status, self.replicas, 0, False, self.version, self.image
+        )
 
     def instances(self, _name: str) -> tuple[SaladInstance, ...]:
         return self.instances_value
@@ -47,6 +52,25 @@ class _Client:
         self.replicas = replicas
         self.updates.append(replicas)
         return SaladContainerGroup(name, "running", replicas, 0, False)
+
+    def update_container_group(
+        self, name: str, *, container: dict[str, object], replicas: int
+    ) -> SaladContainerGroup:
+        self.container_updates.append(container)
+        self.replicas = replicas
+        self.image = str(container["image"])
+        self.version += 1
+        self.instances_value = (
+            SaladInstance(
+                "instance-new",
+                "machine-new",
+                "running",
+                True,
+                "",
+                version=self.version,
+            ),
+        )
+        return self.get_container_group(name)
 
     def start_container_group(self, _name: str) -> None:
         self.lifecycle.append("start")
@@ -122,6 +146,35 @@ def test_salad_session_reuses_running_group_without_restarting_it(
     assert state.desired_replicas == 4
     assert client.updates == [4]
     assert client.lifecycle == []
+
+
+def test_salad_session_rolls_out_image_with_registry_authentication(
+    tmp_path: Path,
+) -> None:
+    credential = tmp_path / "ghcr-read-token"
+    credential.write_text("read-token\n", encoding="utf-8")
+    settings = SaladSettings(
+        organization="robot-cleaner",
+        project="ci",
+        worker_image="ghcr.io/robot/worker@sha256:" + "b" * 64,
+        registry_username="robot-reader",
+        registry_credential_path=credential,
+        credential_path=tmp_path / "credential",
+        state_path=tmp_path / "state.json",
+    )
+    client = _Client()
+    manager = SaladSessionManager(
+        settings,
+        client=client,  # type: ignore[arg-type]
+        store=SaladStateStore(settings.state_path),
+    )
+
+    state = manager.rollout_image(timeout_seconds=0)
+
+    assert state.desired_replicas == 4
+    assert client.container_updates[0]["registry_authentication"] == {
+        "basic": {"username": "robot-reader", "password": "read-token"}
+    }
 
 
 def test_salad_session_releases_work_when_first_worker_is_ready(
