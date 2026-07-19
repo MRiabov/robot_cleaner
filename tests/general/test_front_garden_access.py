@@ -285,7 +285,7 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
             )
         )
         assert railing.world_bounds.maximum.z_m == pytest.approx(
-            gate.geometry.world_bounds.minimum.z_m + gate_height_m
+            gate.geometry.world_bounds.minimum.z_m + gate_height_m + 0.20
         )
         side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
         assert "boundary-family:low-masonry-iron" in by_id["boundary.front-wall"].tags

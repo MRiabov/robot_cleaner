@@ -1074,11 +1074,12 @@ The frontage grammar records compatible axes rather than one monolithic gate
 template: `boundary-family`, `opening-arrangement`, `gate-leaf-pattern`, and
 `pier-family`. Seeded variants within a family change wall and gate height,
 railing spacing, leaf-bar count, and plain, graduated, or diagonal-braced iron
-construction. Ironwork above a low frontage plinth terminates at the sampled
-pedestrian-gate height; it is a security boundary, not independently sampled
-low decorative edging. Timber side doors use boarded leaves and matching
-posts/infill. The source anchor constrains incompatible combinations but does
-not make successive generated fronts identical.
+construction. Ironwork above a low frontage plinth terminates 0.20 m above the
+nominal pedestrian-leaf envelope so it matches the complete visible gate
+assembly rather than an internal leaf-height tag; it is a security boundary,
+not independently sampled low decorative edging. Timber side doors use boarded
+leaves and matching posts/infill. The source anchor constrains incompatible
+combinations but does not make successive generated fronts identical.
 
 ## O6 — Side, Rear And Backyard Objects
 
