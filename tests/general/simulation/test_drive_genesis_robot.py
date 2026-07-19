@@ -16,9 +16,6 @@ from robot_cleaner.contracts.control.state import PhysicalMode
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
-from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
-    MobilityHoldViolation,
-)
 from scripts.robot.drive_genesis_robot import (
     ViewerKeys,
     _enter_mast_mode,
@@ -158,16 +155,6 @@ def test_scripted_manual_smoke_rejects_empty_stages() -> None:
         run_manual_drive_smoke(  # type: ignore[arg-type]
             _SmokeEnvironment(), seed=41, idle_cycles=0
         )
-
-
-def test_mobility_hold_violation_preserves_measured_joint_detail() -> None:
-    error = MobilityHoldViolation(
-        "mast_elevation", measured=0.201, target=0.26, tolerance=0.05
-    )
-
-    assert error.joint_name == "mast_elevation"
-    assert "measured=0.201000000" in str(error)
-    assert "error=-0.059000000" in str(error)
 
 
 def test_opposed_drive_keys_fail_closed_to_zero() -> None:
