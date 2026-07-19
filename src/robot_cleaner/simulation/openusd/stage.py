@@ -223,6 +223,65 @@ def export_geometry_stage(
     return sidecar
 
 
+def append_geometry_to_stage(
+    stage_path: Path,
+    base_sidecar: UsdStageSidecar,
+    sidecar_path: Path,
+    geometry_by_id: Mapping[str, SceneGeometry],
+    roles: Mapping[str, InteractionRole],
+    *,
+    export_revision: str,
+) -> UsdStageSidecar:
+    """Append neutral geometry to an existing composed stage and rewrite its sidecar.
+
+    This is the composition seam used by later M8 batches: earlier imported USD
+    references remain intact while newly authored procedural context is added
+    through exactly the same root/child and semantic-locator contract.
+    """
+    if set(geometry_by_id) != set(roles):
+        raise ValueError("USD_GEOMETRY_ROLE_MAPPING_MISMATCH")
+    existing_ids = {entry.semantic_id for entry in base_sidecar.entries}
+    if collisions := existing_ids.intersection(geometry_by_id):
+        raise ValueError(
+            "USD_APPEND_SEMANTIC_ID_COLLISION:" + ",".join(sorted(collisions))
+        )
+    validate_fixture_stage(stage_path, base_sidecar)
+    stage = Usd.Stage.Open(str(stage_path))
+    if stage is None:
+        raise ValueError("USD_STAGE_OPEN_FAILED")
+    entries = list(base_sidecar.entries)
+    for semantic_id, geometry in sorted(geometry_by_id.items()):
+        path = f"/M8/{_escape(semantic_id)}"
+        geometry_path = f"{path}/geometry"
+        _define_geometry(stage, path, geometry_path, geometry)
+        entries.append(
+            UsdSidecarEntry(
+                semantic_id=semantic_id,
+                prim_path=path,
+                geometry_prim_path=geometry_path,
+                geometry_digest=_digest(geometry.model_dump(mode="json")),
+                interaction_role=roles[semantic_id],
+                geometry_form=("cube" if isinstance(geometry, OrientedBox) else "mesh"),
+                collision_enabled=(
+                    roles[semantic_id] is not InteractionRole.KINEMATIC_VISUAL
+                ),
+                genesis_entity_name=semantic_id,
+                genesis_locator=f"genesis.entity:{semantic_id}",
+            )
+        )
+    stage.GetRootLayer().Save()
+    entries.sort(key=lambda entry: entry.semantic_id)
+    sidecar = UsdStageSidecar(
+        export_revision=export_revision,
+        inventory_digest=_digest([entry.model_dump(mode="json") for entry in entries]),
+        stage_inventory_digest=_stage_inventory_digest(stage),
+        entries=tuple(entries),
+    )
+    sidecar_path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    validate_fixture_stage(stage_path, sidecar)
+    return sidecar
+
+
 def measure_fixture_export(output_dir: Path) -> UsdExportMeasurement:
     """Write repeatable P2 export cost evidence for the named reference fixture."""
     started = perf_counter_ns()

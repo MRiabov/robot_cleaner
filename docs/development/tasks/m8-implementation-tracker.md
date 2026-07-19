@@ -1677,6 +1677,22 @@ renders and summarizes the complete suite. This gate adds no new 3D object
 family. If it reveals a missing or incoherent object, work returns to that
 object's owning batch.
 
+The development command `just render-dispatch render-m8-final-scene ...`
+materializes the current locked PBR and O8 catalogs, the pinned O7 foliage
+catalog, and one explicitly non-level O1 heightfield before composing the
+complete O1-O9 OpenUSD stage into one visual-only Genesis scene. Its canonical
+portfolio is deliberately lot-local: entry, front-garden, facade,
+cleaning-head-distance, both side-access, rear-garden, backyard, rear-facade
+and frontage-grade cameras remain below `4 m` and inside the robot-relevant
+site envelope. O9 remains materialized as realistic surrounding context but
+does not justify aerial or distant-neighbourhood training views. The manifest
+fails on a zero-grade or zero-relief terrain and records one native terrain,
+PBR/asset provenance, camera poses, runtime mappings, timings and image
+digests. Until an `M8_REVIEW` O8 catalog replaces the current
+`QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
+blocked from final acceptance rather than being mislabeled as qualification
+evidence.
+
 The gate requires:
 
 - [-] The complete `ENV-012` 1,000-environment synthesis corpus passes and its

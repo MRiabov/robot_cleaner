@@ -111,8 +111,13 @@ def genesis_review_surface_resolver(
     """Resolve materials for the review scene without replacing its geometry."""
     objects = {item.semantic_id: item for item in specification.objects}
 
-    def resolve(gs: Any, semantic_id: str, supports_uv: bool) -> Any:
-        item = objects[semantic_id]
+    def resolve(gs: Any, semantic_id: str, supports_uv: bool) -> Any | None:
+        item = objects.get(semantic_id)
+        # Imported O7/O8 visuals are derived sidecar members rather than
+        # authored SceneObjects. Returning None deliberately hands them back to
+        # the loader so their verified GLB texture/material can remain active.
+        if item is None:
+            return None
         material = item.material
         if material in (SurfaceMaterial.GLASS, SurfaceMaterial.UPVC):
             return genesis_surface_for_material(
@@ -145,7 +150,9 @@ def genesis_review_uv_resolver(
     objects = {item.semantic_id: item for item in specification.objects}
 
     def resolve(semantic_id: str) -> ReviewUvMapping | None:
-        item = objects[semantic_id]
+        item = objects.get(semantic_id)
+        if item is None:
+            return None
         material = item.material
         if (
             material is None
