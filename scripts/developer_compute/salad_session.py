@@ -45,6 +45,8 @@ class SaladSettings(BaseSettings):
     group_name: str = "robot-compute-cpu"
     queue_name: str = "robot-compute-cpu"
     worker_image: str
+    registry_username: str | None = None
+    registry_credential_path: Path | None = None
     state_path: Path = Path("/var/lib/developer-compute-salad/state.json")
     replicas: int = Field(default=4, ge=1, le=4)
     cpu: int = Field(default=8, ge=1, le=16)
@@ -267,21 +269,39 @@ class SaladSessionManager:
         )
 
     def _group_payload(self) -> dict[str, object]:
+        container: dict[str, object] = {
+            "image": self.settings.worker_image,
+            "resources": {
+                "cpu": self.settings.cpu,
+                "memory": self.settings.memory_mb,
+                "storage_amount": self.settings.storage_bytes,
+            },
+            "priority": "batch",
+        }
+        if self.settings.worker_image.startswith("ghcr.io/"):
+            if (
+                self.settings.registry_username is None
+                or self.settings.registry_credential_path is None
+            ):
+                raise RuntimeError("SALAD_REGISTRY_CREDENTIAL_REQUIRED")
+            registry_token = self.settings.registry_credential_path.read_text(
+                encoding="utf-8"
+            ).strip()
+            if not registry_token:
+                raise RuntimeError("SALAD_REGISTRY_CREDENTIAL_EMPTY")
+            container["registry_authentication"] = {
+                "basic": {
+                    "username": self.settings.registry_username,
+                    "password": registry_token,
+                }
+            }
         return {
             "name": self.settings.group_name,
             "display_name": "Robot cleaner CPU development workers",
             "autostart_policy": True,
             "restart_policy": "always",
-            "priority": "batch",
             "replicas": 0,
-            "container": {
-                "image": self.settings.worker_image,
-                "resources": {
-                    "cpu": self.settings.cpu,
-                    "memory": self.settings.memory_mb,
-                    "storage_amount": self.settings.storage_bytes,
-                },
-            },
+            "container": container,
             "queue_connection": {
                 "queue_name": self.settings.queue_name,
                 "path": "/execute",

@@ -273,9 +273,15 @@ class SaladWorker:
         environment = os.environ.copy()
         cpu_key = sha256(" ".join(_cpu_features()).encode()).hexdigest()[:16]
         lock_key = _optional_file_digest(root / "uv.lock") or "no-lock"
+        baked_lock = _optional_text(Path("/opt/robot-lock-digest"))
+        project_environment = (
+            Path("/opt/robot-venv")
+            if baked_lock == lock_key and Path("/opt/robot-venv").is_dir()
+            else self.cache_root / "venvs" / lock_key
+        )
         paths = {
             "UV_CACHE_DIR": self.cache_root / "uv",
-            "UV_PROJECT_ENVIRONMENT": self.cache_root / "venvs" / lock_key,
+            "UV_PROJECT_ENVIRONMENT": project_environment,
             "NUMBA_CACHE_DIR": self.cache_root / "numba" / cpu_key,
             "GENESIS_CACHE_DIR": self.cache_root / "genesis" / cpu_key,
             "XDG_CACHE_HOME": self.cache_root / "xdg" / cpu_key,
@@ -384,6 +390,10 @@ def _instance_id() -> str:
 
 def _optional_file_digest(path: Path) -> str | None:
     return _file_sha256(path) if path.is_file() else None
+
+
+def _optional_text(path: Path) -> str | None:
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else None
 
 
 def _file_sha256(path: Path) -> str:

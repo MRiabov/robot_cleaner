@@ -1,0 +1,50 @@
+name: Salad worker image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - id: image-name
+        name: Resolve lowercase image name
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "value=ghcr.io/${REPOSITORY,,}/salad-worker" >> "$GITHUB_OUTPUT"
+
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/developer-compute-salad/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image-name.outputs.value }}:${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Publish immutable image coordinate
+        env:
+          IMAGE: ${{ steps.image-name.outputs.value }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          {
+            echo "### Salad worker image"
+            echo
+            echo "\`${IMAGE}@${DIGEST}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,74 @@
+name: Salad developer-compute pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Allowlisted command to run on the explicit Salad session
+        required: true
+        default: just check
+        type: string
+      stop_after:
+        description: Scale the Salad group to zero after this pilot command
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    environment: salad-pilot
+    timeout-minutes: 90
+    env:
+      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
+      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
+      SALAD_REGISTRY_CREDENTIAL_PATH: ${{ runner.temp }}/salad-ghcr-token
+      SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.29"
+          enable-cache: true
+
+      - name: Materialize runner-only credentials
+        env:
+          SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
+        run: |
+          umask 077
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
+
+      - name: Install locked tools
+        run: uv sync --locked --all-groups
+
+      - name: Explicitly start four-worker session
+        run: just salad-session-start
+
+      - name: Submit native queue job
+        env:
+          PILOT_COMMAND: ${{ inputs.command }}
+        run: just development-dispatch "$PILOT_COMMAND" --remote 1 salad
+
+      - name: Record observed session state
+        if: always()
+        run: just salad-session-status >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Optional explicit stop
+        if: ${{ always() && inputs.stop_after }}
+        run: just salad-session-stop --force
+
+      - name: Remove credential files
+        if: always()
+        run: rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
