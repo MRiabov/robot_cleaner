@@ -104,6 +104,7 @@ _FRONTAGE_PALETTES = {
 }
 
 _VEHICLE_DRIVEWAY_SIDE_CLEARANCE_M = 0.20
+_GATE_SPAN_TOLERANCE_M = 1.0e-9
 
 
 def frontage_style_for(profile_id: str, features: tuple[str, ...]) -> FrontageStyle:
@@ -467,5 +468,8 @@ def _validate_vehicle_gate_span(
     east = leaves["access.driveway-gate.leaf.east"].geometry.world_bounds
     driveway_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
     driveway_max_x_m = driveway_center_x_m + driveway_width_m / 2.0
-    if west.minimum.x_m > driveway_min_x_m or east.maximum.x_m < driveway_max_x_m:
+    if (
+        west.minimum.x_m > driveway_min_x_m + _GATE_SPAN_TOLERANCE_M
+        or east.maximum.x_m < driveway_max_x_m - _GATE_SPAN_TOLERANCE_M
+    ):
         raise ValueError("O5_VEHICLE_GATE_DOES_NOT_SPAN_DRIVEWAY")

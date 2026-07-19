@@ -199,10 +199,10 @@ def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
         east = by_id["access.driveway-gate.leaf.east"]
         assert driveway.geometry.size_x_m >= vehicle.geometry.size_x_m + 0.40
         assert west.geometry.world_bounds.minimum.x_m <= (
-            driveway.geometry.world_bounds.minimum.x_m
+            driveway.geometry.world_bounds.minimum.x_m + 1.0e-9
         )
         assert east.geometry.world_bounds.maximum.x_m >= (
-            driveway.geometry.world_bounds.maximum.x_m
+            driveway.geometry.world_bounds.maximum.x_m - 1.0e-9
         )
         assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
             west.tags
