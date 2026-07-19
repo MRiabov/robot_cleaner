@@ -68,6 +68,20 @@ class AccessRouteReason(StrEnum):
     NO_VALID_BASE = "NO_VALID_BASE"
 
 
+class BackyardAccessSide(StrEnum):
+    """The house side used by one independently addressable rear route."""
+
+    WEST = "WEST"
+    EAST = "EAST"
+
+
+class BackyardAccessProtection(StrEnum):
+    """Whether a physical backyard access is guarded by an operable door."""
+
+    GATED = "GATED"
+    OPEN = "OPEN"
+
+
 class RobotInitialState(BaseModel):
     """Complete simulator-neutral reset state bound to one robot revision."""
 
@@ -174,6 +188,25 @@ class ResidentialAccessRoute(BaseModel):
         return self
 
 
+class BackyardAccessPoint(BaseModel):
+    """One structural side access and its route/gate identity."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    access_id: Annotated[str, Field(min_length=1)]
+    side: BackyardAccessSide
+    protection: BackyardAccessProtection
+    passage_id: Annotated[str, Field(min_length=1)]
+    route_id: Annotated[str, Field(min_length=1)]
+    gate_id: Annotated[str | None, Field(min_length=1)] = None
+
+    @model_validator(mode="after")
+    def validate_protection(self) -> BackyardAccessPoint:
+        if (self.gate_id is None) != (self.protection is BackyardAccessProtection.OPEN):
+            raise ValueError("O6_BACKYARD_ACCESS_PROTECTION_MISMATCH")
+        return self
+
+
 class ResidentialAccessPlan(BaseModel):
     """O5/O6 spawn, default, approach, retreat, and rear-access contract."""
 
@@ -184,6 +217,7 @@ class ResidentialAccessPlan(BaseModel):
     spawn_candidates: Annotated[tuple[RobotSpawnCandidate, ...], Field(min_length=1)]
     default_spawn_candidate_id: Annotated[str, Field(min_length=1)]
     routes: Annotated[tuple[ResidentialAccessRoute, ...], Field(min_length=1)]
+    backyard_accesses: Annotated[tuple[BackyardAccessPoint, ...], Field(max_length=2)]
 
     @model_validator(mode="after")
     def validate_references(self) -> ResidentialAccessPlan:
@@ -205,4 +239,23 @@ class ResidentialAccessPlan(BaseModel):
         route_ids = tuple(item.route_id for item in self.routes)
         if len(route_ids) != len(set(route_ids)):
             raise ValueError("O5_O6_ROUTE_DUPLICATE")
+        access_ids = tuple(item.access_id for item in self.backyard_accesses)
+        access_sides = tuple(item.side for item in self.backyard_accesses)
+        passage_ids = tuple(item.passage_id for item in self.backyard_accesses)
+        if len(access_ids) != len(set(access_ids)):
+            raise ValueError("O6_BACKYARD_ACCESS_DUPLICATE")
+        if len(access_sides) != len(set(access_sides)):
+            raise ValueError("O6_BACKYARD_ACCESS_SIDE_DUPLICATE")
+        if any(item.route_id not in route_ids for item in self.backyard_accesses):
+            raise ValueError("O6_BACKYARD_ACCESS_ROUTE_UNKNOWN")
+        if len(passage_ids) != len(set(passage_ids)):
+            raise ValueError("O6_BACKYARD_ACCESS_PASSAGE_DUPLICATE")
         return self
+
+    @property
+    def usable_backyard_access_count(self) -> int:
+        """Count structural accesses whose complete route is executable."""
+        route_by_id = {item.route_id: item for item in self.routes}
+        return sum(
+            route_by_id[item.route_id].executable for item in self.backyard_accesses
+        )

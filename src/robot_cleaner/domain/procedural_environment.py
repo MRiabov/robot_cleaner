@@ -15,6 +15,7 @@ from robot_cleaner.domain.residential_openings import (
     ResidentialPaneSoiling,
     ResidentialPaneSurface,
 )
+from robot_cleaner.domain.residential_operable_gates import OperableGateState
 from robot_cleaner.domain.residential_operable_windows import OperableWindowState
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
@@ -644,6 +645,7 @@ class ResidentialSceneSpec(BaseModel):
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
     pane_soiling: tuple[ResidentialPaneSoiling, ...] = ()
     operable_window_states: tuple[OperableWindowState, ...] = ()
+    operable_gate_states: tuple[OperableGateState, ...] = ()
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
@@ -658,6 +660,11 @@ class ResidentialSceneSpec(BaseModel):
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
         known_ids = set(identifiers)
+        for access in self.access_plan.backyard_accesses:
+            if access.passage_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_PASSAGE")
+            if access.gate_id is not None and access.gate_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_GATE")
         pane_surface_ids = [surface.pane_id for surface in self.pane_surfaces]
         if len(pane_surface_ids) != len(set(pane_surface_ids)):
             raise ValueError("O3_PANE_SURFACE_DUPLICATE")
@@ -710,6 +717,18 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("O4_OPERABLE_STATE_UNKNOWN_HARDWARE")
         if set(operating_pane_ids) & set(self.task_truth.target_pane_ids):
             raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
+        operating_gate_ids = [state.gate_id for state in self.operable_gate_states]
+        if len(operating_gate_ids) != len(set(operating_gate_ids)):
+            raise ValueError("O5_OPERABLE_GATE_STATE_DUPLICATE")
+        if set(operating_gate_ids) - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_GATE")
+        moving_gate_member_ids = {
+            member_id
+            for state in self.operable_gate_states
+            for member_id in state.moving_member_ids
+        }
+        if moving_gate_member_ids - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_MEMBER")
         if any(
             set(event.affected_object_ids) - known_ids
             for event in self.task_truth.dynamic_site_changes
@@ -745,6 +764,7 @@ class SceneValidationReason(StrEnum):
     INVALID_ACCESS_PLAN = "INVALID_ACCESS_PLAN"
     INVALID_VEGETATION_ASSEMBLY = "INVALID_VEGETATION_ASSEMBLY"
     INVALID_INTERIOR_BACKGROUND = "INVALID_INTERIOR_BACKGROUND"
+    INVALID_OBJECT_ADJACENCY = "INVALID_OBJECT_ADJACENCY"
 
 
 class SupportExpectation(BaseModel):
@@ -768,6 +788,16 @@ class ClearanceExpectation(BaseModel):
     minimum_clearance_m: Annotated[float, Field(ge=0.0)]
 
 
+class AdjacencyExpectation(BaseModel):
+    """Require an object to remain beside a named wall or storage support."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    object_id: Annotated[str, Field(min_length=1)]
+    support_object_id: Annotated[str, Field(min_length=1)]
+    maximum_standoff_m: Annotated[float, Field(ge=0.0)]
+
+
 class SceneCompositionEvidence(BaseModel):
     """Immutable aggregate and interface evidence validated before any consumer runs."""
 
@@ -779,6 +809,7 @@ class SceneCompositionEvidence(BaseModel):
     support_expectations: tuple[SupportExpectation, ...] = ()
     exclusive_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
     clearance_expectations: tuple[ClearanceExpectation, ...] = ()
+    adjacency_expectations: tuple[AdjacencyExpectation, ...] = ()
     context_object_ids: tuple[Annotated[str, Field(min_length=1)], ...] = ()
 
 

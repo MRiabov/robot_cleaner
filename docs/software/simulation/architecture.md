@@ -661,6 +661,25 @@ property topology. The minimum generator catalog covers:
   ordinary street context that affects boundary inference, occlusion, or scene
   credibility.
 
+Backyard access is a topology and task-eligibility contract, not an assumed
+feature of every house. A customer property has zero, one, or two structural
+side accesses, with at most one independently identified route on each side of
+the house. Access count and protection are separate: either access may be an
+operable hinged door or an open passage, so two-access properties may have two
+gates. Dense Dublin forms normally use gated side doors. Detached and bungalow
+forms may sample an unguarded walk-around route where the house sits in open
+land, but rural context does not require the route to be open.
+
+The access plan records every structural passage, its west/east side, stable
+route identifier, and optional gate identifier. It separately counts routes
+that are executable for the represented robot after clearance, obstacle,
+split-level, stay-region, and retreat checks. If that executable count is zero,
+rear panes remain part of the physical building and perception truth but are
+omitted from task truth: the robot is never assigned inaccessible backyard
+window work. A narrow party-wall strip may remain as explicit visual evidence
+of why access is impossible; it is not an access point, a gate, or an
+executable route.
+
 This is a minimum extensible catalog, not a complete inventory of residential
 sites. Add ordinary elements when they materially exercise navigation,
 perception, positioning, stabilization, mast motion, or cleaning access.

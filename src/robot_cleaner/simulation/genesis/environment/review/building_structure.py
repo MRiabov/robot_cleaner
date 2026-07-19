@@ -877,7 +877,7 @@ def _save_runtime_pass(
     if pass_id in {"semantic-id", "collision"}:
         draw.text(
             (20, 58),
-            "runtime IDs: " + ", ".join(sorted(mapping)),
+            f"runtime IDs: {len(mapping)}; full mapping in JSON sidecar",
             fill="white",
             stroke_width=1,
             stroke_fill="black",

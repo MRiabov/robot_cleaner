@@ -43,6 +43,12 @@ def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
     assert not any(
         semantic_id.startswith("house.entry.extension.") for semantic_id in obstacle_ids
     )
+    assert "access.front-gate" in obstacle_ids
+    assert not any(
+        semantic_id.startswith("access.") and ".frame." in semantic_id
+        for semantic_id in obstacle_ids
+    )
+    assert not any("hinge-strap" in semantic_id for semantic_id in obstacle_ids)
 
 
 @pytest.mark.parametrize(
@@ -258,10 +264,38 @@ def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> No
 
 def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
     scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
+    stay_minimum_x_m = min(point.x_m for point in scene.stay_region.vertices)
+    stay_maximum_x_m = max(point.x_m for point in scene.stay_region.vertices)
+    seal = next(
+        item for item in scene.objects if item.semantic_id == "boundary.front-wall"
+    )
+    sealed_objects = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={
+                        "center_x_m": (stay_minimum_x_m + stay_maximum_x_m) / 2.0,
+                        "center_y_m": 4.5,
+                        "size_x_m": stay_maximum_x_m - stay_minimum_x_m,
+                        "size_y_m": 0.30,
+                    }
+                )
+            }
+        )
+        if item.semantic_id == seal.semantic_id
+        else item
+        for item in scene.objects
+    )
+    access_plan = compile_residential_access_plan(
+        sealed_objects,
+        scene.stay_region,
+        scene.no_go_regions,
+        scene.safe_completion_pose,
+        scene.approach_poses,
+        terrain_height_at=scene.terrain.height_at_m,
+    )
     route = next(
-        item
-        for item in scene.access_plan.routes
-        if item.route_id == "route.front.nominal"
+        item for item in access_plan.routes if item.route_id == "route.front.nominal"
     )
 
     assert not route.executable

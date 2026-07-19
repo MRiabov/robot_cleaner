@@ -1006,11 +1006,126 @@ independent owner review, and the visual renderer explicitly leaves collision,
 contact, support, stability, navigation, dynamics, and policy behavior
 `NOT_EVALUATED`.
 
+Corrective frontage contract (2026-07-18): a front pedestrian gate and a side-
+passage gate are separate stable-ID hinged assemblies. The front gate owns a
+pedestrian path beside, never inside, the driveway; the side gate spans the
+usable passage with fixed infill rather than being reused as the front entrance.
+Long side-boundary members join without a longitudinal gap and extend down to
+the scene datum below their terrain-supported visible height, so graded sites
+cannot expose a floating lower edge. Review revision v5 adds distinct front-
+and side-gate close-ups; revision v6 gives joined west-wall segments one shared
+top datum, while revision v7 adds visible gate hardware mounted in the leaf's
+terrain-shifted frame. Imported wheelie-bin, bicycle and pot families now
+provide baseline front-lawn obstacles through O8; their CI geometry remains the
+lightweight catalog proxy, while imported-catalog review composes the prepared
+runtime meshes. Loose front objects are `DYNAMIC_RIGID`, not fixed scenery.
+
+Corrective review revision v8 aligns the complete front boundary, pedestrian
+gate and paired driveway-gate leaves on one frontage plane. The driveway's
+east leaf terminates at the pedestrian gate's shared west post, and the hedge
+starts at its east post, avoiding both duplicate posts and unguarded openings.
+The side-passage leaf is a conventional 1.0-by-1.95-m framed door with fixed
+infill across the remaining passage width. All at-grade lawn, bed, drive,
+entrance-path, front-gate-path and side-passage regions remain neutral planning
+boxes only: Genesis binds their semantics and materials to the single native
+heightfield and never renders them as raised terrain slabs. Explicit landings,
+pavers, steps and edging remain structural or decorative geometry. The seed-0
+sedan is inset from the raised stair, and two-window facade patterns retain
+balanced corner reveals so neither the vehicle nor window assemblies intersect
+the entrance flight.
+
+Revision v9 adds bounded placement dependencies for objects whose ordinary use
+requires a nearby support. Each bicycle, wheelie bin and hose reel declares a
+stable `adjacent-support` semantic ID; composition compiles that declaration
+into typed `AdjacencyExpectation` evidence, and validation rejects a missing
+support or more than 0.25 m standoff. The front bicycle is yawed parallel to
+and placed beside the front boundary instead of standing in the lawn route;
+rear stored objects use the garden-facing extension as their support. Boundary
+height is also seed-variable within physical family ranges: 0.85–1.20 m for
+low walls, 1.10–1.65 m for mixed timber fences, 1.25–1.80 m for hedges, and
+1.45–1.90 m for side masonry. Joined side segments still share one sampled
+height and one terrain-aware top datum. The boundary/gate/vehicle compiler is
+isolated in `frontage_layout.py` rather than growing the orchestration module;
+route projection also coalesces contained gate hardware into its owning leaf
+footprint so decorative detail does not multiply planner obstacles.
+
+Corrective reference-family contract v10: source-anchored frontage profiles
+constrain categorical topology before object layout. The qualitative reference
+does not fix surveyed dimensions, so lot dimensions, offsets, boundary height,
+member spacing and clutter remain seed-variable; it does prevent an observed
+raised Dublin terrace from independently rerolling a suburban driveway, opaque
+vehicle gate, hedge or timber pedestrian leaf. Dublin raised-basement profiles
+now use the Reference 6 family: no in-lot driveway, street-edge parking, low
+masonry plinths with iron railings, and a low open-bar iron pedestrian gate.
+Tralee wide-gated profiles use the Reference 7 family: a driveway between
+rendered boundary walls and piers with paired open-bar metal leaves. Side
+passage access stays an independent operable assembly and is represented as a
+recessed framed timber door with matching fixed timber infill. Gate roots are
+low structural rails and the complete visible leaf is composed from stiles,
+rails and bounded vertical bars; this removes the former opaque slab hidden
+behind decorative frame members while retaining conservative collidable
+members. The visible pedestrian leaf is 1.12–1.34 m in the low Dublin iron
+family and the paired Tralee drive leaves are 1.12–1.38 m: they remain lower
+than side privacy doors but are not visually buried by the public pavement.
+The O5 batch remains unaccepted pending refreshed remote Genesis review and
+owner inspection.
+
+The frontage grammar records compatible axes rather than one monolithic gate
+template: `boundary-family`, `opening-arrangement`, `gate-leaf-pattern`, and
+`pier-family`. Seeded variants within a family change wall and gate height,
+railing spacing, leaf-bar count, and plain, graduated, or diagonal-braced iron
+construction. Ironwork above a low frontage plinth terminates 0.20 m above the
+nominal pedestrian-leaf envelope so it matches the complete visible gate
+assembly rather than an internal leaf-height tag; it is a security boundary,
+not independently sampled low decorative edging. Timber side doors use boarded
+leaves and matching posts/infill. The source anchor constrains incompatible
+combinations but does not make successive generated fronts identical.
+
+Vehicle access is fail-closed at the frontage compiler. A topology that names a
+driveway must provide at least 0.20 m clearance on each side of the selected
+vehicle, and every such driveway compiles exactly two independently hinged
+vehicle-gate leaves spanning the complete drive opening. A missing leaf,
+undersized opening, or mismatch between topology and layout intent rejects the
+scene. O7 neighbour-boundary hedges remain outside both leaves after the PR 180
+vegetation integration.
+
+Side-passage leaves now carry the same simulator-neutral motion semantics used
+by O4 operable windows rather than an `operable-hinged` appearance tag alone.
+Every usable leaf records its resolved west/east hinge, current and maximum
+opening angles, complete moving-member assembly, and conservative motion
+envelope. Seeded scenes use closed and 78-degree inward-open poses; the leaf,
+frame, boards/bars, handle, and hinge straps rotate together while posts and
+fixed infill remain static. A blocked party-wall marker is deliberately not
+advertised as operable. This contract proves bounded geometry materialization,
+not motorization, contact response, or a Genesis revolute-joint controller.
+
+O6 backyard access is explicitly cardinal rather than mandatory. A generated
+property owns zero, one, or two structural accesses, never more than one per
+house side. Gate protection is independent of that count: dense Dublin
+passages are normally represented by operable hinged timber doors, including
+two distinct doors when both sides provide access; detached/rural forms may be
+open walk-around passages, but may also be gated. Every access has stable
+passage, route and optional gate identities. When no structural access exists,
+or when none of the recorded access routes is executable for the robot, rear
+windows remain physical scene/perception objects but are excluded from the
+assigned cleaning task. The robot is not required to reach a backyard that the
+site topology makes impossible to enter. A party-wall strip is retained only
+as blocked-access evidence and never materialized as a false door.
+
+Rear access is compiled from the actual O3 rear-door anchor rather than a
+fixed garden x-coordinate. The door landing bridges its threshold to the
+seeded deck or patio, and the deck/patio is centred on that landing so the rear
+opening cannot terminate in an unrelated bed or lawn bay. Every O6 customer
+garden also closes at the rear lot edge with grounded, seeded-height timber
+panels and posts; those members are owned by the site region and remain clear
+of the rear structures.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:
 
-- narrow and wide side passages with turns, gates and protrusions;
+- zero-, one- and two-access side topology with independently gated or open
+  passages, turns and protrusions;
 - rear patios, decks, mixed ground and split levels;
 - rear extension/conservatory access and rear glazing surroundings;
 - sheds, greenhouses, pergolas and other bounded outbuildings;
@@ -1022,6 +1137,8 @@ Add these 3D objects:
 Make them coherent with O1/O2/O5 and the owner-declared backyard checklist.
 Every object has an owning/supporting region or attachment. Side/rear routes
 include retreat, reverse-only or explicit no-turnaround behavior where needed.
+Task truth omits rear-window work whenever every structural rear route is
+unexecutable.
 
 Batch-specific acceptance:
 
@@ -1048,10 +1165,15 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary. Access contract `m8-o5-o6-access-v4` additionally sweeps the complete
+boundary. Access contract `m8-o5-o6-access-v5` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.
+
+Party-wall topologies segment the east customer boundary around the actual
+house bounds. Front and rear runs stop before the facade instead of rendering a
+continuous wall through an attached or slightly lot-overhanging shell; the
+blocked access marker remains inside the measured customer strip.
 
 ## O7 — Vegetation Objects
 

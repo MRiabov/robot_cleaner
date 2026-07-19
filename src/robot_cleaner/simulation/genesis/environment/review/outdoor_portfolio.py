@@ -29,6 +29,9 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
     o1_normal_rgb,
     o1_review_reference_position,
 )
+from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
+    o1_terrain_material_texture,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -67,6 +70,7 @@ def render_outdoor_portfolio(
     claim_boundary: str | None = None,
     view_notices: Mapping[str, str] | None = None,
     pass_excluded_ids: Mapping[str, frozenset[str]] | None = None,
+    terrain_bound_semantic_ids: frozenset[str] = frozenset(),
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
@@ -135,6 +139,14 @@ def render_outdoor_portfolio(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
+            terrain_diffuse_texture=(
+                o1_terrain_material_texture(specification)
+                if terrain_bound_semantic_ids
+                else None
+            ),
+            terrain_bound_semantic_ids=terrain_bound_semantic_ids.intersection(
+                identifiers
+            ),
             runtime_entities=runtime_entities,
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),

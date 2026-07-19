@@ -141,11 +141,7 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "edge",
         "world-bounds",
     }
-    assert set(manifest["terrain_bound_material_region_ids"]) == {
-        "site.road",
-        "site.driveway.crossing",
-        "terrain.driveway",
-    }
+    assert set(manifest["terrain_bound_material_region_ids"]) == {"site.road"}
     assert {
         manifest["runtime_mapping"][semantic_id]
         for semantic_id in manifest["terrain_bound_material_region_ids"]
@@ -325,7 +321,7 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
 def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None:
     specification = ResidentialSceneGenerator().generate(
         4,
-        "dublin-raised-basement-terrace",
+        "tralee-wide-gated-semi",
         frontage_grade_deg=0.0,
     )
     texture = o1_terrain_material_texture(specification)
@@ -399,9 +395,7 @@ def test_o1_rigid_collision_review_binds_actual_collision_entities(
 def test_o1_fixed_frontage_grades_are_measured_from_materialized_datums() -> None:
     reports = tuple(
         collect_o1_terrain_evidence(
-            materialize_o1_runtime_specification(
-                202, "dublin-raised-basement-terrace", grade
-            )
+            materialize_o1_runtime_specification(202, "tralee-wide-gated-semi", grade)
         )
         for grade in (3.0, 12.0, 30.0)
     )

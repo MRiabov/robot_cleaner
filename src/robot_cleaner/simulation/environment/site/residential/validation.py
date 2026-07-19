@@ -239,6 +239,12 @@ class SceneValidator:
             pane.semantic_id
             for pane in select_cleanable_panes(scene.objects, scene.pane_surfaces)
         }
+        if scene.access_plan.usable_backyard_access_count == 0:
+            selected_ids -= {
+                surface.pane_id
+                for surface in scene.pane_surfaces
+                if surface.approach_vector.y_m > 0.5
+            }
         if selected_ids != set(scene.task_truth.target_pane_ids):
             reject(  # type: ignore[operator]
                 SceneValidationReason.INVALID_PANE_GEOMETRY,
@@ -492,6 +498,24 @@ class SceneValidator:
                     distance_m=result.distance_m,
                     minimum_clearance_m=requirement.minimum_clearance_m,
                 )  # type: ignore[operator]
+        for requirement in composition.adjacency_expectations:
+            if (
+                requirement.object_id not in objects
+                or requirement.support_object_id not in objects
+            ):
+                reject(
+                    SceneValidationReason.MISSING_REFERENCE,
+                    (requirement.object_id, requirement.support_object_id),
+                )  # type: ignore[operator]
+                continue
+            result = index.query(requirement.object_id, requirement.support_object_id)
+            if result.distance_m > requirement.maximum_standoff_m:
+                reject(
+                    SceneValidationReason.INVALID_OBJECT_ADJACENCY,
+                    (requirement.object_id, requirement.support_object_id),
+                    distance_m=result.distance_m,
+                    maximum_standoff_m=requirement.maximum_standoff_m,
+                )  # type: ignore[operator]
 
 
 def select_cleanable_panes(
@@ -616,6 +640,7 @@ def _requires_full_garden_bounds(item: SceneObject) -> bool:
             "garden.lawn.front",
             "garden.lightwell.",
             "garden.planter.front.",
+            "front.clutter.",
             "garden.raised-bed.",
             "garden.water-exclusion.edge.",
             "rear.shed.",

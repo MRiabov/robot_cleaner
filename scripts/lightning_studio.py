@@ -467,7 +467,8 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "    done",
             "  }",
             "  apt_with_retry update",
-            "  apt_with_retry install --yes --no-install-recommends libegl1 curl git util-linux",
+            "  apt_with_retry install --yes --no-install-recommends "
+            "libegl1 libopengl0 curl git util-linux",
             "  if ! command -v uv >/dev/null 2>&1; then",
             "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
             "  fi",

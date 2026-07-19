@@ -155,7 +155,7 @@ _LEGACY_FIXED_PROFILES: tuple[ResidentialProfile, ...] = (
     ),
     ResidentialProfile(
         "tralee-mature-tree-gravel",
-        ("tralee", "tree", "gravel", "detached"),
+        ("tralee", "tree", "gravel", "detached", "rural"),
         EnvironmentDifficulty(terrain=2, occlusion=3, vehicle_proximity=2),
     ),
     ResidentialProfile(
