@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from scripts.lightning_studio import is_likely_credential_path
+from scripts.source_safety import is_likely_credential_path
 
 _DENIED_NAMES = {
     "ovh.conf",

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.simulation.asset_store import R2Credentials, make_r2_client
 from scripts.asset_store import credential_files
+from scripts.developer_compute.command_policy import validate_validation_command
 from scripts.developer_compute.contracts import (
     ExecutionProfile,
     JobOrigin,
@@ -32,7 +33,6 @@ from scripts.developer_compute.source_bundle import (
     create_source_bundle,
     extract_source_bundle,
 )
-from scripts.development_dispatch import validate_validation_command
 
 
 class RemoteExecutionResult(BaseModel):

@@ -20,6 +20,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from scripts.developer_compute.cache_policy import authorize_cache_promotion
+from scripts.developer_compute.command_policy import validate_validation_command
 from scripts.developer_compute.salad_contracts import (
     SaladArtifact,
     SaladCacheInput,
@@ -30,7 +31,6 @@ from scripts.developer_compute.salad_contracts import (
     SaladObjectUpload,
 )
 from scripts.developer_compute.salad_source import extract_salad_source_archive
-from scripts.development_dispatch import validate_validation_command
 
 
 class OpenUrl(Protocol):
@@ -392,4 +392,3 @@ def _file_sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
-

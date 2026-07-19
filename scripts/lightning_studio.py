@@ -18,6 +18,8 @@ from pathlib import Path, PurePosixPath
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from scripts.source_safety import is_likely_credential_path
+
 BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v4"
 MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
@@ -319,16 +321,6 @@ def git_visible_paths(root: Path) -> tuple[Path, ...]:
         if candidate.is_file() or candidate.is_symlink():
             relative_paths.append(relative_path)
     return tuple(sorted(relative_paths, key=lambda path: path.as_posix()))
-
-
-def is_likely_credential_path(path: Path) -> bool:
-    """Return whether a path uses a repository-forbidden credential shape."""
-    return (
-        path.name == ".env"
-        or path.name.startswith(".env.")
-        or path.name in {".git", ".venv"}
-        or path.suffix.lower() in {".key", ".pem"}
-    )
 
 
 def add_bytes(archive: tarfile.TarFile, name: str, payload: bytes) -> None:
