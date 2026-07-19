@@ -49,7 +49,9 @@ def _stroke_points(stroke: CleaningStroke) -> tuple[PanePoint, ...]:
     )
 
 
-def _logical_targets(seed: int, profile_id: str) -> tuple[object, tuple[LogicalTarget, ...]]:
+def _logical_targets(
+    seed: int, profile_id: str
+) -> tuple[object, tuple[LogicalTarget, ...]]:
     review = build_m5_residential_review_scene(seed, profile_id)
     provider = review.window_provider
     target = review.target
@@ -207,12 +209,13 @@ def run_preflight(seed: int, profile_id: str) -> dict[str, object]:
         "window_id": geometry.window_id,
         "brush_width_m": brush_width_m,
         "narrowest_panel_width_m": narrowest_panel_m,
-        "narrowest_panel_nominal_total_clearance_m": narrowest_panel_m
-        - brush_width_m,
+        "narrowest_panel_nominal_total_clearance_m": narrowest_panel_m - brush_width_m,
         "planned_coverage_ratio": TopFirstWindowPlanner(
             brush_width_m=brush_width_m,
             brush_height_m=BrushParameters(seed=seed).brush_size_m[2],
-        ).plan(geometry, reachable_lower_y_m=0.286).planned_coverage_ratio,
+        )
+        .plan(geometry, reachable_lower_y_m=0.286)
+        .planned_coverage_ratio,
         "reachable_lower_y_m": 0.286,
         "logical_target_count": len(logical_targets),
         "interpolated_step_count": checked_steps,

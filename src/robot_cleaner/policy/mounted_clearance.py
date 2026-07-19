@@ -294,9 +294,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 target_axis=_vector_between(centerline[0], target_head_position_m),
                 bounds=obstacle.bounds,
                 parameters=self.parameters,
-                inflation_m=(
-                    inflation + self.parameters.future_flex_error_bound_m
-                ),
+                inflation_m=(inflation + self.parameters.future_flex_error_bound_m),
                 extents=(
                     self.parameters.rigid_tool_back_extent_m,
                     self.parameters.rigid_tool_front_extent_m,
@@ -309,14 +307,10 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 and _swept_tool_envelope_intersects_bounds(
                     tool_path,
                     current_axis=_vector_between(centerline[-2], centerline[-1]),
-                    target_axis=_vector_between(
-                        centerline[0], target_head_position_m
-                    ),
+                    target_axis=_vector_between(centerline[0], target_head_position_m),
                     bounds=obstacle.bounds,
                     parameters=self.parameters,
-                    inflation_m=(
-                        inflation + self.parameters.future_flex_error_bound_m
-                    ),
+                    inflation_m=(inflation + self.parameters.future_flex_error_bound_m),
                     extents=(
                         self.parameters.tool_back_extent_m,
                         self.parameters.tool_front_extent_m,
@@ -386,7 +380,10 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                             MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
                         ),
                         (current_mast_blocked, MountedBlockingComponent.MEASURED_MAST),
-                        (predicted_mast_blocked, MountedBlockingComponent.PREDICTED_MAST),
+                        (
+                            predicted_mast_blocked,
+                            MountedBlockingComponent.PREDICTED_MAST,
+                        ),
                     )
                     if blocked
                 )
@@ -753,9 +750,7 @@ def _swept_tool_envelope_intersects_bounds(
         axis = _normalise(
             tuple(
                 origin + (destination - origin) * fraction
-                for origin, destination in zip(
-                    current_axis, target_axis, strict=True
-                )
+                for origin, destination in zip(current_axis, target_axis, strict=True)
             )
         )
         if _tool_envelope_intersects_bounds(
@@ -792,9 +787,7 @@ def _tool_envelope_intersects_bounds(
         axis_y[2] * axis_z[0] - axis_y[0] * axis_z[2],
         axis_y[0] * axis_z[1] - axis_y[1] * axis_z[0],
     )
-    back_extent_m, front_extent_m, lateral_half_extent_m, axial_half_extent_m = (
-        extents
-    )
+    back_extent_m, front_extent_m, lateral_half_extent_m, axial_half_extent_m = extents
     local_x_center_m = (front_extent_m - back_extent_m) / 2.0
     local_x_half_extent_m = (front_extent_m + back_extent_m) / 2.0
     envelope_center = tuple(
@@ -861,18 +854,14 @@ def _oriented_box_intersects_axis_aligned_box(
         )
         aligned_radius = sum(
             half_extent * abs(_dot(axis, candidate))
-            for half_extent, axis in zip(
-                aligned_half_extents, world_axes, strict=True
-            )
+            for half_extent, axis in zip(aligned_half_extents, world_axes, strict=True)
         )
         if separation > oriented_radius + aligned_radius + 1.0e-12:
             return False
     return True
 
 
-def _dot(
-    left: tuple[float, float, float], right: tuple[float, float, float]
-) -> float:
+def _dot(left: tuple[float, float, float], right: tuple[float, float, float]) -> float:
     return sum(first * second for first, second in zip(left, right, strict=True))
 
 
