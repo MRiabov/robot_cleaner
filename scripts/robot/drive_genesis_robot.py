@@ -12,6 +12,7 @@ import time
 import tty
 from argparse import ArgumentParser
 from collections.abc import Callable
+from dataclasses import dataclass
 from math import atan2
 from pathlib import Path
 from types import TracebackType
@@ -34,11 +35,27 @@ from robot_cleaner.contracts.control.results import CommandResultStatus
 from robot_cleaner.contracts.control.state import PhysicalMode
 from robot_cleaner.runtime.control.controller import RuntimeController
 from robot_cleaner.runtime.telemetry.events import configure_logging
-from robot_cleaner.simulation.environment.contracts import ActuatorId
+from robot_cleaner.simulation.environment.contracts import (
+    ActuatorId,
+    SimulationObservation,
+)
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 CONTROL_PERIOD_S = 0.05
 SIMULATED_SUPPORT_LOAD_N = 60.0
+
+
+@dataclass(frozen=True)
+class ManualDriveSmokeResult:
+    """Measured stages from the same runtime-authorized targets as held WASD."""
+
+    initial: SimulationObservation
+    idle: SimulationObservation
+    straight: SimulationObservation
+    curved: SimulationObservation
+    stopped: SimulationObservation
+    stopped_speed_samples_mps: tuple[float, ...]
+    command_count: int
 
 
 class RawTerminal:
@@ -252,6 +269,82 @@ def control_environment(
         print("\nStopped and closed the Genesis scene.")
 
 
+def run_manual_drive_smoke(
+    environment: GenesisEnvironment,
+    *,
+    seed: int,
+    idle_cycles: int = 40,
+    straight_cycles: int = 20,
+    curved_cycles: int = 20,
+    stop_cycles: int = 40,
+) -> ManualDriveSmokeResult:
+    """Exercise sustained idle, W, W+A and release through runtime authority."""
+    if min(idle_cycles, straight_cycles, curved_cycles, stop_cycles) <= 0:
+        raise ValueError("manual drive smoke cycles must be positive")
+    runtime = _mobility_runtime(environment, seed)
+    sequence_id = 0
+    initial = environment.observe()
+    try:
+        sequence_id, idle, _ = _run_drive_cycles(
+            runtime, environment, sequence_id, DriveTarget(), idle_cycles
+        )
+        sequence_id, straight, _ = _run_drive_cycles(
+            runtime,
+            environment,
+            sequence_id,
+            DriveTarget.from_pressed({"w"}),
+            straight_cycles,
+        )
+        sequence_id, curved, _ = _run_drive_cycles(
+            runtime,
+            environment,
+            sequence_id,
+            DriveTarget.from_pressed({"w", "a"}),
+            curved_cycles,
+        )
+        sequence_id, stopped, stop_speeds = _run_drive_cycles(
+            runtime, environment, sequence_id, DriveTarget(), stop_cycles
+        )
+        return ManualDriveSmokeResult(
+            initial=initial,
+            idle=idle,
+            straight=straight,
+            curved=curved,
+            stopped=stopped,
+            stopped_speed_samples_mps=stop_speeds,
+            command_count=sequence_id,
+        )
+    finally:
+        _stop(runtime, environment, sequence_id + 1)
+
+
+def _run_drive_cycles(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+    target: DriveTarget,
+    cycles: int,
+) -> tuple[int, SimulationObservation, tuple[float, ...]]:
+    """Advance one deterministic control stage without wall-clock pacing."""
+    speeds_mps: list[float] = []
+    observation = environment.observe()
+    remaining_steps = max(0, round(CONTROL_PERIOD_S / environment.time_step_s) - 1)
+    for _ in range(cycles):
+        sequence_id += 1
+        _require_drive(runtime, environment, sequence_id, target)
+        if remaining_steps:
+            environment.step(remaining_steps)
+        observation = environment.observe()
+        speeds_mps.append(
+            (
+                observation.chassis_velocity[0] ** 2
+                + observation.chassis_velocity[1] ** 2
+            )
+            ** 0.5
+        )
+    return sequence_id, observation, tuple(speeds_mps)
+
+
 def _mobility_runtime(environment: GenesisEnvironment, seed: int) -> RuntimeController:
     runtime = RuntimeController(
         environment=environment,
@@ -283,7 +376,16 @@ def _require_drive(
     if isinstance(result, CommandRejectionReason):
         raise RuntimeError(f"runtime rejected drive command: {result.value}")
     if result.status is not CommandResultStatus.SUCCEEDED:
-        raise RuntimeError(f"Genesis rejected drive command: {result.failure_reason}")
+        detail = _latest_fault_detail(environment)
+        suffix = f": {detail}" if detail is not None else ""
+        raise RuntimeError(
+            f"Genesis rejected drive command: {result.failure_reason}{suffix}"
+        )
+
+
+def _latest_fault_detail(environment: GenesisEnvironment) -> str | None:
+    """Expose the bounded simulator-neutral fault detail to the local operator."""
+    return environment.faults[-1].detail if environment.faults else None
 
 
 def _require_mast(

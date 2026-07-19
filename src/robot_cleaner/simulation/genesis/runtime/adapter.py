@@ -463,6 +463,14 @@ class GenesisEnvironment:
                 detail=str(error),
             )
             self._faults.append(failure)
+            logger.warning(
+                "simulation.command_rejected",
+                command_sequence_id=command.sequence_id,
+                command_type="drive",
+                fault_code=failure.code.value,
+                semantic_id=failure.semantic_id.value,
+                detail=failure.detail,
+            )
             return CommandResult(
                 command_sequence_id=command.sequence_id,
                 completed_at_s=self.clock.now_s,

@@ -25,7 +25,10 @@ from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,
     materialize_m8_final_scene_assets,
 )
-from scripts.robot.drive_genesis_robot import control_environment
+from scripts.robot.drive_genesis_robot import (
+    control_environment,
+    run_manual_drive_smoke,
+)
 
 _RESET_PLANAR_SPEED_LIMIT_MPS = 0.02
 _RESET_ANGULAR_SPEED_LIMIT_RAD_S = 0.05
@@ -172,49 +175,22 @@ def _run_headless_smoke(
     environment = loaded.environment
     try:
         initial = settlement.observation
-        drive = environment.execute_drive(
-            DriveVelocityCommand(
-                sequence_id=1,
-                issued_at_s=environment.clock.now_s,
-                linear_velocity_mps=0.08,
-                angular_velocity_radps=0.0,
-            )
-        )
-        environment.step(49)
-        driven = environment.observe()
-        stop = environment.execute_drive(
-            DriveVelocityCommand(
-                sequence_id=2,
-                issued_at_s=environment.clock.now_s,
-                linear_velocity_mps=0.0,
-                angular_velocity_radps=0.0,
-            )
-        )
-        stop_speeds_mps: list[float] = []
-        stopped = environment.observe()
-        for _ in range(3):
-            environment.step(100)
-            stopped = environment.observe()
-            stop_speeds_mps.append(hypot(*stopped.chassis_velocity[:2]))
-            if stop_speeds_mps[-1] < 0.02:
-                break
+        smoke = run_manual_drive_smoke(environment, seed=loaded.specification.seed)
+        driven = smoke.curved
+        stopped = smoke.stopped
         displacement_m = hypot(
             driven.chassis_position_m[0] - initial.chassis_position_m[0],
             driven.chassis_position_m[1] - initial.chassis_position_m[1],
         )
-        stopped_speed_mps = stop_speeds_mps[-1]
-        if drive.status is not CommandResultStatus.SUCCEEDED or displacement_m <= 0.005:
+        stopped_speed_mps = smoke.stopped_speed_samples_mps[-1]
+        if displacement_m <= 0.005:
             raise RuntimeError(
-                "M8_FINAL_RUNTIME_DRIVE_MOTION_MISSING:"
-                f"{drive.status}:{displacement_m:.9f}"
+                f"M8_FINAL_RUNTIME_DRIVE_MOTION_MISSING:{displacement_m:.9f}"
             )
-        if (
-            stop.status is not CommandResultStatus.SUCCEEDED
-            or stopped_speed_mps >= 0.02
-        ):
+        if stopped_speed_mps >= 0.02:
             raise RuntimeError(
                 "M8_FINAL_RUNTIME_MEASURED_STOP_MISSING:"
-                f"{stop.status}:{stop_speeds_mps}"
+                f"{smoke.stopped_speed_samples_mps}"
             )
         report = {
             "runtime_revision": M8_FINAL_RUNTIME_REVISION,
@@ -223,16 +199,19 @@ def _run_headless_smoke(
             "rigid_semantic_count": loaded.rigid_semantic_count,
             "kinematic_semantic_count": loaded.kinematic_semantic_count,
             "drive_displacement_m": displacement_m,
+            "manual_command_count": smoke.command_count,
+            "idle_observation": smoke.idle.model_dump(mode="json"),
+            "straight_observation": smoke.straight.model_dump(mode="json"),
+            "curved_observation": smoke.curved.model_dump(mode="json"),
             "stopped_planar_speed_mps": stopped_speed_mps,
-            "stop_speed_samples_mps": stop_speeds_mps,
-            "stop_settle_steps": 100 * len(stop_speeds_mps),
+            "stop_speed_samples_mps": smoke.stopped_speed_samples_mps,
+            "stop_settle_steps": 5 * len(smoke.stopped_speed_samples_mps),
             "reset_additional_settle_steps": settlement.additional_steps,
             "reset_planar_speed_samples_mps": settlement.planar_speed_samples_mps,
             "reset_angular_speed_samples_rad_s": (
                 settlement.angular_speed_samples_rad_s
             ),
             "initial_observation": initial.model_dump(mode="json"),
-            "driven_observation": driven.model_dump(mode="json"),
             "stopped_observation": stopped.model_dump(mode="json"),
             "claim_boundary": (
                 "Developer-only integrated-scene reset, bounded drive and measured "

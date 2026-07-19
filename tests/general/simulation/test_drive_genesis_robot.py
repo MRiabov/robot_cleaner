@@ -2,21 +2,30 @@
 
 from collections.abc import Callable
 
+import pytest
+
+from robot_cleaner.contracts.control.commands import DriveVelocityCommand
 from robot_cleaner.contracts.control.manual import (
     DriveTarget,
     ManualInputEvent,
     MastTarget,
     MastVelocityTarget,
 )
+from robot_cleaner.contracts.control.results import CommandResult
 from robot_cleaner.contracts.control.state import PhysicalMode
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
+from robot_cleaner.simulation.environment.contracts import SimulationObservation
+from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
+    MobilityHoldViolation,
+)
 from scripts.robot.drive_genesis_robot import (
     ViewerKeys,
     _enter_mast_mode,
     _enter_mobility_mode,
     _mobility_runtime,
     _require_mast_velocity,
+    run_manual_drive_smoke,
 )
 
 
@@ -28,6 +37,65 @@ class _FakeViewerEnvironment:
         self, callback: Callable[[ManualInputEvent], None]
     ) -> None:
         self.callback = callback
+
+
+class _SmokeEnvironment:
+    """Small simulator-neutral environment for the scripted WASD sequence."""
+
+    time_step_s = 0.01
+
+    def __init__(self) -> None:
+        self.clock = FakeSimulationClock()
+        self.received_commands: list[DriveVelocityCommand] = []
+        self.position_x_m = 0.0
+        self.linear_velocity_mps = 0.0
+        self.angular_velocity_radps = 0.0
+        self.sequence_id = 0
+        self.motion_halt_count = 0
+        self.faults: tuple[object, ...] = ()
+
+    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
+        self.received_commands.append(command)
+        self.linear_velocity_mps = command.linear_velocity_mps
+        self.angular_velocity_radps = command.angular_velocity_radps
+        self.step()
+        return CommandResult(
+            command_sequence_id=command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            applied_linear_velocity_mps=command.linear_velocity_mps,
+            applied_angular_velocity_radps=command.angular_velocity_radps,
+        )
+
+    def step(self, count: int = 1) -> SimulationObservation:
+        self.position_x_m += self.linear_velocity_mps * self.time_step_s * count
+        self.clock.advance(self.time_step_s * count)
+        self.sequence_id += count
+        return self.observe()
+
+    def observe(self) -> SimulationObservation:
+        return SimulationObservation(
+            sequence_id=self.sequence_id,
+            simulation_time_s=self.clock.now_s,
+            chassis_position_m=(self.position_x_m, 0.0, 0.0),
+            chassis_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+            chassis_velocity=(
+                self.linear_velocity_mps,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                self.angular_velocity_radps,
+            ),
+            joint_positions={},
+            joint_limits={},
+            contacts={},
+            water_enabled=False,
+        )
+
+    def halt_motion(self) -> None:
+        self.motion_halt_count += 1
+        self.linear_velocity_mps = 0.0
+        self.angular_velocity_radps = 0.0
 
 
 def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
@@ -51,6 +119,55 @@ def test_held_drive_keys_command_full_speed_until_release() -> None:
     )
     assert DriveTarget.from_pressed({"a"}) == DriveTarget(angular_radps=0.3)
     assert DriveTarget.from_pressed(set()) == DriveTarget()
+
+
+def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None:
+    environment = _SmokeEnvironment()
+
+    result = run_manual_drive_smoke(
+        environment,  # type: ignore[arg-type]
+        seed=41,
+        idle_cycles=2,
+        straight_cycles=2,
+        curved_cycles=2,
+        stop_cycles=2,
+    )
+
+    targets = [
+        (command.linear_velocity_mps, command.angular_velocity_radps)
+        for command in environment.received_commands[:8]
+    ]
+    assert targets == [
+        (0.0, 0.0),
+        (0.0, 0.0),
+        (0.2, 0.0),
+        (0.2, 0.0),
+        (0.2, 0.3),
+        (0.2, 0.3),
+        (0.0, 0.0),
+        (0.0, 0.0),
+    ]
+    assert result.command_count == 8
+    assert result.curved.chassis_position_m[0] > result.initial.chassis_position_m[0]
+    assert result.stopped_speed_samples_mps[-1] == 0.0
+    assert environment.motion_halt_count == 1
+
+
+def test_scripted_manual_smoke_rejects_empty_stages() -> None:
+    with pytest.raises(ValueError, match="cycles must be positive"):
+        run_manual_drive_smoke(  # type: ignore[arg-type]
+            _SmokeEnvironment(), seed=41, idle_cycles=0
+        )
+
+
+def test_mobility_hold_violation_preserves_measured_joint_detail() -> None:
+    error = MobilityHoldViolation(
+        "mast_elevation", measured=0.201, target=0.26, tolerance=0.05
+    )
+
+    assert error.joint_name == "mast_elevation"
+    assert "measured=0.201000000" in str(error)
+    assert "error=-0.059000000" in str(error)
 
 
 def test_opposed_drive_keys_fail_closed_to_zero() -> None:
