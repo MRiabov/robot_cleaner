@@ -82,6 +82,7 @@ def run_window_cleaning_genesis_scenario(
     mounted_obstacles: tuple[MountedObstacle, ...],
     mast_pivot_m: tuple[float, float, float],
     clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
+    reachable_lower_y_m: float = 0.0,
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
@@ -139,6 +140,7 @@ def run_window_cleaning_genesis_scenario(
                 input_provider=SinglePaneStabilityInputProvider(stability_parameters),
             ),
             planner=planner,
+            reachable_lower_y_m=reachable_lower_y_m,
             clearance_gate=PredictiveMountedClearanceGate(
                 pose_provider=(
                     lambda: environment.observe().measured_cleaning_head_pose

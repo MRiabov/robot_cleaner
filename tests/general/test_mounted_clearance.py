@@ -9,6 +9,7 @@ from robot_cleaner.policy.mounted_clearance import (
     MountedClearanceReason,
     MountedObstacle,
     PredictiveMountedClearanceGate,
+    _oriented_box_intersects_axis_aligned_box,
     _segment_intersects_inflated_bounds,
 )
 from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
@@ -148,6 +149,30 @@ def test_mast_capsule_uses_euclidean_clearance_at_box_corners() -> None:
     )
     assert _segment_intersects_inflated_bounds(
         *diagonal, bounds, inflation_m=0.142
+    )
+
+
+def test_oriented_tool_box_does_not_reintroduce_aabb_corner_collisions() -> None:
+    diagonal = 2.0**-0.5
+    axes = (
+        (diagonal, diagonal, 0.0),
+        (-diagonal, diagonal, 0.0),
+        (0.0, 0.0, 1.0),
+    )
+
+    assert not _oriented_box_intersects_axis_aligned_box(
+        (0.0, 0.0, 0.0),
+        axes,
+        (1.0, 0.10, 0.10),
+        (0.75, -0.75, 0.0),
+        (0.05, 0.05, 0.05),
+    )
+    assert _oriented_box_intersects_axis_aligned_box(
+        (0.0, 0.0, 0.0),
+        axes,
+        (1.0, 0.10, 0.10),
+        (0.60, 0.60, 0.0),
+        (0.05, 0.05, 0.05),
     )
 
 
