@@ -219,7 +219,7 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
         runtime=runtime,
         window_provider=LinearWindowProvider(target),
         safety_gate=FakeCleaningSafetyGate(),
-        planner=TopFirstWindowPlanner(brush_width_m=0.38, brush_height_m=0.12),
+        planner=TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12),
         clearance_gate=FakeMountedClearanceGate(),
     )
     workflow.start(geometry.window_id)

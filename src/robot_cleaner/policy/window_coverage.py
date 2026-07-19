@@ -67,6 +67,12 @@ class TopFirstWindowPlanner:
             raise ValueError("reachable lower bound lies outside the window")
         if self.top_zone_depth_m >= window.height_m:
             raise ValueError("top zone consumes the complete window")
+        if any(
+            panel.width_m + 1.0e-9 < self.brush_width_m
+            or panel.height_m + 1.0e-9 < self.brush_height_m
+            for panel in window.panels
+        ):
+            raise ValueError("brush footprint exceeds a cleanable panel")
         planned_coverage_ratio = self._reachable_coverage_ratio(
             window, reachable_lower_y_m
         )
@@ -101,7 +107,7 @@ class TopFirstWindowPlanner:
         self._add_panel_top_reinforcement(window, add)
         self._add_descending_body(window, reachable_lower_y_m, add)
         path_within_panels = all(
-            self._stroke_within_panel(stroke, window) for stroke in strokes
+            self._stroke_footprint_within_panel(stroke, window) for stroke in strokes
         )
         if not path_within_panels:
             raise RuntimeError("window planner emitted a stroke outside its panel")
@@ -207,7 +213,8 @@ class TopFirstWindowPlanner:
         add: StrokeAppender,
     ) -> None:
         upper_y_m = window.height_m - self.top_zone_depth_m
-        bands = self._descending_bands(upper_y_m, reachable_lower_y_m)
+        lower_center_y_m = reachable_lower_y_m + self.brush_height_m / 2.0
+        bands = self._descending_bands(upper_y_m, lower_center_y_m)
         stroke_index = 0
         for band_upper_y_m, band_lower_y_m in bands:
             for panel in window.panels:
@@ -222,7 +229,7 @@ class TopFirstWindowPlanner:
                         panel,
                         start,
                         end,
-                        self.preferred_body_stroke_m,
+                        band_upper_y_m - band_lower_y_m,
                     )
                     stroke_index += 1
 
@@ -235,19 +242,18 @@ class TopFirstWindowPlanner:
         band_count = max(1, ceil(total_height_m / self.maximum_body_stroke_m))
         band_height_m = total_height_m / band_count
         if band_height_m < self.minimum_body_stroke_m and band_count > 1:
-            # A reach boundary can clip the final physical stroke. Keep the
-            # commanded nominal scale broad while covering the exact remainder.
-            full_band_count = max(1, int(total_height_m / self.preferred_body_stroke_m))
-            full_height_m = self.preferred_body_stroke_m
-            bounds = []
-            cursor = upper_y_m
-            for _ in range(full_band_count):
-                next_cursor = max(lower_y_m, cursor - full_height_m)
-                bounds.append((cursor, next_cursor))
-                cursor = next_cursor
-            if cursor > lower_y_m:
-                bounds.append((cursor, lower_y_m))
-            return tuple(bounds)
+            # Keep every physical body stroke broad by overlapping adjacent
+            # bands rather than emitting a short, mislabeled remainder.
+            step_m = (
+                total_height_m - self.minimum_body_stroke_m
+            ) / (band_count - 1)
+            return tuple(
+                (
+                    upper_y_m - index * step_m,
+                    upper_y_m - index * step_m - self.minimum_body_stroke_m,
+                )
+                for index in range(band_count)
+            )
         return tuple(
             (
                 upper_y_m - index * band_height_m,
@@ -282,17 +288,25 @@ class TopFirstWindowPlanner:
             panel.upper_x_m - self.brush_width_m / 2.0,
         )
 
-    @staticmethod
-    def _stroke_within_panel(stroke: CleaningStroke, window: WindowGeometry) -> bool:
+    def _stroke_footprint_within_panel(
+        self, stroke: CleaningStroke, window: WindowGeometry
+    ) -> bool:
         panel = next(
             (item for item in window.panels if item.panel_id == stroke.panel_id),
             None,
         )
         if panel is None:
             return False
+        tolerance_m = 1.0e-9
         return all(
-            panel.lower_x_m <= point.x_m <= panel.upper_x_m
-            and panel.lower_y_m <= point.y_m <= panel.upper_y_m
+            panel.lower_x_m - tolerance_m
+            <= point.x_m - self.brush_width_m / 2.0
+            <= point.x_m + self.brush_width_m / 2.0
+            <= panel.upper_x_m + tolerance_m
+            and panel.lower_y_m - tolerance_m
+            <= point.y_m - self.brush_height_m / 2.0
+            <= point.y_m + self.brush_height_m / 2.0
+            <= panel.upper_y_m + tolerance_m
             for point in (stroke.start, stroke.end)
         )
 
