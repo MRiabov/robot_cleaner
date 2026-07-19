@@ -1099,6 +1099,14 @@ fixed infill remain static. A blocked party-wall marker is deliberately not
 advertised as operable. This contract proves bounded geometry materialization,
 not motorization, contact response, or a Genesis revolute-joint controller.
 
+Rear access is compiled from the actual O3 rear-door anchor rather than a
+fixed garden x-coordinate. The door landing bridges its threshold to the
+seeded deck or patio, and the deck/patio is centred on that landing so the rear
+opening cannot terminate in an unrelated bed or lawn bay. Every O6 customer
+garden also closes at the rear lot edge with grounded, seeded-height timber
+panels and posts; those members are owned by the site region and remain clear
+of the rear structures.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

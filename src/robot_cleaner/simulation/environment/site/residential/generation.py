@@ -484,6 +484,15 @@ class ResidentialSceneGenerator:
             )
         )
         grass_material, bed_material, deck_material, rear_material = garden_materials
+        rear_door = next(
+            (item for item in objects if item.semantic_id == "house.door.rear"),
+            None,
+        )
+        rear_access_x_m = (
+            rear_door.geometry.center_x_m
+            if rear_door is not None
+            else foundation.geometry.center_x_m
+        )
         add(
             _object(
                 "garden.bed",
@@ -505,7 +514,7 @@ class ResidentialSceneGenerator:
                 "garden.deck",
                 SceneObjectKind.PATIO,
                 InteractionRole.STATIC_COLLIDABLE,
-                8.75,
+                rear_access_x_m,
                 15.0,
                 0.04,
                 3.5,
@@ -514,6 +523,22 @@ class ResidentialSceneGenerator:
                 deck_material,
                 "customer",
                 tags=("garden-region", "deck-or-patio"),
+            )
+        )
+        add(
+            _object(
+                "access.rear-door-landing",
+                SceneObjectKind.PATH,
+                InteractionRole.STATIC_COLLIDABLE,
+                rear_access_x_m,
+                13.805,
+                0.04,
+                1.25,
+                0.41,
+                0.08,
+                SurfaceMaterial.PAVING,
+                "customer",
+                tags=("rear-access", "door-connection", "traversable"),
             )
         )
         add(

@@ -129,7 +129,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.deck",
             parent_region_id="site",
-            polygon=group_rectangle(("garden.deck",)),
+            polygon=group_rectangle(("garden.deck", "access.rear-door-landing")),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=deck_material,
             use=RegionUse.DECK
@@ -355,6 +355,11 @@ def _garden_composition(
                 GardenContentCategory.STRUCTURE,
             ),
             placement("garden.deck", "garden.deck", GardenContentCategory.STRUCTURE),
+            placement(
+                "access.rear-door-landing",
+                "garden.deck",
+                GardenContentCategory.STRUCTURE,
+            ),
             *placements_for_prefixes(
                 ("garden.deck.",),
                 "garden.deck",

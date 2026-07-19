@@ -21,6 +21,9 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
 
     assert {
         "access.side-passage",
+        "access.rear-door-landing",
+        "boundary.rear.fence.panel.1",
+        "boundary.rear.fence.post.1",
         "access.side-passage.protrusion",
         "garden.deck.paving-slab.1",
         "garden.deck.access-step",
@@ -42,6 +45,32 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
     assert by_id["rear.utility.tap"].kind is SceneObjectKind.WATER_SOURCE
     assert by_id["rear.greenhouse.glazing.front"].kind is SceneObjectKind.GREENHOUSE
     assert by_id["rear.greenhouse.glazing.front"].protected
+
+
+def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
+    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    door = by_id["house.door.rear"].geometry.world_bounds
+    landing = by_id["access.rear-door-landing"].geometry.world_bounds
+    deck = by_id["garden.deck"].geometry.world_bounds
+    rear_panels = tuple(
+        item.geometry.world_bounds
+        for item in scene.objects
+        if item.semantic_id.startswith("boundary.rear.fence.panel.")
+    )
+    lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
+    lot_y = tuple(point.y_m for point in scene.active_lot.vertices)
+
+    assert landing.minimum.x_m <= door.minimum.x_m
+    assert landing.maximum.x_m >= door.maximum.x_m
+    assert landing.minimum.y_m <= door.maximum.y_m + 0.35
+    assert landing.maximum.y_m >= deck.minimum.y_m
+    door_center_x_m = (door.minimum.x_m + door.maximum.x_m) / 2.0
+    assert deck.minimum.x_m <= door_center_x_m <= deck.maximum.x_m
+    assert rear_panels
+    assert min(panel.minimum.x_m for panel in rear_panels) <= min(lot_x) + 0.20
+    assert max(panel.maximum.x_m for panel in rear_panels) >= max(lot_x) - 0.20
+    assert all(panel.maximum.y_m <= max(lot_y) for panel in rear_panels)
 
 
 @pytest.mark.parametrize(
