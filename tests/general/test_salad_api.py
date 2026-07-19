@@ -1,0 +1,119 @@
+import io
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from urllib.error import HTTPError
+
+import pytest
+
+from scripts.developer_compute.salad_api import SaladApiError, SaladClient
+
+
+class _Response:
+    def __init__(
+        self,
+        payload: object = None,
+        *,
+        status: int = 200,
+        headers: Mapping[str, str] | None = None,
+        raw: bytes | None = None,
+    ) -> None:
+        self.status = status
+        self.headers = headers or {}
+        self._body = raw if raw is not None else json.dumps(payload or {}).encode()
+
+    def read(self) -> bytes:
+        return self._body
+
+    def __enter__(self) -> "_Response":
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        return None
+
+
+def _client(tmp_path: Path, opener: object) -> SaladClient:
+    credential = tmp_path / "salad-token"
+    credential.write_text("salad-secret\n", encoding="utf-8")
+    return SaladClient(
+        organization="robot-cleaner",
+        project="ci",
+        credential_path=credential,
+        api_url="https://salad.invalid",
+        opener=opener,  # type: ignore[arg-type]
+    )
+
+
+def test_salad_client_reads_credential_at_request_time(tmp_path: Path) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(
+            {
+                "name": "robot-compute",
+                "status": "running",
+                "replicas": 4,
+                "ready_replicas": 3,
+            },
+            headers={"X-RateLimit-Remaining": "19"},
+        )
+
+    client = _client(tmp_path, opener)
+    group = client.get_container_group("robot-compute")
+
+    request, timeout = requests[0]
+    assert request.headers["Salad-api-key"] == "salad-secret"
+    assert timeout == 30
+    assert group.ready_replicas == 3
+    assert client.rate_limit.poll_seconds == 15.0
+
+
+def test_salad_client_rejects_non_json_response(tmp_path: Path) -> None:
+    client = _client(tmp_path, lambda *_args, **_kwargs: _Response(raw=b"<html>"))
+
+    with pytest.raises(SaladApiError, match="SALAD_RESPONSE_INVALID"):
+        client.get_container_group("robot-compute")
+
+
+def test_salad_client_maps_rate_limit_without_leaking_body(tmp_path: Path) -> None:
+    def opener(*_args: object, **_kwargs: object) -> _Response:
+        raise HTTPError(
+            "https://salad.invalid",
+            429,
+            "contains-secret",
+            {"Retry-After": "9"},
+            io.BytesIO(b"token=secret"),
+        )
+
+    client = _client(tmp_path, opener)
+    with pytest.raises(SaladApiError) as caught:
+        client.get_container_group("robot-compute")
+
+    assert caught.value.code == "SALAD_RATE_LIMITED"
+    assert caught.value.retry_after == 9
+    assert "secret" not in str(caught.value)
+
+
+def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
+    client = _client(
+        tmp_path,
+        lambda *_args, **_kwargs: _Response(
+            {
+                "items": [
+                    {
+                        "id": "job-1",
+                        "status": "running",
+                        "create_time": "2026-07-19T10:00:00Z",
+                        "update_time": "2026-07-19T10:01:00Z",
+                    }
+                ]
+            }
+        ),
+    )
+
+    jobs = client.queue_jobs("robot-compute")
+
+    assert jobs[0].job_id == "job-1"
+    assert jobs[0].status == "running"
+

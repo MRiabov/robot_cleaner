@@ -1,0 +1,289 @@
+"""Small, rate-aware REST boundary for the SaladCloud experiment."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, cast
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
+
+
+class HttpResponse(Protocol):
+    headers: Mapping[str, str]
+    status: int
+
+    def read(self) -> bytes: ...
+
+    def __enter__(self) -> HttpResponse: ...
+
+    def __exit__(self, *exc_info: object) -> None: ...
+
+
+OpenUrl = Callable[..., HttpResponse]
+
+
+@dataclass(frozen=True)
+class SaladRateLimit:
+    """Best-effort rate-limit facts from one response."""
+
+    remaining: int | None = None
+    reset_epoch: int | None = None
+    retry_after: int | None = None
+
+    @property
+    def poll_seconds(self) -> float:
+        if self.retry_after is not None:
+            return float(max(1, self.retry_after))
+        if self.remaining is not None and self.remaining < 20:
+            return 15.0
+        return 5.0
+
+
+@dataclass(frozen=True)
+class SaladInstance:
+    instance_id: str
+    machine_id: str
+    state: str
+    ready: bool
+    update_time: str
+
+
+@dataclass(frozen=True)
+class SaladContainerGroup:
+    name: str
+    status: str
+    replicas: int
+    ready_replicas: int
+    pending_change: bool
+
+
+@dataclass(frozen=True)
+class SaladQueueJob:
+    job_id: str
+    status: str
+    create_time: str
+    update_time: str
+    output: object | None = None
+
+
+class SaladApiError(RuntimeError):
+    """Stable provider fault without request credentials or response bodies."""
+
+    def __init__(
+        self,
+        code: str,
+        *,
+        status: int | None = None,
+        retry_after: int | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.code = code
+        self.status = status
+        self.retry_after = retry_after
+
+
+class SaladClient:
+    """Authenticated Salad API client scoped to one organization and project."""
+
+    def __init__(
+        self,
+        *,
+        organization: str,
+        project: str,
+        credential_path: Path,
+        api_url: str = "https://api.salad.com/api/public",
+        opener: OpenUrl = urlopen,
+    ) -> None:
+        if not organization or not project:
+            raise ValueError("SALAD_COORDINATES_INVALID")
+        self.organization = organization
+        self.project = project
+        self.credential_path = credential_path
+        self.api_url = api_url.rstrip("/")
+        self._opener = opener
+        self.rate_limit = SaladRateLimit()
+
+    def get_container_group(self, name: str) -> SaladContainerGroup:
+        payload = self._request_json("GET", self._container_path(name))
+        return _container_group(cast(dict[str, object], payload))
+
+    def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
+        if not 0 <= replicas <= 4:
+            raise ValueError("SALAD_REPLICA_LIMIT_INVALID")
+        payload = self._request_json(
+            "PATCH", self._container_path(name), {"replicas": replicas}
+        )
+        return _container_group(cast(dict[str, object], payload))
+
+    def create_container_group(self, payload: dict[str, object]) -> SaladContainerGroup:
+        response = self._request_json("POST", self._containers_path(), payload)
+        return _container_group(cast(dict[str, object], response))
+
+    def instances(self, name: str) -> tuple[SaladInstance, ...]:
+        payload = self._request_json("GET", f"{self._container_path(name)}/instances")
+        return tuple(_instance(item) for item in _items(payload, "instances"))
+
+    def create_queue(self, name: str, display_name: str) -> dict[str, object]:
+        return cast(
+            dict[str, object],
+            self._request_json(
+                "POST",
+                self._queues_path(),
+                {"name": name, "display_name": display_name},
+            ),
+        )
+
+    def submit_job(
+        self, queue: str, payload: object, *, metadata: dict[str, object]
+    ) -> SaladQueueJob:
+        response = self._request_json(
+            "POST",
+            f"{self._queue_path(queue)}/jobs",
+            {"input": payload, "metadata": metadata},
+        )
+        return _queue_job(cast(dict[str, object], response))
+
+    def queue_job(self, queue: str, job_id: str) -> SaladQueueJob:
+        payload = self._request_json(
+            "GET", f"{self._queue_path(queue)}/jobs/{quote(job_id, safe='')}"
+        )
+        return _queue_job(cast(dict[str, object], payload))
+
+    def queue_jobs(
+        self, queue: str, *, page_size: int = 100
+    ) -> tuple[SaladQueueJob, ...]:
+        query = urlencode({"page_size": page_size})
+        payload = self._request_json("GET", f"{self._queue_path(queue)}/jobs?{query}")
+        return tuple(_queue_job(item) for item in _items(payload, "items", "jobs"))
+
+    def cancel_job(self, queue: str, job_id: str) -> SaladQueueJob:
+        payload = self._request_json(
+            "PATCH",
+            f"{self._queue_path(queue)}/jobs/{quote(job_id, safe='')}",
+            {"status": "cancelled"},
+        )
+        return _queue_job(cast(dict[str, object], payload))
+
+    def _containers_path(self) -> str:
+        return f"{self._project_path()}/containers"
+
+    def _container_path(self, name: str) -> str:
+        return f"{self._containers_path()}/{quote(name, safe='')}"
+
+    def _queues_path(self) -> str:
+        return f"{self._project_path()}/queues"
+
+    def _queue_path(self, name: str) -> str:
+        return f"{self._queues_path()}/{quote(name, safe='')}"
+
+    def _project_path(self) -> str:
+        organization = quote(self.organization, safe="")
+        project = quote(self.project, safe="")
+        return f"/organizations/{organization}/projects/{project}"
+
+    def _request_json(
+        self, method: str, path: str, payload: object | None = None
+    ) -> object:
+        token = self.credential_path.read_text(encoding="utf-8").strip()
+        if not token:
+            raise SaladApiError("SALAD_AUTH_REJECTED")
+        headers = {
+            "Accept": "application/json",
+            "Salad-Api-Key": token,
+            "User-Agent": "robot-cleaner-salad-experiment/1",
+        }
+        data = None
+        if payload is not None:
+            data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        request = Request(
+            f"{self.api_url}{path}", data=data, headers=headers, method=method
+        )
+        try:
+            with self._opener(request, timeout=30) as response:
+                self._capture_rate_limit(response.headers)
+                body = response.read()
+                try:
+                    return json.loads(body) if body else {}
+                except json.JSONDecodeError:
+                    raise SaladApiError(
+                        "SALAD_RESPONSE_INVALID", status=response.status
+                    ) from None
+        except HTTPError as error:
+            self._capture_rate_limit(error.headers)
+            retry_after = _optional_int(error.headers.get("Retry-After"))
+            if error.code in {401, 403}:
+                raise SaladApiError("SALAD_AUTH_REJECTED", status=error.code) from None
+            if error.code == 429:
+                raise SaladApiError(
+                    "SALAD_RATE_LIMITED",
+                    status=error.code,
+                    retry_after=retry_after,
+                ) from None
+            if error.code == 404:
+                raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404) from None
+            raise SaladApiError("SALAD_API_FAILED", status=error.code) from None
+        except URLError as error:
+            raise SaladApiError("SALAD_API_UNREACHABLE") from error
+
+    def _capture_rate_limit(self, headers: Mapping[str, str]) -> None:
+        retry_after = _optional_int(headers.get("Retry-After"))
+        remaining = _optional_int(headers.get("X-RateLimit-Remaining"))
+        reset = _optional_int(headers.get("X-RateLimit-Reset"))
+        if retry_after is None and remaining == 0 and reset is not None:
+            retry_after = max(1, reset - int(time.time()))
+        self.rate_limit = SaladRateLimit(remaining, reset, retry_after)
+
+
+def _items(payload: object, *keys: str) -> tuple[dict[str, object], ...]:
+    if isinstance(payload, list):
+        return tuple(cast(list[dict[str, object]], payload))
+    if isinstance(payload, dict):
+        for key in keys:
+            value = payload.get(key)
+            if isinstance(value, list):
+                return tuple(cast(list[dict[str, object]], value))
+    raise SaladApiError("SALAD_RESPONSE_INVALID")
+
+
+def _container_group(payload: dict[str, object]) -> SaladContainerGroup:
+    replicas = int(payload.get("replicas", 0))
+    ready = payload.get("ready_replicas")
+    if ready is None:
+        ready = payload.get("current_replicas", 0)
+    return SaladContainerGroup(
+        name=str(payload["name"]),
+        status=str(payload.get("status", payload.get("state", "unknown"))),
+        replicas=replicas,
+        ready_replicas=int(ready),
+        pending_change=bool(payload.get("pending_change", False)),
+    )
+
+
+def _instance(payload: dict[str, object]) -> SaladInstance:
+    return SaladInstance(
+        instance_id=str(payload.get("id", payload.get("instance_id", ""))),
+        machine_id=str(payload.get("machine_id", "unknown")),
+        state=str(payload.get("state", payload.get("status", "unknown"))),
+        ready=bool(payload.get("ready", payload.get("readiness", False))),
+        update_time=str(payload.get("update_time", payload.get("create_time", ""))),
+    )
+
+
+def _queue_job(payload: dict[str, object]) -> SaladQueueJob:
+    return SaladQueueJob(
+        job_id=str(payload.get("id", "")),
+        status=str(payload.get("status", "unknown")),
+        create_time=str(payload.get("create_time", "")),
+        update_time=str(payload.get("update_time", payload.get("create_time", ""))),
+        output=payload.get("output"),
+    )
+
+
+def _optional_int(value: str | None) -> int | None:
+    return int(value) if value and value.isdigit() else None
