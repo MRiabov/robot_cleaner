@@ -26,6 +26,10 @@ from robot_cleaner.domain.scene_anchors import (
 from robot_cleaner.domain.scene_geometry import Bounds3D, world_bounds
 from robot_cleaner.domain.spatial_queries import SpatialEntry, SpatialIndex
 from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
+from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+    INTERIOR_BACKGROUND_TAG,
+    validate_interior_background,
+)
 from robot_cleaner.simulation.environment.site.residential.panes import (
     compile_o3_pane_surfaces,
     invalid_o3_window_partitions,
@@ -99,6 +103,7 @@ class SceneValidator:
                 and not {
                     "non-colliding-grid",
                     "transform-derived",
+                    INTERIOR_BACKGROUND_TAG,
                 }.intersection(item.tags)
             ):
                 reject(
@@ -140,6 +145,17 @@ class SceneValidator:
         self._validate_garden(scene, identifiers, reject)
         self._validate_access(scene, reject)
         self._validate_vegetation(scene, reject)
+        try:
+            validate_interior_background(scene.objects, require=False)
+        except ValueError:
+            reject(
+                SceneValidationReason.INVALID_INTERIOR_BACKGROUND,
+                tuple(
+                    item.semantic_id
+                    for item in scene.objects
+                    if INTERIOR_BACKGROUND_TAG in item.tags
+                ),
+            )
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
