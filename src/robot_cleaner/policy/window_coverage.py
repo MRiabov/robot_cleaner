@@ -244,9 +244,7 @@ class TopFirstWindowPlanner:
         if band_height_m < self.minimum_body_stroke_m and band_count > 1:
             # Keep every physical body stroke broad by overlapping adjacent
             # bands rather than emitting a short, mislabeled remainder.
-            step_m = (
-                total_height_m - self.minimum_body_stroke_m
-            ) / (band_count - 1)
+            step_m = (total_height_m - self.minimum_body_stroke_m) / (band_count - 1)
             return tuple(
                 (
                     upper_y_m - index * step_m,

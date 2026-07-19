@@ -100,9 +100,9 @@ def test_full_reach_keeps_brush_footprint_above_the_sill() -> None:
         if stroke.phase is CleaningStrokePhase.DESCENDING_BODY
     )
 
-    assert min(min(stroke.start.y_m, stroke.end.y_m) for stroke in body) == pytest.approx(
-        0.06
-    )
+    assert min(
+        min(stroke.start.y_m, stroke.end.y_m) for stroke in body
+    ) == pytest.approx(0.06)
 
 
 def test_350mm_standard_brush_fits_the_381mm_m8_panel() -> None:
@@ -114,9 +114,7 @@ def test_350mm_standard_brush_fits_the_381mm_m8_panel() -> None:
 
 def test_brush_wider_than_a_panel_is_rejected_instead_of_crossing_its_frame() -> None:
     with pytest.raises(ValueError, match="brush footprint exceeds"):
-        TopFirstWindowPlanner(brush_width_m=0.382, brush_height_m=0.12).plan(
-            window()
-        )
+        TopFirstWindowPlanner(brush_width_m=0.382, brush_height_m=0.12).plan(window())
 
 
 def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
