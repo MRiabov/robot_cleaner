@@ -14,3 +14,8 @@ Do not create a decision record for ordinary local implementation choices that a
 6. Link the decision from the owning architecture document and affected pull requests.
 
 Decision records describe why a consequential choice was made. Canonical architecture documents continue to describe the current system.
+
+Current developer-compute decisions include [0012: Unified OVH And Hetzner
+Developer Compute](0012-unified-developer-compute-provider.md) and the stacked
+[0013: Experimental Salad Native-Queue Developer
+Compute](0013-experimental-salad-developer-compute.md).

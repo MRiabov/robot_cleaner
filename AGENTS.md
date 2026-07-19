@@ -234,6 +234,12 @@ P0 still models the contracts and failure semantics needed to represent later ph
 
 ## Verification
 
+SaladCloud is an opt-in experiment, never an automatic agent route. Do not run
+`salad-session-start` unless the user/operator explicitly requests a heavy
+session. Once that session is confirmed ready, select it only with the explicit
+`salad` provider argument documented in the developer-compute runbook. Ordinary
+checks, PR CI, main health, and Hetzner routing remain unchanged.
+
 Before committing a completed batch, run:
 
 ```bash
