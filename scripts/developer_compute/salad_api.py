@@ -121,7 +121,10 @@ class SaladClient:
         if not 0 <= replicas <= 4:
             raise ValueError("SALAD_REPLICA_LIMIT_INVALID")
         payload = self._request_json(
-            "PATCH", self._container_path(name), {"replicas": replicas}
+            "PATCH",
+            self._container_path(name),
+            {"replicas": replicas},
+            content_type="application/merge-patch+json",
         )
         return _container_group(cast(dict[str, object], payload))
 
@@ -198,7 +201,12 @@ class SaladClient:
         return f"/organizations/{organization}/projects/{project}"
 
     def _request_json(
-        self, method: str, path: str, payload: object | None = None
+        self,
+        method: str,
+        path: str,
+        payload: object | None = None,
+        *,
+        content_type: str = "application/json",
     ) -> object:
         token = read_salad_credential(
             resolve_salad_credential_path(
@@ -216,7 +224,7 @@ class SaladClient:
         data = None
         if payload is not None:
             data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-            headers["Content-Type"] = "application/json"
+            headers["Content-Type"] = content_type
         request = Request(
             f"{self.api_url}{path}", data=data, headers=headers, method=method
         )

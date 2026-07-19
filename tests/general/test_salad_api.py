@@ -75,6 +75,28 @@ def test_salad_client_reads_credential_at_request_time(tmp_path: Path) -> None:
     assert client.rate_limit.poll_seconds == 15.0
 
 
+def test_salad_client_uses_merge_patch_for_replica_updates(tmp_path: Path) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(
+            {
+                "name": "robot-compute",
+                "status": "running",
+                "replicas": 1,
+                "ready_replicas": 0,
+            }
+        )
+
+    client = _client(tmp_path, opener)
+    client.update_replicas("robot-compute", 1)
+
+    request, _timeout = requests[0]
+    assert request.headers["Content-type"] == "application/merge-patch+json"
+    assert json.loads(request.data) == {"replicas": 1}
+
+
 def test_salad_client_rejects_non_json_response(tmp_path: Path) -> None:
     client = _client(tmp_path, lambda *_args, **_kwargs: _Response(raw=b"<html>"))
 
