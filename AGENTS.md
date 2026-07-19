@@ -148,6 +148,10 @@ P0 still models the contracts and failure semantics needed to represent later ph
   `artifacts/development/job-dispatch/` directory. This applies to
   development render artifacts, not focused local tests or canonical
   qualification evidence.
+- Monitor cloud-render jobs by polling their status and output in one-minute
+  increments, including while a job is queued. Do not continuously stream or
+  busy-wait on cloud-render progress; queued-to-complete render time is
+  typically 30–120 seconds.
 - Large imported source packages and reviewed decimated GLB/texture/USD outputs
   belong in the private R2 development asset store, not Git history and not
   ad-hoc worktree-to-worktree copies. Follow
