@@ -484,15 +484,15 @@ class ResidentialSceneGenerator:
             )
         )
         grass_material, bed_material, deck_material, rear_material = garden_materials
-        rear_door = next(
-            (item for item in objects if item.semantic_id == "house.door.rear"),
-            None,
-        )
-        rear_access_x_m = (
-            rear_door.geometry.center_x_m
-            if rear_door is not None
-            else foundation.geometry.center_x_m
-        )
+        # The extension assembly is added below, but its garden-facing French
+        # door is authored from these same resolved dimensions.  Anchor O6 to
+        # that exterior threshold, never to the original door now enclosed by
+        # the extension.
+        rear_access_x_m = rear_extension_centre_x_m
+        rear_threshold_y_m = rear_extension_rear_y_m + 0.27
+        rear_landing_depth_m = 0.45
+        rear_landing_width_m = 1.95
+        rear_deck_depth_m = 1.0
         add(
             _object(
                 "garden.bed",
@@ -515,10 +515,10 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.PATIO,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_access_x_m,
-                15.0,
+                rear_threshold_y_m + rear_landing_depth_m + rear_deck_depth_m / 2.0,
                 0.04,
                 3.5,
-                2.0,
+                rear_deck_depth_m,
                 0.08,
                 deck_material,
                 "customer",
@@ -531,10 +531,10 @@ class ResidentialSceneGenerator:
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
                 rear_access_x_m,
-                13.805,
+                rear_threshold_y_m + rear_landing_depth_m / 2.0,
                 0.04,
-                1.25,
-                0.41,
+                rear_landing_width_m,
+                rear_landing_depth_m,
                 0.08,
                 SurfaceMaterial.PAVING,
                 "customer",

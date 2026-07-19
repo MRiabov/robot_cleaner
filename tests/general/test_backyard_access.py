@@ -50,7 +50,10 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
 def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
     scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
-    door = by_id["house.door.rear"].geometry.world_bounds
+    threshold = by_id[
+        "rear.extension.wall.garden-facing.door.1.threshold"
+    ].geometry.world_bounds
+    extension = by_id["rear.extension"].geometry.world_bounds
     landing = by_id["access.rear-door-landing"].geometry.world_bounds
     deck = by_id["garden.deck"].geometry.world_bounds
     rear_panels = tuple(
@@ -61,12 +64,13 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
     lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
     lot_y = tuple(point.y_m for point in scene.active_lot.vertices)
 
-    assert landing.minimum.x_m <= door.minimum.x_m
-    assert landing.maximum.x_m >= door.maximum.x_m
-    assert landing.minimum.y_m <= door.maximum.y_m + 0.35
+    assert landing.minimum.x_m <= threshold.minimum.x_m
+    assert landing.maximum.x_m >= threshold.maximum.x_m
+    assert abs(landing.minimum.y_m - threshold.maximum.y_m) < 1e-6
     assert landing.maximum.y_m >= deck.minimum.y_m
-    door_center_x_m = (door.minimum.x_m + door.maximum.x_m) / 2.0
+    door_center_x_m = (threshold.minimum.x_m + threshold.maximum.x_m) / 2.0
     assert deck.minimum.x_m <= door_center_x_m <= deck.maximum.x_m
+    assert deck.minimum.y_m >= extension.maximum.y_m
     assert rear_panels
     assert min(panel.minimum.x_m for panel in rear_panels) <= min(lot_x) + 0.20
     assert max(panel.maximum.x_m for panel in rear_panels) >= max(lot_x) - 0.20
