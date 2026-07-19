@@ -55,6 +55,7 @@ O5_RUNTIME_VIEW_IDS = (
     "front-garden-access-closeup",
     "front-gate-closeup",
     "side-gate-closeup",
+    "side-gate-secondary-closeup",
 )
 
 
@@ -242,7 +243,6 @@ def _poses(
         (path.minimum.z_m + path.maximum.z_m) / 2.0,
     )
     front_gate_center = _assembly_center(objects, "access.front-gate")
-    side_gate_center = _assembly_center(objects, "access.side-gate")
     stair_toe = objects.get("house.entry.extension.tread.01")
     stair_toe_bounds = (
         stair_toe.geometry.world_bounds if stair_toe is not None else path
@@ -283,19 +283,26 @@ def _poses(
         ),
         (0.0, 0.0, 1.0),
     )
-    poses["side-gate-closeup"] = (
-        (
-            side_gate_center[0],
-            side_gate_center[1] - 6.0,
-            side_gate_center[2] + 2.3,
-        ),
-        (
-            side_gate_center[0],
-            side_gate_center[1],
-            side_gate_center[2] + 0.45,
-        ),
-        (0.0, 0.0, 1.0),
-    )
+    for view_id, gate_id in (
+        ("side-gate-closeup", "access.side-gate"),
+        ("side-gate-secondary-closeup", "access.side-gate.secondary"),
+    ):
+        if gate_id not in objects:
+            continue
+        side_gate_center = _assembly_center(objects, gate_id)
+        poses[view_id] = (
+            (
+                side_gate_center[0],
+                side_gate_center[1] - 6.0,
+                side_gate_center[2] + 2.3,
+            ),
+            (
+                side_gate_center[0],
+                side_gate_center[1],
+                side_gate_center[2] + 0.45,
+            ),
+            (0.0, 0.0, 1.0),
+        )
     return poses
 
 
