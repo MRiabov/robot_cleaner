@@ -23,7 +23,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{Robot base internal mass layout}
-\rhead{Concept revision v0}
+\rhead{Concept revision v1}
 \cfoot{\thepage}
 
 \newcommand{\reportroot}{../../docs/research/hardware/base-internal-mass-layout}
@@ -36,13 +36,13 @@
   \vspace*{18mm}
   {\Huge\bfseries Robot Base Internal\\Mass Layout Study\par}
   \vspace{8mm}
-  {\Large Battery, water, actuation and electronics packaging\par}
+  {\Large Swappable battery, water, actuation and electronics packaging\par}
   \vfill
   \begin{tabular}{@{}ll@{}}
-    Concept revision & \texttt{base-internal-layout-v0} \\
+    Concept revision & \texttt{base-internal-layout-v1} \\
     External envelope & \SI{750}{mm} $\times$ \SI{400}{mm} $\times$ \SI{180}{mm} \\
     Tank candidate & \SI{10}{L} usable, baffled \\
-    Battery study size & \SI{25.6}{V}, \SI{30}{Ah}, \SI{768}{Wh} LiFePO4 \\
+    Battery study size & 3 $\times$ \SI{25.6}{V}, \SI{10}{Ah}, \SI{256}{Wh} LiFePO4 \\
     Status & Packaging study only; not fabrication CAD \\
   \end{tabular}
   \vfill
@@ -53,25 +53,26 @@
 
 \section*{Executive conclusion}
 
-The preferred arrangement is a low, forward \SI{10}{L} tank balanced by two
-equal rear-side battery modules around the centreline yaw drive. The water mass
-then corrects the permanent rear bias as the tank fills: the calculated base
+The preferred arrangement is a low, forward \SI{10}{L} tank balanced by one
+rear-centre removable battery cartridge behind the yaw drive. The water mass
+corrects the permanent rear bias as the tank fills: the calculated base
 centre of mass moves from \EmptyComX\ mm with an empty tank to \FullComX\ mm
 when full. Static front-axle share changes from \EmptyFrontLoad\% to
 \FullFrontLoad\%, rather than overloading one axle at both fill extremes.
 
-The battery should be sized initially as a \SI{25.6}{V}, \SI{30}{Ah},
-\SelectedEnergy\ Wh LiFePO4 pack. Under the explicit \AveragePower\ W average
-duty model, the four-hour load is \FourHourEnergy\ Wh and the minimum nominal
-energy is \RequiredEnergy\ Wh after 20\% operational reserve and 15\%
-end-of-life loss. The selected envelope gives approximately \AgedRuntime\ h to
-the reserve threshold at end of life.
+The route should carry three identical \SI{25.6}{V}, \SI{10}{Ah},
+\CartridgeEnergy\ Wh LiFePO4 cartridges, with one installed at a time. Under the
+explicit \AveragePower\ W average duty model, each gives approximately
+\CartridgeRuntime\ h to the reserve threshold at end of life; all three provide
+\RouteRuntime\ h. Exchanges occur only between jobs or during a safe powered-
+down pause. They are not hot swaps.
 
 \begin{center}
 \fcolorbox{orange}{light}{\parbox{0.91\textwidth}{
 \textbf{The inherited weight target is not feasible as written.}
 The provisional base is \DryMass\ kg dry and \WetMass\ kg with water, before
-the detachable mast. The battery allowance alone is \SI{8.5}{kg}. The present
+the detachable mast. One installed cartridge is approximately \SI{2.83}{kg};
+all three route cartridges total \SI{8.5}{kg} offboard. The present
 URDF's homogeneous \SI{10}{kg} blue base therefore cannot represent the
 intended hardware mass distribution.
 }}
@@ -112,8 +113,8 @@ kilograms. The approximate axle coordinates are $X=\pm\SI{270}{mm}$.
 \toprule
 Zone & Placement rationale & Study mass \\
 \midrule
-Battery & Two equal rear-side modules flank the yaw drive, preserving lateral
-symmetry and leaving a central conductive cooling path. & \SI{8.5}{kg} \\
+Battery & One keyed rear-centre cartridge is installed at a time; two charged
+spares remain offboard. & \SI{2.83}{kg} installed \\
 Tank & Low transverse-front tank uses its variable water mass to correct the
 permanent rear bias while remaining inside the base. & \SI{0.8}{kg} shell + water \\
 Yaw drive & Rear-centre, directly below the turntable, isolated from water and
@@ -194,18 +195,21 @@ E_{nominal}=\frac{\SI{471.36}{Wh}}{0.85\times0.80}
 =\SI{693.18}{Wh}
 \]
 
-Select the \SI{768}{Wh} envelope, then validate it using measured energy and
-peak-current traces. The pack-level target is at least \SI{60}{A} continuous
-BMS capability until motor stall, actuator and interlock measurements justify
-a lower value. Chassis driving and mast actuation are mutually exclusive, so
-the arithmetic sum of every actuator peak should not be treated as a normal
-simultaneous load.
+Use three \CartridgeEnergy\ Wh cartridges for \RouteEnergy\ Wh of route
+inventory, then validate the estimate using measured energy and peak-current
+traces. Each complete 8S cartridge needs its own BMS, temperature sensing, fuse,
+keyed blind-mate connector, restrained enclosure and ingress strategy. The
+study placeholder is \SI{20}{A} continuous and \SI{60}{A} short surge; final
+limits follow measured motor stall, actuator, pump and interlock behavior.
 
-The mechanical split represents one engineered 8S battery with two matched 4S
-physical modules and one coordinated BMS. It is not permission to series or
-parallel arbitrary protected retail packs. Cell interconnect, pre-charge,
-contactors, branch/pack fusing, service disconnect, temperature sensing,
-isolation, crush restraint and certification require a battery specialist.
+\subsection*{Exchange sequence - not hot-swap}
+
+Stop the chassis, park/retract mechanisms and preserve job progress. Open
+traction and actuator contactors, then complete an orderly power-down. Only
+after a safe-removal indication may the operator unlatch the rear cartridge.
+After inserting and positively latching a charged cartridge, restart and check
+pack identity, BMS state, temperature, charge and complete robot readiness
+before motion resumes. No keep-alive battery is included.
 
 \newpage
 \section{Mass balance results}
@@ -221,13 +225,13 @@ isolation, crush restraint and certification require a battery specialist.
 \toprule
 Case & Mass kg & CoM X mm & CoM Z mm & Front share \\
 \midrule
-Base, empty tank & 27.1 & -77 & 90 & 35.8\% \\
-Base, half tank & 32.1 & -36 & 86 & 43.3\% \\
-Base, full tank & 37.1 & -6 & 84 & 48.8\% \\
-Travel mast/head, empty & 32.9 & -51 & 259 & 40.5\% \\
-Travel mast/head, full & 42.8 & +4 & 215 & 50.7\% \\
-Cleaning pose, empty & 32.9 & +77 & 737 & 64.2\% \\
-Cleaning pose, full & 42.8 & +102 & 581 & 68.9\% \\
+Base, empty tank & 21.4 & -48 & 89 & 41.2\% \\
+Base, half tank & 26.4 & -4 & 85 & 49.3\% \\
+Base, full tank & 31.4 & +26 & 82 & 54.8\% \\
+Travel mast/head, empty & 27.2 & -23 & 295 & 45.7\% \\
+Travel mast/head, full & 37.2 & +33 & 233 & 56.0\% \\
+Cleaning pose, empty & 27.2 & +132 & 870 & 74.4\% \\
+Cleaning pose, full & 37.2 & +146 & 655 & 77.0\% \\
 \bottomrule
 \end{tabular}
 
@@ -247,15 +251,18 @@ shares are not operating acceptance evidence.
 \end{figure}
 
 The concept uses an approximately \SI{180}{mm} body height, \SI{30}{mm} above
-the current simplified URDF blue box. That extra height is needed for realistic
-battery module volume, a low tank, and a separated dry electronics tray. It
+the current simplified URDF blue box. That extra height is needed for the
+cartridge drawer, a low tank, and a separated dry electronics tray. It
 does not authorize a hardware-envelope change; supplier drawings may require a
 larger body or a revised component architecture.
 
 \section{Service architecture}
 
 \begin{itemize}
-  \item Battery modules extract without opening the wet bay or removing the tank.
+  \item The installed cartridge extracts rearward without opening the wet bay
+  or removing the tank.
+  \item A mechanical/electrical interlock blocks unlatching until contactors are
+  open and blocks startup until positive latching and BMS checks complete.
   \item Tank and pump service cannot spill across batteries or electronics.
   \item Wet-bay drains route directly down and away from tyres and connectors.
   \item The high-current service disconnect remains accessible from outside the wet bay.
@@ -269,22 +276,24 @@ larger body or a revised component architecture.
 
 \subsection*{Product decision}
 
-The less-than-\SI{10}{kg} dry and approximately-\SI{20}{kg} wet targets cannot
-coexist with the current architecture and a four-hour onboard battery. Choose
-one of the following before production packaging proceeds:
+The less-than-\SI{10}{kg} dry target remains unmet even though only one-third of
+the route energy is onboard. Choose among the following before production
+packaging proceeds:
 
 \begin{enumerate}
-  \item Treat battery and empty tank as removable, separately handled modules.
+  \item Retain the selected cartridge and removable-empty-tank workflow.
   \item Reduce tank capacity and use the vehicle hose more often.
-  \item Reduce installed energy and make battery swapping an explicit route workflow.
-  \item Accept a \SIrange{25}{30}{kg} dry wheeled base and provide ramp/lift handling.
+  \item Reduce average power and validate whether smaller cartridges are practical.
+  \item Accept a roughly \SIrange{20}{22}{kg} dry wheeled base and provide
+  ramp/lift handling.
   \item Remove or simplify actuators after measured mechanism trials.
 \end{enumerate}
 
-The recommended prototype direction is a wheeled \SIrange{25}{30}{kg} dry base
-with removable battery and empty tank for vehicle loading. The full wet robot
-should be rolled, not specified as a routine one-person lift, until a manual-
-handling assessment says otherwise.
+The current model is approximately \SI{21.4}{kg} dry with one cartridge. The
+next optimization target is \SIrange{15}{18}{kg} assembled dry through measured
+motor, frame and actuator choices. The full wet robot should be rolled, not
+specified as a routine one-person lift, until a manual-handling assessment says
+otherwise.
 
 \subsection*{Measurements for revision 1}
 
@@ -293,7 +302,8 @@ handling assessment says otherwise.
   \item Yaw torque-speed-hold duty, efficiency, temperatures and supplier limits.
   \item Elevation, extension and stabilizer force-speed-current traces.
   \item Pump pressure-flow-current data at brush flow and bypass.
-  \item Battery drawing, discharge curve, BMS, ingress and certification evidence.
+  \item Cartridge drawing, discharge curve, BMS, blind-mate connector, ingress
+  and certification evidence.
   \item Tank baffle/headspace geometry and measured slosh response.
   \item Frame, guards, mounts, harness, hoses and connector mass.
   \item Corner-scale measurements at empty, half and full tank in mobility and

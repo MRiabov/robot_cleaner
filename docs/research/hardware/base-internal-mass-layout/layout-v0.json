@@ -1,5 +1,5 @@
 {
-  "revision": "base-internal-layout-v0",
+  "revision": "base-internal-layout-v1",
   "status": "concept-study-only",
   "coordinate_frame": {
     "x": "forward",
@@ -19,10 +19,14 @@
   "battery": {
     "chemistry": "LiFePO4",
     "nominal_voltage_v": 25.6,
-    "capacity_ah": 30.0,
-    "nominal_energy_wh": 768.0,
-    "minimum_continuous_bms_current_a": 60.0,
-    "architecture": "one 8S pack, mechanically split into two matched 4S modules with one pack-level BMS",
+    "cartridge_count": 3,
+    "cartridge_capacity_ah": 10.0,
+    "cartridge_energy_wh": 256.0,
+    "total_route_energy_wh": 768.0,
+    "minimum_continuous_bms_current_a": 20.0,
+    "minimum_short_surge_current_a": 60.0,
+    "architecture": "three identical operator-swappable 8S battery cartridges; one cartridge is installed at a time",
+    "swap_policy": "between jobs or while safely paused: park mechanisms, open contactors, power down, exchange the keyed cartridge, restart, and complete readiness checks",
     "end_of_life_capacity_fraction": 0.85,
     "operational_reserve_fraction": 0.2
   },
@@ -42,8 +46,7 @@
     {"id": "motor_front_right", "label": "FR geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [0.27, -0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
     {"id": "motor_rear_left", "label": "RL geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [-0.27, 0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
     {"id": "motor_rear_right", "label": "RR geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [-0.27, -0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
-    {"id": "battery_left", "label": "Battery module L", "shape": "box", "size_m": [0.25, 0.08, 0.13], "center_m": [-0.22, 0.105, 0.08], "mass_kg": 4.25, "group": "battery", "color": "#2f80ed"},
-    {"id": "battery_right", "label": "Battery module R", "shape": "box", "size_m": [0.25, 0.08, 0.13], "center_m": [-0.22, -0.105, 0.08], "mass_kg": 4.25, "group": "battery", "color": "#2f80ed"},
+    {"id": "battery_cartridge", "label": "Battery cartridge (1 of 3)", "shape": "box", "size_m": [0.135, 0.19, 0.075], "center_m": [-0.2875, 0.0, 0.0525], "mass_kg": 2.833, "group": "battery", "color": "#2f80ed"},
     {"id": "yaw_servo", "label": "Yaw servo + gearbox", "shape": "cylinder_z", "size_m": [0.11, 0.11, 0.145], "center_m": [-0.15, 0.0, 0.0925], "mass_kg": 2.0, "group": "actuation", "color": "#9b51e0"},
     {"id": "extension_drive", "label": "Base winch / extension drive", "shape": "box", "size_m": [0.105, 0.08, 0.075], "center_m": [-0.285, 0.0, 0.145], "mass_kg": 1.2, "group": "actuation", "color": "#bb6bd9"},
     {"id": "elevation_actuator", "label": "Elevation actuator", "shape": "box", "size_m": [0.24, 0.055, 0.055], "center_m": [-0.105, 0.0, 0.225], "mass_kg": 1.2, "group": "actuation", "color": "#c7a0dc"},
@@ -80,6 +83,7 @@
   },
   "clearances": {
     "battery_to_servo_minimum_m": 0.01,
+    "battery_service_extraction": "rearward keyed drawer with blind-mate power, pre-charge and communications contacts",
     "tank_to_dry_bulkhead_m": 0.015,
     "tank_expansion_fraction": 0.03,
     "note": "Production clearances require supplier drawings, tolerances, mounts, connectors, drainage and service extraction paths."

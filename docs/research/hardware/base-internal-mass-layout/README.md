@@ -1,8 +1,8 @@
 # Robot Base Internal Mass Layout Study
 
-Revision: `base-internal-layout-v0`  
-Status: Concept study only; not fabrication or procurement data  
-Coordinate frame: `+X` forward, `+Y` left, `+Z` up
+- Revision: `base-internal-layout-v1`
+- Status: Concept study only; not fabrication or procurement data
+- Coordinate frame: `+X` forward, `+Y` left, `+Z` up
 
 ## Recommendation
 
@@ -12,10 +12,10 @@ when the `10 L` tank is full:
 1. Put a low-profile, baffled tank in the front half of the base, with its
    centre at approximately `X=+185 mm`, `Y=0`, `Z=+68 mm`. It remains behind
    the front body edge and approximately behind the front axle load path.
-2. Package the battery as one `25.6 V`, `30 Ah`, `768 Wh` LiFePO4 system split
-   into two mechanically identical side modules around the rear-centre yaw
-   drive. The two modules are one electrical `8S` pack with one pack-level BMS;
-   they are not two casually paralleled retail batteries.
+2. Use three identical operator-swappable `25.6 V`, `10 Ah`, `256 Wh` LiFePO4
+   cartridges, with only one installed at a time. Put the active cartridge in a
+   low rear-centre drawer behind the yaw drive. The other two cartridges remain
+   offboard until exchanged between jobs or during a safe powered-down pause.
 3. Keep the yaw servo and gearbox on the centreline at approximately
    `X=-150 mm`. Give it a sealed dry chimney and conduct heat upward into the
    turret plate and an external finned heat spreader. Do not place a battery
@@ -35,21 +35,21 @@ when the `10 L` tank is full:
 
 ## Why This Placement Is Preferable
 
-The rear yaw assembly and battery are permanent masses. The water is a variable
-mass of almost `10 kg`. Locating the tank at the geometric centre would leave
-the dry robot strongly rear-heavy and still would not clear the rear turret
-drive. Putting the tank forward uses its variable mass to correct that permanent
-rear bias without placing water ahead of the chassis or relying on it for
-stability.
+The rear yaw assembly and installed cartridge are permanent operating masses.
+The water is a variable mass of almost `10 kg`. Putting the tank forward uses
+its variable mass to correct the rear bias without placing water ahead of the
+chassis or relying on it for stability. The smaller single cartridge leaves
+more service and cooling clearance around the yaw drive than the original
+single-route battery envelope.
 
 The resulting preliminary base-only trim is:
 
 | Tank state | Base mass | CoM X | CoM Z | Front axle static share |
 | --- | ---: | ---: | ---: | ---: |
-| Empty | `27.1 kg` | `-77 mm` | `90 mm` | `35.8%` |
-| Half | `32.1 kg` | `-36 mm` | `86 mm` | `43.3%` |
-| Full | `37.1 kg` | `-6 mm` | `84 mm` | `48.8%` |
-| Full, retracted `5 kg` mast and head | `42.8 kg` | `+4 mm` | `215 mm` | `50.7%` |
+| Empty | `21.4 kg` | `-48 mm` | `89 mm` | `41.2%` |
+| Half | `26.4 kg` | `-4 mm` | `85 mm` | `49.3%` |
+| Full | `31.4 kg` | `+26 mm` | `82 mm` | `54.8%` |
+| Full, retracted `5 kg` mast and head | `37.2 kg` | `+33 mm` | `233 mm` | `56.0%` |
 
 These are static arithmetic results from provisional point masses. They do not
 include suspension, acceleration, slope, hose drag, wind, slosh transient,
@@ -72,13 +72,14 @@ The arithmetic is:
 four-hour load energy = 117.84 W * 4 h = 471.36 Wh
 required nominal energy = 471.36 Wh / (0.85 end-of-life * 0.80 usable-to-reserve)
                         = 693.18 Wh
-selected study size = 25.6 V * 30 Ah = 768 Wh
-end-of-life runtime to 20% reserve = 4.43 h
+route inventory = 3 * (25.6 V * 10 Ah) = 768 Wh
+one-cartridge end-of-life runtime to 20% reserve = 1.48 h
+three-cartridge route runtime to 20% reserve = 4.43 h
 ```
 
-Therefore a `25.6 V`, `30 Ah` pack is the appropriate starting envelope. A
-`24 V`, `20 Ah` pack in the `480-512 Wh` class is a useful early prototype pack
-but is not a robust four-hour choice under this duty model. For scale, Tracer's
+Therefore the route carries three `25.6 V`, `10 Ah` cartridges while the robot
+carries only one. The operator expects two exchanges during a four-hour powered
+route under this conservative duty model. For scale, Tracer's
 current `24 V`, `20 Ah`, `480 Wh` LiFePO4 module is `216 x 150 x 100 mm` and
 `4.6 kg`; the product page and technical sheet are linked from
 [Tracer Power](https://tracerpower.com/products/batteries/tracer-24v-20ah-lifepo4-battery-module/).
@@ -87,14 +88,26 @@ Canbat's current `25.6 V`, `30 Ah`, `768 Wh` reference is approximately
 and tall case do not suit this concept; it is a mass/energy cross-check, not a
 selection ([Canbat CLI30-24 datasheet](https://www.canbat.com/downloads/CLI30-24.pdf)).
 
-The study conservatively carries `8.5 kg` of battery mass and allocates two
-`250 x 80 x 130 mm` conceptual modules. That split package requires battery-
-engineer design and certification. It must have one coordinated 8S BMS, cell-
-level temperature sensing, service disconnect, pre-charge where required,
-contactors, branch and pack fusing, isolation, crush protection, restrained
-mounts, and an ingress strategy. The `60 A` continuous BMS allowance is a
-packaging/electrical-design target; final current follows measured motor stall,
-actuator, pump, and interlock behavior.
+The study assigns one third of the earlier `8.5 kg` route-pack allowance to the
+installed cartridge: `2.833 kg` in a conceptual `135 x 190 x 75 mm` envelope.
+Each cartridge is a complete 8S battery with its own coordinated BMS,
+temperature sensing, fuse, keyed blind-mate connector, restrained enclosure and
+ingress strategy. The current placeholder is `20 A` continuous and `60 A`
+short-surge capability; final limits follow measured motor stall, actuator,
+pump and interlock behavior.
+
+### Cartridge exchange workflow
+
+The cartridges are **not hot-swappable**. Exchange occurs only between jobs or
+during a deliberate safe pause:
+
+1. Stop the chassis, park/retract working mechanisms and preserve job progress.
+2. Open traction and actuator contactors and complete an orderly shutdown.
+3. Confirm the pack-present/contactor indicators show a safe removal state.
+4. Unlatch and remove the keyed rear cartridge; insert and positively latch the
+   replacement.
+5. Restart, validate cartridge identity, BMS state, temperature and charge, then
+   repeat readiness checks before motion or mast operation resumes.
 
 Raspberry Pi documentation lists `800 mA` typical bare-board active current for
 Pi 5 and recommends a `5 V`, `5 A` supply when full peripheral current is
@@ -138,29 +151,36 @@ headspace; a production tank must grow slightly or reduce usable capacity.
 
 ## Mass Requirement Conflict
 
-The most important result is that the current `<10 kg` dry chassis target is not
-credible with the documented architecture. This deliberately rough budget is
-already `27.1 kg` dry before the detachable mast, and approximately `37.1 kg`
-with `10 L` of water. Battery alone is carried as `8.5 kg`; the current URDF's
-entire homogeneous blue base is only `10 kg`.
+The three-cartridge strategy removes approximately `5.67 kg` from the robot
+relative to carrying all `768 Wh` onboard. The deliberately rough budget is now
+approximately `21.4 kg` dry before the detachable mast and `31.4 kg` with
+`10 L` of water. Only one `2.833 kg` cartridge is installed; all three
+cartridges still total the earlier `8.5 kg` route inventory offboard.
+
+The current `<10 kg` dry chassis target therefore remains unmet, but the gap is
+smaller and no individual battery exchange requires handling the complete route
+energy mass.
 
 This is not a tolerance problem. It requires a product-level choice among:
 
 - make the `10 L` tank removable and separately handled;
-- make the battery a separately handled/swappable cartridge;
+- retain the selected three-cartridge exchange workflow;
 - reduce reserve-water capacity;
 - accept a materially heavier wheeled base and define ramp/lift handling;
-- reduce runtime and use rapid battery swaps; or
+- reduce average power and validate whether smaller cartridges are practical; or
 - remove/replace major actuators after measured subsystem studies.
 
-The recommended near-term prototype is a wheeled `25-30 kg` dry base with a
-removable empty tank and removable battery for vehicle loading. One person can
-roll it on site, but the complete wet base should not be specified as a routine
-manual lift without a separate manual-handling assessment.
+The recommended near-term prototype is now a roughly `21 kg` dry study base with
+one cartridge installed, while additional component optimization targets a
+`15-18 kg` assembled dry robot. One person can roll it on site, but the complete
+wet base should not be specified as a routine manual lift without a separate
+manual-handling assessment.
 
 ## Service And Safety Details To Preserve
 
-- Battery modules extract rearward or upward without removing the tank.
+- The single installed cartridge extracts rearward without removing the tank.
+- A mechanical/electrical interlock prevents unlatching before contactors open
+  and prevents startup before positive latching and BMS checks complete.
 - The tank extracts forward/upward without disturbing battery high-current
   wiring.
 - The wet bay has a drain path to ground that cannot cross electronics.

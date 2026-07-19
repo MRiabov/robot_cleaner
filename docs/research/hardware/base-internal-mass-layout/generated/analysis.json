@@ -1,132 +1,134 @@
 {
-  "revision": "base-internal-layout-v0",
+  "revision": "base-internal-layout-v1",
   "tank_gross_geometric_capacity_l": 9.996000000000002,
   "power": {
     "average_power_w": 117.84,
     "four_hour_energy_wh": 471.36,
-    "required_nominal_energy_wh": 693.1764705882352,
-    "selected_nominal_energy_wh": 768.0,
-    "beginning_of_life_runtime_h": 6.517311608961303,
-    "end_of_life_runtime_to_reserve_h": 4.4317718940936865,
+    "required_route_energy_wh": 693.1764705882352,
+    "cartridge_count": 3.0,
+    "per_cartridge_energy_wh": 256.0,
+    "total_route_energy_wh": 768.0,
+    "cartridge_beginning_of_life_runtime_h": 2.1724372029871013,
+    "cartridge_end_of_life_runtime_to_reserve_h": 1.4772572980312288,
+    "route_end_of_life_runtime_to_reserve_h": 4.4317718940936865,
     "average_current_at_nominal_voltage_a": 4.6031249999999995
   },
   "scenarios": {
     "base_empty": {
       "tank_fill_fraction": 0.0,
       "mast_case": null,
-      "total_mass_kg": 27.1,
+      "total_mass_kg": 21.433,
       "center_of_mass_m": [
-        -0.07671586715867158,
-        -0.00040590405904059035,
-        0.08968634686346863
+        -0.04775288107124527,
+        -0.0005132272663649513,
+        0.08861253674240656
       ],
-      "front_axle_load_fraction": 0.3579335793357934,
-      "rear_axle_load_fraction": 0.6420664206642066,
-      "front_axle_load_n": 95.15700000000001,
-      "rear_axle_load_n": 170.694,
-      "static_front_support_margin_nm": 166.61304,
-      "static_lateral_support_margin_nm": 92.93994
+      "front_axle_load_fraction": 0.4115687387569532,
+      "rear_axle_load_fraction": 0.5884312612430468,
+      "front_axle_load_n": 86.53550875,
+      "rear_axle_load_n": 123.72222125,
+      "static_front_support_margin_nm": 125.68216387500003,
+      "static_lateral_support_margin_nm": 73.4822955
     },
     "base_half": {
       "tank_fill_fraction": 0.5,
       "mast_case": null,
-      "total_mass_kg": 32.09,
+      "total_mass_kg": 26.423000000000002,
       "center_of_mass_m": [
-        -0.0360190090370832,
-        -0.00034278591461514487,
-        0.08623636646930508
+        -0.003797354577451457,
+        -0.0004163039775952768,
+        0.0846254210347046
       ],
-      "front_axle_load_fraction": 0.4332981314128089,
-      "rear_axle_load_fraction": 0.5667018685871912,
-      "front_axle_load_n": 136.40350833333335,
-      "rear_axle_load_n": 178.3993916666667,
-      "static_front_support_margin_nm": 184.48048350000002,
-      "static_lateral_support_margin_nm": 110.07310500000001
+      "front_axle_load_fraction": 0.4929678618936084,
+      "rear_axle_load_fraction": 0.5070321381063916,
+      "front_axle_load_n": 127.78201708333334,
+      "rear_axle_load_n": 131.42761291666667,
+      "static_front_support_margin_nm": 143.54960737500002,
+      "static_lateral_support_margin_nm": 90.6154605
     },
     "base_full": {
       "tank_fill_fraction": 1.0,
       "mast_case": null,
-      "total_mass_kg": 37.08,
+      "total_mass_kg": 31.413,
       "center_of_mass_m": [
-        -0.006275620280474653,
-        -0.00029665587918015104,
-        0.08371494066882416
+        0.026193375354152743,
+        -0.0003501734950498201,
+        0.08190502339795626
       ],
-      "front_axle_load_fraction": 0.4883784809620839,
-      "rear_axle_load_fraction": 0.5116215190379161,
-      "front_axle_load_n": 177.65001666666663,
-      "rear_axle_load_n": 186.10478333333336,
-      "static_front_support_margin_nm": 202.34792700000003,
-      "static_lateral_support_margin_nm": 127.20626999999999
+      "front_axle_load_fraction": 0.5485062506558384,
+      "rear_axle_load_fraction": 0.45149374934416164,
+      "front_axle_load_n": 169.02852541666667,
+      "rear_axle_load_n": 139.13300458333336,
+      "static_front_support_margin_nm": 161.417050875,
+      "static_lateral_support_margin_nm": 107.74862549999999
     },
     "travel_empty": {
       "tank_fill_fraction": 0.0,
       "mast_case": "travel",
-      "total_mass_kg": 32.85,
+      "total_mass_kg": 27.183,
       "center_of_mass_m": [
-        -0.05113415997337021,
-        -0.000334855403348554,
-        0.25934211272935187
+        -0.022964523971791606,
+        -0.0004046646801309642,
+        0.2938645809203991
       ],
-      "front_axle_load_fraction": 0.40530711116042556,
-      "rear_axle_load_fraction": 0.5946928888395744,
-      "front_axle_load_n": 130.613661681892,
-      "rear_axle_load_n": 191.644838318108,
-      "static_front_support_margin_nm": 193.72059269177836,
-      "static_lateral_support_margin_nm": 112.68256500000001
+      "front_axle_load_fraction": 0.45747310375594147,
+      "rear_axle_load_fraction": 0.5425268962440586,
+      "front_axle_load_n": 121.99217043189199,
+      "rear_axle_load_n": 144.67305956810802,
+      "static_front_support_margin_nm": 152.78971656677834,
+      "static_lateral_support_margin_nm": 93.2249205
     },
     "travel_full": {
       "tank_fill_fraction": 1.0,
       "mast_case": "travel",
-      "total_mass_kg": 42.83,
+      "total_mass_kg": 37.163000000000004,
       "center_of_mass_m": [
-        0.0038884624066025807,
-        -0.00025682932523931826,
-        0.21464016818022902
+        0.03288365699418208,
+        -0.0002959933266959072,
+        0.23307512588217333
       ],
-      "front_axle_load_fraction": 0.5072008563085233,
-      "rear_axle_load_fraction": 0.4927991436914767,
-      "front_axle_load_n": 213.10667834855866,
-      "rear_axle_load_n": 207.05562165144136,
-      "static_front_support_margin_nm": 229.45547969177835,
-      "static_lateral_support_margin_nm": 146.948895
+      "front_axle_load_fraction": 0.5608956611003372,
+      "rear_axle_load_fraction": 0.4391043388996628,
+      "front_axle_load_n": 204.4851870985587,
+      "rear_axle_load_n": 160.08384290144136,
+      "static_front_support_margin_nm": 188.52460356677838,
+      "static_lateral_support_margin_nm": 127.49125050000002
     },
     "cleaning_empty": {
       "tank_fill_fraction": 0.0,
       "mast_case": "cleaning",
-      "total_mass_kg": 32.85,
+      "total_mass_kg": 27.183,
       "center_of_mass_m": [
-        0.07689657010017503,
-        -0.000334855403348554,
-        0.7371593022939593
+        0.13175752594602327,
+        -0.0004046646801309642,
+        0.8712951322648923
       ],
-      "front_axle_load_fraction": 0.6424010557410649,
-      "rear_axle_load_fraction": 0.3575989442589351,
-      "front_axle_load_n": 207.01920062153198,
-      "rear_axle_load_n": 115.23929937846806,
-      "static_front_support_margin_nm": 152.46160166437278,
-      "static_lateral_support_margin_nm": 112.68256500000001
+      "front_axle_load_fraction": 0.7439954184185616,
+      "rear_axle_load_fraction": 0.25600458158143835,
+      "front_axle_load_n": 198.397709371532,
+      "rear_axle_load_n": 68.26752062846802,
+      "static_front_support_margin_nm": 111.53072553937274,
+      "static_lateral_support_margin_nm": 93.2249205
     },
     "cleaning_full": {
       "tank_fill_fraction": 1.0,
       "mast_case": "cleaning",
-      "total_mass_kg": 42.83,
+      "total_mass_kg": 37.163000000000004,
       "center_of_mass_m": [
-        0.10208620891409644,
-        -0.00025682932523931826,
-        0.5811191473349654
+        0.14605561520304472,
+        -0.0002959933266959072,
+        0.6554386239097103
       ],
-      "front_axle_load_fraction": 0.6890485350261045,
-      "rear_axle_load_fraction": 0.3109514649738955,
-      "front_axle_load_n": 289.51221728819866,
-      "rear_axle_load_n": 130.65008271180136,
-      "static_front_support_margin_nm": 188.19648866437277,
-      "static_lateral_support_margin_nm": 146.948895
+      "front_axle_load_fraction": 0.7704733614871199,
+      "rear_axle_load_fraction": 0.22952663851288013,
+      "front_axle_load_n": 280.8907260381987,
+      "rear_axle_load_n": 83.67830396180136,
+      "static_front_support_margin_nm": 147.26561253937277,
+      "static_lateral_support_margin_nm": 127.49125050000002
     }
   },
   "clearances_m": {
-    "battery_left_to_servo": 0.010000000000000002,
-    "battery_right_to_servo": 0.010000000000000002,
+    "battery_cartridge_to_servo": 0.014999999999999986,
     "pump_to_tank": 0.0024999999999999883,
     "pump_to_servo": 0.0175
   }

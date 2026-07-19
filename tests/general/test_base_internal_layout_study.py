@@ -25,12 +25,15 @@ def test_tank_and_battery_envelopes_meet_study_targets(
     analysis = build_analysis(layout)
 
     assert tank_geometric_capacity_l(layout) == pytest.approx(10.0, abs=0.01)
-    assert analysis["power"]["selected_nominal_energy_wh"] == 768.0
+    assert analysis["power"]["cartridge_count"] == 3
+    assert analysis["power"]["per_cartridge_energy_wh"] == 256.0
+    assert analysis["power"]["total_route_energy_wh"] == 768.0
     assert (
-        analysis["power"]["selected_nominal_energy_wh"]
-        > analysis["power"]["required_nominal_energy_wh"]
+        analysis["power"]["total_route_energy_wh"]
+        > analysis["power"]["required_route_energy_wh"]
     )
-    assert analysis["power"]["end_of_life_runtime_to_reserve_h"] >= 4.0
+    assert analysis["power"]["cartridge_end_of_life_runtime_to_reserve_h"] >= 1.4
+    assert analysis["power"]["route_end_of_life_runtime_to_reserve_h"] >= 4.0
 
 
 @pytest.mark.parametrize("fill_fraction", [0.0, 0.5, 1.0])
@@ -45,12 +48,15 @@ def test_tank_fill_keeps_base_center_between_axles_and_near_centerline(
     assert 0.0 < summary["front_axle_load_fraction"] < 1.0
 
 
-def test_full_tank_corrects_permanent_rear_bias(layout: dict[str, object]) -> None:
+def test_full_tank_moves_rear_biased_empty_base_to_balanced_axle_loads(
+    layout: dict[str, object],
+) -> None:
     empty = scenario_summary(layout, 0.0)
     full = scenario_summary(layout, 1.0)
 
     assert empty["center_of_mass_m"][0] < 0.0
-    assert abs(full["center_of_mass_m"][0]) < 0.01
+    assert abs(full["center_of_mass_m"][0]) < 0.04
+    assert 0.5 < full["front_axle_load_fraction"] < 0.6
     assert full["front_axle_load_fraction"] > empty["front_axle_load_fraction"]
 
 
@@ -59,11 +65,10 @@ def test_invalid_tank_fraction_fails_closed(layout: dict[str, object]) -> None:
         scenario_summary(layout, 1.01)
 
 
-def test_battery_modules_clear_yaw_servo(layout: dict[str, object]) -> None:
+def test_battery_cartridge_clears_yaw_servo(layout: dict[str, object]) -> None:
     clearances = build_analysis(layout)["clearances_m"]
 
-    assert clearances["battery_left_to_servo"] >= 0.01 - 1e-9
-    assert clearances["battery_right_to_servo"] >= 0.01 - 1e-9
+    assert clearances["battery_cartridge_to_servo"] >= 0.01 - 1e-9
 
 
 def test_glb_exports_named_packaging_components(
@@ -75,6 +80,6 @@ def test_glb_exports_named_packaging_components(
     scene = trimesh.load(output, force="scene", process=False)
 
     assert isinstance(scene, trimesh.Scene)
-    assert {"battery_left", "battery_right", "tank_shell", "yaw_servo"}.issubset(
+    assert {"battery_cartridge", "tank_shell", "yaw_servo"}.issubset(
         scene.graph.nodes_geometry
     )

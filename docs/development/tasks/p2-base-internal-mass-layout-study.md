@@ -41,7 +41,8 @@ qualification.
 - One versioned JSON source containing component envelopes, provisional masses,
   locations, battery assumptions, power duty cycles, and tank parameters.
 - A reproducible GLB model, dimensioned PNG drawings, numerical analysis, and a
-  LaTeX/PDF engineering report.
+  LaTeX/PDF engineering report. The route-energy case uses three equal
+  operator-swappable cartridges with one installed at a time.
 - Static centre-of-mass and front/rear axle-load sensitivity at empty, half,
   and full tank states.
 - Preliminary packaging and thermal zoning recommendations.
@@ -58,14 +59,16 @@ qualification.
 
 - Coordinates use robot `+X` forward, `+Y` left, and `+Z` up; dimensions are
   metres and masses are kilograms.
-- Battery and water mass remain laterally symmetric and below the electronics
-  tray.
+- The installed battery cartridge and water mass remain laterally centred and
+  below the electronics tray.
 - Tank fill must not move the base centre of mass outside the wheelbase.
 - The tank is physically separated from the dry power/electronics bay.
 - The yaw drive rejects a packaging concept without an upward conductive heat
   path and temperature sensing.
 - Battery energy sizing retains 20% operational reserve at 85% end-of-life
-  capacity under the documented duty-cycle assumptions.
+  capacity under the documented duty-cycle assumptions. Cartridge exchange is
+  not hot-swap: it occurs only between jobs or in a safe pause after contactors
+  open and the robot powers down, followed by restart/readiness checks.
 
 ## Acceptance Scenarios
 
@@ -80,8 +83,9 @@ qualification.
 
 - Given the versioned load/duty assumptions,
 - when four-hour energy is calculated,
-- then selected nominal energy exceeds the requirement after 20% reserve and
-  15% end-of-life capacity loss.
+- then three `256 Wh` cartridges together exceed the route requirement after
+  20% reserve and 15% end-of-life capacity loss, while only one cartridge mass
+  is installed on the robot.
 
 ### Scenario: invalid tank fraction fails
 
@@ -125,12 +129,13 @@ explicitly defers supplier selection and physical validation.
 
 - Obtain actuator, motor, pump, and battery supplier drawings and measured
   power traces before freezing the envelope.
-- Decide whether `PHY-001/PHY-002` are revised, or whether battery/tank become
-  removable separately handled modules. The present estimate does not meet the
-  less-than-`10 kg` dry chassis target.
-- A battery engineer must approve the mechanically split 8S pack, cell
-  interconnect, BMS, fusing, isolation, service disconnect, and certification
-  approach before procurement or fabrication.
+- Decide whether `PHY-001/PHY-002` are revised or whether further mechanism
+  simplification is required. The three-cartridge architecture reduces
+  installed battery mass but still does not meet the less-than-`10 kg` dry
+  chassis target.
+- A battery engineer must approve each 8S cartridge, its BMS, fusing, keyed
+  blind-mate connector, interlock, service disconnect, isolation and
+  certification approach before procurement or fabrication.
 
 ## Completion Checklist
 

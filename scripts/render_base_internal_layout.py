@@ -149,14 +149,25 @@ def power_summary(layout: dict[str, Any]) -> dict[str, float]:
     retained = float(battery["end_of_life_capacity_fraction"])
     usable = 1.0 - float(battery["operational_reserve_fraction"])
     required_wh = energy_wh / (retained * usable)
-    nominal_wh = float(battery["nominal_energy_wh"])
+    cartridge_wh = float(battery["cartridge_energy_wh"])
+    cartridge_count = float(battery["cartridge_count"])
+    route_wh = float(battery["total_route_energy_wh"])
     return {
         "average_power_w": average_w,
         "four_hour_energy_wh": energy_wh,
-        "required_nominal_energy_wh": required_wh,
-        "selected_nominal_energy_wh": nominal_wh,
-        "beginning_of_life_runtime_h": nominal_wh / average_w,
-        "end_of_life_runtime_to_reserve_h": nominal_wh * retained * usable / average_w,
+        "required_route_energy_wh": required_wh,
+        "cartridge_count": cartridge_count,
+        "per_cartridge_energy_wh": cartridge_wh,
+        "total_route_energy_wh": route_wh,
+        "cartridge_beginning_of_life_runtime_h": cartridge_wh / average_w,
+        "cartridge_end_of_life_runtime_to_reserve_h": cartridge_wh
+        * retained
+        * usable
+        / average_w,
+        "route_end_of_life_runtime_to_reserve_h": route_wh
+        * retained
+        * usable
+        / average_w,
         "average_current_at_nominal_voltage_a": average_w
         / float(battery["nominal_voltage_v"]),
     }
@@ -196,8 +207,7 @@ def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
         name: scenario_summary(layout, fill, mast)
         for name, fill, mast in scenario_specs
     }
-    battery_left = component(layout, "battery_left")
-    battery_right = component(layout, "battery_right")
+    battery = component(layout, "battery_cartridge")
     servo = component(layout, "yaw_servo")
     tank = component(layout, "tank_shell")
     pump = component(layout, "pump")
@@ -207,8 +217,7 @@ def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
         "power": power_summary(layout),
         "scenarios": scenarios,
         "clearances_m": {
-            "battery_left_to_servo": horizontal_clearance(battery_left, servo),
-            "battery_right_to_servo": horizontal_clearance(battery_right, servo),
+            "battery_cartridge_to_servo": horizontal_clearance(battery, servo),
             "pump_to_tank": horizontal_clearance(pump, tank),
             "pump_to_servo": horizontal_clearance(pump, servo),
         },
@@ -284,12 +293,15 @@ def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) 
     axis.set_facecolor("#f5f7fa")
     axis.add_patch(Rectangle((-0.375, -0.2), 0.75, 0.4, fill=False, lw=2.0))
     labels = {
-        "battery_left": "LFP-L",
-        "battery_right": "LFP-R",
+        "battery_cartridge": "256 Wh\ncartridge",
         "yaw_servo": "Yaw\nservo",
         "extension_drive": "Winch",
         "tank_shell": "10 L baffled\ntank",
         "pump": "Pump",
+    }
+    label_offsets = {
+        "battery_cartridge": (0.0, 0.06),
+        "extension_drive": (0.0, -0.015),
     }
     for item in _drawable_components(layout):
         if item["shape"] == "cylinder_z":
@@ -310,9 +322,10 @@ def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) 
                 )
             )
         if item["id"] in labels:
+            offset_x, offset_y = label_offsets.get(item["id"], (0.0, 0.0))
             axis.text(
-                item["center_m"][0],
-                item["center_m"][1],
+                item["center_m"][0] + offset_x,
+                item["center_m"][1] + offset_y,
                 labels[item["id"]],
                 ha="center",
                 va="center",
@@ -480,9 +493,11 @@ def write_report_values(analysis: dict[str, Any], output: Path) -> None:
         f"\\newcommand{{\\FullFrontLoad}}{{{full['front_axle_load_fraction'] * 100:.1f}}}",
         f"\\newcommand{{\\AveragePower}}{{{power['average_power_w']:.0f}}}",
         f"\\newcommand{{\\FourHourEnergy}}{{{power['four_hour_energy_wh']:.0f}}}",
-        f"\\newcommand{{\\RequiredEnergy}}{{{power['required_nominal_energy_wh']:.0f}}}",
-        f"\\newcommand{{\\SelectedEnergy}}{{{power['selected_nominal_energy_wh']:.0f}}}",
-        f"\\newcommand{{\\AgedRuntime}}{{{power['end_of_life_runtime_to_reserve_h']:.1f}}}",
+        f"\\newcommand{{\\RequiredEnergy}}{{{power['required_route_energy_wh']:.0f}}}",
+        f"\\newcommand{{\\CartridgeEnergy}}{{{power['per_cartridge_energy_wh']:.0f}}}",
+        f"\\newcommand{{\\RouteEnergy}}{{{power['total_route_energy_wh']:.0f}}}",
+        f"\\newcommand{{\\CartridgeRuntime}}{{{power['cartridge_end_of_life_runtime_to_reserve_h']:.1f}}}",
+        f"\\newcommand{{\\RouteRuntime}}{{{power['route_end_of_life_runtime_to_reserve_h']:.1f}}}",
     ]
     output.write_text("\n".join(lines) + "\n", encoding="ascii")
 
