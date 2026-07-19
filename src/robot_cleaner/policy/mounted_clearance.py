@@ -170,6 +170,10 @@ class MountedClearanceGate:
         at_s: float,
     ) -> MountedClearanceAssessment: ...
 
+    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+        """Authorize the measured pose when bounded compliance owns normal depth."""
+        ...
+
 
 @dataclass
 class PredictiveMountedClearanceGate(MountedClearanceGate):
@@ -206,6 +210,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             target_head_position_m,
             at_s=at_s,
             recovery_target_m=None,
+            measured_contact=False,
         )
 
     def authorize_correction(
@@ -220,7 +225,24 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             target_head_position_m,
             at_s=at_s,
             recovery_target_m=desired_head_position_m,
+            measured_contact=False,
         )
+
+    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+        """Recheck base, measured mast, and current tool without nominal-depth error."""
+        pose, rejected = self._current_pose(at_s)
+        if rejected is not None:
+            return rejected
+        assert pose is not None and pose.position_m is not None
+        assessment = self._authorize_motion(
+            pose.position_m,
+            at_s=at_s,
+            recovery_target_m=pose.position_m,
+            measured_contact=True,
+        )
+        if assessment.safe:
+            self._expected_head_position_m = pose.position_m
+        return assessment
 
     def _authorize_motion(
         self,
@@ -228,6 +250,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         *,
         at_s: float,
         recovery_target_m: tuple[float, float, float] | None,
+        measured_contact: bool,
     ) -> MountedClearanceAssessment:
         pose, rejected = self._current_pose(at_s)
         if rejected is not None:
@@ -293,10 +316,21 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             rigid_tool_blocked = _swept_tool_envelope_intersects_bounds(
                 tool_path,
                 current_axis=_vector_between(centerline[-2], centerline[-1]),
-                target_axis=_vector_between(centerline[0], target_head_position_m),
+                target_axis=(
+                    _vector_between(centerline[-2], centerline[-1])
+                    if measured_contact
+                    else _vector_between(centerline[0], target_head_position_m)
+                ),
                 bounds=obstacle.bounds,
                 parameters=self.parameters,
-                inflation_m=(inflation + self.parameters.future_flex_error_bound_m),
+                inflation_m=(
+                    inflation
+                    + (
+                        0.0
+                        if measured_contact
+                        else self.parameters.future_flex_error_bound_m
+                    )
+                ),
                 extents=(
                     self.parameters.rigid_tool_back_extent_m,
                     self.parameters.rigid_tool_front_extent_m,
@@ -312,10 +346,21 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 and _swept_tool_envelope_intersects_bounds(
                     tool_path,
                     current_axis=_vector_between(centerline[-2], centerline[-1]),
-                    target_axis=_vector_between(centerline[0], target_head_position_m),
+                    target_axis=(
+                        _vector_between(centerline[-2], centerline[-1])
+                        if measured_contact
+                        else _vector_between(centerline[0], target_head_position_m)
+                    ),
                     bounds=obstacle.bounds,
                     parameters=self.parameters,
-                    inflation_m=(inflation + self.parameters.future_flex_error_bound_m),
+                    inflation_m=(
+                        inflation
+                        + (
+                            0.0
+                            if measured_contact
+                            else self.parameters.future_flex_error_bound_m
+                        )
+                    ),
                     extents=(
                         self.parameters.tool_back_extent_m,
                         self.parameters.tool_front_extent_m,
@@ -346,7 +391,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                     + mast_geometry.position_error_bound_m
                 )
             )
-            predicted_mast_blocked = any(
+            predicted_mast_blocked = not measured_contact and any(
                 _segment_intersects_inflated_bounds(
                     start,
                     (
@@ -623,6 +668,10 @@ class FakeMountedClearanceGate(MountedClearanceGate):
         at_s: float,
     ) -> MountedClearanceAssessment:
         del target_head_position_m, desired_head_position_m, at_s
+        return self._assessment()
+
+    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+        del at_s
         return self._assessment()
 
     def _assessment(self) -> MountedClearanceAssessment:

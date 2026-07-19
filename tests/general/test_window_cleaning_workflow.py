@@ -1,6 +1,8 @@
 """Measured execution tests for the top-first multi-panel window workflow."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+import pytest
 
 from robot_cleaner.domain.cleaning import (
     ExteriorMemberInterval,
@@ -103,6 +105,23 @@ class LinearWindowProvider:
             elevation_rad=compensated[2],
         )
 
+    def compensated_pose_for_contact_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        nominal = self.head_target_for_pose(pose)
+        return MastTargetPose(
+            extension_m=nominal[0],
+            yaw_rad=(
+                nominal[1] + desired_head_position_m[1] - measured_head_position_m[1]
+            ),
+            elevation_rad=(
+                nominal[2] + desired_head_position_m[2] - measured_head_position_m[2]
+            ),
+        )
+
 
 @dataclass
 class OneCorrectionClearanceGate:
@@ -159,6 +178,55 @@ class OneCorrectionClearanceGate:
             target_head_position_m=target_head_position_m,
             measured_head_position_m=target_head_position_m,
         )
+
+
+@dataclass
+class ContactCorrectionClearanceGate:
+    arrival_count: int = 0
+    correction_targets: list[tuple[float, float, float]] = field(default_factory=list)
+    measured_contact_calls: int = 0
+
+    def authorize(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        return OneCorrectionClearanceGate._safe(target_head_position_m)
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        del desired_head_position_m, at_s
+        self.correction_targets.append(target_head_position_m)
+        return OneCorrectionClearanceGate._safe(target_head_position_m)
+
+    def confirm_arrival(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        self.arrival_count += 1
+        measured = (
+            target_head_position_m[0] - 0.05,
+            target_head_position_m[1] - (0.02 if self.arrival_count == 1 else 0.0),
+            target_head_position_m[2],
+        )
+        return MountedClearanceAssessment(
+            parameter_revision="test-contact-correction",
+            safe=False,
+            reason=MountedClearanceReason.TRACKING_ERROR,
+            uncertainty_inflation_m=0.0,
+            tracking_error_m=(0.05385164807134505 if self.arrival_count == 1 else 0.05),
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=measured,
+        )
+
+    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+        del at_s
+        self.measured_contact_calls += 1
+        return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
 
 
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
@@ -300,6 +368,68 @@ def test_window_applies_one_bounded_cartesian_feedback_correction() -> None:
     assert workflow.phase is WindowCleaningPhase.COMPLETED
     assert gate.correction_calls == 1
     assert len(environment.received_mast_commands) > len(workflow.plan.strokes)  # type: ignore[union-attr]
+
+
+def test_contact_feedback_corrects_tangent_without_pushing_normal_depth() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    gate = ContactCorrectionClearanceGate()
+    workflow.clearance_gate = gate
+    workflow.contact_compression_provider = lambda: 0.010
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.ACQUIRING_CONTACT
+    workflow.advance()
+
+    contact_commands = environment.received_mast_commands[command_count:]
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert len(contact_commands) == 2
+    assert contact_commands[1].extension_m == pytest.approx(
+        contact_commands[0].extension_m
+    )
+    assert contact_commands[1].yaw_rad == pytest.approx(
+        contact_commands[0].yaw_rad + 0.02
+    )
+    assert gate.correction_targets[0][0] == pytest.approx(
+        contact_commands[0].extension_m
+    )
+    assert gate.measured_contact_calls == 1
+
+
+def test_excessive_contact_compression_pauses_without_normal_correction() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    gate = ContactCorrectionClearanceGate()
+    workflow.clearance_gate = gate
+    workflow.contact_compression_provider = lambda: 0.030
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.PAUSED
+    assert len(environment.received_mast_commands) == command_count + 1
+    assert gate.correction_targets == []
+    fault = next(
+        event
+        for event in workflow.runtime.event_log.events
+        if event.event_name is EventName.CLEANING_FAULT
+    )
+    assert fault.fields["brush_compression_m"] == 0.030
 
 
 def test_missing_measured_pose_pauses_before_water_is_enabled() -> None:

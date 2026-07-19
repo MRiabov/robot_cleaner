@@ -740,6 +740,16 @@ Completion is hierarchical and evidence-backed:
   instead of disguising a short remainder with a broad nominal scale. Exterior
   members split contacted paths. An unreachable bottom strip is acceptable only
   at or above `80%` confirmed glass-area coverage.
+- Backoff and free-space alignment retain full three-axis Cartesian correction.
+  During contact acquisition and cleaning, measured brush compression between
+  `2` and `20 mm` owns facade-normal depth: the policy does not command the
+  rigid head farther through the nominal glass plane to erase compliant normal
+  deflection. It still corrects pane-tangential error to `5 mm`. Before accepting
+  a compression-backed arrival, deterministic clearance rechecks the measured
+  rigid carrier, flexible mast, obstacle envelope, base drift, and base tilt.
+  Missing/insufficient contact continues guarded acquisition; excessive
+  compression, unsafe measured geometry, or exhausted correction budget fails
+  closed with water off.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final

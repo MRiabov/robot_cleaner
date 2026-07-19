@@ -40,6 +40,11 @@ from robot_cleaner.policy.oracle import (
     CartesianPaneMapping,
     DeterministicCartesianWindowProvider,
 )
+from robot_cleaner.policy.window_cleaning import (
+    CONTACT_TANGENTIAL_TOLERANCE_M,
+    MAXIMUM_CONTACT_COMPRESSION_M,
+    MINIMUM_CONTACT_COMPRESSION_M,
+)
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.environment.site.residential import (
@@ -67,7 +72,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v6"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v7"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -525,6 +530,11 @@ def _review_manifest(
             "clearance_parameter_revision": (
                 M5_EXACT_SCENE_CLEARANCE_PARAMETERS.revision
             ),
+            "contact_compression_bounds_m": (
+                MINIMUM_CONTACT_COMPRESSION_M,
+                MAXIMUM_CONTACT_COMPRESSION_M,
+            ),
+            "contact_tangential_tolerance_m": CONTACT_TANGENTIAL_TOLERANCE_M,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
@@ -609,6 +619,11 @@ def _failed_review_manifest(
             "clearance_parameter_revision": (
                 M5_EXACT_SCENE_CLEARANCE_PARAMETERS.revision
             ),
+            "contact_compression_bounds_m": (
+                MINIMUM_CONTACT_COMPRESSION_M,
+                MAXIMUM_CONTACT_COMPRESSION_M,
+            ),
+            "contact_tangential_tolerance_m": CONTACT_TANGENTIAL_TOLERANCE_M,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
