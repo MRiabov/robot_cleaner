@@ -1568,6 +1568,25 @@ entities and a fixed site camera do not satisfy the full per-scene
 materialization, robot reset/step, stable instance mapping, physics, visual
 sample review, or M8-FINAL requirements below.
 
+`just render-dispatch render-m8-final-qualification-corpus ...` is the separate
+full qualification executor. For every exact neutral unit it compiles the
+non-flat terrain, audits the post-compilation task oracle, renders a low-
+resolution lot-local O1--O9 overview with the locked texture/vegetation/asset
+catalogs, publishes an O1--O6 ENVF-1 bundle, loads the rigid robot through
+LOAD-1, resets at the qualified default spawn, advances simulation time, checks
+stable semantic mapping and one-native-terrain parity, records measured costs,
+and enforces the checked-in qualification budget. Every result remains in its
+original ordinal as either complete evidence or a stage-specific failure. A
+development-prefix run remains explicitly incomplete; only the full 1,000-unit
+report can pass.
+
+The same command writes the corpus-wide categorical, compatible-pair,
+continuous-bin, terrain, and abnormal-soiling report plus the deterministic
+review selection. The selection contains declared fixed Dublin, Tralee and rear
+profiles, at least two members per required bucket, all measured extrema and
+performance outliers, and deterministic fill to 100; it is not itself a human
+review record.
+
 ### Registered inputs and failure accounting
 
 - The ordered 1,000 seeds and generator, capability, asset, material, renderer,
@@ -1724,6 +1743,22 @@ Until an `M8_REVIEW` O8 catalog replaces the current
 `QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
 blocked from final acceptance rather than being mislabeled as qualification
 evidence.
+
+`just reserve-m8-populations` consumes the checked-in outcome-independent
+ENV-011 population plan and writes immutable scene manifests, task-truth
+digests, structural fingerprints, mandatory and abnormal-soiling strata, exact
+generation failures, the sealed split catalog, and its audit. The catalog
+validator rejects cross-split exact or structural near-duplicates, unsealed or
+outcome-selected reservations, insufficient completion-eligible counts, and
+missing per-stratum/clean-control/abnormal-soiling coverage.
+
+`just evaluate-procedural-environments` no longer manufactures a one-scene PASS
+for four placeholder suites. It now reads the content-addressed neutral,
+execution, coverage, review-selection, independent-review, and population
+artifacts and fails closed on missing files, malformed/stale digests, incomplete
+denominators, budget/runtime failures, review gaps, task-oracle gaps, or split
+overlap. This implements the final orchestration contract but does not accept M8
+until the full corpus, reservations, and fresh independent reviews exist.
 
 The gate requires:
 
