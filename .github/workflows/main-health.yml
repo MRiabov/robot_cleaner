@@ -37,7 +37,7 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
       CI_HEALTH_NOTIFY_LOGIN: ${{ vars.CI_HEALTH_NOTIFY_LOGIN }}
-      MAIN_HEALTH_TIER_RESULTS: ${{ runner.temp }}/main-health-tiers
+      MAIN_HEALTH_TIER_RESULTS: /tmp/robot-cleaner-${{ github.run_id }}-main-health-tiers
     steps:
       - name: Check out pinned main source
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -81,4 +81,3 @@ jobs:
           else
             echo '## Main-health reporter failed before producing a result' >> "$GITHUB_STEP_SUMMARY"
           fi
-

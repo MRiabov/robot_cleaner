@@ -185,10 +185,10 @@ jobs:
       SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate || vars.SALAD_WORKER_IMAGE }}
       SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
       SALAD_REPLICAS: "4"
-      SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
-      SALAD_REGISTRY_CREDENTIAL_PATH: ${{ runner.temp }}/ghcr-read-token
-      SALAD_SOURCE_CREDENTIAL_PATH: ${{ runner.temp }}/github-source-key
-      SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
+      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
+      SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-ghcr-read-token
+      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-key
+      SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
       CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}

@@ -23,8 +23,8 @@ jobs:
       SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
       SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
       SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
-      SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
-      SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
+      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
+      SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
       CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
