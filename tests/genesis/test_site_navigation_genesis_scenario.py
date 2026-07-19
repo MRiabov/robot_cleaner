@@ -25,7 +25,7 @@ def test_two_window_job_uses_measured_genesis_chassis_motion() -> None:
     assert run.final_position.x_m == pytest.approx(1.0, abs=0.08)
     assert run.final_position.y_m == pytest.approx(1.0, abs=0.08)
     assert run.motion_evidence is not None
-    assert run.motion_evidence.drive_controller_revision == "m3-r2-wheel-v1"
+    assert run.motion_evidence.drive_controller_revision == "m3-r2-wheel-v2"
     assert set(run.motion_evidence.contacted_wheels) == {
         SensorId.WHEEL_FRONT_LEFT_CONTACT,
         SensorId.WHEEL_REAR_LEFT_CONTACT,

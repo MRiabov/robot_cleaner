@@ -103,7 +103,10 @@ def main() -> None:
             driven.chassis_position_m[1] - initial.chassis_position_m[1],
         )
         if drive.status is not CommandResultStatus.SUCCEEDED or displacement_m <= 0.005:
-            raise RuntimeError("LOAD_DRIVE_MEASURED_MOTION_MISSING")
+            raise RuntimeError(
+                "LOAD_DRIVE_MEASURED_MOTION_MISSING:"
+                f"{drive.status}:{drive.failure_reason}:{displacement_m:.9f}"
+            )
         if stop.status is not CommandResultStatus.SUCCEEDED:
             raise RuntimeError("LOAD_DRIVE_STOP_FAILED")
         stopped_planar_speed_mps = hypot(*stopped.chassis_velocity[:2])

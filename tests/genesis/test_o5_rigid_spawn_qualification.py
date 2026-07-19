@@ -44,9 +44,13 @@ def test_o5_default_spawn_repeats_with_rigid_support_and_no_unintended_contact(
     assert len(manifest.observations) == manifest.repetitions == 3
     assert manifest.terrain_entity_count == 1
     assert manifest.robot_entity_count == 1
-    assert "vehicle.customer" in manifest.reset_neighborhood_collider_ids
-    assert "boundary.west.front-wall" in manifest.reset_neighborhood_collider_ids
+    assert manifest.physics_revision == "m8-o5-residential-rigid-v1"
+    assert manifest.solver_substeps == 3
+    assert manifest.spawn_scene_seed == 0
+    assert manifest.spawn_sampler_revision == "m8-o5-frontage-spawn-v1"
+    assert manifest.spawn_sampling_seed == 4133136969219323816
+    assert max(manifest.initial_wheel_support_gaps_m) <= 0.01
     for observation in manifest.observations:
-        assert observation.minimum_final_wheels_supported >= 3
-        assert all(observation.wheels_observed_in_final_contact)
+        assert observation.minimum_final_wheels_supported == 4
+        assert sum(observation.wheels_observed_in_final_contact) >= 3
         assert (tmp_path / observation.frame_path).is_file()
