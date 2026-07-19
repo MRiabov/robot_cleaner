@@ -32,14 +32,12 @@ permissions:
 
 jobs:
   pilot:
-    runs-on:
-      - self-hosted
-      - Linux
-      - X64
-      - robot-ci
+    runs-on: ubuntu-24.04
     environment: salad-pilot
     timeout-minutes: 90
     env:
+      UV_NO_SYNC: "1"
+      PYTHONPATH: src:.
       SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
       SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
       SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
@@ -47,6 +45,7 @@ jobs:
       SALAD_REPLICAS: ${{ inputs.replicas }}
       SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-api-key
       SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-ghcr-token
+      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-source-key
       SALAD_STATE_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
@@ -63,40 +62,57 @@ jobs:
         env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
           SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
+          SALAD_GITHUB_SOURCE_SSH_KEY: ${{ secrets.SALAD_GITHUB_SOURCE_SSH_KEY }}
         run: |
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
           printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          printf '%s\n' "$SALAD_GITHUB_SOURCE_SSH_KEY" > "$SALAD_SOURCE_CREDENTIAL_PATH"
 
-      - name: Install locked tools
-        run: uv sync --locked --all-groups
+      - name: Install lightweight queue coordinator
+        run: uv sync --locked --only-group developer-compute --no-install-project
+
+      - name: Restore monthly accounting ledger
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+
+      - name: Explicitly request capacity
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_session
+          start --no-wait
 
       - name: Roll out authenticated worker image
         if: ${{ inputs.rollout_image }}
-        run: uv run --locked python -m scripts.developer_compute.salad_session rollout-image
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
 
-      - name: Explicitly start requested session
-        run: uv run --locked python -m scripts.developer_compute.salad_session start
+      - name: Wait for an existing-image worker
+        if: ${{ ! inputs.rollout_image }}
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session wait-ready
 
       - name: Submit native queue job
         env:
           PILOT_COMMAND: ${{ inputs.command }}
         run: >-
-          uv run --locked python -m scripts.development_dispatch
+          uv run --no-sync python -m scripts.development_dispatch
           --arguments "$PILOT_COMMAND" --remote --local-slots 1 --provider salad
 
       - name: Record observed session state
         if: always()
         run: >-
-          uv run --locked python -m scripts.developer_compute.salad_session status
+          uv run --no-sync python -m scripts.developer_compute.salad_session status
           >> "$GITHUB_STEP_SUMMARY"
 
       - name: Optional explicit stop
         if: ${{ always() && inputs.stop_after }}
         run: >-
-          uv run --locked python -m scripts.developer_compute.salad_session stop
+          uv run --no-sync python -m scripts.developer_compute.salad_session stop
           --force
+
+      - name: Persist monthly accounting ledger after an explicit stop
+        if: ${{ always() && inputs.stop_after }}
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state push
 
       - name: Remove credential files
         if: always()
-        run: rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
+        run: >-
+          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          "$SALAD_SOURCE_CREDENTIAL_PATH"

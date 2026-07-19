@@ -1,4 +1,4 @@
-"""Static contracts for operator-gated Salad workflows."""
+"""Static contracts for Salad-backed GitHub workflows."""
 
 from __future__ import annotations
 
@@ -6,114 +6,109 @@ from pathlib import Path
 
 import yaml
 
-IMAGE = Path(".github/workflows/salad-worker-image.yml")
+CI = Path(".github/workflows/ci.yml")
 PILOT = Path(".github/workflows/salad-pilot.yml")
+RECONCILE = Path(".github/workflows/salad-reconcile.yml")
+HEALTH = Path(".github/workflows/main-health.yml")
+WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
+QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
 CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
-DOCKER_IGNORE = Path(".dockerignore")
-GCLOUD_IGNORE = Path(".gcloudignore")
 
 
 def _workflow(path: Path) -> dict[object, object]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
+def test_authoritative_ci_uses_salad_without_self_hosted_runners() -> None:
+    workflow = _workflow(CI)
+    text = CI.read_text(encoding="utf-8")
+
+    assert workflow[True]["pull_request"] is None
+    assert workflow[True]["push"] == {"branches": ["main"]}
+    assert set(workflow["jobs"]) == {"changes", "worker-image", "salad-ci"}
+    assert workflow["jobs"]["salad-ci"]["runs-on"] == "ubuntu-24.04"
+    assert workflow["jobs"]["salad-ci"]["environment"] == "salad-pilot"
+    assert "self-hosted" not in text
+    assert "robot-ci" not in text
+    assert "scripts.developer_compute.salad_ci" in text
+    assert "salad-ci-general-shard" not in text
+    assert "worker_image_changed" in text
+    assert "rollout-image" in text
+    assert "start --no-wait" in text
+    assert "wait-ready" in text
+    assert "SALAD_GITHUB_SOURCE_SSH_KEY" in text
+    assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
+
+
+def test_pilot_is_manual_and_uses_a_lightweight_hosted_coordinator() -> None:
     workflow = _workflow(PILOT)
+    pilot = workflow["jobs"]["pilot"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
     assert workflow["permissions"] == {"contents": "read"}
-    assert workflow["jobs"]["pilot"]["environment"] == "salad-pilot"
-    assert workflow["jobs"]["pilot"]["runs-on"] == [
-        "self-hosted",
-        "Linux",
-        "X64",
-        "robot-ci",
-    ]
-    assert workflow[True]["workflow_dispatch"]["inputs"]["replicas"] == {
-        "description": "Explicit worker count for this pilot",
-        "required": True,
-        "default": "1",
-        "type": "choice",
-        "options": ["1", "4"],
-    }
-    assert workflow[True]["workflow_dispatch"]["inputs"]["rollout_image"] == {
-        "description": (
-            "Apply the configured image with protected registry authentication"
-        ),
-        "required": True,
-        "default": False,
-        "type": "boolean",
-    }
+    assert pilot["runs-on"] == "ubuntu-24.04"
+    assert pilot["environment"] == "salad-pilot"
     text = PILOT.read_text(encoding="utf-8")
-    assert "scripts.developer_compute.salad_session start" in text
-    assert "scripts.developer_compute.salad_session rollout-image" in text
-    assert "scripts.development_dispatch" in text
+    assert "--only-group developer-compute" in text
     assert "--provider salad" in text
-    assert "just salad-session-start" not in text
-    assert "SALAD_API_KEY" not in workflow["jobs"]["pilot"]["env"]
-    assert (
-        workflow["jobs"]["pilot"]["env"]["SALAD_REPLICAS"] == "${{ inputs.replicas }}"
-    )
-    assert "runner.temp" not in text
-    assert "/tmp/robot-cleaner-salad-${{ github.run_id }}-api-key" in text
+    assert "scripts.developer_compute.salad_session" in text
+    assert "start --no-wait" in text
 
 
-def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
-    workflow = _workflow(IMAGE)
+def test_idle_reconciler_is_hosted_and_never_contains_registry_secret() -> None:
+    workflow = _workflow(RECONCILE)
+    job = workflow["jobs"]["reconcile"]
+    text = RECONCILE.read_text(encoding="utf-8")
 
-    assert workflow[True] == {
-        "workflow_dispatch": None,
-        "pull_request": {"types": ["labeled"]},
-    }
-    assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
-    assert "salad-pilot-image" in workflow["jobs"]["build"]["if"]
-    assert "head.repo.full_name == github.repository" in workflow["jobs"]["build"]["if"]
-    assert workflow["jobs"]["build"]["runs-on"] == [
-        "self-hosted",
-        "Linux",
-        "X64",
-        "robot-ci",
-    ]
-    assert workflow["jobs"]["build"]["environment"] == "salad-pilot"
-    text = IMAGE.read_text(encoding="utf-8")
-    assert "ghcr.io/" in text
-    assert "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093" in text
-    assert (
-        "google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db"
-        in text
-    )
-    assert "cloudbuild.publish.yaml" in text
-    assert "docker/build-push-action" not in text
+    assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
+    assert job["runs-on"] == "ubuntu-24.04"
+    assert job["environment"] == "salad-pilot"
+    assert "salad_session reconcile" in text
+    assert "SALAD_GHCR_READ_TOKEN" not in text
+    assert "salad_state pull" in text
+    assert "salad_state push" in text
 
+
+def test_main_health_is_twice_daily_and_has_an_independent_watchdog() -> None:
+    health = HEALTH.read_text(encoding="utf-8")
+    watchdog = WATCHDOG.read_text(encoding="utf-8")
+
+    assert 'cron: "17 4,16 * * *"' in health
+    assert 'timezone: "Europe/Dublin"' in health
+    assert "cancel-in-progress: false" in health
+    assert "authoritative_full: true" in health
+    assert "runs-on: ubuntu-24.04" in health
+    assert "if: always()" in health
+    assert 'cron: "17 5,17 * * *"' in watchdog
+    assert "runs-on: ubuntu-24.04" in watchdog
+    assert "self-hosted" not in watchdog
+
+
+def test_qualification_evidence_has_no_self_hosted_runner_dependency() -> None:
+    workflow = _workflow(QUALIFICATION)
+
+    assert workflow["jobs"]["m8-checked-in-evidence"]["runs-on"] == "ubuntu-24.04"
+
+
+def test_cloud_build_publishes_an_immutable_private_image() -> None:
     cloud_build = _workflow(CLOUD_BUILD)
-    assert "machineType" not in cloud_build["options"]
-    assert cloud_build["availableSecrets"]["secretManager"] == [
-        {
-            "versionName": (
-                "projects/$PROJECT_ID/secrets/"
-                "robot-cleaner-ghcr-packages-write/versions/latest"
-            ),
-            "env": "GHCR_TOKEN",
-        }
-    ]
+    text = CLOUD_BUILD.read_text(encoding="utf-8")
+
+    assert cloud_build["availableSecrets"]["secretManager"][0]["env"] == "GHCR_TOKEN"
     assert cloud_build["artifacts"]["objects"]["paths"] == [
         "salad-image-coordinate.txt"
     ]
-    cloud_build_text = CLOUD_BUILD.read_text(encoding="utf-8")
-    assert 'cache_seed="${_CACHE_IMAGE}"' in cloud_build_text
-    assert 'cache_image="$${repository}:build-cache"' in cloud_build_text
-    assert (
-        'docker pull "$${cache_image}" || docker pull "$${cache_seed}" || true'
-        in cloud_build_text
-    )
-    assert '--cache-from "$${cache_image}"' in cloud_build_text
-    assert '--cache-from "$${cache_seed}"' in cloud_build_text
-    assert "BUILDKIT_INLINE_CACHE=1" in cloud_build_text
-    assert "tee /workspace/salad-image-push.log" in cloud_build_text
-    assert "_CACHE_IMAGE=${CACHE_IMAGE}" in text
+    assert "docker login ghcr.io" in text
+    assert "docker push" in text
+    assert "salad-image-coordinate.txt" in text
 
-    for ignore_file in (DOCKER_IGNORE, GCLOUD_IGNORE):
-        patterns = ignore_file.read_text(encoding="utf-8").splitlines()
-        assert "gha-creds-*.json" in patterns
-        assert ".env" in patterns
-        assert ".env.*" in patterns
+
+def test_cloud_build_context_contains_only_worker_inputs() -> None:
+    patterns = Path(".gcloudignore").read_text(encoding="utf-8").splitlines()
+
+    assert patterns[0].startswith("#")
+    assert "**" in patterns
+    assert "!uv.lock" in patterns
+    assert "!deploy/developer-compute-salad/Dockerfile" in patterns
+    assert "!deploy/developer-compute-salad/github_known_hosts" in patterns
+    assert "!scripts/developer_compute/salad_worker.py" in patterns

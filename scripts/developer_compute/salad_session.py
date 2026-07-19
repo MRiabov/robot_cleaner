@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import tempfile
 import time
 from datetime import UTC, datetime, timedelta
@@ -18,6 +19,7 @@ from scripts.developer_compute.salad_api import (
     SaladApiError,
     SaladClient,
     SaladContainerGroup,
+    SaladCpuAvailability,
     SaladInstance,
     SaladQueueJob,
 )
@@ -52,6 +54,8 @@ class SaladSettings(BaseSettings):
     worker_image: str
     registry_username: str | None = None
     registry_credential_path: Path | None = None
+    source_credential_path: Path | None = None
+    source_repository: str = "git@github.com:MRiabov/robot_cleaner.git"
     state_path: Path = Field(default_factory=_default_state_path)
     replicas: int = Field(default=4, ge=1, le=4)
     cpu: int = Field(default=8, ge=1, le=16)
@@ -61,6 +65,31 @@ class SaladSettings(BaseSettings):
     warning_usd: float = Field(default=40.0, gt=0.0)
     stop_usd: float = Field(default=60.0, gt=0.0)
     idle_minutes: int = Field(default=90, ge=15, le=720)
+
+
+def load_salad_settings(start: Path | None = None) -> SaladSettings:
+    """Load non-versioned coordinates from this worktree or its primary checkout."""
+    root = (start or Path.cwd()).resolve()
+    candidates = [root / ".env"]
+    result = subprocess.run(
+        ("git", "rev-parse", "--path-format=absolute", "--git-common-dir"),
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        candidates.append(Path(result.stdout.strip()).resolve().parent / ".env")
+    env_file = next(
+        (path for path in dict.fromkeys(candidates) if path.is_file()), None
+    )
+    settings = SaladSettings(_env_file=env_file)
+    if settings.registry_credential_path is None and env_file is not None:
+        if _registry_credential(env_file):
+            settings = settings.model_copy(
+                update={"registry_credential_path": env_file}
+            )
+    return settings
 
 
 class SaladStateStore:
@@ -97,7 +126,7 @@ class SaladStateStore:
 
 
 class SaladSessionManager:
-    """Provision, observe, and stop a four-worker explicit session."""
+    """Provision, observe, and stop the bounded shared worker session."""
 
     def __init__(
         self,
@@ -216,7 +245,18 @@ class SaladSessionManager:
     def status(self, now: datetime | None = None) -> SaladSessionState:
         """Refresh ready capacity and account only observed worker/job seconds."""
         timestamp = now or datetime.now(tz=UTC)
+        first_observation = not self.store.path.exists()
         previous = self.store.load(timestamp)
+        try:
+            availability = self.client.cpu_availability(
+                cpu=self.settings.cpu,
+                memory_mb=self.settings.memory_mb,
+                storage_bytes=self.settings.storage_bytes,
+            )
+        except SaladApiError as error:
+            if error.code == "SALAD_AUTH_REJECTED":
+                raise
+            availability = None
         try:
             group = self.client.get_container_group(self.settings.group_name)
         except SaladApiError as error:
@@ -230,7 +270,15 @@ class SaladSessionManager:
         else:
             instances = self.client.instances(self.settings.group_name)
             jobs = self.client.queue_jobs(self.settings.queue_name)
-        state = self._observed_state(previous, group, instances, jobs, timestamp)
+        state = self._observed_state(
+            previous,
+            group,
+            instances,
+            jobs,
+            timestamp,
+            first_observation=first_observation,
+            availability=availability,
+        )
         self.store.save(state)
         return state
 
@@ -255,7 +303,7 @@ class SaladSessionManager:
         return stopped
 
     def reconcile(self, now: datetime | None = None) -> SaladSessionState:
-        """Stop an idle explicit session; never scale up from queue demand."""
+        """Stop an idle shared session; never scale up from queue demand."""
         timestamp = now or datetime.now(tz=UTC)
         state = self.status(timestamp)
         idle = timestamp - state.last_activity_at
@@ -285,6 +333,9 @@ class SaladSessionManager:
         instances: tuple[SaladInstance, ...],
         jobs: tuple[SaladQueueJob, ...],
         now: datetime,
+        *,
+        first_observation: bool = False,
+        availability: SaladCpuAvailability | None = None,
     ) -> SaladSessionState:
         old_epochs = {item.instance_id: item for item in previous.epochs}
         running_ids = {
@@ -324,7 +375,19 @@ class SaladSessionManager:
         accounted = set(previous.accounted_job_ids)
         compute_seconds = previous.compute_seconds
         completed_jobs = previous.completed_jobs
-        last_activity = previous.last_activity_at
+        observed_activity = tuple(
+            timestamp
+            for timestamp in (
+                *(_provider_time(item.update_time) for item in instances),
+                *(_provider_time(item.create_time) for item in jobs),
+            )
+            if timestamp is not None
+        )
+        last_activity = (
+            max(observed_activity, default=now)
+            if first_observation
+            else previous.last_activity_at
+        )
         for job in jobs:
             if job.status.casefold() in _ACTIVE_JOB_STATES:
                 last_activity = now
@@ -356,6 +419,10 @@ class SaladSessionManager:
             start_requested_at=previous.start_requested_at,
             allocation_seconds=allocation_seconds,
             stopped_reason=previous.stopped_reason,
+            available_batch_nodes=(availability.batch_nodes if availability else None),
+            available_on_call_nodes=(
+                availability.on_call_nodes if availability else None
+            ),
         )
 
     def _group_payload(self) -> dict[str, object]:
@@ -368,15 +435,24 @@ class SaladSessionManager:
             },
             "image_caching": True,
         }
+        if self.settings.source_credential_path is None:
+            raise RuntimeError("SALAD_GITHUB_SOURCE_CREDENTIAL_REQUIRED")
+        source_key = _raw_credential(self.settings.source_credential_path)
+        if not source_key:
+            raise RuntimeError("SALAD_GITHUB_SOURCE_CREDENTIAL_EMPTY")
+        container["environment_variables"] = {
+            "SALAD_GITHUB_SOURCE_REPOSITORY": self.settings.source_repository,
+            "SALAD_GITHUB_SOURCE_SSH_KEY": source_key,
+        }
         if self.settings.worker_image.startswith("ghcr.io/"):
             if (
                 self.settings.registry_username is None
                 or self.settings.registry_credential_path is None
             ):
                 raise RuntimeError("SALAD_REGISTRY_CREDENTIAL_REQUIRED")
-            registry_token = self.settings.registry_credential_path.read_text(
-                encoding="utf-8"
-            ).strip()
+            registry_token = _registry_credential(
+                self.settings.registry_credential_path
+            )
             if not registry_token:
                 raise RuntimeError("SALAD_REGISTRY_CREDENTIAL_EMPTY")
             container["registry_authentication"] = {
@@ -442,6 +518,35 @@ def _job_result(job: SaladQueueJob) -> SaladJobResult | None:
     return None
 
 
+def _registry_credential(path: Path) -> str:
+    """Read one raw credential or a supported key from an ignored dotenv file."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    if not any("=" in line for line in content.splitlines()):
+        return content.strip()
+    keys = {"SALAD_GHCR_READ_TOKEN", "GITHUB_API_KEY_PACKAGES_READ_ONLY"}
+    for raw_line in content.splitlines():
+        line = raw_line.strip().removeprefix("export ").lstrip()
+        key, separator, value = line.partition("=")
+        if not separator or key.strip() not in keys:
+            continue
+        checked = value.strip()
+        if len(checked) >= 2 and checked[0] == checked[-1] and checked[0] in "'\"":
+            checked = checked[1:-1]
+        return checked
+    return ""
+
+
+def _raw_credential(path: Path) -> str:
+    """Read a dedicated raw credential file without accepting dotenv ambiguity."""
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 def _empty_state(now: datetime) -> SaladSessionState:
     return SaladSessionState(billing_month=now.strftime("%Y-%m"), last_activity_at=now)
 
@@ -476,18 +581,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices=("ensure", "rollout-image", "start", "status", "stop", "reconcile"),
+        choices=(
+            "ensure",
+            "rollout-image",
+            "start",
+            "wait-ready",
+            "status",
+            "stop",
+            "reconcile",
+        ),
     )
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--no-wait", action="store_true")
     arguments = parser.parse_args(argv)
-    manager = SaladSessionManager(SaladSettings())
+    manager = SaladSessionManager(load_salad_settings())
     if arguments.command == "ensure":
         manager.ensure()
         return 0
     if arguments.command == "rollout-image":
         state = manager.rollout_image()
     elif arguments.command == "start":
-        manager.start()
+        state = manager.start()
+        if not arguments.no_wait:
+            state = manager.wait_ready()
+    elif arguments.command == "wait-ready":
         state = manager.wait_ready()
     elif arguments.command == "status":
         state = manager.status()

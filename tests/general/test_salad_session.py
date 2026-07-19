@@ -1,3 +1,4 @@
+import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pytest
 from scripts.developer_compute.salad_api import (
     SaladApiError,
     SaladContainerGroup,
+    SaladCpuAvailability,
     SaladInstance,
     SaladQueueJob,
 )
@@ -19,6 +21,7 @@ from scripts.developer_compute.salad_session import (
     SaladSettings,
     SaladStateStore,
     _default_state_path,
+    load_salad_settings,
 )
 
 
@@ -32,6 +35,12 @@ class _Client:
         self.image = "ghcr.io/robot/worker@sha256:old"
         self.version = 1
         self.container_updates: list[dict[str, object]] = []
+
+    def cpu_availability(
+        self, *, cpu: int, memory_mb: int, storage_bytes: int
+    ) -> SaladCpuAvailability:
+        assert (cpu, memory_mb, storage_bytes) == (8, 16_384, 25 * 1024**3)
+        return SaladCpuAvailability(batch_nodes=7, on_call_nodes=11)
 
     def get_queue(self, _name: str) -> dict[str, object]:
         return {"name": "queue"}
@@ -107,6 +116,26 @@ def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
     )
 
 
+def test_settings_load_from_primary_checkout_dotenv(tmp_path: Path) -> None:
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    subprocess.run(("git", "init", "-q"), cwd=repository, check=True)
+    (repository / ".env").write_text(
+        "SALAD_ORGANIZATION=robot-cleaner\n"
+        "SALAD_PROJECT=default\n"
+        "SALAD_REGISTRY_USERNAME=reader\n"
+        "GITHUB_API_KEY_PACKAGES_READ_ONLY=package-reader\n"
+        "SALAD_WORKER_IMAGE=ghcr.io/robot/worker@sha256:" + "a" * 64 + "\n",
+        encoding="utf-8",
+    )
+
+    settings = load_salad_settings(repository)
+
+    assert settings.organization == "robot-cleaner"
+    assert settings.project == "default"
+    assert settings.registry_credential_path == repository / ".env"
+
+
 def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     client = _Client()
     manager = _manager(tmp_path, client)
@@ -116,6 +145,7 @@ def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     started = manager.start(now)
 
     assert status.desired_replicas == 0
+    assert status.available_batch_nodes == 7
     assert started.desired_replicas == 4
     assert client.updates == [4]
     assert client.lifecycle == ["start"]
@@ -153,12 +183,15 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
 ) -> None:
     credential = tmp_path / "ghcr-read-token"
     credential.write_text("read-token\n", encoding="utf-8")
+    source_credential = tmp_path / "github-source-key"
+    source_credential.write_text("private-source-key\n", encoding="utf-8")
     settings = SaladSettings(
         organization="robot-cleaner",
         project="ci",
         worker_image="ghcr.io/robot/worker@sha256:" + "b" * 64,
         registry_username="robot-reader",
         registry_credential_path=credential,
+        source_credential_path=source_credential,
         credential_path=tmp_path / "credential",
         state_path=tmp_path / "state.json",
     )
@@ -174,6 +207,10 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
     assert state.desired_replicas == 4
     assert client.container_updates[0]["registry_authentication"] == {
         "basic": {"username": "robot-reader", "password": "read-token"}
+    }
+    assert client.container_updates[0]["environment_variables"] == {
+        "SALAD_GITHUB_SOURCE_REPOSITORY": "git@github.com:MRiabov/robot_cleaner.git",
+        "SALAD_GITHUB_SOURCE_SSH_KEY": "private-source-key",
     }
 
 

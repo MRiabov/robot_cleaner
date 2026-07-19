@@ -1,394 +1,313 @@
 name: CI
 
 on:
+  workflow_call:
+    inputs:
+      authoritative_full:
+        type: boolean
+        default: false
+      force_health_failure:
+        type: boolean
+        default: false
   pull_request:
   push:
     branches:
       - main
-  schedule:
-    - cron: "0 14 * * *"
-      timezone: "Europe/Dublin"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-env:
-  # General tests include CPU-heavy residential generators. Keep two workers on
-  # every ordinary runner so each test retains headroom under the 30-second cap.
-  PYTEST_XDIST_AUTO_NUM_WORKERS: "2"
-
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'change' }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'workflow_call' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
 
 jobs:
   changes:
-    name: Detect affected CI gates
-    runs-on: [self-hosted, Linux, X64, robot-ci]
-    timeout-minutes: 15
+    name: Plan Salad CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
-      python_changed: ${{ steps.changes.outputs.python }}
-      genesis_changed: ${{ steps.changes.outputs.genesis }}
-      full_run: ${{ steps.changes.outputs.full }}
-      general_full: ${{ steps.changes.outputs.general_full }}
-      genesis_full: ${{ steps.changes.outputs.genesis_full }}
+      python_changed: ${{ steps.plan.outputs.python }}
+      genesis_changed: ${{ steps.plan.outputs.genesis }}
+      general_full: ${{ steps.plan.outputs.general_full }}
+      genesis_full: ${{ steps.plan.outputs.genesis_full }}
+      worker_image_changed: ${{ steps.plan.outputs.worker_image }}
 
     steps:
-      - name: Check whether this commit completed daily CI
-        id: daily-marker
-        if: github.event_name == 'schedule'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
-          key: daily-full-v1-${{ github.sha }}
-          lookup-only: true
-
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
 
       - name: Enforce Genesis lifecycle and test-tier boundaries
         run: python3 scripts/check_genesis_lifecycle.py
 
-      - name: Detect Genesis-owned changes
-        id: changes
+      - id: plan
+        name: Detect affected tiers and worker-image inputs
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          REQUEST_FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-          DAILY_ALREADY_COMPLETE: ${{ steps.daily-marker.outputs.cache-hit == 'true' }}
+          REQUEST_FULL: ${{ inputs.authoritative_full || github.event_name == 'workflow_dispatch' }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          REPOSITORY: ${{ github.repository }}
         run: |
+          if [[ "$HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
+            echo "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" >&2
+            exit 1
+          fi
           python=false
           genesis=false
-          full=false
           general_full=false
           genesis_full=false
-          if [[ "$DAILY_ALREADY_COMPLETE" == "true" ]]; then
-            echo "python=false" >> "$GITHUB_OUTPUT"
-            echo "genesis=false" >> "$GITHUB_OUTPUT"
-            echo "full=false" >> "$GITHUB_OUTPUT"
-            echo "general_full=false" >> "$GITHUB_OUTPUT"
-            echo "genesis_full=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          worker_image=false
           if [[ "$REQUEST_FULL" == "true" ]]; then
             python=true
             genesis=true
-            full=true
             general_full=true
             genesis_full=true
           fi
-          if [[ "$full" == "true" ]]; then
-            echo "python=$python" >> "$GITHUB_OUTPUT"
-            echo "genesis=$genesis" >> "$GITHUB_OUTPUT"
-            echo "full=$full" >> "$GITHUB_OUTPUT"
-            echo "general_full=$general_full" >> "$GITHUB_OUTPUT"
-            echo "genesis_full=$genesis_full" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="${HEAD_SHA}^"
           fi
           while IFS= read -r path; do
-            # Documentation-only changes do not affect the Python quality gate.
-            # Every other path, including CI and dependency configuration, does.
             case "$path" in
-              docs/* | *.md)
-                ;;
-              *)
-                python=true
-                ;;
+              docs/* | *.md) ;;
+              *) python=true ;;
             esac
             case "$path" in
-              *.py | \
-              scripts/check_genesis_lifecycle.py | \
-              scripts/manage_genesis_cache.py | \
-              pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
+              *.py | Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml)
                 genesis=true
                 ;;
             esac
             case "$path" in
-              pyproject.toml | uv.lock | Justfile | .github/workflows/ci.yml)
+              Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml)
                 general_full=true
                 genesis_full=true
                 ;;
-              src/robot_cleaner/simulation/genesis/assets/* | \
-              *.urdf | *.usd | *.usda | *.obj | *.glb)
+              src/robot_cleaner/simulation/genesis/assets/* | *.urdf | *.usd | *.usda | *.obj | *.glb)
                 genesis_full=true
                 ;;
             esac
+            case "$path" in
+              pyproject.toml | uv.lock | README.md | \
+              deploy/developer-compute-salad/Dockerfile | \
+              deploy/developer-compute-salad/github_known_hosts | \
+              deploy/developer-compute-salad/start-worker | \
+              scripts/source_safety.py | \
+              scripts/developer_compute/cache_policy.py | \
+              scripts/developer_compute/command_policy.py | \
+              scripts/developer_compute/contracts.py | \
+              scripts/developer_compute/salad_contracts.py | \
+              scripts/developer_compute/salad_source.py | \
+              scripts/developer_compute/salad_worker.py | \
+              scripts/developer_compute/salad_worker_server.py)
+                worker_image=true
+                ;;
+            esac
           done < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          if [[ "$REQUEST_FULL" == "true" ]]; then
+            worker_image=false
+          fi
           echo "python=$python" >> "$GITHUB_OUTPUT"
           echo "genesis=$genesis" >> "$GITHUB_OUTPUT"
-          echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "general_full=$general_full" >> "$GITHUB_OUTPUT"
           echo "genesis_full=$genesis_full" >> "$GITHUB_OUTPUT"
+          echo "worker_image=$worker_image" >> "$GITHUB_OUTPUT"
 
-  quality:
-    name: Python static quality
+  worker-image:
+    name: Build Salad worker image
     needs: changes
-    if: needs.changes.outputs.python_changed == 'true'
-    runs-on:
-      - self-hosted
-      - Linux
-      - X64
-      - robot-ci
-      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
-    timeout-minutes: 15
+    if: needs.changes.outputs.worker_image_changed == 'true'
+    runs-on: ubuntu-24.04
+    environment: salad-pilot
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
     outputs:
-      completed: ${{ steps.completed.outputs.completed }}
+      coordinate: ${{ steps.coordinate.outputs.value }}
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Select Lightning edge dependency environment
-        if: startsWith(runner.name, 'lightning-ci-')
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CLOUD_BUILD_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - id: build
+        name: Build and publish in Google Cloud Build
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_CLOUD_BUILD_REGION }}
+          CACHE_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
-          echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
-          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
+          image="ghcr.io/${REPOSITORY,,}/salad-worker:${GITHUB_SHA}"
+          build_id=$(gcloud builds submit . \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --config deploy/developer-compute-salad/cloudbuild.publish.yaml \
+            --substitutions "_IMAGE=${image},_CACHE_IMAGE=${CACHE_IMAGE}" \
+            --format 'value(id)')
+          echo "id=$build_id" >> "$GITHUB_OUTPUT"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}
-          cache-dependency-glob: uv.lock
-
-      - name: Install Python
-        run: uv python install 3.12
-
-      - name: Run formatting, lint, and file-size gates
-        id: checks
-        run: uv tool run --from rust-just==1.56.0 just ci-quality
-
-      - name: Record completed quality gate
-        id: completed
-        if: >-
-          (success() || failure()) &&
-          (steps.checks.outcome == 'success' || steps.checks.outcome == 'failure')
-        run: echo "completed=true" >> "$GITHUB_OUTPUT"
-
-  general:
-    name: General affected tests
-    needs: changes
-    if: needs.changes.outputs.python_changed == 'true'
-    runs-on:
-      - self-hosted
-      - Linux
-      - X64
-      - robot-ci
-      - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
-    # Warm affected-test runs retain the short feedback bound. A dependency,
-    # workflow, task-runner, or asset change deliberately executes the complete
-    # tier and receives bounded diagnostic headroom above the fifteen-minute
-    # warm-full target; it is not permitted to occupy a runner for hours.
-    timeout-minutes: ${{ needs.changes.outputs.general_full == 'true' && 30 || 15 }}
-    outputs:
-      completed: ${{ steps.completed.outputs.completed }}
-    env:
-      TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-general
-      FULL_RUN: ${{ needs.changes.outputs.full_run }}
-      TIER_FULL: ${{ needs.changes.outputs.general_full }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Select Lightning edge dependency environment
-        if: startsWith(runner.name, 'lightning-ci-')
+      - id: coordinate
+        name: Resolve immutable image coordinate
+        env:
+          BUILD_ID: ${{ steps.build.outputs.id }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
         run: |
-          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
-          echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
-          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
+          value=$(gcloud storage cat \
+            "gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/salad-image-coordinate.txt")
+          test -n "$value"
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+          echo "Salad worker image: \`$value\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}
-          cache-dependency-glob: uv.lock
-
-      - name: Install Python
-        run: uv python install 3.12
-
-      - name: Use every Lightning vCPU for general tests
-        if: startsWith(runner.name, 'lightning-ci-')
-        run: echo "PYTEST_XDIST_AUTO_NUM_WORKERS=4" >> "$GITHUB_ENV"
-
-      - name: Restore general affected-test data
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ github.workspace }}/.testmondata-general*
-          key: testmon-general-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: |
-            testmon-general-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-
-            testmon-general-v1-${{ runner.os }}-main-
-
-      - name: Run required general tests
-        id: tests
-        run: |
-          if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=1"
-          fi
-          if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
-            uv tool run --from rust-just==1.56.0 just ci-general-full
-          else
-            uv tool run --from rust-just==1.56.0 just ci-general-affected
-          fi
-
-      - name: Save general affected-test data
-        if: success() || failure()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ github.workspace }}/.testmondata-general*
-          key: testmon-general-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
-
-      - name: Record completed general test tier
-        id: completed
-        if: >-
-          (success() || failure()) &&
-          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        run: echo "completed=true" >> "$GITHUB_OUTPUT"
-
-  genesis:
-    name: Genesis CPU integration
-    needs: [changes, general]
-    if: needs.changes.outputs.genesis_changed == 'true'
-    # General and Genesis use separate runner services on the same four-vCPU
-    # host. Waiting for general prevents their CPU- and memory-heavy phases
-    # from competing even though both services are otherwise available.
-    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
-    # One process assembles every selected slot and performs one scene build.
-    # Full runs retain cold-cache headroom; affected feedback stays bounded.
-    timeout-minutes: ${{ needs.changes.outputs.genesis_full == 'true' && 30 || 15 }}
-    outputs:
-      completed: ${{ steps.completed.outputs.completed }}
-    env:
-      # The suite's process-global tests share one xdist group, so a second
-      # worker duplicates Genesis/Torch memory without parallelizing the gate.
-      PYTEST_XDIST_AUTO_NUM_WORKERS: "1"
-      PYOPENGL_PLATFORM: egl
-      GS_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
-      QD_OFFLINE_CACHE: "1"
-      QD_OFFLINE_CACHE_CLEANING_POLICY: never
-      QD_OFFLINE_CACHE_FILE_PATH: ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-      GENESIS_SCENE_CACHE_MAX_BYTES: 2147483648
-      TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-genesis
-      FULL_RUN: ${{ needs.changes.outputs.full_run }}
-      TIER_FULL: ${{ needs.changes.outputs.genesis_full }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Select Lightning edge Genesis environment
-        if: startsWith(runner.name, 'lightning-ci-')
-        run: |
-          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
-          echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
-          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
-          echo "GS_CACHE_FILE_PATH=$RUNNER_TOOL_CACHE/genesis-cpu-cache" >> "$GITHUB_ENV"
-          echo "QD_OFFLINE_CACHE_FILE_PATH=$RUNNER_TOOL_CACHE/quadrants-cpu-cache" >> "$GITHUB_ENV"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}
-          cache-dependency-glob: uv.lock
-
-      - name: Install Python
-        run: uv python install 3.12
-
-      - name: Restore Genesis CPU scene cache
-        id: genesis-cpu-cache
-        if: ${{ !startsWith(runner.name, 'lightning-ci-') }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
-            ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-
-            genesis-cpu-v4-${{ runner.os }}-
-
-      - name: Report restored Genesis and Quadrants caches
-        run: |
-          uv run --locked python scripts/manage_genesis_cache.py --cache-root "$GS_CACHE_FILE_PATH"
-          uv run --locked python scripts/manage_genesis_cache.py --cache-root "$QD_OFFLINE_CACHE_FILE_PATH"
-
-      - name: Restore Genesis affected-test data
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ github.workspace }}/.testmondata-genesis*
-          key: testmon-genesis-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: |
-            testmon-genesis-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-
-            testmon-genesis-v1-${{ runner.os }}-main-
-
-      - name: Run Genesis integration gate
-        id: tests
-        run: |
-          if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=1"
-          fi
-          if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
-            uv tool run --from rust-just==1.56.0 just ci-genesis-full
-          else
-            uv tool run --from rust-just==1.56.0 just ci-genesis-affected
-          fi
-
-      - name: Save Genesis affected-test data
-        if: success() || failure()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ github.workspace }}/.testmondata-genesis*
-          key: testmon-genesis-v1-${{ runner.os }}-${{ github.event.pull_request.number || github.ref_name }}-${{ github.sha }}-${{ github.run_id }}
-
-      - name: Bound Genesis scene cache before save
-        # A timed-out Genesis process can still be releasing several GB. Do not
-        # start cache traversal while GitHub is cancelling that process tree.
-        if: success() || failure()
-        run: >-
-          uv run --locked python scripts/manage_genesis_cache.py
-          --cache-root "$GS_CACHE_FILE_PATH"
-          --maximum-bytes "$GENESIS_SCENE_CACHE_MAX_BYTES"
-
-      - name: Save Genesis CPU scene cache
-        if: >-
-          (success() || failure()) &&
-          !startsWith(runner.name, 'lightning-ci-')
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ${{ github.workspace }}/.robot-cleaner-genesis-cpu-cache
-            ${{ github.workspace }}/.robot-cleaner-quadrants-cpu-cache
-          key: genesis-cpu-v4-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**/*.py', 'src/robot_cleaner/simulation/genesis/assets/**', 'src/robot_cleaner/simulation/openusd/**/*.py', 'src/robot_cleaner/domain/procedural_environment.py', 'src/robot_cleaner/policy/environment/**/*.py', 'tests/conftest.py', 'tests/genesis/**/*.py', 'tests/rendering/**/*.py', 'scripts/check_genesis_lifecycle.py', 'scripts/manage_genesis_cache.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-      - name: Record completed Genesis test tier
-        id: completed
-        if: >-
-          (success() || failure()) &&
-          (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        run: echo "completed=true" >> "$GITHUB_OUTPUT"
-
-  daily-marker:
-    name: Record completed daily CI
-    needs: [changes, quality, general, genesis]
+  salad-ci:
+    name: Execute on Salad
+    needs: [changes, worker-image]
     if: >-
       always() &&
-      github.event_name == 'schedule' &&
-      needs.quality.outputs.completed == 'true' &&
-      needs.general.outputs.completed == 'true' &&
-      needs.genesis.outputs.completed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
-    timeout-minutes: 5
+      needs.changes.outputs.python_changed == 'true' &&
+      (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
+    runs-on: ubuntu-24.04
+    environment: salad-pilot
+    timeout-minutes: 120
+    env:
+      UV_NO_SYNC: "1"
+      PYTHONPATH: src:.
+      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate || vars.SALAD_WORKER_IMAGE }}
+      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_REPLICAS: "4"
+      SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
+      SALAD_REGISTRY_CREDENTIAL_PATH: ${{ runner.temp }}/ghcr-read-token
+      SALAD_SOURCE_CREDENTIAL_PATH: ${{ runner.temp }}/github-source-key
+      SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+      CI_ORIGIN: ${{ inputs.authoritative_full && 'scheduled' || github.event_name == 'pull_request' && 'pull-request' || 'main' }}
+      CI_SOURCE_REF: ${{ github.ref }}
 
     steps:
-      - name: Create daily completion marker
-        run: touch "${{ runner.temp }}/robot-cleaner-daily-ci-complete"
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Save daily completion marker
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with:
-          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
-          key: daily-full-v1-${{ github.sha }}
+          version: "0.11.29"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install lightweight queue coordinator
+        run: uv sync --locked --only-group developer-compute --no-install-project
+
+      - name: Materialize coordinator-only credentials
+        env:
+          SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
+          SALAD_GITHUB_SOURCE_SSH_KEY: ${{ secrets.SALAD_GITHUB_SOURCE_SSH_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          printf '%s\n' "$SALAD_GITHUB_SOURCE_SSH_KEY" > "$SALAD_SOURCE_CREDENTIAL_PATH"
+
+      - name: Restore monthly accounting ledger
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+
+      - name: Start or reuse four Salad workers
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_session
+          start --no-wait
+
+      - name: Roll out image built for this revision
+        if: needs.changes.outputs.worker_image_changed == 'true'
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+
+      - name: Wait for an existing-image worker
+        if: needs.changes.outputs.worker_image_changed != 'true'
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session wait-ready
+
+      - id: quality
+        name: Run static quality on Salad
+        continue-on-error: true
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_ci
+          quality --origin "$CI_ORIGIN"
+
+      - id: general
+        name: Fan out general tests on Salad
+        continue-on-error: true
+        env:
+          FULL: ${{ needs.changes.outputs.general_full }}
+          FORCE_FAILURE: ${{ inputs.force_health_failure }}
+        run: |
+          arguments=(general --origin "$CI_ORIGIN")
+          [[ "$FULL" == "true" ]] && arguments+=(--full --shard-count 4)
+          [[ "$FORCE_FAILURE" == "true" ]] && arguments+=(--force-failure)
+          uv run --no-sync python -m scripts.developer_compute.salad_ci "${arguments[@]}"
+
+      - id: genesis
+        name: Run sequential Genesis tests on Salad
+        if: >-
+          steps.general.outcome == 'success' &&
+          needs.changes.outputs.genesis_changed == 'true'
+        continue-on-error: true
+        env:
+          FULL: ${{ needs.changes.outputs.genesis_full }}
+        run: |
+          arguments=(genesis --origin "$CI_ORIGIN")
+          [[ "$FULL" == "true" ]] && arguments+=(--full)
+          uv run --no-sync python -m scripts.developer_compute.salad_ci "${arguments[@]}"
+
+      - name: Build authoritative tier results
+        if: always() && inputs.authoritative_full
+        run: |
+          uv run --no-sync python -m scripts.developer_compute.tier_result \
+            --tier general --junit artifacts/ci/general-*-junit.xml \
+            --output artifacts/ci/general-tier-result.json
+          uv run --no-sync python -m scripts.developer_compute.tier_result \
+            --tier genesis --junit artifacts/ci/genesis-junit.xml \
+            --output artifacts/ci/genesis-tier-result.json
+
+      - name: Publish authoritative tier results
+        if: always() && inputs.authoritative_full
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: main-health-tiers-${{ github.run_attempt }}
+          path: artifacts/ci/*-tier-result.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Salad job logs and JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: salad-ci-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/ci
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Remove coordinator credentials
+        if: always()
+        run: >-
+          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          "$SALAD_SOURCE_CREDENTIAL_PATH"
+
+      - name: Enforce terminal CI result
+        if: always()
+        env:
+          QUALITY: ${{ steps.quality.outcome }}
+          GENERAL: ${{ steps.general.outcome }}
+          GENESIS: ${{ steps.genesis.outcome }}
+          GENESIS_REQUIRED: ${{ needs.changes.outputs.genesis_changed }}
+        run: |
+          [[ "$QUALITY" == "success" ]]
+          [[ "$GENERAL" == "success" ]]
+          [[ "$GENESIS_REQUIRED" != "true" || "$GENESIS" == "success" ]]

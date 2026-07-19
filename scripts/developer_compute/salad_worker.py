@@ -6,6 +6,7 @@ import json
 import os
 import platform
 import resource
+import shlex
 import shutil
 import subprocess
 import tarfile
@@ -15,7 +16,7 @@ import time
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
-from typing import Protocol
+from typing import Callable, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -30,7 +31,17 @@ from scripts.developer_compute.salad_contracts import (
     SaladJobStatus,
     SaladObjectUpload,
 )
-from scripts.developer_compute.salad_source import extract_salad_source_archive
+from scripts.developer_compute.salad_source import (
+    apply_salad_source_overlay,
+    source_tree_digest,
+)
+
+_SOURCE_SECRET_NAMES = {
+    "GITHUB_SOURCE_SSH_KEY",
+    "SALAD_GITHUB_SOURCE_SSH_KEY",
+    "GIT_ASKPASS",
+    "GIT_SSH_COMMAND",
+}
 
 
 class OpenUrl(Protocol):
@@ -46,10 +57,12 @@ class SaladWorker:
         work_root: Path = Path("/work/jobs"),
         cache_root: Path = Path("/cache"),
         opener: OpenUrl = urlopen,
+        source_preparer: Callable[[SaladJobEnvelope, Path], Path] | None = None,
     ) -> None:
         self.work_root = work_root
         self.cache_root = cache_root
         self.opener = opener
+        self.source_preparer = source_preparer or self._prepare_git_source
         self._lock = threading.Lock()
 
     def execute(self, envelope: SaladJobEnvelope) -> SaladJobResult:
@@ -62,16 +75,7 @@ class SaladWorker:
         try:
             if started >= envelope.expires_at:
                 raise ValueError("SALAD_JOB_URLS_EXPIRED")
-            source_archive = directory / "source.tar.gz"
-            self._download(envelope.source.download_url, source_archive)
-            if (
-                source_archive.stat().st_size != envelope.source.size_bytes
-                or _file_sha256(source_archive) != envelope.source.sha256
-            ):
-                raise ValueError("SALAD_SOURCE_DOWNLOAD_MISMATCH")
-            extracted = directory / "checkout"
-            extract_salad_source_archive(source_archive, extracted)
-            source_root = extracted / "source"
+            source_root = self.source_preparer(envelope, directory)
             caches.extend(self._restore_caches(envelope.cache_inputs, source_root))
             command = validate_validation_command(envelope.request.command)
             claim = json.dumps(
@@ -96,16 +100,169 @@ class SaladWorker:
             result = self._run(envelope, source_root, command, started, caches)
             if result.status is SaladJobStatus.SUCCEEDED:
                 caches.extend(self._publish_caches(envelope, source_root))
-                artifact = self._publish_artifacts(envelope, source_root, directory)
-                result = result.model_copy(
-                    update={"caches": tuple(caches), "artifact": artifact}
-                )
+            artifact = self._publish_artifacts(envelope, source_root, directory)
+            result = result.model_copy(
+                update={"caches": tuple(caches), "artifact": artifact}
+            )
             self._publish_result(envelope, result)
             return result
         finally:
+            self._remove_git_worktree(directory / "checkout")
             shutil.rmtree(directory, ignore_errors=True)
             self._evict_l1()
             self._lock.release()
+
+    def _prepare_git_source(self, envelope: SaladJobEnvelope, directory: Path) -> Path:
+        """Fetch the exact commit into a warm bare cache and apply an overlay."""
+        request = envelope.request
+        key = os.environ.get("SALAD_GITHUB_SOURCE_SSH_KEY")
+        if not key:
+            raise RuntimeError("SALAD_GITHUB_SOURCE_AUTH_MISSING")
+        known_hosts = Path(
+            os.environ.get("SALAD_GITHUB_KNOWN_HOSTS", "/opt/worker/github_known_hosts")
+        )
+        if not known_hosts.is_file():
+            raise RuntimeError("SALAD_GITHUB_KNOWN_HOSTS_MISSING")
+        private_key = directory / "github-source-key"
+        private_key.write_text(key.rstrip("\n") + "\n", encoding="utf-8")
+        private_key.chmod(0o600)
+        git_environment = os.environ.copy()
+        git_environment["GIT_TERMINAL_PROMPT"] = "0"
+        git_environment["GIT_SSH_COMMAND"] = " ".join(
+            (
+                "ssh",
+                "-oBatchMode=yes",
+                "-oIdentitiesOnly=yes",
+                "-oStrictHostKeyChecking=yes",
+                f"-oUserKnownHostsFile={shlex.quote(str(known_hosts))}",
+                f"-i{shlex.quote(str(private_key))}",
+            )
+        )
+        bare = self.cache_root / "git" / "robot-cleaner.git"
+        checkout = directory / "checkout"
+        try:
+            if not bare.is_dir():
+                bare.parent.mkdir(parents=True, exist_ok=True)
+                self._git(("init", "--bare", str(bare)), env=git_environment)
+            self._git(
+                ("--git-dir", str(bare), "remote", "remove", "origin"),
+                env=git_environment,
+                check=False,
+            )
+            self._git(
+                (
+                    "--git-dir",
+                    str(bare),
+                    "remote",
+                    "add",
+                    "origin",
+                    request.source_repository,
+                ),
+                env=git_environment,
+            )
+            self._git(
+                (
+                    "--git-dir",
+                    str(bare),
+                    "fetch",
+                    "--force",
+                    "--no-tags",
+                    "--depth=1",
+                    "origin",
+                    request.source_ref or request.base_revision,
+                ),
+                env=git_environment,
+            )
+            if not self._git_commit_exists(
+                bare, request.base_revision, git_environment
+            ):
+                self._git(
+                    (
+                        "--git-dir",
+                        str(bare),
+                        "fetch",
+                        "--force",
+                        "--no-tags",
+                        "--depth=1",
+                        "origin",
+                        request.base_revision,
+                    ),
+                    env=git_environment,
+                )
+            if not self._git_commit_exists(
+                bare, request.base_revision, git_environment
+            ):
+                raise RuntimeError("SALAD_SOURCE_REVISION_UNAVAILABLE")
+            self._git(
+                (
+                    "--git-dir",
+                    str(bare),
+                    "worktree",
+                    "add",
+                    "--detach",
+                    str(checkout),
+                    request.base_revision,
+                ),
+                env=git_environment,
+            )
+        finally:
+            private_key.unlink(missing_ok=True)
+            git_environment.pop("GIT_SSH_COMMAND", None)
+            git_environment.pop("SALAD_GITHUB_SOURCE_SSH_KEY", None)
+        if _git_text(checkout, "rev-parse", "HEAD") != request.base_revision:
+            raise RuntimeError("SALAD_SOURCE_REVISION_MISMATCH")
+        if envelope.source is not None:
+            overlay = directory / "source-overlay.tar.gz"
+            self._download(envelope.source.download_url, overlay)
+            if (
+                overlay.stat().st_size != envelope.source.size_bytes
+                or _file_sha256(overlay) != envelope.source.sha256
+            ):
+                raise ValueError("SALAD_SOURCE_DOWNLOAD_MISMATCH")
+            apply_salad_source_overlay(overlay, checkout)
+        if source_tree_digest(checkout, request.base_revision) != request.source_digest:
+            raise ValueError("SALAD_SOURCE_DIGEST_MISMATCH")
+        return checkout
+
+    def _git_commit_exists(
+        self, bare: Path, revision: str, environment: dict[str, str]
+    ) -> bool:
+        completed = self._git(
+            ("--git-dir", str(bare), "cat-file", "-e", f"{revision}^{{commit}}"),
+            env=environment,
+            check=False,
+        )
+        return completed.returncode == 0
+
+    @staticmethod
+    def _git(
+        arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
+    ) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ("git", *arguments), check=check, capture_output=True, env=env
+        )
+
+    def _remove_git_worktree(self, checkout: Path) -> None:
+        bare = self.cache_root / "git" / "robot-cleaner.git"
+        if checkout.exists() and bare.is_dir():
+            subprocess.run(
+                (
+                    "git",
+                    "--git-dir",
+                    str(bare),
+                    "worktree",
+                    "remove",
+                    "--force",
+                    str(checkout),
+                ),
+                check=False,
+                capture_output=True,
+            )
+            subprocess.run(
+                ("git", "--git-dir", str(bare), "worktree", "prune"),
+                check=False,
+                capture_output=True,
+            )
 
     def _run(
         self,
@@ -141,6 +298,11 @@ class SaladWorker:
                 exit_code = 124
                 status = SaladJobStatus.TIMED_OUT
                 failure = "SALAD_COMMAND_TIMEOUT"
+        log_root = root / "artifacts" / "ci"
+        log_root.mkdir(parents=True, exist_ok=True)
+        prefix = envelope.request.request_id
+        shutil.copyfile(stdout_path, log_root / f"{prefix}.stdout")
+        shutil.copyfile(stderr_path, log_root / f"{prefix}.stderr")
         return self._result(
             envelope,
             started,
@@ -289,6 +451,8 @@ class SaladWorker:
 
     def _environment(self, root: Path) -> dict[str, str]:
         environment = os.environ.copy()
+        for name in _SOURCE_SECRET_NAMES:
+            environment.pop(name, None)
         cpu_key = sha256(" ".join(_cpu_features()).encode()).hexdigest()[:16]
         lock_key = _optional_file_digest(root / "uv.lock") or "no-lock"
         baked_lock = _optional_text(Path("/opt/robot-lock-digest"))
@@ -420,6 +584,16 @@ def _optional_file_digest(path: Path) -> str | None:
 
 def _optional_text(path: Path) -> str | None:
     return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+
+
+def _git_text(root: Path, *arguments: str) -> str:
+    return subprocess.run(
+        ("git", *arguments),
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
 
 
 def _file_sha256(path: Path) -> str:

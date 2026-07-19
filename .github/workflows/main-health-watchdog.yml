@@ -1,0 +1,51 @@
+name: Main health watchdog
+
+on:
+  schedule:
+    - cron: "17 5,17 * * *"
+      timezone: "Europe/Dublin"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: main-health-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    name: Detect missing main health
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      CI_HEALTH_NOTIFY_LOGIN: ${{ vars.CI_HEALTH_NOTIFY_LOGIN }}
+    steps:
+      - name: Check out current main source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Verify corresponding health run and reporter
+        run: >-
+          uv run --no-project --with pydantic==2.13.4
+          python -m scripts.developer_compute.main_health watchdog
+          --workflow main-health.yml
+          --run-id "${{ github.run_id }}"
+          --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          --main-sha "${{ github.sha }}"
+          --output "${RUNNER_TEMP}/main-health-watchdog/main-health-result.json"
+
+      - name: Preserve watchdog result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: main-health-watchdog-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/main-health-watchdog/main-health-result.json
+          if-no-files-found: ignore
+          retention-days: 90
+

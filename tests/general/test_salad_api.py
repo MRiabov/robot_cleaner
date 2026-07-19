@@ -97,6 +97,28 @@ def test_salad_client_uses_merge_patch_for_replica_updates(tmp_path: Path) -> No
     assert json.loads(request.data) == {"replicas": 1}
 
 
+def test_salad_client_checks_exact_cpu_profile_availability(tmp_path: Path) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response({"available_cpu_batch": 19, "on_call_cpu": 31})
+
+    availability = _client(tmp_path, opener).cpu_availability(
+        cpu=8, memory_mb=16_384, storage_bytes=25 * 1024**3
+    )
+
+    request, _timeout = requests[0]
+    assert request.full_url.endswith("/availability/sce-cpu-availability")
+    assert json.loads(request.data) == {
+        "cpu": 8,
+        "memory": 16_384,
+        "storage_amount": 25 * 1024**3,
+        "country_codes": [],
+    }
+    assert availability.batch_nodes == 19
+
+
 def test_salad_client_preserves_full_container_during_image_update(
     tmp_path: Path,
 ) -> None:

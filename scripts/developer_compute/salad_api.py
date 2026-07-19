@@ -1,4 +1,4 @@
-"""Small, rate-aware REST boundary for the SaladCloud experiment."""
+"""Small, rate-aware REST boundary for SaladCloud developer compute."""
 
 from __future__ import annotations
 
@@ -77,6 +77,14 @@ class SaladQueueJob:
     output: object | None = None
 
 
+@dataclass(frozen=True)
+class SaladCpuAvailability:
+    """Current provider estimate for one exact CPU resource profile."""
+
+    batch_nodes: int
+    on_call_nodes: int
+
+
 class SaladApiError(RuntimeError):
     """Stable provider fault without request credentials or response bodies."""
 
@@ -119,6 +127,31 @@ class SaladClient:
     def get_container_group(self, name: str) -> SaladContainerGroup:
         payload = self._request_json("GET", self._container_path(name))
         return _container_group(cast(dict[str, object], payload))
+
+    def cpu_availability(
+        self, *, cpu: int, memory_mb: int, storage_bytes: int
+    ) -> SaladCpuAvailability:
+        """Read the provider's non-binding availability estimate."""
+        organization = quote(self.organization, safe="")
+        payload = self._request_json(
+            "POST",
+            f"/organizations/{organization}/availability/sce-cpu-availability",
+            {
+                "cpu": cpu,
+                "memory": memory_mb,
+                "storage_amount": storage_bytes,
+                "country_codes": [],
+            },
+        )
+        if not isinstance(payload, dict):
+            raise SaladApiError("SALAD_RESPONSE_INVALID")
+        try:
+            return SaladCpuAvailability(
+                batch_nodes=int(payload["available_cpu_batch"]),
+                on_call_nodes=int(payload["on_call_cpu"]),
+            )
+        except (KeyError, TypeError, ValueError):
+            raise SaladApiError("SALAD_RESPONSE_INVALID") from None
 
     def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
         if not 0 <= replicas <= 4:
@@ -242,7 +275,7 @@ class SaladClient:
         headers = {
             "Accept": "application/json",
             "Salad-Api-Key": token,
-            "User-Agent": "robot-cleaner-salad-experiment/1",
+            "User-Agent": "robot-cleaner-developer-compute/1",
         }
         data = None
         if payload is not None:

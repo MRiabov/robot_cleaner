@@ -16,7 +16,7 @@ concurrency:
 jobs:
   m8-checked-in-evidence:
     name: M8 checked-in evidence
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:

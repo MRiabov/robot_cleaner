@@ -12,12 +12,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONPATH=/opt/worker \
     UV_PROJECT_ENVIRONMENT=/opt/robot-venv \
     UV_NO_SYNC=1 \
-    UV_CACHE_DIR=/opt/uv-cache
+    UV_CACHE_DIR=/cache/uv \
+    XDG_CACHE_HOME=/cache/xdg \
+    NUMBA_CACHE_DIR=/cache/numba \
+    GS_CACHE_FILE_PATH=/cache/genesis \
+    QD_OFFLINE_CACHE_FILE_PATH=/cache/quadrants
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
         build-essential ca-certificates curl git libegl1 libgl1 libglib2.0-0 \
-        libgomp1 libxrender1 python3 python3-venv \
+        libgomp1 libxrender1 openssh-client python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && curl --fail --location --silent --show-error \
         "https://astral.sh/uv/${UV_VERSION}/install.sh" -o /tmp/install-uv.sh \
@@ -55,8 +59,10 @@ COPY scripts/developer_compute/salad_source.py scripts/developer_compute/salad_s
 COPY scripts/developer_compute/salad_worker.py scripts/developer_compute/salad_worker.py
 COPY scripts/developer_compute/salad_worker_server.py scripts/developer_compute/salad_worker_server.py
 COPY deploy/developer-compute-salad/start-worker /usr/local/bin/start-salad-worker
+COPY deploy/developer-compute-salad/github_known_hosts /opt/worker/github_known_hosts
 
 RUN install -d -o 10001 -g 10001 /cache /work/jobs \
+    && chmod 0444 /opt/worker/github_known_hosts \
     && chmod 0555 /opt/worker /opt/robot-venv \
     && chmod 0555 /usr/local/bin/start-salad-worker
 

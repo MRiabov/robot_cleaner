@@ -5,11 +5,18 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-LOCAL_JUST_RECIPES = frozenset({"check", "lint", "file-size"})
+LOCAL_JUST_RECIPES = frozenset(
+    {"check", "check-genesis-lifecycle", "lint", "file-size"}
+)
 REMOTE_JUST_RECIPES = frozenset(
     {
         "ci",
         "ci-quality",
+        "salad-ci-quality",
+        "salad-ci-general-affected",
+        "salad-ci-genesis-affected",
+        "salad-ci-genesis-full",
+        "salad-ci-forced-failure",
         "test",
         "test-general",
         "test-genesis",
@@ -37,6 +44,13 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
     if not checked:
         raise ValueError("provide a validation command")
     if checked[0] == "just":
+        if (
+            len(checked) == 4
+            and checked[1] == "salad-ci-general-shard"
+            and all(value.isdigit() for value in checked[2:])
+            and 0 <= int(checked[2]) < int(checked[3]) <= 4
+        ):
+            return checked
         if len(checked) == 2 and (
             checked[1] in (LOCAL_JUST_RECIPES | REMOTE_JUST_RECIPES)
             or checked[1].startswith("ml-cpu-")

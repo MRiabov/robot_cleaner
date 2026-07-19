@@ -52,13 +52,17 @@ class _Store:
     bucket = "bucket"
     prefix = "developer-compute/v1"
 
+    def __init__(self) -> None:
+        self.published = 0
+
     def publish_file(
         self, path: Path, *, namespace: str, media_type: str
     ) -> StoredObject:
-        assert namespace == "salad-source"
+        self.published += 1
+        assert namespace == "salad-overlay"
         assert media_type == "application/gzip"
         return StoredObject(
-            object_key="developer-compute/v1/salad-source/object",
+            object_key="developer-compute/v1/salad-overlay/object",
             sha256=__import__("hashlib").sha256(path.read_bytes()).hexdigest(),
             size_bytes=path.stat().st_size,
             media_type=media_type,
@@ -173,16 +177,10 @@ def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> N
         artifact_prefix="salad/results/salad-job-0001",
         created_at=created,
     )
-    source = StoredObject(
-        object_key="developer-compute/v1/source/object",
-        sha256="c" * 64,
-        size_bytes=100,
-        media_type="application/gzip",
-    )
-
-    envelope = dispatcher.build_envelope(request, source)
+    envelope = dispatcher.build_envelope(request, None)
 
     assert envelope.claim.if_none_match is True
+    assert envelope.source is None
     assert envelope.redacted_summary()["request_id"] == request.request_id
     assert all(expires == 28_800 for _, _, expires in presigner.calls)
     claim = next(
@@ -223,10 +221,11 @@ def test_salad_dispatch_submits_when_any_requested_worker_is_ready(
 ) -> None:
     root, revision = _repository(tmp_path)
     salad = _Salad(_result(), ready=1)
+    store = _Store()
     dispatcher = SaladDispatcher(
         salad=salad,  # type: ignore[arg-type]
         settings=_settings(tmp_path),
-        store=_Store(),  # type: ignore[arg-type]
+        store=store,  # type: ignore[arg-type]
         presigner=_Presigner(),
     )
 
@@ -235,12 +234,13 @@ def test_salad_dispatch_submits_when_any_requested_worker_is_ready(
         command=("just", "check"),
         source_revision=revision,
         source_dirty=False,
-        source_digest="d" * 64,
+        source_digest=None,
     )
 
     assert job_id == "queue-job-1"
     assert result.status is SaladJobStatus.SUCCEEDED
     assert salad.submitted is not None
+    assert store.published == 0
 
 
 def test_development_dispatch_routes_only_explicit_salad_provider(

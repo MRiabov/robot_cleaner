@@ -1,103 +1,70 @@
-# 0013: Experimental Salad Native-Queue Developer Compute
+# 0013: Salad Native-Queue Developer Compute
 
-Status: Proposed experiment
+Status: Accepted for implementation; performance acceptance pending
 Date: 2026-07-19
 Owner: Maksym Riabov
-Related requirements: Repository verification and developer throughput
 Related architecture: [Developer compute, CI, and main health](../software/developer-compute.md)
-Related pull requests: Stacked Salad experiment PR
 
 ## Context
 
-The proposed OVH/Hetzner platform gives CI a conventional GitHub Actions
-runner pool, but shared CPU performance remains unproven. SaladCloud offers
-materially more CPU per worker at low per-second pricing and has existing
-project credit. Its distributed network can take tens of minutes to allocate,
-CPU Batch instances are interruptible, and public ingress is IPv6-only. Those
-properties make it a poor drop-in GitHub runner but a plausible explicit warm
-development accelerator.
+The previous design used an OVH controller and fixed worker plus Hetzner burst
+VMs registered as GitHub self-hosted runners. That design added a provider
+controller, JIT registration, SSH, snapshots, firewall rules, two billing
+models, and duplicate lifecycle code before its CPU performance was proven.
 
-The cost question is empirical utilization, not fifty development hours times
-four workers. Four 8-vCPU/16-GB workers cost USD 0.192 only while all four are
-running. No expected monthly spend is declared until measured worker and idle
-seconds exist.
-
-## Decision Drivers
-
-- Maximum warm CPU throughput for general tests, Genesis, and rendering.
-- No change to authoritative CI while provider behavior is unproven.
-- No public ingress and no GitHub credential on interruptible workers.
-- Failed or interrupted attempts can never be retried into green.
-- Explicit allocation, 90-minute idle shutdown, and measured per-second cost.
-- A reproducible private worker image and immutable shared cache boundary.
-
-## Considered Options
-
-### Salad As GitHub Self-Hosted Runners
-
-This would reuse existing workflows, but long allocation, interruption, and
-short-lived runner registration compound each other. IPv6-only public ingress
-also adds a network boundary that the workload does not need.
-
-### Salad Job Queue For Explicit Heavy Sessions
-
-The native queue reaches a localhost HTTP worker without public ingress. A
-four-replica session can absorb fan-out once warm. The queue retries transient
-HTTP failures, so an immutable R2 execution claim is required before command
-start and every post-claim outcome must be returned as terminal data.
-
-### Keep Only OVH And Hetzner
-
-This has fewer providers and remains the default. It does not answer whether a
-warm 8-vCPU Salad pool materially improves the CPU-bound development loop.
+SaladCloud offers inexpensive 8-vCPU/16-GB CPU containers and a native Job
+Queue that reaches a colocated localhost worker without public ingress. Its
+distributed capacity may take tens of minutes to allocate and Batch instances
+are interruptible. These traits favor a warm queue session, not ephemeral
+GitHub runner registration.
 
 ## Decision
 
-Run Salad only as a stacked, opt-in experiment. Use one Batch-priority native
-Job Queue and a four-replica 8-vCPU/16-GB/25-GB group. An operator explicitly
-starts a session; dispatch never allocates it. OVH observes the group every five
-minutes and scales it to zero after 90 idle minutes. USD 40 warning and USD 60
-stop are emergency guardrails, not a forecast.
+Use Salad as the sole remote developer-compute and CI provider. GitHub-hosted
+Actions coordinate jobs but never execute the CPU-heavy commands. Four Batch
+replicas run one native-queue job each. General CI enqueues up to four shards;
+Genesis remains one sequential job. The group stays warm and scales to zero
+after 90 observed idle minutes.
 
-Workers receive deterministic full-source archives and expiring R2 GET/PUT
-capabilities. They receive no GitHub token, Salad API key, registry token, or
-durable R2 credential. A private digest-pinned GHCR image is pulled using a
-read-only token supplied to Salad's registry-authentication boundary at group
-creation. One worker executes one command at a time. R2 execution claims make
-redelivery after command start terminal `SALAD_WORKER_INTERRUPTED`; only
-pre-execution preparation failures remain queue-retryable.
+Do not make Salad containers GitHub self-hosted runners. Workers have no Salad,
+registry, or durable object-store credential. They receive one repository-only,
+read-only SSH deploy key and incrementally fetch an exact Git commit into a warm
+bare cache. Only dirty or unpushed development state uses a deterministic patch
+and safe-untracked overlay plus expiring R2 capabilities. An immutable
+claim is created before execution; redelivery after the claim is terminal
+`SALAD_WORKER_INTERRUPTED`, and command failures are returned as terminal data.
 
-OVH/Hetzner, ordinary PR CI, main health, and CPU-only PyTorch remain unchanged.
-GPU use is deferred.
+Build the private worker image in Google Cloud Build only when its locked
+environment or worker runtime changes. Ordinary commits travel in the source
+overlay. Every container update resubmits the complete container definition and
+write-only registry authentication.
+
+Retire the OVH/Hetzner controller, provider adapters, JIT runners, provisioning,
+and hourly-boundary logic. Retain Lightning only as a manual emergency fallback.
 
 ## Consequences
 
-### Positive
+Positive:
 
-- Four warm workers offer up to 32 vCPU and 64 GB aggregate memory.
-- Native queue transport avoids public IPv4/IPv6 ingress entirely.
-- Per-second instance accounting and explicit sessions bound the experiment.
-- Provider interruption cannot erase or convert an authoritative failure.
+- The heavy path has one provider, one queue contract, and one lifecycle.
+- Four warm workers provide up to 32 vCPU and 64 GB aggregate memory.
+- Native queue transport avoids IPv4/IPv6 ingress and GitHub runner credentials.
+- Per-second accounting and a 90-minute idle tail match measured use.
+- An interrupted or failed authoritative attempt cannot be retried into green.
 
-### Negative Or Cost
+Negative:
 
-- Cold allocation can be too slow for interactive use.
-- Batch CPU is interruptible and hardware identity varies across workers.
-- The private image and two controller credentials add operator work.
-- L1 cache disappears with a worker; R2 compatibility must be exact.
+- Cold allocation can be too slow for interactive work.
+- Batch CPU is interruptible and hardware identity varies.
+- A dependency change requires an image build and rollout before CI execution.
+- L1 caches disappear with workers; native R2 caches require exact CPU features.
+- GitHub-hosted coordination consumes Actions minutes, though not heavy CPU time.
 
-### Follow-Up Work
+## Validation
 
-- Execute the cold, warm, control, replacement, and interruption pilot ledger.
-- Promote no authoritative route unless every acceptance gate passes.
-- Evaluate GPUs only in a later decision with a revised PyTorch lock.
-
-## Validation And Revisit Trigger
-
-The experiment is suitable only if the [Salad tracker](../development/tasks/salad-developer-compute-experiment.md)
-records at least 12 cold allocation observations and 20 real jobs, meets the
-warm latency and CI duration gates, preserves Genesis's 180-second atlas limit,
-has no representative OOM, restores L2 after replacement, and either improves
-general throughput by 20% or removes contention without regressing per-job p95
-more than 10%. Genesis and rendering must remain within 10% of OVH. A failed
-gate records Salad as unsuitable and leaves the existing route unchanged.
+The route remains draft until the [Salad delivery tracker](../development/tasks/salad-developer-compute-experiment.md)
+records the required cold/warm observations, at least 20 real jobs, four-way
+fan-out without duplicate execution, Genesis and rendering comparisons, worker
+replacement/cache restoration, interruption behavior, and notification tests.
+Failure of a performance gate triggers an explicit provider decision; it does
+not authorize hiding failures or retrying authoritative attempts.

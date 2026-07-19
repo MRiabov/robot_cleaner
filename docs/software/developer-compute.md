@@ -1,225 +1,148 @@
 # Developer Compute, CI, And Main Health
 
-This document owns the architecture for developer CPU offload, ordinary CI,
-shared caches, and authoritative `main` health. Product qualification remains
-owned by the policy and evaluation architecture; a green developer-compute job
-is never policy-qualification evidence.
+This document owns developer CPU offload, ordinary CI, shared caches, and
+authoritative `main` health. A green compute job is verification evidence, not
+robot-policy qualification evidence.
 
-## Goals And Capacity
+## Architecture
 
-The platform gives developers and coding agents one interface for local checks
-and remote CPU work without making a laptop run Genesis, rendering, broad test
-selections, or CPU ML experiments. Capacity is exactly five concurrent worker
-slots: one fixed four-vCPU/eight-GB OVH worker plus zero to four Hetzner burst
-workers. OVH also runs the controller. The controller does not create a public
-endpoint and reconciles GitHub every five seconds.
-
-Expected interactive demand is approximately 650 burst-worker hours per month:
-four workers active on average including OVH during a 50-hour development week.
-At the accepted pilot rate, the controller warns at EUR 15 and stops new
-Hetzner provisioning at EUR 25 per calendar month. The stop does not cancel a
-busy job.
+SaladCloud is the only remote execution provider. GitHub Actions is a
+lightweight coordinator: it detects affected tiers, starts or reuses four
+Salad workers, identifies the exact Git source revision, submits
+native Job Queue requests, restores evidence, and reports the result. Salad
+workers are not GitHub self-hosted runners. They receive one repository-scoped,
+read-only SSH deploy key for incremental source fetches, but no Salad, GHCR, or
+durable R2 credential.
 
 ```mermaid
 flowchart LR
-    A["Developer or coding agent"] --> D["Development dispatcher"]
-    P["PR, main, or scheduled CI"] --> Q["GitHub Actions queue"]
-    D -->|"local policy"| L["One local slot"]
-    D -->|"remote policy"| Q
-    Q --> O["One fixed OVH slot"]
-    Q --> H["Zero to four Hetzner slots"]
-    C["Authenticated controller on OVH"] --> Q
-    C --> API["Hetzner Cloud API"]
-    API --> H
-    R["R2 immutable L2"] <--> O
-    R <--> H
-    M["Twice-daily main health"] --> Q
-    M --> I["One deduplicated GitHub incident"]
+    DEV["Developer or coding agent"] --> DISPATCH["Local/remote dispatcher"]
+    PR["PR, main, or health schedule"] --> GHA["GitHub-hosted coordinator"]
+    DISPATCH -->|"small"| LOCAL["One local slot"]
+    DISPATCH -->|"heavy"| QUEUE["Salad native queue"]
+    GHA --> QUEUE
+    QUEUE --> WORKERS["Zero to four 8-vCPU workers"]
+    GIT["GitHub exact commit fetch"] --> WORKERS
+    R2["R2 overlays, cache, and evidence"] <--> WORKERS
+    HEALTH["04:17 and 16:17 main health"] --> GHA
+    HEALTH --> ISSUE["One deduplicated incident issue"]
 ```
 
-## Authoritative Execution Policy
+There is no OVH/Hetzner controller, GitHub JIT registration, public worker
+endpoint, or persistent CI VM. A GitHub-hosted five-minute reconciler stops the
+Salad group after 90 observed idle minutes. The USD 40 warning and USD 60 stop
+are emergency guardrails based on observed instance seconds, not a forecast.
+The small credential-free accounting ledger is persisted in coordinator-only
+R2 state so hosted runner replacement cannot reset the monthly total.
+Session status also records Salad's non-binding Batch and on-call availability
+estimate for the exact 8-vCPU/16-GB/25-GB profile. The estimate informs cold
+start expectations but never converts a queued placement into a false failure.
+
+## Routing Policy
 
 | Work | Default execution |
 |---|---|
 | Pre-commit and `just check` | Directly local |
-| Up to 100 simulator-neutral tests | One local slot |
-| More than 100 general tests | Remote duration-balanced fan-out |
-| Genesis tests | One sequential remote slot |
-| Independent CPU renders | Remote, one job per render request |
-| Full CI | Remote when policy selects it |
-| Twice-daily main health | Full authoritative remote CI |
-| CPU ML experiment | Remote `ml-cpu` profile |
-| GPU ML experiment | Reserved `ml-gpu`; not implemented |
+| At most 100 simulator-neutral tests | One local slot |
+| More than 100 general tests | Salad, duration-balanced fan-out |
+| Genesis tests | One sequential Salad job |
+| CPU renders | Salad, one job per render request |
+| PR and push CI | Salad |
+| Twice-daily full `main` health | Salad |
+| CPU ML experiment | Salad `ml-cpu` profile |
+| GPU ML experiment | Deferred |
 
-`just development-dispatch '<command>'` is the validation interface.
-`--local-only` forces one local slot; `--remote` forces the queue. Broad
-`tests/general`, `tests/genesis`, and `tests/rendering` selections are remote.
-The cross-tier `tests` root is rejected because it cannot preserve the Genesis
-lifecycle boundary. `just render-dispatch ...` uses the remote queue in `auto`.
-Lightning is deliberately outside both dispatchers and remains available only
-through its explicit manual recipes.
+`just development-dispatch '<command>'` applies this policy. `--local-only`
+forces one local slot and `--remote` forces Salad. `just render-dispatch` uses
+Salad in `auto` mode. Lightning remains a manual fallback only through its
+explicit recipes.
 
-During the draft rollout, ordinary CI retains its existing runner labels until
-repository variable `DEVELOPER_COMPUTE_ENABLED` is exactly `true`. Explicit
-development canaries already require `robot-compute`. The variable is the
-reviewed cutover/rollback control; it is enabled only after the tracker gates
-pass and does not change job contracts or test selection.
+## Source And Job Boundary
 
-## Versioned Boundaries
+Each worker retains a bare repository at `/cache/git/robot-cleaner.git`, fetches
+the requested ref with the repository-scoped deploy key, verifies the exact
+40-character commit identity, and creates a fresh detached worktree per job.
+Clean CI sends no source archive. A development job based on unpushed commits or
+dirty files sends only a deterministic binary patch plus permitted untracked
+files through an expiring R2 URL. The worker applies that overlay to a fetchable
+base commit and verifies the whole-source SHA-256 before claiming execution.
 
-The strict Pydantic contracts live in `scripts/developer_compute/contracts.py`:
+Ignored paths, credentials, `.env` files, caches, artifacts, dependency trees,
+runtime state, symlinks, and model weights are omitted or rejected. GitHub's
+Ed25519 host key is pinned in the image. The private deploy key is written to a
+mode-0600 temporary file only for Git operations, removed before execution, and
+deleted from the child command environment. Fork pull requests fail closed
+before entering the credential-bearing route.
 
-- `RemoteJobRequest` owns source identity, profile, argv, timeout, seed,
-  artifact paths/prefix, and optional test plan and development overlay.
-- `TestPlan` owns explicit node IDs, selection reasons, estimates, and stable
-  shard assignments.
-- `CacheManifest` identifies the image, OS, architecture, Python, lockfile,
-  compiler, Genesis, Quadrants, Numba, CPU features, source, and scene format.
-- `WorkerRecord` owns provider, billing epoch, heartbeat, lifecycle, assignment,
-  completed-job count, cache identity, and estimated spend.
-- `MainHealthResult` records the exact main SHA, schedule window, expected and
-  received tiers, run URL, failures, signature, and terminal state.
-- `MainHealthIncident` records issue deduplication, notification cadence,
-  signature changes, consecutive failures, and recovery.
+`RemoteJobRequest` and `SaladJobEnvelope` bind source identity, origin,
+execution profile, shell-free argv, timeout, artifact paths, immutable claim,
+and expiring R2 capabilities. A worker creates the claim immediately before
+running the command. Redelivery after that point returns terminal
+`SALAD_WORKER_INTERRUPTED`; only failures before execution may be retried.
+Command and test failures are terminal result data and can never be retried
+into green.
 
-Unknown fields, incompatible shards, ambiguous bundles, GPU jobs, unsafe
-artifact paths, and green health results with missing evidence fail closed.
+The coordinator enqueues all four general shard requests before waiting and
+then restores every result. Those jobs reuse each worker's warm Git object cache.
+Genesis is submitted only after general succeeds and always uses one
+process-scoped atlas.
 
-## Development Source And Artifacts
+## Worker Image And Caches
 
-A clean job checks out its pushed base revision. A dirty job additionally
-creates a deterministic gzip bundle containing the base SHA, a full-index
-binary tracked-file patch, permitted untracked regular files, and a content
-manifest. Credential-shaped paths, `.env`, `ovh.conf`, secret directories,
-symlinks, ignored files, caches, artifacts, dependency trees, runtime state,
-and model weights are not accepted. The worker verifies the R2 digest,
-archive paths, manifest, patch digest, and base SHA before applying the overlay.
+The private digest-pinned image contains Ubuntu 24.04, the complete locked
+Python environment, Genesis prerequisites, `just`, Salad's checksum-pinned
+queue bridge, and the small worker service. `UV_NO_SYNC=1` and a read-only baked
+environment make dependency drift fail closed. Changes to the lockfile or
+worker runtime trigger Google Cloud Build from CI; ordinary source changes do
+not rebuild the image.
 
-Bundles use digest-addressed R2 objects beneath
-`developer-compute/v1/development-bundles/` and require a 24-hour bucket
-lifecycle. Results and requested artifacts are immutable R2 objects and also
-produce short GitHub Actions result artifacts for interactive retrieval and
-failure diagnosis. R2 failure makes the remote job red; it never silently
-falls back to unverified bytes.
+Workers keep disposable dependency, Genesis, Numba, scene, and test-selection
+L1 caches. R2 objects are immutable L2. Native caches require an exact CPU
+feature and toolchain identity. Pull requests and development jobs may read
+promoted caches but cannot publish them. Only successful trusted authoritative
+jobs may promote dependency or compiled caches.
 
-## Cache Hierarchy And Trust
+Workers run one command at a time in a fresh source directory. Requested
+artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
+fails. Source and runtime state are removed after every attempt; L1 data is
+evicted before free disk falls below 5 GB.
 
-Worker disks are disposable L1 caches. R2 is immutable shared L2. Namespaces
-are `dependencies`, `compiled-code`, `genesis`, `quadrants`, `numba`,
-`scene-materialization`, `test-selection`, `model-data`, and `results`.
-Workers never mount a shared writable cache. Every lookup records the manifest,
-hit/miss reason, bytes, and restore duration.
+## CI And Main Health
 
-Native cache reuse requires exact CPU-feature and toolchain identity. PR and
-development jobs are read-only cache consumers. Dependency and compiled cache
-promotion requires a successful trusted cache-builder job. Test-selection state
-is published only after a complete successful authoritative `main` run. Model
-weights and datasets remain outside Git and GitHub's general cache.
+`.github/workflows/ci.yml` uses GitHub-hosted coordination and Salad execution.
+It runs quality, then one or four general jobs, then sequential Genesis.
+Lockfile, task-runner, workflow, and broad lifecycle changes force full tiers.
+Ordinary failures are not rerun.
 
-## Queue Controller And Worker Lifecycle
+`.github/workflows/main-health.yml` requests complete general and Genesis tiers
+at 04:17 and 16:17 `Europe/Dublin`. Its final reporter runs independently on a
+GitHub-hosted runner and evaluates every required step plus restored JUnit. A
+watchdog at 05:17 and 17:17 treats a missing, stuck, cancelled, incomplete, or
+unreported run as red.
 
-The controller runs unprivileged on OVH. GitHub, Hetzner, and controller SSH
-credentials are encrypted by the OVH host key and exposed through systemd
-`LoadCredentialEncrypted`. The GitHub credential is read from the credential
-file for HTTPS authorization only. It is never sent to Hetzner, argv, an
-environment file, cloud-init, R2, source bundles, logs, or artifacts. Required
-repository permissions are Actions read, Administration write for JIT runner
-configuration, and Metadata read.
+At most one open issue has label `ci-main-health`. The first failure assigns and
+mentions `CI_HEALTH_NOTIFY_LOGIN` (repository owner by default). Identical
+failures update without repeated mentions, reminders occur at most every 24
+hours, changed signatures notify immediately, and the first complete recovery
+closes the issue with run evidence.
 
-Authenticated GitHub polling begins at five seconds, uses ETags, and queries
-job details only through conditional responses. Below 1,000 remaining requests
-the interval becomes 15 seconds; below 250 it becomes 60 seconds. `403`, `429`,
-`Retry-After`, and reset headers suspend non-critical work. Authentication or
-scope failure emits `GITHUB_AUTH_REJECTED` and stops reconciliation.
+## Security And Failure Rules
 
-OVH is one persistent execution slot. The controller provisions only unmet
-demand and caps burst capacity at four. Scheduled jobs sort after interactive
-jobs. A fresh repository JIT registration is generated for each assignment and
-sent to a worker over stdin through SSH restricted by the Hetzner firewall to
-OVH. The persistent GitHub credential never crosses that boundary. A warm VM
-may accept another JIT job only after its previous runner exits and the worker
-wipes `_work` and registration state.
+- Salad API, GHCR read, and R2 credentials exist only in the protected GitHub
+  environment and coordinator credential files.
+- The worker's separate GitHub deploy key is restricted to repository Contents
+  read and is never put in a queue request, Git URL, command argv, or job env.
+- Salad receives GHCR authentication only as registry configuration. Registry
+  authentication is write-only and must accompany every full container update.
+- Apart from the read-only source deploy key in container configuration, workers
+  receive only the native queue envelope and short-lived object URLs.
+- Authorization headers and signed URLs never enter logs, queue metadata, source,
+  artifacts, or argv.
+- Missing artifacts, malformed queue responses, R2 failures, interrupted jobs,
+  timeouts, and notification failures are red.
+- The group is never stopped while an active job exists unless an operator uses
+  the explicit force path.
 
-Idle excess is deleted five minutes before the next whole-hour boundary.
-Failed bootstrap, three-minute stale heartbeat, unhealthy provider state, and
-idle sessions beyond eight hours are reaped. Busy work is not deleted merely
-to avoid a new billing hour. State is written atomically with mode `0600`, and
-every decision records its capacity, spend estimate, reason, and dry-run state.
-
-## Test Selection And Genesis
-
-Node collection uses pytest collection-only mode and must not construct
-Genesis. Affected selection starts from the last immutable successful full-main
-baseline and includes changed tests, explicit source dependencies, safety
-canaries, and the known-failure ledger. Lockfiles, pytest/CI configuration,
-`conftest.py`, lifecycle code, dynamic loading, dispatch, and Genesis
-materialization force the complete affected tier.
-
-General tests use deterministic longest-processing-time packing from historical
-durations, with at most four shards. Genesis is always one sequential process
-with the process-scoped atlas, and its workflow depends on general. A failure
-is recorded; it is never rerun into green. A known failing node remains selected
-until two later complete authoritative `main` runs pass it.
-
-## Authoritative Main Health
-
-`.github/workflows/main-health.yml` starts at 04:17 and 16:17
-`Europe/Dublin`. It pins the workflow SHA, requests a complete general and
-Genesis run, never uses affected-only selection, and does not cancel an older
-health run. The final reporter runs on `ubuntu-24.04`, outside the self-hosted
-pool, with only contents read, actions read, and issues write. It aggregates
-success, failure, cancellation, timeout, missing jobs, and JUnit failure nodes,
-writes `main-health-v1` JSON, and then updates notification state.
-
-The watchdog starts at 05:17 and 17:17 on a GitHub-hosted runner. A missing
-schedule, non-terminal run, missing reporter, failed reporter, absent tier, or
-notification-permission failure is red `main`. This covers controller failure
-and a completely unavailable worker pool.
-
-At most one open issue carries `ci-main-health`. The first failure creates and
-assigns `[CI] main is red at <sha>` and mentions `CI_HEALTH_NOTIFY_LOGIN`, which
-defaults to the repository owner. Identical failures update without another
-mention, remind once per 24 hours, and comment immediately when SHA/signature
-changes. The first complete green run comments with duration and closes the
-issue. A later regression creates a new issue.
-
-## Evidence Boundary
-
-Unit tests and dry-run controller output prove contracts and failure handling,
-not provider suitability. CX33 remains provisional until the pilot in the
-[implementation tracker](../development/tasks/developer-compute-platform.md)
-passes. The PR remains draft through observation mode and the OVH/Hetzner
-canary. Genesis or rendering may be routed to CPX32, then CCX23, without
-changing the general-test pool if measured p95 or memory gates fail.
-
-See the [operator and agent runbook](../development/developer-compute-runbook.md)
-and [provider decision](../decisions/0012-unified-developer-compute-provider.md).
-
-## Opt-In Salad Experiment
-
-The stacked [Salad experiment](../development/tasks/salad-developer-compute-experiment.md)
-adds a native Job Queue path for explicitly requested heavy sessions. It is not
-part of the five-slot authoritative pool, does not change CI labels or default
-dispatch, and never starts from ordinary local work. Four 8-vCPU/16-GB workers
-are requested together only by `salad-session-start`; OVH scales an inactive
-session to zero after 90 minutes. The experiment's USD 40 warning and USD 60
-stop are emergency ceilings based on observed instance seconds, not projected
-developer hours.
-
-Salad uses a deterministic full-source archive rather than the Git patch
-overlay used by GitHub jobs. Workers receive expiring R2 object capabilities
-and a queue envelope, not durable credentials. Queue redelivery after an
-immutable execution claim returns terminal `SALAD_WORKER_INTERRUPTED`. See
-[ADR 0013](../decisions/0013-experimental-salad-developer-compute.md); no
-authoritative route changes unless its measured pilot passes.
-
-## External References
-
-- [Hetzner cost-optimized server specifications](https://www.hetzner.com/cloud/cost-optimized)
-- [Hetzner server pricing](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/)
-- [Hetzner primary IPv4 pricing](https://docs.hetzner.com/cloud/servers/primary-ips/overview/)
-- [Hetzner shared-resource behavior](https://docs.hetzner.com/cloud/servers/faq/)
-- [Hetzner hourly billing](https://docs.hetzner.com/cloud/billing/faq/)
-- [GitHub repository JIT runner permissions](https://docs.github.com/en/rest/actions/self-hosted-runners)
-- [GitHub REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
-- [GitHub scheduled workflow behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+See the [operator and agent runbook](../development/developer-compute-runbook.md),
+[provider decision](../decisions/0013-experimental-salad-developer-compute.md),
+and [delivery tracker](../development/tasks/salad-developer-compute-experiment.md).

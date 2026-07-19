@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Protocol, Sequence
@@ -14,13 +15,16 @@ from uuid import uuid4
 
 from robot_cleaner.simulation.asset_store import R2Credentials, make_r2_client
 from scripts.asset_store import credential_files
-from scripts.developer_compute.contracts import JobOrigin, RemoteJobRequest
+from scripts.developer_compute.contracts import (
+    ExecutionProfile,
+    JobOrigin,
+    RemoteJobRequest,
+)
 from scripts.developer_compute.object_store import (
     ImmutableObjectStore,
     StoredObject,
     r2_bucket,
 )
-from scripts.developer_compute.remote_dispatch import execution_profile
 from scripts.developer_compute.salad_api import SaladClient
 from scripts.developer_compute.salad_contracts import (
     SaladCacheInput,
@@ -30,8 +34,27 @@ from scripts.developer_compute.salad_contracts import (
     SaladObjectDownload,
     SaladObjectUpload,
 )
-from scripts.developer_compute.salad_session import SaladSettings
-from scripts.developer_compute.salad_source import create_salad_source_archive
+from scripts.developer_compute.salad_session import SaladSettings, load_salad_settings
+from scripts.developer_compute.salad_source import (
+    create_salad_source_overlay,
+    source_tree_digest,
+)
+
+
+def execution_profile(command: Sequence[str]) -> ExecutionProfile:
+    """Map an allowlisted command to the worker capability it needs."""
+    values = tuple(command)
+    if values[:2] == ("just", "check"):
+        return ExecutionProfile.LOCAL_CHECK
+    if len(values) == 2 and values[0] == "just" and values[1].startswith("ml-cpu-"):
+        return ExecutionProfile.ML_CPU
+    if any("render" in value for value in values):
+        return ExecutionProfile.RENDER
+    if any("genesis" in value for value in values):
+        return ExecutionProfile.GENESIS
+    if values[:2] in {("just", "ci"), ("just", "test")}:
+        return ExecutionProfile.GENESIS
+    return ExecutionProfile.GENERAL_TESTS
 
 
 class PresignClient(Protocol):
@@ -44,6 +67,16 @@ class PresignClient(Protocol):
         Params: dict[str, object],
         ExpiresIn: int,
     ) -> str: ...
+
+
+@dataclass(frozen=True)
+class SaladJobSpec:
+    """One command in a batch sharing one exact source identity."""
+
+    command: tuple[str, ...]
+    artifact_paths: tuple[str, ...] = ()
+    timeout_seconds: int = 1800
+    requested_shards: int = 1
 
 
 class SaladDispatcher:
@@ -69,71 +102,130 @@ class SaladDispatcher:
         command: Sequence[str],
         source_revision: str,
         source_dirty: bool,
-        source_digest: str,
+        source_digest: str | None,
+        source_ref: str | None = None,
         artifact_paths: tuple[str, ...] = (),
         cache_inputs: tuple[SaladCacheInput, ...] = (),
         cache_outputs: tuple[SaladCacheOutput, ...] = (),
         trusted_cache_builder: bool = False,
+        origin: JobOrigin = JobOrigin.DEVELOPMENT,
+        timeout_seconds: int = 1800,
     ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
-        """Require a ready explicit session; this method never scales up workers."""
+        """Submit one command while reusing the batch implementation."""
+        submitted = self.submit_batch(
+            root=root,
+            specs=(
+                SaladJobSpec(
+                    command=tuple(command),
+                    artifact_paths=artifact_paths,
+                    timeout_seconds=timeout_seconds,
+                ),
+            ),
+            source_revision=source_revision,
+            source_dirty=source_dirty,
+            source_digest=source_digest,
+            source_ref=source_ref,
+            origin=origin,
+            cache_inputs=cache_inputs,
+            cache_outputs=cache_outputs,
+            trusted_cache_builder=trusted_cache_builder,
+        )
+        request, job_id, result = submitted[0]
+        if result.exit_code != 0:
+            raise subprocess.CalledProcessError(result.exit_code, tuple(command))
+        return request, job_id, result
+
+    def submit_batch(
+        self,
+        *,
+        root: Path,
+        specs: tuple[SaladJobSpec, ...],
+        source_revision: str,
+        source_dirty: bool,
+        source_digest: str | None,
+        origin: JobOrigin,
+        source_ref: str | None = None,
+        cache_inputs: tuple[SaladCacheInput, ...] = (),
+        cache_outputs: tuple[SaladCacheOutput, ...] = (),
+        trusted_cache_builder: bool = False,
+    ) -> tuple[tuple[RemoteJobRequest, str, SaladJobResult], ...]:
+        """Upload one optional overlay, enqueue commands, and collect results."""
+        if not specs or len(specs) > 4:
+            raise ValueError("SALAD_BATCH_SIZE_INVALID")
         group = self.salad.get_container_group(self.settings.group_name)
         instances = self.salad.instances(self.settings.group_name)
         if group.replicas < 1 or not any(instance.ready for instance in instances):
             raise RuntimeError("SALAD_SESSION_NOT_READY")
-        created = datetime.now(tz=UTC)
-        request_id = f"salad-{created:%y%m%d%H%M%S}-{uuid4().hex[:8]}"
         with tempfile.TemporaryDirectory(prefix="salad-dispatch-") as directory:
-            archive = create_salad_source_archive(
-                root, Path(directory) / "source.tar.gz"
-            )
-            source = self.store.publish_file(
-                archive.path,
-                namespace="salad-source",
-                media_type="application/gzip",
-            )
-            request = RemoteJobRequest(
-                request_id=request_id,
-                origin=JobOrigin.DEVELOPMENT,
-                base_revision=source_revision,
-                source_dirty=source_dirty,
-                source_digest=source_digest,
-                bundle_key=source.object_key if source_dirty else None,
-                bundle_sha256=source.sha256 if source_dirty else None,
-                profile=execution_profile(command),
-                command=tuple(command),
-                timeout_seconds=1800,
-                artifact_prefix=f"salad-results/{request_id}",
-                artifact_paths=artifact_paths,
-                created_at=created,
-            )
-            envelope = self.build_envelope(
-                request,
-                source,
-                artifact_paths=artifact_paths,
-                cache_inputs=cache_inputs,
-                cache_outputs=cache_outputs,
-                trusted_cache_builder=trusted_cache_builder,
-            )
-            job = self.salad.submit_job(
-                self.settings.queue_name,
-                envelope.model_dump(mode="json"),
-                metadata={"request_id": request_id, "profile": request.profile.value},
-            )
-            result = self._wait(
-                job.job_id,
-                request.request_id,
-                request.timeout_seconds + 1800,
-                submitted_at=_provider_time(job.create_time) or created,
-            )
-            self._restore_artifact(root, result, Path(directory))
-        if result.exit_code != 0:
-            raise subprocess.CalledProcessError(result.exit_code, tuple(command))
-        return request, job.job_id, result
+            observed_digest = source_tree_digest(root, source_revision)
+            if source_digest is not None and observed_digest != source_digest:
+                raise RuntimeError("SALAD_SOURCE_DIGEST_CHANGED")
+            source: StoredObject | None = None
+            if source_dirty:
+                overlay = create_salad_source_overlay(
+                    root, source_revision, Path(directory) / "source-overlay.tar.gz"
+                )
+                if overlay.manifest.source_digest != observed_digest:
+                    raise RuntimeError("SALAD_SOURCE_DIGEST_CHANGED")
+                source = self.store.publish_file(
+                    overlay.path,
+                    namespace="salad-overlay",
+                    media_type="application/gzip",
+                )
+            queued = []
+            for spec in specs:
+                created = datetime.now(tz=UTC)
+                request_id = f"salad-{created:%y%m%d%H%M%S}-{uuid4().hex[:8]}"
+                request = RemoteJobRequest(
+                    request_id=request_id,
+                    origin=origin,
+                    base_revision=source_revision,
+                    source_ref=source_ref,
+                    source_dirty=source_dirty,
+                    source_digest=observed_digest,
+                    bundle_key=source.object_key if source is not None else None,
+                    bundle_sha256=source.sha256 if source is not None else None,
+                    profile=execution_profile(spec.command),
+                    command=spec.command,
+                    timeout_seconds=spec.timeout_seconds,
+                    artifact_prefix=f"salad-results/{request_id}",
+                    artifact_paths=spec.artifact_paths,
+                    requested_shards=spec.requested_shards,
+                    created_at=created,
+                )
+                envelope = self.build_envelope(
+                    request,
+                    source,
+                    artifact_paths=spec.artifact_paths,
+                    cache_inputs=cache_inputs,
+                    cache_outputs=cache_outputs,
+                    trusted_cache_builder=trusted_cache_builder,
+                )
+                job = self.salad.submit_job(
+                    self.settings.queue_name,
+                    envelope.model_dump(mode="json"),
+                    metadata={
+                        "request_id": request_id,
+                        "profile": request.profile.value,
+                    },
+                )
+                queued.append((request, job, created))
+            completed = []
+            for request, job, created in queued:
+                result = self._wait(
+                    job.job_id,
+                    request.request_id,
+                    request.timeout_seconds + 1800,
+                    submitted_at=_provider_time(job.create_time) or created,
+                )
+                self._restore_artifact(root, result, Path(directory))
+                completed.append((request, job.job_id, result))
+        return tuple(completed)
 
     def build_envelope(
         self,
         request: RemoteJobRequest,
-        source: StoredObject,
+        source: StoredObject | None,
         *,
         artifact_paths: tuple[str, ...] = (),
         cache_inputs: tuple[SaladCacheInput, ...] = (),
@@ -164,15 +256,19 @@ class SaladDispatcher:
         )
         return SaladJobEnvelope(
             request=request,
-            source=SaladObjectDownload(
-                object_key=source.object_key,
-                sha256=source.sha256,
-                size_bytes=source.size_bytes,
-                download_url=self.presigner.generate_presigned_url(
-                    "get_object",
-                    Params={"Bucket": self.store.bucket, "Key": source.object_key},
-                    ExpiresIn=expires_seconds,
-                ),
+            source=(
+                SaladObjectDownload(
+                    object_key=source.object_key,
+                    sha256=source.sha256,
+                    size_bytes=source.size_bytes,
+                    download_url=self.presigner.generate_presigned_url(
+                        "get_object",
+                        Params={"Bucket": self.store.bucket, "Key": source.object_key},
+                        ExpiresIn=expires_seconds,
+                    ),
+                )
+                if source is not None
+                else None
             ),
             claim=claim,
             result=result,
@@ -278,11 +374,14 @@ def submit_salad_job(
     command: Sequence[str],
     source_revision: str,
     source_dirty: bool,
-    source_digest: str,
+    source_digest: str | None,
+    source_ref: str | None = None,
     artifact_paths: tuple[str, ...] = (),
+    origin: JobOrigin = JobOrigin.DEVELOPMENT,
+    timeout_seconds: int = 1800,
 ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
     """Construct the real provider boundary from local ignored credentials."""
-    settings = SaladSettings()
+    settings = load_salad_settings(root)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
@@ -303,7 +402,47 @@ def submit_salad_job(
         source_revision=source_revision,
         source_dirty=source_dirty,
         source_digest=source_digest,
+        source_ref=source_ref,
         artifact_paths=artifact_paths,
+        origin=origin,
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def submit_salad_batch(
+    *,
+    root: Path,
+    specs: tuple[SaladJobSpec, ...],
+    source_revision: str,
+    source_dirty: bool,
+    source_digest: str | None,
+    origin: JobOrigin,
+    source_ref: str | None = None,
+) -> tuple[tuple[RemoteJobRequest, str, SaladJobResult], ...]:
+    """Construct the provider boundary and fan out one source to several jobs."""
+    settings = load_salad_settings(root)
+    salad = SaladClient(
+        organization=settings.organization,
+        project=settings.project,
+        credential_path=settings.credential_path,
+        api_url=settings.api_url,
+    )
+    credentials = R2Credentials(_env_file=credential_files(root))
+    client = make_r2_client(credentials)
+    store = ImmutableObjectStore(client, r2_bucket(root), prefix="developer-compute/v1")
+    return SaladDispatcher(
+        salad=salad,
+        settings=settings,
+        store=store,
+        presigner=client,
+    ).submit_batch(
+        root=root,
+        specs=specs,
+        source_revision=source_revision,
+        source_dirty=source_dirty,
+        source_digest=source_digest,
+        source_ref=source_ref,
+        origin=origin,
     )
 
 

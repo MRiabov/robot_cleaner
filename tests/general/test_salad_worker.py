@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
+import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Callable
 from urllib.error import HTTPError
 from urllib.request import Request
 
@@ -22,7 +25,7 @@ from scripts.developer_compute.salad_contracts import (
     SaladObjectDownload,
     SaladObjectUpload,
 )
-from scripts.developer_compute.salad_source import create_salad_source_archive
+from scripts.developer_compute.salad_source import source_tree_digest
 from scripts.developer_compute.salad_worker import SaladWorker
 from scripts.developer_compute.salad_worker_server import parse_job_envelope
 
@@ -59,7 +62,7 @@ class _ObjectTransport:
         return _Response()
 
 
-def _source(tmp_path: Path) -> tuple[Path, str, int, str]:
+def _source(tmp_path: Path) -> tuple[Path, str]:
     root = tmp_path / "repository"
     root.mkdir(parents=True)
     subprocess.run(("git", "init", "-q"), cwd=root, check=True)
@@ -71,13 +74,23 @@ def _source(tmp_path: Path) -> tuple[Path, str, int, str]:
     (root / "result.txt").write_text("artifact\n", encoding="utf-8")
     subprocess.run(("git", "add", "."), cwd=root, check=True)
     subprocess.run(("git", "commit", "-qm", "source"), cwd=root, check=True)
-    archive = create_salad_source_archive(root, tmp_path / "source.tar.gz")
-    return (
-        archive.path,
-        archive.sha256,
-        archive.size_bytes,
-        archive.manifest.base_revision,
-    )
+    revision = subprocess.run(
+        ("git", "rev-parse", "HEAD"),
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return root, revision
+
+
+def _source_preparer(source: Path) -> Callable[[SaladJobEnvelope, Path], Path]:
+    def prepare(_envelope: SaladJobEnvelope, directory: Path) -> Path:
+        checkout = directory / "checkout"
+        shutil.copytree(source, checkout)
+        return checkout
+
+    return prepare
 
 
 def _envelope(
@@ -86,9 +99,8 @@ def _envelope(
     *,
     command: tuple[str, ...] = ("just", "check"),
     cache_inputs: tuple[SaladCacheInput, ...] = (),
-) -> SaladJobEnvelope:
-    path, digest, size, revision = _source(tmp_path)
-    transport.downloads["https://objects.invalid/source"] = path.read_bytes()
+) -> tuple[SaladJobEnvelope, Path]:
+    source_root, revision = _source(tmp_path)
     created = datetime.now(tz=UTC)
     request = RemoteJobRequest(
         request_id="salad-job-0001",
@@ -103,18 +115,12 @@ def _envelope(
     )
     return SaladJobEnvelope(
         request=request,
-        source=SaladObjectDownload(
-            object_key="developer-compute/source/archive",
-            sha256=digest,
-            size_bytes=size,
-            download_url="https://objects.invalid/source",
-        ),
         claim=_upload("claim", immutable=True),
         result=_upload("result"),
         artifacts=_upload("artifacts", media_type="application/gzip"),
         cache_inputs=cache_inputs,
         expires_at=created + timedelta(hours=8),
-    )
+    ), source_root
 
 
 def _upload(
@@ -129,7 +135,7 @@ def _upload(
 
 
 def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
-    envelope = _envelope(tmp_path, _ObjectTransport({}))
+    envelope, _ = _envelope(tmp_path, _ObjectTransport({}))
     body = json.dumps({"input": envelope.model_dump(mode="json")}).encode()
 
     parsed = parse_job_envelope(body)
@@ -137,25 +143,32 @@ def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
     assert parsed == envelope
 
 
-def test_salad_worker_never_syncs_into_baked_environment(tmp_path: Path) -> None:
+def test_salad_worker_never_syncs_or_exposes_source_key_to_commands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SALAD_GITHUB_SOURCE_SSH_KEY", "private-key")
     worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
 
     environment = worker._environment(tmp_path)
 
     assert environment["UV_NO_SYNC"] == "1"
+    assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in environment
 
 
 def test_salad_worker_publishes_claim_result_and_artifact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({})
-    envelope = _envelope(tmp_path, transport)
+    envelope, source = _envelope(tmp_path, transport)
     monkeypatch.setattr(
         "scripts.developer_compute.salad_worker.subprocess.run",
         lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0),
     )
     worker = SaladWorker(
-        work_root=tmp_path / "work", cache_root=tmp_path / "cache", opener=transport
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=_source_preparer(source),
     )
 
     result = worker.execute(envelope)
@@ -173,7 +186,7 @@ def test_salad_worker_never_reexecutes_an_existing_claim(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({}, conflict_claim=True)
-    envelope = _envelope(tmp_path, transport)
+    envelope, source = _envelope(tmp_path, transport)
 
     def unexpected(*_args: object, **_kwargs: object) -> object:
         raise AssertionError("duplicate claim executed")
@@ -182,7 +195,10 @@ def test_salad_worker_never_reexecutes_an_existing_claim(
         "scripts.developer_compute.salad_worker.subprocess.run", unexpected
     )
     result = SaladWorker(
-        work_root=tmp_path / "work", cache_root=tmp_path / "cache", opener=transport
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=_source_preparer(source),
     ).execute(envelope)
 
     assert result.status is SaladJobStatus.INTERRUPTED
@@ -194,27 +210,33 @@ def test_salad_worker_returns_command_failure_as_terminal_data(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({})
-    envelope = _envelope(tmp_path, transport)
+    envelope, source = _envelope(tmp_path, transport)
     monkeypatch.setattr(
         "scripts.developer_compute.salad_worker.subprocess.run",
         lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 7),
     )
 
     result = SaladWorker(
-        work_root=tmp_path / "work", cache_root=tmp_path / "cache", opener=transport
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=_source_preparer(source),
     ).execute(envelope)
 
     assert result.status is SaladJobStatus.FAILED
     assert result.exit_code == 7
     assert result.failure_code == "SALAD_COMMAND_FAILED"
+    assert "https://objects.invalid/artifacts" in transport.uploads
 
 
-def test_salad_worker_rejects_corrupt_source_before_claim(tmp_path: Path) -> None:
+def test_salad_worker_rejects_missing_git_credential_before_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     transport = _ObjectTransport({})
-    envelope = _envelope(tmp_path, transport)
-    transport.downloads["https://objects.invalid/source"] = b"corrupt"
+    envelope, _ = _envelope(tmp_path, transport)
+    monkeypatch.delenv("SALAD_GITHUB_SOURCE_SSH_KEY", raising=False)
 
-    with pytest.raises(ValueError, match="SALAD_SOURCE_DOWNLOAD_MISMATCH"):
+    with pytest.raises(RuntimeError, match="SALAD_GITHUB_SOURCE_AUTH_MISSING"):
         SaladWorker(
             work_root=tmp_path / "work",
             cache_root=tmp_path / "cache",
@@ -224,11 +246,65 @@ def test_salad_worker_rejects_corrupt_source_before_claim(tmp_path: Path) -> Non
     assert "https://objects.invalid/claim" not in transport.uploads
 
 
+def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    transport = _ObjectTransport({})
+    envelope, source = _envelope(tmp_path / "source", transport)
+    request = envelope.request.model_copy(
+        update={
+            "source_digest": source_tree_digest(source, envelope.request.base_revision)
+        }
+    )
+    envelope = envelope.model_copy(update={"request": request})
+    known_hosts = tmp_path / "known_hosts"
+    known_hosts.write_text("github.com ssh-ed25519 test-key\n", encoding="utf-8")
+    monkeypatch.setenv("SALAD_GITHUB_SOURCE_SSH_KEY", "private-key")
+    monkeypatch.setenv("SALAD_GITHUB_KNOWN_HOSTS", str(known_hosts))
+
+    def local_git(
+        arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
+    ) -> subprocess.CompletedProcess[bytes]:
+        values = list(arguments)
+        if "remote" in values and "add" in values:
+            values[-1] = str(source)
+        return subprocess.run(
+            ("git", *values), check=check, capture_output=True, env=env
+        )
+
+    worker = SaladWorker(
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+    )
+    monkeypatch.setattr(worker, "_git", local_git)
+    directory = tmp_path / "work/salad-job-test"
+    directory.mkdir(parents=True)
+
+    checkout = worker._prepare_git_source(envelope, directory)
+
+    assert (
+        subprocess.run(
+            ("git", "rev-parse", "HEAD"),
+            cwd=checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        == request.base_revision
+    )
+    assert (tmp_path / "cache/git/robot-cleaner.git").is_dir()
+    assert not (directory / "github-source-key").exists()
+
+
 def test_salad_worker_rejects_native_cache_for_other_cpu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({})
-    path, _, _, _ = _source(tmp_path / "cache-source")
+    cache_source, _ = _source(tmp_path / "cache-source")
+    path = tmp_path / "cache.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        archive.add(cache_source, arcname=".")
     transport.downloads["https://objects.invalid/cache"] = path.read_bytes()
     lock_digest = __import__("hashlib").sha256(b"lock\n").hexdigest()
     manifest = CacheManifest(
@@ -262,14 +338,17 @@ def test_salad_worker_rejects_native_cache_for_other_cpu(
         destination="genesis/test",
         native=True,
     )
-    envelope = _envelope(tmp_path / "job", transport, cache_inputs=(cache,))
+    envelope, source = _envelope(tmp_path / "job", transport, cache_inputs=(cache,))
     monkeypatch.setattr(
         "scripts.developer_compute.salad_worker.subprocess.run",
         lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0),
     )
 
     result = SaladWorker(
-        work_root=tmp_path / "work", cache_root=tmp_path / "cache", opener=transport
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=_source_preparer(source),
     ).execute(envelope)
 
     assert result.caches[0].outcome == "rejected"

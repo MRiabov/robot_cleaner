@@ -1,4 +1,4 @@
-"""Versioned contracts for the opt-in SaladCloud execution experiment."""
+"""Versioned contracts for authoritative SaladCloud execution."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ class SaladJobEnvelope(StrictContract):
 
     schema_version: str = Field(default="salad-job-v1", pattern=r"^salad-job-v1$")
     request: RemoteJobRequest
-    source: SaladObjectDownload
+    source: SaladObjectDownload | None = None
     claim: SaladObjectUpload
     result: SaladObjectUpload
     artifacts: SaladObjectUpload | None = None
@@ -79,6 +79,8 @@ class SaladJobEnvelope(StrictContract):
         """Restrict claims, trusted writes, and URL lifetime semantics."""
         if not self.claim.if_none_match:
             raise ValueError("SALAD_JOB_CLAIM_MUST_BE_IMMUTABLE")
+        if self.request.source_dirty != (self.source is not None):
+            raise ValueError("SALAD_JOB_OVERLAY_MISMATCH")
         if self.expires_at <= self.request.created_at:
             raise ValueError("SALAD_JOB_URLS_EXPIRE_TOO_EARLY")
         if self.cache_outputs and not self.trusted_cache_builder:
@@ -97,7 +99,7 @@ class SaladJobEnvelope(StrictContract):
             "request_id": self.request.request_id,
             "origin": self.request.origin,
             "profile": self.request.profile,
-            "source_sha256": self.source.sha256,
+            "overlay_sha256": self.source.sha256 if self.source is not None else None,
             "cache_inputs": len(self.cache_inputs),
             "cache_outputs": len(self.cache_outputs),
             "expires_at": self.expires_at.isoformat(),
@@ -187,3 +189,5 @@ class SaladSessionState(StrictContract):
     start_requested_at: datetime | None = None
     allocation_seconds: dict[str, float] = Field(default_factory=dict)
     stopped_reason: str | None = None
+    available_batch_nodes: int | None = Field(default=None, ge=0)
+    available_on_call_nodes: int | None = Field(default=None, ge=0)

@@ -1,38 +1,41 @@
 # Developer Compute Operator And Agent Runbook
 
 The [developer-compute architecture](../software/developer-compute.md) is
-authoritative. This runbook covers installation, daily use, diagnosis,
-rotation, cleanup, and rollout. Commands containing placeholders must be
-reviewed before execution.
+authoritative. This runbook covers daily routing, GitHub configuration,
+credentials, image rollout, diagnosis, and cleanup.
 
-## Agent Routing
-
-Use these commands without asking the laptop to run broad work:
+## Agent Use
 
 ```bash
-# Direct local quality gate.
+# Local, fast, and bounded.
 just check
-
-# Focused simulator-neutral work; auto stays within one bounded local route.
 just development-dispatch \
   'uv run --locked pytest -q tests/general/test_specific.py::test_case'
-
-# Explicit single local slot.
 just development-dispatch 'just check' --local-only
 
-# Complete general, Genesis, CI, or an explicit remote request.
+# Automatically remote because these are broad or simulator-backed.
 just development-dispatch 'just test-general'
 just development-dispatch 'just test-genesis'
 just development-dispatch 'just ci' --remote
 
-# CPU render through the shared pool.
-just render-dispatch <render-recipe> <artifact-path> '<recipe arguments>'
+# Remote render with artifact restoration.
+just render-dispatch <render-recipe> <artifact-path> '<arguments>'
 ```
 
-Never invoke a `render-*` recipe directly on the laptop. Never run complete
-`tests/general`, `tests/genesis`, `just test-general`, `just test-genesis`, or
-`just ci` locally during ordinary work. Genesis remains one sequential remote
-slot. For the temporary fallback, invoke the retained Studio runner directly:
+Do not invoke a `render-*` recipe directly on the laptop. Do not run complete
+general, Genesis, rendering, or CI tiers locally during ordinary work. A focused
+selection at or below 100 simulator-neutral nodes uses one local slot; broader
+work uses Salad. Genesis remains one sequential remote job.
+
+`just salad-session-start`, `status`, and `stop` are operator controls. CI starts
+or reuses four replicas automatically. Dispatch starts as soon as the first
+current-version worker is ready; other replicas may continue warming. Do not
+stop a session another job is using. The scheduled reconciler handles the
+normal 90-minute idle shutdown. Status includes the provider's current Batch
+and on-call availability estimates for this exact CPU/memory/disk profile; they
+are planning signals, not readiness or capacity guarantees.
+
+Lightning is a manual emergency fallback and is not part of CI routing:
 
 ```bash
 just lightning-studio-up
@@ -40,240 +43,132 @@ just lightning-studio-run <recipe> '<arguments>'
 just lightning-studio-pull <artifact-path>
 ```
 
-Lightning is not a dispatcher backend and does not accept GitHub Actions jobs.
+## Protected GitHub Environment
 
-### Explicit Salad experiment
+Create or retain the `salad-pilot` environment with:
 
-Do not start Salad for local checks or ordinary development. Only after the
-operator/user explicitly requests a heavy session:
+Variables:
 
-```bash
-just salad-session-start
-just salad-session-status
+- `SALAD_ORGANIZATION`
+- `SALAD_PROJECT`
+- `SALAD_WORKER_IMAGE` (immutable `ghcr.io/...@sha256:...` coordinate)
+- `SALAD_REGISTRY_USERNAME`
+- `GCP_PROJECT_ID`
+- `GCP_CLOUD_BUILD_REGION`
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- `GCP_CLOUD_BUILD_SERVICE_ACCOUNT`
 
-# Explicit Salad provider also forces the remote route.
-just development-dispatch --provider salad 'just test-general'
-just render-dispatch <render-recipe> <artifact-path> '<arguments>' remote 1 salad
+Secrets:
 
-# Refuses active jobs unless --force is explicit.
-just salad-session-stop
-```
+- `SALAD_API_KEY`
+- `SALAD_GHCR_READ_TOKEN` (dedicated package-read credential)
+- `SALAD_GITHUB_SOURCE_SSH_KEY` (read-only deploy key for this repository)
+- `CLOUDFLARE_S3_API_ENDPOINT`
+- `CLOUDFLARE_R2_ACCESS_KEY_ID`
+- `CLOUDFLARE_SECRET_ACCESS_KEY`
 
-Dispatch starts consuming queued work as soon as the first requested worker is
-ready; the remaining replicas continue warming asynchronously. Dispatch never
-starts a session implicitly. The OVH timer checks every five minutes and stops
-the group after 90 idle minutes. Cold allocation can take up to 45 minutes; use
-this path for an intentional heavy batch, not a single focused test.
+Google Cloud Build reads its GHCR write credential from Google Secret Manager;
+that credential is not stored in GitHub. GitHub OIDC must restrict the Cloud
+Build service-account binding to this repository. Workers receive none of these
+durable provider credentials. The source deploy key is the one narrow exception:
+CI supplies it as Salad container configuration so workers can update their warm
+bare Git cache. It is not sent in queue payloads.
 
-Build the private image using the manual `Salad worker image` workflow. The
-self-hosted trigger authenticates to Google Cloud through repository-scoped
-OIDC, submits the small source context to Cloud Build's default free-tier-
-eligible `e2-standard-2` worker, and reports the resulting
-`ghcr.io/...@sha256:...` coordinate. Salad
-does not invoke Cloud Build directly; it imports that immutable GHCR image with
-the separate read-only registry credential. Cloud Build imports and refreshes
-the stable GHCR `build-cache` tag, so edits limited to the worker service reuse
-the operating-system and locked-dependency layers. Image-push progress is
-streamed into the build log. Copy the coordinate into
-`salad.conf`, then install the OVH timer and stream credentials over stdin:
+The current environment name is retained to avoid a risky secret migration
+during the cutover; it is the authoritative CI environment despite the legacy
+`pilot` name.
 
-Salad registry authentication is write-only and must be supplied again for
-every container-version update. Never patch only `container.image`. Use
-`salad_session rollout-image` from the protected `salad-pilot` environment so
-the complete container definition and dedicated read-only registry credential
-are submitted together without entering logs or repository state.
+## Worker Image
 
-```bash
-sudo /opt/robot-cleaner/scripts/provision_developer_compute_salad.sh \
-  --install-service
-sudoedit /etc/developer-compute/salad.conf
+CI rebuilds the worker only when `uv.lock`, `pyproject.toml`, the Dockerfile,
+startup script, worker service, command/cache policy, source safety, or boundary
+contracts change. `.gcloudignore` limits upload to those inputs. Cloud Build
+pushes a revision tag and reports an immutable digest. The same CI run starts
+the existing group and rolls out the digest using the protected GHCR read
+credential.
 
-ssh <ovh> sudo /opt/robot-cleaner/scripts/provision_developer_compute_salad.sh \
-  --credential salad-api < <local-salad-key-file>
-ssh <ovh> sudo /opt/robot-cleaner/scripts/provision_developer_compute_salad.sh \
-  --credential ghcr < <local-read-only-ghcr-token-file>
-```
+Salad registry authentication is write-only. Never patch only
+`container.image`; submit the complete container definition and registry
+authentication together. A successful rollout requires the group image to
+match and at least one ready instance to run the current group version.
 
-The GHCR credential must have read-only package scope. It is exposed to the
-controller as an encrypted systemd credential only while Salad imports the
-private image; it is not a container environment variable. Rotate either
-credential with the same stdin operation, confirm one successful status call,
-then revoke the old value. Stop the timer and group immediately on suspected
-compromise.
+Ordinary pushed code and test changes are fetched from Git and do not rebuild
+the image or upload an archive. Dirty or unpushed development dispatch uploads
+only a deterministic patch and safe-untracked overlay. A lockfile change must
+never run on an older baked environment.
 
-The worker bridge remains private on IPv4 localhost because Salad's queue
-binary is colocated in the same container. Startup and readiness use exec
-probes against `127.0.0.1`; no gateway or public listener is required. The
-startup probe uses Salad's maximum 20 failures at 90-second intervals so a
-distributed cold allocation may take up to 30 minutes without using an invalid
-failure threshold.
+## CI Lifecycle
 
-Local pilot commands also recognize the existing ignored
-`SALAD_CLOUD_API_KEY` entry in the primary checkout's `.env`. The client reads
-that named value directly from the file at request time; it does not export it
-or serialize the rest of `.env`. An explicit `SALAD_CREDENTIAL_PATH` raw file,
-including the OVH systemd credential, takes precedence.
+Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
-Local session accounting is shared across worktrees at
-`${XDG_STATE_HOME:-$HOME/.local/state}/robot-cleaner/salad-session.json`. The
-OVH service sets `SALAD_STATE_PATH=/var/lib/developer-compute-salad/state.json`
-explicitly so its persistent state remains inside the systemd write boundary.
+1. A GitHub-hosted job detects affected tiers and image inputs.
+2. Cloud Build runs only if the baked environment/runtime changed.
+3. One GitHub-hosted coordinator materializes credentials into mode-0600 files.
+4. It starts or reuses four Batch replicas.
+5. Quality runs first. Full general CI enqueues four duration-balanced jobs
+   before waiting; affected general CI enqueues one job.
+6. Genesis is submitted only after general succeeds and uses one worker.
+7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
+8. Credentials are deleted. Workers remain warm for later development.
 
-## OVH Controller Installation
+The five-minute `salad-reconcile.yml` workflow derives recent activity from
+provider instances and queue history, refuses to stop active work, and stops
+the group after 90 observed idle minutes. It uses the Salad API key plus the R2
+credentials needed to restore and persist the small monthly accounting ledger;
+it does not need the registry credential.
 
-Place the reviewed checkout and locked environment at `/opt/robot-cleaner`.
-Install the service, edit only non-secret coordinates, and validate permissions:
+## Main Health And Notifications
 
-```bash
-sudo /opt/robot-cleaner/scripts/provision_developer_compute_controller.sh \
-  --install-service
-sudoedit /etc/developer-compute/controller.conf
-sudo stat -c '%U %G %a %n' \
-  /var/lib/developer-compute-controller \
-  /etc/credstore.encrypted
-```
+Full authoritative CI runs at 04:17 and 16:17 Dublin time. Configure optional
+repository variable `CI_HEALTH_NOTIFY_LOGIN`; otherwise the repository owner is
+assigned. The reporter maintains one `ci-main-health` issue. The watchdog runs
+one hour later and treats absence, a stuck run, missing tier evidence, or a
+failed reporter as red.
 
-Create a dedicated controller SSH key. Register only its public half in the
-Hetzner project. Restrict the Hetzner firewall's SSH source to the OVH address.
-Then stream each secret; do not paste it into an argument:
+Exercise before making the PR ready:
 
-```bash
-gh auth token | ssh <ovh> \
-  sudo /opt/robot-cleaner/scripts/provision_developer_compute_controller.sh \
-  --credential github
+1. Dispatch `main-health.yml` with `force_failure=true`; verify one assigned issue.
+2. Repeat; verify no duplicate and no repeated mention.
+3. Change the signature; verify an immediate update.
+4. Run green; verify recovery evidence and closure.
+5. Exercise the watchdog against a missing/incomplete scheduled run.
 
-ssh <ovh> \
-  sudo /opt/robot-cleaner/scripts/provision_developer_compute_controller.sh \
-  --credential hetzner < <local-hetzner-token-file>
+## Rotation And Incident Response
 
-ssh <ovh> \
-  sudo /opt/robot-cleaner/scripts/provision_developer_compute_controller.sh \
-  --credential ssh < <controller-private-key-file>
-```
+Rotate the Salad API key and GHCR token after the diagnostic exposure recorded
+during this rollout. Update the protected GitHub environment first, verify one
+status call and one authenticated image pull, then revoke the old credential.
+Update local ignored dotenv files only if local operator commands still need
+them. Rotate the source deploy key independently in repository deploy-key
+settings and `SALAD_GITHUB_SOURCE_SSH_KEY`. Never print or pass any credential
+through argv.
 
-The GitHub token requires Actions read, Administration write, and Metadata
-read for this private repository. Validate observation mode first:
+On suspected compromise: stop new dispatch, force-stop the Salad group if safe,
+revoke the affected credential, inspect queue and R2 audit history, replace the
+secret, and run the secret scan before resuming. A busy worker has no durable
+provider credential, but its unexpired object capabilities must still be
+treated as exposed.
 
-```bash
-sudo -u developer-compute \
-  DEVELOPER_COMPUTE_DRY_RUN=true \
-  /opt/robot-cleaner/.venv/bin/python -m scripts.developer_compute --once --dry-run
-sudo systemctl start developer-compute-controller
-sudo journalctl -u developer-compute-controller --since '-10 minutes'
-```
+## Stable Faults
 
-Expected steady output is `capacity_decision` with `CAPACITY_STABLE` or bounded
-`QUEUED_DEMAND`. Stop if output contains credential text, unexpected queued
-jobs, more than four desired burst workers, or an unexplained spend estimate.
-
-## Worker Image And Canary
-
-Build the Ubuntu 24.04 x86 snapshot from a temporary server whose SSH firewall
-already permits only OVH:
-
-```bash
-sudo /opt/robot-cleaner/scripts/provision_hetzner_worker_image.sh \
-  --runner-version <pinned-version> \
-  --runner-sha256 <verified-linux-x64-sha256>
-sudo systemctl start robot-compute-worker
-sudo systemctl status robot-compute-worker
-```
-
-Shut down the builder, snapshot it, put the snapshot ID into
-`/etc/developer-compute/controller.conf`, and destroy the builder. The snapshot
-must contain no `.runner`, `.credentials`, worktree, JIT file, R2 secret, GitHub
-token, or job artifact.
-
-For the first canary set `DEVELOPER_COMPUTE_MAXIMUM_BURST_WORKERS=1`, restart
-the controller, and submit one focused remote job. Inspect GitHub runner state,
-controller events, worker journal, cleanup, and provider inventory. Raise the
-cap one worker at a time, then perform the controlled 1+4 load.
-
-Ordinary branch CI continues using the existing labels while repository
-variable `DEVELOPER_COMPUTE_ENABLED` is absent or not `true`. After the route
-comparison and every acceptance gate passes, set it to `true`; the same
-workflow then requires `robot-compute` and profile labels without another code
-change. Clear the variable to roll ordinary CI back while keeping explicit
-development canaries available.
-
-## R2 Setup And Lifecycle
-
-Use the existing private development bucket or set
-`DEVELOPER_COMPUTE_R2_BUCKET`. Add repository Actions secrets for the S3
-endpoint, R2 access key, and R2 secret. The worker key should have object access
-only to `developer-compute/v1/`; lifecycle-management authority belongs to the
-operator, not workers.
-
-Configure and verify a 24-hour expiration for
-`developer-compute/v1/development-bundles/`. Results, caches, model/data, and
-review evidence use separately reviewed retention. Never give PR or
-development jobs permission to overwrite promoted cache aliases; all data
-objects are digest addressed.
-
-```bash
-uv run --locked python scripts/configure_developer_compute_r2.py
-uv run --locked python scripts/configure_developer_compute_r2.py --apply
-```
-
-The first command prints the exact rule without mutation. The second applies
-and reads it back, and therefore requires operator lifecycle authority that is
-not granted to workers.
-
-## GitHub Main-Health Setup
-
-Set repository variable `CI_HEALTH_NOTIFY_LOGIN` to the assignee/login, or
-leave it unset to use the repository owner. Enable personal Actions
-notifications for failed workflows only. The issue is the authoritative alert.
-
-Exercise from `main-health.yml` workflow dispatch:
-
-1. Run with `force_failure=true`; confirm one assigned `ci-main-health` issue.
-2. Repeat; confirm no duplicate and no repeated mention.
-3. Produce a different failure signature; confirm immediate update/comment.
-4. Run green; confirm recovery comment and closure.
-5. Dispatch the watchdog after withholding/simulating the scheduled run;
-   confirm missing-run reporting.
-
-Do not mark the implementation PR ready based on unit fakes alone.
-
-## Rotation And Revocation
-
-Create the replacement credential before revoking the old one. Stream it with
-the same `--credential` operation, confirm `systemd-creds decrypt` succeeds,
-restart the controller, and observe one successful reconciliation. Then revoke
-the old provider credential. Rotation replaces the encrypted file atomically;
-the plaintext temporary is shredded by the provisioning trap.
-
-For GitHub compromise, revoke immediately, stop the controller, delete any
-unexpected repository runners, rotate the controller SSH key if its boundary
-is uncertain, inspect Hetzner inventory and R2 audit logs, then reinstall the
-minimum-scope token. `GITHUB_AUTH_REJECTED` is expected until replacement.
-
-## Diagnosis And Cleanup
-
-Stable faults and actions:
-
-| Fault | Meaning and response |
+| Fault | Meaning and action |
 |---|---|
-| `GITHUB_AUTH_REJECTED` | Token missing/revoked/wrong scope; provisioning is closed. |
-| `GITHUB_RATE_LIMITED` | Honor retry/reset; do not shorten polling. |
-| `HETZNER_AUTH_REJECTED` | Rotate provider token; verify no mutation occurred. |
-| `WORKER_BOOTSTRAP_TIMEOUT` | Inspect cloud-init/image, then allow reaper deletion. |
-| `WORKER_HEARTBEAT_STALE` | Inspect private SSH/firewall and worker service. |
-| `MONTHLY_SPEND_STOP` | No new workers; reconcile invoice before changing cap. |
-| `DEVELOPMENT_DISPATCH_BASE_NOT_PUSHED` | Push the base commit; bundles are overlays, not full repositories. |
-| `SOURCE_BUNDLE_CREDENTIAL_PATH` | Remove the secret-shaped untracked path; never override. |
+| `SALAD_AUTH_REJECTED` | Rotate/repair the protected API key. |
+| `SALAD_RATE_LIMITED` | Honor retry/reset; do not shorten polling. |
+| `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
+| `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
+| `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Repair the repository-scoped deploy key in the full container configuration. |
+| `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
+| `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
+| `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
+| `SALAD_MONTHLY_SPEND_STOP` | No new session until measured usage is reconciled. |
 
-List exact controller-owned provider resources by the `owner=robot-cleaner`
-label before deleting anything. Busy jobs finish unless the resource is
-confirmed compromised. Failed, stale, and idle-boundary deletion is normally
-controller-owned; manual deletion is an incident action and must be recorded.
+## Acceptance Evidence
 
-## Pilot Measurements
-
-Record at least ten cold and ten warm rows with provider/server type, image,
-queue time, provisioning, SSH readiness, JIT registration, R2 restore bytes and
-seconds, `just check`, general tests, Genesis atlas/test, CPU render, peak RSS,
-teardown, billed hours, and cost. Store the machine-readable report under the
-PR's ignored artifact tree and link it from the tracker/PR. Apply the exact
-acceptance thresholds in the tracker; do not average away a p95 or OOM failure.
+Keep provider timestamps and queue results outside Git under
+`artifacts/development/salad-pilot/`. Record cold allocation, warm queue wait,
+execution duration, CPU identity/features, peak RSS, cache observations,
+worker-seconds, idle seconds, and cost. Required gates remain in the
+[delivery tracker](tasks/salad-developer-compute-experiment.md). Unit tests prove
+contracts; they do not replace real four-worker, Genesis, rendering,
+interruption, cache-restoration, and notification demonstrations.

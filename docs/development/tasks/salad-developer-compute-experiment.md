@@ -1,24 +1,24 @@
-# Agent Task: SaladCloud Developer-Compute Experiment
+# Agent Task: SaladCloud Developer-Compute And CI
 
-Status: Implemented in draft; real provider pilot pending provider coordinates and image
+Status: Implementation in draft; live CI acceptance pending
 Owner: Maksym Riabov
 Branch: `experiment/salad-developer-compute`
-Base: `feature/developer-compute-platform`
+Base: `main`
 
 ## Outcome
 
-An isolated, stacked experiment can explicitly warm four Salad CPU workers and
-send heavy development jobs through Salad's native Job Queue without changing
-the OVH/Hetzner GitHub Actions route. Workers consume short-lived object
-capabilities, claim an attempt immutably, preserve only compatible caches, and
-return complete terminal evidence.
+Four Salad CPU workers execute developer jobs, PR CI, and authoritative main
+health through the native Job Queue. GitHub-hosted runners coordinate only.
+Workers consume short-lived object capabilities, claim attempts immutably,
+preserve compatible caches, and return complete terminal evidence.
 
 ## Scope And Invariants
 
-- All inherited tests remain byte-for-byte unchanged; Salad coverage is in new
-  `test_salad_*.py` files.
-- Session start is explicit. Dispatch and the five-minute reconciler never
-  scale from zero to nonzero.
+- Existing behavioral coverage remains in place. One obsolete static contract
+  that required Lightning labels in the active CI workflow now asserts the
+  inverse Salad-only boundary; Salad behavior has separate `test_salad_*.py`
+  coverage.
+- Development session start is explicit; CI starts or reuses four workers.
 - The group is exactly four Batch replicas at 8 vCPU, 16 GB RAM, and 25 GB disk.
 - Idle capacity scales to zero after 90 minutes with no active or queued work.
 - USD 40 warns and USD 60 stops a new session; neither is expected spend.
@@ -26,28 +26,23 @@ return complete terminal evidence.
 - The first command execution creates one immutable claim. A duplicate claim is
   terminal `SALAD_WORKER_INTERRUPTED`; command/test failures use HTTP 200 result
   data so Salad cannot retry them into green.
-- Workers have no GitHub, Salad, GHCR, or durable R2 credential.
-- Ordinary CI, main health, Hetzner lifecycle, and Lightning fallback do not
-  select Salad.
+- Workers have only one repository-scoped read-only Git deploy key; they have no
+  Salad, GHCR, or durable R2 credential.
+- Ordinary CI and main health select Salad. Lightning is manual fallback only.
 
 ## Delivered Boundaries
 
 - `salad_api.py`: credential-file-only, rate-aware container/instance/queue/job API.
 - `salad_contracts.py`: versioned envelope, result, and session state.
-- `salad_source.py`: deterministic full-source archive and safe extraction.
+- `salad_source.py`: deterministic patch/untracked overlay and safe application
+  over an exact Git-fetched commit.
 - `salad_worker.py`: single-slot execution, immutable claim, cache and artifact handling.
 - `salad_session.py`: explicit start/status/stop and measured instance accounting.
 - `salad_dispatch.py`: R2 capabilities, native queue polling, verified restoration.
-- `deploy/developer-compute-salad/`: pinned private image and OVH systemd timer.
-- Operator-gated `salad-worker-image` and `salad-pilot` workflows only. Before
-  merge, applying the `salad-pilot-image` label to a same-repository PR permits
-  the image workflow to exchange GitHub OIDC for a short-lived, repository-
-  restricted Google identity. The existing self-hosted `robot-ci` pool uploads
-  only the source context; Cloud Build's default free-tier-eligible
-  `e2-standard-2` worker builds and publishes to private GHCR using its Secret
-  Manager
-  credential. Fork pull requests and ordinary PR events cannot publish images,
-  and no Google service-account key is stored in GitHub.
+- `salad_ci.py`: one-source native-queue fan-out and terminal aggregation.
+- `ci.yml`: GitHub-hosted coordination, conditional Cloud Build, rollout, and CI.
+- `salad-reconcile.yml`: five-minute hosted idle reaper with no persistent VM.
+- `main-health*.yml`: twice-daily authoritative CI, incident reporter, and watchdog.
 
 ## Required Pilot Evidence
 
@@ -78,32 +73,31 @@ Run and record:
 - [ ] No representative OOM.
 - [ ] No interrupted or failed attempt becomes green.
 - [ ] Compatible L2 restores after worker replacement.
-- [ ] General throughput improves at least 20%, or queue contention disappears
-      while Salad per-job p95 stays within 10% of OVH.
-- [ ] Genesis and rendering p95 stay within 10% of OVH.
+- [ ] General throughput improves at least 20% over the former route, or queue
+      contention disappears without a per-job p95 regression above 10%.
+- [ ] Genesis and rendering p95 stay within 10% of the recorded former baseline.
 
-If any gate fails, mark this tracker unsuitable for authoritative CI and leave
-OVH/Hetzner unchanged. The PR stays draft until real credentials and evidence
-complete the ledger.
+The PR stays draft until real credentials and evidence complete the ledger. A
+failed performance gate requires an explicit provider decision; it does not
+permit retrying authoritative failures into green.
 
 ## Verification
 
 ```bash
 just development-dispatch 'just check'
 just development-dispatch \
-  'uv run --locked pytest -q tests/general/test_salad_contracts.py tests/general/test_salad_api.py tests/general/test_salad_source.py tests/general/test_salad_worker.py tests/general/test_salad_session.py tests/general/test_salad_dispatch.py tests/general/test_salad_deployment.py tests/general/test_salad_workflows.py tests/general/test_salad_render_dispatch.py'
+  'uv run --locked pytest -q tests/general/test_salad_*.py'
 docker build --check -f deploy/developer-compute-salad/Dockerfile .
-gcloud builds submit --config deploy/developer-compute-salad/cloudbuild.publish.yaml
 ```
 
-## External Inputs Still Required
+## Configured External Inputs
 
 - [x] Salad API key is available through the primary checkout's ignored
       `SALAD_CLOUD_API_KEY` dotenv entry and returns an authenticated provider
       response without entering argv or process environment.
-- Salad organization and project identifiers.
+- [x] Salad organization and project identifiers are protected environment variables.
 - [x] A dedicated GHCR username/token with read-only package scope is stored in
       the protected `salad-pilot` environment.
 - [x] Published pilot image:
-      `ghcr.io/mriabov/robot_cleaner/salad-worker@sha256:380bc3d2ac9849fe634564499f0d32443bfaa19e1d4066e0f8ba006fc298a61a`.
-- Existing R2 credentials with the experiment prefix permissions.
+      `ghcr.io/mriabov/robot_cleaner/salad-worker@sha256:565abf3ad7e8d9501bb9a3acaa73a3f037a53d97d7c04925affe970e12eb44dc`.
+- [x] Existing R2 credentials have the developer-compute prefix permissions.

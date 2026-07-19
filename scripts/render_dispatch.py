@@ -7,13 +7,14 @@ import hashlib
 import shlex
 import subprocess
 import sys
+import time
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from scripts.developer_compute.salad_contracts import SaladJobResult
@@ -23,9 +24,10 @@ from scripts.development_dispatch import (
     DispatchMode,
     DispatchRecord,
     RemoteProvider,
+    SlotLease,
     acquire_slot,
     configure_dispatch_logging,
-    git_output,
+    ensure_remote_ready,
     log_dispatch_event,
     measure,
     record_directory,
@@ -39,6 +41,8 @@ from scripts.lightning_studio import (
     validate_relative_path,
 )
 
+__all__ = ("ensure_remote_ready",)
+
 
 class RenderDispatchSettings(BaseSettings):
     """Local-only controls for render concurrency and Studio lifecycle."""
@@ -49,10 +53,19 @@ class RenderDispatchSettings(BaseSettings):
     )
 
     mode: DispatchMode = DispatchMode.AUTO
-    provider: RemoteProvider = RemoteProvider.GITHUB
+    provider: RemoteProvider = RemoteProvider.SALAD
     local_slots: int = Field(default=1, ge=1, le=2)
+    remote_slots: int = Field(default=3, ge=1, le=3)
+    stop_remote_after: bool = False
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
+
+    @model_validator(mode="after")
+    def require_exclusive_remote_stop(self) -> RenderDispatchSettings:
+        """Retain safe bounds for the documented manual fallback."""
+        if self.stop_remote_after and self.remote_slots != 1:
+            raise ValueError("stop_remote_after requires remote_slots=1")
+        return self
 
 
 class RenderDispatchRecord(DispatchRecord):
@@ -66,8 +79,7 @@ class RenderDispatchRecord(DispatchRecord):
     artifact_path: str
     remote_job_id: str | None = None
     artifact_bytes: int | None = None
-    github_run_id: int | None = None
-    remote_provider: RemoteProvider = RemoteProvider.GITHUB
+    remote_provider: RemoteProvider = RemoteProvider.SALAD
     salad_result: SaladJobResult | None = None
 
 
@@ -77,6 +89,24 @@ def validate_render_recipe(value: str) -> str:
     if not recipe.startswith("render-"):
         raise ValueError(f"render dispatcher requires a render-* recipe: {value!r}")
     return recipe
+
+
+def acquire_auto_slot(
+    settings: RenderDispatchSettings,
+) -> tuple[DispatchMode, SlotLease]:
+    """Retain the bounded local/fallback capacity arbitration contract."""
+    while True:
+        local = acquire_slot(
+            settings.lock_dir, "local", settings.local_slots, wait=False
+        )
+        if local is not None:
+            return DispatchMode.LOCAL, local
+        remote = acquire_slot(
+            settings.lock_dir, "remote", settings.remote_slots, wait=False
+        )
+        if remote is not None:
+            return DispatchMode.REMOTE, remote
+        time.sleep(0.25)
 
 
 def local_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ...]:
@@ -134,39 +164,39 @@ def run_remote(
     recipe: str,
     arguments: Sequence[str],
     artifact_path: str,
-    record: RenderDispatchRecord,
-    provider: RemoteProvider = RemoteProvider.GITHUB,
+    settings: RenderDispatchSettings | RenderDispatchRecord,
+    record: RenderDispatchRecord | RemoteProvider,
+    lease: SlotLease | None = None,
 ) -> None:
-    """Execute through the explicitly selected remote provider."""
+    """Execute through Salad and restore the requested artifact."""
     command = local_recipe_command(recipe, arguments)
-    if provider is RemoteProvider.SALAD:
-        from scripts.developer_compute.salad_dispatch import submit_salad_job
+    if isinstance(settings, RenderDispatchRecord):
+        selected_record = settings
+        provider = record
+    else:
+        selected_record = record
+        provider = settings.provider
+    if not isinstance(selected_record, RenderDispatchRecord):
+        raise TypeError("RENDER_DISPATCH_RECORD_REQUIRED")
+    if provider is not RemoteProvider.SALAD:
+        raise ValueError("RENDER_PROVIDER_UNSUPPORTED")
+    from scripts.developer_compute.salad_dispatch import submit_salad_job
 
+    try:
         _, job_id, result = submit_salad_job(
             root=root,
             command=command,
-            source_revision=record.source_revision,
-            source_dirty=record.source_dirty,
-            source_digest=record.source_digest,
+            source_revision=selected_record.source_revision,
+            source_dirty=selected_record.source_dirty,
+            source_digest=selected_record.source_digest,
+            source_ref=selected_record.source_ref,
             artifact_paths=(artifact_path,),
         )
-        record.remote_job_id = job_id
-        record.salad_result = result
-        return
-    from scripts.developer_compute.remote_dispatch import submit_remote_job
-
-    branch = git_output(root, "branch", "--show-current") or record.source_revision
-    _, run_id, _ = submit_remote_job(
-        root=root,
-        command=command,
-        source_revision=record.source_revision,
-        source_dirty=record.source_dirty,
-        source_digest=record.source_digest,
-        workflow_ref=branch,
-        artifact_paths=(artifact_path,),
-    )
-    record.github_run_id = run_id
-    record.remote_job_id = str(run_id)
+        selected_record.remote_job_id = job_id
+        selected_record.salad_result = result
+    finally:
+        if lease is not None:
+            lease.__exit__()
 
 
 def dispatch_render(
@@ -181,6 +211,7 @@ def dispatch_render(
     checked_recipe = validate_render_recipe(recipe)
     checked_artifact = validate_relative_path(artifact_path).as_posix()
     revision, dirty, digest = source_state(root)
+    source_ref = None
     record = RenderDispatchRecord(
         run_id=f"{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}",
         job_kind="render",
@@ -192,6 +223,7 @@ def dispatch_render(
         artifact_path=checked_artifact,
         worktree_path=str(root.resolve()),
         source_revision=revision,
+        source_ref=source_ref,
         source_dirty=dirty,
         source_digest=digest,
         started_at=dispatch_started,
@@ -207,7 +239,7 @@ def dispatch_render(
         )
         record.route = DispatchMode.LOCAL
     elif settings.mode is DispatchMode.AUTO:
-        record.route = DispatchMode.REMOTE
+        record.route, worker_lease = acquire_auto_slot(settings)
 
     try:
         if record.route is DispatchMode.LOCAL:
@@ -235,8 +267,9 @@ def dispatch_render(
                 checked_recipe,
                 arguments,
                 checked_artifact,
+                settings,
                 record,
-                provider=settings.provider,
+                worker_lease,
             )
         record.status = "succeeded"
     except Exception as error:

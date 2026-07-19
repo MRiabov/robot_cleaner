@@ -61,14 +61,14 @@ asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REV
     uv run --locked python scripts/asset_store.py fetch-o8-catalog {{quote(manifest)}} {{if output_root != "" { quote(output_root) } else { "" }}} --profile {{quote(profile)}}
 
 # Route one development render through bounded local capacity or the CPU Studio.
-render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" provider="github":
+render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" provider="salad":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --provider {{quote(provider)}}
 
 # Route bounded validation locally or through the shared developer-compute queue.
-development-dispatch arguments mode="auto" local_slots="1" provider="github":
+development-dispatch arguments mode="auto" local_slots="1" provider="salad":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{if arguments == "--provider" { quote(local_slots) } else { quote(arguments) }}} {{if arguments == "--provider" { "--remote" } else if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{if arguments == "--provider" { "1" } else { quote(local_slots) }}} --provider {{if arguments == "--provider" { quote(mode) } else { quote(provider) }}}
 
-# Explicitly start, inspect, or stop the opt-in Salad warm session.
+# Explicitly start, inspect, or stop the shared Salad worker session.
 salad-session-start:
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session start
 
@@ -130,9 +130,21 @@ ci: setup lint file-size test
 # Run fast, always-on repository quality checks without tests.
 ci-quality: setup lint file-size
 
+# Run quality against the dependency environment baked into a Salad worker.
+salad-ci-quality: lint file-size
+
+# Exercise main-health failure reporting without retrying a real test.
+salad-ci-forced-failure:
+    exit 1
+
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
+
+# Run affected general tests on Salad without mutating the baked environment.
+salad-ci-general-affected:
+    mkdir -p artifacts/ci
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-0-junit.xml
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
@@ -141,6 +153,10 @@ ci-general-full: setup
 # Run one deterministic duration-balanced shard of the complete general tier.
 ci-general-shard shard count: setup
     uv run --locked python -m scripts.developer_compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json {{general_test_paths}}
+
+# Run one full general shard against Salad's baked dependency environment.
+salad-ci-general-shard shard count:
+    uv run --locked python -m scripts.developer_compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json --junit artifacts/ci/general-{{shard}}-junit.xml {{general_test_paths}}
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
@@ -154,9 +170,19 @@ ci-genesis: setup
 ci-genesis-affected: setup
     GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
+# Run affected Genesis tests sequentially on a Salad worker.
+salad-ci-genesis-affected:
+    mkdir -p artifacts/ci
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
+
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
     GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
+
+# Run the complete Genesis tier sequentially on a Salad worker.
+salad-ci-genesis-full:
+    mkdir -p artifacts/ci
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup
@@ -189,6 +215,10 @@ load-m9-residential-source registration="artifacts/milestone-9/environment-sourc
 # Exercise bounded accepted controllers in one admitted O1--O6 source.
 smoke-m9-residential-runtime registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/controller-smoke-report.json":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/smoke_m9_residential_runtime.py --registration {{registration}} --report {{report}}
+
+# Diagnose one explicit static-collider prefix at the M9 stationary-reset gate.
+ablate-m9-residential-reset mode="neighborhood" prefix_count="0" registration="artifacts/milestone-9/environment-source/environment-registration.json" report="artifacts/milestone-9/environment-source/reset-ablation-report.json":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/ablate_m9_residential_reset.py --registration {{registration}} --report {{report}} --mode {{mode}} {{ if mode == "prefix" { "--additional-prefix-count=" + prefix_count } else { "" } }}
 
 # Render the exact admitted M9 bundle as visual-only Genesis geometry.
 render-m9-residential-preview registration="artifacts/milestone-9/environment-source/environment-registration.json" output_dir="artifacts/milestone-9/residential-preview":
@@ -233,8 +263,8 @@ render-dqa-source-batch seed_start="0" seed_count="10" images_per_seed="10" shar
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_dqa_render_batch.py --seed-start {{quote(seed_start)}} --seed-count {{quote(seed_count)}} --images-per-seed {{quote(images_per_seed)}} --shard-index {{quote(shard_index)}} --shard-count {{quote(shard_count)}} --width {{quote(width)}} --height {{quote(height)}} --output-dir {{quote(output_dir)}}
 
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
-render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --output-dir {{output_dir}}
+render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures" seed="202" profile="rear-family-clutter":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Selectively fetch, decimate and prepare the Poly Haven-first O8 development catalog.
 prepare-m8-o8-polyhaven-catalog output_dir="artifacts/milestone-8/o8-polyhaven-catalog":

@@ -1,0 +1,64 @@
+name: Salad idle reconciler
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salad-idle-reconciler
+  cancel-in-progress: true
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    environment: salad-pilot
+    timeout-minutes: 10
+    env:
+      UV_NO_SYNC: "1"
+      PYTHONPATH: src:.
+      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
+      SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
+      SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.29"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - run: uv sync --locked --only-group developer-compute --no-install-project
+
+      - name: Materialize API credential
+        env:
+          SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
+
+      - name: Restore monthly accounting ledger
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+
+      - name: Stop only after 90 observed idle minutes
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session reconcile
+
+      - name: Persist monthly accounting ledger
+        if: always()
+        run: |
+          if [[ -f "$SALAD_STATE_PATH" ]]; then
+            uv run --no-sync python -m scripts.developer_compute.salad_state push
+          fi
+
+      - if: always()
+        run: rm -f "$SALAD_CREDENTIAL_PATH"
