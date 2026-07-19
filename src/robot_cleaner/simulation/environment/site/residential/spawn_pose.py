@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from math import asin, atan, atan2, cos, pi, sin
 
-_WHEEL_TRACK_M = 0.55
-_WHEELBASE_M = 0.42
+from robot_cleaner.domain.navigation import Point2D
+
+CHASSIS_WIDTH_M = 0.74
+CHASSIS_LENGTH_M = 0.92
+WHEEL_TRACK_M = 0.55
+WHEELBASE_M = 0.42
 _CHASSIS_CENTER_HEIGHT_M = 0.155
 
 
@@ -44,11 +48,11 @@ def terrain_aligned_reset(
     forward_gradient = (
         (sampled_heights_m[2] + sampled_heights_m[3]) / 2.0
         - (sampled_heights_m[0] + sampled_heights_m[1]) / 2.0
-    ) / _WHEELBASE_M
+    ) / WHEELBASE_M
     lateral_gradient = (
         (sampled_heights_m[1] + sampled_heights_m[3]) / 2.0
         - (sampled_heights_m[0] + sampled_heights_m[2]) / 2.0
-    ) / _WHEEL_TRACK_M
+    ) / WHEEL_TRACK_M
     roll_rad = atan(lateral_gradient)
     pitch_rad = -atan(forward_gradient)
     half_yaw = yaw_rad / 2.0
@@ -65,8 +69,8 @@ def terrain_aligned_reset(
     )
     local_offsets = tuple(
         (forward_m, lateral_m)
-        for forward_m in (-_WHEELBASE_M / 2.0, _WHEELBASE_M / 2.0)
-        for lateral_m in (-_WHEEL_TRACK_M / 2.0, _WHEEL_TRACK_M / 2.0)
+        for forward_m in (-WHEELBASE_M / 2.0, WHEELBASE_M / 2.0)
+        for lateral_m in (-WHEEL_TRACK_M / 2.0, WHEEL_TRACK_M / 2.0)
     )
     support_intercept_m = max(
         height_m - forward_gradient * forward_m - lateral_gradient * lateral_m
@@ -91,4 +95,47 @@ def terrain_aligned_reset(
         quaternion_xyzw,
         support_intercept_m + vertical_root_offset_m,
         wheel_gaps_m,
+    )
+
+
+def chassis_footprint(center: Point2D, yaw_rad: float = 0.0) -> tuple[Point2D, ...]:
+    """Return the four corners of the complete rotated chassis footprint."""
+    return _rotated_points(
+        center,
+        yaw_rad,
+        forward_offsets=(-CHASSIS_LENGTH_M / 2.0, CHASSIS_LENGTH_M / 2.0),
+        lateral_offsets=(-CHASSIS_WIDTH_M / 2.0, CHASSIS_WIDTH_M / 2.0),
+    )
+
+
+def wheel_support_points(center: Point2D, yaw_rad: float = 0.0) -> tuple[Point2D, ...]:
+    """Return the four represented M3 wheel-ground sample locations."""
+    return _rotated_points(
+        center,
+        yaw_rad,
+        forward_offsets=(-WHEELBASE_M / 2.0, WHEELBASE_M / 2.0),
+        lateral_offsets=(-WHEEL_TRACK_M / 2.0, WHEEL_TRACK_M / 2.0),
+    )
+
+
+def _rotated_points(
+    center: Point2D,
+    yaw_rad: float,
+    *,
+    forward_offsets: tuple[float, float],
+    lateral_offsets: tuple[float, float],
+) -> tuple[Point2D, ...]:
+    forward_axis = (cos(yaw_rad), sin(yaw_rad))
+    lateral_axis = (-sin(yaw_rad), cos(yaw_rad))
+    return tuple(
+        Point2D(
+            x_m=(
+                center.x_m + forward_axis[0] * forward_m + lateral_axis[0] * lateral_m
+            ),
+            y_m=(
+                center.y_m + forward_axis[1] * forward_m + lateral_axis[1] * lateral_m
+            ),
+        )
+        for forward_m in forward_offsets
+        for lateral_m in lateral_offsets
     )

@@ -33,6 +33,36 @@ def polygon_bounds(polygon: Polygon2D) -> tuple[float, float, float, float]:
     return bounds
 
 
+def nearby_regions(
+    points: tuple[Point2D, ...],
+    regions: tuple[Polygon2D, ...],
+    *,
+    padding_m: float,
+) -> tuple[Polygon2D, ...]:
+    """Select polygons whose bounds overlap the padded point envelope."""
+    minimum_x_m = min(point.x_m for point in points) - padding_m
+    maximum_x_m = max(point.x_m for point in points) + padding_m
+    minimum_y_m = min(point.y_m for point in points) - padding_m
+    maximum_y_m = max(point.y_m for point in points) + padding_m
+    return tuple(
+        region
+        for region in regions
+        if (bounds := polygon_bounds(region))[1] >= minimum_x_m
+        and bounds[0] <= maximum_x_m
+        and bounds[3] >= minimum_y_m
+        and bounds[2] <= maximum_y_m
+    )
+
+
+def deduplicate_points(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
+    """Remove consecutive duplicate waypoints without changing route order."""
+    result: list[Point2D] = []
+    for point in points:
+        if not result or point != result[-1]:
+            result.append(point)
+    return tuple(result)
+
+
 def point_in_polygon(
     point: Point2D,
     polygon: Polygon2D,

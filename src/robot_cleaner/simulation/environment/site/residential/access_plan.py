@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from math import atan2, cos, hypot, pi, sin
+from math import atan2, hypot, pi
 from random import Random
 
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
@@ -35,9 +35,10 @@ from robot_cleaner.runtime.manual_control import (
     MOBILITY_HOLD_YAW_RAD,
 )
 from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+    deduplicate_points,
+    nearby_regions,
     point_in_polygon,
     point_region_clearance,
-    polygon_bounds,
     route_centerline_is_valid,
     route_region_clearance,
 )
@@ -48,7 +49,16 @@ from robot_cleaner.simulation.environment.site.residential.route_planning import
     plan_clear_route,
 )
 from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
+    CHASSIS_LENGTH_M as _CHASSIS_LENGTH_M,
+)
+from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
+    CHASSIS_WIDTH_M as _CHASSIS_WIDTH_M,
+)
+from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     bidirectional_yaw as _bidirectional_yaw,
+)
+from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
+    chassis_footprint as _spawn_footprint,
 )
 from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     roll_pitch as _roll_pitch,
@@ -56,15 +66,13 @@ from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
 from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     terrain_aligned_reset as _terrain_aligned_reset,
 )
+from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
+    wheel_support_points as _wheel_support_points,
+)
 
 ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v5"
 SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v1"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
-_CHASSIS_WIDTH_M = 0.74
-_CHASSIS_LENGTH_M = 0.92
-_WHEEL_TRACK_M = 0.55
-_WHEELBASE_M = 0.42
-_CHASSIS_CENTER_HEIGHT_M = 0.155
 _BOUNDARY_MARGIN_M = 0.12
 _MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.17
 _MAXIMUM_WHEEL_SUPPORT_GAP_M = 0.01
@@ -747,7 +755,7 @@ def _front_route(
         return ResidentialAccessRoute(
             route_id="route.front.nominal",
             start_spawn_candidate_id=candidate_id,
-            points=_deduplicate_points((spawn, path_waypoint, safe_pose)),
+            points=deduplicate_points((spawn, path_waypoint, safe_pose)),
             approach_window_ids=tuple(item.window_id for item in selected),
             safe_completion_pose_included=True,
             minimum_clearance_m=0.0,
@@ -902,7 +910,7 @@ def _rear_route(
     passage_front = Point2D(x_m=passage_x_m, y_m=spawn.y_m)
     passage_rear = Point2D(x_m=passage_x_m, y_m=house.world_bounds.maximum.y_m + 0.7)
     rear_bypass = _rear_region_bypass(no_go_regions, stay_region)
-    points = _deduplicate_points(
+    points = deduplicate_points(
         (
             spawn,
             passage_front,
@@ -1057,7 +1065,9 @@ def _bounded_approach_position(
     )
     fallback: Point2D | None = None
     for candidate in candidates:
-        candidate_no_go = _nearby_regions((candidate,), no_go_regions)
+        candidate_no_go = nearby_regions(
+            (candidate,), no_go_regions, padding_m=_ROUTE_OBSTACLE_CLEARANCE_M
+        )
         if any(point_in_polygon(candidate, region) for region in candidate_no_go):
             continue
         if (
@@ -1109,7 +1119,13 @@ def _path_staging_position(
         (
             candidate
             for candidate in candidates
-            for candidate_no_go in (_nearby_regions((candidate,), no_go_regions),)
+            for candidate_no_go in (
+                nearby_regions(
+                    (candidate,),
+                    no_go_regions,
+                    padding_m=_ROUTE_OBSTACLE_CLEARANCE_M,
+                ),
+            )
             if point_in_polygon(candidate, stay_region)
             and not any(
                 point_in_polygon(candidate, region) for region in candidate_no_go
@@ -1156,73 +1172,14 @@ def _route_is_clear(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
 ) -> bool:
-    nearby_regions = _nearby_regions(points, no_go_regions)
-    return route_centerline_is_valid(points, stay_region, nearby_regions) and (
-        route_region_clearance(points, stay_region, nearby_regions)
+    relevant_regions = nearby_regions(
+        points, no_go_regions, padding_m=_ROUTE_OBSTACLE_CLEARANCE_M
+    )
+    return route_centerline_is_valid(points, stay_region, relevant_regions) and (
+        route_region_clearance(points, stay_region, relevant_regions)
         - _ROUTE_ENVELOPE_RADIUS_M
         + 1.0e-9
         >= _BOUNDARY_MARGIN_M
-    )
-
-
-def _nearby_regions(
-    points: tuple[Point2D, ...], regions: tuple[Polygon2D, ...]
-) -> tuple[Polygon2D, ...]:
-    padding_m = _ROUTE_OBSTACLE_CLEARANCE_M
-    minimum_x_m = min(point.x_m for point in points) - padding_m
-    maximum_x_m = max(point.x_m for point in points) + padding_m
-    minimum_y_m = min(point.y_m for point in points) - padding_m
-    maximum_y_m = max(point.y_m for point in points) + padding_m
-    return tuple(
-        region
-        for region in regions
-        if (bounds := polygon_bounds(region))[1] >= minimum_x_m
-        and bounds[0] <= maximum_x_m
-        and bounds[3] >= minimum_y_m
-        and bounds[2] <= maximum_y_m
-    )
-
-
-def _spawn_footprint(center: Point2D, yaw_rad: float = 0.0) -> tuple[Point2D, ...]:
-    """Return the four corners of the complete rotated chassis footprint."""
-    return _rotated_points(
-        center,
-        yaw_rad,
-        forward_offsets=(-_CHASSIS_LENGTH_M / 2.0, _CHASSIS_LENGTH_M / 2.0),
-        lateral_offsets=(-_CHASSIS_WIDTH_M / 2.0, _CHASSIS_WIDTH_M / 2.0),
-    )
-
-
-def _wheel_support_points(center: Point2D, yaw_rad: float = 0.0) -> tuple[Point2D, ...]:
-    """Return the four represented M3 wheel-ground sample locations."""
-    return _rotated_points(
-        center,
-        yaw_rad,
-        forward_offsets=(-_WHEELBASE_M / 2.0, _WHEELBASE_M / 2.0),
-        lateral_offsets=(-_WHEEL_TRACK_M / 2.0, _WHEEL_TRACK_M / 2.0),
-    )
-
-
-def _rotated_points(
-    center: Point2D,
-    yaw_rad: float,
-    *,
-    forward_offsets: tuple[float, float],
-    lateral_offsets: tuple[float, float],
-) -> tuple[Point2D, ...]:
-    forward_axis = (cos(yaw_rad), sin(yaw_rad))
-    lateral_axis = (-sin(yaw_rad), cos(yaw_rad))
-    return tuple(
-        Point2D(
-            x_m=(
-                center.x_m + forward_axis[0] * forward_m + lateral_axis[0] * lateral_m
-            ),
-            y_m=(
-                center.y_m + forward_axis[1] * forward_m + lateral_axis[1] * lateral_m
-            ),
-        )
-        for forward_m in forward_offsets
-        for lateral_m in lateral_offsets
     )
 
 
@@ -1234,11 +1191,3 @@ def _box_geometry(item: SceneObject) -> BoxGeometry:
     if not isinstance(item.geometry, BoxGeometry):
         raise ValueError(f"O5_O6_ACCESS_REQUIRES_BOX:{item.semantic_id}")
     return item.geometry
-
-
-def _deduplicate_points(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
-    result: list[Point2D] = []
-    for point in points:
-        if not result or point != result[-1]:
-            result.append(point)
-    return tuple(result)
