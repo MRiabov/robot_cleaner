@@ -1230,7 +1230,7 @@ volume after loading the rigid robot, then attaches only the volume's backing
 particles to the `cleaning_head` link. This avoids thousands of individual
 bristle bodies while preserving visible brush depth and bounded compliance.
 The provisional `0.11 x 0.30 x 0.10 m` rigid carrier is smaller than the
-`0.06 x 0.38 x 0.12 m` compliant brush volume in both facade-tangent axes, so
+`0.06 x 0.35 x 0.12 m` compliant brush volume in both facade-tangent axes, so
 the rigid collision body cannot make safe pane-edge coverage impossible before
 the clearance policy accounts for measured uncertainty. These dimensions are
 simulation geometry, not a released physical cleaning-head design.
