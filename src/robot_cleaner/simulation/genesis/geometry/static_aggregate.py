@@ -15,6 +15,22 @@ from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_pa
 from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
 
 STATIC_COLLIDABLE_AGGREGATE_NAME = "m8.static-collidable.aggregate"
+STATIC_COLLIDABLE_AGGREGATE_BASE_LINK = "m8_static_collidable_aggregate"
+
+
+def static_aggregate_member_link_name(index: int) -> str:
+    """Return the stable URDF link name for one ordered semantic member."""
+    if index < 0:
+        raise ValueError("STATIC_AGGREGATE_MEMBER_INDEX_NEGATIVE")
+    return f"member_{index:06d}"
+
+
+def static_aggregate_member_locator(index: int) -> str:
+    """Return the stable runtime subgeometry locator for one semantic member."""
+    return (
+        STATIC_COLLIDABLE_AGGREGATE_NAME
+        + f"::link::{static_aggregate_member_link_name(index)}::geom::000000"
+    )
 
 
 def write_static_collidable_aggregate_urdf(
@@ -26,7 +42,7 @@ def write_static_collidable_aggregate_urdf(
     """Compile fixed collidables into one rigid entity with named subgeometry."""
     digest = sha256(
         (
-            "m8-static-aggregate-urdf-v1\n"
+            "m8-static-aggregate-urdf-v2\n"
             + "\n".join(
                 f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
             )
@@ -34,15 +50,15 @@ def write_static_collidable_aggregate_urdf(
     ).hexdigest()
     path = Path(gettempdir()) / "robot-cleaner" / "static-aggregates" / f"{digest}.urdf"
     locators = {
-        entry.semantic_id: (STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{index:06d}")
+        entry.semantic_id: static_aggregate_member_locator(index)
         for index, entry in enumerate(entries)
     }
     if path.is_file():
         return path, locators
 
     robot = ElementTree.Element("robot", name="m8_static_collidable_aggregate")
-    link = ElementTree.SubElement(robot, "link", name="m8_static_collidable_aggregate")
-    for entry in entries:
+    ElementTree.SubElement(robot, "link", name=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK)
+    for index, entry in enumerate(entries):
         root = stage.GetPrimAtPath(entry.prim_path)
         prim = stage.GetPrimAtPath(entry.geometry_prim_path)
         values = {
@@ -70,7 +86,33 @@ def write_static_collidable_aggregate_urdf(
                     fallback_mesh=UsdGeom.Mesh(prim),
                 ),
             )
-        _append_geometry(link, entry.semantic_id, translate, rpy, geometry)
+        link_name = static_aggregate_member_link_name(index)
+        link = ElementTree.SubElement(robot, "link", name=link_name)
+        joint = ElementTree.SubElement(
+            robot,
+            "joint",
+            name=f"{link_name}_joint",
+            type="fixed",
+        )
+        ElementTree.SubElement(
+            joint,
+            "parent",
+            link=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
+        )
+        ElementTree.SubElement(joint, "child", link=link_name)
+        ElementTree.SubElement(
+            joint,
+            "origin",
+            xyz=" ".join(f"{float(value):.9f}" for value in translate),
+            rpy=" ".join(f"{value:.12f}" for value in rpy),
+        )
+        _append_geometry(
+            link,
+            entry.semantic_id,
+            (0.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+            geometry,
+        )
     ElementTree.indent(robot, space="  ")
     path.parent.mkdir(parents=True, exist_ok=True)
     ElementTree.ElementTree(robot).write(

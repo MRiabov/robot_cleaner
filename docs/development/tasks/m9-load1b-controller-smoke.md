@@ -47,17 +47,22 @@ rigid-reset evaluator. `LOAD-1B` now uses the same explicit rigid configuration
 terrain SDF resolution. These changes did not remove the exact seed-0 failure,
 which rules out those configuration mismatches as the remaining cause.
 
-The artifact closure is empty and the stage contains 422 native boxes plus the
-same three procedural gable meshes already identified by `LOAD-1A`; no O7/O8
-mesh asset was resolved or loaded. The present evidence therefore does not
-support attributing the reset failure to accidentally loading new mesh assets.
+The artifact closure is empty, and no O7/O8 mesh asset was resolved or loaded.
+The present evidence therefore does not support attributing the reset failure
+to accidentally loading new mesh assets.
 
 ## Current Failure And Routing
 
-With qualification-parity physics and a cache-available build, seed 0 measured
-0.204673161 m/s planar speed after the 1.5-second reset settle, against the
-0.02 m/s maximum. The O5 evidence qualifies only its bounded reset
-neighbourhood, while this run materializes the complete O1--O6 collision set.
+The current source first exposed an earlier loader defect: fixed-link merging
+reduced every authored static member to one combined scene-scale geometry and
+one 16-cubed SDF, so the per-root locator count failed before reset. `LOAD-1A`
+now retains one fixed member link and independently sampled geometry per root
+inside the same aggregate entity. The corrected seed-0 run validates all 493
+members and then measures `0.859839351 m/s` planar speed after the 1.5-second
+reset settle, against the `0.02 m/s` maximum. The earlier
+`0.204673161 m/s` run used the invalid collapsed representation and is not
+current reset evidence. O5 qualifies only its bounded reset neighbourhood,
+while this run materializes the complete O1--O6 collision set.
 
 The earliest open question is full-scene collision/reset compatibility between
 the unaccepted M8 source and the M3 runtime. The next remediation must ablate

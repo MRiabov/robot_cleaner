@@ -95,8 +95,11 @@ Current source evidence:
 - immutable registration validates the neutral manifest, exact OpenUSD stage,
   sidecar, asset closure, revisions, and manifest-owned default qualified
   spawn before backend initialization;
-- the latest static aggregate structurally compiles 497 non-terrain
-  collidables: 491 boxes and six procedural meshes;
+- the latest rigid rerun retains one aggregate entity but no longer merges its
+  semantic member links: the prior merged-link form collapsed the complete
+  property into one scene-scale 16-cubed SDF and could not preserve the
+  per-root runtime locators required by `LOAD-1`; the corrected run validated
+  493 independently sampled member geometries before reset;
 - the visual-only preview binds 496 semantics over 494 environment
   `KinematicEntity` objects, one kinematic robot, zero rigid entities, and no
   collision;
@@ -130,14 +133,25 @@ policy behavior are `NOT_EVALUATED`.
 
 | Priority | Owner | Blocking evidence | Required remediation | Invalidates |
 | --- | --- | --- | --- | --- |
-| 1 | M8/M3 full-scene collision-reset boundary | The exact seed-0 full O1--O6 rigid scene measures `0.204673161 m/s` planar speed after the accepted 1.5-second settle; maximum is `0.02 m/s` | Ablate the complete static aggregate against the accepted O5 reset neighbourhood and identify the first participating collider or loader/materialization disagreement; do not relocate spawn, drop colliders, mutate state directly, or loosen thresholds | `LOAD-1B`, measured `TRACE-1` episodes and downstream motion-derived evidence |
+| 1 | M8/M3 complete reset-state contract | Collider ablation disproves the static aggregate as the immediate cause: terrain-only reset still fails. The admitted M8/O5 source declares every actuator at zero and qualifies that pose, while accepted M3 chassis travel requires `mast.elevation=0.26 rad`; the M9 runtime therefore replaces rather than preserves the admitted state. With the corrected R2/O5 parked-assembly gains, the terrain-only M9 reset measures `0.013345003 m/s` planar and `0.102325063 rad/s` angular speed (limits `0.02 m/s` and `0.05 rad/s`). A diagnostic O5 rerun at `0.26 rad` measures `0.014940866 m/s` and `0.070936791 rad/s` but also fails intended wheel support. | Repair the earliest M3/M8 owner so one complete chassis-travel actuator state is both accepted by M3 and rigid-qualified at the exact M8 spawn; regenerate and independently accept that source before M9 consumes it. Do not relocate spawn inside M9, drop colliders, overwrite the source state, or loosen thresholds. | `LOAD-1B`, measured `TRACE-1` episodes and downstream motion-derived evidence |
 | 2 | M8 accepted-source program | O1--O6 development input is not the final accepted O1--O9, 1,000-environment corpus | Complete and independently accept the M8 object batches, populations, qualified spawns, task truth and `M8-FINAL` | Every M9 batch's final acceptance |
 | 3 | M3 camera mount / `OBS-1` | The complete development rig captures synchronized channels and calibrated instantiated extrinsics, but the inspected rear view sees only the driveway surface; exact-identity channel-state binding now exists, while measured Genesis capture emission and accepted-source coverage remain open | Raise or reorient the rear physical camera frame through the M3 robot-description owner, then recapture through the measured runtime path and repeat across every accepted source | `OBS-1`, `TRUTH-1`, `TRACE-1`, `POP-1`, `DQA-9` |
 | 4 | `TRUTH-1` / `TRACE-1` population | Four physically separate typed stores, privileged exact-key joins, and locked hash-chained replay now exist, but no representative measured episode populates all required available views | After `LOAD-1B`, record and replay policy, training, evaluator and trace records without policy access to exact pose, labels, task oracle, outcomes or sealed denominators | Dataset derivation and `DQA-9` |
 | 5 | `POP-1` / `DQA-9` | Fixture catalogs and an `IMPLEMENTED_UNACCEPTED` generator cannot establish adequate accepted supply | Materialize real reservations/traces, audit exact units/strata/splits/sealing/throughput, and route every gap to its earliest owner | M10 and every later consumer-specific DQA gate |
 
-The reset blocker is not attributed to accidentally loaded O7/O8 meshes: the
-failing bundle's admitted closure was empty. The 180-second atlas construction
+The earlier `0.204673161 m/s` result used an invalid merged-link aggregate that
+Genesis reduced to one scene-scale collision geometry; it is retained as defect
+history, not current reset evidence. A deterministic diagnostic loader now
+selects terrain-only, the O5 reset neighbourhood, an ordered additional-collider
+prefix, or the full static set without changing source order. Terrain-only and
+two-member-neighbourhood runs both reproduced motion, so no static member is
+identified as the cause. The current O5 zero-actuator qualifier remains below
+the stationary limits (`0.013628543 m/s`, `0.041111220 rad/s`), but its route
+preflight is false and it does not qualify the M3 mobility pose. The O1--O6
+sidecar also omits `vehicle.customer`, one member of the O5 reset neighbourhood
+owned by later M8 vehicle delivery; this is reported explicitly and is not
+silently repaired. The reset blocker is not attributed to accidentally loaded
+O7/O8 meshes: the failing bundle's admitted closure was empty. The 180-second atlas construction
 deadline is for warm/cache-available construction, not an isolated cold cache.
 Prior source runs measured 51.35--75.19 seconds warm and 205.08 seconds in a
 deliberately isolated cold cache.
@@ -161,9 +175,11 @@ workarounds for upstream defects.
 
 ## Next Execution Order
 
-1. Reproduce and ablate the seed-0 full-scene stationary-reset failure until
-   the accepted thresholds pass without weakening geometry or safety.
-2. Run the bounded controller-backed drive, measured stop, and mast smoke in
+1. Repair the M3/M8 complete initial-state disagreement at its earliest owner,
+   rigid-qualify that exact state and spawn, then regenerate and admit the
+   corrected source without weakening geometry or safety.
+2. Rerun terrain/neighbourhood/full reset diagnostics as confirmation, then run
+   the bounded controller-backed drive, measured stop, and mast smoke in
    that exact admitted scene. Preserve one initialization, scene, and build.
 3. Route the rear-camera visibility failure to the M3 mount owner, recapture
    the complete robot-mounted rig, then bind supported channels to measured

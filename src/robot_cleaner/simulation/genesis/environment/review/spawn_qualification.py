@@ -417,7 +417,7 @@ class _RigidSpawnEvaluator:
                 name=specification.terrain.semantic_id,
             ),
         )
-        neighborhood = _reset_neighborhood_objects(specification, candidate)
+        neighborhood = reset_neighborhood_objects(specification, candidate)
         for item in neighborhood:
             geometry = cast(BoxGeometry, item.geometry)
             scene.add_entity(
@@ -578,7 +578,7 @@ def _default_spawn(specification: ResidentialSceneSpec) -> RobotSpawnCandidate:
     )
 
 
-def _reset_neighborhood_objects(
+def reset_neighborhood_objects(
     specification: ResidentialSceneSpec, candidate: RobotSpawnCandidate
 ) -> tuple[SceneObject, ...]:
     """Select only protruding fixed boxes close enough to contact after reset."""

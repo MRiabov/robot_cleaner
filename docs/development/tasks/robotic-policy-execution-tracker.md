@@ -380,15 +380,17 @@ implements `LOAD-1A`: exact O1--O6 stage/terrain/robot assembly, initial-state
 application, and runtime mapping. Static batching preserves 425 semantic
 bindings and 424 non-terrain rigid geometries while reducing the environment
 from 425 unique rigid entities to one static aggregate plus the native terrain.
+Each semantic member remains an independently sampled fixed link/geometry;
+merging those links would collapse the site to one scene-scale SDF and erase
+the per-root runtime locator contract.
 Cache-available runs measured 51.35--75.19 seconds; the separately measured
 205.08-second isolated-cache benchmark is not governed by the ordinary
 180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
 sources and controller-backed `LOAD-1B` evidence.
 
-Those rigid counts and timings belong to the pre-PR-164 development source.
-The latest merged source structurally compiles 497 non-terrain collidables (491
-boxes and six procedural meshes) into the same aggregate contract; its full
-rigid build/reset timing remains to be rerun.
+Those rigid counts and timings belong to the pre-PR-164 development source. A
+current full rigid rerun validates 493 independently sampled aggregate member
+geometries and reaches reset; final every-source counts and timings remain open.
 
 The dependent [admitted residential visual preview](m9-residential-visual-preview.md)
 provides a reproducible `FAST_VISUAL_ONLY` review path over that same verified
@@ -402,10 +404,13 @@ observations, or policy behavior, so `LOAD-1` remains `[-]`.
 The active [controller-backed residential smoke](m9-load1b-controller-smoke.md)
 transfers the built assembly into the accepted M3 runtime without a second
 backend initialization, scene, or build. It also aligns the loader with O5's
-16³ terrain SDF and explicit rigid integrator/collision options. The exact
-seed-0 full O1--O6 scene still measures 0.204673161 m/s planar speed after the
-1.5-second reset settle, above the 0.02 m/s gate, so drive and mast are not
-evaluated and `LOAD-1` remains `[-]`. The admitted closure is empty and no new
+16³ terrain SDF and explicit rigid integrator/collision options. The current
+exact seed-0 full O1--O6 rerun first corrected an invalid aggregate
+representation that Genesis had collapsed to one scene-scale geometry. With
+493 semantic member geometries independently retained and validated, the scene
+measures `0.859839351 m/s` planar speed after the 1.5-second reset settle, above
+the `0.02 m/s` gate, so drive and mast are not evaluated and `LOAD-1` remains
+`[-]`. The admitted closure is empty and no new
 O7/O8 mesh asset was loaded; remediation is routed to the full-scene
 collision/reset boundary rather than weakening the accepted threshold.
 

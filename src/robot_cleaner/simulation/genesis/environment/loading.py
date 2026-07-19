@@ -27,7 +27,10 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
     STATIC_COLLIDABLE_AGGREGATE_NAME,
+    static_aggregate_member_link_name,
+    static_aggregate_member_locator,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     MAST_EXTENSION_JOINTS,
@@ -42,7 +45,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
 )
 from robot_cleaner.simulation.observation_binding import ObservationBindingContext
-from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
+from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry, UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
@@ -81,6 +84,7 @@ class _Robot(Protocol):
 
 
 class _RigidLink(Protocol):
+    name: str
     geoms: tuple[object, ...]
 
 
@@ -131,6 +135,18 @@ class ResidentialLoadResult:
     runtime_mapping_digest: str
     sensor_rig_revision: str
     scene_id: str
+
+
+@dataclass(frozen=True)
+class ResidentialResetAblationLoadResult:
+    """Diagnostic partial-collider assembly; never valid as LOAD evidence."""
+
+    scene: object
+    terrain: object
+    robot: object
+    selected_static_collidable_ids: tuple[str, ...]
+    spawn_candidate_id: str
+    seed: int
 
 
 def load_registered_residential_bundle(
@@ -225,6 +241,117 @@ def bind_loaded_residential_runtime(
     result: ResidentialLoadResult,
 ) -> GenesisEnvironment:
     """Transfer one built LOAD-1 assembly into the accepted runtime adapter."""
+    try:
+        return GenesisEnvironment(
+            seed=result.seed,
+            time_step_s=GENESIS_CONTROL_TIME_STEP_S,
+            solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+            prebuilt_assembly=GenesisPrebuiltAssembly(
+                scene=cast(object, result.scene),
+                ground=cast(object, result.terrain),
+                robot=cast(object, result.robot),
+                time_step_s=GENESIS_CONTROL_TIME_STEP_S,
+                solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+                reset_settle_time_s=_QUALIFIED_RESET_SETTLE_TIME_S,
+            ),
+        )
+    except BaseException:
+        cast(_Scene, result.scene).destroy()
+        raise
+
+
+def load_registered_residential_reset_ablation(
+    registration_path: Path,
+    resolved_spawn_candidate_id: str,
+    *,
+    selected_static_collidable_ids: frozenset[str],
+) -> ResidentialResetAblationLoadResult:
+    """Build an explicit collider subset for reset diagnosis only."""
+    source = load_residential_registration_manifest(registration_path)
+    specification = _load_specification(source)
+    candidate = _resolved_candidate(
+        specification,
+        source,
+        resolved_spawn_candidate_id,
+    )
+    artifacts = source.registration.artifacts
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
+    available_static_ids = frozenset(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and entry.semantic_id not in terrain_ids
+    )
+    if unknown_ids := selected_static_collidable_ids.difference(available_static_ids):
+        raise ValueError(
+            "LOAD_RESET_ABLATION_STATIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
+        )
+    ordered_selected_ids = tuple(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.semantic_id in selected_static_collidable_ids
+    )
+    selected_entries = tuple(
+        entry
+        for entry in sidecar.entries
+        if entry.semantic_id in selected_static_collidable_ids
+    )
+    runtime_entities: dict[str, RuntimeEntityProtocol] = {}
+    scene, _mapping = build_usd_fixture_scene(
+        Path(artifacts.openusd_stage.location),
+        sidecar,
+        seed=specification.seed,
+        solver_substeps=GENESIS_SOLVER_SUBSTEPS,
+        accepted_runtime_rigid_options=True,
+        build=False,
+        terrain_height_field=np.asarray(
+            specification.terrain.height_samples, dtype=np.int16
+        ),
+        terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
+        terrain_vertical_scale_m=specification.terrain.vertical_scale_m,
+        terrain_position=(
+            specification.terrain.origin_x_m,
+            specification.terrain.origin_y_m,
+            0.0,
+        ),
+        terrain_sdf_resolution=_TERRAIN_SDF_RESOLUTION,
+        rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
+        native_terrain_semantic_id=specification.terrain.semantic_id,
+        runtime_entities=runtime_entities,
+        terrain_bound_semantic_ids=terrain_ids,
+        aggregate_static_collidables=True,
+        selected_semantic_ids=frozenset((*terrain_ids, *ordered_selected_ids)),
+    )
+    typed_scene = cast(_Scene, scene)
+    try:
+        robot = _add_robot(typed_scene, specification, candidate)
+        if _runtime_entity_kind(robot) != "RigidEntity":
+            raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
+        build_genesis_scene(typed_scene)
+        _validate_static_aggregate_members(selected_entries, runtime_entities)
+        _apply_initial_state(cast(_Robot, robot), candidate.initial_state)
+        return ResidentialResetAblationLoadResult(
+            scene=scene,
+            terrain=runtime_entities[specification.terrain.semantic_id],
+            robot=robot,
+            selected_static_collidable_ids=ordered_selected_ids,
+            spawn_candidate_id=candidate.candidate_id,
+            seed=specification.seed,
+        )
+    except BaseException:
+        typed_scene.destroy()
+        raise
+
+
+def bind_loaded_residential_reset_ablation(
+    result: ResidentialResetAblationLoadResult,
+) -> GenesisEnvironment:
+    """Transfer a diagnostic partial-collider assembly into the runtime."""
     try:
         return GenesisEnvironment(
             seed=result.seed,
@@ -340,7 +467,7 @@ def _validated_bindings(
         expected_locator = (
             "terrain.site.heightfield"
             if terrain_bound
-            else STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{static_index:06d}"
+            else static_aggregate_member_locator(static_index)
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
             else entry.geometry_prim_path
         )
@@ -403,17 +530,45 @@ def _validate_static_aggregate(
         if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
         and entry.semantic_id not in terrain_ids
     )
+    _validate_static_aggregate_members(static_entries, entities)
+
+
+def _validate_static_aggregate_members(
+    static_entries: tuple[UsdSidecarEntry, ...],
+    entities: dict[str, RuntimeEntityProtocol],
+) -> None:
     if not static_entries:
         return
-    aggregate = cast(_StaticAggregate, entities[static_entries[0].semantic_id])
+    semantic_ids = tuple(entry.semantic_id for entry in static_entries)
+    aggregate = cast(_StaticAggregate, entities[semantic_ids[0]])
     if aggregate.name != STATIC_COLLIDABLE_AGGREGATE_NAME:
         raise RuntimeError("LOAD_STATIC_AGGREGATE_NAME_MISMATCH")
-    if any(entities[entry.semantic_id] is not aggregate for entry in static_entries):
+    if any(entities[semantic_id] is not aggregate for semantic_id in semantic_ids):
         raise RuntimeError("LOAD_STATIC_AGGREGATE_ENTITY_MISMATCH")
-    if len(aggregate.links) != 1:
-        raise RuntimeError("LOAD_STATIC_AGGREGATE_LINK_COUNT_MISMATCH")
-    if len(aggregate.links[0].geoms) != len(static_entries):
-        raise RuntimeError("LOAD_STATIC_AGGREGATE_GEOMETRY_COUNT_MISMATCH")
+    if len(aggregate.links) != len(semantic_ids) + 1:
+        raise RuntimeError(
+            "LOAD_STATIC_AGGREGATE_LINK_COUNT_MISMATCH:"
+            f"expected={len(semantic_ids) + 1}:actual={len(aggregate.links)}"
+        )
+    if (
+        aggregate.links[0].name != STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
+        or aggregate.links[0].geoms
+    ):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_BASE_LINK_MISMATCH")
+    member_links = aggregate.links[1:]
+    if any(
+        link.name != static_aggregate_member_link_name(index)
+        for index, link in enumerate(member_links)
+    ):
+        raise RuntimeError("LOAD_STATIC_AGGREGATE_MEMBER_LINK_MISMATCH")
+    actual_geometry_count = sum(len(link.geoms) for link in member_links)
+    if actual_geometry_count != len(semantic_ids) or any(
+        len(link.geoms) != 1 for link in member_links
+    ):
+        raise RuntimeError(
+            "LOAD_STATIC_AGGREGATE_GEOMETRY_COUNT_MISMATCH:"
+            f"expected={len(semantic_ids)}:actual={actual_geometry_count}"
+        )
 
 
 def _runtime_entity_kind(entity: object) -> str:
