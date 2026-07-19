@@ -16,9 +16,7 @@ from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_s
 def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace"
-    )
+    specification = ResidentialSceneGenerator().generate(202, "tralee-wide-gated-semi")
     sidecar = export_o1_street_base_stage(specification, tmp_path)
     stage_path = tmp_path / "o1-street-base.usda"
 
