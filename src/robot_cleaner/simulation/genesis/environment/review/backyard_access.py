@@ -188,14 +188,14 @@ def _poses(
     )
     # An axial camera made a closed side gate fill the complete frame and, on
     # narrow/split-level sites, collapsed into an edge-on boundary-wall view.
-    # Review from the public/front side with a bounded offset toward the house:
+    # Review from the public/front side with a bounded offset away from the house:
     # this keeps the gate, usable corridor, house wall, outer boundary, and any
     # narrowing protrusion or terminal step readable in the same image.
     house_direction = 1.0 if house.minimum.x_m > passage_target[0] else -1.0
     blocked_strip = passage.maximum.x_m - passage.minimum.x_m <= 0.10
     side_access_camera = (
         passage_target[0]
-        + house_direction * (-1.8 if blocked_strip else 2.4),
+        - house_direction * (1.8 if blocked_strip else 2.4),
         passage.minimum.y_m - (3.2 if blocked_strip else 4.5),
         2.3 if blocked_strip else 3.2,
     )
