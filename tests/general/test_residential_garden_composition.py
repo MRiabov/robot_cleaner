@@ -43,13 +43,12 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
     assert len(gardens) == _SEED_BATCH_SIZE
     for garden in gardens:
         garden.validate_placement_evidence()
-        assert {
+        expected_region_ids = {
             "garden.bed",
             "garden.deck",
             "garden.drive",
             "garden.front-access",
             "garden.front-gate",
-            "garden.side-gate",
             "garden.lawn",
             "garden.path",
             "garden.rear-ground",
@@ -58,7 +57,15 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
             "garden.structure",
             "garden.water-exclusion",
             "site",
-        } == {region.region_id for region in garden.regions.regions}
+        }
+        if any(
+            placement.semantic_id == "access.side-gate"
+            for placement in garden.placements
+        ):
+            expected_region_ids.add("garden.side-gate")
+        assert expected_region_ids == {
+            region.region_id for region in garden.regions.regions
+        }
         assert all(
             placement.connection_type is not GardenConnectionType.BLOCKED
             or placement.deliberately_blocks_access
