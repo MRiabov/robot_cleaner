@@ -102,9 +102,11 @@ def test_salad_client_maps_rate_limit_without_leaking_body(tmp_path: Path) -> No
 
 
 def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
-    client = _client(
-        tmp_path,
-        lambda *_args, **_kwargs: _Response(
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(
             {
                 "items": [
                     {
@@ -115,11 +117,19 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
                     }
                 ]
             }
-        ),
+        )
+
+    client = _client(
+        tmp_path,
+        opener,
     )
 
     jobs = client.queue_jobs("robot-compute")
 
+    request, _timeout = requests[0]
+    assert request.full_url.endswith(
+        "/queues/robot-compute/jobs?page=1&page_size=100"
+    )
     assert jobs[0].job_id == "job-1"
     assert jobs[0].status == "running"
 
