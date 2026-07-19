@@ -266,6 +266,20 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
     ) == result.panel_transition_count + 1
 
 
+def test_initial_alignment_lifts_before_extending_toward_the_facade() -> None:
+    workflow, environment = make_workflow()
+
+    workflow.advance()
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.ALIGNING_BACKOFF
+    assert len(environment.received_mast_commands) == 1
+    first = environment.received_mast_commands[0]
+    assert first.extension_m == 0.0
+    assert first.yaw_rad == 0.0
+    assert first.elevation_rad > workflow.target.retracted_pose.elevation_rad  # type: ignore[union-attr]
+
+
 def test_window_applies_one_bounded_cartesian_feedback_correction() -> None:
     workflow, environment = make_workflow()
     gate = OneCorrectionClearanceGate()
