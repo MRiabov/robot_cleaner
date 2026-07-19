@@ -75,6 +75,20 @@ def test_failed_worker_is_reaped_and_monthly_stop_blocks_creation() -> None:
     assert decision.delete_provider_ids == (9,)
 
 
+def test_idle_excess_is_deleted_at_boundary_while_required_capacity_remains() -> None:
+    workers = tuple(worker(index, WorkerState.IDLE) for index in range(1, 5))
+
+    decision = capacity_decision(
+        queued_jobs=3,
+        fixed_worker_available=True,
+        workers=workers,
+        now=NOW,
+    )
+
+    assert decision.desired_burst == 2
+    assert decision.delete_provider_ids == (1, 2)
+
+
 def test_provider_cost_rounds_partial_lifetimes_up_to_whole_hours() -> None:
     active = worker(1, WorkerState.BUSY, age=timedelta(hours=1, seconds=1))
 

@@ -40,6 +40,7 @@ def test_profile_routing_keeps_render_genesis_and_general_capabilities_separate(
     assert execution_profile(("just", "test-general")) is ExecutionProfile.GENERAL_TESTS
     assert execution_profile(("just", "test-genesis")) is ExecutionProfile.GENESIS
     assert execution_profile(("just", "render-example")) is ExecutionProfile.RENDER
+    assert execution_profile(("just", "ml-cpu-smoke")) is ExecutionProfile.ML_CPU
 
 
 def test_remote_worker_rejects_arbitrary_commands_before_process_creation() -> None:

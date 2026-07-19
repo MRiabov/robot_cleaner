@@ -1,9 +1,13 @@
 name: Development job
-run-name: Development ${{ inputs.request }}
+run-name: Development ${{ inputs.request_id }}
 
 on:
   workflow_dispatch:
     inputs:
+      request_id:
+        description: Non-secret request identity used for run discovery
+        required: true
+        type: string
       request:
         description: Versioned RemoteJobRequest JSON
         required: true
@@ -41,6 +45,8 @@ jobs:
           from scripts.developer_compute.contracts import RemoteJobRequest
 
           request = RemoteJobRequest.model_validate_json(os.environ["REMOTE_JOB_REQUEST"])
+          if request.request_id != "${{ inputs.request_id }}":
+              raise ValueError("REMOTE_JOB_REQUEST_ID_MISMATCH")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"base_revision={request.base_revision}", file=output)
               print(f"profile={request.profile.value}", file=output)

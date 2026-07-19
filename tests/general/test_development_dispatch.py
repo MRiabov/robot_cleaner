@@ -21,6 +21,7 @@ from scripts.development_dispatch import (
     prepare_consistent_remote_job,
     remote_validation_command,
     select_remote_studio,
+    selection_requires_remote,
     stop_remote_when_idle,
     validate_validation_command,
 )
@@ -108,6 +109,31 @@ def test_complete_ci_recipes_route_to_cloud_and_skip_redundant_setup() -> None:
         "file-size",
         "test",
     )
+
+
+def test_auto_route_counts_nodes_in_one_general_test_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from scripts.developer_compute import test_planner
+
+    command = ("uv", "run", "--locked", "pytest", "tests/general/test_large.py")
+    monkeypatch.setattr(
+        test_planner,
+        "collect_pytest_nodes",
+        lambda root, targets: tuple(
+            f"tests/general/test_large.py::test_{index}" for index in range(101)
+        ),
+    )
+
+    assert selection_requires_remote(tmp_path, command) is True
+
+    monkeypatch.setattr(
+        test_planner,
+        "collect_pytest_nodes",
+        lambda root, targets: ("tests/general/test_large.py::test_one",),
+    )
+    assert selection_requires_remote(tmp_path, command) is False
 
 
 def studio_settings() -> LightningStudioSettings:

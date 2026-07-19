@@ -91,6 +91,18 @@ def test_source_bundle_rejects_untracked_credentials(tmp_path: Path, name: str) 
         create_source_bundle(root, tmp_path / "bundle.tar.gz")
 
 
+def test_source_bundle_rejects_modified_tracked_credential(tmp_path: Path) -> None:
+    root = initialized_repository(tmp_path)
+    credential = root / ".env"
+    credential.write_text("placeholder\n", encoding="utf-8")
+    _git(root, "add", ".env")
+    _git(root, "commit", "-m", "tracked fixture")
+    credential.write_text("changed\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="SOURCE_BUNDLE_CREDENTIAL_PATH"):
+        create_source_bundle(root, tmp_path / "bundle.tar.gz")
+
+
 def test_immutable_store_reuses_verified_object_and_rejects_corruption(
     tmp_path: Path,
 ) -> None:

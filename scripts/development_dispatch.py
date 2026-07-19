@@ -428,8 +428,9 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
     if not checked:
         raise ValueError("provide a validation command")
     if checked[0] == "just":
-        if len(checked) == 2 and checked[1] in (
-            LOCAL_JUST_RECIPES | REMOTE_JUST_RECIPES
+        if len(checked) == 2 and (
+            checked[1] in (LOCAL_JUST_RECIPES | REMOTE_JUST_RECIPES)
+            or checked[1].startswith("ml-cpu-")
         ):
             return checked
         raise ValueError(
@@ -471,7 +472,7 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
 def command_requires_remote(command: Sequence[str]) -> bool:
     """Return whether repository policy assigns this complete tier to cloud CPU."""
     if len(command) == 2 and command[0] == "just":
-        return command[1] in REMOTE_JUST_RECIPES
+        return command[1] in REMOTE_JUST_RECIPES or command[1].startswith("ml-cpu-")
     return (
         any(
             value.rstrip("/") in {"tests/general", "tests/genesis", "tests/rendering"}
@@ -480,6 +481,27 @@ def command_requires_remote(command: Sequence[str]) -> bool:
         )
         or sum(value.startswith("tests/") for value in command) > 100
     )
+
+
+def selection_requires_remote(root: Path, command: Sequence[str]) -> bool:
+    """Route selections over 100 collected neutral nodes off the laptop."""
+    if command_requires_remote(command):
+        return True
+    checked = tuple(command)
+    if "pytest" not in checked:
+        return False
+    targets = tuple(
+        value
+        for value in checked[checked.index("pytest") + 1 :]
+        if value.startswith("tests/general/")
+        and value.endswith(".py")
+        and "::" not in value
+    )
+    if not targets:
+        return False
+    from scripts.developer_compute.test_planner import collect_pytest_nodes
+
+    return len(collect_pytest_nodes(root, targets)) > 100
 
 
 def remote_validation_command(command: Sequence[str]) -> tuple[str, ...]:
@@ -632,7 +654,7 @@ def dispatch_validation(
             if settings.mode is not DispatchMode.LOCAL
             and (
                 settings.mode is DispatchMode.REMOTE
-                or command_requires_remote(checked_command)
+                or selection_requires_remote(root, checked_command)
             )
             else DispatchMode.LOCAL
         ),

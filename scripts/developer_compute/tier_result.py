@@ -16,10 +16,27 @@ def failing_nodes(junit_path: Path) -> tuple[str, ...]:
     for case in root.iter("testcase"):
         if case.find("failure") is None and case.find("error") is None:
             continue
-        classname = case.attrib.get("classname", "")
-        name = case.attrib.get("name", "")
-        failed.append(f"{classname}::{name}" if classname else name)
+        failed.append(_node_id(case))
     return tuple(sorted(set(failed)))
+
+
+def test_durations(junit_path: Path) -> dict[str, float]:
+    """Read per-node seconds for the next authoritative sharding baseline."""
+    if not junit_path.exists():
+        return {}
+    root = ET.parse(junit_path).getroot()
+    return {
+        _node_id(case): float(case.attrib.get("time", "0"))
+        for case in root.iter("testcase")
+    }
+
+
+def _node_id(case: ET.Element) -> str:
+    classname = case.attrib.get("classname", "")
+    name = case.attrib.get("name", "")
+    if classname.startswith("tests."):
+        return f"{classname.replace('.', '/')}.py::{name}"
+    return f"{classname}::{name}" if classname else name
 
 
 def main() -> None:
@@ -36,6 +53,7 @@ def main() -> None:
                 "tier": arguments.tier,
                 "junit_present": arguments.junit.exists(),
                 "failing_nodes": failing_nodes(arguments.junit),
+                "durations_seconds": test_durations(arguments.junit),
             },
             indent=2,
             sort_keys=True,

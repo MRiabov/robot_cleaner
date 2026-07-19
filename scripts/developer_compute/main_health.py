@@ -130,17 +130,24 @@ def report_incident(
     issue = open_issues[0] if open_issues else None
     incident = _incident_from_issue(issue) if issue is not None else None
     if result.status is MainHealthStatus.SUCCESS:
-        if issue is None or incident is None:
+        if issue is None:
             return
-        duration = timestamp - incident.first_observed_at
+        duration = (
+            timestamp - incident.first_observed_at
+            if incident is not None
+            else timedelta(0)
+        )
+        issue_number = (
+            incident.issue_number if incident is not None else int(issue["number"])
+        )
         client.comment_issue(
-            incident.issue_number,
+            issue_number,
             (
                 f"Recovered on `{result.main_revision}` in [run {result.workflow_run_id}]"
                 f"({result.workflow_run_url}) after {_format_duration(duration)}."
             ),
         )
-        client.update_issue(incident.issue_number, state="closed")
+        client.update_issue(issue_number, state="closed")
         return
     assert result.failure_signature is not None
     if issue is None:

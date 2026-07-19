@@ -50,6 +50,8 @@ def execution_profile(command: Sequence[str]) -> ExecutionProfile:
     values = tuple(command)
     if values[:2] == ("just", "check"):
         return ExecutionProfile.LOCAL_CHECK
+    if len(values) == 2 and values[0] == "just" and values[1].startswith("ml-cpu-"):
+        return ExecutionProfile.ML_CPU
     if any("render" in value for value in values):
         return ExecutionProfile.RENDER
     if any("genesis" in value for value in values):
@@ -114,6 +116,8 @@ def submit_remote_job(
                 "development-job.yml",
                 "--ref",
                 workflow_ref,
+                "--field",
+                f"request_id={request.request_id}",
                 "--field",
                 f"request={request.model_dump_json()}",
             ),

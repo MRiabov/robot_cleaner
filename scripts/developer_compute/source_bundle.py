@@ -63,6 +63,19 @@ def create_source_bundle(
         check=True,
         capture_output=True,
     ).stdout
+    changed_paths = tuple(
+        os.fsdecode(value)
+        for value in subprocess.run(
+            ("git", "diff", "--name-only", "-z", "HEAD", "--"),
+            cwd=repository,
+            check=True,
+            capture_output=True,
+        ).stdout.split(b"\0")
+        if value
+    )
+    for value in changed_paths:
+        if _unsafe_path(Path(value)):
+            raise ValueError(f"SOURCE_BUNDLE_CREDENTIAL_PATH:{value}")
     untracked = tuple(
         sorted(
             os.fsdecode(value)

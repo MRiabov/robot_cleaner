@@ -212,4 +212,4 @@ def test_junit_conversion_records_failed_node_ids(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    assert failing_nodes(report) == ("tests.test_ci::test_bad",)
+    assert failing_nodes(report) == ("tests/test_ci.py::test_bad",)

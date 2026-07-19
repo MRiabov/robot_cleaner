@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -389,6 +390,15 @@ class GitHubClient:
             rate_exhausted = (
                 self.rate_limit.limit > 0 and self.rate_limit.remaining == 0
             )
+            if (
+                retry_after is None
+                and rate_exhausted
+                and self.rate_limit.reset_epoch > 0
+            ):
+                retry_after = max(
+                    1,
+                    self.rate_limit.reset_epoch - int(time.time()),
+                )
             if error.code == 429 or (
                 error.code == 403 and (retry_after or rate_exhausted)
             ):

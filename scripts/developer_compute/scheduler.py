@@ -95,7 +95,7 @@ def capacity_decision(
             and should_delete_idle_worker(
                 worker,
                 timestamp,
-                queued_demand=max(0, queued_jobs - fixed_capacity),
+                queued_demand=0,
             )
         ),
         key=lambda worker: worker.created_at,
