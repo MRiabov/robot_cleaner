@@ -230,7 +230,11 @@ def _edge_is_clear(
     points = (start, end)
     nearby_regions = _regions_near_segment(start, end, bounded_regions)
     return route_centerline_is_valid(
-        points, stay_region, tuple(region[0] for region in nearby_regions)
+        points,
+        stay_region,
+        tuple(region[0] for region in nearby_regions),
+        stay_bounds=polygon_bounds(stay_region),
+        no_go_bounds=tuple(region[1:] for region in nearby_regions),
     )
 
 

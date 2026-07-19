@@ -7,6 +7,7 @@ from math import atan, atan2, ceil, cos, sin
 from robot_cleaner.domain.navigation import Point2D, Polygon2D, WindowApproachPose
 from robot_cleaner.domain.procedural_environment import (
     BoxGeometry,
+    InteractionRole,
     SceneObject,
 )
 from robot_cleaner.domain.residential_access import (
@@ -85,7 +86,11 @@ def compile_scene_access(
     terrain_height_at: object,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
-    object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
+    object_bounds = tuple(
+        (item, item.geometry.world_bounds)
+        for item in objects
+        if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    )
     safe_pose = Point2D(
         x_m=2.0 + house_translation.x_m,
         y_m=max(
@@ -223,7 +228,11 @@ def compile_residential_access_plan(
     )
     height_at = terrain_height_at
     if object_bounds is None:
-        object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
+        object_bounds = tuple(
+            (item, item.geometry.world_bounds)
+            for item in objects
+            if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+        )
     sampled_heights_m = _spawn_support_heights(spawn_xy, height_at)
     height_variation_m = max(sampled_heights_m) - min(sampled_heights_m)
     obstacle_ids = _spawn_obstacle_ids(
@@ -547,7 +556,11 @@ def _spawn_obstacle_ids(
     support_id = "terrain.driveway" if support is not None else None
     obstacle_ids: list[str] = []
     for item, bounds in object_bounds:
-        if item.semantic_id == support_id or "traversable" in item.tags:
+        if (
+            item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            or item.semantic_id == support_id
+            or "traversable" in item.tags
+        ):
             continue
         overlaps = (
             bounds.maximum.x_m > minimum_x_m

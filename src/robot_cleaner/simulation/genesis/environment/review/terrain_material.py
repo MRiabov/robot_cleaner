@@ -24,6 +24,7 @@ _MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
 
 def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarray:
     """Build a Genesis image whose UV origin matches the terrain's lower-left."""
+    material_masks = o1_terrain_material_masks(specification)
     terrain = specification.terrain
     x_count, y_count = np.asarray(terrain.height_samples).shape
     texture = np.full(
@@ -31,6 +32,22 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
         _MATERIAL_COLOURS[SurfaceMaterial.GRASS],
         dtype=np.uint8,
     )
+    for material, inside in material_masks.items():
+        texture[inside] = _MATERIAL_COLOURS[material]
+    return _to_genesis_texture(texture)
+
+
+def o1_terrain_material_masks(
+    specification: ResidentialSceneSpec,
+) -> dict[SurfaceMaterial, np.ndarray]:
+    """Return disjoint material masks in the terrain's native x/y grid order."""
+    terrain = specification.terrain
+    x_count, y_count = np.asarray(terrain.height_samples).shape
+    material_codes = np.full((x_count, y_count), 0, dtype=np.uint8)
+    ordered_materials = tuple(_MATERIAL_COLOURS)
+    material_code = {
+        material: index for index, material in enumerate(ordered_materials)
+    }
     x_m = terrain.origin_x_m + np.arange(x_count) * terrain.horizontal_scale_m
     y_m = terrain.origin_y_m + np.arange(y_count) * terrain.horizontal_scale_m
     grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
@@ -51,8 +68,8 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
             ),
         )
         for region in regions:
-            colour = _MATERIAL_COLOURS.get(region.material)
-            if colour is None:
+            code = material_code.get(region.material)
+            if code is None:
                 continue
             vertices = region.polygon.vertices
             inside = np.zeros((x_count, y_count), dtype=bool)
@@ -64,7 +81,7 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
                 ) / (previous.y_m - current.y_m + 1e-12) + current.x_m
                 inside ^= crosses & (grid_x_m < boundary_x_m)
                 previous = current
-            texture[inside] = colour
+            material_codes[inside] = code
 
     objects = {item.semantic_id: item for item in specification.objects}
     for semantic_id in (
@@ -86,7 +103,17 @@ def o1_terrain_material_texture(specification: ResidentialSceneSpec) -> np.ndarr
             & (grid_y_m >= bounds.minimum.y_m)
             & (grid_y_m <= bounds.maximum.y_m)
         )
-        texture[inside] = _MATERIAL_COLOURS[item.material]
+        if item.material in material_code:
+            material_codes[inside] = material_code[item.material]
+    return {
+        material: material_codes == code
+        for material, code in material_code.items()
+        if np.any(material_codes == code)
+    }
+
+
+def _to_genesis_texture(texture: np.ndarray) -> np.ndarray:
+    """Convert native x/y grid order to Genesis image row/column orientation."""
     # The material grid follows HeightFieldTerrain's [x_index, y_index]
     # contract. Genesis emits terrain UVs as (u=x, v=y), while ImageTexture
     # row zero is the image top. Convert x/y to row/column and reverse the row

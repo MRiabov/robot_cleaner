@@ -1,5 +1,8 @@
 """Facade opening layout and structural aperture geometry."""
 
+from dataclasses import replace
+from random import Random
+
 from robot_cleaner.domain.procedural_environment import (
     SceneObject,
     SceneObjectKind,
@@ -19,6 +22,9 @@ from robot_cleaner.simulation.environment.architecture.residential.window_grid i
     rectangular_window_grid,
     window_grid_weights,
 )
+
+_DOOR_PRIVACY_GLAZING_PROBABILITY = 0.85
+_BATHROOM_PRIVACY_GLAZING_PROBABILITY = 0.90
 
 
 def build_front_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
@@ -405,6 +411,56 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
     )
 
 
+def assign_opening_privacy_roles(
+    openings: tuple[_Opening, ...], seed: int
+) -> tuple[_Opening, ...]:
+    """Assign reproducible privacy glass to doors and one service-room aperture."""
+    windows = tuple(opening for opening in openings if not opening.is_door)
+    candidate_tiers = (
+        tuple(
+            opening
+            for opening in windows
+            if opening.facade == "rear" and ".upper." in opening.semantic_stem
+        ),
+        tuple(opening for opening in windows if opening.facade == "east"),
+        tuple(opening for opening in windows if opening.facade == "rear"),
+        windows,
+    )
+    candidates = next(tier for tier in candidate_tiers if tier)
+    bathroom_stem = Random(f"bathroom-aperture:{seed}").choice(candidates).semantic_stem
+    assigned: list[_Opening] = []
+    for opening in openings:
+        room_use = "bathroom" if opening.semantic_stem == bathroom_stem else None
+        probability = (
+            _DOOR_PRIVACY_GLAZING_PROBABILITY
+            if opening.is_door
+            else _BATHROOM_PRIVACY_GLAZING_PROBABILITY
+            if room_use == "bathroom"
+            else 0.0
+        )
+        privacy_glazing = (
+            Random(f"privacy-glazing:{seed}:{opening.semantic_stem}").random()
+            < probability
+        )
+        assigned.append(
+            replace(
+                opening,
+                room_use=room_use,
+                privacy_glazing=privacy_glazing,
+            )
+        )
+    return tuple(assigned)
+
+
+def _opening_glazing_tags(opening: _Opening) -> tuple[str, ...]:
+    tags: list[str] = []
+    if opening.room_use is not None:
+        tags.append(f"room-use:{opening.room_use}")
+    if opening.privacy_glazing:
+        tags.append("privacy-glazing")
+    return tuple(tags)
+
+
 def _add_x_aperture_wall(
     objects: list[SceneObject],
     profile: HouseShellProfile,
@@ -415,6 +471,7 @@ def _add_x_aperture_wall(
     semantic_prefix: str = "house.facade",
     parent_id: str = "house.main",
     owner: str = "customer",
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Fill an x-aligned facade around declared rectangular apertures.
 
@@ -453,6 +510,7 @@ def _add_x_aperture_wall(
                 wall_thickness_m,
                 parent_id=parent_id,
                 owner=owner,
+                material=material,
             )
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
@@ -466,6 +524,7 @@ def _add_x_aperture_wall(
             wall_thickness_m,
             parent_id=parent_id,
             owner=owner,
+            material=material,
         )
 
 
@@ -475,6 +534,8 @@ def _add_y_aperture_wall(
     plane: _FacadePlane,
     openings: tuple[_Opening, ...],
     wall_thickness_m: float,
+    *,
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Fill a y-aligned facade around side-access openings without overlays."""
     _validate_facade_openings_2d(plane, openings, profile.wall_height_m)
@@ -507,6 +568,7 @@ def _add_y_aperture_wall(
                 top_z_m,
                 opening_front_m - cursor_y_m,
                 wall_thickness_m,
+                material=material,
             )
             cursor_y_m = max(cursor_y_m, opening_rear_m)
         _add_facade_block(
@@ -518,6 +580,7 @@ def _add_y_aperture_wall(
             top_z_m,
             plane.span_m / 2.0 - cursor_y_m,
             wall_thickness_m,
+            material=material,
         )
 
 
@@ -566,6 +629,7 @@ def _add_facade_block(
     *,
     parent_id: str = "house.main",
     owner: str = "customer",
+    material: SurfaceMaterial = SurfaceMaterial.BRICK,
 ) -> None:
     """Add one positive-area facade portion, skipping zero-width boundaries."""
     if width_m <= 0.001 or top_v_m <= bottom_v_m:
@@ -584,7 +648,7 @@ def _add_facade_block(
             width_m if front_or_rear else thickness_m,
             thickness_m if front_or_rear else width_m,
             top_v_m - bottom_v_m,
-            SurfaceMaterial.BRICK,
+            material,
             parent_id=parent_id,
             owner=owner,
             tags=(f"{plane.facade}-facade", "structural-wall"),
@@ -686,6 +750,7 @@ def _add_opening_geometry(
                         f"{opening.facade}-glazing"
                         if is_glazing
                         else f"{opening.facade}-door",
+                        *(_opening_glazing_tags(opening) if is_glazing else ()),
                     ),
                 )
             )
@@ -884,6 +949,7 @@ def _add_opening_geometry(
                     f"{opening.facade}-glazing",
                     f"pane-row-{cell.row}-column-{cell.column}",
                     variant,
+                    *_opening_glazing_tags(opening),
                 ),
             )
         )
