@@ -371,9 +371,7 @@ def compile_residential_access_plan(
         BackyardAccessPoint(
             access_id=f"backyard.access.{side}",
             side=(
-                BackyardAccessSide.WEST
-                if side == "west"
-                else BackyardAccessSide.EAST
+                BackyardAccessSide.WEST if side == "west" else BackyardAccessSide.EAST
             ),
             protection=(
                 BackyardAccessProtection.GATED
