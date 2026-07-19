@@ -733,9 +733,13 @@ Completion is hierarchical and evidence-backed:
   contact, water, and fault evidence are recorded.
 - Normal deterministic window coverage completes four to six top-conditioning
   sweeps, `0.25 m` panel-top zigzags and reinforcement before any descending
-  `0.50-0.75 m` nominal body strokes. Exterior members split contacted paths.
-  An unreachable bottom strip is an acceptable incomplete region only at or
-  above `80%` confirmed glass-area coverage.
+  body strokes. The standard v1 brush is `350 mm` wide. Its full nominal
+  footprint stays inside the assigned panel, including above the sill, and the
+  policy rejects a panel narrower than the brush instead of crossing its frame.
+  Descending strokes are physically `0.50-0.75 m` long and overlap where needed
+  instead of disguising a short remainder with a broad nominal scale. Exterior
+  members split contacted paths. An unreachable bottom strip is acceptable only
+  at or above `80%` confirmed glass-area coverage.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final
