@@ -39,7 +39,7 @@ def main() -> None:
     )
     environment = bind_loaded_residential_runtime(loaded)
     try:
-        initial = environment.observe()
+        initial = environment.reset(loaded.seed)
         initial_planar_speed_mps = hypot(*initial.chassis_velocity[:2])
         initial_angular_speed_rad_s = hypot(*initial.chassis_velocity[3:])
         if initial_planar_speed_mps > 0.02:

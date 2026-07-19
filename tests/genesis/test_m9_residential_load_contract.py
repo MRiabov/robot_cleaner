@@ -24,8 +24,12 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.genesis.environment import loading
+from robot_cleaner.simulation.genesis.geometry import openusd as genesis_openusd
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
+    STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
     STATIC_COLLIDABLE_AGGREGATE_NAME,
+    static_aggregate_member_link_name,
+    static_aggregate_member_locator,
     write_static_collidable_aggregate_urdf,
 )
 from robot_cleaner.simulation.genesis.runtime import adapter as genesis_adapter
@@ -39,6 +43,7 @@ from robot_cleaner.simulation.openusd.street_base import (
 from robot_cleaner.simulation.residential_source import (
     load_residential_registration_manifest,
 )
+from scripts.ablate_m9_residential_reset import select_reset_ablation_members
 
 
 @dataclass
@@ -150,6 +155,17 @@ def _fake_stage_builder(
         terrain_bound = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         )
+        static_entries = tuple(
+            entry
+            for entry in sidecar.entries
+            if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+            and entry.semantic_id not in terrain_bound
+            and (
+                kwargs.get("selected_semantic_ids") is None
+                or entry.semantic_id
+                in cast(frozenset[str], kwargs["selected_semantic_ids"])
+            )
+        )
         aggregate = FakeEntity(
             "wrong.runtime.name"
             if corrupt_entity_name
@@ -157,26 +173,35 @@ def _fake_stage_builder(
             "RigidEntity",
             links=(
                 SimpleNamespace(
-                    geoms=tuple(
-                        object()
-                        for entry in sidecar.entries
-                        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
-                        and entry.semantic_id not in terrain_bound
+                    name=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
+                    geoms=(),
+                ),
+                *(
+                    SimpleNamespace(
+                        name=static_aggregate_member_link_name(index),
+                        geoms=(object(),),
                     )
+                    for index, _entry in enumerate(static_entries)
                 ),
             ),
         )
         mapping: dict[str, str] = {}
         static_index = 0
         for entry in sidecar.entries:
+            if kwargs.get(
+                "selected_semantic_ids"
+            ) is not None and entry.semantic_id not in cast(
+                frozenset[str], kwargs["selected_semantic_ids"]
+            ):
+                continue
             if entry.semantic_id in terrain_bound:
                 entities[entry.semantic_id] = terrain
                 mapping[entry.semantic_id] = terrain_id
                 continue
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE:
                 entities[entry.semantic_id] = aggregate
-                mapping[entry.semantic_id] = (
-                    STATIC_COLLIDABLE_AGGREGATE_NAME + f"::geom::{static_index:06d}"
+                mapping[entry.semantic_id] = static_aggregate_member_locator(
+                    static_index
                 )
                 static_index += 1
                 continue
@@ -351,6 +376,79 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     assert assembly.reset_settle_time_s == 1.5
 
 
+def test_reset_ablation_materializes_only_explicit_static_members(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registration_path, _ = _source(tmp_path)
+    source = load_residential_registration_manifest(registration_path)
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(source.registration.artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
+    selected_ids = tuple(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and entry.semantic_id not in terrain_ids
+    )[:2]
+    scene = FakeScene()
+    captured, builder = _fake_stage_builder(scene)
+    monkeypatch.setattr(loading, "build_usd_fixture_scene", builder)
+    monkeypatch.setattr(loading, "get_genesis_module", lambda seed: FakeGenesis())
+    monkeypatch.setattr(loading, "build_genesis_scene", lambda value: None)
+
+    result = loading.load_registered_residential_reset_ablation(
+        registration_path,
+        source.registration.default_spawn_candidate_id,
+        selected_static_collidable_ids=frozenset(selected_ids),
+    )
+
+    assert result.selected_static_collidable_ids == selected_ids
+    selected_semantic_ids = cast(
+        frozenset[str],
+        cast(dict[str, object], captured["kwargs"])["selected_semantic_ids"],
+    )
+    assert selected_semantic_ids == frozenset((*terrain_ids, *selected_ids))
+    assert len(cast(Any, scene.robot).position_calls) == 1
+
+
+def test_reset_ablation_selection_preserves_source_order_and_prefix() -> None:
+    static_ids = ("far.0", "near.0", "far.1", "near.1", "far.2")
+
+    selection = select_reset_ablation_members(
+        static_ids,
+        ("near.0", "near.1", "missing"),
+        mode="prefix",
+        additional_prefix_count=2,
+    )
+
+    assert selection.qualification_neighborhood_ids == ("near.0", "near.1")
+    assert selection.missing_neighborhood_ids == ("missing",)
+    assert selection.additional_ids == ("far.0", "far.1", "far.2")
+    assert selection.selected_ids == ("far.0", "near.0", "far.1", "near.1")
+    assert selection.additional_prefix_count == 2
+
+
+def test_reset_ablation_selection_rejects_invalid_prefix_contract() -> None:
+    with pytest.raises(ValueError, match="PREFIX_REQUIRED"):
+        select_reset_ablation_members(
+            ("near", "far"),
+            ("near",),
+            mode="prefix",
+            additional_prefix_count=None,
+        )
+    with pytest.raises(ValueError, match="PREFIX_OUT_OF_RANGE"):
+        select_reset_ablation_members(
+            ("near", "far"),
+            ("near",),
+            mode="prefix",
+            additional_prefix_count=2,
+        )
+
+
 def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     tmp_path: Path,
 ) -> None:
@@ -379,6 +477,9 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     )
 
     root = ElementTree.parse(path).getroot()
+    links = root.findall("./link")
+    assert links[0].get("name") == STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
+    assert len(links) == len(entries) + 1
     collisions = root.findall("./link/collision")
     assert len(collisions) == len(entries)
     assert [item.get("name") for item in collisions] == [
@@ -389,8 +490,43 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     assert box_count + mesh_count == len(entries)
     assert box_count > 0
     assert mesh_count > 0
-    assert locators[entries[0].semantic_id].endswith("::geom::000000")
-    assert locators[entries[-1].semantic_id].endswith(f"::geom::{len(entries) - 1:06d}")
+    joints = root.findall("./joint")
+    assert len(joints) == len(entries)
+    for index, (link, joint) in enumerate(zip(links[1:], joints, strict=True)):
+        expected_name = static_aggregate_member_link_name(index)
+        parent = joint.find("./parent")
+        child = joint.find("./child")
+        assert parent is not None
+        assert child is not None
+        assert link.get("name") == expected_name
+        assert parent.get("link") == STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
+        assert child.get("link") == expected_name
+    assert locators[entries[0].semantic_id] == static_aggregate_member_locator(0)
+    assert locators[entries[-1].semantic_id] == static_aggregate_member_locator(
+        len(entries) - 1
+    )
+
+
+def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:
+    source = Path("/tmp/static-aggregate.urdf")
+    captured: dict[str, object] = {}
+
+    class Morphs:
+        def URDF(self, **kwargs: object) -> object:
+            captured.update(kwargs)
+            return kwargs
+
+    morph = genesis_openusd._static_aggregate_morph(  # noqa: SLF001
+        cast(Any, SimpleNamespace(morphs=Morphs())),
+        source,
+    )
+
+    assert cast(dict[str, object], morph)["file"] == str(source)
+    assert captured["fixed"] is True
+    assert captured["collision"] is True
+    assert captured["merge_fixed_links"] is False
+    assert captured["convexify"] is False
+    assert captured["watertighten"] == 0
 
 
 def test_prebuilt_runtime_reuses_scene_without_backend_initialization(

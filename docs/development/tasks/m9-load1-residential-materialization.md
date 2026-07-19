@@ -38,9 +38,10 @@ Merge order: O5/O6, `ENVF-1`, this `LOAD-1A` batch, then `LOAD-1B`.
 - Load the exact registered stage without re-export, repair, or fallback.
 - Materialize one native terrain and alias terrain-bound road/drive semantics to
   it without adding duplicate rigid geometry.
-- Batch static collidable semantic roots into one fixed rigid entity whose
-  ordered native-box/mesh geometries retain deterministic per-root runtime
-  locators; entity identity is not used as the semantic mapping contract.
+- Batch static collidable semantic roots into one fixed rigid entity while
+  retaining one fixed member link and one independently sampled box/mesh
+  geometry per root. Deterministic per-link geometry locators, rather than the
+  shared entity identity, own the semantic mapping contract.
 - Preserve rigid versus true kinematic-solver entity families before build.
 - Add one articulated robot at the admitted spawn and apply the declared
   actuator/base initial state.
@@ -64,9 +65,10 @@ Merge order: O5/O6, `ENVF-1`, this `LOAD-1A` batch, then `LOAD-1B`.
 - Non-terrain `KINEMATIC_VISUAL` content must be an actual kinematic entity and
   never a fixed/collision-disabled rigid entity.
 - Static/dynamic collidable content remains in the rigid solver.
-- Every batched static semantic retains one exact aggregate geometry and a
-  unique ordered `::geom::NNNNNN` runtime locator; aggregate entity, link and
-  geometry-count disagreement fails after build.
+- Every batched static semantic retains one exact aggregate member link, one
+  geometry, and a unique ordered `::link::member_NNNNNN::geom::000000` runtime
+  locator. Fixed-link merging, aggregate entity/link disagreement, or any
+  member with zero or multiple runtime geometries fails after build.
 - One URDF robot is positioned with the manifest's site-frame XYZ and converted
   XYZW-to-WXYZ quaternion before build.
 - Initial actuator positions are keyed by semantic actuator ID. Mast extension
@@ -122,15 +124,40 @@ robot, and a 193.45-second first build. Inspection proved that the admitted
 asset closure was empty and the stage contained 422 native boxes and only three
 procedural meshes; imported O7/O8 assets were not loaded.
 
-On the source merged through PR #164, the same exact aggregate contract now
-compiles 497 non-terrain static collidables: 491 native boxes and six procedural
-meshes. Its current full rigid build/reset timing has not been rerun. The prior
-source reduced its 425 bindings and 424 non-terrain static rigid geometries to
-two unique runtime entities: one native terrain and one fixed static aggregate.
+On the source merged through PR #164, a current full rigid rerun exposed that
+Genesis collapsed the original single-link aggregate to one scene-scale
+collision geometry and one 16-cubed SDF. That invalidated the claimed per-root
+geometry locators and made the geometry-count gate fail. The corrected contract
+still uses two unique environment entities—one native terrain and one fixed
+static aggregate—but retains 493 independently sampled fixed member links and
+geometries in the current run. It reaches the reset gate without weakening any
+collider; controller evidence remains blocked by the measured reset velocity.
+The prior source reduced its 425 bindings and 424 non-terrain static rigid
+geometries to the same two-entity boundary.
 Its cache-available development runs measured 51.35--75.19 seconds. A
 deliberately isolated-cache benchmark measured 205.08 seconds; that cold
 benchmark is recorded separately and is not judged against the ordinary
 180-second cache-available atlas deadline.
+
+A diagnostic-only partial loader and `just ablate-m9-residential-reset` now
+materialize terrain plus an explicit source-ordered static subset. Terrain-only
+and the two available O5-neighbourhood members reproduce the reset motion, so
+the aggregate members are not the immediate cause. The integrated runtime had
+also applied R3 articulation gains to the parked assembly; it now reuses the
+accepted R2/O5 `500/50` hold gains. That reduces the terrain-only reset from
+`0.207599951 m/s` planar and `0.316010060 rad/s` angular to `0.013345003 m/s`
+and `0.102325063 rad/s`, respectively. The planar gate passes, but the angular
+gate remains above `0.05 rad/s`.
+
+The remaining failure exposes an upstream state disagreement. The admitted
+M8/O5 source declares and rigid-qualifies all-zero actuator positions, whereas
+the accepted M3 chassis-travel controller requires `mast.elevation=0.26 rad`
+and M9 replaces the source pose during reset. A diagnostic O5 run using the M3
+pose remained over the angular limit at `0.070936791 rad/s` and failed intended
+wheel support. M9 therefore does not adopt that unqualified source mutation;
+the complete pose and exact spawn route back to their M3/M8 owners. These
+development measurements are diagnostic artifacts, not LOAD, M8, or M9
+acceptance evidence.
 
 ## Documentation Impact
 
@@ -143,6 +170,9 @@ and acceptance criteria are unchanged.
 - `LOAD-1B` must retain the cache-available atlas margin while adding bounded
   controller-backed motion and must not weaken collision, support, cleaning, or
   failure envelopes to improve performance.
+- M3 and M8 must publish one coherent complete chassis-travel reset state. M9
+  must consume that exact independently qualified state and must not translate
+  the all-zero M8 pose into the current M3 mobility hold after materialization.
 - O7--O9 must prove that external visual context contributes zero rigid-solver
   entities/geometries through this same loader.
 
