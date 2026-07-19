@@ -186,17 +186,26 @@ def _poses(
         (passage.minimum.y_m + passage.maximum.y_m) / 2.0,
         0.9,
     )
+    passage_width_m = passage.maximum.x_m - passage.minimum.x_m
+    plan_x_m = passage_target[0]
+    if passage_width_m < 0.20:
+        # A blocked-strip proxy lies almost exactly on its boundary wall.  Do
+        # not place the camera inside that wall: offset the plan framing toward
+        # the house so the wall/house adjacency remains visible from above.
+        house_center_x_m = (house.minimum.x_m + house.maximum.x_m) / 2.0
+        house_direction = 1.0 if house_center_x_m > plan_x_m else -1.0
+        plan_x_m += house_direction * 0.80
     # Any oblique is occluded by either the house or the outer boundary on a
     # genuinely narrow passage.  A passage-local plan view is the only camera
     # that exposes the complete gate-to-rear strip, protrusions, and terminal
     # steps consistently across ordinary and party-wall topologies.
     side_access_camera = (
-        passage_target[0],
+        plan_x_m,
         passage_target[1],
         14.0,
     )
     side_access_target = (
-        passage_target[0],
+        plan_x_m,
         passage_target[1],
         0.0,
     )

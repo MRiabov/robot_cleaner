@@ -233,22 +233,40 @@ def build_front_boundary_layout(
                 ),
             )
         )
+    foundation_bounds = foundation.geometry.world_bounds
     west_start_y_m = lot_front_local_y_m + 0.12
-    west_split_y_m = min(
-        lot_front_local_y_m + 9.20,
-        lot_front_local_y_m + topology.lot_depth_m,
-    )
     west_end_y_m = lot_front_local_y_m + topology.lot_depth_m
-    for semantic_id, start_y_m, end_y_m in (
-        ("boundary.west.front-wall", west_start_y_m, west_split_y_m),
-        ("boundary.west.rear-wall", west_split_y_m, west_end_y_m),
-    ):
+    west_wall_half_width_m = 0.09
+    west_x_m = lot_left_local_x_m + west_wall_half_width_m
+    west_wall_crosses_house_x = (
+        foundation_bounds.minimum.x_m < west_x_m + west_wall_half_width_m
+        and foundation_bounds.maximum.x_m > west_x_m - west_wall_half_width_m
+    )
+    west_segments = (
+        (
+            (
+                "boundary.west.front-wall",
+                west_start_y_m,
+                min(west_end_y_m, foundation_bounds.minimum.y_m - 0.12),
+            ),
+            (
+                "boundary.west.rear-wall",
+                max(west_start_y_m, foundation_bounds.maximum.y_m + 0.12),
+                west_end_y_m,
+            ),
+        )
+        if west_wall_crosses_house_x
+        else (("boundary.west.wall", west_start_y_m, west_end_y_m),)
+    )
+    for semantic_id, start_y_m, end_y_m in west_segments:
+        if end_y_m - start_y_m <= 0.18:
+            continue
         add(
             _object(
                 semantic_id,
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
-                0.45,
+                west_x_m,
                 (start_y_m + end_y_m) / 2.0,
                 side_boundary_height_m / 2.0,
                 0.18,
@@ -264,7 +282,6 @@ def build_front_boundary_layout(
     east_start_y_m = east_end_y_m - east_length_m
     east_x_m = lot_right_local_x_m
     east_wall_half_width_m = 0.09
-    foundation_bounds = foundation.geometry.world_bounds
     wall_crosses_house_x = (
         foundation_bounds.minimum.x_m < east_x_m + east_wall_half_width_m
         and foundation_bounds.maximum.x_m > east_x_m - east_wall_half_width_m
