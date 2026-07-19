@@ -221,6 +221,11 @@ render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_
 render-m8-final-corpus neutral_report count="1" output_dir="artifacts/milestone-8/final-corpus" width="1280" height="720":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m8_final_corpus.py --neutral-report {{quote(neutral_report)}} --count {{quote(count)}} --width {{quote(width)}} --height {{quote(height)}} --output-dir {{quote(output_dir)}}
 
+# Render a shardable DQA source batch. Defaults produce ten calibrated views for
+# each of ten deterministic seeds: 100 RGB images plus aligned channel sidecars.
+render-dqa-source-batch seed_start="0" seed_count="10" images_per_seed="10" shard_index="0" shard_count="1" output_dir="artifacts/dqa/render-source-batch" width="1280" height="720":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_dqa_render_batch.py --seed-start {{quote(seed_start)}} --seed-count {{quote(seed_count)}} --images-per-seed {{quote(images_per_seed)}} --shard-index {{quote(shard_index)}} --shard-count {{quote(shard_count)}} --width {{quote(width)}} --height {{quote(height)}} --output-dir {{quote(output_dir)}}
+
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
 render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures" seed="202" profile="rear-family-clutter":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
