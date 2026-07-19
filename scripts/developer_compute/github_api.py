@@ -125,13 +125,14 @@ class GitHubClient:
 
     def queued_jobs(self, required_label: str) -> tuple[QueuedJob, ...]:
         """Return queued jobs carrying the autoscaled-pool label."""
-        runs = self._get_json(
-            f"/repos/{self.repository}/actions/runs?status=queued&per_page=100"
+        runs = cast(
+            dict[str, object],
+            self._get_json(f"/repos/{self.repository}/actions/runs?per_page=100"),
         )
         jobs: list[QueuedJob] = []
-        for run in cast(
-            list[dict[str, Any]], cast(dict[str, object], runs)["workflow_runs"]
-        ):
+        for run in cast(list[dict[str, Any]], runs["workflow_runs"]):
+            if run.get("status") not in {"queued", "in_progress"}:
+                continue
             run_id = int(run["id"])
             response = self._get_json(
                 f"/repos/{self.repository}/actions/runs/{run_id}/jobs?filter=latest&per_page=100"
@@ -149,7 +150,9 @@ class GitHubClient:
                         name=str(job["name"]),
                         labels=labels,
                         status=str(job["status"]),
-                        created_at=str(job["started_at"] or run.get("created_at", "")),
+                        created_at=str(
+                            job.get("started_at") or run.get("created_at", "")
+                        ),
                         event=str(run.get("event", "")),
                     )
                 )

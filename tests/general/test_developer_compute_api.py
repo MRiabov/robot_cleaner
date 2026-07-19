@@ -74,6 +74,56 @@ def test_github_client_uses_bearer_token_etag_and_degrades_polling(
     assert client.rate_limit.poll_seconds == 15.0
 
 
+def test_github_queue_includes_jobs_unblocked_inside_in_progress_runs(
+    tmp_path: Path,
+) -> None:
+    responses = iter(
+        (
+            Response(
+                {
+                    "workflow_runs": [
+                        {"id": 1, "status": "completed", "event": "push"},
+                        {
+                            "id": 2,
+                            "status": "in_progress",
+                            "event": "pull_request",
+                            "created_at": "2026-07-19T12:00:00Z",
+                        },
+                    ]
+                }
+            ),
+            Response(
+                {
+                    "jobs": [
+                        {
+                            "id": 22,
+                            "name": "General",
+                            "labels": ["self-hosted", "robot-compute"],
+                            "status": "queued",
+                            "started_at": None,
+                        }
+                    ]
+                }
+            ),
+        )
+    )
+
+    def opener(request: Request, *, timeout: int) -> Response:
+        del request, timeout
+        return next(responses)
+
+    client = GitHubClient(
+        repository="owner/repository",
+        token_path=write_token(tmp_path),
+        opener=opener,
+    )
+
+    jobs = client.queued_jobs("robot-compute")
+
+    assert tuple(job.job_id for job in jobs) == (22,)
+    assert jobs[0].event == "pull_request"
+
+
 @pytest.mark.parametrize(
     ("status", "headers", "code"),
     [

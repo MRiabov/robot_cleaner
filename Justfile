@@ -68,7 +68,7 @@ asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REV
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="4":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
 
-# Run one focused local validation through shared capacity and centralized logs.
+# Route bounded validation locally or through the shared developer-compute queue.
 development-dispatch arguments mode="auto" local_slots="2" remote_slots="4":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} {{if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
 
@@ -131,6 +131,10 @@ ci-general-affected: setup
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
+
+# Run one deterministic duration-balanced shard of the complete general tier.
+ci-general-shard shard count: setup
+    uv run --locked python -m scripts.developer_compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json {{general_test_paths}}
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size

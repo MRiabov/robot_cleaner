@@ -33,7 +33,7 @@ def test_controller_uses_encrypted_systemd_credentials_and_unprivileged_user() -
     assert "hetzner-token:" in service
     assert "ovh-ssh-key:" in service
     assert "systemd-creds encrypt" in provisioner
-    assert "IFS= read -r secret_value" in provisioner
+    assert 'dd of="$temporary" status=none' in provisioner
     assert "--token" not in provisioner
     assert "EnvironmentFile=/etc/developer-compute/controller.conf" in service
 

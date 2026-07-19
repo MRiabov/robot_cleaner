@@ -69,10 +69,8 @@ case "$1" in
         umask 0077
         temporary=$(mktemp)
         trap 'shred -u "$temporary" 2>/dev/null || rm -f "$temporary"' EXIT
-        IFS= read -r secret_value || true
-        [[ -n $secret_value ]] || fail "credential is required on stdin"
-        printf '%s' "$secret_value" >"$temporary"
-        secret_value=
+        dd of="$temporary" status=none
+        [[ -s $temporary ]] || fail "credential is required on stdin"
         systemd-creds encrypt --name="$credential_name" "$temporary" "${destination}.new"
         chmod 0600 "${destination}.new"
         mv "${destination}.new" "$destination"

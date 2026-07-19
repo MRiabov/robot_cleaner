@@ -46,11 +46,10 @@ def aggregate_health_result(
         if not matches:
             failing_jobs.append(f"{tier}:missing")
             continue
-        job = matches[-1]
-        if job.get("status") == "completed":
+        if all(job.get("status") == "completed" for job in matches):
             received.append(tier)
-        conclusion = str(job.get("conclusion") or "missing")
-        if conclusion != "success":
+        conclusions = {str(job.get("conclusion") or "missing") for job in matches}
+        for conclusion in sorted(conclusions - {"success"}):
             failing_jobs.append(f"{tier}:{conclusion}")
     for result_path in _tier_result_paths():
         payload = json.loads(result_path.read_text(encoding="utf-8"))
@@ -168,7 +167,16 @@ def report_incident(
         )
         return
     if incident is None:
-        raise ValueError("MAIN_HEALTH_INCIDENT_STATE_MISSING")
+        incident = MainHealthIncident(
+            issue_number=int(issue["number"]),
+            first_failing_run_id=result.workflow_run_id,
+            latest_failing_run_id=result.workflow_run_id,
+            consecutive_failures=1,
+            current_signature=result.failure_signature,
+            first_observed_at=timestamp,
+            latest_observed_at=timestamp,
+            last_notified_at=timestamp,
+        )
     signature_changed = incident.current_signature != result.failure_signature
     reminder_due = timestamp - incident.last_notified_at >= timedelta(hours=24)
     last_notified = (
