@@ -1,10 +1,11 @@
-# Optional Lightning Studio Development Runner
+# Manual Lightning Studio Fallback
 
-The Lightning Studio runner offloads existing repository recipes to one
-persistent CPU Studio. It is developer tooling for M8/M9 rendering, simulation,
-and bounded experiments. It does not select Lightning as a production runtime,
-change the canonical CPU/EGL acceptance environment, or make a cloud render
-accepted evidence by itself.
+Lightning is retained temporarily as a manually selected fallback. The
+[OVH/Hetzner developer-compute platform](../software/developer-compute.md) is
+the default for development jobs, renders, and ordinary CI. Agents must not
+start or provision Lightning implicitly, and Lightning runs do not count as
+Hetzner pilot/canary acceptance evidence. This guide remains for explicit
+fallback operation during the post-merge observation window.
 
 ## Local Configuration
 
@@ -116,9 +117,9 @@ Retrieve only the required repository-relative output:
 just lightning-studio-pull artifacts/milestone-8/o4-complex-glazing
 ```
 
-## GitHub Actions Overflow Runners
+## Legacy GitHub Actions Overflow Runners
 
-Up to three persistent CPU Studios can each expose one repository-scoped
+When an operator explicitly activates the fallback, up to three persistent CPU Studios can each expose one repository-scoped
 GitHub Actions listener for CI overflow. They carry `robot-ci`,
 `robot-ci-ordinary`, `robot-ci-genesis`, and `robot-ci-lightning`. Static
 quality, simulator-neutral general tests, and the sequential CPU Genesis and
@@ -189,7 +190,7 @@ not share one cross-system capacity lock; do not intentionally submit
 development renders on a Studio whose CI listener is busy. If Lightning is
 offline, required jobs remain queued for a matching OVH listener.
 
-## Development Job Dispatcher
+## Development Job Dispatcher Fallback
 
 Focused local validation and render offload share one process-safe development
 job dispatcher. Run fast quality checks or a specific pytest file/node through
@@ -202,20 +203,18 @@ just development-dispatch \
 just development-dispatch 'just test-general'
 ```
 
-The validation profile accepts the fast quality recipes, complete test/CI
-recipes, and pytest commands naming at least one specific `tests/**/*.py` file
-or node. In `auto` mode, focused pytest and fast checks use one of at most two
-shared local slots. Complete recipes such as `test-general`, `test-genesis`, and
-`ci` always use an isolated Lightning worktree, even if `local` was requested;
-they never consume laptop test capacity. The remote `ci` profile skips its
-redundant dependency-setup prerequisite because the isolated worker has already
-synchronized `uv.lock` with `--no-install-project`. Arbitrary shell commands and
-broad direct pytest directories remain rejected.
+The default dispatcher uses the shared GitHub queue. To invoke this legacy
+backend for a remote validation explicitly, set
+`DEVELOPMENT_DISPATCH_REMOTE_BACKEND=lightning` and pass `--remote`. The same
+command allowlist and laptop capacity rules still apply. Do not use the
+fallback merely because shared capacity is queued; diagnose the controller or
+worker pool first.
 
 Local validation sets `PYTHONPATH` plus `UV_NO_SYNC=1`, so concurrent worktrees
 use their own source without repeatedly replacing the shared environment's
 editable project. Set `DEVELOPMENT_DISPATCH_MODE=remote` to offload focused
-checks too; the default is `auto` with two local and three remote slots.
+checks too; the current default is one local slot and four shared-pool slots.
+The Lightning fallback itself retains at most three configured Studios.
 
 Both profiles write per-job JSON and append-only `structlog` lifecycle events to
 the primary checkout's `artifacts/development/job-dispatch/` directory. Local
@@ -224,10 +223,10 @@ validation emits `development.validation_dispatch.*`; rendering emits
 Historical render-only records are not migrated from the former
 `artifacts/development/render-dispatch/` directory.
 
-### Render Dispatch Experiment
+### Render Dispatch Fallback
 
-The reusable render dispatcher bounds laptop rendering to one or two concurrent
-workers and sends overflow to at most three independent CPU Studios. The
+With `RENDER_DISPATCH_REMOTE_BACKEND=lightning`, the reusable render dispatcher
+sends an explicitly requested fallback render to at most three independent CPU Studios. The
 development fleet reuses the ordered `LIGHTNING_CI_STUDIOS` coordinates: remote
 slot 0 maps to the first Studio, slot 1 to the second, and slot 2 to the third.
 Each selected Studio starts and bootstraps on demand, retains its repository,
@@ -248,24 +247,16 @@ just render-dispatch \
   '101 tralee-multi-glazed-bungalow artifacts/milestone-8/o4-complex-glazing'
 ```
 
-The default `auto` policy attempts to acquire one local process-shared slot. If
-all configured local slots are occupied, it uses one of three Studio workers.
-When both tiers are occupied, the waiting render rechecks both pools and
-uses whichever slot becomes available first; overflow cannot pile up behind the
-Studio while later local capacity sits idle. Set the last two recipe arguments
-to select another policy or allow two local renders:
+The current `auto` policy routes renders to the shared pool. To exercise the
+fallback, set `RENDER_DISPATCH_REMOTE_BACKEND=lightning` and select remote:
 
 ```bash
-# Force the fleet regardless of local capacity (last argument: three remote slots).
-just render-dispatch render-m8-p1-fixture \
+RENDER_DISPATCH_REMOTE_BACKEND=lightning \
+  just render-dispatch render-m8-p1-fixture \
   artifacts/milestone-8/p1-fixture '' remote 1 3
-
-# Permit up to two local renders before overflow uses the Studio.
-just render-dispatch render-m8-p1-fixture \
-  artifacts/milestone-8/p1-fixture '' auto 2 3
 ```
 
-The equivalent local-only mode is `local`. Configuration can also be kept in
+The explicit laptop override is mode `local`. Configuration can also be kept in
 the ignored `.env` with `RENDER_DISPATCH_MODE`,
 `RENDER_DISPATCH_LOCAL_SLOTS`, `RENDER_DISPATCH_START_REMOTE`, and
 `RENDER_DISPATCH_REMOTE_SLOTS`, `RENDER_DISPATCH_REMOTE_JOB_TTL_SECONDS`, and

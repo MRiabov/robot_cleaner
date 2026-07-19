@@ -55,12 +55,13 @@ Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonst
 
 `Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
 
-The locked development group includes the Lightning SDK for the optional
-[Lightning Studio development runner](../development/lightning-studio.md).
-That runner starts/stops one developer-owned Studio and executes existing
-CPU/EGL recipes over a locally configured SSH profile. It does not add a
-production deployment boundary, move Genesis behind a service interface, or
-make provider-specific output canonical acceptance evidence.
+Developer compute uses the standard library for GitHub and Hetzner REST
+boundaries, Pydantic for persisted contracts, boto3 for the existing private R2
+S3 boundary, systemd for OVH credentials/services, and GitHub Actions as the
+queue. See [developer compute](developer-compute.md). The locked development
+group retains the Lightning SDK only for the temporary
+[manual fallback](../development/lightning-studio.md); it is not the selected
+default provider or canonical acceptance evidence.
 
 ## Formatting, Linting, And Annotations
 
@@ -161,7 +162,8 @@ Once configured, the `Justfile` should expose at least:
 
 No Raspberry Pi deployment, MCU/firmware toolchain, web framework, database,
 task queue, production platform runtime, frontend framework, or deployment
-platform is selected by this document. The optional Lightning Studio runner is
-developer compute offload rather than a production platform selection. Add a
+platform is selected by this document. The OVH/Hetzner developer-compute pool
+and Lightning fallback are development/CI tooling, not a production platform
+selection. Add a
 runtime/deployment choice only when Python validation has made the owning
 architecture and measured constraint relevant.

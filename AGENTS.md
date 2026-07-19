@@ -137,17 +137,27 @@ P0 still models the contracts and failure semantics needed to represent later ph
 
 ## CI And Genesis Performance Requirements
 
-- Development renders have a Lightning CPU offload path. Agents must invoke
-  existing `render-*` recipes through the `just render-dispatch` wrapper instead
-  of starting the render recipe directly on the laptop. The default `auto` policy
-  bounds local work and sends overflow to either of two isolated cloud
-  worktrees; use `remote` mode when the laptop is already busy. See
-  [the Lightning Studio development runner](docs/development/lightning-studio.md)
-  for configuration, cleanup, evidence boundaries, and examples. Invocation
-  records from every worktree are centralized beneath the primary checkout's
-  `artifacts/development/job-dispatch/` directory. This applies to
-  development render artifacts, not focused local tests or canonical
-  qualification evidence.
+- Follow the routing table in
+  [developer compute](docs/software/developer-compute.md): pre-commit and
+  `just check` run directly locally; at most 100 simulator-neutral tests use one
+  local slot; larger general selections use at most four duration-balanced
+  remote shards; Genesis uses one sequential remote slot; independent CPU
+  renders and CPU ML jobs use the shared remote queue. `ml-gpu` is reserved and
+  must not be inferred.
+- Use `just development-dispatch '<command>'`. `--local-only` is the explicit
+  one-slot laptop override and `--remote` forces the shared queue. Do not run a
+  complete general, Genesis, rendering, or CI tier on the laptop during
+  ordinary work. More than 100 explicit test nodes must route remotely.
+- Agents must invoke existing `render-*` recipes through `just render-dispatch`
+  instead of starting the recipe directly. `auto` routes independent renders
+  to the OVH/Hetzner pool and returns requested artifacts through immutable R2.
+  Invocation records from every worktree remain centralized beneath the
+  primary checkout's `artifacts/development/job-dispatch/` directory.
+- Lightning is a manual fallback only. Select it explicitly with
+  `DEVELOPMENT_DISPATCH_REMOTE_BACKEND=lightning` or
+  `RENDER_DISPATCH_REMOTE_BACKEND=lightning`; never use it as the default or as
+  pilot/canary evidence. See the
+  [developer-compute runbook](docs/development/developer-compute-runbook.md).
 - Monitor cloud-render jobs by polling their status and output in one-minute
   increments, including while a job is queued. Do not continuously stream or
   busy-wait on cloud-render progress; queued-to-complete render time is
@@ -228,7 +238,7 @@ P0 still models the contracts and failure semantics needed to represent later ph
 - Before pushing a Genesis/CI change, run the lifecycle AST gate and focused
   affected tests through `just development-dispatch`. If a complete pre-push
   Genesis tier is justified, request its Just recipe through the same wrapper so
-  it runs in Lightning; canonical server CI remains the merge authority. Report
+  it runs in the shared pool; canonical server CI remains the merge authority. Report
   scene setup/build time, total duration, and peak RSS when a focused measurement
   alters entity materialization or solver participation.
 
@@ -237,7 +247,7 @@ P0 still models the contracts and failure semantics needed to represent later ph
 Before committing a completed batch, run:
 
 ```bash
-just development-dispatch 'just check'
+just check
 ```
 
 Do not run the complete `just test-general` or `just ci` suite on a developer
@@ -245,7 +255,7 @@ laptop during ordinary agent work. Run focused affected tests through
 `just development-dispatch 'uv run --locked pytest -q <test-file-or-node>'`,
 and request any justified pre-push complete tier through
 `just development-dispatch 'just <test-recipe>'`; complete recipes route to
-Lightning automatically. Pushes still let canonical server CI execute the full
+the shared OVH/Hetzner pool automatically. Pushes still let canonical server CI execute the full
 approximately 550-test validation.
 The dispatcher shares the laptop's one-or-two-slot capacity with local renders,
 uses the current worktree through `PYTHONPATH` without changing the shared

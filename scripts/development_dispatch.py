@@ -117,7 +117,7 @@ class ValidationDispatchSettings(BaseSettings):
     )
 
     mode: DispatchMode = DispatchMode.AUTO
-    local_slots: int = Field(default=2, ge=1, le=2)
+    local_slots: int = Field(default=1, ge=1, le=2)
     remote_slots: int = Field(default=4, ge=1, le=4)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR

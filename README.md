@@ -186,9 +186,10 @@ tracked lock an explicit required argument, materialize it into the shared
 verified cache, and then render without rerunning preparation or decimation.
 
 Run a specific local test file or node with `just development-dispatch`; see the
-[development job dispatcher](./docs/development/lightning-studio.md).
-When a complete pre-push tier is justified, the same wrapper routes it to the
-configured Lightning CPU Studio instead of running it on the laptop:
+[developer-compute runbook](./docs/development/developer-compute-runbook.md).
+At most 100 simulator-neutral nodes use one bounded local slot. Larger general
+selections, complete tiers, Genesis, and explicit remote requests route through
+the shared OVH/Hetzner queue:
 
 ```bash
 just development-dispatch 'just test-general'
@@ -200,11 +201,10 @@ List all available tasks:
 just --list
 ```
 
-Developers who want to offload existing M8/M9 CPU/EGL recipes to a persistent
-Lightning CPU Studio can use the optional, credential-safe
-[Lightning Studio runner](./docs/development/lightning-studio.md). It executes
-the repository's existing `just` recipes; it is not a production deployment or
-a separate simulation acceptance profile.
+Independent CPU renders use `just render-dispatch` and the same shared pool.
+The former [Lightning Studio runner](./docs/development/lightning-studio.md) is
+retained only as an explicitly selected manual fallback during rollout; it is
+not default CI or development capacity.
 
 ## Worktree Workflow
 
