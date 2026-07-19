@@ -502,11 +502,13 @@ class _RigidSpawnEvaluator:
                 name="p0_robot",
             ),
         )
-        spawn = state.position_site_m
+        camera_position, camera_target = _qualification_camera_pose(
+            specification, candidate
+        )
         self._camera = scene.add_camera(
             res=(960, 720),
-            pos=(spawn.x_m, spawn.y_m - 4.5, spawn.z_m + 2.2),
-            lookat=(spawn.x_m, spawn.y_m, spawn.z_m + 0.45),
+            pos=camera_position,
+            lookat=camera_target,
             up=(0.0, 0.0, 1.0),
             fov=44.0,
             GUI=False,
@@ -648,6 +650,32 @@ def _default_spawn(specification: ResidentialSceneSpec) -> RobotSpawnCandidate:
         item
         for item in specification.access_plan.spawn_candidates
         if item.candidate_id == specification.access_plan.default_spawn_candidate_id
+    )
+
+
+def _qualification_camera_pose(
+    specification: ResidentialSceneSpec,
+    candidate: RobotSpawnCandidate,
+) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """Frame wheel support from the property side of the frontage boundary."""
+    by_id = {item.semantic_id: item for item in specification.objects}
+    road = cast(BoxGeometry, by_id["site.road"].geometry)
+    door = cast(BoxGeometry, by_id["house.door.front"].geometry)
+    delta_x_m = door.center_x_m - road.center_x_m
+    delta_y_m = door.center_y_m - road.center_y_m
+    distance_m = sqrt(delta_x_m**2 + delta_y_m**2)
+    if distance_m <= 1.0e-9:
+        raise ValueError("O5_RIGID_SPAWN_CAMERA_FRAME_DEGENERATE")
+    houseward = (delta_x_m / distance_m, delta_y_m / distance_m)
+    lateral = (-houseward[1], houseward[0])
+    spawn = candidate.initial_state.position_site_m
+    return (
+        (
+            spawn.x_m + 1.4 * houseward[0] + 2.4 * lateral[0],
+            spawn.y_m + 1.4 * houseward[1] + 2.4 * lateral[1],
+            spawn.z_m + 1.15,
+        ),
+        (spawn.x_m, spawn.y_m, spawn.z_m + 0.12),
     )
 
 
