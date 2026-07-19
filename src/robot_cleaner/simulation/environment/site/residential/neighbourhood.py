@@ -184,9 +184,12 @@ def build_neighbourhood_context(
                 canonical_height=(ordinal + canonical_offset) % 5 != 0,
                 outside_side=side,
                 outside_edge_x_m=(
-                    topology.lot_origin.x_m - 0.2
+                    min(topology.lot_origin.x_m - 0.2, -0.7)
                     if side == "west"
-                    else topology.lot_origin.x_m + topology.lot_width_m + 0.2
+                    else max(
+                        topology.lot_origin.x_m + topology.lot_width_m + 0.2,
+                        12.7,
+                    )
                 ),
             )
             property_results.append(result)
