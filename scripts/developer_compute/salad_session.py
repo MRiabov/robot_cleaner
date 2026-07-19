@@ -166,9 +166,24 @@ class SaladSessionManager:
         """Refresh ready capacity and account only observed worker/job seconds."""
         timestamp = now or datetime.now(tz=UTC)
         previous = self.store.load(timestamp)
-        group = self.client.get_container_group(self.settings.group_name)
-        instances = self.client.instances(self.settings.group_name)
-        jobs = self.client.queue_jobs(self.settings.queue_name)
+        try:
+            group = self.client.get_container_group(self.settings.group_name)
+        except SaladApiError as error:
+            if error.code != "SALAD_RESOURCE_NOT_FOUND":
+                raise
+            group = SaladContainerGroup(
+                self.settings.group_name, "not-provisioned", 0, 0, False
+            )
+            instances = ()
+            try:
+                jobs = self.client.queue_jobs(self.settings.queue_name)
+            except SaladApiError as queue_error:
+                if queue_error.code != "SALAD_RESOURCE_NOT_FOUND":
+                    raise
+                jobs = ()
+        else:
+            instances = self.client.instances(self.settings.group_name)
+            jobs = self.client.queue_jobs(self.settings.queue_name)
         state = self._observed_state(previous, group, instances, jobs, timestamp)
         self.store.save(state)
         return state

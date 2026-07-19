@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from scripts.developer_compute.salad_api import (
+    SaladApiError,
     SaladContainerGroup,
     SaladInstance,
     SaladQueueJob,
@@ -45,6 +46,14 @@ class _Client:
         return SaladContainerGroup(name, "running", replicas, 0, False)
 
 
+class _AbsentClient(_Client):
+    def get_container_group(self, _name: str) -> SaladContainerGroup:
+        raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404)
+
+    def queue_jobs(self, _name: str) -> tuple[SaladQueueJob, ...]:
+        raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404)
+
+
 def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
     settings = SaladSettings(
         organization="robot-cleaner",
@@ -71,6 +80,18 @@ def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     assert status.desired_replicas == 0
     assert started.desired_replicas == 4
     assert client.updates == [4]
+
+
+def test_salad_session_status_reports_zero_when_not_provisioned(tmp_path: Path) -> None:
+    manager = _manager(tmp_path, _AbsentClient())
+    now = datetime(2026, 7, 19, 10, tzinfo=UTC)
+
+    status = manager.status(now)
+
+    assert status.desired_replicas == 0
+    assert status.ready_replicas == 0
+    assert status.active_jobs == 0
+    assert status.last_activity_at == now
 
 
 def test_salad_session_refuses_stop_with_active_job(tmp_path: Path) -> None:
