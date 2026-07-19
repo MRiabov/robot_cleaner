@@ -603,6 +603,13 @@ Normal head translation was therefore counted as brush deformation.
 translation and yaw, then reports a `10 mm` local bristle deflection as
 `10 mm`. R6 remains open pending a new remote recording and human review.
 
+The subsequent run measured a plausible `21.688 mm` compression, `1.688 mm`
+above the unchanged limit, because the workflow continued to the nominal
+contact endpoint. Contact acquisition now uses at-most `5 mm` approach steps
+and stops at the first `2-20 mm` compression sample whose tangential error and
+measured clearance/base checks pass. The threshold is not widened. R6 remains
+open pending a new motion-backed recording and human review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current

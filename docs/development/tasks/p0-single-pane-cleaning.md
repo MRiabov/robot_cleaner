@@ -192,6 +192,15 @@ regression proves rigid translation and yaw produce zero compression and that a
 `10 mm` local bristle displacement reports `10 mm`. This instrumentation repair
 still requires a new remote recording and human review.
 
+The next run produced a credible `21.688 mm` moving-frame compression, just
+`1.688 mm` above the unchanged `20 mm` limit. The workflow had continued to the
+nominal endpoint instead of terminating at first valid brush contact. The
+limit is not widened. Acquisition now uses at-most `5 mm` approach steps and
+stops as soon as measured compression is `2-20 mm`, tangential error is at most
+`5 mm`, and measured clearance/base checks pass. A unit workflow test proves
+that this first accepted sample precedes the nominal endpoint. Another remote
+recording and human review remain required.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
