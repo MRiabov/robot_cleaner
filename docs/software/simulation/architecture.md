@@ -1259,6 +1259,23 @@ and neither the permission nor brush compliance authorizes crossing a mullion,
 transom, frame, or sill. Mast capsules use exact Euclidean segment-to-box
 distance rather than axis-aligned box inflation, avoiding false collisions at
 diagonal box corners without weakening the declared radial clearance.
+The tool test likewise uses the complete oriented-box separating-axis test
+rather than converting a yawed carrier back to a world-aligned box. Mast
+clearance uses the elastic model's stage-specific outside radii (`25`, `22`,
+`19`, `16`, and `13 mm`) plus an `8 mm` routed-hose allowance; it does not
+inflate the complete tapered pole to the former uniform `70 mm` radius.
+
+Before another Genesis build, the seed-`701` exact M8 review runs the retained
+`scripts/analyze_m5_mounted_clearance.py` analytic preflight. It checks the
+initial lift, `0.25 m` facade backoff, contact acquisition, every at-most
+`0.20 m` Cartesian transit step and cleaning waypoint, panel transfers, and
+retraction against transformed M8 bounds. The declared exact-scene profile
+uses millimetre-scale measured/oracle bounds and a `3 mm` future-flex bound.
+At a task-local `0.82 m` pane-front distance and `0.25 m` lateral offset it
+passes all `200` interpolated steps while intentionally omitting the sill-
+blocked bottom `0.286 m`, preserving exactly `80%` planned glass coverage.
+This cheap result is a precondition for rendering, not Genesis dynamics,
+contact, stability, wind, or cleaning-quality evidence.
 
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive

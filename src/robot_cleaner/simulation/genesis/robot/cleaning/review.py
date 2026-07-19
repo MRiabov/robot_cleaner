@@ -64,9 +64,10 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v4"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v5"
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
-_REVIEW_PANE_FRONT_X_M = 0.60
+_REVIEW_PANE_FRONT_X_M = 0.82
+_REVIEW_PANE_CENTER_Y_M = 0.25
 _REVIEW_PANE_CENTER_Z_M = 2.50
 
 
@@ -123,6 +124,7 @@ def render_m5_residential_cleaning_review(
             recording_capture_stride_steps=capture_stride_steps,
             mounted_obstacles=_mounted_obstacles(review),
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
+            reachable_lower_y_m=0.286,
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -255,7 +257,7 @@ def build_m5_residential_review_scene(
     )
     mapping = CartesianPaneMapping(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
-        pane_center_y_m=0.0,
+        pane_center_y_m=_REVIEW_PANE_CENTER_Y_M,
         pane_center_z_m=_REVIEW_PANE_CENTER_Z_M,
         mast_pivot_m=mast_pivot(),
         minimum_axis_length_m=minimum_brush_axis_length(parameters),
@@ -265,7 +267,7 @@ def build_m5_residential_review_scene(
     )
     target_center = (
         _REVIEW_PANE_FRONT_X_M + source_window_anchor.size_y_m / 2.0,
-        0.0,
+        _REVIEW_PANE_CENTER_Y_M,
         _REVIEW_PANE_CENTER_Z_M,
     )
     context = tuple(
@@ -309,7 +311,9 @@ def build_m5_residential_review_scene(
     return M5ResidentialReviewScene(
         specification=specification,
         target=target,
-        window_provider=DeterministicCartesianWindowProvider(target, mapping),
+        window_provider=DeterministicCartesianWindowProvider(
+            target, mapping, backoff_distance_m=0.25
+        ),
         assets=assets,
         source_panes=source_panes,
         source_window_anchor=source_window_anchor,
@@ -628,6 +632,7 @@ def _task_local_transform(
         ),
         "rotation_about_z_deg": -90.0,
         "target_window_front_x_m": review.window_provider.mapping.pane_front_x_m,
+        "target_window_center_y_m": review.window_provider.mapping.pane_center_y_m,
         "target_window_center_z_m": review.window_provider.mapping.pane_center_z_m,
         "contact_depth_m": review.window_provider.mapping.contact_depth_m,
         "panel_transition_backoff_m": review.window_provider.backoff_distance_m,

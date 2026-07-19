@@ -98,6 +98,19 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
         mapping.mast_pose_for_head_target(head)
     ) == pytest.approx(head)
 
+    backed_off = mapping.mast_target_for(
+        pane_target.geometry,
+        PanePoint(x_m=0.6, y_m=0.5),
+        contact_depth_m=-0.05,
+    )
+    contacted = mapping.mast_target_for(
+        pane_target.geometry,
+        PanePoint(x_m=0.6, y_m=0.5),
+    )
+    assert mapping.cleaning_head_target_for_pose(backed_off)[0] < (
+        mapping.cleaning_head_target_for_pose(contacted)[0]
+    )
+
 
 def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
     mapping = CartesianPaneMapping(

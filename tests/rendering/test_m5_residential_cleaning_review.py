@@ -45,7 +45,8 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert "house.window.front.left.mullion.center" in collider_names
     assert "house.window.front.left.sill" in collider_names
     assert "tree.front.canopy" not in collider_names
-    assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.60)
+    assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.82)
+    assert review.window_provider.mapping.pane_center_y_m == pytest.approx(0.25)
     assert review.target.cleaning_start_pose.extension_m > 0.0
 
 
@@ -159,4 +160,5 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         "water_state": "AVAILABLE",
         "window_id": "house.window.front.left",
     }
-    assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.60
+    assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.82
+    assert manifest["task_local_transform"]["target_window_center_y_m"] == 0.25
