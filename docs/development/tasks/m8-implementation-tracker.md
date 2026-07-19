@@ -1081,6 +1081,14 @@ not independently sampled low decorative edging. Timber side doors use boarded
 leaves and matching posts/infill. The source anchor constrains incompatible
 combinations but does not make successive generated fronts identical.
 
+Vehicle access is fail-closed at the frontage compiler. A topology that names a
+driveway must provide at least 0.20 m clearance on each side of the selected
+vehicle, and every such driveway compiles exactly two independently hinged
+vehicle-gate leaves spanning the complete drive opening. A missing leaf,
+undersized opening, or mismatch between topology and layout intent rejects the
+scene. O7 neighbour-boundary hedges remain outside both leaves after the PR 180
+vegetation integration.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:

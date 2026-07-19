@@ -103,6 +103,8 @@ _FRONTAGE_PALETTES = {
     ),
 }
 
+_VEHICLE_DRIVEWAY_SIDE_CLEARANCE_M = 0.20
+
 
 def frontage_style_for(profile_id: str, features: tuple[str, ...]) -> FrontageStyle:
     """Select one coherent construction family from the profile evidence."""
@@ -142,6 +144,14 @@ def build_front_boundary_layout(
     vehicle_size: tuple[float, float, float],
 ) -> FrontBoundaryLayout:
     """Build one continuous, terrain-mountable frontage assembly."""
+    topology_has_driveway = topology.drive_variant != "NONE"
+    if has_driveway is not topology_has_driveway:
+        raise ValueError("O5_DRIVEWAY_TOPOLOGY_INTENT_MISMATCH")
+    minimum_vehicle_driveway_width_m = (
+        vehicle_size[0] + 2.0 * _VEHICLE_DRIVEWAY_SIDE_CLEARANCE_M
+    )
+    if has_driveway and driveway_width_m < minimum_vehicle_driveway_width_m:
+        raise ValueError("O5_DRIVEWAY_TOO_NARROW_FOR_SELECTED_VEHICLE")
     result: list[SceneObject] = []
     add = result.append
     random = Random(f"m8-o5-boundary-height:{seed}:{profile_id}")
@@ -175,7 +185,7 @@ def build_front_boundary_layout(
     )
     front_gate_x_m = max(
         entrance_center_x_m,
-        driveway_right_x_m + 0.10 + front_gate_width_m / 2.0,
+        driveway_right_x_m + gate_post_width_m + front_gate_width_m / 2.0,
     )
     front_gate_left_x_m = front_gate_x_m - front_gate_width_m / 2.0
     front_gate_right_x_m = front_gate_left_x_m + front_gate_width_m
@@ -334,6 +344,11 @@ def build_front_boundary_layout(
             gate_pattern=gate_pattern,
             leaf_height_m=gate_height_m,
         )
+        _validate_vehicle_gate_span(
+            result,
+            driveway_center_x_m=driveway_center_x_m,
+            driveway_width_m=driveway_width_m,
+        )
     front_gate_path_start_y_m = lot_front_local_y_m + 0.18
     add(
         _object(
@@ -428,3 +443,29 @@ def _append_driveway_gate(
                 ),
             )
         )
+
+
+def _validate_vehicle_gate_span(
+    objects: list[SceneObject],
+    *,
+    driveway_center_x_m: float,
+    driveway_width_m: float,
+) -> None:
+    """Fail closed unless paired vehicle leaves cover the complete drive opening."""
+    leaves = {
+        item.semantic_id: item
+        for item in objects
+        if item.semantic_id.startswith("access.driveway-gate.leaf.")
+    }
+    required_ids = {
+        "access.driveway-gate.leaf.west",
+        "access.driveway-gate.leaf.east",
+    }
+    if leaves.keys() != required_ids:
+        raise ValueError("O5_VEHICLE_DRIVEWAY_REQUIRES_PAIRED_GATE")
+    west = leaves["access.driveway-gate.leaf.west"].geometry.world_bounds
+    east = leaves["access.driveway-gate.leaf.east"].geometry.world_bounds
+    driveway_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
+    driveway_max_x_m = driveway_center_x_m + driveway_width_m / 2.0
+    if west.minimum.x_m > driveway_min_x_m or east.maximum.x_m < driveway_max_x_m:
+        raise ValueError("O5_VEHICLE_GATE_DOES_NOT_SPAN_DRIVEWAY")
