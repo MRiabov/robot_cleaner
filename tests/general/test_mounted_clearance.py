@@ -9,6 +9,7 @@ from robot_cleaner.policy.mounted_clearance import (
     MountedClearanceReason,
     MountedObstacle,
     PredictiveMountedClearanceGate,
+    _segment_intersects_inflated_bounds,
 )
 from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
 
@@ -36,6 +37,8 @@ def _obstacle(
     geometry_id: str,
     minimum: tuple[float, float, float],
     maximum: tuple[float, float, float],
+    *,
+    compliant_tool_contact_permitted: bool = False,
 ) -> MountedObstacle:
     return MountedObstacle(
         geometry_id=geometry_id,
@@ -43,6 +46,7 @@ def _obstacle(
             minimum=Vec3(x_m=minimum[0], y_m=minimum[1], z_m=minimum[2]),
             maximum=Vec3(x_m=maximum[0], y_m=maximum[1], z_m=maximum[2]),
         ),
+        compliant_tool_contact_permitted=compliant_tool_contact_permitted,
     )
 
 
@@ -69,6 +73,10 @@ def _parameters(**updates: float) -> MountedClearanceParameters:
         "tool_front_extent_m": 0.05,
         "tool_lateral_half_extent_m": 0.05,
         "tool_axial_half_extent_m": 0.05,
+        "rigid_tool_back_extent_m": 0.04,
+        "rigid_tool_front_extent_m": 0.04,
+        "rigid_tool_lateral_half_extent_m": 0.04,
+        "rigid_tool_axial_half_extent_m": 0.04,
         "hose_allowance_m": 0.02,
         "safety_margin_m": 0.01,
         "base_pose_error_bound_m": 0.0,
@@ -128,6 +136,61 @@ def test_mast_clearance_uses_a_flat_head_end_instead_of_a_capsule_endcap() -> No
     assert result.safe
 
 
+def test_mast_capsule_uses_euclidean_clearance_at_box_corners() -> None:
+    bounds = Bounds3D(
+        minimum=Vec3(x_m=0.0, y_m=0.0, z_m=0.0),
+        maximum=Vec3(x_m=1.0, y_m=1.0, z_m=1.0),
+    )
+    diagonal = ((-1.0, -1.0, 0.5), (-0.1, -0.1, 0.5))
+
+    assert not _segment_intersects_inflated_bounds(
+        *diagonal, bounds, inflation_m=0.14
+    )
+    assert _segment_intersects_inflated_bounds(
+        *diagonal, bounds, inflation_m=0.142
+    )
+
+
+def test_selected_frame_permits_brush_edge_contact_but_not_rigid_contact() -> None:
+    frame = _obstacle(
+        "target.window.frame",
+        (0.05, 0.04, 1.9),
+        (0.15, 0.08, 2.1),
+        compliant_tool_contact_permitted=True,
+    )
+    parameters = _parameters(
+        mast_radius_m=0.0,
+        hose_allowance_m=0.0,
+        safety_margin_m=0.0,
+        rigid_tool_back_extent_m=0.01,
+        rigid_tool_front_extent_m=0.01,
+        rigid_tool_lateral_half_extent_m=0.01,
+        rigid_tool_axial_half_extent_m=0.01,
+    )
+    permitted = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(frame,),
+        parameters=parameters,
+    )
+    prohibited = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            frame.model_copy(update={"compliant_tool_contact_permitted": False}),
+        ),
+        parameters=parameters,
+    )
+
+    assert permitted.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
+    refusal = prohibited.authorize((0.1, 0.0, 2.0), at_s=1.0)
+    assert refusal.blocking_components == (
+        MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
+    )
+
+
 def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> None:
     gate = PredictiveMountedClearanceGate(
         pose_provider=lambda: _pose(error_m=0.02),
@@ -145,7 +208,8 @@ def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> Non
     assert result.reason is MountedClearanceReason.OBSTACLE_CLEARANCE
     assert result.blocking_geometry_id == "facade.beside.window"
     assert result.blocking_components == (
-        MountedBlockingComponent.TOOL_SWEEP,
+        MountedBlockingComponent.RIGID_TOOL_SWEEP,
+        MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
         MountedBlockingComponent.PREDICTED_MAST,
     )
     assert result.uncertainty_inflation_m == 0.13

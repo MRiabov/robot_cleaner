@@ -1250,6 +1250,16 @@ cleaning-head design.
 Its PBD configuration and `soft_contact`/`visual_only` capability mode are
 versioned with the robot/controller inputs.
 
+Mounted-cleaning clearance models that compliant volume and the rigid carrier
+as separate oriented swept envelopes. Only the selected window assembly may
+permit bounded compliant brush-edge contact; this permission does not extend to
+the rigid carrier, mast, adjacent facade, another window, vegetation, or any
+other protected object. The brush centreline remains inside its assigned pane,
+and neither the permission nor brush compliance authorizes crossing a mullion,
+transom, frame, or sill. Mast capsules use exact Euclidean segment-to-box
+distance rather than axis-aligned box inflation, avoiding false collisions at
+diagonal box corners without weakening the declared radial clearance.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

@@ -30,7 +30,8 @@ class MountedClearanceReason(StrEnum):
 class MountedBlockingComponent(StrEnum):
     """Physical envelope that caused an obstacle-clearance refusal."""
 
-    TOOL_SWEEP = "tool_sweep"
+    RIGID_TOOL_SWEEP = "rigid_tool_sweep"
+    COMPLIANT_TOOL_SWEEP = "compliant_tool_sweep"
     MEASURED_MAST = "measured_mast"
     PREDICTED_MAST = "predicted_mast"
 
@@ -42,6 +43,7 @@ class MountedObstacle(BaseModel):
 
     geometry_id: str
     bounds: Bounds3D
+    compliant_tool_contact_permitted: bool = False
 
 
 class MountedClearanceAssessment(BaseModel):
@@ -67,12 +69,16 @@ class MountedClearanceAssessment(BaseModel):
 class MountedClearanceParameters:
     """Conservative P0 envelope and freshness inputs, pending calibration."""
 
-    revision: str = "m5-mounted-clearance-v2"
+    revision: str = "m5-mounted-clearance-v3"
     mast_radius_m: float = 0.07
     tool_back_extent_m: float = 0.055
     tool_front_extent_m: float = 0.175
-    tool_lateral_half_extent_m: float = 0.19
+    tool_lateral_half_extent_m: float = 0.175
     tool_axial_half_extent_m: float = 0.06
+    rigid_tool_back_extent_m: float = 0.055
+    rigid_tool_front_extent_m: float = 0.095
+    rigid_tool_lateral_half_extent_m: float = 0.15
+    rigid_tool_axial_half_extent_m: float = 0.05
     tool_sweep_sample_spacing_m: float = 0.02
     hose_allowance_m: float = 0.05
     safety_margin_m: float = 0.03
@@ -94,6 +100,10 @@ class MountedClearanceParameters:
             self.tool_front_extent_m,
             self.tool_lateral_half_extent_m,
             self.tool_axial_half_extent_m,
+            self.rigid_tool_back_extent_m,
+            self.rigid_tool_front_extent_m,
+            self.rigid_tool_lateral_half_extent_m,
+            self.rigid_tool_axial_half_extent_m,
             self.tool_sweep_sample_spacing_m,
             self.hose_allowance_m,
             self.safety_margin_m,
@@ -260,7 +270,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         target_axis = (centerline[0], target_head_position_m)
         minimum_clearance: float | None = None
         for obstacle in self.obstacles:
-            tool_blocked = _swept_tool_envelope_intersects_bounds(
+            rigid_tool_blocked = _swept_tool_envelope_intersects_bounds(
                 tool_path,
                 current_axis=_vector_between(centerline[-2], centerline[-1]),
                 target_axis=_vector_between(centerline[0], target_head_position_m),
@@ -269,6 +279,33 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 inflation_m=(
                     inflation + self.parameters.future_flex_error_bound_m
                 ),
+                extents=(
+                    self.parameters.rigid_tool_back_extent_m,
+                    self.parameters.rigid_tool_front_extent_m,
+                    self.parameters.rigid_tool_lateral_half_extent_m,
+                    self.parameters.rigid_tool_axial_half_extent_m,
+                ),
+            )
+            compliant_tool_blocked = (
+                not obstacle.compliant_tool_contact_permitted
+                and _swept_tool_envelope_intersects_bounds(
+                    tool_path,
+                    current_axis=_vector_between(centerline[-2], centerline[-1]),
+                    target_axis=_vector_between(
+                        centerline[0], target_head_position_m
+                    ),
+                    bounds=obstacle.bounds,
+                    parameters=self.parameters,
+                    inflation_m=(
+                        inflation + self.parameters.future_flex_error_bound_m
+                    ),
+                    extents=(
+                        self.parameters.tool_back_extent_m,
+                        self.parameters.tool_front_extent_m,
+                        self.parameters.tool_lateral_half_extent_m,
+                        self.parameters.tool_axial_half_extent_m,
+                    ),
+                )
             )
             mast_inflation = (
                 self.parameters.mast_radius_m
@@ -299,11 +336,23 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                 obstacle.bounds,
                 predicted_mast_inflation,
             )
-            if tool_blocked or current_mast_blocked or predicted_mast_blocked:
+            if (
+                rigid_tool_blocked
+                or compliant_tool_blocked
+                or current_mast_blocked
+                or predicted_mast_blocked
+            ):
                 blocking_components = tuple(
                     component
                     for blocked, component in (
-                        (tool_blocked, MountedBlockingComponent.TOOL_SWEEP),
+                        (
+                            rigid_tool_blocked,
+                            MountedBlockingComponent.RIGID_TOOL_SWEEP,
+                        ),
+                        (
+                            compliant_tool_blocked,
+                            MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
+                        ),
                         (current_mast_blocked, MountedBlockingComponent.MEASURED_MAST),
                         (predicted_mast_blocked, MountedBlockingComponent.PREDICTED_MAST),
                     )
@@ -556,35 +605,59 @@ def _segment_intersects_inflated_bounds(
     bounds: Bounds3D,
     inflation_m: float,
 ) -> bool:
-    """Return whether a capsule center segment enters an inflated obstacle AABB."""
-    lower = (
-        bounds.minimum.x_m - inflation_m,
-        bounds.minimum.y_m - inflation_m,
-        bounds.minimum.z_m - inflation_m,
+    """Return whether a radial capsule reaches an obstacle's exact AABB."""
+    lower = (bounds.minimum.x_m, bounds.minimum.y_m, bounds.minimum.z_m)
+    upper = (bounds.maximum.x_m, bounds.maximum.y_m, bounds.maximum.z_m)
+    return _segment_aabb_distance_squared(start, end, lower, upper) <= (
+        inflation_m * inflation_m + 1.0e-15
     )
-    upper = (
-        bounds.maximum.x_m + inflation_m,
-        bounds.maximum.y_m + inflation_m,
-        bounds.maximum.z_m + inflation_m,
-    )
-    entry, exit_ = 0.0, 1.0
-    for origin, destination, minimum, maximum in zip(
-        start, end, lower, upper, strict=True
+
+
+def _segment_aabb_distance_squared(
+    start: tuple[float, float, float],
+    end: tuple[float, float, float],
+    lower: tuple[float, float, float],
+    upper: tuple[float, float, float],
+) -> float:
+    """Return the exact squared Euclidean distance from a segment to an AABB."""
+    delta = tuple(destination - origin for origin, destination in zip(start, end))
+    breakpoints = {0.0, 1.0}
+    for origin, direction, minimum, maximum in zip(
+        start, delta, lower, upper, strict=True
     ):
-        delta = destination - origin
-        if abs(delta) <= 1.0e-12:
-            if origin < minimum or origin > maximum:
-                return False
+        if abs(direction) <= 1.0e-12:
             continue
-        first = (minimum - origin) / delta
-        second = (maximum - origin) / delta
-        if first > second:
-            first, second = second, first
-        entry = max(entry, first)
-        exit_ = min(exit_, second)
-        if entry > exit_:
-            return False
-    return True
+        for boundary in (minimum, maximum):
+            crossing = (boundary - origin) / direction
+            if 0.0 < crossing < 1.0:
+                breakpoints.add(crossing)
+    ordered = sorted(breakpoints)
+    minimum_distance_squared = float("inf")
+    for interval_start, interval_end in zip(ordered, ordered[1:], strict=False):
+        midpoint = (interval_start + interval_end) / 2.0
+        quadratic = linear = constant = 0.0
+        for origin, direction, minimum, maximum in zip(
+            start, delta, lower, upper, strict=True
+        ):
+            coordinate = origin + direction * midpoint
+            if coordinate < minimum:
+                intercept, slope = minimum - origin, -direction
+            elif coordinate > maximum:
+                intercept, slope = origin - maximum, direction
+            else:
+                continue
+            quadratic += slope * slope
+            linear += 2.0 * intercept * slope
+            constant += intercept * intercept
+        candidates = [interval_start, interval_end]
+        if quadratic > 0.0:
+            stationary = -linear / (2.0 * quadratic)
+            if interval_start <= stationary <= interval_end:
+                candidates.append(stationary)
+        for parameter in candidates:
+            value = quadratic * parameter * parameter + linear * parameter + constant
+            minimum_distance_squared = min(minimum_distance_squared, max(0.0, value))
+    return minimum_distance_squared
 
 
 def _swept_tool_envelope_intersects_bounds(
@@ -595,6 +668,7 @@ def _swept_tool_envelope_intersects_bounds(
     bounds: Bounds3D,
     parameters: MountedClearanceParameters,
     inflation_m: float,
+    extents: tuple[float, float, float, float],
 ) -> bool:
     """Sample the short swept oriented head/brush envelope conservatively."""
     start, end = path
@@ -621,6 +695,7 @@ def _swept_tool_envelope_intersects_bounds(
             bounds,
             parameters=parameters,
             inflation_m=inflation_m,
+            extents=extents,
         ):
             return True
     return False
@@ -633,6 +708,7 @@ def _tool_envelope_intersects_bounds(
     *,
     parameters: MountedClearanceParameters,
     inflation_m: float,
+    extents: tuple[float, float, float, float],
 ) -> bool:
     """Test one oriented asymmetric cleaning envelope through a world AABB."""
     axis_z = _normalise(mast_axis)
@@ -647,20 +723,19 @@ def _tool_envelope_intersects_bounds(
         axis_y[2] * axis_z[0] - axis_y[0] * axis_z[2],
         axis_y[0] * axis_z[1] - axis_y[1] * axis_z[0],
     )
-    local_x_center_m = (
-        parameters.tool_front_extent_m - parameters.tool_back_extent_m
-    ) / 2.0
-    local_x_half_extent_m = (
-        parameters.tool_front_extent_m + parameters.tool_back_extent_m
-    ) / 2.0
+    back_extent_m, front_extent_m, lateral_half_extent_m, axial_half_extent_m = (
+        extents
+    )
+    local_x_center_m = (front_extent_m - back_extent_m) / 2.0
+    local_x_half_extent_m = (front_extent_m + back_extent_m) / 2.0
     envelope_center = tuple(
         coordinate + local_x_center_m * direction
         for coordinate, direction in zip(head_position_m, axis_x, strict=True)
     )
     world_half_extents = tuple(
         abs(axis_x[component]) * local_x_half_extent_m
-        + abs(axis_y[component]) * parameters.tool_lateral_half_extent_m
-        + abs(axis_z[component]) * parameters.tool_axial_half_extent_m
+        + abs(axis_y[component]) * lateral_half_extent_m
+        + abs(axis_z[component]) * axial_half_extent_m
         + inflation_m
         for component in range(3)
     )
