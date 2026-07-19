@@ -23,7 +23,6 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
     route_region_clearance,
 )
 from robot_cleaner.simulation.environment.site.residential.access_plan import (
-    _terrain_aligned_reset,
     compile_residential_access_plan,
 )
 from robot_cleaner.simulation.environment.site.residential.route_obstacles import (
@@ -31,6 +30,9 @@ from robot_cleaner.simulation.environment.site.residential.route_obstacles impor
 )
 from robot_cleaner.simulation.environment.site.residential.route_obstacles import (
     project_route_obstacles,
+)
+from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
+    terrain_aligned_reset,
 )
 
 
@@ -244,7 +246,7 @@ def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None
 
 
 def test_sloped_support_aligns_complete_reset_instead_of_dropping_level_robot() -> None:
-    quaternion, center_z_m, wheel_gaps_m = _terrain_aligned_reset(
+    quaternion, center_z_m, wheel_gaps_m = terrain_aligned_reset(
         (0.425, 0.575, 0.425, 0.575)
     )
 
