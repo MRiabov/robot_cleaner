@@ -852,9 +852,18 @@ def o1_runtime_camera_poses(
 
 @cache
 def materialize_o1_runtime_specification(
-    seed: int, profile_id: str, frontage_grade_deg: float | None = None
+    seed: int,
+    profile_id: str,
+    frontage_grade_deg: float | None = None,
+    *,
+    require_executable_front_route: bool = False,
 ) -> ResidentialSceneSpec:
-    """Bind and process-cache immutable, deterministic Genesis terrain samples."""
+    """Bind and process-cache immutable, deterministic Genesis terrain samples.
+
+    Exact terrain support is part of every runtime specification.  An
+    executable front route is an M8 admission requirement, not a prerequisite
+    for materializing intentionally blocked O1 terrain/review fixtures.
+    """
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
     )
@@ -870,7 +879,7 @@ def materialize_o1_runtime_specification(
         specification.approach_poses,
         scene_seed=seed,
         terrain_height_at=terrain.height_at_m,
-        require_executable_front_route=True,
+        require_executable_front_route=require_executable_front_route,
         require_heightfield_support=True,
     )
     safe_completion_pose = next(

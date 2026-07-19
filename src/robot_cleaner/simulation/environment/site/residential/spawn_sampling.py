@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
-from math import atan2, hypot, pi
+from math import atan, atan2, hypot, pi
 from random import Random
 from typing import Callable
 
@@ -32,6 +32,8 @@ from robot_cleaner.simulation.environment.site.residential.access_geometry impor
 from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     CHASSIS_LENGTH_M,
     CHASSIS_WIDTH_M,
+    WHEEL_TRACK_M,
+    WHEELBASE_M,
     bidirectional_yaw,
     chassis_footprint,
     roll_pitch,
@@ -39,7 +41,10 @@ from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     wheel_support_points,
 )
 
-SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v1"
+SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v2"
+# Keep the random stream stable across sampler acceptance bug fixes. The
+# sampler revision records changed qualification semantics independently.
+_SPAWN_SEED_DERIVATION_REVISION = "m8-o5-frontage-spawn-v1"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 BOUNDARY_MARGIN_M = 0.12
 RESET_ENVELOPE_RADIUS_M = max(CHASSIS_WIDTH_M, CHASSIS_LENGTH_M) / 2.0
@@ -47,8 +52,12 @@ SWEPT_BOUNDARY_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + BOUNDARY_MARGIN_M
 
 _MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.17
 _MAXIMUM_WHEEL_SUPPORT_GAP_M = 0.01
-_MAXIMUM_PREFLIGHT_ROLL_RAD = 10.0 * pi / 180.0
-_MAXIMUM_PREFLIGHT_PITCH_RAD = 1.0 * pi / 180.0
+# The mobility stability contract accepts natural chassis attitude through
+# 0.12 rad on either slope axis.  Spawn preflight must use that same symmetric
+# bound: a separate near-level pitch preference would reject physically valid
+# four-wheel support and contradict the property-relative sampling contract.
+_MAXIMUM_PREFLIGHT_ROLL_RAD = 0.12
+_MAXIMUM_PREFLIGHT_PITCH_RAD = 0.12
 _SPAWN_COLLIDER_CLEARANCE_M = 0.05
 _SPAWN_STREET_SETBACK_M = 1.0
 _SPAWN_SAMPLE_ATTEMPTS = 1024
@@ -152,7 +161,7 @@ def sample_frontage_spawn(
 
 
 def _sampling_seed(scene_seed: int) -> int:
-    digest = sha256(f"{SPAWN_SAMPLER_REVISION}:{scene_seed}".encode()).digest()
+    digest = sha256(f"{_SPAWN_SEED_DERIVATION_REVISION}:{scene_seed}".encode()).digest()
     return int.from_bytes(digest[:8], "big")
 
 
@@ -256,9 +265,12 @@ def _qualified_frontage_spawn(
     if max(wheel_gaps_m) > _MAXIMUM_WHEEL_SUPPORT_GAP_M:
         return None
     roll_rad, pitch_rad = roll_pitch(quaternion_xyzw)
+    support_uncertainty_m = max(wheel_gaps_m)
     if (
-        abs(roll_rad) > _MAXIMUM_PREFLIGHT_ROLL_RAD
-        or abs(pitch_rad) > _MAXIMUM_PREFLIGHT_PITCH_RAD
+        abs(roll_rad) + atan(support_uncertainty_m / WHEEL_TRACK_M)
+        > _MAXIMUM_PREFLIGHT_ROLL_RAD
+        or abs(pitch_rad) + atan(support_uncertainty_m / WHEELBASE_M)
+        > _MAXIMUM_PREFLIGHT_PITCH_RAD
     ):
         return None
     state = _robot_initial_state(
