@@ -261,6 +261,41 @@ class SafeMeasuredContactGate:
         return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
 
 
+@dataclass
+class PrecommandContactCorrectionGate(SafeMeasuredContactGate):
+    correction_targets: list[tuple[float, float, float]] = field(default_factory=list)
+
+    def authorize(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        measured = (
+            target_head_position_m[0] - 0.01,
+            target_head_position_m[1] - 0.067,
+            target_head_position_m[2] - 0.003,
+        )
+        return MountedClearanceAssessment(
+            parameter_revision="recorded-precommand-tracking",
+            safe=False,
+            reason=MountedClearanceReason.TRACKING_ERROR,
+            uncertainty_inflation_m=0.0,
+            tracking_error_m=0.034,
+            target_head_position_m=target_head_position_m,
+            measured_head_position_m=measured,
+        )
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        del at_s
+        self.correction_targets.append(target_head_position_m)
+        return OneCorrectionClearanceGate._safe(desired_head_position_m)
+
+
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
@@ -434,6 +469,31 @@ def test_contact_feedback_corrects_tangent_without_pushing_normal_depth() -> Non
         contact_commands[0].extension_m
     )
     assert gate.measured_contact_calls == 1
+
+
+def test_precommand_contact_tracking_error_queues_tangent_only_correction() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    gate = PrecommandContactCorrectionGate()
+    workflow.clearance_gate = gate
+    workflow.contact_compression_provider = lambda: 0.010
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+    assert len(environment.received_mast_commands) == command_count
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert len(environment.received_mast_commands) == command_count + 1
+    assert gate.correction_targets[0][0] == pytest.approx(0.625)
+    assert environment.received_mast_commands[-1].extension_m == pytest.approx(0.625)
 
 
 def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None:
