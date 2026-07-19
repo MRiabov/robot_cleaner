@@ -129,7 +129,6 @@ def run_remote(
     recipe: str,
     arguments: Sequence[str],
     artifact_path: str,
-    dispatch_settings: RenderDispatchSettings,
     record: RenderDispatchRecord,
 ) -> None:
     """Execute through the shared GitHub Actions pool."""
@@ -214,7 +213,6 @@ def dispatch_render(
                 checked_recipe,
                 arguments,
                 checked_artifact,
-                settings,
                 record,
             )
         record.status = "succeeded"

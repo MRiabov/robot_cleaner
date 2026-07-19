@@ -6,7 +6,6 @@ import os
 import subprocess
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from hashlib import sha256
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -206,17 +205,6 @@ def update_known_failure_ledger(
         else ledger.baseline_revision,
         failures=tuple(updated),
     )
-
-
-def source_tree_digest(paths: Iterable[Path], root: Path) -> str:
-    """Hash ordered path names and bytes for an immutable plan identity."""
-    digest = sha256()
-    for path in sorted(paths, key=lambda item: item.as_posix()):
-        relative = path.relative_to(root).as_posix()
-        digest.update(relative.encode("utf-8") + b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
 
 
 def _forces_full_tier(path: str) -> bool:

@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from pydantic import BaseModel, ConfigDict, Field
-
 from scripts.developer_compute.contracts import CacheManifest, JobOrigin
 
 CACHE_NAMESPACES = frozenset(
@@ -21,20 +17,6 @@ CACHE_NAMESPACES = frozenset(
         "results",
     }
 )
-
-
-class CacheRestoreRecord(BaseModel):
-    """Auditable L2 lookup result emitted for every attempted restore."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    namespace: str
-    manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    hit: bool
-    reason: str
-    bytes_restored: int = Field(default=0, ge=0)
-    restore_seconds: float = Field(default=0.0, ge=0.0)
-    observed_at: datetime
 
 
 def cache_compatible(
