@@ -177,8 +177,10 @@ def _side_passage(
         protrusion_depth_m = (
             max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
         )
-        protrusion_x_m = corridor_x_m + (
-            (usable_width_m - protrusion_depth_m) / 2.0 * (1.0 if use_west else -1.0)
+        protrusion_x_m = (
+            house.world_bounds.minimum.x_m - protrusion_depth_m / 2.0
+            if use_west
+            else house.world_bounds.maximum.x_m + protrusion_depth_m / 2.0
         )
         result.append(
             _object(
@@ -196,6 +198,8 @@ def _side_passage(
                 protected=True,
                 tags=(
                     "side-access-protrusion",
+                    "wall-mounted-utility-cabinet",
+                    "adjacent-support:house.main",
                     "deliberate-blocker" if seed % 4 == 3 else "narrowing",
                 ),
             )

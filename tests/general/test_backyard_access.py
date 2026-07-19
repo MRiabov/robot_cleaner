@@ -135,6 +135,38 @@ def test_o6_seeded_geometry_produces_expected_route_outcome(
     assert route.safe_completion_pose_included
 
 
+def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_real() -> (
+    None
+):
+    narrowing = ResidentialSceneGenerator().generate(
+        2, "dublin-raised-basement-terrace"
+    )
+    blocked = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+
+    for scene in (narrowing, blocked):
+        by_id = {item.semantic_id: item for item in scene.objects}
+        house = by_id["house.main"].geometry.world_bounds
+        passage = by_id["access.side-passage"].geometry.world_bounds
+        cabinet = by_id["access.side-passage.protrusion"].geometry.world_bounds
+        on_west = "west" in by_id["access.side-passage"].tags
+        attachment_gap_m = (
+            abs(cabinet.maximum.x_m - house.minimum.x_m)
+            if on_west
+            else abs(cabinet.minimum.x_m - house.maximum.x_m)
+        )
+        clear_width_m = (
+            cabinet.minimum.x_m - passage.minimum.x_m
+            if on_west
+            else passage.maximum.x_m - cabinet.maximum.x_m
+        )
+
+        assert attachment_gap_m < 1e-6
+        if scene.seed == 2:
+            assert clear_width_m >= 0.9
+        else:
+            assert clear_width_m < 0.42
+
+
 def test_o6_every_added_object_has_owner_and_support_evidence() -> None:
     scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
     assert scene.garden is not None
