@@ -71,7 +71,10 @@ OIDC, submits the small source context to Cloud Build's default free-tier-
 eligible `e2-standard-2` worker, and reports the resulting
 `ghcr.io/...@sha256:...` coordinate. Salad
 does not invoke Cloud Build directly; it imports that immutable GHCR image with
-the separate read-only registry credential. Copy the coordinate into
+the separate read-only registry credential. Cloud Build imports and refreshes
+the stable GHCR `build-cache` tag, so edits limited to the worker service reuse
+the operating-system and locked-dependency layers. Image-push progress is
+streamed into the build log. Copy the coordinate into
 `salad.conf`, then install the OVH timer and stream credentials over stdin:
 
 ```bash

@@ -6,20 +6,26 @@ steps:
     args:
       - -ceu
       - |
+        set -o pipefail
         printf '%s' "$$GHCR_TOKEN" |
           docker login ghcr.io --username MRiabov --password-stdin
+        cache_image="${_IMAGE%:*}:build-cache"
+        docker pull "$${cache_image}" || true
         docker build \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --cache-from "$${cache_image}" \
           --file deploy/developer-compute-salad/Dockerfile \
           --tag "${_IMAGE}" \
+          --tag "$${cache_image}" \
           .
-        push_output=$(docker push "${_IMAGE}")
-        printf '%s\n' "$push_output"
-        digest=$(printf '%s\n' "$push_output" |
-          sed -n 's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' |
-          tail -n 1)
+        docker push "${_IMAGE}" 2>&1 | tee /workspace/salad-image-push.log
+        digest=$(sed -n \
+          's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' \
+          /workspace/salad-image-push.log | tail -n 1)
         test -n "$digest"
         printf '%s@%s\n' "${_IMAGE%:*}" "$digest" |
           tee /workspace/salad-image-coordinate.txt
+        docker push "$${cache_image}"
 
 availableSecrets:
   secretManager:
