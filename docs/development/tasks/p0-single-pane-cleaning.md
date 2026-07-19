@@ -159,6 +159,18 @@ and analytic preflight share the explicit
 `m5-mounted-clearance-exact-m8-review-v2` profile. These repairs await a fresh
 remote run and human review; they do not accept either failed recording.
 
+The next remote run visually verified that the global-index repair kept the
+green brush attached throughout the lift and backoff. It passed
+`ALIGNING_BACKOFF`, then failed safely during `ACQUIRING_CONTACT` when a
+`0.074391 m` correction made the concentric rigid carrier overlap
+`house.window.front.left.frame.top`. A cheap replay of the exact measured,
+desired, and corrected coordinates reproduces that refusal. The `120 mm` brush
+path remains unchanged; the `60 mm` carrier and camera move `30 mm` toward the
+lower brush edge, creating `60 mm` compliant top overhang, and the predictive
+rigid OBB carries the same axial offset. The recorded-coordinate replay passes
+without permitting rigid frame contact. This repair still awaits another
+motion-backed run and human review.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
