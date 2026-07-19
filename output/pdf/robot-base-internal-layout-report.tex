@@ -1,0 +1,345 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm,headheight=15pt]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\definecolor{navy}{HTML}{17324D}
+\definecolor{blue}{HTML}{2F80ED}
+\definecolor{cyan}{HTML}{56CCF2}
+\definecolor{orange}{HTML}{E67E22}
+\definecolor{light}{HTML}{F2F5F8}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{nosep,leftmargin=6mm}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Robot base internal mass layout}
+\rhead{Concept revision v2}
+\cfoot{\thepage}
+
+\newcommand{\reportroot}{../../docs/research/hardware/base-internal-mass-layout}
+\input{\reportroot/generated/report-values.tex}
+
+\begin{document}
+
+\begin{titlepage}
+  \pagecolor{navy}\color{white}
+  \vspace*{18mm}
+  {\Huge\bfseries Robot Base Internal\\Mass Layout Study\par}
+  \vspace{8mm}
+  {\Large Swappable battery, water, actuation and electronics packaging\par}
+  \vfill
+  \begin{tabular}{@{}ll@{}}
+    Concept revision & \texttt{base-internal-layout-v2} \\
+    External envelope & \SI{750}{mm} $\times$ \SI{400}{mm} $\times$ \SI{180}{mm} \\
+    Tank candidate & \SI{10}{L} usable, baffled \\
+    Battery study size & 3 $\times$ \SI{25.6}{V}, \SI{10}{Ah}, \SI{256}{Wh} LiFePO4 \\
+    Status & Packaging study only; not fabrication CAD \\
+  \end{tabular}
+  \vfill
+  {\large 19 July 2026\par}
+  \vspace{8mm}
+\end{titlepage}
+\nopagecolor\color{black}
+
+\section*{Executive conclusion}
+
+The preferred arrangement is a low, forward \SI{10}{L} access-reserve tank
+balanced by one rear-centre removable battery cartridge behind the yaw drive.
+Normal water supply enters at a rear-starboard quick-connect and follows a
+protected wet conduit to the changeover manifold immediately aft of the tank.
+The water mass
+corrects the permanent rear bias as the tank fills: the calculated base
+centre of mass moves from \EmptyComX\ mm with an empty tank to \FullComX\ mm
+when full. Static front-axle share changes from \EmptyFrontLoad\% to
+\FullFrontLoad\%, rather than overloading one axle at both fill extremes.
+
+The route should carry three identical \SI{25.6}{V}, \SI{10}{Ah},
+\CartridgeEnergy\ Wh LiFePO4 cartridges, with one installed at a time. Under the
+explicit \AveragePower\ W average duty model, each gives approximately
+\CartridgeRuntime\ h to the reserve threshold at end of life; all three provide
+\RouteRuntime\ h. Exchanges occur only between jobs or during a safe powered-
+down pause. They are not hot swaps.
+
+\begin{center}
+\fcolorbox{orange}{light}{\parbox{0.91\textwidth}{
+\textbf{The inherited weight target is not feasible as written.}
+The provisional base is \DryMass\ kg dry and \WetMass\ kg with water, before
+the detachable mast. One installed cartridge is approximately \SI{2.83}{kg};
+all three route cartridges total \SI{8.5}{kg} offboard. The present
+URDF's homogeneous \SI{10}{kg} blue base therefore cannot represent the
+intended hardware mass distribution.
+}}
+\end{center}
+
+\section{Design basis and limits}
+
+The study follows the repository hardware architecture: four driven wheels,
+rear-offset yaw turret, linear elevation actuation, base-mounted extension
+drive, two front stabilizers, four cameras, Raspberry Pi-class compute,
+low-level control, vehicle-fed purified water plus an onboard access-reserve
+tank, and a nominal \SI{24}{V} actuator bus.
+
+It is intentionally not a product release. Supplier drawings, structural
+members, tolerances, mounts, connectors, cable bends, plumbing, drainage,
+ingress protection, cell interconnects and measured thermal data are absent.
+All undocumented quantities are versioned assumptions in the accompanying
+JSON source. Static point-mass calculations do not qualify slope, acceleration,
+wind, hose drag, brush contact, slosh, or dynamic support loads.
+
+\subsection*{Coordinate convention}
+
+Robot $+X$ is forward, $+Y$ is left and $+Z$ is up. Dimensions are metres in
+the source data and shown in millimetres on drawings. Component masses are in
+kilograms. The approximate axle coordinates are $X=\pm\SI{270}{mm}$.
+
+\newpage
+\section{Recommended packaging}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{\reportroot/generated/layout-plan.png}
+  \caption{Dimensioned top view. The shell is removed. CoM markers show empty,
+  full and full-tank travel states.}
+\end{figure}
+
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{31mm}X>{\raggedleft\arraybackslash}p{30mm}@{}}
+\toprule
+Zone & Placement rationale & Study mass \\
+\midrule
+Battery & One keyed rear-centre cartridge is installed at a time; two charged
+spares remain offboard. & \SI{2.83}{kg} installed \\
+Tank & Low transverse-front reserve tank uses its variable water mass to
+correct the rear bias; rear supply reaches it through the wet manifold rather
+than dictating a rear tank location. & \SI{0.8}{kg} shell + water \\
+Yaw drive & Rear-centre, directly below the turntable, isolated from water and
+batteries by dry structure and thermal barriers. & \SI{2.0}{kg} \\
+Drive & Four geared motors stay at the corners, close to wheels and short
+high-current paths. & \SI{5.0}{kg} motors + wheels \\
+Wet path & Rear-starboard quick-connect and protected conduit feed the
+changeover/check-valve manifold, pump and strainer immediately aft of the tank.
+& \SI{1.38}{kg} \\
+Dry tray & Compute, motor controllers, BMS, contactors, fuses and MCU sit above
+the tank on a removable, drained and thermally coupled tray. & \SI{1.3}{kg} \\
+\bottomrule
+\end{tabularx}
+
+\newpage
+\section{Vertical section and thermal zoning}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{\reportroot/generated/layout-side.png}
+  \caption{Longitudinal section. Battery and water remain low. The electronics
+  tray is above the tank and separated by a sealed drip/drain plane.}
+\end{figure}
+
+The yaw servo is the concentrated thermal risk because it is enclosed and may
+hold torque. Cooling should be conductive and sealed:
+
+\begin{center}
+\texttt{servo housing -> machined mount -> turret plate -> external fins}
+\end{center}
+
+A case sensor, and winding sensor where available, should enforce supplier
+derating. Outdoor ventilation is a secondary option because vents create water,
+dirt and condensation paths. The tank must not be used as a required heat sink:
+fill and temperature vary, and a cold tank can condense moisture at the dry
+boundary. Maintain at least the modeled \SI{10}{mm} horizontal battery/servo
+gap, then add the supplier clearances and a non-combustible thermal barrier.
+
+The tank needs at least three transverse baffles or equivalent anti-slosh
+geometry, a bottom drain, a protected fill/vent, level sensing, and headspace.
+The normal vehicle supply enters at the rear-starboard face, travels forward in
+a protected wet conduit above the rear motor, then turns inboard to a
+fail-closed changeover/check-valve manifold. This keeps the tank forward for
+trim while keeping the hose and conduit outside the battery drawer. The final
+hydraulic design must react hose strain into the chassis, respect coupling bend
+radius, prevent reverse flow and tank overpressure, and tolerate loss of
+external supply safely.
+The drawn rectangular volume is approximately \SI{10.0}{L} gross; production
+geometry must grow or sacrifice usable volume to add the specified 3\%
+expansion/headspace allowance.
+
+\newpage
+\section{Battery sizing}
+
+\subsection*{Average-duty model}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Load & Rated W & Duty & Average W \\
+\midrule
+Four drive motors & 320 & 12\% & 38.4 \\
+Water pump & 60 & 25\% & 15.0 \\
+Raspberry Pi, storage, cooling & 15 & 80\% & 12.0 \\
+Elevation actuator & 200 & 5\% & 10.0 \\
+LTE/Wi-Fi & 12 & 67\% & 8.0 \\
+Four cameras & 10 & 80\% & 8.0 \\
+Extension drive & 150 & 5\% & 7.5 \\
+Distribution loss allowance & 6 & 100\% & 6.0 \\
+MCU, sensing, contactors & 5 & 100\% & 5.0 \\
+Stabilizers & 200 & 2\% & 4.0 \\
+Yaw servo & 120 & 3\% & 3.6 \\
+Camera actuator & 30 & 1\% & 0.3 \\
+\midrule
+\textbf{Total} & & & \textbf{117.8} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+E_{4h}=\SI{117.84}{W}\times\SI{4}{h}=\SI{471.36}{Wh}
+\]
+\[
+E_{nominal}=\frac{\SI{471.36}{Wh}}{0.85\times0.80}
+=\SI{693.18}{Wh}
+\]
+
+Use three \CartridgeEnergy\ Wh cartridges for \RouteEnergy\ Wh of route
+inventory, then validate the estimate using measured energy and peak-current
+traces. Each complete 8S cartridge needs its own BMS, temperature sensing, fuse,
+keyed blind-mate connector, restrained enclosure and ingress strategy. The
+study placeholder is \SI{20}{A} continuous and \SI{60}{A} short surge; final
+limits follow measured motor stall, actuator, pump and interlock behavior.
+
+\subsection*{Exchange sequence - not hot-swap}
+
+Stop the chassis, park/retract mechanisms and preserve job progress. Open
+traction and actuator contactors, then complete an orderly power-down. Only
+after a safe-removal indication may the operator unlatch the rear cartridge.
+After inserting and positively latching a charged cartridge, restart and check
+pack identity, BMS state, temperature, charge and complete robot readiness
+before motion resumes. No keep-alive battery is included.
+
+\newpage
+\section{Mass balance results}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{\reportroot/generated/mass-power-balance.png}
+  \caption{Left: base trim as the tank fills. Right: the assumed average power
+  contributions; these are hypotheses to replace with measurements.}
+\end{figure}
+
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Case & Mass kg & CoM X mm & CoM Z mm & Front share \\
+\midrule
+Base, empty tank & 21.8 & -51 & 89 & 40.5\% \\
+Base, half tank & 26.8 & -7 & 85 & 48.7\% \\
+Base, full tank & 31.8 & +23 & 83 & 54.3\% \\
+Travel mast/head, empty & 27.6 & -26 & 292 & 45.2\% \\
+Travel mast/head, full & 37.5 & +30 & 232 & 55.6\% \\
+Cleaning pose, empty & 27.6 & +127 & 861 & 73.4\% \\
+Cleaning pose, full & 37.5 & +142 & 650 & 76.3\% \\
+\bottomrule
+\end{tabular}
+
+The cleaning rows use the provisional \SI{5}{kg}, \SI{6.5}{m},
+\ang{75} mast case plus a \SI{0.75}{kg} complete-head allowance. They illustrate
+why deployed stabilizers and wind/load evaluation remain mandatory; the axle
+shares are not operating acceptance evidence.
+
+\newpage
+\section{Three-dimensional packaging view}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.94\textwidth]{\reportroot/generated/layout-isometric.png}
+  \caption{Exploded-shell isometric. A named-component GLB accompanies this
+  report for interactive inspection.}
+\end{figure}
+
+The concept uses an approximately \SI{180}{mm} body height, \SI{30}{mm} above
+the current simplified URDF blue box. That extra height is needed for the
+cartridge drawer, a low tank, and a separated dry electronics tray. It
+does not authorize a hardware-envelope change; supplier drawings may require a
+larger body or a revised component architecture.
+
+\section{Service architecture}
+
+\begin{itemize}
+  \item The installed cartridge extracts rearward without opening the wet bay
+  or removing the tank.
+  \item The vehicle-hose quick-connect is offset to the rear-starboard face;
+  its conduit remains outside the rear-centre cartridge extraction envelope.
+  \item Rear hose strain is reacted into the chassis, and the wet conduit
+  passes above the rear motor before terminating at the changeover manifold.
+  \item A mechanical/electrical interlock blocks unlatching until contactors are
+  open and blocks startup until positive latching and BMS checks complete.
+  \item Tank and pump service cannot spill across batteries or electronics.
+  \item Wet-bay drains route directly down and away from tyres and connectors.
+  \item The high-current service disconnect remains accessible from outside the wet bay.
+  \item Motor power follows short side-rail routes; sensor wiring crosses it
+  once at right angles where practical.
+  \item Structural handles and lift points bypass tank and battery cases.
+\end{itemize}
+
+\newpage
+\section{Decisions and measurements required}
+
+\subsection*{Product decision}
+
+The less-than-\SI{10}{kg} dry target remains unmet even though only one-third of
+the route energy is onboard. Choose among the following before production
+packaging proceeds:
+
+\begin{enumerate}
+  \item Retain the selected cartridge and removable-empty-tank workflow.
+  \item Reduce tank capacity and use the vehicle hose more often.
+  \item Reduce average power and validate whether smaller cartridges are practical.
+  \item Accept a roughly \SIrange{20}{22}{kg} dry wheeled base and provide
+  ramp/lift handling.
+  \item Remove or simplify actuators after measured mechanism trials.
+\end{enumerate}
+
+The current model is approximately \SI{21.8}{kg} dry with one cartridge. The
+next optimization target is \SIrange{15}{18}{kg} assembled dry through measured
+motor, frame and actuator choices. The full wet robot should be rolled, not
+specified as a routine one-person lift, until a manual-handling assessment says
+otherwise.
+
+\subsection*{Measurements for revision 2}
+
+\begin{enumerate}
+  \item Motor/gearbox envelope, mass, stall current and terrain duty traces.
+  \item Yaw torque-speed-hold duty, efficiency, temperatures and supplier limits.
+  \item Elevation, extension and stabilizer force-speed-current traces.
+  \item Vehicle-hose pressure/flow, coupling and bend radius, plus pump
+  pressure-flow-current data at brush flow, tank draw and external bypass.
+  \item Cartridge drawing, discharge curve, BMS, blind-mate connector, ingress
+  and certification evidence.
+  \item Tank baffle/headspace geometry and measured slosh response.
+  \item Frame, guards, mounts, harness, hoses and connector mass.
+  \item Corner-scale measurements at empty, half and full tank in mobility and
+  restrained cleaning configurations.
+\end{enumerate}
+
+\section*{References and reproducibility}
+
+Primary repository source: Hardware Architecture, Sections 4, 6, 9 and 10.
+External scale checks:
+\href{https://tracerpower.com/products/batteries/tracer-24v-20ah-lifepo4-battery-module/}{Tracer 24 V 20 Ah LiFePO4 module},
+\href{https://www.canbat.com/downloads/CLI30-24.pdf}{Canbat CLI30-24 datasheet}, and
+\href{https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-supply}{Raspberry Pi power documentation}.
+
+All study inputs are in \texttt{layout-v0.json}. Regenerate the GLB, drawings,
+analysis JSON and report macros with:
+
+\begin{verbatim}
+uv run --locked python scripts/render_base_internal_layout.py
+\end{verbatim}
+
+\end{document}
