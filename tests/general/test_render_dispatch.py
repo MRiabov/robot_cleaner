@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -17,14 +15,11 @@ from scripts.development_dispatch import (
     repository_common_root,
     source_state,
 )
-from scripts.lightning_studio import LightningAuthentication, LightningStudioSettings
 from scripts.render_dispatch import (
     DispatchMode,
     RenderDispatchSettings,
-    acquire_auto_slot,
     artifact_lock_namespace,
     dispatch_render,
-    ensure_remote_ready,
     local_recipe_command,
     validate_render_recipe,
 )
@@ -96,18 +91,6 @@ def test_settings_bound_local_render_capacity_to_one_or_two_slots() -> None:
         RenderDispatchSettings(local_slots=3)
 
 
-def test_settings_bound_remote_capacity_and_prevent_concurrent_stop() -> None:
-    assert RenderDispatchSettings(remote_slots=1).remote_slots == 1
-    assert RenderDispatchSettings(remote_slots=2).remote_slots == 2
-    assert RenderDispatchSettings(remote_slots=3).remote_slots == 3
-    assert RenderDispatchSettings(remote_slots=4).remote_slots == 4
-
-    with pytest.raises(ValidationError, match="less than or equal to 4"):
-        RenderDispatchSettings(remote_slots=5)
-    with pytest.raises(ValidationError, match="stop_remote_after requires"):
-        RenderDispatchSettings(remote_slots=2, stop_remote_after=True)
-
-
 @pytest.mark.parametrize("recipe", ["ci", "test-general", "deploy"])
 def test_dispatcher_rejects_non_render_recipes(recipe: str) -> None:
     with pytest.raises(ValueError, match=r"render-\*"):
@@ -147,70 +130,6 @@ def test_slot_pool_exposes_exact_configured_capacity(tmp_path: Path) -> None:
     second.__exit__()
 
 
-def test_running_studio_skips_redundant_provider_start(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    commands: list[tuple[str, ...]] = []
-
-    def fake_run(
-        command: tuple[str, ...], **kwargs: object
-    ) -> subprocess.CompletedProcess[object]:
-        del kwargs
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 0)
-
-    monkeypatch.setattr(render_dispatch.subprocess, "run", fake_run)
-    timings: dict[str, float] = {}
-
-    ensure_remote_ready(
-        LightningStudioSettings(
-            name="studio",
-            teamspace="owner/teamspace",
-            ssh="s_studio@ssh.lightning.ai",
-        ),
-        LightningAuthentication(),
-        timings,
-        tmp_path / "locks",
-    )
-
-    assert len(commands) == 1
-    assert commands[0][0] == "ssh"
-    assert "studio_start" not in timings
-
-
-def test_stopped_studio_is_started_and_bootstrapped(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    commands: list[tuple[str, ...]] = []
-
-    def fake_run(
-        command: tuple[str, ...], **kwargs: object
-    ) -> subprocess.CompletedProcess[object]:
-        del kwargs
-        commands.append(command)
-        return subprocess.CompletedProcess(command, 255 if len(commands) == 1 else 0)
-
-    monkeypatch.setattr(render_dispatch.subprocess, "run", fake_run)
-    timings: dict[str, float] = {}
-
-    ensure_remote_ready(
-        LightningStudioSettings(
-            name="studio",
-            teamspace="owner/teamspace",
-            ssh="s_studio@ssh.lightning.ai",
-        ),
-        LightningAuthentication(),
-        timings,
-        tmp_path / "locks",
-    )
-
-    assert [command[0] for command in commands] == ["ssh", "lightning", "ssh"]
-    assert "studio_start" in timings
-    assert "bootstrap_after_start" in timings
-
-
 def test_artifact_locks_match_only_the_same_checkout_target(tmp_path: Path) -> None:
     target = artifact_lock_namespace(tmp_path, "artifacts/render")
 
@@ -230,10 +149,9 @@ def test_auto_mode_routes_independent_cpu_render_to_shared_pool(
         assert args[0] == tmp_path
         assert args[1] == "render-example"
         assert args[2] == ("argument",)
-        assert args[-1] is None
         artifact.parent.mkdir(parents=True)
         artifact.write_bytes(b"png")
-        args[-2].timings_seconds["recipe"] = 1.25  # type: ignore[union-attr]
+        args[-1].timings_seconds["recipe"] = 1.25  # type: ignore[union-attr]
 
     monkeypatch.setattr(render_dispatch, "run_remote", fake_remote)
 
@@ -263,76 +181,6 @@ def test_auto_mode_routes_independent_cpu_render_to_shared_pool(
     assert events[0]["status"] == "running"
     assert events[1]["status"] == "succeeded"
     assert events[1]["run_id"] == record.run_id
-
-
-def test_auto_mode_sends_overflow_to_available_cloud_worker(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    initialize_repository(tmp_path)
-    occupied = acquire_slot(tmp_path / "locks", "local", 1, wait=False)
-    assert occupied is not None
-    remote_calls: list[str] = []
-
-    def fake_remote(
-        root: Path,
-        recipe: str,
-        arguments: tuple[str, ...],
-        artifact_path: str,
-        dispatch_settings: RenderDispatchSettings,
-        record: render_dispatch.RenderDispatchRecord,
-        lease: render_dispatch.SlotLease | None,
-    ) -> None:
-        del root, arguments, dispatch_settings
-        assert lease is None
-        remote_calls.append(f"{recipe}:{artifact_path}")
-        record.timings_seconds["source_sync"] = 0.5
-        record.timings_seconds["recipe"] = 2.0
-        record.timings_seconds["artifact_pull"] = 0.25
-
-    monkeypatch.setattr(render_dispatch, "run_remote", fake_remote)
-    try:
-        record = dispatch_render(
-            tmp_path,
-            "render-example",
-            (),
-            "artifacts/render",
-            settings(tmp_path, mode=DispatchMode.AUTO),
-        )
-    finally:
-        occupied.__exit__()
-
-    assert record.route is DispatchMode.REMOTE
-    assert remote_calls == ["render-example:artifacts/render"]
-
-
-def test_auto_queue_reuses_local_capacity_instead_of_piling_onto_cloud(
-    tmp_path: Path,
-) -> None:
-    configured = settings(tmp_path, mode=DispatchMode.AUTO, local_slots=1)
-    local = acquire_slot(configured.lock_dir, "local", 1, wait=False)
-    remote_first = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
-    remote_second = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
-    remote_third = acquire_slot(configured.lock_dir, "remote", 3, wait=False)
-    remote_fourth = acquire_slot(configured.lock_dir, "remote", 4, wait=False)
-    assert local is not None
-    assert remote_first is not None
-    assert remote_second is not None
-    assert remote_third is not None
-    assert remote_fourth is not None
-
-    releaser = threading.Thread(target=lambda: (time.sleep(0.05), local.__exit__()))
-    releaser.start()
-    try:
-        route, acquired = acquire_auto_slot(configured)
-    finally:
-        releaser.join()
-        remote_first.__exit__()
-        remote_second.__exit__()
-        remote_third.__exit__()
-        remote_fourth.__exit__()
-
-    assert route is DispatchMode.LOCAL
-    acquired.__exit__()
 
 
 def test_failed_render_still_writes_timing_record(

@@ -153,10 +153,9 @@ P0 still models the contracts and failure semantics needed to represent later ph
   to the OVH/Hetzner pool and returns requested artifacts through immutable R2.
   Invocation records from every worktree remain centralized beneath the
   primary checkout's `artifacts/development/job-dispatch/` directory.
-- Lightning is a manual fallback only. Select it explicitly with
-  `DEVELOPMENT_DISPATCH_REMOTE_BACKEND=lightning` or
-  `RENDER_DISPATCH_REMOTE_BACKEND=lightning`; never use it as the default or as
-  pilot/canary evidence. See the
+- Lightning is a manual fallback only. Invoke its explicit
+  `lightning-studio-*` recipes; it is intentionally not a backend of either
+  dispatcher. Never use it as the default or as pilot/canary evidence. See the
   [developer-compute runbook](docs/development/developer-compute-runbook.md).
 - Monitor cloud-render jobs by polling their status and output in one-minute
   increments, including while a job is queued. Do not continuously stream or

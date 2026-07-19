@@ -56,8 +56,8 @@ flowchart LR
 `tests/general`, `tests/genesis`, and `tests/rendering` selections are remote.
 The cross-tier `tests` root is rejected because it cannot preserve the Genesis
 lifecycle boundary. `just render-dispatch ...` uses the remote queue in `auto`.
-Set the dispatcher's remote backend to `lightning` only for the documented
-manual fallback.
+Lightning is deliberately outside both dispatchers and remains available only
+through its explicit manual recipes.
 
 During the draft rollout, ordinary CI retains its existing runner labels until
 repository variable `DEVELOPER_COMPUTE_ENABLED` is exactly `true`. Explicit

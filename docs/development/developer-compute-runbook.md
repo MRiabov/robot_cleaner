@@ -32,14 +32,15 @@ just render-dispatch <render-recipe> <artifact-path> '<recipe arguments>'
 Never invoke a `render-*` recipe directly on the laptop. Never run complete
 `tests/general`, `tests/genesis`, `just test-general`, `just test-genesis`, or
 `just ci` locally during ordinary work. Genesis remains one sequential remote
-slot. For the temporary fallback only:
+slot. For the temporary fallback, invoke the retained Studio runner directly:
 
 ```bash
-DEVELOPMENT_DISPATCH_REMOTE_BACKEND=lightning \
-  just development-dispatch 'just test-general' --remote
-RENDER_DISPATCH_REMOTE_BACKEND=lightning \
-  just render-dispatch <render-recipe> <artifact-path> '<arguments>' remote
+just lightning-studio-up
+just lightning-studio-run <recipe> '<arguments>'
+just lightning-studio-pull <artifact-path>
 ```
+
+Lightning is not a dispatcher backend and does not accept GitHub Actions jobs.
 
 ## OVH Controller Installation
 

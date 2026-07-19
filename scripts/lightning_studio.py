@@ -15,11 +15,10 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v3"
-MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
 SYNC_EXCLUDED_ROOTS = frozenset({".git", ".venv", "artifacts", "logs"})
@@ -99,49 +98,6 @@ class LightningAuthentication(BaseSettings):
 
     user_id: str | None = None
     api_key: SecretStr | None = None
-
-
-class LightningCIStudio(BaseModel):
-    """One independently billed Studio assigned one CI listener."""
-
-    name: str
-    ssh: str
-
-    @field_validator("name")
-    @classmethod
-    def reject_blank_name(cls, value: str) -> str:
-        """Reject an interactive or ambiguous Studio selection."""
-        if not value.strip():
-            raise ValueError("must not be blank")
-        return value
-
-    @field_validator("ssh")
-    @classmethod
-    def require_ssh_target(cls, value: str) -> str:
-        """Reuse the strict non-shell SSH target contract."""
-        return LightningStudioSettings.require_ssh_target(value)
-
-
-class LightningCIFleetSettings(BaseSettings):
-    """Local-only coordinates for one to three independent CI Studios."""
-
-    model_config = SettingsConfigDict(env_prefix="LIGHTNING_CI_", extra="ignore")
-
-    studios: tuple[LightningCIStudio, ...]
-
-    @field_validator("studios")
-    @classmethod
-    def require_independent_unique_studios(
-        cls, value: tuple[LightningCIStudio, ...]
-    ) -> tuple[LightningCIStudio, ...]:
-        """Require one distinct Studio per requested listener."""
-        if not 1 <= len(value) <= MAX_LIGHTNING_CI_RUNNERS:
-            raise ValueError("must contain between 1 and 3 Studios")
-        if len({studio.name for studio in value}) != len(value) or len(
-            {studio.ssh for studio in value}
-        ) != len(value):
-            raise ValueError("must contain unique Studio names and SSH targets")
-        return value
 
 
 def repository_root(start: Path | None = None) -> Path:

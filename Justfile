@@ -61,12 +61,12 @@ asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REV
     uv run --locked python scripts/asset_store.py fetch-o8-catalog {{quote(manifest)}} {{if output_root != "" { quote(output_root) } else { "" }}} --profile {{quote(profile)}}
 
 # Route one development render through bounded local capacity or the CPU Studio.
-render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="4":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}}
 
 # Route bounded validation locally or through the shared developer-compute queue.
-development-dispatch arguments mode="auto" local_slots="1" remote_slots="4":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} {{if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+development-dispatch arguments mode="auto" local_slots="1":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} {{if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{quote(local_slots)}}
 
 # Synchronize all locked dependency groups.
 setup:

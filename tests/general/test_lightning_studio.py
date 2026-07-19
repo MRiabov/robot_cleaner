@@ -13,8 +13,6 @@ from scripts.lightning_studio import (
     R2_CREDENTIAL_KEYS,
     SYNC_MANIFEST,
     LightningAuthentication,
-    LightningCIFleetSettings,
-    LightningCIStudio,
     LightningStudioSettings,
     build_source_archive,
     entrypoint,
@@ -68,18 +66,6 @@ def test_start_command_selects_named_cpu_studio_without_prompting() -> None:
         "--machine",
         "CPU",
     )
-
-
-def test_ci_fleet_requires_unique_independent_studios() -> None:
-    studios = (
-        LightningCIStudio(name="ci-1", ssh="studio-1@ssh.lightning.ai"),
-        LightningCIStudio(name="ci-2", ssh="studio-2@ssh.lightning.ai"),
-        LightningCIStudio(name="ci-3", ssh="studio-3@ssh.lightning.ai"),
-    )
-
-    assert LightningCIFleetSettings(studios=studios).studios == studios
-    with pytest.raises(ValidationError, match="unique Studio names and SSH targets"):
-        LightningCIFleetSettings(studios=(studios[0], studios[0]))
 
 
 def test_ssh_only_configuration_can_run_but_cannot_manage_lifecycle() -> None:
