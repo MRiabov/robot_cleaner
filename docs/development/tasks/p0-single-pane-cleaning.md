@@ -133,7 +133,7 @@ or relabelling it.
 The executable demonstration writes a JSONL event stream. The residential
 review additionally writes an MP4 and manifest binding the M8 generator and
 scene digest, window/panel semantic IDs and exact geometry digest, robot/controller and
-brush revisions, camera, video hash, and measured result. The first such run on
+brush revisions, clearance-parameter revision, camera, video hash, and measured result. The first such run on
 2026-07-18 fails at `0.033434 m` brush compression versus the `0.020 m`
 maximum. This is evidence that M5 remains open, not a completed demonstration.
 The inspected 44-frame exterior recording also shows that the current
@@ -146,6 +146,19 @@ boundary explicit for deterministic mounted cleaning. The historical workflow
 commanded only each `cleaning_pass.end`; that behavior is retained as failure
 history and is not the current executor.
 
+A later 2026-07-19 remote run of the top-first executor also remains failed
+evidence. It paused safely in `ALIGNING_BACKOFF`: the measured flexible head
+needed a `0.063587 m` Cartesian correction, and the correction's rigid envelope
+intersected the selected window lintel because the renderer had silently used
+generic field-uncertainty defaults instead of the exact M8 review profile. The
+video independently showed the green compliant particles detached at the sill
+while the rigid head moved. The complete M8 scene shifted Genesis's global link
+indices, exposing runtime brush attachment passing the robot-local
+`cleaning_head` index. Runtime now uses the global link index, and the renderer
+and analytic preflight share the explicit
+`m5-mounted-clearance-exact-m8-review-v2` profile. These repairs await a fresh
+remote run and human review; they do not accept either failed recording.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
@@ -153,8 +166,9 @@ window-local waypoint spacing. Runtime
 faults on missing or mismatched feedback, counts a pass only after every
 waypoint is confirmed, and recomputes measured executed coverage from confirmed
 strokes. The exact two-panel M8 assembly is rigidly transformed as a whole to a
-declared cleaning base with the glass front at `x = 0.60 m` and centre at
-`z = 2.50 m`. Both panes and reachable frame, mullion, reveal, lintel, and sill
+declared cleaning base with the glass front at `x = 0.82 m`, lateral centre at
+`y = 0.25 m`, and vertical centre at `z = 2.50 m`. Both panes and reachable
+frame, mullion, reveal, lintel, and sill
 members are collision participants; farther facade/roof context remains
 kinematic. House-relative geometry is unchanged, and nominal brush contact
 depth remains derived from the accepted R4 contact pose rather than from the

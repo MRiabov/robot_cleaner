@@ -1068,6 +1068,27 @@ terminal pose. The exact M8 house assembly is translated rigidly to the
 declared cleaning base; no pane thickness, relative frame/facade transform,
 contact limit, or source geometry is changed.
 
+### R6 Top-First M8 Failure — 2026-07-19
+
+The first remote run of the complete top-first policy is retained as failed
+evidence. It paused in `ALIGNING_BACKOFF` before water or cleaning contact after
+a `0.063587 m` Cartesian correction was rejected against
+`house.window.front.left.lintel`. The renderer had not received the exact-scene
+clearance profile validated by the analytic preflight and had silently used the
+generic field-localization uncertainty defaults. The renderer and preflight now
+share the explicit `m5-mounted-clearance-exact-m8-review-v2` profile; the
+broader field defaults remain unchanged for runs with real localization and
+environmental uncertainty.
+
+The failed recording also showed the green PBD brush remaining at the sill
+while the rigid cleaning head rose. In the complete M8 scene, the Genesis
+scene-global `cleaning_head` link index differs from its robot-local index. The
+runtime attachment incorrectly used the local value; it now uses the global
+link index and a regression deliberately makes the two values unequal. These
+repairs do not close R6. A new remote run must demonstrate attached brush
+motion, guarded top-first coverage, bounded contact, retraction, and a recording
+accepted by human review.
+
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
 motion. Its point controller rotates in place before translation so physical
