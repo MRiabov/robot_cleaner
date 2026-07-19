@@ -91,7 +91,7 @@ class M8FinalRuntimeScene:
 def load_m8_final_runtime_scene(
     seed: int,
     profile_id: str,
-    frontage_grade_deg: float,
+    frontage_grade_deg: float | None,
     stage_dir: Path,
     *,
     texture_catalog: PreparedResidentialTextureCatalog,
@@ -100,11 +100,11 @@ def load_m8_final_runtime_scene(
     show_viewer: bool,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
-    if frontage_grade_deg == 0.0:
-        raise ValueError("M8_FINAL_RUNTIME_REQUIRES_NON_FLAT_FRONTAGE_GRADE")
     specification = materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
+    if specification.terrain_profile.frontage_grade_deg == 0.0:
+        raise ValueError("M8_FINAL_RUNTIME_REQUIRES_NON_FLAT_FRONTAGE_GRADE")
     candidate = _default_spawn(specification)
     samples = np.asarray(specification.terrain.height_samples, dtype=np.int16)
     if int(np.ptp(samples)) == 0:

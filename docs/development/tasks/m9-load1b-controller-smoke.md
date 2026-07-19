@@ -77,12 +77,17 @@ collision-disabled kinematic visual twins retain final-render UV/material and
 imported-mesh appearance. Native terrain and the articulated robot are rigid.
 The prebuilt scene is transferred without a second initialization, scene, or
 build, then the established runtime-authorized WASD and mast loop owns viewer
-press/release events.
+press/release events. Before enabling that manual authority, the developer
+command may advance at most five additional seconds of simulation in one-second
+increments. It does not assign pose or velocity, and fails closed unless the
+measured planar and angular speeds reach the existing `0.02 m/s` and
+`0.05 rad/s` reset limits.
 
 For a non-interactive physical diagnostic, run:
 
 ```bash
-uv run --locked python scripts/robot/control_final_scene.py --headless-smoke
+just render-dispatch render-m8-final-runtime-smoke \
+  artifacts/milestone-8/final-runtime-control
 ```
 
 The ignored `headless-smoke.json` records the qualified spawn, semantic role
@@ -91,6 +96,20 @@ evaluate human interaction, route execution, cleaning contact, policy behavior,
 M8 acceptance, or M9 acceptance. The current `QUICK_PIPELINE_REVIEW` O8 lock
 may contain development-only gap fixtures, so this command is a developer
 integration surface rather than accepted-source evidence.
+
+The companion `render-m8-final-runtime-viewer-smoke` recipe opens the same
+scene under a virtual display, registers the complete manual viewer key set,
+advances one simulation step, and closes cleanly. Its report proves viewer and
+keybinding startup only; the product owner still owns interactive/visual
+acceptance through `just control-m8-final-scene`.
+
+The seed-811 `dublin-street-close` grade-3 integrated diagnostic materialized
+509 rigid and 1,645 kinematic semantics. It reached the stationary gate after
+500 additional steps (`0.018303 m/s` planar and `0.031627 rad/s` angular),
+drove `0.052538 m`, and stopped at `0.004075 m/s` after 200 stop-settling
+steps. The dispatched run completed in 228.03 seconds. These are developer
+integration measurements only: the quick-review O8 source is not accepted M8
+evidence, and this result does not close `LOAD-1B` or qualify M9.
 
 ## Performance Boundary
 
@@ -108,7 +127,10 @@ just check
 uv run --locked pytest -n 0 -q tests/genesis/environment/test_residential_load_contract.py
 just check-genesis-lifecycle
 just smoke-m9-residential-runtime
-uv run --locked python scripts/robot/control_final_scene.py --headless-smoke
+just render-dispatch render-m8-final-runtime-smoke \
+  artifacts/milestone-8/final-runtime-control
+just render-dispatch render-m8-final-runtime-viewer-smoke \
+  artifacts/milestone-8/final-runtime-control
 ```
 
 The ignored JSON report preserves the exact source and runtime identities and

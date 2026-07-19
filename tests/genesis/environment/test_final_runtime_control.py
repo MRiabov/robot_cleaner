@@ -13,6 +13,11 @@ from robot_cleaner.simulation.genesis.environment import final_runtime
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from scripts.control_m8_final_scene import (
+    _optional_grade,
+    _require_stationary_reset,
+    _settle_stationary_reset,
+)
 
 
 class FakeScene:
@@ -221,3 +226,79 @@ def test_viewer_camera_starts_behind_the_qualified_robot() -> None:
     assert position[2] > candidate.initial_state.position_site_m.z_m
     assert lookat[2] > candidate.initial_state.position_site_m.z_m
     assert position != lookat
+
+
+def test_control_parses_optional_grade_and_rejects_moving_reset() -> None:
+    assert _optional_grade("auto") is None
+    assert _optional_grade("3.5") == 3.5
+    _require_stationary_reset(
+        cast(Any, SimpleNamespace(chassis_velocity=(0.01, 0.0, 0.0, 0.02, 0.0, 0.0)))
+    )
+
+    with pytest.raises(ValueError, match="could not convert string to float"):
+        _optional_grade("steep")
+    with pytest.raises(RuntimeError, match="RESET_PLANAR_SPEED_EXCEEDED"):
+        _require_stationary_reset(
+            cast(
+                Any,
+                SimpleNamespace(chassis_velocity=(0.021, 0.0, 0.0, 0.0, 0.0, 0.0)),
+            )
+        )
+    with pytest.raises(RuntimeError, match="RESET_ANGULAR_SPEED_EXCEEDED"):
+        _require_stationary_reset(
+            cast(
+                Any,
+                SimpleNamespace(chassis_velocity=(0.0, 0.0, 0.0, 0.051, 0.0, 0.0)),
+            )
+        )
+
+
+def test_control_waits_bounded_simulation_time_for_stationary_reset() -> None:
+    observations = [
+        SimpleNamespace(chassis_velocity=(0.0, 0.0, 0.0, 0.08, 0.0, 0.0)),
+        SimpleNamespace(chassis_velocity=(0.0, 0.0, 0.0, 0.04, 0.0, 0.0)),
+    ]
+
+    class FakeEnvironment:
+        def __init__(self) -> None:
+            self.step_counts: list[int] = []
+
+        def step(self, count: int) -> None:
+            self.step_counts.append(count)
+
+        def observe(self) -> object:
+            return observations.pop(0)
+
+    environment = FakeEnvironment()
+    initial = cast(
+        Any, SimpleNamespace(chassis_velocity=(0.0, 0.0, 0.0, 0.12, 0.0, 0.0))
+    )
+
+    result = _settle_stationary_reset(cast(Any, environment), initial)
+
+    assert result.additional_steps == 200
+    assert result.angular_speed_samples_rad_s == (0.12, 0.08, 0.04)
+    assert environment.step_counts == [100, 100]
+
+
+def test_control_fails_closed_when_reset_never_settles() -> None:
+    moving = cast(
+        Any, SimpleNamespace(chassis_velocity=(0.0, 0.0, 0.0, 0.08, 0.0, 0.0))
+    )
+
+    class FakeEnvironment:
+        def __init__(self) -> None:
+            self.step_counts: list[int] = []
+
+        def step(self, count: int) -> None:
+            self.step_counts.append(count)
+
+        def observe(self) -> object:
+            return moving
+
+    environment = FakeEnvironment()
+
+    with pytest.raises(RuntimeError, match="RESET_ANGULAR_SPEED_EXCEEDED"):
+        _settle_stationary_reset(cast(Any, environment), moving)
+
+    assert environment.step_counts == [100, 100, 100, 100, 100]

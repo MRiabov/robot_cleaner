@@ -93,6 +93,14 @@ drive-genesis: control-genesis
 control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
     uv run --locked python scripts/robot/control_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
 
+# Build, reset, drive, and stop the integrated scene without a viewer.
+render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    uv run --locked python scripts/control_m8_final_scene.py --headless-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
+# Prove the integrated scene can open a viewer and own the robot keybindings.
+render-m8-final-runtime-viewer-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    xvfb-run -a uv run --locked python scripts/control_m8_final_scene.py --viewer-startup-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
 # Apply Python formatting.
 format:
     uv run --locked ruff format .
