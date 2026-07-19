@@ -26,6 +26,7 @@ class _ArrayLike(Protocol):
 
 class _Link(Protocol):
     name: str
+    idx: int
     idx_local: int
 
 
@@ -154,7 +155,7 @@ class GenesisRuntimeBrush:
         return self._rest_mean_depth_m - self._mean_exposed_depth(elevation)
 
     def _attach_backing(self) -> None:
-        links = {link.name: link.idx_local for link in self._robot.links}
+        links = {link.name: link.idx for link in self._robot.links}
         head_index = links.get("cleaning_head")
         if head_index is None:
             raise ValueError("Genesis model contract missing cleaning_head link")
