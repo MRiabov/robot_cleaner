@@ -186,25 +186,20 @@ def _poses(
         (passage.minimum.y_m + passage.maximum.y_m) / 2.0,
         0.9,
     )
-    # An axial camera made a closed side gate fill the complete frame and, on
-    # narrow/split-level sites, collapsed into an edge-on boundary-wall view.
-    # Review from the public/front side with a bounded offset away from the house:
-    # this keeps the gate, usable corridor, house wall, outer boundary, and any
-    # narrowing protrusion or terminal step readable in the same image.
+    # A low axial camera makes a closed gate fill the frame, while a low lateral
+    # camera is occluded by either the house or the outer boundary.  Use one
+    # elevated front oblique over the complete passage instead: the gate, house
+    # wall, boundary, narrowing protrusion, and terminal step stay in one view.
     house_direction = 1.0 if house.minimum.x_m > passage_target[0] else -1.0
-    blocked_strip = passage.maximum.x_m - passage.minimum.x_m <= 0.10
     side_access_camera = (
-        passage_target[0] - house_direction * (1.8 if blocked_strip else 2.4),
-        passage.minimum.y_m - (3.2 if blocked_strip else 4.5),
-        2.3 if blocked_strip else 3.2,
+        passage_target[0] - house_direction * 0.8,
+        passage.minimum.y_m - 3.0,
+        7.2,
     )
     side_access_target = (
         passage_target[0],
-        min(
-            passage.minimum.y_m + (0.8 if blocked_strip else 2.4),
-            passage_target[1],
-        ),
-        0.85,
+        passage_target[1],
+        0.45,
     )
     rear_facade_target = (
         (house.minimum.x_m + house.maximum.x_m) / 2.0,
