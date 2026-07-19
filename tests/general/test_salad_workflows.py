@@ -1,4 +1,4 @@
-"""Static contracts for manual-only Salad workflows."""
+"""Static contracts for operator-gated Salad workflows."""
 
 from __future__ import annotations
 
@@ -29,8 +29,13 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
 def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
     workflow = _workflow(IMAGE)
 
-    assert workflow[True] == {"workflow_dispatch": None}
+    assert workflow[True] == {
+        "workflow_dispatch": None,
+        "pull_request": {"types": ["labeled"]},
+    }
     assert workflow["permissions"] == {"contents": "read", "packages": "write"}
+    assert "salad-pilot-image" in workflow["jobs"]["build"]["if"]
+    assert "head.repo.full_name == github.repository" in workflow["jobs"]["build"]["if"]
     text = IMAGE.read_text(encoding="utf-8")
     assert "ghcr.io/" in text
     assert "steps.build.outputs.digest" in text

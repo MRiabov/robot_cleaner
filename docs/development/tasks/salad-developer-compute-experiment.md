@@ -39,7 +39,10 @@ return complete terminal evidence.
 - `salad_session.py`: explicit start/status/stop and measured instance accounting.
 - `salad_dispatch.py`: R2 capabilities, native queue polling, verified restoration.
 - `deploy/developer-compute-salad/`: pinned private image and OVH systemd timer.
-- Manual `salad-worker-image` and `salad-pilot` workflows only.
+- Operator-gated `salad-worker-image` and `salad-pilot` workflows only. Before
+  merge, applying the `salad-pilot-image` label to a same-repository PR permits
+  the image workflow to use GitHub's short-lived package token; fork pull
+  requests and ordinary PR events cannot publish an image.
 
 ## Required Pilot Evidence
 
