@@ -66,12 +66,17 @@ def export_o8_imported_assets_stage(
     output_dir: Path,
     *,
     asset_root: Path | None = None,
+    vegetation_asset_root: Path | None = None,
     catalog_profile: O8CatalogProfile,
 ) -> UsdStageSidecar:
     """Compose every selected O8 object from one generic hash-bound catalog path."""
     catalog_root = asset_root or output_dir / "catalog"
     catalog = _catalog(catalog_root, catalog_profile)
-    o7 = export_o7_vegetation_stage(specification, output_dir / "o7-context")
+    o7 = export_o7_vegetation_stage(
+        specification,
+        output_dir / "o7-context",
+        asset_root=vegetation_asset_root,
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     stage_path = output_dir / "o8-imported-assets.usda"
     stage_path.write_bytes(

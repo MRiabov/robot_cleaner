@@ -435,14 +435,13 @@ def build_usd_fixture_scene(
             colour = (
                 surface_colours[entry.semantic_id]
                 if surface_colours is not None and entry.semantic_id in surface_colours
-                else (
-                    _runtime_texture_surface(
-                        gs, runtime_textures[entry.geometry_digest]
-                    )
-                    if runtime_textures is not None
-                    and entry.geometry_digest in runtime_textures
-                    else None
-                )
+                else None
+            )
+            runtime_surface = (
+                _runtime_texture_surface(gs, runtime_textures[entry.geometry_digest])
+                if runtime_textures is not None
+                and entry.geometry_digest in runtime_textures
+                else None
             )
             opacity_texture = (
                 surface_opacity_textures[entry.semantic_id]
@@ -460,6 +459,11 @@ def build_usd_fixture_scene(
                 and uv_mapping is not None
                 and (prim.IsA(UsdGeom.Cube) or prim.IsA(UsdGeom.Mesh))
             )
+            resolved_surface = (
+                surface_resolver(gs, entry.semantic_id, supports_uv)
+                if surface_resolver is not None
+                else None
+            )
             surface = (
                 gs.surfaces.Default(
                     color=colour,
@@ -472,10 +476,12 @@ def build_usd_fixture_scene(
                 )
                 if opacity_texture is not None
                 else (
-                    surface_resolver(gs, entry.semantic_id, supports_uv)
-                    if surface_resolver is not None
+                    resolved_surface
+                    if resolved_surface is not None
                     else (
-                        gs.surfaces.Default(color=colour)
+                        runtime_surface
+                        if runtime_surface is not None
+                        else gs.surfaces.Default(color=colour)
                         if colour is not None
                         else None
                     )
