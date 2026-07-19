@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly RUNNER_LABELS=robot-ci,robot-ci-ordinary,robot-ci-lightning
+readonly RUNNER_LABELS=robot-ci,robot-ci-ordinary,robot-ci-genesis,robot-ci-lightning
 readonly MANAGED_START='# BEGIN robot-cleaner Lightning CI runners'
 readonly MANAGED_END='# END robot-cleaner Lightning CI runners'
 
