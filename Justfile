@@ -68,9 +68,19 @@ asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REV
 render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="3":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
 
-# Run one focused local validation through shared capacity and centralized logs.
-development-dispatch arguments mode="auto" local_slots="2" remote_slots="3":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+# Route bounded validation locally or through the shared developer-compute queue.
+development-dispatch arguments mode="auto" local_slots="1" provider="github":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} {{if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{quote(local_slots)}} --provider {{quote(provider)}}
+
+# Explicitly start, inspect, or stop the opt-in Salad warm session.
+salad-session-start:
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session start
+
+salad-session-status:
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session status
+
+salad-session-stop force="":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session stop {{if force == "--force" { "--force" } else { "" }}}
 
 # Synchronize all locked dependency groups.
 setup:

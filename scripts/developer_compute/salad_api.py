@@ -138,6 +138,10 @@ class SaladClient:
             ),
         )
 
+    def get_queue(self, name: str) -> dict[str, object]:
+        """Read one queue without exposing its connection details."""
+        return cast(dict[str, object], self._request_json("GET", self._queue_path(name)))
+
     def submit_job(
         self, queue: str, payload: object, *, metadata: dict[str, object]
     ) -> SaladQueueJob:

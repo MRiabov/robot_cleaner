@@ -1,0 +1,225 @@
+from __future__ import annotations
+
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from scripts import development_dispatch
+from scripts.developer_compute.contracts import (
+    ExecutionProfile,
+    JobOrigin,
+    RemoteJobRequest,
+)
+from scripts.developer_compute.object_store import StoredObject
+from scripts.developer_compute.salad_api import (
+    SaladContainerGroup,
+    SaladQueueJob,
+    SaladRateLimit,
+)
+from scripts.developer_compute.salad_contracts import (
+    SaladJobResult,
+    SaladJobStatus,
+)
+from scripts.developer_compute.salad_dispatch import SaladDispatcher
+from scripts.developer_compute.salad_session import SaladSettings
+from scripts.development_dispatch import (
+    DispatchMode,
+    RemoteProvider,
+    ValidationDispatchSettings,
+    dispatch_validation,
+)
+
+
+class _Presigner:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, object], int]] = []
+
+    def generate_presigned_url(
+        self,
+        client_method: str,
+        *,
+        Params: dict[str, object],
+        ExpiresIn: int,
+    ) -> str:
+        self.calls.append((client_method, Params, ExpiresIn))
+        return f"https://objects.invalid/{client_method}?signature=secret"
+
+
+class _Store:
+    bucket = "bucket"
+    prefix = "developer-compute/v1"
+
+    def publish_file(self, path: Path, *, namespace: str, media_type: str) -> StoredObject:
+        assert namespace == "salad-source"
+        assert media_type == "application/gzip"
+        return StoredObject(
+            object_key="developer-compute/v1/salad-source/object",
+            sha256=__import__("hashlib").sha256(path.read_bytes()).hexdigest(),
+            size_bytes=path.stat().st_size,
+            media_type=media_type,
+        )
+
+
+class _Salad:
+    rate_limit = SaladRateLimit()
+
+    def __init__(self, result: SaladJobResult, *, ready: int = 4) -> None:
+        self.result = result
+        self.ready = ready
+        self.submitted: object | None = None
+
+    def get_container_group(self, name: str) -> SaladContainerGroup:
+        return SaladContainerGroup(name, "running", 4, self.ready, False)
+
+    def submit_job(
+        self, queue: str, payload: object, *, metadata: dict[str, object]
+    ) -> SaladQueueJob:
+        del queue, metadata
+        self.submitted = payload
+        return SaladQueueJob("queue-job-1", "pending", "", "")
+
+    def queue_job(self, queue: str, job_id: str) -> SaladQueueJob:
+        del queue, job_id
+        return SaladQueueJob(
+            "queue-job-1", "succeeded", "", "", self.result.model_dump(mode="json")
+        )
+
+
+def _repository(tmp_path: Path) -> tuple[Path, str]:
+    root = tmp_path / "repository"
+    root.mkdir()
+    subprocess.run(("git", "init", "-q"), cwd=root, check=True)
+    subprocess.run(("git", "config", "user.email", "test@example.com"), cwd=root, check=True)
+    subprocess.run(("git", "config", "user.name", "Test"), cwd=root, check=True)
+    (root / "file.py").write_text("value = 1\n", encoding="utf-8")
+    subprocess.run(("git", "add", "."), cwd=root, check=True)
+    subprocess.run(("git", "commit", "-qm", "source"), cwd=root, check=True)
+    revision = subprocess.run(
+        ("git", "rev-parse", "HEAD"),
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return root, revision
+
+
+def _result() -> SaladJobResult:
+    now = datetime.now(tz=UTC)
+    return SaladJobResult(
+        request_id="salad-placeholder",
+        status=SaladJobStatus.SUCCEEDED,
+        exit_code=0,
+        started_at=now,
+        finished_at=now,
+        salad_instance_id="instance-1",
+        salad_machine_id="machine-1",
+        cpu_model="CPU",
+        cpu_features=("avx2",),
+    )
+
+
+def _settings(tmp_path: Path) -> SaladSettings:
+    return SaladSettings(
+        organization="robot-cleaner",
+        project="ci",
+        worker_image="ghcr.io/robot/worker@sha256:" + "a" * 64,
+        credential_path=tmp_path / "credential",
+        state_path=tmp_path / "state.json",
+    )
+
+
+def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    presigner = _Presigner()
+    dispatcher = SaladDispatcher(
+        salad=_Salad(_result()),  # type: ignore[arg-type]
+        settings=settings,
+        store=_Store(),  # type: ignore[arg-type]
+        presigner=presigner,
+    )
+    created = datetime.now(tz=UTC)
+    request = RemoteJobRequest(
+        request_id="salad-job-0001",
+        origin=JobOrigin.DEVELOPMENT,
+        base_revision="a" * 40,
+        source_digest="b" * 64,
+        profile=ExecutionProfile.GENERAL_TESTS,
+        command=("just", "test-general"),
+        artifact_prefix="salad/results/salad-job-0001",
+        created_at=created,
+    )
+    source = StoredObject(
+        object_key="developer-compute/v1/source/object",
+        sha256="c" * 64,
+        size_bytes=100,
+        media_type="application/gzip",
+    )
+
+    envelope = dispatcher.build_envelope(request, source)
+
+    assert envelope.claim.if_none_match is True
+    assert envelope.redacted_summary()["request_id"] == request.request_id
+    assert all(expires == 28_800 for _, _, expires in presigner.calls)
+    claim = next(params for method, params, _ in presigner.calls if params.get("IfNoneMatch"))
+    assert claim["IfNoneMatch"] == "*"
+
+
+def test_salad_dispatch_refuses_to_allocate_or_submit_without_ready_session(
+    tmp_path: Path,
+) -> None:
+    root, revision = _repository(tmp_path)
+    salad = _Salad(_result(), ready=3)
+    dispatcher = SaladDispatcher(
+        salad=salad,  # type: ignore[arg-type]
+        settings=_settings(tmp_path),
+        store=_Store(),  # type: ignore[arg-type]
+        presigner=_Presigner(),
+    )
+
+    try:
+        dispatcher.submit(
+            root=root,
+            command=("just", "check"),
+            source_revision=revision,
+            source_dirty=False,
+            source_digest="d" * 64,
+        )
+    except RuntimeError as error:
+        assert str(error) == "SALAD_SESSION_NOT_READY"
+    else:
+        raise AssertionError("unready Salad session accepted work")
+    assert salad.submitted is None
+
+
+def test_development_dispatch_routes_only_explicit_salad_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(
+        development_dispatch,
+        "source_state",
+        lambda root: ("a" * 40, False, "b" * 64),
+    )
+
+    def fake_submit(**values: object) -> tuple[RemoteJobRequest, str, SaladJobResult]:
+        calls.append(tuple(values["command"]))  # type: ignore[arg-type]
+        return object(), "salad-queue-job", object()  # type: ignore[return-value]
+
+    import scripts.developer_compute.salad_dispatch as salad_dispatch
+
+    monkeypatch.setattr(salad_dispatch, "submit_salad_job", fake_submit)
+    settings = ValidationDispatchSettings(
+        mode=DispatchMode.REMOTE,
+        provider=RemoteProvider.SALAD,
+        lock_dir=tmp_path / "locks",
+        record_dir=tmp_path / "records",
+    )
+
+    record = dispatch_validation(tmp_path, ("just", "check"), settings)
+
+    assert record.remote_provider is RemoteProvider.SALAD
+    assert record.remote_job_id == "salad-queue-job"
+    assert calls == [("just", "check")]

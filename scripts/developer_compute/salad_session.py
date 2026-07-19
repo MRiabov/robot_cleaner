@@ -1,0 +1,348 @@
+"""Explicit warm-session lifecycle and measured Salad spend accounting."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import tempfile
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Sequence
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from scripts.developer_compute.salad_api import (
+    SaladApiError,
+    SaladClient,
+    SaladContainerGroup,
+    SaladInstance,
+    SaladQueueJob,
+)
+from scripts.developer_compute.salad_contracts import (
+    SaladInstanceEpoch,
+    SaladJobResult,
+    SaladSessionState,
+)
+
+_ACTIVE_JOB_STATES = {"pending", "running"}
+_RUNNING_INSTANCE_STATES = {"running", "ready"}
+
+
+class SaladSettings(BaseSettings):
+    """Non-secret provider coordinates and bounded session policy."""
+
+    model_config = SettingsConfigDict(env_prefix="SALAD_", extra="ignore", frozen=True)
+
+    organization: str
+    project: str
+    credential_path: Path = Path(
+        "/run/credentials/developer-compute-salad/salad-api-key"
+    )
+    api_url: str = "https://api.salad.com/api/public"
+    group_name: str = "robot-compute-cpu"
+    queue_name: str = "robot-compute-cpu"
+    worker_image: str
+    state_path: Path = Path("/var/lib/developer-compute-salad/state.json")
+    replicas: int = Field(default=4, ge=1, le=4)
+    cpu: int = Field(default=8, ge=1, le=16)
+    memory_mb: int = Field(default=16_384, ge=1024, le=61_440)
+    storage_bytes: int = Field(default=25 * 1024**3, ge=1024**3)
+    hourly_instance_usd: float = Field(default=0.048, gt=0.0)
+    warning_usd: float = Field(default=40.0, gt=0.0)
+    stop_usd: float = Field(default=60.0, gt=0.0)
+    idle_minutes: int = Field(default=90, ge=15, le=720)
+
+
+class SaladStateStore:
+    """Atomic credential-free persistence for session accounting."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def load(self, now: datetime) -> SaladSessionState:
+        if not self.path.exists():
+            return _empty_state(now)
+        state = SaladSessionState.model_validate_json(
+            self.path.read_text(encoding="utf-8")
+        )
+        if state.billing_month != now.strftime("%Y-%m"):
+            return _empty_state(now)
+        return state
+
+    def save(self, state: SaladSessionState) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, name = tempfile.mkstemp(prefix=".salad-state-", dir=self.path.parent)
+        temporary = Path(name)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(state.model_dump_json(indent=2) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            temporary.chmod(0o600)
+            temporary.replace(self.path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+class SaladSessionManager:
+    """Provision, observe, and stop a four-worker explicit session."""
+
+    def __init__(
+        self,
+        settings: SaladSettings,
+        *,
+        client: SaladClient | None = None,
+        store: SaladStateStore | None = None,
+    ) -> None:
+        self.settings = settings
+        self.client = client or SaladClient(
+            organization=settings.organization,
+            project=settings.project,
+            credential_path=settings.credential_path,
+            api_url=settings.api_url,
+        )
+        self.store = store or SaladStateStore(settings.state_path)
+
+    def ensure(self) -> None:
+        """Idempotently create the queue and zero-replica container group."""
+        try:
+            self.client.get_queue(self.settings.queue_name)
+        except SaladApiError as error:
+            if error.code != "SALAD_RESOURCE_NOT_FOUND":
+                raise
+            self.client.create_queue(
+                self.settings.queue_name, "Robot cleaner CPU development jobs"
+            )
+        try:
+            self.client.get_container_group(self.settings.group_name)
+        except SaladApiError as error:
+            if error.code != "SALAD_RESOURCE_NOT_FOUND":
+                raise
+            self.client.create_container_group(self._group_payload())
+
+    def start(self, now: datetime | None = None) -> SaladSessionState:
+        """Explicitly request all four workers after enforcing the spend stop."""
+        timestamp = now or datetime.now(tz=UTC)
+        self.ensure()
+        state = self.status(timestamp)
+        if self.estimated_cost(state, timestamp) >= self.settings.stop_usd:
+            raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
+        self.client.update_replicas(self.settings.group_name, self.settings.replicas)
+        updated = state.model_copy(
+            update={
+                "desired_replicas": self.settings.replicas,
+                "last_activity_at": timestamp,
+                "stopped_reason": None,
+            }
+        )
+        self.store.save(updated)
+        return updated
+
+    def wait_ready(self, timeout_seconds: int = 2700) -> SaladSessionState:
+        """Wait for all explicitly requested replicas while showing progress."""
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            state = self.status()
+            print(
+                f"Salad workers ready: {state.ready_replicas}/{state.desired_replicas}",
+                flush=True,
+            )
+            if state.ready_replicas >= state.desired_replicas > 0:
+                return state
+            if time.monotonic() >= deadline:
+                raise TimeoutError("SALAD_SESSION_READY_TIMEOUT")
+            time.sleep(self.client.rate_limit.poll_seconds)
+
+    def status(self, now: datetime | None = None) -> SaladSessionState:
+        """Refresh ready capacity and account only observed worker/job seconds."""
+        timestamp = now or datetime.now(tz=UTC)
+        previous = self.store.load(timestamp)
+        group = self.client.get_container_group(self.settings.group_name)
+        instances = self.client.instances(self.settings.group_name)
+        jobs = self.client.queue_jobs(self.settings.queue_name)
+        state = self._observed_state(previous, group, instances, jobs, timestamp)
+        self.store.save(state)
+        return state
+
+    def stop(
+        self, *, force: bool = False, reason: str = "operator", now: datetime | None = None
+    ) -> SaladSessionState:
+        """Scale to zero without silently terminating active jobs."""
+        timestamp = now or datetime.now(tz=UTC)
+        state = self.status(timestamp)
+        if state.active_jobs and not force:
+            raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
+        self.client.update_replicas(self.settings.group_name, 0)
+        stopped = state.model_copy(
+            update={"desired_replicas": 0, "stopped_reason": reason}
+        )
+        self.store.save(stopped)
+        return stopped
+
+    def reconcile(self, now: datetime | None = None) -> SaladSessionState:
+        """Stop an idle explicit session; never scale up from queue demand."""
+        timestamp = now or datetime.now(tz=UTC)
+        state = self.status(timestamp)
+        idle = timestamp - state.last_activity_at
+        if (
+            state.desired_replicas > 0
+            and state.active_jobs == 0
+            and idle >= timedelta(minutes=self.settings.idle_minutes)
+        ):
+            return self.stop(reason="idle-timeout", now=timestamp)
+        return state
+
+    def estimated_cost(
+        self, state: SaladSessionState, now: datetime | None = None
+    ) -> float:
+        timestamp = now or datetime.now(tz=UTC)
+        active = sum(
+            max(0.0, (timestamp - epoch.running_since).total_seconds())
+            for epoch in state.epochs
+        )
+        hours = (state.running_instance_seconds + active) / 3600.0
+        return round(hours * self.settings.hourly_instance_usd, 6)
+
+    def _observed_state(
+        self,
+        previous: SaladSessionState,
+        group: SaladContainerGroup,
+        instances: tuple[SaladInstance, ...],
+        jobs: tuple[SaladQueueJob, ...],
+        now: datetime,
+    ) -> SaladSessionState:
+        old_epochs = {item.instance_id: item for item in previous.epochs}
+        running_ids = {
+            item.instance_id
+            for item in instances
+            if item.state.casefold() in _RUNNING_INSTANCE_STATES
+        }
+        elapsed = previous.running_instance_seconds + sum(
+            max(0.0, (now - epoch.running_since).total_seconds())
+            for instance_id, epoch in old_epochs.items()
+            if instance_id not in running_ids
+        )
+        epochs = tuple(
+            old_epochs.get(instance_id)
+            or SaladInstanceEpoch(instance_id=instance_id, running_since=now)
+            for instance_id in sorted(running_ids)
+        )
+        active = sum(job.status.casefold() in _ACTIVE_JOB_STATES for job in jobs)
+        accounted = set(previous.accounted_job_ids)
+        compute_seconds = previous.compute_seconds
+        completed_jobs = previous.completed_jobs
+        last_activity = previous.last_activity_at
+        for job in jobs:
+            if job.status.casefold() in _ACTIVE_JOB_STATES:
+                last_activity = now
+            if job.job_id in accounted or job.status.casefold() not in {
+                "succeeded",
+                "failed",
+                "cancelled",
+            }:
+                continue
+            accounted.add(job.job_id)
+            completed_jobs += 1
+            result = _job_result(job)
+            if result is not None:
+                compute_seconds += max(
+                    0.0, (result.finished_at - result.started_at).total_seconds()
+                )
+                last_activity = max(last_activity, result.finished_at)
+        return SaladSessionState(
+            billing_month=now.strftime("%Y-%m"),
+            desired_replicas=group.replicas,
+            ready_replicas=min(4, sum(instance.ready for instance in instances)),
+            active_jobs=active,
+            completed_jobs=completed_jobs,
+            running_instance_seconds=elapsed,
+            compute_seconds=compute_seconds,
+            last_activity_at=last_activity,
+            epochs=epochs,
+            accounted_job_ids=tuple(sorted(accounted))[-1000:],
+            stopped_reason=previous.stopped_reason,
+        )
+
+    def _group_payload(self) -> dict[str, object]:
+        return {
+            "name": self.settings.group_name,
+            "display_name": "Robot cleaner CPU development workers",
+            "autostart_policy": True,
+            "restart_policy": "always",
+            "priority": "batch",
+            "replicas": 0,
+            "container": {
+                "image": self.settings.worker_image,
+                "resources": {
+                    "cpu": self.settings.cpu,
+                    "memory": self.settings.memory_mb,
+                    "storage_amount": self.settings.storage_bytes,
+                },
+            },
+            "queue_connection": {
+                "queue_name": self.settings.queue_name,
+                "path": "/execute",
+                "port": 8080,
+            },
+            "startup_probe": {
+                "http": {"path": "/ready", "port": 8080, "scheme": "http"},
+                "period_seconds": 10,
+                "timeout_seconds": 3,
+                "failure_threshold": 360,
+            },
+            "readiness_probe": {
+                "http": {"path": "/ready", "port": 8080, "scheme": "http"},
+                "period_seconds": 10,
+                "timeout_seconds": 3,
+                "failure_threshold": 3,
+            },
+        }
+
+
+def _job_result(job: SaladQueueJob) -> SaladJobResult | None:
+    try:
+        if isinstance(job.output, str):
+            return SaladJobResult.model_validate_json(job.output)
+        if isinstance(job.output, dict):
+            return SaladJobResult.model_validate_json(json.dumps(job.output))
+    except ValueError:
+        return None
+    return None
+
+
+def _empty_state(now: datetime) -> SaladSessionState:
+    return SaladSessionState(
+        billing_month=now.strftime("%Y-%m"), last_activity_at=now
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("ensure", "start", "status", "stop", "reconcile"))
+    parser.add_argument("--force", action="store_true")
+    arguments = parser.parse_args(argv)
+    manager = SaladSessionManager(SaladSettings())
+    if arguments.command == "ensure":
+        manager.ensure()
+        return 0
+    if arguments.command == "start":
+        manager.start()
+        state = manager.wait_ready()
+    elif arguments.command == "status":
+        state = manager.status()
+    elif arguments.command == "stop":
+        state = manager.stop(force=arguments.force)
+    else:
+        state = manager.reconcile()
+    payload = state.model_dump(mode="json")
+    payload["estimated_cost_usd"] = manager.estimated_cost(state)
+    payload["warning"] = payload["estimated_cost_usd"] >= manager.settings.warning_usd
+    print(json.dumps(payload, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

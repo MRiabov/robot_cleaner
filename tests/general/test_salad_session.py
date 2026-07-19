@@ -1,0 +1,170 @@
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from scripts.developer_compute.salad_api import (
+    SaladContainerGroup,
+    SaladInstance,
+    SaladQueueJob,
+)
+from scripts.developer_compute.salad_contracts import (
+    SaladJobResult,
+    SaladJobStatus,
+    SaladSessionState,
+)
+from scripts.developer_compute.salad_session import (
+    SaladSessionManager,
+    SaladSettings,
+    SaladStateStore,
+)
+
+
+class _Client:
+    def __init__(self) -> None:
+        self.replicas = 0
+        self.instances_value: tuple[SaladInstance, ...] = ()
+        self.jobs_value: tuple[SaladQueueJob, ...] = ()
+        self.updates: list[int] = []
+
+    def get_queue(self, _name: str) -> dict[str, object]:
+        return {"name": "queue"}
+
+    def get_container_group(self, name: str) -> SaladContainerGroup:
+        return SaladContainerGroup(name, "running", self.replicas, 0, False)
+
+    def instances(self, _name: str) -> tuple[SaladInstance, ...]:
+        return self.instances_value
+
+    def queue_jobs(self, _name: str) -> tuple[SaladQueueJob, ...]:
+        return self.jobs_value
+
+    def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
+        self.replicas = replicas
+        self.updates.append(replicas)
+        return SaladContainerGroup(name, "running", replicas, 0, False)
+
+
+def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
+    settings = SaladSettings(
+        organization="robot-cleaner",
+        project="ci",
+        worker_image="ghcr.io/robot/worker@sha256:" + "a" * 64,
+        credential_path=tmp_path / "credential",
+        state_path=tmp_path / "state.json",
+    )
+    return SaladSessionManager(
+        settings,
+        client=client,  # type: ignore[arg-type]
+        store=SaladStateStore(settings.state_path),
+    )
+
+
+def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
+    client = _Client()
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 10, tzinfo=UTC)
+
+    status = manager.status(now)
+    started = manager.start(now)
+
+    assert status.desired_replicas == 0
+    assert started.desired_replicas == 4
+    assert client.updates == [4]
+
+
+def test_salad_session_refuses_stop_with_active_job(tmp_path: Path) -> None:
+    client = _Client()
+    client.replicas = 4
+    client.jobs_value = (
+        SaladQueueJob(
+            "job-1",
+            "running",
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:01:00Z",
+        ),
+    )
+    manager = _manager(tmp_path, client)
+
+    with pytest.raises(RuntimeError, match="SALAD_SESSION_HAS_ACTIVE_JOBS"):
+        manager.stop()
+
+    assert client.updates == []
+
+
+def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
+    client = _Client()
+    client.replicas = 4
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 12, tzinfo=UTC)
+    manager.store.save(
+        SaladSessionState(
+            billing_month="2026-07",
+            desired_replicas=4,
+            last_activity_at=now - timedelta(minutes=91),
+        )
+    )
+
+    state = manager.reconcile(now)
+
+    assert state.desired_replicas == 0
+    assert state.stopped_reason == "idle-timeout"
+    assert client.updates == [0]
+
+
+def test_salad_session_accounts_instance_and_compute_seconds_once(tmp_path: Path) -> None:
+    client = _Client()
+    client.replicas = 4
+    manager = _manager(tmp_path, client)
+    started = datetime(2026, 7, 19, 10, tzinfo=UTC)
+    client.instances_value = (
+        SaladInstance("instance-1", "machine-1", "running", True, ""),
+    )
+    manager.status(started)
+    result = SaladJobResult(
+        request_id="salad-job-0001",
+        status=SaladJobStatus.SUCCEEDED,
+        exit_code=0,
+        started_at=started,
+        finished_at=started + timedelta(seconds=30),
+        salad_instance_id="instance-1",
+        salad_machine_id="machine-1",
+        cpu_model="CPU",
+        cpu_features=("avx2",),
+    )
+    client.instances_value = ()
+    client.jobs_value = (
+        SaladQueueJob(
+            "job-1",
+            "succeeded",
+            started.isoformat(),
+            (started + timedelta(seconds=30)).isoformat(),
+            result.model_dump(mode="json"),
+        ),
+    )
+
+    state = manager.status(started + timedelta(hours=1))
+    repeated = manager.status(started + timedelta(hours=2))
+
+    assert state.running_instance_seconds == 3600
+    assert state.compute_seconds == 30
+    assert repeated.compute_seconds == 30
+    assert manager.estimated_cost(state, started + timedelta(hours=1)) == 0.048
+
+
+def test_salad_session_enforces_monthly_stop_before_scale_up(tmp_path: Path) -> None:
+    client = _Client()
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 10, tzinfo=UTC)
+    manager.store.save(
+        SaladSessionState(
+            billing_month="2026-07",
+            running_instance_seconds=60 / 0.048 * 3600,
+            last_activity_at=now,
+        )
+    )
+
+    with pytest.raises(RuntimeError, match="SALAD_MONTHLY_SPEND_STOP"):
+        manager.start(now)
+
+    assert client.updates == []

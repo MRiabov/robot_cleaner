@@ -180,5 +180,5 @@ class SaladSessionState(StrictContract):
     compute_seconds: float = Field(default=0.0, ge=0.0)
     last_activity_at: datetime
     epochs: tuple[SaladInstanceEpoch, ...] = ()
+    accounted_job_ids: tuple[str, ...] = ()
     stopped_reason: str | None = None
-
