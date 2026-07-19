@@ -18,6 +18,8 @@ from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 
+_DRIVE_PROFILE_ID = "tralee-wide-gated-semi"
+
 
 def _materialize_o1_runtime_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None
@@ -100,7 +102,13 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
     reports = tuple(
         collect_o1_terrain_evidence(
             ResidentialSceneGenerator().generate(
-                seed, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+                seed,
+                (
+                    _DRIVE_PROFILE_ID
+                    if seed % 2 == 0
+                    else "dublin-raised-basement-terrace"
+                ),
+                frontage_grade_deg=0.0,
             )
         )
         for seed in range(7)
@@ -161,7 +169,7 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
 
 def test_o1_evidence_rejects_a_partial_driveway_assembly() -> None:
     specification = ResidentialSceneGenerator().generate(
-        0, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+        0, _DRIVE_PROFILE_ID, frontage_grade_deg=0.0
     )
     without_crossing = specification.model_copy(
         update={
@@ -180,7 +188,7 @@ def test_o1_evidence_rejects_a_partial_driveway_assembly() -> None:
 def test_o1_ground_ownership_evidence_rejects_a_customer_drive_across_lot_boundary() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(202, _DRIVE_PROFILE_ID)
     driveway_index = next(
         index
         for index, item in enumerate(scene.objects)
@@ -241,7 +249,7 @@ def test_o1_steep_frontage_exports_steps_terraces_and_retaining_faces(
 def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> None:
     """Moderate treads may not be buried; steep access has no retained void."""
     moderate = ResidentialSceneGenerator().generate(
-        3012, "dublin-raised-basement-terrace", frontage_grade_deg=12.0
+        3012, _DRIVE_PROFILE_ID, frontage_grade_deg=12.0
     )
     moderate_objects = {item.semantic_id: item for item in moderate.objects}
     steps = tuple(
@@ -295,9 +303,7 @@ def test_o1_grade_access_components_are_visible_or_explicitly_supported() -> Non
 @pytest.mark.genesis
 def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> None:
     """The 12-degree drive/path surface must not cut diagonally through grass."""
-    scene = _materialize_o1_runtime_specification(
-        3012, "dublin-raised-basement-terrace", 12.0
-    )
+    scene = _materialize_o1_runtime_specification(3012, _DRIVE_PROFILE_ID, 12.0)
     objects = {item.semantic_id: item for item in scene.objects}
 
     driveway = objects["terrain.driveway"].geometry
@@ -349,7 +355,7 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
 def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     """A negative roll must not use the drive AABB's opposite high corner."""
     scene = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace", frontage_grade_deg=-12.0
+        202, _DRIVE_PROFILE_ID, frontage_grade_deg=-12.0
     )
     objects = {item.semantic_id: item for item in scene.objects}
     drive = objects["terrain.driveway"].geometry
@@ -384,9 +390,7 @@ def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     # moderate tread must have a named support down to one grounded stair base,
     # while the final level landing meets the field at its lower face. A thin
     # overlapping inclined path is not support evidence.
-    runtime_scene = _materialize_o1_runtime_specification(
-        202, "dublin-raised-basement-terrace", -12.0
-    )
+    runtime_scene = _materialize_o1_runtime_specification(202, _DRIVE_PROFILE_ID, -12.0)
     runtime_objects = {item.semantic_id: item for item in runtime_scene.objects}
     runtime_steps = tuple(
         runtime_objects[f"site.grade.entrance-step.{index}"].geometry
@@ -510,7 +514,7 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
         collect_o1_terrain_evidence(
             _materialize_o1_runtime_specification(
                 202,
-                "dublin-raised-basement-terrace",
+                _DRIVE_PROFILE_ID,
                 frontage_grade_deg,
             )
         )
@@ -531,7 +535,7 @@ def test_o1_fixed_frontage_grade_cases_measure_materialized_datums_and_access() 
             )
 
     steep_specification = _materialize_o1_runtime_specification(
-        202, "dublin-raised-basement-terrace", 30.0
+        202, _DRIVE_PROFILE_ID, 30.0
     )
     steep_profile = steep_specification.terrain_profile
     assert steep_profile.frontage_target_rise_m == pytest.approx(1.5)
@@ -601,7 +605,7 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
     """A grade must not leave garden/context components at the flat-site datum."""
     specification = _materialize_o1_runtime_specification(
         3012,
-        "dublin-raised-basement-terrace",
+        _DRIVE_PROFILE_ID,
         12.0,
     )
     objects = {item.semantic_id: item for item in specification.objects}
@@ -627,7 +631,7 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
     """Rough lawn regions must remain distinct from road and plinth support."""
     specification = _materialize_o1_runtime_specification(
         3030,
-        "dublin-raised-basement-terrace",
+        _DRIVE_PROFILE_ID,
         30.0,
     )
     objects = {item.semantic_id: item for item in specification.objects}
