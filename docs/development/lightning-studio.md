@@ -239,6 +239,9 @@ slot 0 maps to the first Studio, slot 1 to the second, and slot 2 to the third.
 Each selected Studio starts and bootstraps on demand, retains its repository,
 dependency environment, and Genesis caches at the edge, and remains available
 for warm follow-up work until Lightning auto-sleep or an explicit stop.
+The bootstrap includes `p7zip-full` because the pinned O7 bush and hedge source
+is a `.7z` archive; a cold render worker can therefore materialize vegetation
+without relying on a laptop-prepared cache.
 It accepts only existing
 `render-*` recipes; CI, qualification, deployment, and arbitrary commands are
 outside this routing boundary and continue to use their owning execution

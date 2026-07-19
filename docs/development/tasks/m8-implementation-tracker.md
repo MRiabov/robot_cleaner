@@ -1706,6 +1706,20 @@ manifests intentionally retain a flat placeholder height array, this bridge
 invokes the shipped deterministic terrain compiler from each unit's exact
 seed/profile/frontage-grade identity before enforcing non-zero relief; it keeps
 the original neutral manifest digest as source provenance.
+`just render-dispatch render-dqa-source-batch ...` is the scalable dataset-only
+entry point over the same materializer. Its default shard requests seeds `0-9`
+and ten lot-local RGB frames per seed, for 100 training-source images in total;
+depth, stable semantic IDs, normals, camera calibration, scene identity, and
+digests remain adjacent sidecars rather than additional RGB examples.
+`seed_count`, `images_per_seed`, and deterministic whole-seed sharding are
+explicit command axes. Increasing `images_per_seed` keeps all calibrated views
+from one immutable scene under one `reconstruction_group_id`, and sharding never
+splits that group across workers. The command materializes visual geometry and
+non-flat exact terrain without requiring a qualified rigid spawn, controller
+reset, or motion; every requested sample remains either one capture or one
+recorded failure without retry or replacement. These outputs are source data
+for later `DATA-1`, `DQA-13`, and `DQA-14` work, not evidence that their label,
+diversity, split, reconstruction, or model-quality gates pass.
 Until an `M8_REVIEW` O8 catalog replaces the current
 `QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
 blocked from final acceptance rather than being mislabeled as qualification

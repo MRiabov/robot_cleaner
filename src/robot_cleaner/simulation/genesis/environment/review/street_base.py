@@ -851,6 +851,21 @@ def o1_runtime_camera_poses(
 
 
 @cache
+def materialize_o1_visual_specification(
+    seed: int, profile_id: str, frontage_grade_deg: float | None = None
+) -> ResidentialSceneSpec:
+    """Materialize exact visual geometry without requiring a physics spawn."""
+    specification = ResidentialSceneGenerator().generate(
+        seed, profile_id, frontage_grade_deg=frontage_grade_deg
+    )
+    terrain = materialize_o1_terrain(
+        specification.terrain_profile, specification.objects
+    )
+    objects = _mount_o1_customer_objects_to_materialized_terrain(specification, terrain)
+    return specification.model_copy(update={"terrain": terrain, "objects": objects})
+
+
+@cache
 def materialize_o1_runtime_specification(
     seed: int,
     profile_id: str,
@@ -865,13 +880,11 @@ def materialize_o1_runtime_specification(
     blocked O1 terrain/review fixtures. Generic review specifications retain
     provisional generated traversable support and make no admission claim.
     """
-    specification = ResidentialSceneGenerator().generate(
-        seed, profile_id, frontage_grade_deg=frontage_grade_deg
+    specification = materialize_o1_visual_specification(
+        seed, profile_id, frontage_grade_deg
     )
-    terrain = materialize_o1_terrain(
-        specification.terrain_profile, specification.objects
-    )
-    objects = _mount_o1_customer_objects_to_materialized_terrain(specification, terrain)
+    terrain = specification.terrain
+    objects = specification.objects
     access_plan = compile_residential_access_plan(
         objects,
         specification.stay_region,

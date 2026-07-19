@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v3"
+BOOTSTRAP_REVISION = "robot-cleaner-lightning-bootstrap-v4"
 MAX_LIGHTNING_CI_RUNNERS = 3
 REMOTE_TRANSFER_DIR = ".robot-cleaner-transfer"
 SYNC_MANIFEST = ".lightning-source-manifest.json"
@@ -468,7 +468,7 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
             "  }",
             "  apt_with_retry update",
             "  apt_with_retry install --yes --no-install-recommends "
-            "libegl1 libopengl0 curl git util-linux",
+            "libegl1 libopengl0 curl git util-linux p7zip-full",
             "  if ! command -v uv >/dev/null 2>&1; then",
             "    curl -LsSf https://astral.sh/uv/0.9.8/install.sh | sh",
             "  fi",
