@@ -204,6 +204,11 @@ render-m8-o7-vegetation asset_root="artifacts/milestone-8/o7-imported-vegetation
 render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" output_dir="artifacts/milestone-8/o9-neighbourhood-context":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} residential-environment-demo --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
+# Render the integrated O1--O9 scene with non-flat terrain, PBR surfaces,
+# imported vegetation/assets, and the final whole-site camera portfolio.
+render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-scene":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_m8_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --output-dir {{quote(output_dir)}}
+
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
 render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures" seed="202" profile="rear-family-clutter":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o8-local-fixtures --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
