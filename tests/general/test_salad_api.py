@@ -207,6 +207,7 @@ def test_salad_client_maps_rate_limit_without_leaking_body(tmp_path: Path) -> No
 
     assert caught.value.code == "SALAD_RATE_LIMITED"
     assert caught.value.retry_after == 9
+    assert "HTTP 429" in str(caught.value)
     assert "secret" not in str(caught.value)
 
 

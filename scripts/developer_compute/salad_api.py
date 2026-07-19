@@ -95,7 +95,8 @@ class SaladApiError(RuntimeError):
         status: int | None = None,
         retry_after: int | None = None,
     ) -> None:
-        super().__init__(code)
+        message = f"{code} (HTTP {status})" if status is not None else code
+        super().__init__(message)
         self.code = code
         self.status = status
         self.retry_after = retry_after

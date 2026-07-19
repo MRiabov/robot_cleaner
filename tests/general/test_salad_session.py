@@ -133,6 +133,8 @@ def test_settings_load_from_primary_checkout_dotenv(tmp_path: Path) -> None:
 
     assert settings.organization == "robot-cleaner"
     assert settings.project == "default"
+    assert settings.group_name == "robot-compute-cpu-v3"
+    assert settings.queue_name == "robot-compute-cpu"
     assert settings.registry_credential_path == repository / ".env"
 
 
