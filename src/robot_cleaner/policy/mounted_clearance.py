@@ -70,17 +70,24 @@ class MountedClearanceParameters:
     """Conservative P0 envelope and freshness inputs, pending calibration."""
 
     revision: str = "m5-mounted-clearance-v3"
-    mast_radius_m: float = 0.07
+    mast_radius_m: float = 0.025
+    mast_segment_radii_m: tuple[float, ...] = (
+        0.025,
+        0.022,
+        0.019,
+        0.016,
+        0.013,
+    )
     tool_back_extent_m: float = 0.055
     tool_front_extent_m: float = 0.175
     tool_lateral_half_extent_m: float = 0.175
     tool_axial_half_extent_m: float = 0.06
-    rigid_tool_back_extent_m: float = 0.055
-    rigid_tool_front_extent_m: float = 0.095
-    rigid_tool_lateral_half_extent_m: float = 0.15
-    rigid_tool_axial_half_extent_m: float = 0.05
+    rigid_tool_back_extent_m: float = 0.030
+    rigid_tool_front_extent_m: float = 0.060
+    rigid_tool_lateral_half_extent_m: float = 0.120
+    rigid_tool_axial_half_extent_m: float = 0.030
     tool_sweep_sample_spacing_m: float = 0.02
-    hose_allowance_m: float = 0.05
+    hose_allowance_m: float = 0.008
     safety_margin_m: float = 0.03
     base_pose_error_bound_m: float = 0.02
     target_error_bound_m: float = 0.02
@@ -121,6 +128,11 @@ class MountedClearanceParameters:
         if (
             not self.revision
             or any(not isfinite(value) or value < 0.0 for value in values)
+            or not self.mast_segment_radii_m
+            or any(
+                not isfinite(value) or value <= 0.0
+                for value in self.mast_segment_radii_m
+            )
             or self.maximum_pose_age_s <= 0.0
             or self.tool_sweep_sample_spacing_m <= 0.0
         ):
@@ -267,7 +279,13 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         tool_path = (pose.position_m, target_head_position_m)
         centerline = mast_geometry.centerline_positions_m
         mast_paths = tuple(zip(centerline, centerline[1:], strict=False))
-        target_axis = (centerline[0], target_head_position_m)
+        mast_radii = _mast_radii_for_paths(self.parameters, len(mast_paths))
+        predicted_centerline = _straight_centerline_like(
+            centerline, target_head_position_m
+        )
+        predicted_mast_paths = tuple(
+            zip(predicted_centerline, predicted_centerline[1:], strict=False)
+        )
         minimum_clearance: float | None = None
         for obstacle in self.obstacles:
             rigid_tool_blocked = _swept_tool_envelope_intersects_bounds(
@@ -307,34 +325,48 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                     ),
                 )
             )
-            mast_inflation = (
-                self.parameters.mast_radius_m
-                + self.parameters.hose_allowance_m
-                + inflation
-            )
             current_mast_blocked = any(
                 _segment_intersects_inflated_bounds(
                     start,
                     (
-                        _shorten_segment_end(start, end, mast_inflation)
+                        _shorten_segment_end(start, end, segment_inflation)
                         if index == len(mast_paths) - 1
                         else end
                     ),
                     obstacle.bounds,
-                    mast_inflation,
+                    segment_inflation,
                 )
-                for index, (start, end) in enumerate(mast_paths)
+                for index, ((start, end), radius_m) in enumerate(
+                    zip(mast_paths, mast_radii, strict=True)
+                )
+                if (
+                    segment_inflation := radius_m
+                    + self.parameters.hose_allowance_m
+                    + self.parameters.static_uncertainty_m
+                    + mast_geometry.position_error_bound_m
+                )
             )
-            predicted_mast_inflation = (
-                mast_inflation + self.parameters.future_flex_error_bound_m
-            )
-            predicted_mast_blocked = _segment_intersects_inflated_bounds(
-                target_axis[0],
-                _shorten_segment_end(
-                    target_axis[0], target_axis[1], predicted_mast_inflation
-                ),
-                obstacle.bounds,
-                predicted_mast_inflation,
+            predicted_mast_blocked = any(
+                _segment_intersects_inflated_bounds(
+                    start,
+                    (
+                        _shorten_segment_end(start, end, segment_inflation)
+                        if index == len(predicted_mast_paths) - 1
+                        else end
+                    ),
+                    obstacle.bounds,
+                    segment_inflation,
+                )
+                for index, ((start, end), radius_m) in enumerate(
+                    zip(predicted_mast_paths, mast_radii, strict=True)
+                )
+                if (
+                    segment_inflation := radius_m
+                    + self.parameters.hose_allowance_m
+                    + self.parameters.static_uncertainty_m
+                    + mast_geometry.position_error_bound_m
+                    + self.parameters.future_flex_error_bound_m
+                )
             )
             if (
                 rigid_tool_blocked
@@ -613,6 +645,43 @@ def _segment_intersects_inflated_bounds(
     )
 
 
+def _mast_radii_for_paths(
+    parameters: MountedClearanceParameters, path_count: int
+) -> tuple[float, ...]:
+    if path_count == len(parameters.mast_segment_radii_m):
+        return parameters.mast_segment_radii_m
+    return (parameters.mast_radius_m,) * path_count
+
+
+def _straight_centerline_like(
+    measured_centerline: tuple[tuple[float, float, float], ...],
+    target_head_position_m: tuple[float, float, float],
+) -> tuple[tuple[float, float, float], ...]:
+    """Preserve measured stage-length fractions on the predicted straight axis."""
+    lengths = tuple(
+        dist(start, end)
+        for start, end in zip(
+            measured_centerline, measured_centerline[1:], strict=False
+        )
+    )
+    total_length = sum(lengths)
+    if total_length <= 1.0e-12:
+        raise ValueError("mounted mast centerline must have positive length")
+    origin = measured_centerline[0]
+    fractions = [0.0]
+    traversed = 0.0
+    for length_m in lengths:
+        traversed += length_m
+        fractions.append(traversed / total_length)
+    return tuple(
+        tuple(
+            start + (target - start) * fraction
+            for start, target in zip(origin, target_head_position_m, strict=True)
+        )
+        for fraction in fractions
+    )
+
+
 def _segment_aabb_distance_squared(
     start: tuple[float, float, float],
     end: tuple[float, float, float],
@@ -732,33 +801,88 @@ def _tool_envelope_intersects_bounds(
         coordinate + local_x_center_m * direction
         for coordinate, direction in zip(head_position_m, axis_x, strict=True)
     )
-    world_half_extents = tuple(
-        abs(axis_x[component]) * local_x_half_extent_m
-        + abs(axis_y[component]) * lateral_half_extent_m
-        + abs(axis_z[component]) * axial_half_extent_m
-        + inflation_m
-        for component in range(3)
+    envelope_half_extents = (
+        local_x_half_extent_m + inflation_m,
+        lateral_half_extent_m + inflation_m,
+        axial_half_extent_m + inflation_m,
     )
-    obstacle_lower = (
-        bounds.minimum.x_m,
-        bounds.minimum.y_m,
-        bounds.minimum.z_m,
+    obstacle_center = (
+        (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0,
+        (bounds.minimum.y_m + bounds.maximum.y_m) / 2.0,
+        (bounds.minimum.z_m + bounds.maximum.z_m) / 2.0,
     )
-    obstacle_upper = (
-        bounds.maximum.x_m,
-        bounds.maximum.y_m,
-        bounds.maximum.z_m,
+    obstacle_half_extents = (
+        (bounds.maximum.x_m - bounds.minimum.x_m) / 2.0,
+        (bounds.maximum.y_m - bounds.minimum.y_m) / 2.0,
+        (bounds.maximum.z_m - bounds.minimum.z_m) / 2.0,
     )
-    return all(
-        center + half_extent >= minimum
-        and center - half_extent <= maximum
-        for center, half_extent, minimum, maximum in zip(
-            envelope_center,
-            world_half_extents,
-            obstacle_lower,
-            obstacle_upper,
-            strict=True,
+    return _oriented_box_intersects_axis_aligned_box(
+        envelope_center,
+        (axis_x, axis_y, axis_z),
+        envelope_half_extents,
+        obstacle_center,
+        obstacle_half_extents,
+    )
+
+
+def _oriented_box_intersects_axis_aligned_box(
+    oriented_center: tuple[float, float, float],
+    oriented_axes: tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+    oriented_half_extents: tuple[float, float, float],
+    aligned_center: tuple[float, float, float],
+    aligned_half_extents: tuple[float, float, float],
+) -> bool:
+    """Apply the complete 15-axis SAT for one OBB and one world AABB."""
+    world_axes = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+    center_delta = tuple(
+        aligned - oriented
+        for oriented, aligned in zip(oriented_center, aligned_center, strict=True)
+    )
+    candidate_axes = [*world_axes, *oriented_axes]
+    candidate_axes.extend(
+        _cross(oriented_axis, world_axis)
+        for oriented_axis in oriented_axes
+        for world_axis in world_axes
+    )
+    for candidate in candidate_axes:
+        squared_length = _dot(candidate, candidate)
+        if squared_length <= 1.0e-18:
+            continue
+        separation = abs(_dot(center_delta, candidate))
+        oriented_radius = sum(
+            half_extent * abs(_dot(axis, candidate))
+            for half_extent, axis in zip(
+                oriented_half_extents, oriented_axes, strict=True
+            )
         )
+        aligned_radius = sum(
+            half_extent * abs(_dot(axis, candidate))
+            for half_extent, axis in zip(
+                aligned_half_extents, world_axes, strict=True
+            )
+        )
+        if separation > oriented_radius + aligned_radius + 1.0e-12:
+            return False
+    return True
+
+
+def _dot(
+    left: tuple[float, float, float], right: tuple[float, float, float]
+) -> float:
+    return sum(first * second for first, second in zip(left, right, strict=True))
+
+
+def _cross(
+    left: tuple[float, float, float], right: tuple[float, float, float]
+) -> tuple[float, float, float]:
+    return (
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
     )
 
 

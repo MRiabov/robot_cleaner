@@ -150,8 +150,6 @@ class CartesianPaneMapping:
         selected_contact_depth_m = (
             self.contact_depth_m if contact_depth_m is None else contact_depth_m
         )
-        if selected_contact_depth_m < 0.0:
-            raise ValueError("contact depth must be non-negative")
         target_x = self.pane_front_x_m + selected_contact_depth_m
         target_y = self.pane_center_y_m + self.pane_x_to_world_y_sign * (
             point.x_m - geometry.width_m / 2.0
@@ -293,9 +291,7 @@ class DeterministicCartesianWindowProvider:
         return self.mapping.mast_target_for(
             target.geometry,
             point,
-            contact_depth_m=max(
-                0.0, self.mapping.contact_depth_m - self.backoff_distance_m
-            ),
+            contact_depth_m=self.mapping.contact_depth_m - self.backoff_distance_m,
         )
 
     def contact_head_target_for(
