@@ -75,6 +75,53 @@ def test_coverage_and_review_selection_include_bins_extrema_and_outliers() -> No
     assert set(selection.required_extrema_unit_ids) <= set(selection.selected_unit_ids)
 
 
+def test_review_selection_uses_one_deterministic_member_per_fixed_profile() -> None:
+    specification = M8CoverageSpecification(
+        revision="fixture-v1",
+        categorical_minima=(M8CoverageMinimum(bucket_id="kind:a", minimum_count=1),),
+        continuous_axes=(
+            M8ContinuousAxis(
+                axis_id="grade",
+                bins=(
+                    M8ContinuousBin(
+                        bin_id="all",
+                        minimum_inclusive=0.0,
+                        maximum_exclusive=2.0,
+                        minimum_count=1,
+                    ),
+                ),
+                fewer_bins_justification="Fixture has one physically meaningful bin.",
+            ),
+        ),
+        required_bucket_prefixes=("kind:",),
+        fixed_profile_ids=("fixed",),
+    )
+    scenes = tuple(
+        M8SceneAnalysis(
+            unit_id=f"unit-{index:04d}",
+            scene_digest=f"{index + 1:064x}",
+            task_oracle_digest=f"{index + 2:064x}",
+            profile_id="fixed" if index < 10 else "other",
+            bucket_ids=("kind:a",),
+            continuous_values={"grade": 1.0},
+            performance_values={},
+        )
+        for index in range(100)
+    )
+
+    selection = select_visual_review_sample(
+        specification, build_coverage_report(specification, scenes)
+    )
+
+    fixed_reasons = {
+        unit_id: reasons
+        for unit_id, reasons in selection.reasons_by_unit_id.items()
+        if any(reason.startswith("fixed-profile:") for reason in reasons)
+    }
+    assert set(fixed_reasons) == {"unit-0000"}
+    assert "fixed-profile:fixed" in fixed_reasons["unit-0000"]
+
+
 def test_scene_analysis_keeps_terrain_case_as_one_categorical_bucket() -> None:
     scene = ResidentialSceneGenerator().generate(
         10, "dublin-mixed-lawn-drive-row"

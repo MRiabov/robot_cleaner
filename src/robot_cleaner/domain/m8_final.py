@@ -360,6 +360,10 @@ class M8CoverageSpecification(BaseModel):
             raise ValueError("M8_COVERAGE_AXIS_DECLARATION_OVERLAP")
         return self
 
+    @property
+    def digest(self) -> str:
+        return _digest(self.model_dump(mode="json"))
+
 
 class M8SceneAnalysis(BaseModel):
     """Compiled-scene facts used by coverage and review selection."""
@@ -401,6 +405,7 @@ class M8CoverageReport(BaseModel):
 
     report_revision: str = "m8-env012-coverage-v1"
     specification_revision: Annotated[str, Field(min_length=1)]
+    specification_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     scene_count: Annotated[int, Field(ge=0)]
     bucket_counts: dict[str, Annotated[int, Field(ge=0)]]
     compatible_pair_counts: dict[str, Annotated[int, Field(ge=0)]]

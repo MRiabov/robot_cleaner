@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from robot_cleaner.domain.m8_final import (
     M8CorpusExecutionReport,
     M8CoverageReport,
+    M8CoverageSpecification,
     M8PopulationAudit,
     M8ReviewSelection,
     M8VisualReviewClosure,
@@ -32,6 +33,8 @@ from robot_cleaner.domain.synthesis_corpus import (
 )
 from robot_cleaner.simulation.environment.m8_final_analysis import (
     audit_population_catalog,
+    build_coverage_report,
+    select_visual_review_sample,
 )
 
 
@@ -89,6 +92,7 @@ _REQUIRED_FILES = {
     "neutral": "neutral-corpus-report.json",
     "execution": "m8-corpus-execution-report.json",
     "coverage": "m8-coverage-report.json",
+    "coverage_specification": "m8-coverage-specification.json",
     "review_selection": "m8-review-selection.json",
     "review_closure": "m8-visual-review-closure.json",
     "population_catalog": "m8-population-catalog.json",
@@ -112,6 +116,7 @@ def evaluate_procedural_environments(
         "neutral": SynthesisCorpusReport,
         "execution": M8CorpusExecutionReport,
         "coverage": M8CoverageReport,
+        "coverage_specification": M8CoverageSpecification,
         "review_selection": M8ReviewSelection,
         "review_closure": M8VisualReviewClosure,
         "population_catalog": PopulationCatalog,
@@ -130,6 +135,9 @@ def evaluate_procedural_environments(
     neutral = _as(loaded.get("neutral"), SynthesisCorpusReport)
     execution = _as(loaded.get("execution"), M8CorpusExecutionReport)
     coverage = _as(loaded.get("coverage"), M8CoverageReport)
+    coverage_specification = _as(
+        loaded.get("coverage_specification"), M8CoverageSpecification
+    )
     review_selection = _as(loaded.get("review_selection"), M8ReviewSelection)
     review_closure = _as(loaded.get("review_closure"), M8VisualReviewClosure)
     catalog = _as(loaded.get("population_catalog"), PopulationCatalog)
@@ -143,7 +151,11 @@ def evaluate_procedural_environments(
     results_by_suite = {
         M8SuiteName.NEUTRAL_PROPERTY: _neutral_suite(neutral, execution, evidence_dir),
         M8SuiteName.REFERENCE_CLOSURE: _reference_suite(
-            coverage, execution, review_selection, review_closure
+            coverage_specification,
+            coverage,
+            execution,
+            review_selection,
+            review_closure,
         ),
         M8SuiteName.GENESIS_QUALIFICATION: _genesis_suite(
             neutral, execution, evidence_dir
@@ -221,6 +233,7 @@ def _neutral_suite(
 
 
 def _reference_suite(
+    specification: M8CoverageSpecification | None,
     coverage: M8CoverageReport | None,
     execution: M8CorpusExecutionReport | None,
     selection: M8ReviewSelection | None,
@@ -236,6 +249,14 @@ def _reference_suite(
         else {}
     )
     checks = (
+        _check(
+            "coverage-specification-bound",
+            specification is not None
+            and coverage is not None
+            and coverage.specification_revision == specification.revision
+            and coverage.specification_digest == specification.digest,
+            "coverage report references the exact preregistered specification",
+        ),
         _check("coverage-present", coverage is not None, "coverage report loaded"),
         _check(
             "coverage-closed",
@@ -243,11 +264,21 @@ def _reference_suite(
             "categorical, pair, continuous-bin, terrain, and soiling coverage",
         ),
         _check(
+            "coverage-reproduced",
+            _coverage_reproduces(specification, coverage),
+            "coverage counts and failures reproduce from compiled-scene facts",
+        ),
+        _check(
             "review-selection-bound",
             coverage is not None
             and selection is not None
             and selection.coverage_report_digest == coverage.digest,
             "review selection references the exact coverage report",
+        ),
+        _check(
+            "review-selection-reproduced",
+            _selection_reproduces(specification, coverage, selection),
+            "fixed scenes, buckets, extrema, outliers, and fill reproduce exactly",
         ),
         _check(
             "review-sample-size",
@@ -278,6 +309,31 @@ def _reference_suite(
         ),
     )
     return _suite(M8SuiteName.REFERENCE_CLOSURE, checks)
+
+
+def _coverage_reproduces(
+    specification: M8CoverageSpecification | None,
+    coverage: M8CoverageReport | None,
+) -> bool:
+    if specification is None or coverage is None:
+        return False
+    try:
+        return build_coverage_report(specification, coverage.scenes) == coverage
+    except ValueError:
+        return False
+
+
+def _selection_reproduces(
+    specification: M8CoverageSpecification | None,
+    coverage: M8CoverageReport | None,
+    selection: M8ReviewSelection | None,
+) -> bool:
+    if specification is None or coverage is None or selection is None:
+        return False
+    try:
+        return select_visual_review_sample(specification, coverage) == selection
+    except ValueError:
+        return False
 
 
 def _genesis_suite(

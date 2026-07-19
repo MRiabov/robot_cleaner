@@ -138,9 +138,21 @@
     "minimum-route-clearance-m",
     "signed-frontage-grade-deg"
   ],
-  "fixed_unit_ids": [],
+  "fixed_unit_ids": [
+    "m8-env012-synthesis-plan-v1:800:dublin-raised-basement-terrace:100800",
+    "m8-env012-synthesis-plan-v1:801:dublin-zero-setback-bay:100801",
+    "m8-env012-synthesis-plan-v1:802:dublin-occupied-shallow-drive:100802",
+    "m8-env012-synthesis-plan-v1:803:dublin-high-wall-narrow-gate:100803",
+    "m8-env012-synthesis-plan-v1:804:dublin-dense-hedge:100804",
+    "m8-env012-synthesis-plan-v1:805:dublin-mixed-lawn-drive-row:100805",
+    "m8-env012-synthesis-plan-v1:806:tralee-mature-tree-gravel:100806",
+    "m8-env012-synthesis-plan-v1:807:tralee-adjacent-occupied-drives:100807",
+    "m8-env012-synthesis-plan-v1:808:tralee-wide-gated-semi:100808",
+    "m8-env012-synthesis-plan-v1:809:tralee-car-occluded-hardstanding:100809",
+    "m8-env012-synthesis-plan-v1:810:tralee-multi-glazed-bungalow:100810",
+    "m8-env012-synthesis-plan-v1:811:tralee-hedge-pedestrian-gate:100811"
+  ],
   "fixed_profile_ids": [
-    "dublin-raised-basement-terrace",
     "dublin-dense-hedge",
     "dublin-high-wall-narrow-gate",
     "dublin-mixed-lawn-drive-row",
@@ -169,8 +181,6 @@
     "tralee-adjacent-occupied-drives",
     "tralee-car-occluded-hardstanding",
     "tralee-hedge-pedestrian-gate",
-    "tralee-mature-tree-gravel",
-    "tralee-multi-glazed-bungalow",
     "tralee-reference-01",
     "tralee-reference-02",
     "tralee-reference-03",
@@ -182,8 +192,7 @@
     "tralee-reference-09",
     "tralee-reference-10",
     "tralee-reference-11",
-    "tralee-reference-12",
-    "tralee-wide-gated-semi"
+    "tralee-reference-12"
   ],
   "minimum_review_count": 100,
   "minimum_reviews_per_bucket": 2

@@ -1774,6 +1774,10 @@ also fixes terrain-case accounting to retain one complete bucket ID rather than
 accidentally splitting the ID into characters. Lot width uses ten bins; the
 four-choice lot-depth and setback axes carry checked-in reduced-domain
 justifications.
+The checked-in specification also names the exact 12 business handoff units.
+It is copied into qualification evidence and digest-bound to the report; the
+final evaluator independently recomputes coverage and review selection instead
+of trusting their internally consistent claims.
 
 The gate requires:
 

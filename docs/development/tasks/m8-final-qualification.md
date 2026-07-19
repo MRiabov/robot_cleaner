@@ -95,6 +95,10 @@ and accounts for every derived continuous measurement as either a preregistered
 coverage axis or an explicitly monitored diagnostic. Continuous axes use ten
 task-relevant bins unless their finite generator domain is documented in the
 checked-in specification.
+The exact 12 business handoff unit IDs are preregistered separately from the
+profile representatives. The executor copies the coverage specification into
+the evidence bundle, and the evaluator verifies its digest before recomputing
+both the coverage report and deterministic review selection from scene facts.
 
 ## Verification
 

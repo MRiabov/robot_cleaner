@@ -304,6 +304,7 @@ def build_coverage_report(
                 )
     return M8CoverageReport(
         specification_revision=specification.revision,
+        specification_digest=specification.digest,
         scene_count=len(scenes),
         bucket_counts=bucket_counts,
         compatible_pair_counts=pair_counts,
@@ -339,9 +340,12 @@ def select_visual_review_sample(
         raise ValueError(
             "M8_REVIEW_FIXED_PROFILE_MISSING:" + ",".join(sorted(missing_profiles))
         )
-    for scene in report.scenes:
-        if scene.profile_id in specification.fixed_profile_ids:
-            reasons[scene.unit_id].add(f"fixed-profile:{scene.profile_id}")
+    for profile_id in specification.fixed_profile_ids:
+        members = tuple(
+            scene for scene in report.scenes if scene.profile_id == profile_id
+        )
+        if members:
+            reasons[members[0].unit_id].add(f"fixed-profile:{profile_id}")
     extrema: set[str] = set()
     value_names = sorted(
         {

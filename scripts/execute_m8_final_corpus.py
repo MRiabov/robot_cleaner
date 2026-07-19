@@ -102,6 +102,9 @@ def main(arguments: list[str] | None = None) -> int:
     coverage_specification = M8CoverageSpecification.model_validate_json(
         options.coverage.read_text(encoding="utf-8")
     )
+    coverage_copy = options.output_dir / "m8-coverage-specification.json"
+    if coverage_copy.resolve() != options.coverage.resolve():
+        coverage_copy.write_bytes(options.coverage.read_bytes())
     root = repository_root()
     primary = primary_checkout(root)
     try:

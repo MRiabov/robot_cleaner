@@ -38,6 +38,7 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
         "neutral",
         "execution",
         "coverage",
+        "coverage_specification",
         "review_selection",
         "review_closure",
         "population_catalog",
