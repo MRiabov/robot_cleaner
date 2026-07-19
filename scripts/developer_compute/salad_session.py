@@ -428,6 +428,7 @@ class SaladSessionManager:
     def _group_payload(self) -> dict[str, object]:
         container: dict[str, object] = {
             "image": self.settings.worker_image,
+            "priority": "batch",
             "resources": {
                 "cpu": self.settings.cpu,
                 "memory": self.settings.memory_mb,
@@ -467,7 +468,6 @@ class SaladSessionManager:
             "autostart_policy": False,
             "restart_policy": "always",
             "replicas": 0,
-            "priority": "batch",
             "container": container,
             "queue_connection": {
                 "queue_name": self.settings.queue_name,

@@ -214,6 +214,33 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
     }
 
 
+def test_salad_group_creation_places_batch_priority_on_container(
+    tmp_path: Path,
+) -> None:
+    source_credential = tmp_path / "github-source-key"
+    source_credential.write_text("private-source-key\n", encoding="utf-8")
+    settings = SaladSettings(
+        organization="robot-cleaner",
+        project="ci",
+        worker_image="example.invalid/robot/worker@sha256:" + "b" * 64,
+        source_credential_path=source_credential,
+        credential_path=tmp_path / "credential",
+        state_path=tmp_path / "state.json",
+    )
+    manager = SaladSessionManager(
+        settings,
+        client=_Client(),  # type: ignore[arg-type]
+        store=SaladStateStore(settings.state_path),
+    )
+
+    payload = manager._group_payload()
+    container = payload["container"]
+
+    assert "priority" not in payload
+    assert isinstance(container, dict)
+    assert container["priority"] == "batch"
+
+
 def test_salad_session_releases_work_when_first_worker_is_ready(
     tmp_path: Path,
 ) -> None:
