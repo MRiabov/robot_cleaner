@@ -229,6 +229,38 @@ class ContactCorrectionClearanceGate:
         return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
 
 
+@dataclass
+class SafeMeasuredContactGate:
+    measured_contact_calls: int = 0
+
+    def authorize(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        return OneCorrectionClearanceGate._safe(target_head_position_m)
+
+    def authorize_correction(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        desired_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+    ) -> MountedClearanceAssessment:
+        del desired_head_position_m, at_s
+        return OneCorrectionClearanceGate._safe(target_head_position_m)
+
+    def confirm_arrival(
+        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+    ) -> MountedClearanceAssessment:
+        del at_s
+        return OneCorrectionClearanceGate._safe(target_head_position_m)
+
+    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+        del at_s
+        self.measured_contact_calls += 1
+        return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
+
+
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
@@ -401,6 +433,38 @@ def test_contact_feedback_corrects_tangent_without_pushing_normal_depth() -> Non
     assert gate.correction_targets[0][0] == pytest.approx(
         contact_commands[0].extension_m
     )
+    assert gate.measured_contact_calls == 1
+
+
+def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    gate = SafeMeasuredContactGate()
+    workflow.clearance_gate = gate
+    workflow.contact_compression_provider = lambda: 0.010
+    command_count = len(environment.received_mast_commands)
+    backoff_command = environment.received_mast_commands[-1]
+    target = workflow.window_provider.contact_target_for(  # type: ignore[attr-defined]
+        workflow.target,  # type: ignore[arg-type]
+        workflow.plan.strokes[0].start,  # type: ignore[union-attr]
+    )
+
+    workflow.advance()
+
+    approach_commands = environment.received_mast_commands[command_count:]
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert len(approach_commands) == 1
+    assert approach_commands[0].extension_m < target.extension_m
+    assert approach_commands[
+        0
+    ].extension_m - backoff_command.extension_m == pytest.approx(0.005)
     assert gate.measured_contact_calls == 1
 
 
