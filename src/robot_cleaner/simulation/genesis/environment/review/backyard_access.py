@@ -186,6 +186,22 @@ def _poses(
         (passage.minimum.y_m + passage.maximum.y_m) / 2.0,
         0.9,
     )
+    # An axial camera made a closed side gate fill the complete frame and, on
+    # narrow/split-level sites, collapsed into an edge-on boundary-wall view.
+    # Review from the public/front side with a bounded offset toward the house:
+    # this keeps the gate, usable corridor, house wall, outer boundary, and any
+    # narrowing protrusion or terminal step readable in the same image.
+    house_direction = 1.0 if house.minimum.x_m > passage_target[0] else -1.0
+    side_access_camera = (
+        passage_target[0] + house_direction * 2.4,
+        passage.minimum.y_m - 4.5,
+        3.2,
+    )
+    side_access_target = (
+        passage_target[0],
+        min(passage.minimum.y_m + 2.4, passage_target[1]),
+        0.85,
+    )
     rear_facade_target = (
         (house.minimum.x_m + house.maximum.x_m) / 2.0,
         house.maximum.y_m,
@@ -198,8 +214,8 @@ def _poses(
             (0.0, 0.0, 1.0),
         ),
         "side-access": (
-            (passage_target[0], passage.minimum.y_m - 3.5, 4.2),
-            passage_target,
+            side_access_camera,
+            side_access_target,
             (0.0, 0.0, 1.0),
         ),
         "backyard-oblique": (
