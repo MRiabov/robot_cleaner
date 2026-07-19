@@ -67,20 +67,26 @@ jobs:
         run: uv sync --locked --all-groups
 
       - name: Explicitly start requested session
-        run: just salad-session-start
+        run: uv run --locked python -m scripts.developer_compute.salad_session start
 
       - name: Submit native queue job
         env:
           PILOT_COMMAND: ${{ inputs.command }}
-        run: just development-dispatch --provider salad "$PILOT_COMMAND"
+        run: >-
+          uv run --locked python -m scripts.development_dispatch
+          --arguments "$PILOT_COMMAND" --remote --local-slots 1 --provider salad
 
       - name: Record observed session state
         if: always()
-        run: just salad-session-status >> "$GITHUB_STEP_SUMMARY"
+        run: >-
+          uv run --locked python -m scripts.developer_compute.salad_session status
+          >> "$GITHUB_STEP_SUMMARY"
 
       - name: Optional explicit stop
         if: ${{ always() && inputs.stop_after }}
-        run: just salad-session-stop --force
+        run: >-
+          uv run --locked python -m scripts.developer_compute.salad_session stop
+          --force
 
       - name: Remove credential files
         if: always()

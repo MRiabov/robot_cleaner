@@ -37,8 +37,10 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
         "options": ["1", "4"],
     }
     text = PILOT.read_text(encoding="utf-8")
-    assert "just salad-session-start" in text
+    assert "scripts.developer_compute.salad_session start" in text
+    assert "scripts.development_dispatch" in text
     assert "--provider salad" in text
+    assert "just salad-session-start" not in text
     assert "SALAD_API_KEY" not in workflow["jobs"]["pilot"]["env"]
     assert (
         workflow["jobs"]["pilot"]["env"]["SALAD_REPLICAS"] == "${{ inputs.replicas }}"
