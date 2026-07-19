@@ -34,8 +34,15 @@ def capture_all_camera_channels(
     runtime_entities: dict[str, RuntimeEntityProtocol],
     robot: CaptureRobot,
     output_dir: Path,
+    *,
+    artifact_root: Path | None = None,
 ) -> tuple[tuple[RobotMountedCameraCapture, ...], dict[str, str]]:
     """Write synchronized policy/training payloads and inspectable PNG views."""
+    root = artifact_root or output_dir
+    try:
+        output_dir.relative_to(root)
+    except ValueError as error:
+        raise ValueError("M9_SENSOR_CAPTURE_OUTPUT_OUTSIDE_ARTIFACT_ROOT") from error
     entity_semantics = _entity_semantics(runtime_entities, robot)
     captures: list[RobotMountedCameraCapture] = []
     review_digests: dict[str, str] = {}
@@ -79,9 +86,7 @@ def capture_all_camera_channels(
         rgb_review_paths.append(review_paths[0])
         review_digests.update(
             {
-                path.relative_to(output_dir).as_posix(): sha256(
-                    path.read_bytes()
-                ).hexdigest()
+                path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest()
                 for path in review_paths
             }
         )
@@ -96,10 +101,10 @@ def capture_all_camera_channels(
             RobotMountedCameraCapture(
                 role=role,
                 calibration=calibrations[role],
-                rgb=_artifact(rgb_path, rgb_array, output_dir, "image/png"),
-                depth=_artifact(depth_path, depth_array, output_dir),
-                semantic=_artifact(semantic_path, stable_semantic, output_dir),
-                normal=_artifact(normal_path, normal_array, output_dir),
+                rgb=_artifact(rgb_path, rgb_array, root, "image/png"),
+                depth=_artifact(depth_path, depth_array, root),
+                semantic=_artifact(semantic_path, stable_semantic, root),
+                normal=_artifact(normal_path, normal_array, root),
                 semantic_index=semantic_index,
                 visible_semantic_labels=visible_labels,
                 render_elapsed_s=render_elapsed_s,
@@ -107,7 +112,9 @@ def capture_all_camera_channels(
         )
     contact_sheet = output_dir / "robot-view-contact-sheet.png"
     _write_contact_sheet(tuple(rgb_review_paths), contact_sheet)
-    review_digests[contact_sheet.name] = sha256(contact_sheet.read_bytes()).hexdigest()
+    review_digests[contact_sheet.relative_to(root).as_posix()] = sha256(
+        contact_sheet.read_bytes()
+    ).hexdigest()
     return tuple(captures), review_digests
 
 

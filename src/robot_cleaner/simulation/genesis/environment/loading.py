@@ -16,6 +16,7 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_access import (
     RobotSpawnCandidate,
 )
+from robot_cleaner.domain.robot_sensor_rig import CameraRole, RobotMountedSensorRig
 from robot_cleaner.simulation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.factory import (
     EnvironmentFactoryRequest,
@@ -139,6 +140,9 @@ class ResidentialLoadResult:
     runtime_mapping_digest: str
     sensor_rig_revision: str
     scene_id: str
+    runtime_entities: dict[str, RuntimeEntityProtocol]
+    sensor_cameras: dict[CameraRole, object] | None
+    sensor_calibrations: dict[CameraRole, CameraCalibration] | None
 
 
 @dataclass(frozen=True)
@@ -156,6 +160,8 @@ class ResidentialResetAblationLoadResult:
 def load_registered_residential_bundle(
     registration_path: Path,
     resolved_spawn_candidate_id: str,
+    *,
+    sensor_rig: RobotMountedSensorRig | None = None,
 ) -> ResidentialLoadResult:
     """Materialize an admitted source without re-export, repair, or relocation."""
     source = load_residential_registration_manifest(registration_path)
@@ -202,6 +208,20 @@ def load_registered_residential_bundle(
         robot = _add_robot(typed_scene, specification, candidate)
         if _runtime_entity_kind(robot) != "RigidEntity":
             raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
+        sensor_cameras: dict[CameraRole, object] | None = None
+        if sensor_rig is not None:
+            if source.revisions.sensor_rig_revision != sensor_rig.revision:
+                raise ValueError("LOAD_SENSOR_RIG_REVISION_MISMATCH")
+            if source.revisions.robot_revision != sensor_rig.robot_revision:
+                raise ValueError("LOAD_SENSOR_RIG_ROBOT_REVISION_MISMATCH")
+            from robot_cleaner.simulation.genesis.environment.sensor_capture import (
+                add_robot_mounted_cameras,
+            )
+
+            sensor_cameras = cast(
+                dict[CameraRole, object],
+                add_robot_mounted_cameras(cast(object, typed_scene), sensor_rig),
+            )
         build_genesis_scene(typed_scene)
         _validate_static_aggregate(sidecar, runtime_entities)
         register_initial_robot_state(
@@ -209,6 +229,17 @@ def load_registered_residential_bundle(
             cast(_Robot, robot),
             candidate.initial_state,
         )
+        sensor_calibrations: dict[CameraRole, CameraCalibration] | None = None
+        if sensor_rig is not None and sensor_cameras is not None:
+            from robot_cleaner.simulation.genesis.environment.sensor_capture import (
+                attach_and_calibrate_robot_cameras,
+            )
+
+            sensor_calibrations = attach_and_calibrate_robot_cameras(
+                cast(object, robot),
+                cast(dict[CameraRole, object], sensor_cameras),
+                sensor_rig,
+            )
         terrain = runtime_entities[specification.terrain.semantic_id]
         runtime_mapping_digest = canonical_json_sha256(
             [asdict(item) for item in bindings]
@@ -239,6 +270,9 @@ def load_registered_residential_bundle(
             runtime_mapping_digest=runtime_mapping_digest,
             sensor_rig_revision=source.revisions.sensor_rig_revision,
             scene_id=f"residential:{artifacts.neutral_manifest.sha256}",
+            runtime_entities=runtime_entities,
+            sensor_cameras=sensor_cameras,
+            sensor_calibrations=sensor_calibrations,
         )
     except BaseException:
         typed_scene.destroy()

@@ -197,13 +197,13 @@ def capture_registered_robot_sensor_rig(
     typed_scene = cast(_Scene, scene)
     robot = _add_robot(gs, typed_scene, candidate)
     typed_robot = cast(_Robot, robot)
-    cameras = _add_cameras(typed_scene, rig)
+    cameras = add_robot_mounted_cameras(typed_scene, rig)
     build_started = perf_counter()
     try:
         build_genesis_scene(typed_scene)
         build_elapsed_s = perf_counter() - build_started
         _require_kinematic((robot, *runtime_entities.values()))
-        calibrations = _attach_and_calibrate(typed_robot, cameras, rig)
+        calibrations = attach_and_calibrate_robot_cameras(typed_robot, cameras, rig)
         typed_scene.step()
         captures, review_digests = capture_all_camera_channels(
             cameras,
@@ -261,9 +261,10 @@ def capture_registered_robot_sensor_rig(
     return manifest_path
 
 
-def _add_cameras(
+def add_robot_mounted_cameras(
     scene: _Scene, rig: RobotMountedSensorRig
 ) -> dict[CameraRole, _Camera]:
+    """Add every versioned rig camera before the owning scene is built."""
     return {
         spec.role: scene.add_camera(
             res=spec.resolution_px,
@@ -279,11 +280,12 @@ def _add_cameras(
     }
 
 
-def _attach_and_calibrate(
+def attach_and_calibrate_robot_cameras(
     robot: _Robot,
     cameras: dict[CameraRole, _Camera],
     rig: RobotMountedSensorRig,
 ) -> dict[CameraRole, CameraCalibration]:
+    """Attach cameras to instantiated links and derive exact rig calibration."""
     links = {link.name: link for link in robot.links}
     chassis = links.get("chassis")
     if chassis is None:
@@ -318,6 +320,11 @@ def _attach_and_calibrate(
             robot_from_sensor_quaternion_wxyz=quaternion,
         )
     return calibrations
+
+
+# Compatibility aliases for focused contract tests and existing internal callers.
+_add_cameras = add_robot_mounted_cameras
+_attach_and_calibrate = attach_and_calibrate_robot_cameras
 
 
 def _relative_sensor_pose(

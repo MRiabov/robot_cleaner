@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 from json import dumps
+from math import radians, tan
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
@@ -16,6 +17,9 @@ from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
+)
+from robot_cleaner.simulation.genesis.environment.corpus_capture import (
+    _normalize_semantic_ids,
 )
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
     genesis_review_surface_resolver,
@@ -61,7 +65,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v2"
+M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v3"
 M8_FINAL_VIEW_IDS = (
     "lot-entry",
     "front-garden-traverse",
@@ -93,6 +97,7 @@ def render_m8_final_scene(
     o7_asset_root: Path,
     o8_asset_root: Path,
     resolution: tuple[int, int] = (1280, 720),
+    specification: ResidentialSceneSpec | None = None,
 ) -> Path:
     """Render one non-flat, fully dressed O1--O9 scene through actual Genesis."""
     if frontage_grade_deg == 0.0:
@@ -100,9 +105,16 @@ def render_m8_final_scene(
     if resolution[0] < 320 or resolution[1] < 240:
         raise ValueError("M8_FINAL_RENDER_RESOLUTION_TOO_SMALL")
     started = perf_counter()
-    specification = materialize_o1_runtime_specification(
-        seed, profile_id, frontage_grade_deg
-    )
+    if specification is None:
+        specification = materialize_o1_runtime_specification(
+            seed, profile_id, frontage_grade_deg
+        )
+    elif (
+        specification.seed != seed
+        or specification.profile_id != profile_id
+        or specification.terrain_profile.frontage_grade_deg != frontage_grade_deg
+    ):
+        raise ValueError("M8_FINAL_RENDER_SPECIFICATION_IDENTITY_MISMATCH")
     samples = np.asarray(specification.terrain.height_samples, dtype=np.int16)
     if int(np.ptp(samples)) == 0:
         raise RuntimeError("M8_FINAL_RENDER_COMPILED_TERRAIN_IS_FLAT")
@@ -187,27 +199,51 @@ def render_m8_final_scene(
             raise RuntimeError("M8_FINAL_RENDER_NON_KINEMATIC_ENTITY")
         render_started = perf_counter()
         shaded_paths: list[Path] = []
+        dataset_frames: list[dict[str, object]] = []
         for view_id, camera in cameras.items():
-            rgb, _, segmentation, normal = camera.render(
+            rgb, depth, segmentation, normal = camera.render(
                 rgb=True,
+                depth=True,
                 segmentation=True,
-                colorize_seg=True,
+                colorize_seg=False,
                 normal=True,
                 force_render=True,
             )
-            if rgb is None or segmentation is None or normal is None:
+            if any(channel is None for channel in (rgb, depth, segmentation, normal)):
                 raise RuntimeError("M8_FINAL_RENDER_MISSING_CAMERA_CHANNEL")
+            rgb_array = np.asarray(rgb)
+            depth_array = np.asarray(depth)
+            normal_array = np.asarray(normal)
+            semantic_array, semantic_index = _normalize_semantic_ids(
+                np.asarray(segmentation),
+                _runtime_entity_semantics(runtime_entities),
+                getattr(camera, "_visualizer").segmentation_idx_dict,
+            )
             for pass_id, pixels in (
-                ("shaded", np.asarray(rgb)),
-                ("semantic-id", np.asarray(segmentation)),
-                ("normal", o1_normal_rgb(np.asarray(normal))),
-                ("edge", o1_edge_rgb(np.asarray(normal))),
+                ("shaded", rgb_array),
+                ("semantic-id", _semantic_preview(semantic_array)),
+                ("normal", o1_normal_rgb(normal_array)),
+                ("edge", o1_edge_rgb(normal_array)),
             ):
                 path = output_dir / f"{view_id}-{pass_id}.png"
                 _save_pass(pixels, path, view_id, pass_id)
                 digests[path.name] = o1_digest_file(path)
                 if pass_id == "shaded":
                     shaded_paths.append(path)
+            dataset_frames.append(
+                _write_dataset_frame(
+                    output_dir,
+                    view_id,
+                    resolution,
+                    poses[view_id],
+                    _camera_fov(view_id),
+                    rgb_array,
+                    depth_array,
+                    semantic_array,
+                    normal_array,
+                    semantic_index,
+                )
+            )
         render_s = perf_counter() - render_started
     finally:
         typed.destroy()
@@ -231,6 +267,7 @@ def render_m8_final_scene(
         "views": M8_FINAL_VIEW_IDS,
         "passes": ("shaded", "semantic-id", "normal", "edge"),
         "camera_poses": poses,
+        "dataset_frames": dataset_frames,
         "artifact_digests": digests,
         "terrain": {
             "frontage_grade_deg": specification.terrain_profile.frontage_grade_deg,
@@ -278,7 +315,9 @@ def render_m8_final_scene(
             "Near-final integrated O1--O9 visual review using the current shipped "
             "development asset locks. Visual composition is pending inspection; "
             "the QUICK_PIPELINE_REVIEW O8 catalog may contain project fixtures and "
-            "is not M8 acceptance evidence. Physics/contact are not evaluated."
+            "is not M8 acceptance evidence. Dataset frames provide calibrated static "
+            "RGB/depth and separated semantic/normal truth; temporal continuity, "
+            "physics/contact, task truth, and policy behavior are not evaluated."
         ),
         "review_status": "PENDING_VISUAL_INSPECTION",
         "acceptance_status": "BLOCKED_BY_O8_REVIEW_ASSET_CATALOG",
@@ -325,16 +364,30 @@ def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, Came
     def terrain_z(x_m: float, y_m: float, offset_m: float) -> float:
         return specification.terrain.height_at_m(x_m, y_m) + offset_m
 
-    def passage_entry(semantic_id: str) -> CameraPose:
-        passage = objects[semantic_id].geometry.world_bounds
-        x_m = (passage.minimum.x_m + passage.maximum.x_m) / 2.0
+    def passage_entry(semantic_id: str, fallback_side: float) -> CameraPose:
+        passage_object = objects.get(semantic_id)
+        passage = (
+            passage_object.geometry.world_bounds if passage_object is not None else None
+        )
+        x_m = (
+            (passage.minimum.x_m + passage.maximum.x_m) / 2.0
+            if passage is not None
+            else cx
+            + fallback_side * ((house.maximum.x_m - house.minimum.x_m) / 2.0 + 0.75)
+        )
+        passage_min_y = passage.minimum.y_m if passage is not None else house_front_y
+        passage_min_z = (
+            passage.minimum.z_m
+            if passage is not None
+            else specification.terrain.height_at_m(x_m, house_front_y)
+        )
         return (
             (
                 x_m,
-                passage.minimum.y_m - 5.0,
-                terrain_z(x_m, passage.minimum.y_m - 5.0, 1.25),
+                passage_min_y - 5.0,
+                terrain_z(x_m, passage_min_y - 5.0, 1.25),
             ),
-            (x_m, passage.minimum.y_m + 1.2, passage.minimum.z_m + 1.0),
+            (x_m, passage_min_y + 1.2, passage_min_z + 1.0),
             (0.0, 0.0, 1.0),
         )
 
@@ -376,8 +429,8 @@ def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, Came
             (facade_x, house_front_y, frontage_z + 2.15),
             (0.0, 0.0, 1.0),
         ),
-        "side-access-west": passage_entry("access.side-passage.secondary"),
-        "side-access-east": passage_entry("access.side-passage"),
+        "side-access-west": passage_entry("access.side-passage.secondary", -1.0),
+        "side-access-east": passage_entry("access.side-passage", 1.0),
         "rear-garden-approach": (
             (
                 rear_target[0],
@@ -436,6 +489,96 @@ def _save_pass(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> No
         stroke_fill="black",
     )
     image.save(path)
+
+
+def _write_dataset_frame(
+    output_dir: Path,
+    view_id: str,
+    resolution: tuple[int, int],
+    pose: CameraPose,
+    vertical_fov_deg: float,
+    rgb: np.ndarray,
+    depth: np.ndarray,
+    semantic: np.ndarray,
+    normal: np.ndarray,
+    semantic_index: dict[int, str],
+) -> dict[str, object]:
+    frame_dir = output_dir / "dataset" / view_id
+    paths = {
+        "rgb": frame_dir / "policy" / "rgb.png",
+        "depth": frame_dir / "policy" / "depth.npy",
+        "semantic": frame_dir / "training-truth" / "semantic.npy",
+        "normal": frame_dir / "training-truth" / "normal.npy",
+    }
+    paths["rgb"].parent.mkdir(parents=True, exist_ok=True)
+    paths["semantic"].parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgb.astype(np.uint8, copy=False)).save(paths["rgb"])
+    for channel, array in (
+        ("depth", depth),
+        ("semantic", semantic),
+        ("normal", normal),
+    ):
+        np.save(paths[channel], array, allow_pickle=False)
+    focal = resolution[1] / (2.0 * tan(radians(vertical_fov_deg) / 2.0))
+    return {
+        "camera_id": view_id,
+        "resolution_px": resolution,
+        "site_position_m": pose[0],
+        "site_lookat_m": pose[1],
+        "site_up": pose[2],
+        "vertical_fov_deg": vertical_fov_deg,
+        "focal_length_px": (focal, focal),
+        "principal_point_px": (
+            (resolution[0] - 1) / 2.0,
+            (resolution[1] - 1) / 2.0,
+        ),
+        "near_plane_m": 0.05,
+        "far_plane_m": 220.0,
+        "semantic_granularity": "STABLE_RUNTIME_SEMANTIC_ID",
+        "semantic_index": semantic_index,
+        "visible_semantic_labels": tuple(
+            sorted(
+                semantic_index[int(value)]
+                for value in np.unique(semantic)
+                if int(value) >= 0
+            )
+        ),
+        "artifacts": {
+            channel: {
+                "relative_path": path.relative_to(output_dir).as_posix(),
+                "digest": o1_digest_file(path),
+            }
+            for channel, path in paths.items()
+        },
+    }
+
+
+def _runtime_entity_semantics(
+    runtime_entities: dict[str, RuntimeEntityProtocol],
+) -> dict[int, str]:
+    labels_by_entity: dict[int, list[str]] = {}
+    entities: dict[int, RuntimeEntityProtocol] = {}
+    for semantic_id, entity in sorted(runtime_entities.items()):
+        entity_index = int(getattr(entity, "idx"))
+        labels_by_entity.setdefault(entity_index, []).append(semantic_id)
+        entities[entity_index] = entity
+    semantics: dict[int, str] = {}
+    for entity_index, labels in labels_by_entity.items():
+        runtime_name = str(getattr(entities[entity_index], "name", ""))
+        semantics[entity_index] = (
+            runtime_name if runtime_name in labels else sorted(labels)[0]
+        )
+    return semantics
+
+
+def _semantic_preview(semantic: np.ndarray) -> np.ndarray:
+    values = semantic.astype(np.int64, copy=False)
+    output = np.zeros((*values.shape[:2], 3), dtype=np.uint8)
+    visible = values >= 0
+    output[..., 0][visible] = (values[visible] * 73 + 41) % 255
+    output[..., 1][visible] = (values[visible] * 151 + 83) % 255
+    output[..., 2][visible] = (values[visible] * 199 + 127) % 255
+    return output
 
 
 def _write_contact_sheet(paths: list[Path], output_path: Path) -> None:
