@@ -199,11 +199,15 @@ def _poses(
         house_center_x_m = (house.minimum.x_m + house.maximum.x_m) / 2.0
         house_direction = 1.0 if house_center_x_m > plan_x_m else -1.0
         side_access_camera = (
-            passage_target[0] - house_direction * 4.0,
-            passage_target[1] + 4.0,
-            10.0,
+            passage_target[0] - house_direction * 2.5,
+            passage.minimum.y_m - 4.0,
+            passage.minimum.z_m + 3.4,
         )
-        side_access_target = passage_target
+        side_access_target = (
+            passage_target[0],
+            passage.minimum.y_m + 0.75,
+            passage.minimum.z_m + 1.0,
+        )
         side_access_up = (0.0, 0.0, 1.0)
     # Any oblique is occluded by either the house or the outer boundary on a
     # genuinely narrow passage.  A passage-local plan view is the only camera
