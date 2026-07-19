@@ -158,6 +158,7 @@ def test_compliant_brush_overhangs_the_rigid_cleaning_head_carrier(
     )
     brush_size = BrushParameters().brush_size_m
 
+    assert carrier_size == pytest.approx((0.06, 0.24, 0.06))
     assert carrier_size[1] < brush_size[1]
     assert carrier_size[2] < brush_size[2]
 
@@ -286,7 +287,8 @@ def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -
     head_size = _float_tuple(carrier.find("visual/geometry/box"), "size")
     assert head_size[1] > head_size[0]
     camera_joint = _named(robot, "joint", "cleaning_head_camera_fixed")
-    assert _float_tuple(camera_joint.find("origin"), "xyz")[0] > 0.0
+    camera_origin = _float_tuple(camera_joint.find("origin"), "xyz")
+    assert camera_origin == pytest.approx((0.025, 0.0, 0.0))
 
 
 def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(

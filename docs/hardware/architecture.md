@@ -381,7 +381,7 @@ Initial cleaning-head mass assumption:
 
 - Expected brush-head mass: approximately `350 g`, based on previously used water-fed brushes.
 - Conservative first-pass brush-only design mass: up to `500 g`.
-- A watertight camera is mounted on top of the cleaning head. Its camera module, sealed enclosure, lens protection, mount, connector/cable, and strain relief are a separate additional mass at the pole tip.
+- A watertight camera is integrated behind the brush face within the rigid cleaning-head envelope for the P0 geometry. A physical prototype may place it elsewhere only if the complete module, enclosure, lens protection, mount, connector/cable, and strain relief preserve the brush's top and side edge clearance; these parts remain a separate additional mass at the pole tip.
 - Compliance hardware, water fittings, local hose/cable, sensors, and retained water also add to the pole-tip mass.
 - Final stability calculations should sum these items and use the measured complete moving-head assembly. The `350-500 g` range applies only to the brush, not the complete cleaning head.
 
@@ -499,7 +499,8 @@ The elevated camera should help with:
 
 ### 7.4 Pole Or Cleaning-Head Camera
 
-A watertight camera mounted on top of the cleaning head is part of the current concept. It is valuable for:
+A watertight camera integrated behind the brush face without protruding beyond
+the rigid edge-clearance envelope is part of the current concept. It is valuable for:
 
 - Fine alignment.
 - Confirming brush contact.
