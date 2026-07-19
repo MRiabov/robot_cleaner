@@ -92,6 +92,11 @@ that named value directly from the file at request time; it does not export it
 or serialize the rest of `.env`. An explicit `SALAD_CREDENTIAL_PATH` raw file,
 including the OVH systemd credential, takes precedence.
 
+Local session accounting is shared across worktrees at
+`${XDG_STATE_HOME:-$HOME/.local/state}/robot-cleaner/salad-session.json`. The
+OVH service sets `SALAD_STATE_PATH=/var/lib/developer-compute-salad/state.json`
+explicitly so its persistent state remains inside the systemd write boundary.
+
 ## OVH Controller Installation
 
 Place the reviewed checkout and locked environment at `/opt/robot-cleaner`.

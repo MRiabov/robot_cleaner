@@ -16,6 +16,7 @@ def test_salad_provisioning_is_valid_and_keeps_secrets_in_systemd_credentials() 
     subprocess.run(("sh", "-n", str(DEPLOY / "start-worker")), check=True)
     service = (DEPLOY / "developer-compute-salad-reconcile.service").read_text()
     provision = PROVISION.read_text()
+    configuration = (DEPLOY / "salad.conf.example").read_text()
 
     assert "User=developer-compute" in service
     assert service.count("LoadCredentialEncrypted=") == 2
@@ -24,6 +25,9 @@ def test_salad_provisioning_is_valid_and_keeps_secrets_in_systemd_credentials() 
     assert 'dd of="$temporary" status=none' in provision
     assert "systemd-creds encrypt" in provision
     assert "--api-key" not in provision
+    assert (
+        "SALAD_STATE_PATH=/var/lib/developer-compute-salad/state.json" in configuration
+    )
 
 
 def test_salad_image_pins_base_and_downloaded_binaries() -> None:

@@ -18,6 +18,7 @@ from scripts.developer_compute.salad_session import (
     SaladSessionManager,
     SaladSettings,
     SaladStateStore,
+    _default_state_path,
 )
 
 
@@ -51,7 +52,7 @@ class _AbsentClient(_Client):
         raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404)
 
     def queue_jobs(self, _name: str) -> tuple[SaladQueueJob, ...]:
-        raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404)
+        raise AssertionError("absent group must not query an absent queue")
 
 
 def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
@@ -92,6 +93,14 @@ def test_salad_session_status_reports_zero_when_not_provisioned(tmp_path: Path) 
     assert status.ready_replicas == 0
     assert status.active_jobs == 0
     assert status.last_activity_at == now
+
+
+def test_salad_local_state_is_shared_outside_the_worktree(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+
+    assert _default_state_path() == tmp_path / "robot-cleaner" / "salad-session.json"
 
 
 def test_salad_session_refuses_stop_with_active_job(tmp_path: Path) -> None:

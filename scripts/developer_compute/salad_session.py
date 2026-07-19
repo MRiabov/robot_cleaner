@@ -31,6 +31,11 @@ _ACTIVE_JOB_STATES = {"pending", "running"}
 _RUNNING_INSTANCE_STATES = {"running", "ready"}
 
 
+def _default_state_path() -> Path:
+    root = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return root / "robot-cleaner" / "salad-session.json"
+
+
 class SaladSettings(BaseSettings):
     """Non-secret provider coordinates and bounded session policy."""
 
@@ -47,7 +52,7 @@ class SaladSettings(BaseSettings):
     worker_image: str
     registry_username: str | None = None
     registry_credential_path: Path | None = None
-    state_path: Path = Path("/var/lib/developer-compute-salad/state.json")
+    state_path: Path = Field(default_factory=_default_state_path)
     replicas: int = Field(default=4, ge=1, le=4)
     cpu: int = Field(default=8, ge=1, le=16)
     memory_mb: int = Field(default=16_384, ge=1024, le=61_440)
@@ -175,12 +180,7 @@ class SaladSessionManager:
                 self.settings.group_name, "not-provisioned", 0, 0, False
             )
             instances = ()
-            try:
-                jobs = self.client.queue_jobs(self.settings.queue_name)
-            except SaladApiError as queue_error:
-                if queue_error.code != "SALAD_RESOURCE_NOT_FOUND":
-                    raise
-                jobs = ()
+            jobs = ()
         else:
             instances = self.client.instances(self.settings.group_name)
             jobs = self.client.queue_jobs(self.settings.queue_name)
