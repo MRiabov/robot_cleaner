@@ -860,9 +860,10 @@ def materialize_o1_runtime_specification(
 ) -> ResidentialSceneSpec:
     """Bind and process-cache immutable, deterministic Genesis terrain samples.
 
-    Exact terrain support is part of every runtime specification.  An
-    executable front route is an M8 admission requirement, not a prerequisite
-    for materializing intentionally blocked O1 terrain/review fixtures.
+    An executable front route plus native-heightfield-only support are M8
+    admission requirements, not prerequisites for materializing intentionally
+    blocked O1 terrain/review fixtures. Generic review specifications retain
+    provisional generated traversable support and make no admission claim.
     """
     specification = ResidentialSceneGenerator().generate(
         seed, profile_id, frontage_grade_deg=frontage_grade_deg
@@ -880,7 +881,7 @@ def materialize_o1_runtime_specification(
         scene_seed=seed,
         terrain_height_at=terrain.height_at_m,
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=True,
+        require_heightfield_support=require_executable_front_route,
     )
     safe_completion_pose = next(
         route.points[-1]
