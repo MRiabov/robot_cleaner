@@ -90,6 +90,7 @@ class WindowCleaningWorkflow:
     _waypoint_index: int = field(default=0, init=False)
     _next_sequence_id: int = field(default=1, init=False)
     _transitioning_panel: bool = field(default=False, init=False)
+    _initial_clearance_lift_complete: bool = field(default=False, init=False)
     _last_commanded_pose: MastTargetPose | None = field(default=None, init=False)
     _pending_correction_pose: MastTargetPose | None = field(default=None, init=False)
     _pending_correction_head_m: tuple[float, float, float] | None = field(
@@ -184,6 +185,16 @@ class WindowCleaningWorkflow:
         head_target = self.window_provider.backoff_head_target_for(
             self._required_target(), stroke.start
         )
+        if not self._initial_clearance_lift_complete:
+            start_pose = self._last_commanded_pose
+            if start_pose is None:
+                raise RuntimeError("window-cleaning commanded mast pose is unavailable")
+            start_head_m = self.window_provider.head_target_for_pose(start_pose)
+            lift_head_m = (start_head_m[0], start_head_m[1], head_target[2])
+            lift_pose = self.window_provider.pose_for_head_target(lift_head_m)
+            if self._execute_safe_mast(lift_pose, stroke.panel_id, lift_head_m):
+                self._initial_clearance_lift_complete = True
+            return
         if self._execute_safe_mast(pose, stroke.panel_id, head_target):
             self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
 
