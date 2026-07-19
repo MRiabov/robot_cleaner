@@ -209,10 +209,15 @@ def _poses(
         passage_target[1],
         0.0,
     )
+    rear_access = (
+        by_id.get("rear.extension.wall.garden-facing.door.1")
+        or by_id["house.door.rear"]
+    )
+    rear_access_bounds = rear_access.geometry.world_bounds
     rear_facade_target = (
-        (house.minimum.x_m + house.maximum.x_m) / 2.0,
-        house.maximum.y_m,
-        1.6,
+        (rear_access_bounds.minimum.x_m + rear_access_bounds.maximum.x_m) / 2.0,
+        rear_access_bounds.maximum.y_m,
+        (rear_access_bounds.minimum.z_m + rear_access_bounds.maximum.z_m) / 2.0,
     )
     return {
         "site-overview": (
@@ -231,7 +236,11 @@ def _poses(
             (0.0, 0.0, 1.0),
         ),
         "rear-facade": (
-            (rear_facade_target[0], rear_facade_target[1] + 9.0, 2.5),
+            (
+                rear_facade_target[0],
+                rear_facade_target[1] + 7.0,
+                rear_facade_target[2] + 2.5,
+            ),
             rear_facade_target,
             (0.0, 0.0, 1.0),
         ),
@@ -270,9 +279,14 @@ def _o6_surface_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
     """Give visually distinct finishes to the dense O6 fixture portfolio."""
-    if semantic_id == "house.door.rear.glazing":
+    garden_door_prefix = "rear.extension.wall.garden-facing.door."
+    if (
+        semantic_id == "house.door.rear.glazing"
+        or semantic_id.startswith(garden_door_prefix)
+        and "glazing" in semantic_id
+    ):
         return (0.20, 0.42, 0.50)
-    if semantic_id.startswith("house.door.rear"):
+    if semantic_id.startswith(("house.door.rear", garden_door_prefix)):
         return (0.23, 0.16, 0.10)
     if semantic_id.startswith("rear.greenhouse"):
         return (0.30, 0.58, 0.66)
