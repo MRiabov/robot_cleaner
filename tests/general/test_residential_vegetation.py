@@ -106,6 +106,60 @@ def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() ->
     )
 
 
+def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
+    scene = ResidentialSceneGenerator().generate(3, "tralee-reference-12")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    neighbour_hedges = tuple(
+        by_id[f"boundary.east.neighbour-hedge.{index}"] for index in (1, 2)
+    )
+    wall_cap = by_id["reference.boundary.low-wall.hedge-cap"]
+    east_wall = by_id["boundary.east.wall"]
+    low_wall = by_id["reference.boundary.low-wall"]
+    side_hedge = by_id["reference.vegetation.hedge.side"]
+    side_passage = by_id["access.side-passage"]
+    side_passage_protrusion = by_id["access.side-passage.protrusion"]
+
+    assert all(
+        hedge.kind is SceneObjectKind.HEDGE
+        and hedge.interaction_role is InteractionRole.STATIC_COLLIDABLE
+        and {"garden-fence", "neighbour-boundary"} <= set(hedge.tags)
+        and hedge.parent_id == east_wall.semantic_id
+        for hedge in neighbour_hedges
+    )
+    assert side_hedge.geometry.center_x_m == east_wall.geometry.center_x_m
+    assert side_hedge.parent_id == east_wall.semantic_id
+    assert {"garden-fence", "neighbour-boundary"} <= set(side_hedge.tags)
+    assert (
+        side_hedge.geometry.world_bounds.minimum.x_m
+        - side_passage.geometry.world_bounds.minimum.x_m
+        >= 1.8
+    )
+    assert all(
+        hedge.geometry.world_bounds.minimum.x_m
+        > side_passage_protrusion.geometry.world_bounds.maximum.x_m
+        for hedge in neighbour_hedges
+    )
+    assert all(
+        abs(
+            hedge.geometry.world_bounds.minimum.z_m
+            - scene.terrain.height_at_m(
+                hedge.geometry.center_x_m, hedge.geometry.center_y_m
+            )
+        )
+        < 0.08
+        for hedge in neighbour_hedges
+    )
+    assert wall_cap.parent_id == low_wall.semantic_id
+    assert "wall-mounted" in wall_cap.tags
+    assert (
+        abs(
+            wall_cap.geometry.world_bounds.minimum.z_m
+            - low_wall.geometry.world_bounds.maximum.z_m
+        )
+        < 0.02
+    )
+
+
 def test_o7_floating_tree_is_rejected_before_genesis() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     validator = SceneValidator()

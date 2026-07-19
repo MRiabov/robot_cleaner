@@ -303,8 +303,60 @@ def test_corner_side_road_starts_beyond_lot_and_public_realm(
     assert road.minimum.x_m - house.maximum.x_m >= public_realm_width_m
 
 
-def test_supplied_morphology_profile_generates_many_distinct_valid_sites() -> None:
-    profile = ResidentialGenerationProfile(
+_MIXED_PROFILE_EXPECTATIONS = (
+    (0, "villa", "dense-topiary|hedge|low-wall|side-drive"),
+    (1, "villa", "low-wall|near-facade-vehicle|overhead-wire"),
+    (2, "large-semi", "dense-topiary|low-wall|side-drive"),
+    (
+        3,
+        "large-semi",
+        "glazed-porch|low-wall|near-facade-vehicle|overhead-wire|side-drive",
+    ),
+    (4, "glazed-bungalow", "dense-topiary|hedge|low-wall|overhead-wire|wide-gate"),
+    (5, "villa", "low-wall|side-drive|wide-gate"),
+    (6, "large-semi", "dense-topiary|glazed-porch|low-wall"),
+    (7, "villa", "hedge|low-wall|near-facade-vehicle|overhead-wire|wide-gate"),
+    (
+        8,
+        "large-semi",
+        "dense-topiary|low-wall|near-facade-vehicle|overhead-wire|side-drive",
+    ),
+    (9, "detached", "low-wall|overhead-wire|side-drive|wide-gate"),
+    (10, "villa", "low-wall|near-facade-vehicle|overhead-wire|side-drive|wide-gate"),
+    (11, "large-semi", "dense-topiary|low-wall|near-facade-vehicle"),
+    (12, "villa", "dense-topiary|hedge|low-wall|near-facade-vehicle|side-drive"),
+    (13, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
+    (14, "large-semi", "hedge|low-wall|near-facade-vehicle|overhead-wire"),
+    (15, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
+    (16, "detached", "dense-topiary|glazed-porch|hedge|low-wall|side-drive"),
+    (17, "glazed-bungalow", "dense-topiary|low-wall|wide-gate"),
+    (18, "glazed-bungalow", "hedge|low-wall|near-facade-vehicle"),
+    (19, "large-semi", "dense-topiary|low-wall|overhead-wire|wide-gate"),
+    (20, "villa", "dense-topiary|low-wall|near-facade-vehicle"),
+    (21, "detached", "glazed-porch|hedge|low-wall|near-facade-vehicle|wide-gate"),
+    (22, "villa", "low-wall|near-facade-vehicle|overhead-wire|side-drive|wide-gate"),
+    (23, "detached", "dense-topiary|low-wall|side-drive"),
+    (24, "glazed-bungalow", "dense-topiary|hedge|low-wall|near-facade-vehicle"),
+    (
+        25,
+        "large-semi",
+        "dense-topiary|glazed-porch|low-wall|near-facade-vehicle|overhead-wire",
+    ),
+    (26, "detached", "hedge|low-wall|side-drive"),
+    (
+        27,
+        "glazed-bungalow",
+        "glazed-porch|hedge|low-wall|near-facade-vehicle|side-drive",
+    ),
+    (28, "glazed-bungalow", "glazed-porch|low-wall|near-facade-vehicle|wide-gate"),
+    (29, "detached", "glazed-porch|low-wall|side-drive"),
+    (30, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
+    (31, "large-semi", "dense-topiary|low-wall|wide-gate"),
+)
+
+
+def _mixed_evaluation_profile() -> ResidentialGenerationProfile:
+    return ResidentialGenerationProfile(
         profile_id="evaluation-suburban-mixed",
         building_forms=("detached", "large-semi", "glazed-bungalow", "villa"),
         required_features=("low-wall",),
@@ -321,33 +373,25 @@ def test_supplied_morphology_profile_generates_many_distinct_valid_sites() -> No
         max_optional_features=4,
         difficulty=EnvironmentDifficulty(terrain=2, access=2, occlusion=2),
     )
-    generator = ResidentialSceneGenerator()
-    scenes = tuple(generator.generate(seed, profile) for seed in range(32))
 
+
+@pytest.mark.parametrize(
+    ("seed", "expected_form", "expected_frontage"), _MIXED_PROFILE_EXPECTATIONS
+)
+def test_supplied_morphology_profile_generates_expected_valid_site(
+    seed: int, expected_form: str, expected_frontage: str
+) -> None:
+    scene = ResidentialSceneGenerator().generate(seed, _mixed_evaluation_profile())
+
+    assert SceneValidator().validate(scene).valid
+    assert f"building_form:{expected_form}" in scene.generation_decisions
+    assert f"frontage_features:{expected_frontage}" in scene.generation_decisions
+
+
+def test_supplied_morphology_profile_is_deterministic() -> None:
+    profile = _mixed_evaluation_profile()
+    generator = ResidentialSceneGenerator()
     assert generator.generate(17, profile) == generator.generate(17, profile)
-    assert all(SceneValidator().validate(scene).valid for scene in scenes)
-    assert {
-        decision
-        for scene in scenes
-        for decision in scene.generation_decisions
-        if decision.startswith("building_form:")
-    } == {
-        "building_form:detached",
-        "building_form:glazed-bungalow",
-        "building_form:large-semi",
-        "building_form:villa",
-    }
-    assert (
-        len(
-            {
-                decision
-                for scene in scenes
-                for decision in scene.generation_decisions
-                if decision.startswith("frontage_features:")
-            }
-        )
-        >= 12
-    )
 
 
 def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:

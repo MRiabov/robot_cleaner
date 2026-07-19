@@ -61,15 +61,18 @@ def render_outdoor_portfolio(
     resolution: tuple[int, int],
     error_prefix: str,
     runtime_meshes: Mapping[str, Path] | None = None,
+    runtime_textures: Mapping[str, Path] | None = None,
     focus_bounds: Mapping[str, Bounds3D] | None = None,
     flat_terrain: bool = False,
     claim_boundary: str | None = None,
     view_notices: Mapping[str, str] | None = None,
+    pass_excluded_ids: Mapping[str, frozenset[str]] | None = None,
 ) -> Path:
     """Render shaded and diagnostic passes from the same exported runtime meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError(f"{error_prefix}_RESOLUTION_TOO_SMALL")
     notices = dict(view_notices or {})
+    excluded_by_pass = dict(pass_excluded_ids or {})
     unknown_notice_views = notices.keys() - poses.keys()
     if unknown_notice_views:
         unknown = ",".join(sorted(unknown_notice_views))
@@ -78,6 +81,9 @@ def render_outdoor_portfolio(
     output_dir.mkdir(parents=True, exist_ok=True)
     materials = {item.semantic_id: item.material for item in specification.objects}
     identifiers = tuple(entry.semantic_id for entry in sidecar.entries)
+    geometry_digests = {
+        entry.semantic_id: entry.geometry_digest for entry in sidecar.entries
+    }
     compiled_focus_bounds = (
         dict(focus_bounds)
         if focus_bounds is not None
@@ -92,11 +98,7 @@ def render_outdoor_portfolio(
     )
     semantic_colours = _semantic_colours(identifiers)
     passes = {
-        "shaded": {
-            semantic_id: _outdoor_surface_colour(semantic_id, materials[semantic_id])
-            for semantic_id in identifiers
-            if semantic_id in materials
-        },
+        "shaded": _shaded_surface_colours(geometry_digests, materials, runtime_meshes),
         "semantic-id": semantic_colours,
         "collision": {
             entry.semantic_id: _collision_colour(entry.interaction_role)
@@ -110,6 +112,7 @@ def render_outdoor_portfolio(
     render_duration_s = 0.0
     release_genesis_review_runtime()
     for pass_id, colours in passes.items():
+        excluded_ids = excluded_by_pass.get(pass_id, frozenset())
         runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
             stage_path,
@@ -136,6 +139,8 @@ def render_outdoor_portfolio(
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
             runtime_meshes=runtime_meshes,
+            runtime_textures=runtime_textures,
+            selected_semantic_ids=set(identifiers) - set(excluded_ids),
         )
         typed = cast(O1ReviewScene, scene)
         try:
@@ -280,6 +285,8 @@ def _camera_fov(view_id: str) -> float:
 def _outdoor_surface_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
+    if ".hedge." in semantic_id or ".shrub." in semantic_id:
+        return (0.07, 0.22, 0.06)
     if (
         semantic_id.endswith(".root")
         or ".trunk" in semantic_id
@@ -289,6 +296,42 @@ def _outdoor_surface_colour(
     if semantic_id.startswith(("tree.", "vegetation.")):
         return (0.16, 0.40, 0.12)
     return _surface_colour(material)
+
+
+def _shaded_surface_colours(
+    geometry_digests: Mapping[str, str],
+    materials: Mapping[str, object],
+    runtime_meshes: Mapping[str, Path] | None,
+) -> dict[str, tuple[float, float, float]]:
+    """Colour procedural geometry without replacing imported cutout materials."""
+    imported_digests = frozenset(runtime_meshes or ())
+    colours = {
+        semantic_id: _outdoor_surface_colour(semantic_id, materials[semantic_id])
+        for semantic_id, geometry_digest in geometry_digests.items()
+        if semantic_id in materials and geometry_digest not in imported_digests
+    }
+    colours.update(
+        {
+            semantic_id: _foliage_core_colour(semantic_id)
+            for semantic_id in geometry_digests
+            if ".foliage-core" in semantic_id
+        }
+    )
+    return colours
+
+
+def _foliage_core_colour(semantic_id: str) -> tuple[float, float, float]:
+    """Vary neighbouring foliage masses so the fill reads as natural crowns."""
+    palette = (
+        (0.12, 0.31, 0.08),
+        (0.15, 0.36, 0.10),
+        (0.10, 0.28, 0.07),
+    )
+    try:
+        index = int(semantic_id.rsplit(".", 1)[1])
+    except ValueError:
+        index = 1
+    return palette[(index - 1) % len(palette)]
 
 
 def _save(

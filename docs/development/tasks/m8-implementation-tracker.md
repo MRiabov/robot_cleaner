@@ -1094,6 +1094,19 @@ connected and materially coherent. O7 remains **Not accepted** pending
 independent review; the manifests explicitly mark collision/contact, support,
 dynamics, navigation and policy outcomes as not evaluated.
 
+Imported-bush follow-up (2026-07-18): branch `feature/m8-proper-bushes`
+replaces O7's shrub/hedge review appearance with pinned CC0 imported foliage:
+two dense round bush variants from Yughues' OpenGameArt `Free Hedges` pack and
+one Poly Haven `shrub_04` vine variant. Reachable shrub/hedge semantics export
+separate conservative box proxies, imported foliage remains collision-free,
+two grounded hedge-fence runs follow the customer/neighbour boundary, selected
+low walls receive attached hedge caps, and the east wall owns collision for two
+visual vine patches. See
+[`m8-o7-imported-bushes.md`](./m8-o7-imported-bushes.md) for source hashes,
+budgets, claim boundaries, and reproduction. This follow-up does not change the
+independent acceptance state; elastic/deformation behavior remains
+**Not evaluated**.
+
 ## O8 — Vehicles And Ordinary Imported Assets
 
 Add these 3D runtime assets:
