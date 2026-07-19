@@ -43,6 +43,8 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
     assert (
         workflow["jobs"]["pilot"]["env"]["SALAD_REPLICAS"] == "${{ inputs.replicas }}"
     )
+    assert "runner.temp" not in text
+    assert "/tmp/robot-cleaner-salad-${{ github.run_id }}-api-key" in text
 
 
 def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
