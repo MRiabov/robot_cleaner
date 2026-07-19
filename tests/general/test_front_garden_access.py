@@ -170,6 +170,54 @@ def test_o5_frontage_gates_and_boundaries_share_one_opening_plane() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "profile_id",
+    (
+        "dublin-mixed-lawn-drive-row",
+        "tralee-reference-07",
+        "tralee-reference-12",
+    ),
+)
+def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
+    profile_id: str,
+) -> None:
+    for seed in range(12):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        driveway = by_id.get("terrain.driveway")
+        if scene.topology.drive_variant == "NONE":
+            assert driveway is None
+            assert not any(
+                semantic_id.startswith("access.driveway-gate") for semantic_id in by_id
+            )
+            continue
+
+        assert driveway is not None
+        vehicle = by_id["vehicle.customer"]
+        west = by_id["access.driveway-gate.leaf.west"]
+        east = by_id["access.driveway-gate.leaf.east"]
+        assert driveway.geometry.size_x_m >= vehicle.geometry.size_x_m + 0.40
+        assert west.geometry.world_bounds.minimum.x_m <= (
+            driveway.geometry.world_bounds.minimum.x_m
+        )
+        assert east.geometry.world_bounds.maximum.x_m >= (
+            driveway.geometry.world_bounds.maximum.x_m
+        )
+        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
+            west.tags
+        )
+        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
+            east.tags
+        )
+        assert all(
+            not hedge.geometry.overlaps_xy(west.geometry)
+            and not hedge.geometry.overlaps_xy(east.geometry)
+            for hedge in scene.objects
+            if "neighbour-boundary" in hedge.tags
+        )
+
+
 def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     assert scene.topology is not None
