@@ -17,7 +17,7 @@ def test_default_brush_stays_inside_the_frozen_particle_and_geometry_bounds() ->
     assert parameters.particle_size_m >= 0.015
     assert parameters.particle_size_m == 0.050
     assert parameters.maximum_particles == 500
-    assert parameters.brush_size_m == (0.060, 0.380, 0.120)
+    assert parameters.brush_size_m == (0.060, 0.350, 0.120)
     assert parameters.backing_layer_thickness_m < parameters.brush_size_m[0]
     assert parameters.minimum_compression_m == 0.002
     assert parameters.maximum_compression_m == 0.020

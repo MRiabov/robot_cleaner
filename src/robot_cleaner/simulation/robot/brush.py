@@ -16,11 +16,11 @@ class BrushCapabilityMode(StrEnum):
 class BrushParameters:
     """Versioned R4 geometry, compliance, timing, and acceptance inputs."""
 
-    revision: str = "m3-r4-pbd-brush-v1"
+    revision: str = "m3-r4-pbd-brush-v2"
     seed: int = 41
     timestep_s: float = 0.002
     particle_size_m: float = 0.050
-    brush_size_m: tuple[float, float, float] = (0.060, 0.380, 0.120)
+    brush_size_m: tuple[float, float, float] = (0.060, 0.350, 0.120)
     brush_center_in_head_m: tuple[float, float, float] = (0.135, 0.0, 0.0)
     backing_layer_thickness_m: float = 0.026
     density_kg_m3: float = 115.0

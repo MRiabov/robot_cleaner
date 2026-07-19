@@ -371,6 +371,12 @@ The first cleaning head should be close to proven water-fed pole practice:
 
 The baseline design is brush-only. It should not include a squeegee or pad unless later tests show that the water-fed brush process cannot meet cleaning-quality targets.
 
+The standard v1 working brush width is `350 mm`. This is the default compromise
+between useful sweep width and clearance inside narrow residential panes; a
+wider head is not assumed by the autonomous coverage policy. The rigid carrier
+must remain narrower than the compliant brush face so edge cleaning does not
+require rigid carrier/frame contact.
+
 Initial cleaning-head mass assumption:
 
 - Expected brush-head mass: approximately `350 g`, based on previously used water-fed brushes.
