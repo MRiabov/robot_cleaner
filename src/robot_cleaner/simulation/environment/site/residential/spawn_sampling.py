@@ -41,7 +41,7 @@ from robot_cleaner.simulation.environment.site.residential.spawn_pose import (
     wheel_support_points,
 )
 
-SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v2"
+SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v3"
 # Keep the random stream stable across sampler acceptance bug fixes. The
 # sampler revision records changed qualification semantics independently.
 _SPAWN_SEED_DERIVATION_REVISION = "m8-o5-frontage-spawn-v1"
@@ -241,12 +241,7 @@ def _qualified_frontage_spawn(
     )
     if support_margin_m + 1.0e-9 < BOUNDARY_MARGIN_M:
         return None
-    if _spawn_static_overlap_ids(
-        spawn,
-        yaw_rad,
-        object_bounds,
-        allow_generated_ground_support=allow_generated_ground_support,
-    ):
+    if _spawn_static_overlap_ids(spawn, yaw_rad, object_bounds):
         return None
     sampled_heights_m = _wheel_support_heights(
         spawn,
@@ -361,8 +356,6 @@ def _spawn_static_overlap_ids(
     spawn: Point2D,
     yaw_rad: float,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
-    *,
-    allow_generated_ground_support: bool,
 ) -> tuple[str, ...]:
     footprint = chassis_footprint(spawn, yaw_rad)
     minimum_x_m = min(point.x_m for point in footprint) - _SPAWN_COLLIDER_CLEARANCE_M
@@ -373,7 +366,11 @@ def _spawn_static_overlap_ids(
         item.semantic_id
         for item, bounds in object_bounds
         if item.interaction_role is InteractionRole.STATIC_COLLIDABLE
-        and (not allow_generated_ground_support or not _is_ground_support(item))
+        # Traversable slabs/lawns are support semantics, never chassis
+        # obstacles. Exact runtime qualification samples only the native
+        # heightfield; neutral generation may additionally use their top
+        # surfaces as its provisional support datum.
+        and not _is_ground_support(item)
         and bounds.maximum.x_m > minimum_x_m
         and bounds.minimum.x_m < maximum_x_m
         and bounds.maximum.y_m > minimum_y_m
