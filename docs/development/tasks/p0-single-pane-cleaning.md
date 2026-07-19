@@ -201,6 +201,17 @@ stops as soon as measured compression is `2-20 mm`, tangential error is at most
 that this first accepted sample precedes the nominal endpoint. Another remote
 recording and human review remain required.
 
+The next remote run entered `CLEANING`, executed 11 cleaning mast commands, and
+then paused at `20.586 mm` compression, `0.586 mm` above the unchanged maximum.
+The fine acquisition worked, but cleaning reconstructed the nominal contact
+pose and slowly restored its facade-normal depth. The first accepted contact
+now locks the panel's commanded normal coordinate; stroke waypoints change only
+the pane-tangent coordinates. Missing feedback and sub-`2 mm` compression
+during cleaning fail closed rather than falling through to geometric normal
+correction. The failed MP4 is retained with SHA-256
+`9257c5f2f3b91ccc4563d3e97878b0b520694ba11c6291cfae9001a869f193bd` and does
+not satisfy review.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
