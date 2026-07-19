@@ -1318,6 +1318,16 @@ accepted only after the gate rechecks measured carrier/mast clearance and base
 pose. Excess compression still pauses. These checks are simulator-neutral
 policy behavior and require another remote Genesis run before acceptance.
 
+That run correctly invoked the compression gate but exposed that runtime
+compression was still measured in the world frame. Translating the attached
+head from the sill to the window top was therefore reported as an impossible
+`0.332357 m` compression. `m3-r4-pbd-brush-v3` instead transforms exposed
+particles into the measured `cleaning_head` frame and compares their local
+facade-normal depth. Unit coverage translates and rotates the complete head and
+brush with zero reported compression, then resolves a `10 mm` local bristle
+deflection as `10 mm`. The impossible reading remains failed evidence; another
+remote run is required.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

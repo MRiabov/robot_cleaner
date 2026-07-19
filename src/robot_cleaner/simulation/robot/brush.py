@@ -16,7 +16,7 @@ class BrushCapabilityMode(StrEnum):
 class BrushParameters:
     """Versioned R4 geometry, compliance, timing, and acceptance inputs."""
 
-    revision: str = "m3-r4-pbd-brush-v2"
+    revision: str = "m3-r4-pbd-brush-v3"
     seed: int = 41
     timestep_s: float = 0.002
     particle_size_m: float = 0.050

@@ -595,6 +595,14 @@ for facade-normal depth, corrects only pane-tangential error to `5 mm`, and
 rechecks measured carrier/mast clearance plus base pose before accepting the
 arrival. R6 remains open pending a new motion-backed recording and human review.
 
+The next run failed closed on an impossible `0.332357 m` compression because
+the runtime metric compared exposed-particle world depth to the rest sample.
+Normal head translation was therefore counted as brush deformation.
+`m3-r4-pbd-brush-v3` measures particle depth in the measured moving/rotating
+`cleaning_head` frame. Its regression preserves zero compression under rigid
+translation and yaw, then reports a `10 mm` local bristle deflection as
+`10 mm`. R6 remains open pending a new remote recording and human review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current
@@ -855,7 +863,7 @@ velocity gain of `125`; generic R2 wheel control retains its accepted gains.
 
 `visual_only` now omits the PBD brush entity and solver configuration.
 `soft_contact` materializes the accepted 76-particle
-`m3-r4-pbd-brush-v2` entity and keeps particle identities inside the Genesis
+`m3-r4-pbd-brush-v3` entity and keeps particle identities inside the Genesis
 boundary. Simulator-neutral observations expose only capability mode, revision,
 and aggregate compression. The runtime contact case remains within the
 `0.002-0.020 m` compression bound and returns within `0.002 m` of rest.

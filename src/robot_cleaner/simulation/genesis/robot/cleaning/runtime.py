@@ -29,6 +29,10 @@ class _Link(Protocol):
     idx: int
     idx_local: int
 
+    def get_pos(self) -> _TensorLike: ...
+
+    def get_quat(self) -> _TensorLike: ...
+
 
 class _Robot(Protocol):
     links: tuple[_Link, ...] | list[_Link]
@@ -138,6 +142,7 @@ class GenesisRuntimeBrush:
         self.parameters = parameters
         self._entity = cast(_BrushEntity, entity)
         self._robot = cast(_Robot, robot)
+        self._head: _Link | None = None
         self._exposed_indices: tuple[int, ...] = ()
         self._rest_mean_depth_m: float | None = None
         self._attach_backing()
@@ -146,19 +151,20 @@ class GenesisRuntimeBrush:
     def particle_count(self) -> int:
         return self._entity.n_particles
 
-    def record_rest_depth(self, elevation: float) -> None:
-        self._rest_mean_depth_m = self._mean_exposed_depth(elevation)
+    def record_rest_depth(self) -> None:
+        self._rest_mean_depth_m = self._mean_exposed_depth()
 
-    def compression_m(self, elevation: float) -> float:
+    def compression_m(self) -> float:
         if self._rest_mean_depth_m is None:
             raise RuntimeError("brush rest depth has not been recorded")
-        return self._rest_mean_depth_m - self._mean_exposed_depth(elevation)
+        return self._rest_mean_depth_m - self._mean_exposed_depth()
 
     def _attach_backing(self) -> None:
-        links = {link.name: link.idx for link in self._robot.links}
-        head_index = links.get("cleaning_head")
-        if head_index is None:
+        links = {link.name: link for link in self._robot.links}
+        head = links.get("cleaning_head")
+        if head is None:
             raise ValueError("Genesis model contract missing cleaning_head link")
+        self._head = head
         positions = _float_matrix(self._entity.get_particles_pos())
         normal = (
             cos(self.parameters.rest_elevation_rad),
@@ -181,12 +187,26 @@ class GenesisRuntimeBrush:
         if not attached or not exposed or len(attached) >= len(positions):
             raise RuntimeError("R5 brush backing layer did not resolve")
         self._exposed_indices = exposed
-        self._entity.fix_particles_to_link(head_index, attached)
+        self._entity.fix_particles_to_link(head.idx, attached)
 
-    def _mean_exposed_depth(self, elevation: float) -> float:
+    def _mean_exposed_depth(self) -> float:
         positions = _float_matrix(self._entity.get_particles_pos())
-        normal = (cos(elevation), 0.0, -sin(elevation))
-        return fmean(_dot(positions[index], normal) for index in self._exposed_indices)
+        if self._head is None:
+            raise RuntimeError("brush cleaning-head link is unavailable")
+        head_position = _float_vector(self._head.get_pos(), expected_length=3)
+        head_quaternion = _float_vector(self._head.get_quat(), expected_length=4)
+        return fmean(
+            _rotate_vector_inverse(
+                head_quaternion,
+                tuple(
+                    coordinate - origin
+                    for coordinate, origin in zip(
+                        positions[index], head_position, strict=True
+                    )
+                ),
+            )[0]
+            for index in self._exposed_indices
+        )
 
 
 def _dot(first: list[float], second: tuple[float, float, float]) -> float:
@@ -203,3 +223,35 @@ def _float_matrix(value: _TensorLike | _ArrayLike) -> list[list[float]]:
             raise TypeError("Genesis array matrix contained a non-row value")
         matrix.append([float(item) for item in cast(list[float], row)])
     return matrix
+
+
+def _float_vector(
+    value: _TensorLike | _ArrayLike, *, expected_length: int
+) -> tuple[float, ...]:
+    raw = value.tolist()
+    if not isinstance(raw, list) or len(raw) != expected_length:
+        raise TypeError("Genesis array did not produce the expected vector")
+    return tuple(float(item) for item in cast(list[float], raw))
+
+
+def _rotate_vector_inverse(
+    quaternion_wxyz: tuple[float, ...], vector: tuple[float, float, float]
+) -> tuple[float, float, float]:
+    w, x, y, z = quaternion_wxyz
+    return _rotate_vector((w, -x, -y, -z), vector)
+
+
+def _rotate_vector(
+    quaternion_wxyz: tuple[float, float, float, float],
+    vector: tuple[float, float, float],
+) -> tuple[float, float, float]:
+    w, x, y, z = quaternion_wxyz
+    vx, vy, vz = vector
+    tx = 2.0 * (y * vz - z * vy)
+    ty = 2.0 * (z * vx - x * vz)
+    tz = 2.0 * (x * vy - y * vx)
+    return (
+        vx + w * tx + y * tz - z * ty,
+        vy + w * ty + z * tx - x * tz,
+        vz + w * tz + x * ty - y * tx,
+    )
