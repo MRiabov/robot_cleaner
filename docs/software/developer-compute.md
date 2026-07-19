@@ -59,6 +59,12 @@ lifecycle boundary. `just render-dispatch ...` uses the remote queue in `auto`.
 Set the dispatcher's remote backend to `lightning` only for the documented
 manual fallback.
 
+During the draft rollout, ordinary CI retains its existing runner labels until
+repository variable `DEVELOPER_COMPUTE_ENABLED` is exactly `true`. Explicit
+development canaries already require `robot-compute`. The variable is the
+reviewed cutover/rollback control; it is enabled only after the tracker gates
+pass and does not change job contracts or test selection.
+
 ## Versioned Boundaries
 
 The strict Pydantic contracts live in `scripts/developer_compute/contracts.py`:

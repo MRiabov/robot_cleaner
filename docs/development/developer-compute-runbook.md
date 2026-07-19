@@ -111,6 +111,13 @@ the controller, and submit one focused remote job. Inspect GitHub runner state,
 controller events, worker journal, cleanup, and provider inventory. Raise the
 cap one worker at a time, then perform the controlled 1+4 load.
 
+Ordinary branch CI continues using the existing labels while repository
+variable `DEVELOPER_COMPUTE_ENABLED` is absent or not `true`. After the route
+comparison and every acceptance gate passes, set it to `true`; the same
+workflow then requires `robot-compute` and profile labels without another code
+change. Clear the variable to roll ordinary CI back while keeping explicit
+development canaries available.
+
 ## R2 Setup And Lifecycle
 
 Use the existing private development bucket or set

@@ -46,6 +46,7 @@ def test_reusable_ci_full_run_cannot_be_skipped_by_same_sha_marker() -> None:
     assert "inputs.authoritative_full" in workflow
     assert "daily-marker" not in workflow
     assert "robot-compute" in workflow
+    assert "vars.DEVELOPER_COMPUTE_ENABLED == 'true'" in workflow
     assert "--junitxml=" in workflow
 
 

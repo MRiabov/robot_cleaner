@@ -12,8 +12,10 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 
 Repository CI uses the shared Linux x86_64 pool defined by the
 [developer-compute architecture](developer-compute.md): exactly one fixed
-four-vCPU/eight-GB OVH slot plus at most four Hetzner burst slots. Every job
-carries `robot-compute` and its execution-profile label. OVH carries
+four-vCPU/eight-GB OVH slot plus at most four Hetzner burst slots. After the
+reviewed `DEVELOPER_COMPUTE_ENABLED=true` cutover, every ordinary CI job carries
+`robot-compute` and its execution-profile label. Before cutover it retains the
+existing labels for route comparison and rollback. OVH carries
 `robot-compute-fixed`; each Hetzner assignment receives a fresh repository JIT
 registration. Genesis still depends on general and runs in one sequential
 process because another worker would duplicate Torch/Genesis memory and violate

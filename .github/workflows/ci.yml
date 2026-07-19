@@ -30,7 +30,12 @@ concurrency:
 jobs:
   changes:
     name: Detect affected CI gates
-    runs-on: [self-hosted, Linux, X64, robot-ci, robot-compute]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'robot-compute' || 'robot-ci' }}
     timeout-minutes: 15
     outputs:
       python_changed: ${{ steps.changes.outputs.python }}
@@ -130,7 +135,7 @@ jobs:
       - Linux
       - X64
       - robot-ci
-      - robot-compute
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'robot-compute' || 'robot-ci' }}
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
     outputs:
@@ -180,8 +185,8 @@ jobs:
       - Linux
       - X64
       - robot-ci
-      - robot-compute
-      - general-tests
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'robot-compute' || 'robot-ci' }}
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'general-tests' || 'robot-ci-ordinary' }}
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     # Warm affected-test runs retain the short feedback bound. A dependency,
     # workflow, task-runner, or asset change deliberately executes the complete
@@ -288,7 +293,14 @@ jobs:
     # General and Genesis use separate runner services on the same four-vCPU
     # host. Waiting for general prevents their CPU- and memory-heavy phases
     # from competing even though both services are otherwise available.
-    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis, robot-compute, genesis]
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - robot-ci-genesis
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'robot-compute' || 'robot-ci-genesis' }}
+      - ${{ vars.DEVELOPER_COMPUTE_ENABLED == 'true' && 'genesis' || 'robot-ci-genesis' }}
     # One process assembles every selected slot and performs one scene build.
     # Full runs retain cold-cache headroom; affected feedback stays bounded.
     timeout-minutes: ${{ needs.changes.outputs.genesis_full == 'true' && 30 || 15 }}
