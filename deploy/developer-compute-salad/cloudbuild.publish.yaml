@@ -9,21 +9,25 @@ steps:
         set -o pipefail
         printf '%s' "$$GHCR_TOKEN" |
           docker login ghcr.io --username MRiabov --password-stdin
-        cache_image="${_IMAGE%:*}:build-cache"
-        docker pull "$${cache_image}" || true
+        image="${_IMAGE}"
+        cache_seed="${_CACHE_IMAGE}"
+        repository="$${image%:*}"
+        cache_image="$${repository}:build-cache"
+        docker pull "$${cache_image}" || docker pull "$${cache_seed}" || true
         docker build \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
           --cache-from "$${cache_image}" \
+          --cache-from "$${cache_seed}" \
           --file deploy/developer-compute-salad/Dockerfile \
-          --tag "${_IMAGE}" \
+          --tag "$${image}" \
           --tag "$${cache_image}" \
           .
-        docker push "${_IMAGE}" 2>&1 | tee /workspace/salad-image-push.log
+        docker push "$${image}" 2>&1 | tee /workspace/salad-image-push.log
         digest=$(sed -n \
           's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' \
           /workspace/salad-image-push.log | tail -n 1)
         test -n "$digest"
-        printf '%s@%s\n' "${_IMAGE%:*}" "$digest" |
+        printf '%s@%s\n' "$${repository}" "$digest" |
           tee /workspace/salad-image-coordinate.txt
         docker push "$${cache_image}"
 

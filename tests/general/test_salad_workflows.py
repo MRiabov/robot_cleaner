@@ -91,11 +91,17 @@ def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
         "salad-image-coordinate.txt"
     ]
     cloud_build_text = CLOUD_BUILD.read_text(encoding="utf-8")
-    assert 'cache_image="${_IMAGE%:*}:build-cache"' in cloud_build_text
-    assert 'docker pull "$${cache_image}" || true' in cloud_build_text
+    assert 'cache_seed="${_CACHE_IMAGE}"' in cloud_build_text
+    assert 'cache_image="$${repository}:build-cache"' in cloud_build_text
+    assert (
+        'docker pull "$${cache_image}" || docker pull "$${cache_seed}" || true'
+        in cloud_build_text
+    )
     assert '--cache-from "$${cache_image}"' in cloud_build_text
+    assert '--cache-from "$${cache_seed}"' in cloud_build_text
     assert "BUILDKIT_INLINE_CACHE=1" in cloud_build_text
     assert "tee /workspace/salad-image-push.log" in cloud_build_text
+    assert "_CACHE_IMAGE=${CACHE_IMAGE}" in text
 
     for ignore_file in (DOCKER_IGNORE, GCLOUD_IGNORE):
         patterns = ignore_file.read_text(encoding="utf-8").splitlines()
