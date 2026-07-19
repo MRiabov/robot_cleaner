@@ -67,6 +67,31 @@ The bounded smoke passes with `0.035326 m` measured drive displacement,
 `0.000977 m/s` stopped planar speed, mast targets `0.08 rad` yaw,
 `0.08 rad` elevation and `0.05 m` extension, and no faults.
 
+## Integrated O1--O9 Developer Control
+
+`just control-m8-final-scene` fetches the same locked PBR, O7, and O8 inputs as
+the integrated final renderer, exports the same O9-composed stage, and opens a
+viewer around the corrected qualified robot spawn. Static collidable semantics
+retain one invisible rigid aggregate with independently addressable members;
+collision-disabled kinematic visual twins retain final-render UV/material and
+imported-mesh appearance. Native terrain and the articulated robot are rigid.
+The prebuilt scene is transferred without a second initialization, scene, or
+build, then the established runtime-authorized WASD and mast loop owns viewer
+press/release events.
+
+For a non-interactive physical diagnostic, run:
+
+```bash
+uv run --locked python scripts/robot/control_final_scene.py --headless-smoke
+```
+
+The ignored `headless-smoke.json` records the qualified spawn, semantic role
+counts, measured displacement, measured stop, and observations. It does not
+evaluate human interaction, route execution, cleaning contact, policy behavior,
+M8 acceptance, or M9 acceptance. The current `QUICK_PIPELINE_REVIEW` O8 lock
+may contain development-only gap fixtures, so this command is a developer
+integration surface rather than accepted-source evidence.
+
 ## Performance Boundary
 
 The 180-second atlas construction deadline is a warm/cache-available deadline,
@@ -83,6 +108,7 @@ just check
 uv run --locked pytest -n 0 -q tests/genesis/environment/test_residential_load_contract.py
 just check-genesis-lifecycle
 just smoke-m9-residential-runtime
+uv run --locked python scripts/robot/control_final_scene.py --headless-smoke
 ```
 
 The ignored JSON report preserves the exact source and runtime identities and

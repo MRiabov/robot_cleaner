@@ -210,7 +210,7 @@ def load_registered_residential_bundle(
     typed_scene = cast(_Scene, scene)
     try:
         bindings = _validated_bindings(sidecar, mapping, runtime_entities)
-        robot = _add_robot(typed_scene, specification, candidate)
+        robot = add_residential_runtime_robot(typed_scene, specification, candidate)
         if _runtime_entity_kind(robot) != "RigidEntity":
             raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
         sensor_cameras: dict[CameraRole, object] | None = None
@@ -377,7 +377,7 @@ def load_registered_residential_reset_ablation(
     )
     typed_scene = cast(_Scene, scene)
     try:
-        robot = _add_robot(typed_scene, specification, candidate)
+        robot = add_residential_runtime_robot(typed_scene, specification, candidate)
         if _runtime_entity_kind(robot) != "RigidEntity":
             raise RuntimeError("LOAD_ROBOT_ENTITY_KIND_MISMATCH")
         build_genesis_scene(typed_scene)
@@ -471,11 +471,12 @@ def _resolved_candidate(
     return candidate
 
 
-def _add_robot(
+def add_residential_runtime_robot(
     scene: _Scene,
     specification: ResidentialSceneSpec,
     candidate: RobotSpawnCandidate,
 ) -> object:
+    """Add the canonical articulated robot at one qualified residential spawn."""
     if (
         candidate.initial_state.robot_revision
         != specification.access_plan.robot_revision

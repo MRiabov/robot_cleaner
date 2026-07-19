@@ -1116,6 +1116,20 @@ supports a qualitative improvement,
 not an unmeasured exponential guarantee; acceptance thresholds come from that
 all-rigid-versus-tiered benchmark.
 
+The local integrated-scene manual-control path deliberately composes two
+representations for static collidable members before the sole scene build. One
+invisible fixed aggregate retains the exact per-semantic collision members and
+runtime locators used by `LOAD-1`; separate collision-disabled
+`KinematicEntity` visuals retain the final O1--O9 renderer's materials, UVs,
+imported meshes, and visible composition. This is not duplicate collision:
+only the aggregate enters the rigid solver. The native terrain and articulated
+robot remain rigid, while unreachable O7--O9 context remains kinematic. The
+prebuilt assembly records whether its scene owns a viewer, and the runtime
+adapter must match that ownership before registering the existing manual
+keybindings. `just control-m8-final-scene` is developer interaction evidence,
+not M8/M9 acceptance or policy qualification; its quick-review O8 asset lock
+may still contain development-only fixtures.
+
 ## 6. Hardware-In-The-Loop
 
 Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:

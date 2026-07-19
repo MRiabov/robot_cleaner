@@ -110,7 +110,9 @@ def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
     )
 
 
-def _static_aggregate_morph(gs: Any, aggregate_path: Path) -> Any:
+def _static_aggregate_morph(
+    gs: Any, aggregate_path: Path, *, visualization: bool = True
+) -> Any:
     """Keep one authored collision geometry per aggregate sidecar root."""
     return gs.morphs.URDF(
         file=str(aggregate_path),
@@ -120,6 +122,7 @@ def _static_aggregate_morph(gs: Any, aggregate_path: Path) -> Any:
         # collision geometry. Merging the links collapses the entire site into
         # one scene-scale SDF and erases semantic subgeometry ownership.
         merge_fixed_links=False,
+        visualization=visualization,
         collision=True,
         # Genesis otherwise convex-decomposes non-convex URDF meshes into an
         # implementation-dependent number of geometries, destroying the
@@ -167,10 +170,15 @@ def build_usd_fixture_scene(
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     aggregate_static_collidables: bool = False,
+    static_collidable_visuals: bool = False,
     static_aggregate_name: str = STATIC_COLLIDABLE_AGGREGATE_NAME,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
+    show_viewer: bool = False,
+    manual_viewer_controls: bool = False,
+    viewer_camera_position: tuple[float, float, float] | None = None,
+    viewer_camera_lookat: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
     # A terrain profile is descriptive metadata for the one compiled O1 field.
@@ -244,12 +252,32 @@ def build_usd_fixture_scene(
             raise ValueError("GENESIS_SURFACE_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
+    if static_collidable_visuals and not aggregate_static_collidables:
+        raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
+    if manual_viewer_controls and not show_viewer:
+        raise ValueError("GENESIS_MANUAL_VIEWER_CONTROLS_REQUIRE_VIEWER")
+    if (viewer_camera_position is None) != (viewer_camera_lookat is None):
+        raise ValueError("GENESIS_VIEWER_CAMERA_POSE_INCOMPLETE")
     gs = get_genesis_module(seed=seed)
+    viewer_options: dict[str, object] = {}
+    if manual_viewer_controls:
+        viewer_options.update(
+            enable_help_text=False,
+            enable_default_keybinds=False,
+        )
+    if viewer_camera_position is not None and viewer_camera_lookat is not None:
+        viewer_options.update(
+            camera_pos=viewer_camera_position,
+            camera_lookat=viewer_camera_lookat,
+        )
     scene_options: dict[str, Any] = {
         "sim_options": gs.options.SimOptions(
             dt=0.01, substeps=solver_substeps, gravity=gravity
         ),
-        "show_viewer": False,
+        "show_viewer": show_viewer,
+        "viewer_options": (
+            gs.options.ViewerOptions(**viewer_options) if viewer_options else None
+        ),
         "vis_options": (
             gs.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
@@ -392,7 +420,11 @@ def build_usd_fixture_scene(
             aggregate_entity = cast(
                 RuntimeEntityProtocol,
                 scene.add_entity(
-                    _static_aggregate_morph(gs, aggregate_path),
+                    _static_aggregate_morph(
+                        gs,
+                        aggregate_path,
+                        visualization=not static_collidable_visuals,
+                    ),
                     material=(
                         gs.materials.Rigid(
                             sdf_min_res=rigid_sdf_resolution,
@@ -423,18 +455,21 @@ def build_usd_fixture_scene(
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
                 continue
-            if entry in aggregate_entries:
+            is_static_visual = entry in aggregate_entries and static_collidable_visuals
+            if entry in aggregate_entries and not is_static_visual:
                 continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
             fixed = (
-                visual_only
+                is_static_visual
+                or visual_only
                 or freeze_runtime_entities
                 or (entry.interaction_role is not InteractionRole.DYNAMIC_RIGID)
             )
             material = (
                 gs.materials.Kinematic()
-                if visual_only
+                if is_static_visual
+                or visual_only
                 or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 else (
                     gs.materials.Rigid(
@@ -445,8 +480,10 @@ def build_usd_fixture_scene(
                     else None
                 )
             )
-            collision = not visual_only and (
-                entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            collision = (
+                not is_static_visual
+                and not visual_only
+                and (entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL)
             )
             colour = (
                 surface_colours[entry.semantic_id]
@@ -471,7 +508,7 @@ def build_usd_fixture_scene(
                 else None
             )
             supports_uv = (
-                visual_only
+                (visual_only or is_static_visual)
                 and uv_mapping is not None
                 and (prim.IsA(UsdGeom.Cube) or prim.IsA(UsdGeom.Mesh))
             )
@@ -552,7 +589,11 @@ def build_usd_fixture_scene(
                     morph,
                     material=material,
                     surface=surface,
-                    name=entry.semantic_id,
+                    name=(
+                        f"{entry.semantic_id}.visual"
+                        if is_static_visual
+                        else entry.semantic_id
+                    ),
                 )
                 variants = (
                     surface_opacity_texture_variants.get(entry.semantic_id, ())
@@ -619,13 +660,18 @@ def build_usd_fixture_scene(
                     ),
                     material=material,
                     surface=surface,
-                    name=entry.semantic_id,
+                    name=(
+                        f"{entry.semantic_id}.visual"
+                        if is_static_visual
+                        else entry.semantic_id
+                    ),
                 )
-            if runtime_entities is not None:
+            if runtime_entities is not None and not is_static_visual:
                 runtime_entities[entry.semantic_id] = cast(
                     RuntimeEntityProtocol, entity
                 )
-            mapping[entry.semantic_id] = entry.geometry_prim_path
+            if not is_static_visual:
+                mapping[entry.semantic_id] = entry.geometry_prim_path
         if build:
             build_genesis_scene(scene)
         return scene, mapping

@@ -123,6 +123,16 @@ def main() -> None:
         show_viewer=not arguments.headless,
         manual_viewer_controls=not arguments.headless,
     )
+    control_environment(environment, seed=arguments.seed, headless=arguments.headless)
+
+
+def control_environment(
+    environment: GenesisEnvironment,
+    *,
+    seed: int,
+    headless: bool,
+) -> None:
+    """Run the shared safety-authorized manual loop for one built environment."""
     runtime: RuntimeController | None = None
     sequence_id = 0
     drive_target = DriveTarget()
@@ -131,11 +141,9 @@ def main() -> None:
     pressed_keys: set[str] = set()
     exit_requested = False
     try:
-        runtime = _mobility_runtime(environment, arguments.seed)
-        _print_controls(viewer_controls=not arguments.headless)
-        key_source = (
-            RawTerminal(sys.stdin) if arguments.headless else ViewerKeys(environment)
-        )
+        runtime = _mobility_runtime(environment, seed)
+        _print_controls(viewer_controls=not headless)
+        key_source = RawTerminal(sys.stdin) if headless else ViewerKeys(environment)
         with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()

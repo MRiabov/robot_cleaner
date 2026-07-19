@@ -89,6 +89,10 @@ control-genesis:
 # Backward-compatible alias for the original chassis-only command name.
 drive-genesis: control-genesis
 
+# Control the articulated robot in the integrated O1--O9 residential scene.
+control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    uv run --locked python scripts/robot/control_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
 # Apply Python formatting.
 format:
     uv run --locked ruff format .

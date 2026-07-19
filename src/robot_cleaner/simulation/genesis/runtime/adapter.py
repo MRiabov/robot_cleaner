@@ -203,7 +203,6 @@ class GenesisEnvironment:
             or self.brush_capability_mode is not BrushCapabilityMode.VISUAL_ONLY
             or self.include_r4_contact_fixture
             or self.render_review_frames
-            or self.show_viewer
         ):
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_OPTION_CONFLICT")
         assembly = self.prebuilt_assembly
@@ -214,6 +213,8 @@ class GenesisEnvironment:
             or assembly.solver_substeps != self.solver_substeps
         ):
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_TIMING_MISMATCH")
+        if assembly.show_viewer != self.show_viewer:
+            raise ValueError("GENESIS_PREBUILT_ASSEMBLY_VIEWER_MISMATCH")
         self._scene = assembly.scene
         self._ground = assembly.ground
         self._robot = assembly.robot
