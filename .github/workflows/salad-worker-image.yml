@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  packages: write
+  id-token: write
 
 jobs:
   build:
@@ -15,6 +15,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.label.name == 'salad-pilot-image' &&
       github.event.pull_request.head.repo.full_name == github.repository)
+    environment: salad-pilot
     runs-on:
       - self-hosted
       - Linux
@@ -25,13 +26,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+      - id: google-auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CLOUD_BUILD_SERVICE_ACCOUNT }}
 
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
 
       - id: image-name
         name: Resolve lowercase image name
@@ -40,25 +42,40 @@ jobs:
         run: echo "value=ghcr.io/${REPOSITORY,,}/salad-worker" >> "$GITHUB_OUTPUT"
 
       - id: build
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: deploy/developer-compute-salad/Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: >-
-            ${{ steps.image-name.outputs.value }}:${{
-            github.event.pull_request.head.sha || github.sha }}
-          provenance: mode=max
-          sbom: true
+        name: Build and publish remotely
+        env:
+          IMAGE: ${{ steps.image-name.outputs.value }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_CLOUD_BUILD_REGION }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          build_id=$(gcloud builds submit . \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --config deploy/developer-compute-salad/cloudbuild.publish.yaml \
+            --substitutions "_IMAGE=${IMAGE}:${REVISION}" \
+            --format 'value(id)')
+          echo "build-id=$build_id" >> "$GITHUB_OUTPUT"
+
+      - id: coordinate
+        name: Read immutable image coordinate
+        env:
+          BUILD_ID: ${{ steps.build.outputs.build-id }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          coordinate=$(gcloud storage cat \
+            "gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/salad-image-coordinate.txt")
+          test -n "$coordinate"
+          echo "value=$coordinate" >> "$GITHUB_OUTPUT"
 
       - name: Publish immutable image coordinate
         env:
-          IMAGE: ${{ steps.image-name.outputs.value }}
-          DIGEST: ${{ steps.build.outputs.digest }}
+          COORDINATE: ${{ steps.coordinate.outputs.value }}
         run: |
           {
             echo "### Salad worker image"
             echo
-            echo "\`${IMAGE}@${DIGEST}\`"
+            echo "\`${COORDINATE}\`"
+            echo
+            echo "Cloud Build: \`${{ steps.build.outputs.build-id }}\`"
           } >> "$GITHUB_STEP_SUMMARY"

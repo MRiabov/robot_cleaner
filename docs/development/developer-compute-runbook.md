@@ -64,9 +64,13 @@ OVH timer checks every five minutes and stops the group after 90 idle minutes.
 Cold allocation can take up to 45 minutes; use this path for an intentional
 heavy batch, not a single focused test.
 
-Build the private image using the manual `Salad worker image` workflow and copy
-its `ghcr.io/...@sha256:...` coordinate into `salad.conf`. Then install the OVH
-timer and stream credentials over stdin:
+Build the private image using the manual `Salad worker image` workflow. The
+self-hosted trigger authenticates to Google Cloud through repository-scoped
+OIDC, submits the small source context to the free-tier-eligible Cloud Build
+worker, and reports the resulting `ghcr.io/...@sha256:...` coordinate. Salad
+does not invoke Cloud Build directly; it imports that immutable GHCR image with
+the separate read-only registry credential. Copy the coordinate into
+`salad.conf`, then install the OVH timer and stream credentials over stdin:
 
 ```bash
 sudo /opt/robot-cleaner/scripts/provision_developer_compute_salad.sh \

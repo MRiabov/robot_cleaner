@@ -16,6 +16,7 @@ logs/
 
 .env
 .env.r2
+gha-creds-*.json
 
 # Reproducible Milestone 8 per-seed qualification output; curated evidence is
 # versioned beneath docs/evaluations/milestone-8/current/ instead.

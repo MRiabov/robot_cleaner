@@ -41,10 +41,12 @@ return complete terminal evidence.
 - `deploy/developer-compute-salad/`: pinned private image and OVH systemd timer.
 - Operator-gated `salad-worker-image` and `salad-pilot` workflows only. Before
   merge, applying the `salad-pilot-image` label to a same-repository PR permits
-  the image workflow to use GitHub's short-lived package token; fork pull
-  requests and ordinary PR events cannot publish an image. Image builds use the
-  existing self-hosted `robot-ci` pool, avoiding GitHub-hosted runner billing
-  without adding container work to ordinary CI.
+  the image workflow to exchange GitHub OIDC for a short-lived, repository-
+  restricted Google identity. The existing self-hosted `robot-ci` pool uploads
+  only the source context; a free-tier-eligible `E2_STANDARD_2` Cloud Build
+  worker builds and publishes to private GHCR using its Secret Manager
+  credential. Fork pull requests and ordinary PR events cannot publish images,
+  and no Google service-account key is stored in GitHub.
 
 ## Required Pilot Evidence
 
@@ -90,6 +92,7 @@ just development-dispatch 'just check'
 just development-dispatch \
   'uv run --locked pytest -q tests/general/test_salad_contracts.py tests/general/test_salad_api.py tests/general/test_salad_source.py tests/general/test_salad_worker.py tests/general/test_salad_session.py tests/general/test_salad_dispatch.py tests/general/test_salad_deployment.py tests/general/test_salad_workflows.py tests/general/test_salad_render_dispatch.py'
 docker build --check -f deploy/developer-compute-salad/Dockerfile .
+gcloud builds submit --config deploy/developer-compute-salad/cloudbuild.publish.yaml
 ```
 
 ## External Inputs Still Required
@@ -98,6 +101,8 @@ docker build --check -f deploy/developer-compute-salad/Dockerfile .
       `SALAD_CLOUD_API_KEY` dotenv entry and returns an authenticated provider
       response without entering argv or process environment.
 - Salad organization and project identifiers.
-- A dedicated GHCR username/token with read-only package scope.
-- The published immutable worker-image digest.
+- [x] A dedicated GHCR username/token with read-only package scope is stored in
+      the protected `salad-pilot` environment.
+- [x] Published pilot image:
+      `ghcr.io/mriabov/robot_cleaner/salad-worker@sha256:380bc3d2ac9849fe634564499f0d32443bfaa19e1d4066e0f8ba006fc298a61a`.
 - Existing R2 credentials with the experiment prefix permissions.

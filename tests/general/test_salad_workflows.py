@@ -8,6 +8,9 @@ import yaml
 
 IMAGE = Path(".github/workflows/salad-worker-image.yml")
 PILOT = Path(".github/workflows/salad-pilot.yml")
+CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
+DOCKER_IGNORE = Path(".dockerignore")
+GCLOUD_IGNORE = Path(".gcloudignore")
 
 
 def _workflow(path: Path) -> dict[object, object]:
@@ -33,7 +36,7 @@ def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
         "workflow_dispatch": None,
         "pull_request": {"types": ["labeled"]},
     }
-    assert workflow["permissions"] == {"contents": "read", "packages": "write"}
+    assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
     assert "salad-pilot-image" in workflow["jobs"]["build"]["if"]
     assert "head.repo.full_name == github.repository" in workflow["jobs"]["build"]["if"]
     assert workflow["jobs"]["build"]["runs-on"] == [
@@ -42,7 +45,34 @@ def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
         "X64",
         "robot-ci",
     ]
+    assert workflow["jobs"]["build"]["environment"] == "salad-pilot"
     text = IMAGE.read_text(encoding="utf-8")
     assert "ghcr.io/" in text
-    assert "steps.build.outputs.digest" in text
-    assert "@10e90e3645eae34f1e60eeb005ba3a3d33f178e8" in text
+    assert "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093" in text
+    assert (
+        "google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db"
+        in text
+    )
+    assert "cloudbuild.publish.yaml" in text
+    assert "docker/build-push-action" not in text
+
+    cloud_build = _workflow(CLOUD_BUILD)
+    assert cloud_build["options"]["machineType"] == "E2_STANDARD_2"
+    assert cloud_build["availableSecrets"]["secretManager"] == [
+        {
+            "versionName": (
+                "projects/$PROJECT_ID/secrets/"
+                "robot-cleaner-ghcr-packages-write/versions/latest"
+            ),
+            "env": "GHCR_TOKEN",
+        }
+    ]
+    assert cloud_build["artifacts"]["objects"]["paths"] == [
+        "salad-image-coordinate.txt"
+    ]
+
+    for ignore_file in (DOCKER_IGNORE, GCLOUD_IGNORE):
+        patterns = ignore_file.read_text(encoding="utf-8").splitlines()
+        assert "gha-creds-*.json" in patterns
+        assert ".env" in patterns
+        assert ".env.*" in patterns

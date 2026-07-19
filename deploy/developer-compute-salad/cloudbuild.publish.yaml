@@ -1,0 +1,39 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv:
+      - GHCR_TOKEN
+    args:
+      - -ceu
+      - |
+        printf '%s' "$$GHCR_TOKEN" |
+          docker login ghcr.io --username MRiabov --password-stdin
+        docker build \
+          --file deploy/developer-compute-salad/Dockerfile \
+          --tag "${_IMAGE}" \
+          .
+        push_output=$(docker push "${_IMAGE}")
+        printf '%s\n' "$push_output"
+        digest=$(printf '%s\n' "$push_output" |
+          sed -n 's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' |
+          tail -n 1)
+        test -n "$digest"
+        printf '%s@%s\n' "${_IMAGE%:*}" "$digest" |
+          tee /workspace/salad-image-coordinate.txt
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/robot-cleaner-ghcr-packages-write/versions/latest
+      env: GHCR_TOKEN
+
+artifacts:
+  objects:
+    location: gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/
+    paths:
+      - salad-image-coordinate.txt
+
+options:
+  machineType: E2_STANDARD_2
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s
