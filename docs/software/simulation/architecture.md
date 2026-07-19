@@ -1181,11 +1181,16 @@ versioned with the robot/controller inputs.
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`
-wheelbase. `m3-r2-wheel-v1` applies a `10 rad/s²` wheel-target ramp, `20`
+wheelbase. `m3-r2-wheel-v2` applies a `10 rad/s²` wheel-target ramp, `20`
 Genesis velocity gain, `35 N*m` torque bound, and `0.10` wheel/ground friction
 at a `0.01 s` step. These are versioned P0 simulation estimates, not calibrated
 tyre, motor, or terrain parameters. R5 must reuse this version rather than tune
 a second runtime drivetrain.
+
+Residential O5/M9 rigid resets scope a `125` velocity gain to the parked mast
+assembly while preserving the R2 wheel gains. That reset-specific damping is
+shared by qualification and loading; it is not a second drive calibration and
+does not alter the admitted pose or write state after reset.
 
 Missing detailed drawings do not justify omitting the robot assembly. R1 uses
 labelled P0 estimates to provide visible, articulated stabilizer arms/feet,
@@ -1233,7 +1238,7 @@ exposes only simulator-neutral commands, measured results, faults, and
 observations.
 
 The R5 adapter selects controller configuration by physical activity. Mobility
-uses `m3-r2-wheel-v1` wheel targets and parked-assembly hold gains; mast work
+uses `m3-r2-wheel-v2` wheel targets and parked-assembly hold gains; mast work
 uses `m3-r3-articulation-v1` position gains, force ceilings, target rates,
 tolerances, and timeouts. A measured mobility-hold check prevents wheel targets
 while the mast, supports, or elevated camera remain outside the accepted parked

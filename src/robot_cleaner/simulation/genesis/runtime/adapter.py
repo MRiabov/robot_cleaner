@@ -363,6 +363,7 @@ class GenesisEnvironment:
     render_review_frames: bool = False
     show_viewer: bool = False
     manual_viewer_controls: bool = False
+    mobility_hold_velocity_gain: float = 50.0
     prebuilt_assembly: GenesisPrebuiltAssembly | None = None
     clock: GenesisSimulationClock = field(init=False)
     _scene: GenesisSceneProtocol = field(init=False)
@@ -393,6 +394,8 @@ class GenesisEnvironment:
             raise ValueError("Genesis time step must be positive")
         if self.solver_substeps <= 0:
             raise ValueError("Genesis solver substeps must be positive")
+        if self.mobility_hold_velocity_gain <= 0.0:
+            raise ValueError("Genesis mobility hold velocity gain must be positive")
         if self.camera_resolution is not None and any(
             dimension <= 0 for dimension in self.camera_resolution
         ):
@@ -564,6 +567,7 @@ class GenesisEnvironment:
             cast(object, self._robot),
             cast(object, self._ground),
             time_step_s=self.time_step_s,
+            mobility_hold_velocity_gain=self.mobility_hold_velocity_gain,
         )
         self._mechanisms.reset(
             cleaning_pose=(

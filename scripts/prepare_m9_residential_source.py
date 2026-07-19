@@ -33,7 +33,11 @@ def main() -> None:
     arguments = parser.parse_args()
     if arguments.seed < 0:
         parser.error("--seed must be non-negative")
-    scene = materialize_o1_runtime_specification(arguments.seed, arguments.profile)
+    scene = materialize_o1_runtime_specification(
+        arguments.seed,
+        arguments.profile,
+        require_executable_front_route=True,
+    )
     registration = write_development_residential_source(
         scene,
         arguments.output_dir,

@@ -957,21 +957,28 @@ Batch-specific acceptance:
   poses and back to a safe pose begins at that qualified spawn and is
   geometrically valid.
 
-Implementation handoff (2026-07-17): branch `feature/m8-o5-o6-completion`
+Implementation handoff (updated 2026-07-18): branch
+`feature/m8-o5-o6-completion`
 implements the O5 assemblies, qualified-spawn/default contract, two-approach
 front route, retreat/safe-completion truth, full owner/support validation, and
 the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
-Access contract `m8-o5-o6-access-v4` records each spawn check as
-`DETERMINISTIC_SCENE_PREFLIGHT`. It uses the articulated robot's longitudinal-X
-and lateral-Y footprint, rejects protruding fixed-object overlap (including the
-generated customer vehicle), searches the declared support before a bounded
-task-region fallback, and evaluates support margin, stay/no-go clearance and
-the front-route swept envelope. The Genesis O1 materialization boundary now
-recompiles this plan against the final exact heightfield instead of retaining
-neutral-planning support samples. On sloped support, `T_site_chassis` aligns the
-URDF local-Z axis to the sampled plane and places the chassis-root datum
-`0.155 m` normal to it; this replaces both the earlier unbound `0.28 m` height
-and the unsafe level-body reset.
+Access contract `m8-o5-o6-access-v5` records each spawn check as
+`DETERMINISTIC_SCENE_PREFLIGHT`. Sampler `m8-o5-frontage-spawn-v1` derives a
+local frame from the generated street, front door and entrance path, then uses
+a separately recorded seed to sample position and route-facing yaw. It rotates
+the complete chassis and represented wheel footprints, rejects stay/no-go and
+non-support collider overlap, and accepts the first bounded candidate whose
+front route is executable. There is no fixed slab, world-space spawn, or
+minimum-tilt ranking.
+
+Each wheel queries the exact materialized O1 heightfield beneath it. Separate
+generated lawn, path, step, structure and object colliders remain clearance
+obstacles rather than hidden support assumptions. A support plane is fitted
+through the four represented M3 wheel centres and lifted only enough to prevent
+penetration; every recorded wheel gap must remain at or below the unchanged
+`0.01 m` threshold. Natural roll and pitch are retained and judged only by the
+existing stability gate. The complete source state now declares the M3 travel
+pose, including `mast.elevation=0.26 rad`, before qualification.
 
 Revision v4 also replaces the former fixed diagonal with deterministic planar
 search over chassis-level obstacles. It stages before non-traversable entrance
@@ -982,17 +989,16 @@ and other overhead/detail bounds are intentionally excluded from the chassis
 projection; their independent mast/visibility constraints remain owned by the
 corresponding task contracts.
 
-`just qualify-m8-o5-rigid-spawn` now supplies standalone rigid evidence through
-the motion-capable M3-R1 path. Seed 0 binds exact scene digest
-`797066dd5f0487cfab78ff2df7609f21c5cc3b2896f339d0d7b05764e0f88b83`,
-the `ff29b5...85b9` articulated URDF, one exact collision terrain, and the
-nearby west-wall/coping/customer-vehicle colliders. Three resets reproduced
-the same settled pose exactly; all four wheels were geometrically supported and
-observed in contact, no non-wheel contact occurred, maximum roll was
-`0.2003 rad`, final planar/angular speeds were `0.0012 m/s` and `0.0358 rad/s`,
-and the footprint stayed in-region. Exact-terrain build time was `13.13 s` with
-a 16-cubed auxiliary SDF; evaluation took `1.55 s`. The digest-bound manifest
-is `artifacts/milestone-8/o5-rigid-spawn/o5-rigid-spawn-qualification-manifest.json`.
+`just qualify-m8-o5-rigid-spawn` supplies standalone rigid evidence through the
+motion-capable M3-R1 path. The corrected seed-0 source records spawn seed
+`4133136969219323816`, position `(5.527455, 2.679739, 1.221851) m`, wheel gaps
+`(0.005, 0.0, 0.0, 0.005) m`, and the `0.26 rad` elevation. Three resets keep
+all four wheels geometrically supported, observe meaningful force at three
+wheels, report no unintended robot contact, stay in-region, and remain below
+`0.009337 m/s` planar and `0.036780 rad/s` angular speed. The same sampler also
+materializes distinct Dublin and Tralee poses, including nonzero roll/pitch,
+without an uprightness requirement. The local review manifest and settle video are beneath
+`artifacts/review/m8-m3-randomized-front-spawn/o5-rigid/`.
 This evidence does not claim route execution, mast deployment, policy behavior,
 or collision with site objects outside the reset neighbourhood, and independent
 owner review remains required before acceptance.

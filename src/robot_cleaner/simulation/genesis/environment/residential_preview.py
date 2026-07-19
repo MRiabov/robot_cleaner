@@ -22,6 +22,10 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
 )
+from robot_cleaner.simulation.genesis.robot.reset import (
+    InitialStateRobot,
+    apply_robot_initial_state,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
     release_genesis_review_runtime,
@@ -35,7 +39,7 @@ from robot_cleaner.simulation.residential_source import (
     load_residential_registration_manifest,
 )
 
-M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v1"
+M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v2"
 M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v2"
 M9_RESIDENTIAL_PREVIEW_VIEWS = (
     "site-overview",
@@ -135,6 +139,9 @@ def render_registered_residential_preview(
         build_genesis_scene(typed)
         build_duration_s = perf_counter() - build_started
         _require_kinematic((robot, *runtime_entities.values()))
+        apply_robot_initial_state(
+            cast(InitialStateRobot, robot), candidate.initial_state
+        )
         typed.step()
         render_started = perf_counter()
         paths: list[Path] = []
@@ -214,8 +221,6 @@ def _default_candidate(
 
 def _add_robot(gs: Any, scene: _Scene, candidate: RobotSpawnCandidate) -> object:
     state = candidate.initial_state
-    if any(value != 0.0 for value in state.actuator_positions.values()):
-        raise ValueError("M9_PREVIEW_NONZERO_ACTUATOR_STATE_UNSUPPORTED")
     xyzw = state.quaternion_xyzw
     return scene.add_entity(
         gs.morphs.URDF(
