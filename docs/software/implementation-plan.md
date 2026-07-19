@@ -313,6 +313,11 @@ fine-step acquisition, the stroke path restored nominal facade-normal depth.
 The policy now locks that coordinate at first valid measured contact, varies
 only pane-tangent coordinates while cleaning, and faults on lost or unavailable
 compression instead of applying a geometric normal correction.
+The next revision closed the geometric fall-through and consequently exposed a
+pre-command `34.169 mm` flexible-head tracking error during acquisition. The
+same measured, clearance-checked, tangent-only correction path now applies
+whether tracking error is observed before command authorization or after
+arrival; normal error remains owned by brush compression.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

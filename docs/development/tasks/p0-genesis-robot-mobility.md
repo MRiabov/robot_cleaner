@@ -619,6 +619,16 @@ pane-tangent coordinates during strokes, and treats lost or unavailable
 compression as a fail-closed condition rather than a reason to push normally.
 R6 remains open pending a new motion-backed recording and human review.
 
+Review revision v10 subsequently closed the geometric contact fall-through and
+failed in `ACQUIRING_CONTACT`: the nominal target still had sub-`2 mm`
+compression, while the measured flexible head had `34.169 mm` tracking error
+including `66.733 mm` pane-tangent error. Because the gate observed this before
+the next command, the workflow paused instead of reaching its existing post-
+arrival correction path. Pre-command contact `TRACKING_ERROR` now queues that
+same bounded tangent-only correction and submits it to `authorize_correction`.
+Facade-normal error remains owned by compression and is not corrected through
+the glass plane. R6 remains open pending a passing recording and human review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current

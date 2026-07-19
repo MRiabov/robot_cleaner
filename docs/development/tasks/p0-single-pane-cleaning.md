@@ -212,6 +212,17 @@ correction. The failed MP4 is retained with SHA-256
 `9257c5f2f3b91ccc4563d3e97878b0b520694ba11c6291cfae9001a869f193bd` and does
 not satisfy review.
 
+Review revision v10 then proved that the older geometric fall-through had
+allowed acquisition without minimum compression. Six guarded approach commands
+reached the nominal target with sub-`2 mm` compression, after which the gate
+reported `34.169 mm` measured tracking error, including `66.733 mm` pane-
+tangent error, before another command could be authorized. The workflow now
+queues the same bounded tangent-only correction from a pre-command
+`TRACKING_ERROR` assessment as it does after arrival and sends it through
+`authorize_correction`; it neither corrects facade-normal error nor widens any
+bound. The failed v10 MP4 SHA-256 is
+`25f8d605b401e17f84171e1382fc092c96f8b4b2d84dd92f90f298b901beed3c`.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
