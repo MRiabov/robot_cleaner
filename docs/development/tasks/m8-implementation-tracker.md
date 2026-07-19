@@ -1089,6 +1089,16 @@ undersized opening, or mismatch between topology and layout intent rejects the
 scene. O7 neighbour-boundary hedges remain outside both leaves after the PR 180
 vegetation integration.
 
+Side-passage leaves now carry the same simulator-neutral motion semantics used
+by O4 operable windows rather than an `operable-hinged` appearance tag alone.
+Every usable leaf records its resolved west/east hinge, current and maximum
+opening angles, complete moving-member assembly, and conservative motion
+envelope. Seeded scenes use closed and 78-degree inward-open poses; the leaf,
+frame, boards/bars, handle, and hinge straps rotate together while posts and
+fixed infill remain static. A blocked party-wall marker is deliberately not
+advertised as operable. This contract proves bounded geometry materialization,
+not motorization, contact response, or a Genesis revolute-joint controller.
+
 ## O6 — Side, Rear And Backyard Objects
 
 Add these 3D objects:
@@ -1135,6 +1145,11 @@ boundary. Access contract `m8-o5-o6-access-v4` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.
+
+Party-wall topologies segment the east customer boundary around the actual
+house bounds. Front and rear runs stop before the facade instead of rendering a
+continuous wall through an attached or slightly lot-overhanging shell; the
+blocked access marker remains inside the measured customer strip.
 
 ## O7 — Vegetation Objects
 
