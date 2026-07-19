@@ -902,6 +902,7 @@ class ResidentialSceneGenerator:
                     "gate-state:closed",
                     "hinge:house-side",
                     f"gate-form:{topology.gate_variant}",
+                    *(("blocked-strip-proxy",) if usable_gate_opening_m <= 0.0 else ()),
                 ),
             )
         )
