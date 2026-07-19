@@ -1,0 +1,142 @@
+# Agent Task: Preliminary Base Internal Mass Layout
+
+Status: Study complete; supplier and measured inputs pending
+Owner: Maksym Riabov
+Branch: `feature/base-internal-mass-layout`
+Base: `origin/main`
+
+## Outcome
+
+Produce a reproducible packaging and mass-balance concept for the approximately
+`750 mm x 400 mm` robot chassis. The study must locate the battery, `10 L`
+reserve tank, drive motors, yaw drive, extension drive, elevation actuator,
+stabilizers, pump, compute, and power electronics; estimate a four-hour battery;
+and expose empty, half-full, full, and mast-attached centre-of-mass outcomes.
+
+This is a P2 design study. It does not select a purchasable battery, release a
+fabrication drawing, validate thermal performance, or change P0 software-policy
+qualification.
+
+## Source Requirements
+
+- Product requirements: `PWR-001` through `PWR-005`, `PHY-001` through
+  `PHY-003`, and `PHY-008`.
+- Implementation milestone: hardware Phase H0 rebaseline and mass budget.
+- Owning architecture: hardware architecture Sections 4, 6, 9, and 10.
+- Related decisions: Decision 0002 supplies the signed support-edge convention
+  used for context, but this study is not stability qualification.
+
+## Dependencies
+
+- Existing approximate `750 mm x 400 mm` chassis envelope and `60 mm` ground
+  clearance.
+- Existing `24 V` prototype-bus direction, four-hour runtime target, `10 L`
+  access-reserve tank candidate, four-wheel drive, rear-offset yaw axis, and
+  two front stabilizers.
+- Supplier drawings and measured duty cycles are not yet available. Every
+  undocumented dimension and mass is therefore an explicit study assumption.
+
+## In Scope
+
+- One versioned JSON source containing component envelopes, provisional masses,
+  locations, battery assumptions, power duty cycles, and tank parameters.
+- A reproducible GLB model, dimensioned PNG drawings, numerical analysis, and a
+  LaTeX/PDF engineering report.
+- Static centre-of-mass and front/rear axle-load sensitivity at empty, half,
+  and full tank states.
+- Preliminary packaging and thermal zoning recommendations.
+
+## Out Of Scope
+
+- Production CAD, structural analysis, CFD/thermal qualification, wiring,
+  plumbing detail, cell interconnect design, BMS firmware, procurement,
+  certification, enclosure ingress testing, or a physical build.
+- Replacing the Genesis URDF mass properties or P0 stability parameters.
+- Claiming the current dry/wet mass requirements are achieved.
+
+## Contracts And Invariants
+
+- Coordinates use robot `+X` forward, `+Y` left, and `+Z` up; dimensions are
+  metres and masses are kilograms.
+- Battery and water mass remain laterally symmetric and below the electronics
+  tray.
+- Tank fill must not move the base centre of mass outside the wheelbase.
+- The tank is physically separated from the dry power/electronics bay.
+- The yaw drive rejects a packaging concept without an upward conductive heat
+  path and temperature sensing.
+- Battery energy sizing retains 20% operational reserve at 85% end-of-life
+  capacity under the documented duty-cycle assumptions.
+
+## Acceptance Scenarios
+
+### Scenario: empty-to-full tank trim remains bounded
+
+- Given the recommended component layout,
+- when tank fill varies from 0% to 100%,
+- then the calculated base centre remains between the axles and the left/right
+  component arrangement remains symmetric within the provisional mass data.
+
+### Scenario: four-hour battery estimate is not optimistic
+
+- Given the versioned load/duty assumptions,
+- when four-hour energy is calculated,
+- then selected nominal energy exceeds the requirement after 20% reserve and
+  15% end-of-life capacity loss.
+
+### Scenario: invalid tank fraction fails
+
+- Given a tank fill outside `[0, 1]`,
+- when scenario mass properties are requested,
+- then the analysis rejects the input instead of extrapolating silently.
+
+## Model And Data Work
+
+Not applicable. The study is deterministic packaging and arithmetic, not an ML
+responsibility.
+
+## Required Verification
+
+```bash
+just development-dispatch 'just check'
+just development-dispatch 'uv run --locked pytest -q tests/general/test_base_internal_layout_study.py'
+```
+
+Additional verification:
+
+- Regenerate all outputs with `uv run --locked python
+  scripts/render_base_internal_layout.py`.
+- Compile the LaTeX report twice with `pdflatex`.
+- Render every PDF page with Poppler and visually inspect it at full resolution.
+
+## Demonstration Or Evaluation Artifacts
+
+- Source layout: `docs/research/hardware/base-internal-mass-layout/layout-v0.json`
+- Generated model and drawings:
+  `docs/research/hardware/base-internal-mass-layout/generated/`
+- LaTeX source and compiled report: `output/pdf/`
+
+## Documentation Impact
+
+The research report records a non-binding concept. The canonical hardware
+architecture remains accurate because it already requires the mass budget and
+explicitly defers supplier selection and physical validation.
+
+## Open Decisions And Escalation Points
+
+- Obtain actuator, motor, pump, and battery supplier drawings and measured
+  power traces before freezing the envelope.
+- Decide whether `PHY-001/PHY-002` are revised, or whether battery/tank become
+  removable separately handled modules. The present estimate does not meet the
+  less-than-`10 kg` dry chassis target.
+- A battery engineer must approve the mechanically split 8S pack, cell
+  interconnect, BMS, fusing, isolation, service disconnect, and certification
+  approach before procurement or fabrication.
+
+## Completion Checklist
+
+- [x] Observable study outcome is implemented.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
+- [x] Demonstration artifacts are reproducible.
+- [x] Canonical documentation remains accurate.
+- [x] No physical hardware implementation is included.

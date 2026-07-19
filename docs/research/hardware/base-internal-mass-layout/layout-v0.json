@@ -1,0 +1,87 @@
+{
+  "revision": "base-internal-layout-v0",
+  "status": "concept-study-only",
+  "coordinate_frame": {
+    "x": "forward",
+    "y": "left",
+    "z": "up",
+    "units": "metres-kilograms-watts"
+  },
+  "chassis": {
+    "external_size_m": [0.75, 0.4, 0.18],
+    "internal_bounds_m": {
+      "minimum": [-0.355, -0.18, 0.015],
+      "maximum": [0.355, 0.18, 0.17]
+    },
+    "rear_axle_x_m": -0.27,
+    "front_axle_x_m": 0.27
+  },
+  "battery": {
+    "chemistry": "LiFePO4",
+    "nominal_voltage_v": 25.6,
+    "capacity_ah": 30.0,
+    "nominal_energy_wh": 768.0,
+    "minimum_continuous_bms_current_a": 60.0,
+    "architecture": "one 8S pack, mechanically split into two matched 4S modules with one pack-level BMS",
+    "end_of_life_capacity_fraction": 0.85,
+    "operational_reserve_fraction": 0.2
+  },
+  "tank": {
+    "usable_capacity_l": 10.0,
+    "water_density_kg_per_l": 0.998,
+    "baffles": 3,
+    "note": "Low-profile baffled tank; usable volume excludes expansion and plumbing space."
+  },
+  "components": [
+    {"id": "frame_shell", "label": "Frame + shell", "shape": "box", "size_m": [0.75, 0.4, 0.18], "center_m": [0.0, 0.0, 0.09], "mass_kg": 2.8, "group": "structure", "color": "#8aa4b8", "render": "wireframe"},
+    {"id": "wheel_front_left", "label": "FL wheel", "shape": "cylinder_y", "size_m": [0.2, 0.07, 0.2], "center_m": [0.27, 0.235, 0.055], "mass_kg": 0.65, "group": "drive", "color": "#263238"},
+    {"id": "wheel_front_right", "label": "FR wheel", "shape": "cylinder_y", "size_m": [0.2, 0.07, 0.2], "center_m": [0.27, -0.235, 0.055], "mass_kg": 0.65, "group": "drive", "color": "#263238"},
+    {"id": "wheel_rear_left", "label": "RL wheel", "shape": "cylinder_y", "size_m": [0.2, 0.07, 0.2], "center_m": [-0.27, 0.235, 0.055], "mass_kg": 0.65, "group": "drive", "color": "#263238"},
+    {"id": "wheel_rear_right", "label": "RR wheel", "shape": "cylinder_y", "size_m": [0.2, 0.07, 0.2], "center_m": [-0.27, -0.235, 0.055], "mass_kg": 0.65, "group": "drive", "color": "#263238"},
+    {"id": "motor_front_left", "label": "FL geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [0.27, 0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
+    {"id": "motor_front_right", "label": "FR geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [0.27, -0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
+    {"id": "motor_rear_left", "label": "RL geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [-0.27, 0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
+    {"id": "motor_rear_right", "label": "RR geared motor", "shape": "box", "size_m": [0.11, 0.04, 0.065], "center_m": [-0.27, -0.157, 0.0625], "mass_kg": 0.6, "group": "drive", "color": "#e67e22"},
+    {"id": "battery_left", "label": "Battery module L", "shape": "box", "size_m": [0.25, 0.08, 0.13], "center_m": [-0.22, 0.105, 0.08], "mass_kg": 4.25, "group": "battery", "color": "#2f80ed"},
+    {"id": "battery_right", "label": "Battery module R", "shape": "box", "size_m": [0.25, 0.08, 0.13], "center_m": [-0.22, -0.105, 0.08], "mass_kg": 4.25, "group": "battery", "color": "#2f80ed"},
+    {"id": "yaw_servo", "label": "Yaw servo + gearbox", "shape": "cylinder_z", "size_m": [0.11, 0.11, 0.145], "center_m": [-0.15, 0.0, 0.0925], "mass_kg": 2.0, "group": "actuation", "color": "#9b51e0"},
+    {"id": "extension_drive", "label": "Base winch / extension drive", "shape": "box", "size_m": [0.105, 0.08, 0.075], "center_m": [-0.285, 0.0, 0.145], "mass_kg": 1.2, "group": "actuation", "color": "#bb6bd9"},
+    {"id": "elevation_actuator", "label": "Elevation actuator", "shape": "box", "size_m": [0.24, 0.055, 0.055], "center_m": [-0.105, 0.0, 0.225], "mass_kg": 1.2, "group": "actuation", "color": "#c7a0dc"},
+    {"id": "tank_shell", "label": "10 L baffled tank", "shape": "box", "size_m": [0.34, 0.28, 0.105], "center_m": [0.185, 0.0, 0.0675], "mass_kg": 0.8, "group": "water", "color": "#56ccf2"},
+    {"id": "pump", "label": "Pump + strainer", "shape": "box", "size_m": [0.09, 0.06, 0.07], "center_m": [-0.0325, 0.0, 0.06], "mass_kg": 0.75, "group": "water", "color": "#27ae60"},
+    {"id": "valve_manifold", "label": "Valve + flow sensor", "shape": "box", "size_m": [0.09, 0.045, 0.04], "center_m": [-0.04, 0.0, 0.125], "mass_kg": 0.25, "group": "water", "color": "#6fcf97"},
+    {"id": "stabilizer_left", "label": "Left stabilizer assembly", "shape": "box", "size_m": [0.28, 0.025, 0.04], "center_m": [0.11, 0.165, 0.05], "mass_kg": 1.0, "group": "actuation", "color": "#828282"},
+    {"id": "stabilizer_right", "label": "Right stabilizer assembly", "shape": "box", "size_m": [0.28, 0.025, 0.04], "center_m": [0.11, -0.165, 0.05], "mass_kg": 1.0, "group": "actuation", "color": "#828282"},
+    {"id": "pi_enclosure", "label": "Raspberry Pi box", "shape": "box", "size_m": [0.11, 0.075, 0.035], "center_m": [0.105, 0.055, 0.1525], "mass_kg": 0.25, "group": "electronics", "color": "#f2c94c"},
+    {"id": "motor_controller_left", "label": "Motor controller L", "shape": "box", "size_m": [0.12, 0.055, 0.035], "center_m": [0.255, 0.07, 0.1525], "mass_kg": 0.3, "group": "electronics", "color": "#f2994a"},
+    {"id": "motor_controller_right", "label": "Motor controller R", "shape": "box", "size_m": [0.12, 0.055, 0.035], "center_m": [0.255, -0.07, 0.1525], "mass_kg": 0.3, "group": "electronics", "color": "#f2994a"},
+    {"id": "power_and_safety", "label": "BMS / fuses / MCU", "shape": "box", "size_m": [0.115, 0.075, 0.035], "center_m": [0.1025, -0.055, 0.1525], "mass_kg": 0.45, "group": "electronics", "color": "#eb5757"},
+    {"id": "cameras_and_mounts", "label": "Chassis cameras + mounts", "shape": "point", "size_m": [0.0, 0.0, 0.0], "center_m": [0.0, 0.0, 0.16], "mass_kg": 0.3, "group": "electronics", "color": "#333333", "render": "mass_only"},
+    {"id": "harness_guards_fasteners", "label": "Harness / guards / fasteners", "shape": "point", "size_m": [0.0, 0.0, 0.0], "center_m": [0.0, 0.0, 0.1], "mass_kg": 1.0, "group": "structure", "color": "#bdbdbd", "render": "mass_only"}
+  ],
+  "power_budget": [
+    {"load": "Raspberry Pi, storage, cooling", "rated_w": 15.0, "duty_fraction": 0.8},
+    {"load": "Four cameras", "rated_w": 10.0, "duty_fraction": 0.8},
+    {"load": "LTE/Wi-Fi", "rated_w": 12.0, "duty_fraction": 0.67},
+    {"load": "MCU, sensing, contactors", "rated_w": 5.0, "duty_fraction": 1.0},
+    {"load": "DC-DC and distribution loss allowance", "rated_w": 6.0, "duty_fraction": 1.0},
+    {"load": "Four drive motors", "rated_w": 320.0, "duty_fraction": 0.12},
+    {"load": "Yaw servo", "rated_w": 120.0, "duty_fraction": 0.03},
+    {"load": "Elevation actuator", "rated_w": 200.0, "duty_fraction": 0.05},
+    {"load": "Extension drive", "rated_w": 150.0, "duty_fraction": 0.05},
+    {"load": "Stabilizer actuators", "rated_w": 200.0, "duty_fraction": 0.02},
+    {"load": "Water pump", "rated_w": 60.0, "duty_fraction": 0.25},
+    {"load": "Elevated-camera actuator", "rated_w": 30.0, "duty_fraction": 0.01}
+  ],
+  "mast_cases": {
+    "travel": {"mass_kg": 5.0, "length_m": 1.5, "center_fraction": 0.5, "elevation_deg": 75.0, "base_m": [-0.15, 0.0, 0.24]},
+    "cleaning": {"mass_kg": 5.0, "length_m": 6.5, "center_fraction": 0.5, "elevation_deg": 75.0, "base_m": [-0.15, 0.0, 0.24]},
+    "head_mass_kg": 0.75
+  },
+  "clearances": {
+    "battery_to_servo_minimum_m": 0.01,
+    "tank_to_dry_bulkhead_m": 0.015,
+    "tank_expansion_fraction": 0.03,
+    "note": "Production clearances require supplier drawings, tolerances, mounts, connectors, drainage and service extraction paths."
+  }
+}
