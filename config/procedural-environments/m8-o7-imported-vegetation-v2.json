@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "catalog_revision": "m8-o7-imported-vegetation-v2",
+  "source_resolution": "1k",
+  "assets": [
+    {
+      "provider": "OPENGAMEART",
+      "family": "BUSH",
+      "source_id": "free-hedges",
+      "source_uri": "https://opengameart.org/content/free-hedges",
+      "archive_url": "https://opengameart.org/sites/default/files/Free%20Hedges.7z",
+      "archive_sha256": "6e4433d228277234ac3b9f783491af7d8f250f143bf0b54906aae62af4599f59",
+      "archive_members": [
+        {
+          "variant_name": "small-round",
+          "obj_path": "SmallRound/HedgeSmallRound.obj",
+          "diffuse_path": "SmallRound/diffuse.tga"
+        },
+        {
+          "variant_name": "small",
+          "obj_path": "Small/HedgeSmall.obj",
+          "diffuse_path": "Small/diffuse.tga"
+        }
+      ],
+      "target_triangles_per_variant": 2000,
+      "texture_max_px": 512
+    },
+    {
+      "provider": "OPENGAMEART",
+      "family": "HEDGE",
+      "source_id": "free-hedges",
+      "source_uri": "https://opengameart.org/content/free-hedges",
+      "archive_url": "https://opengameart.org/sites/default/files/Free%20Hedges.7z",
+      "archive_sha256": "6e4433d228277234ac3b9f783491af7d8f250f143bf0b54906aae62af4599f59",
+      "archive_members": [
+        {
+          "variant_name": "small-round",
+          "obj_path": "SmallRound/HedgeSmallRound.obj",
+          "diffuse_path": "SmallRound/diffuse.tga"
+        },
+        {
+          "variant_name": "small",
+          "obj_path": "Small/HedgeSmall.obj",
+          "diffuse_path": "Small/diffuse.tga"
+        }
+      ],
+      "target_triangles_per_variant": 2000,
+      "texture_max_px": 512
+    },
+    {
+      "provider": "POLYHAVEN",
+      "family": "VINE",
+      "source_id": "shrub_04",
+      "source_uri": "https://polyhaven.com/a/shrub_04",
+      "source_node_selectors": [
+        "shrub_04"
+      ],
+      "gltf_md5": "eba22f7e018dd3d9ed951150c2092f17",
+      "include_md5": {
+        "shrub_04.bin": "987a672e598f9dc04b6d23cb8f36d697",
+        "textures/shrub_04_arm_1k.jpg": "65e414abd3533b7157f05aed63f5f329",
+        "textures/shrub_04_diff_1k.jpg": "b2b4682a82f44be10b8d4b4d481a4fe8",
+        "textures/shrub_04_nor_gl_1k.jpg": "b08f500d19ee9b29d7da06fc0e874bb2"
+      },
+      "target_triangles_per_variant": 1200,
+      "texture_max_px": 512
+    }
+  ]
+}

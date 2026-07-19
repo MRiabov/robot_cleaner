@@ -847,12 +847,30 @@ def render_m8_o6_backyard_access(
 def render_m8_o7_vegetation(
     seed: int = typer.Option(3, "--seed", min=0),
     profile: str = typer.Option("tralee-reference-12", "--profile"),
+    asset_root: Path = typer.Option(
+        Path("artifacts/milestone-8/o7-imported-vegetation-catalog"),
+        "--asset-root",
+        help="Prepared pinned Poly Haven bush/vine catalog.",
+    ),
+    include_tree_model: bool = typer.Option(
+        True,
+        "--include-tree-model/--skip-tree-model",
+        help="Also regenerate the unchanged isolated tree portfolio.",
+    ),
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/o7-vegetation"), "--output-dir"
     ),
 ) -> None:
     """Render O7 vegetation assemblies and task-role diagnostics in Genesis."""
-    typer.echo(render_o7_vegetation_review(seed, profile, output_dir))
+    typer.echo(
+        render_o7_vegetation_review(
+            seed,
+            profile,
+            output_dir,
+            asset_root=asset_root,
+            include_tree_model=include_tree_model,
+        )
+    )
 
 
 @app.command("render-m8-o8-local-fixtures")

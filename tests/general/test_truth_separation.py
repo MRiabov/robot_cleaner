@@ -68,8 +68,8 @@ def test_training_truth_retains_soiling_labels_outside_policy_serialization() ->
     )
     truth = TrainingTruthRecord(
         join_key=_key(),
-        exact_sensor_from_site_translation_m=(0.0, 0.0, 0.0),
-        exact_sensor_from_site_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
+        exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
+        exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
         semantic_labels_reference="fixture://labels/2",
         pane_soiling_labels=scene.pane_soiling,
     )
