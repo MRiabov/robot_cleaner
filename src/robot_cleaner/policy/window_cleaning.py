@@ -113,6 +113,7 @@ class WindowCleaningWorkflow:
     _pending_correction_attempt: int = field(default=0, init=False)
     _pending_step_completes_motion: bool = field(default=False, init=False)
     _contact_arrival_satisfied: bool = field(default=False, init=False)
+    _contact_normal_head_m: float | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -248,10 +249,16 @@ class WindowCleaningWorkflow:
         stroke = self._current_stroke()
         waypoints = _stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
         point = waypoints[self._waypoint_index]
-        pose = self.window_provider.contact_target_for(self._required_target(), point)
         head_target = self.window_provider.contact_head_target_for(
             self._required_target(), point
         )
+        if self._contact_normal_head_m is not None:
+            head_target = (self._contact_normal_head_m, *head_target[1:])
+            pose = self.window_provider.pose_for_head_target(head_target)
+        else:
+            pose = self.window_provider.contact_target_for(
+                self._required_target(), point
+            )
         if not self._execute_safe_mast(
             pose, stroke.panel_id, head_target, contact_motion=True
         ):
@@ -505,8 +512,30 @@ class WindowCleaningWorkflow:
         ):
             return None
         compression_m = self.contact_compression_provider()
-        if compression_m is None or compression_m < self.minimum_contact_compression_m:
-            return None
+        if compression_m is None:
+            self._pause(
+                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                "brush compression feedback is unavailable during contact motion",
+                correction_attempt=correction_attempt,
+            )
+            return False
+        if compression_m < self.minimum_contact_compression_m:
+            if self.phase is WindowCleaningPhase.ACQUIRING_CONTACT:
+                if self._pending_step_completes_motion:
+                    self._pause(
+                        CleaningFaultCode.CONTACT_LOSS,
+                        "brush did not establish minimum compression at the contact target",
+                        correction_attempt=correction_attempt,
+                        brush_compression_m=compression_m,
+                    )
+                return False
+            self._pause(
+                CleaningFaultCode.CONTACT_LOSS,
+                "brush compression fell below the contact safety bound",
+                correction_attempt=correction_attempt,
+                brush_compression_m=compression_m,
+            )
+            return False
         if compression_m > self.maximum_contact_compression_m:
             self._pause(
                 CleaningFaultCode.MOTION_FEEDBACK_INVALID,
@@ -533,6 +562,10 @@ class WindowCleaningWorkflow:
                 )
                 return False
             self._clear_pending_correction()
+            if self._contact_normal_head_m is None:
+                self._contact_normal_head_m = self.window_provider.head_target_for_pose(
+                    commanded_pose
+                )[0]
             self._contact_arrival_satisfied = True
             return True
         if correction_attempt >= self.maximum_cartesian_correction_attempts:
@@ -685,6 +718,8 @@ class WindowCleaningWorkflow:
         if self.phase is target:
             return
         previous = self.phase
+        if target is WindowCleaningPhase.ACQUIRING_CONTACT:
+            self._contact_normal_head_m = None
         self.phase = target
         self.runtime.event_log.emit(
             EventName.CLEANING_PHASE,

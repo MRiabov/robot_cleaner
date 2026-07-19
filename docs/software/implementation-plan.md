@@ -308,6 +308,11 @@ maximum and is retained as `NOT_ACCEPTABLE` failure evidence. The current
 remediation executes every pass through pane-local Cartesian waypoints, counts
 only strokes whose terminal mast poses are simultaneously measured within
 tolerance, and recomputes executed coverage separately from planned coverage.
+A later exact-M8 run reached cleaning but failed closed at `0.020586 m`: after
+fine-step acquisition, the stroke path restored nominal facade-normal depth.
+The policy now locks that coordinate at first valid measured contact, varies
+only pane-tangent coordinates while cleaning, and faults on lost or unavailable
+compression instead of applying a geometric normal correction.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

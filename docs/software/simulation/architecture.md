@@ -1290,6 +1290,17 @@ proves the accepted first sample is below the nominal endpoint. This change
 requires another remote run; it is not a retroactive acceptance of the failed
 recording.
 
+The next exact-M8 run reached `CLEANING` and completed 11 cleaning mast
+commands before failing closed at `20.586 mm`, `0.586 mm` over the unchanged
+maximum. Acquisition had stopped at a valid fine-step sample, but the cleaning
+path reconstructed the nominal contact pose and thereby restored the planner's
+facade-normal glass-depth target. The executor now retains the facade-normal
+coordinate of the first accepted compression sample throughout that panel and
+changes only pane-tangent coordinates. Missing compression and sub-`2 mm`
+contact during cleaning no longer fall through to geometric arrival
+correction; they fail closed as invalid feedback or contact loss. This policy
+repair requires a new remote run and is not acceptance of the failed recording.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`
