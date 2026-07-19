@@ -31,6 +31,7 @@ def build_backyard_objects(
     water = _box(by_id, "garden.water-exclusion")
     result: list[SceneObject] = []
     result.extend(_side_passage(topology, house, seed))
+    result.extend(_rear_boundary(topology, seed))
     result.extend(_deck_or_patio(deck, seed))
     result.extend(_shed_assembly(shed))
     result.extend(_greenhouse_assembly(greenhouse))
@@ -41,6 +42,73 @@ def build_backyard_objects(
     result.extend(_utility_assembly(utility))
     result.extend(_water_exclusion(water))
     return tuple(result)
+
+
+def _rear_boundary(
+    topology: ResidentialSiteTopology, seed: int
+) -> tuple[SceneObject, ...]:
+    """Close the customer garden with grounded, variable-height timber panels."""
+    lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
+    lot_max_x_m = lot_min_x_m + topology.lot_width_m
+    rear_y_m = (
+        topology.lot_origin.y_m
+        - topology.house_translation.y_m
+        + topology.lot_depth_m
+        - 0.06
+    )
+    height_m = 1.65 + 0.12 * (seed % 3)
+    post_width_m = 0.12
+    panel_count = max(3, round(topology.lot_width_m / 1.8))
+    bay_width_m = topology.lot_width_m / panel_count
+    objects: list[SceneObject] = []
+    for index in range(panel_count):
+        panel_width_m = max(bay_width_m - post_width_m, 0.40)
+        objects.append(
+            _object(
+                f"boundary.rear.fence.panel.{index + 1}",
+                SceneObjectKind.FENCE,
+                InteractionRole.STATIC_COLLIDABLE,
+                lot_min_x_m + (index + 0.5) * bay_width_m,
+                rear_y_m,
+                height_m / 2.0,
+                panel_width_m,
+                0.10,
+                height_m,
+                SurfaceMaterial.TIMBER,
+                "customer",
+                tags=(
+                    "boundary",
+                    "rear-boundary",
+                    "timber-panel",
+                    f"height-variant:{seed % 3}",
+                ),
+            )
+        )
+    for index in range(panel_count + 1):
+        post_x_m = min(
+            max(
+                lot_min_x_m + index * bay_width_m,
+                lot_min_x_m + post_width_m / 2.0,
+            ),
+            lot_max_x_m - post_width_m / 2.0,
+        )
+        objects.append(
+            _object(
+                f"boundary.rear.fence.post.{index + 1}",
+                SceneObjectKind.FENCE,
+                InteractionRole.STATIC_COLLIDABLE,
+                post_x_m,
+                rear_y_m,
+                (height_m + 0.10) / 2.0,
+                post_width_m,
+                0.14,
+                height_m + 0.10,
+                SurfaceMaterial.TIMBER,
+                "customer",
+                tags=("boundary", "rear-boundary", "fence-post"),
+            )
+        )
+    return tuple(objects)
 
 
 def water_exclusion_no_go(objects: tuple[SceneObject, ...]) -> Polygon2D:

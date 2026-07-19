@@ -270,6 +270,10 @@ def _o6_surface_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
     """Give visually distinct finishes to the dense O6 fixture portfolio."""
+    if semantic_id == "house.door.rear.glazing":
+        return (0.20, 0.42, 0.50)
+    if semantic_id.startswith("house.door.rear"):
+        return (0.23, 0.16, 0.10)
     if semantic_id.startswith("rear.greenhouse"):
         return (0.30, 0.58, 0.66)
     if semantic_id.startswith("garden.water-exclusion"):

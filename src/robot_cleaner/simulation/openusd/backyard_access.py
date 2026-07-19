@@ -27,6 +27,8 @@ _O6_IDS = frozenset(
 )
 _O6_PREFIXES = (
     "access.side-passage",
+    "access.rear-door-landing",
+    "boundary.rear.",
     "garden.deck",
     "garden.raised-bed",
     "garden.rear-ground",
