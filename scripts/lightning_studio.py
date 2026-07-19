@@ -481,47 +481,6 @@ def remote_bootstrap_command(settings: LightningStudioSettings) -> str:
     )
 
 
-def remote_ci_provision_command(
-    settings: LightningStudioSettings,
-    repository_url: str,
-    runner_version: str,
-    runner_sha256: str,
-    runner_name: str,
-) -> str:
-    """Build the remote command without embedding its registration token."""
-    if not repository_url.startswith("https://github.com/"):
-        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
-    repository_path = repository_url.removeprefix("https://github.com/")
-    if repository_path.count("/") != 1 or not all(repository_path.split("/")):
-        raise ValueError("repository URL must use https://github.com/OWNER/REPOSITORY")
-    version_parts = runner_version.split(".")
-    if len(version_parts) != 3 or not all(part.isdigit() for part in version_parts):
-        raise ValueError("runner version must contain a semantic version")
-    if len(runner_sha256) != 64 or any(
-        character not in "0123456789abcdef" for character in runner_sha256
-    ):
-        raise ValueError(
-            "runner SHA-256 must contain 64 lowercase hexadecimal characters"
-        )
-    if runner_name not in {"lightning-ci-1", "lightning-ci-2", "lightning-ci-3"}:
-        raise ValueError("invalid Lightning CI runner name")
-    script = settings.repo_dir / "scripts/provision_lightning_github_runners.sh"
-    return shlex.join(
-        (
-            "bash",
-            str(script),
-            "--repository-url",
-            repository_url,
-            "--runner-version",
-            runner_version,
-            "--runner-sha256",
-            runner_sha256,
-            "--runner-name",
-            runner_name,
-        )
-    )
-
-
 def remote_apply_archive_command(
     settings: LightningStudioSettings, remote_archive: PurePosixPath
 ) -> str:
@@ -796,12 +755,6 @@ def build_parser() -> argparse.ArgumentParser:
     pull = subparsers.add_parser("pull", help="download one artifact path")
     pull.add_argument("path")
 
-    provision_ci = subparsers.add_parser(
-        "provision-ci", help="install persistent ordinary GitHub runners"
-    )
-    provision_ci.add_argument("--repository-url", required=True)
-    provision_ci.add_argument("--runner-version", required=True)
-    provision_ci.add_argument("--runner-sha256", required=True)
     return parser
 
 
@@ -857,41 +810,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if arguments.action == "pull":
         pull_path(settings, root, arguments.path)
-        return 0
-    if arguments.action == "provision-ci":
-        fleet = LightningCIFleetSettings(_env_file=env_file)
-        registration_token = sys.stdin.readline().strip()
-        if not registration_token:
-            raise ValueError("a GitHub runner registration token is required on stdin")
-        for runner_number, studio in enumerate(fleet.studios, start=1):
-            studio_settings = settings.model_copy(
-                update={"name": studio.name, "ssh": studio.ssh}
-            )
-            subprocess.run(
-                lightning_start_command(studio_settings),
-                check=True,
-                env=lifecycle_environment(authentication),
-            )
-            subprocess.run(
-                ssh_command(studio_settings, remote_bootstrap_command(studio_settings)),
-                check=True,
-            )
-            sync_source(studio_settings, root)
-            subprocess.run(
-                ssh_command(
-                    studio_settings,
-                    remote_ci_provision_command(
-                        studio_settings,
-                        arguments.repository_url,
-                        arguments.runner_version,
-                        arguments.runner_sha256,
-                        f"lightning-ci-{runner_number}",
-                    ),
-                ),
-                check=True,
-                input=f"{registration_token}\n",
-                text=True,
-            )
         return 0
     raise AssertionError(f"unsupported action: {arguments.action}")
 

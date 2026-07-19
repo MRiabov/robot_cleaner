@@ -36,10 +36,6 @@ lightning-studio-run recipe arguments="":
 lightning-studio-pull path:
     uv run --locked python scripts/lightning_studio.py pull {{quote(path)}}
 
-# Install or repair persistent ordinary GitHub Actions listeners in Lightning.
-lightning-ci-provision repository_url runner_version runner_sha256:
-    uv run --locked python scripts/lightning_studio.py provision-ci --repository-url {{quote(repository_url)}} --runner-version {{quote(runner_version)}} --runner-sha256 {{quote(runner_sha256)}}
-
 # Publish one prepared asset directory as immutable, content-addressed R2 objects.
 asset-store-publish source_root manifest logical_prefix provider asset_id license_id source_uri source_revision derivation_revision:
     uv run --locked python scripts/asset_store.py publish-tree {{quote(source_root)}} {{quote(manifest)}} --logical-prefix {{quote(logical_prefix)}} --provider {{quote(provider)}} --asset-id {{quote(asset_id)}} --license-id {{quote(license_id)}} --source-uri {{quote(source_uri)}} --source-revision {{quote(source_revision)}} --derivation-revision {{quote(derivation_revision)}}
