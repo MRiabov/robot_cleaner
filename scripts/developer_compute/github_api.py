@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +60,7 @@ class QueuedJob:
     labels: tuple[str, ...]
     status: str
     created_at: str
+    event: str = ""
 
 
 @dataclass(frozen=True)
@@ -104,14 +106,18 @@ class GitHubClient:
         self,
         *,
         repository: str,
-        token_path: Path,
+        token_path: Path | None = None,
+        token_environment: str | None = None,
         api_url: str = "https://api.github.com",
         opener: OpenUrl = urlopen,
     ) -> None:
         if repository.count("/") != 1:
             raise ValueError("GITHUB_REPOSITORY_INVALID")
+        if (token_path is None) == (token_environment is None):
+            raise ValueError("GITHUB_CREDENTIAL_SOURCE_INVALID")
         self.repository = repository
         self.token_path = token_path
+        self.token_environment = token_environment
         self.api_url = api_url.rstrip("/")
         self._opener = opener
         self._etag_payloads: dict[str, tuple[str, object]] = {}
@@ -144,9 +150,19 @@ class GitHubClient:
                         labels=labels,
                         status=str(job["status"]),
                         created_at=str(job["started_at"] or run.get("created_at", "")),
+                        event=str(run.get("event", "")),
                     )
                 )
-        return tuple(sorted(jobs, key=lambda item: (item.created_at, item.job_id)))
+        return tuple(
+            sorted(
+                jobs,
+                key=lambda item: (
+                    item.event == "schedule",
+                    item.created_at,
+                    item.job_id,
+                ),
+            )
+        )
 
     def repository_runners(self) -> tuple[RepositoryRunner, ...]:
         """List current repository runners without exposing registration data."""
@@ -225,6 +241,23 @@ class GitHubClient:
         )
         return tuple(cast(list[dict[str, object]], payload["workflow_runs"]))
 
+    def workflow_run(self, run_id: int) -> dict[str, object]:
+        """Read one workflow run for watchdog and main-SHA evidence."""
+        return cast(
+            dict[str, object],
+            self._get_json(f"/repos/{self.repository}/actions/runs/{run_id}"),
+        )
+
+    def workflow_jobs(self, run_id: int) -> tuple[dict[str, object], ...]:
+        """Read all jobs for a health run; health workflows remain below 100 jobs."""
+        payload = cast(
+            dict[str, object],
+            self._get_json(
+                f"/repos/{self.repository}/actions/runs/{run_id}/jobs?filter=latest&per_page=100"
+            ),
+        )
+        return tuple(cast(list[dict[str, object]], payload["jobs"]))
+
     def open_issues(self, label: str) -> tuple[dict[str, object], ...]:
         """Find currently open CI-health incidents."""
         query = urlencode({"state": "open", "labels": label, "per_page": 100})
@@ -254,6 +287,19 @@ class GitHubClient:
                 conditional=False,
             ),
         )
+
+    def ensure_label(self, name: str, color: str, description: str) -> None:
+        """Idempotently create the health label before assigning it to an issue."""
+        try:
+            self._request_json(
+                "POST",
+                f"/repos/{self.repository}/labels",
+                {"name": name, "color": color, "description": description},
+                conditional=False,
+            )
+        except GitHubApiError as error:
+            if error.status != 422:
+                raise
 
     def update_issue(
         self, issue_number: int, *, body: str | None = None, state: str | None = None
@@ -297,7 +343,11 @@ class GitHubClient:
         *,
         conditional: bool,
     ) -> object:
-        token = self.token_path.read_text(encoding="utf-8").strip()
+        token = (
+            self.token_path.read_text(encoding="utf-8").strip()
+            if self.token_path is not None
+            else os.environ.get(self.token_environment or "", "").strip()
+        )
         if not token:
             raise GitHubApiError("GITHUB_AUTH_REJECTED")
         url = f"{self.api_url}{path}"

@@ -1,13 +1,18 @@
 name: CI
 
 on:
+  workflow_call:
+    inputs:
+      authoritative_full:
+        type: boolean
+        default: false
+      force_health_failure:
+        type: boolean
+        default: false
   pull_request:
   push:
     branches:
       - main
-  schedule:
-    - cron: "0 14 * * *"
-      timezone: "Europe/Dublin"
   workflow_dispatch:
 
 permissions:
@@ -20,12 +25,12 @@ env:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'change' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
 
 jobs:
   changes:
     name: Detect affected CI gates
-    runs-on: [self-hosted, Linux, X64, robot-ci]
+    runs-on: [self-hosted, Linux, X64, robot-ci, robot-compute]
     timeout-minutes: 15
     outputs:
       python_changed: ${{ steps.changes.outputs.python }}
@@ -35,15 +40,6 @@ jobs:
       genesis_full: ${{ steps.changes.outputs.genesis_full }}
 
     steps:
-      - name: Check whether this commit completed daily CI
-        id: daily-marker
-        if: github.event_name == 'schedule'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
-          key: daily-full-v1-${{ github.sha }}
-          lookup-only: true
-
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -57,22 +53,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          REQUEST_FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-          DAILY_ALREADY_COMPLETE: ${{ steps.daily-marker.outputs.cache-hit == 'true' }}
+          REQUEST_FULL: ${{ inputs.authoritative_full || github.event_name == 'workflow_dispatch' }}
         run: |
           python=false
           genesis=false
           full=false
           general_full=false
           genesis_full=false
-          if [[ "$DAILY_ALREADY_COMPLETE" == "true" ]]; then
-            echo "python=false" >> "$GITHUB_OUTPUT"
-            echo "genesis=false" >> "$GITHUB_OUTPUT"
-            echo "full=false" >> "$GITHUB_OUTPUT"
-            echo "general_full=false" >> "$GITHUB_OUTPUT"
-            echo "genesis_full=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           if [[ "$REQUEST_FULL" == "true" ]]; then
             python=true
             genesis=true
@@ -132,6 +119,7 @@ jobs:
       - Linux
       - X64
       - robot-ci
+      - robot-compute
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     timeout-minutes: 15
     outputs:
@@ -177,6 +165,8 @@ jobs:
       - Linux
       - X64
       - robot-ci
+      - robot-compute
+      - general-tests
       - ${{ needs.changes.outputs.genesis_changed == 'true' && 'robot-ci-ordinary' || 'robot-ci' }}
     # Warm affected-test runs retain the short feedback bound. A dependency,
     # workflow, task-runner, or asset change deliberately executes the complete
@@ -226,14 +216,36 @@ jobs:
       - name: Run required general tests
         id: tests
         run: |
+          export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:-} --junitxml=${RUNNER_TEMP}/general-junit.xml"
           if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=1"
+            export PYTEST_ADDOPTS="$PYTEST_ADDOPTS --maxfail=1"
+          fi
+          if [[ "${{ inputs.force_health_failure }}" == "true" ]]; then
+            echo "Forced main-health reporter exercise" >&2
+            exit 1
           fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-general-full
           else
             uv tool run --from rust-just==1.56.0 just ci-general-affected
           fi
+
+      - name: Build general tier health result
+        if: always() && inputs.authoritative_full
+        run: >-
+          uv run --locked python -m scripts.developer_compute.tier_result
+          --tier general
+          --junit "${RUNNER_TEMP}/general-junit.xml"
+          --output "${RUNNER_TEMP}/general-health/tier-result.json"
+
+      - name: Publish general tier health result
+        if: always() && inputs.authoritative_full
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: main-health-general-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/general-health/tier-result.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Save general affected-test data
         if: success() || failure()
@@ -256,7 +268,7 @@ jobs:
     # General and Genesis use separate runner services on the same four-vCPU
     # host. Waiting for general prevents their CPU- and memory-heavy phases
     # from competing even though both services are otherwise available.
-    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]
+    runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis, robot-compute, genesis]
     # One process assembles every selected slot and performs one scene build.
     # Full runs retain cold-cache headroom; affected feedback stays bounded.
     timeout-minutes: ${{ needs.changes.outputs.genesis_full == 'true' && 30 || 15 }}
@@ -328,14 +340,32 @@ jobs:
       - name: Run Genesis integration gate
         id: tests
         run: |
+          export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:-} --junitxml=${RUNNER_TEMP}/genesis-junit.xml"
           if [[ "$FULL_RUN" != "true" ]]; then
-            export PYTEST_ADDOPTS="--maxfail=1"
+            export PYTEST_ADDOPTS="$PYTEST_ADDOPTS --maxfail=1"
           fi
           if [[ "$FULL_RUN" == "true" || "$TIER_FULL" == "true" ]]; then
             uv tool run --from rust-just==1.56.0 just ci-genesis-full
           else
             uv tool run --from rust-just==1.56.0 just ci-genesis-affected
           fi
+
+      - name: Build Genesis tier health result
+        if: always() && inputs.authoritative_full
+        run: >-
+          uv run --locked python -m scripts.developer_compute.tier_result
+          --tier genesis
+          --junit "${RUNNER_TEMP}/genesis-junit.xml"
+          --output "${RUNNER_TEMP}/genesis-health/tier-result.json"
+
+      - name: Publish Genesis tier health result
+        if: always() && inputs.authoritative_full
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: main-health-genesis-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/genesis-health/tier-result.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Save Genesis affected-test data
         if: success() || failure()
@@ -370,25 +400,3 @@ jobs:
           (success() || failure()) &&
           (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         run: echo "completed=true" >> "$GITHUB_OUTPUT"
-
-  daily-marker:
-    name: Record completed daily CI
-    needs: [changes, quality, general, genesis]
-    if: >-
-      always() &&
-      github.event_name == 'schedule' &&
-      needs.quality.outputs.completed == 'true' &&
-      needs.general.outputs.completed == 'true' &&
-      needs.genesis.outputs.completed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci]
-    timeout-minutes: 5
-
-    steps:
-      - name: Create daily completion marker
-        run: touch "${{ runner.temp }}/robot-cleaner-daily-ci-complete"
-
-      - name: Save daily completion marker
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/robot-cleaner-daily-ci-complete
-          key: daily-full-v1-${{ github.sha }}

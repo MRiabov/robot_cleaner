@@ -45,7 +45,10 @@ def test_lightning_runner_provisioner_rejects_an_invalid_listener_name() -> None
 def test_ci_workflow_uses_machine_local_lightning_environments_and_caches() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    assert "runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis]" in workflow
+    assert (
+        "runs-on: [self-hosted, Linux, X64, robot-ci, robot-ci-genesis, "
+        "robot-compute, genesis]" in workflow
+    )
     assert 'PYTEST_XDIST_AUTO_NUM_WORKERS: "2"' in workflow
     assert "Use every Lightning vCPU for general tests" in workflow
     assert 'echo "PYTEST_XDIST_AUTO_NUM_WORKERS=4" >> "$GITHUB_ENV"' in workflow
