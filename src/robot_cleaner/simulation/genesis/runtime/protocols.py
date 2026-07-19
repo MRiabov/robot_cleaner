@@ -24,6 +24,7 @@ class _GenesisJoint(Protocol):
 
 class _GenesisLink(Protocol):
     name: str
+    idx: int
     idx_local: int
 
     def get_pos(self) -> _TensorLike: ...
