@@ -58,8 +58,11 @@ material, collision, interaction-role, and cleanability truth.
 - Every upstream response and derived file is verified before it can enter a
   render profile. Missing, changed, unsupported, duplicate, or unlicensed
   entries fail with stable `M8_TEXTURE_*` reasons.
-- Diffuse is sRGB; roughness, normal, and displacement are linear. Review derivatives are at
-  most 1024 px and `ci_fast` derivatives are at most 512 px.
+- Diffuse is sRGB; roughness, normal, and displacement are linear. Review
+  derivatives are at most 1024 px, `ci_fast` derivatives are at most 512 px,
+  and ordinary development-render derivatives are at most 128 px. The 128 px
+  pack is content-addressed in the project R2 store so ephemeral Lightning
+  worktrees fetch and reuse it instead of acquiring or resizing 1K sources.
 - UV scale is computed independently for every box face from the source
   texture's declared real-world dimensions. Independent face vertices carry
   those six scales through the existing review-scene geometry without baking a

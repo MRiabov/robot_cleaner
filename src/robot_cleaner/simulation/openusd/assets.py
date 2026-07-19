@@ -233,6 +233,7 @@ def write_runtime_asset_closure(
 def runtime_profile_manifest(profile: RuntimeRenderProfile) -> RuntimeProfileManifest:
     """Return one stable low-resolution material/profile manifest without external assets."""
     texture_max_px, resolution = {
+        RuntimeRenderProfile.DEVELOPMENT: (128, (640, 480)),
         RuntimeRenderProfile.CI_FAST: (512, (640, 480)),
         RuntimeRenderProfile.REVIEW: (1024, (1280, 960)),
         RuntimeRenderProfile.PERCEPTION_EVAL: (512, (1024, 768)),

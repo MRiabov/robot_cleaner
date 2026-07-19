@@ -7,6 +7,7 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.simulation.asset_store import load_manifest
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
     POLYHAVEN_TEXTURE_SET_IDS,
     TEXTURE_CATALOG_REVISION,
@@ -24,6 +25,13 @@ _MANIFEST = (
     / "config"
     / "procedural-environments"
     / "m8-polyhaven-residential-textures-v2.json"
+)
+_DEVELOPMENT_LOCK = (
+    Path(__file__).parents[2]
+    / "config"
+    / "assets"
+    / "locks"
+    / "m8-residential-textures-development-v1.json"
 )
 
 
@@ -76,6 +84,28 @@ def test_profile_preparation_is_bounded_and_deterministic(tmp_path: Path) -> Non
         sha256(first.read_bytes()).hexdigest()
         == sha256(second.read_bytes()).hexdigest()
     )
+
+
+def test_development_derivative_is_bounded_to_128_pixels(tmp_path: Path) -> None:
+    source = tmp_path / "source.jpg"
+    Image.new("RGB", (1024, 768), (118, 92, 61)).save(source, quality=91)
+    target = tmp_path / "development.png"
+
+    _prepare_channel(source, target, 128)
+
+    with Image.open(target) as prepared:
+        assert prepared.size == (128, 96)
+
+
+def test_development_texture_pack_is_immutable_and_complete() -> None:
+    manifest = load_manifest(_DEVELOPMENT_LOCK)
+
+    assert manifest.logical_root == "prepared-textures/m8/residential/development-v1"
+    assert len(manifest.objects) == 1 + 19 * 4
+    assert sum(item.size_bytes for item in manifest.objects) < 2_000_000
+    assert {item.provenance.derivation_revision for item in manifest.objects} == {
+        "m8-residential-texture-preparation-v3-128px"
+    }
 
 
 def test_verified_download_retries_transient_connection_failures(

@@ -221,12 +221,16 @@ render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_distributed_o8.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}}
 
 # Selectively fetch and prepare the 19-family professional residential PBR catalog.
-prepare-m8-residential-textures profile="review" output_dir="data/m8-residential-textures/review":
+prepare-m8-residential-textures profile="development" output_dir="data/m8-residential-textures/development":
     uv run --locked python scripts/prepare_m8_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
 
 # Render the existing accepted O2 review scene with Poly Haven PBR materials.
 render-m8-textured-environment seed="202" profile="dublin-raised-basement-terrace" texture_manifest="data/m8-residential-textures/review/prepared-texture-catalog.json" output_dir="artifacts/milestone-8/residential-textures":
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{quote(output_dir)}} render-m8-o2-house-structural --seed {{quote(seed)}} --profile {{quote(profile)}} --texture-catalog {{quote(texture_manifest)}} --output-dir {{quote(output_dir)}}
+
+# Fetch the immutable 128 px development PBR pack from R2, then render it.
+render-m8-textured-development asset_manifest seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/residential-textures":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_distributed_residential_textures.py {{quote(asset_manifest)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
 
 # Render transparent glazing and the complete camera-visible basic rooms behind it.
 render-m8-interior-background seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/interior-background":

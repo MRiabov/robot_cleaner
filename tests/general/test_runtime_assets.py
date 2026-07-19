@@ -476,3 +476,6 @@ def test_profile_manifests_have_all_required_material_families_and_stable_budget
         }
     assert runtime_profile_manifest(RuntimeRenderProfile.CI_FAST).texture_max_px == 512
     assert runtime_profile_manifest(RuntimeRenderProfile.REVIEW).texture_max_px == 1024
+    assert (
+        runtime_profile_manifest(RuntimeRenderProfile.DEVELOPMENT).texture_max_px == 128
+    )
