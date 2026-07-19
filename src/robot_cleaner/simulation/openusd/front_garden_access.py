@@ -12,6 +12,27 @@ from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
 )
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+
+O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
+    {
+        "garden.bed",
+        "garden.lawn.front",
+        "access.side-passage",
+        "terrain.entrance-path",
+        "terrain.front-gate-path",
+    }
+)
+"""Frontage regions whose visible surface is the one native terrain.
+
+The neutral boxes retain stable ownership and bounds for compilation, but they
+must not become raised visual slabs or duplicate ground entities in Genesis.
+Paths and passages are at-grade material regions painted into the terrain;
+landings, pavers, steps, and edging remain explicit structural/decorative
+objects above it.
+"""
 
 _O5_PREFIXES = (
     "access.",
@@ -21,15 +42,17 @@ _O5_PREFIXES = (
     "garden.lightwell",
     "garden.planter.front",
     "garden.retaining-edge",
+    "terrain.front-gate-path",
 )
 _O5_REQUIRED_IDS = frozenset(
     {
-        "access.side-gate",
+        "access.front-gate",
         "boundary.front-wall",
         "boundary.west.front-wall",
         "garden.bed",
         "garden.retaining-edge",
         "terrain.entrance-path",
+        "terrain.front-gate-path",
     }
 )
 
@@ -48,7 +71,10 @@ def export_o5_front_garden_access_stage(
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o4.entries}
     selected_ids.update(
-        identifier for identifier in by_id if identifier.startswith(_O5_PREFIXES)
+        identifier
+        for identifier in by_id
+        if identifier.startswith(_O5_PREFIXES)
+        and not identifier.startswith("access.side-passage.")
     )
     if missing := _O5_REQUIRED_IDS - selected_ids:
         raise ValueError(

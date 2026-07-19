@@ -11,9 +11,15 @@ from robot_cleaner.simulation.genesis.environment.review.backyard_access import 
     O6_RUNTIME_VIEW_IDS,
     render_o6_backyard_access_review,
 )
+from robot_cleaner.simulation.genesis.environment.review.backyard_access import (
+    _poses as o6_poses,
+)
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     O5_RUNTIME_VIEW_IDS,
     render_o5_front_garden_access_review,
+)
+from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
+    _poses as o5_poses,
 )
 from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
     _shaded_surface_colours,
@@ -85,12 +91,22 @@ def test_o6_review_rejects_uninspectable_resolution_before_materialization(
 
 
 def test_outdoor_review_portfolios_include_dedicated_access_evidence() -> None:
-    assert {"front-garden-access-closeup", "side-gate-closeup"} <= set(
-        O5_RUNTIME_VIEW_IDS
-    )
-    assert "bottom" not in O5_RUNTIME_VIEW_IDS
+    assert {
+        "entrance-path-stair-toe-closeup",
+        "front-garden-access-closeup",
+        "front-gate-closeup",
+        "side-gate-closeup",
+        "side-gate-secondary-closeup",
+    } <= set(O5_RUNTIME_VIEW_IDS)
+    assert {
+        "bottom",
+        "foundation-entrance-path-join-close-up",
+        "side-grade-elevation",
+    }.isdisjoint(O5_RUNTIME_VIEW_IDS)
     assert {
         "side-access",
+        "side-access-west-entry",
+        "side-access-east-entry",
         "backyard-oblique",
         "rear-facade",
         "robot-height",
@@ -107,6 +123,24 @@ def test_outdoor_review_portfolios_include_dedicated_access_evidence() -> None:
         "three-quarter-east",
         "rear-garden",
     } <= set(O7_RUNTIME_VIEW_IDS)
+
+
+def test_access_review_poses_follow_zero_one_and_two_access_topology() -> None:
+    zero = materialize_o1_runtime_specification(16, "tralee-multi-glazed-bungalow")
+    one = materialize_o1_runtime_specification(0, "dublin-raised-basement-terrace")
+    two = materialize_o1_runtime_specification(2, "dublin-raised-basement-terrace")
+
+    assert not {view_id for view_id in o6_poses(zero) if view_id.endswith("-entry")}
+    assert {view_id for view_id in o6_poses(one) if view_id.endswith("-entry")} == {
+        "side-access-east-entry"
+    }
+    assert {view_id for view_id in o6_poses(two) if view_id.endswith("-entry")} == {
+        "side-access-east-entry",
+        "side-access-west-entry",
+    }
+    assert "side-gate-closeup" not in o5_poses(zero)
+    assert "side-gate-closeup" in o5_poses(one)
+    assert "side-gate-secondary-closeup" in o5_poses(two)
 
 
 def test_o7_review_rejects_uninspectable_resolution_before_materialization(

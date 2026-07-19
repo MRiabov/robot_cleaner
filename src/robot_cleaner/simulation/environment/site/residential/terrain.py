@@ -693,6 +693,23 @@ def _mount_customer_components_to_frontage(
     )
 
     tree_lifts = tree_assembly_lifts(objects, lambda _x_m, y_m: support_height_m(y_m))
+    west_boundary_members = tuple(
+        item
+        for item in objects
+        if item.semantic_id.startswith("boundary.west.")
+        and isinstance(item.geometry, BoxGeometry)
+    )
+    west_boundary_top_z_m = max(
+        (
+            max(
+                support_height_m(item.geometry.world_bounds.minimum.y_m),
+                support_height_m(item.geometry.world_bounds.maximum.y_m),
+            )
+            + item.geometry.size_z_m
+            for item in west_boundary_members
+        ),
+        default=0.0,
+    )
     mounted: list[SceneObject] = []
     for item in objects:
         if (
@@ -710,6 +727,17 @@ def _mount_customer_components_to_frontage(
             geometry = item.geometry.model_copy(
                 update={"center_z_m": item.geometry.center_z_m + tree_lifts[tree_id]}
             )
+        elif (
+            item.parent_id is not None
+            and item.parent_id.startswith("access.")
+            and "operable-hardware" in item.tags
+        ):
+            geometry = item.geometry.model_copy(
+                update={
+                    "center_z_m": item.geometry.center_z_m
+                    + support_height_m(item.geometry.center_y_m)
+                }
+            )
         elif item.kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
             start_height_m = support_height_m(bounds.minimum.y_m)
             end_height_m = support_height_m(bounds.maximum.y_m)
@@ -723,6 +751,31 @@ def _mount_customer_components_to_frontage(
                     + (start_height_m + end_height_m) / 2.0,
                     "size_y_m": plan_run_m / cos(radians(grade_deg)),
                     "roll_deg": grade_deg,
+                }
+            )
+        elif item.semantic_id.startswith("boundary.") and item.kind in {
+            SceneObjectKind.FENCE,
+            SceneObjectKind.HEDGE,
+            SceneObjectKind.WALL,
+        }:
+            # A long plumb boundary cannot be grounded by lifting its centre:
+            # that makes the uphill half float and buries the downhill half.
+            # Preserve the intended visible height above the highest endpoint,
+            # and extend the member down to the scene datum (or lower for a
+            # downhill frontage). The buried portion acts as the retaining
+            # foundation and leaves no daylight under the wall.
+            support_start_m = support_height_m(bounds.minimum.y_m)
+            support_end_m = support_height_m(bounds.maximum.y_m)
+            bottom_z_m = min(0.0, support_start_m, support_end_m)
+            top_z_m = (
+                west_boundary_top_z_m
+                if item.semantic_id.startswith("boundary.west.")
+                else max(support_start_m, support_end_m) + item.geometry.size_z_m
+            )
+            geometry = item.geometry.model_copy(
+                update={
+                    "center_z_m": (bottom_z_m + top_z_m) / 2.0,
+                    "size_z_m": top_z_m - bottom_z_m,
                 }
             )
         else:

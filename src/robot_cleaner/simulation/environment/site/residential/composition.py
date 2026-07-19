@@ -2,6 +2,7 @@
 
 from robot_cleaner.domain.navigation import Point2D
 from robot_cleaner.domain.procedural_environment import (
+    AdjacencyExpectation,
     ClearanceExpectation,
     SceneCompositionEvidence,
     SceneObject,
@@ -217,13 +218,13 @@ def _composition_evidence(
         ),
         GateAnchor(
             anchor_id="gate",
-            owner_id="access.side-gate",
+            owner_id="access.front-gate",
             position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=outward,
         ),
         PathAnchor(
             anchor_id="path-gate",
-            owner_id="terrain.entrance-path",
+            owner_id="terrain.front-gate-path",
             position=point(gate_position.x_m, gate_position.y_m, 0.0),
             outward_normal=inward,
         ),
@@ -270,8 +271,8 @@ def _composition_evidence(
             kind=AnchorConnectionKind.GATE_PATH,
             source_anchor_id="gate",
             target_anchor_id="path-gate",
-            source_owner_id="access.side-gate",
-            target_owner_id="terrain.entrance-path",
+            source_owner_id="access.front-gate",
+            target_owner_id="terrain.front-gate-path",
         ),
         AnchorConnection(
             connection_id="extension-house",
@@ -313,6 +314,16 @@ def _composition_evidence(
                 second_object_id="rear.shed",
                 minimum_clearance_m=2.0,
             ),
+        ),
+        adjacency_expectations=tuple(
+            AdjacencyExpectation(
+                object_id=item.semantic_id,
+                support_object_id=tag.removeprefix("adjacent-support:"),
+                maximum_standoff_m=0.25,
+            )
+            for item in objects
+            for tag in item.tags
+            if tag.startswith("adjacent-support:")
         ),
         context_object_ids=("rear.extension",),
     )

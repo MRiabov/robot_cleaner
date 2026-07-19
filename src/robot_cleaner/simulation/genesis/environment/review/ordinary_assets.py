@@ -14,6 +14,9 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
+)
 from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_catalog_stage,
     export_o8_imported_assets_stage,
@@ -27,7 +30,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
-O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v1"
+O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v2"
 _LOCAL_FIXTURE_CLAIM = (
     "NON-ACCEPTANCE PIPELINE EVIDENCE. Project-authored lightweight fixtures prove "
     "catalog, preparation, hash, OpenUSD, material and Genesis render plumbing only. "
@@ -165,6 +168,7 @@ def _render_o8_portfolio(
         for item in specification.objects
         if item.semantic_id == "vehicle.customer"
         or item.semantic_id.startswith("clutter.")
+        or item.semantic_id.startswith("front.clutter.")
     )
     return render_outdoor_portfolio(
         specification,
@@ -186,6 +190,7 @@ def _render_o8_portfolio(
         ),
         claim_boundary=claim_boundary,
         view_notices=integrated_view_notices,
+        terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS,
     )
 
 
@@ -230,7 +235,7 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
     clutter = tuple(
         item.geometry.world_bounds
         for item in specification.objects
-        if item.semantic_id.startswith("clutter.")
+        if item.semantic_id.startswith(("clutter.", "front.clutter."))
     )
     centre = (
         sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in clutter)

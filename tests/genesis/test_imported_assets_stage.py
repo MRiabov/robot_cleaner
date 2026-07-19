@@ -46,7 +46,15 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
     asset_entries = [
         entry for entry in sidecar.entries if entry.semantic_id.startswith("asset.")
     ]
-    assert len(asset_entries) == 3
+    assert {entry.semantic_id for entry in asset_entries} == {
+        "asset.vehicle.customer",
+        "asset.clutter.1",
+        "asset.clutter.2",
+        "asset.front.clutter.bicycle",
+        "asset.front.clutter.planter-pot",
+        "asset.front.clutter.watering-can",
+        "asset.front.clutter.wheelie-bin",
+    }
     stage = Usd.Stage.Open(str(tmp_path / "stage" / "o8-imported-assets.usda"))
     assert stage
     for entry in asset_entries:

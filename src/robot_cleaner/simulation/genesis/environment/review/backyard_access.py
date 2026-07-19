@@ -32,10 +32,12 @@ from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
 
-O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v2"
+O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v3"
 O6_RUNTIME_VIEW_IDS = (
     "site-overview",
     "side-access",
+    "side-access-west-entry",
+    "side-access-east-entry",
     "backyard-oblique",
     "rear-facade",
     "robot-height",
@@ -135,7 +137,7 @@ def render_o6_backyard_access_review(
         ).hexdigest(),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": O6_RUNTIME_VIEW_IDS,
+        "views": tuple(poses),
         "passes": ("shaded", "normal", "edge"),
         "runtime_mapping": mapping,
         "artifact_digests": digests,
@@ -186,21 +188,73 @@ def _poses(
         (passage.minimum.y_m + passage.maximum.y_m) / 2.0,
         0.9,
     )
-    rear_facade_target = (
-        (house.minimum.x_m + house.maximum.x_m) / 2.0,
-        house.maximum.y_m,
-        2.0,
+    passage_width_m = passage.maximum.x_m - passage.minimum.x_m
+    plan_x_m = passage_target[0]
+    side_access_up = (0.0, 1.0, 0.0)
+    if passage_width_m < 0.20:
+        # A blocked-strip proxy lies almost exactly on its boundary wall.  Do
+        # not place the camera inside that wall or the flush house.  Use a high
+        # exterior oblique so their adjacency remains visible without relying
+        # on Genesis's singular straight-down camera orientation.
+        house_center_x_m = (house.minimum.x_m + house.maximum.x_m) / 2.0
+        house_direction = 1.0 if house_center_x_m > plan_x_m else -1.0
+        side_access_camera = (
+            passage_target[0] - house_direction * 2.5,
+            passage.minimum.y_m - 4.0,
+            passage.minimum.z_m + 3.4,
+        )
+        side_access_target = (
+            passage_target[0],
+            passage.minimum.y_m + 0.75,
+            passage.minimum.z_m + 1.0,
+        )
+        side_access_up = (0.0, 0.0, 1.0)
+    # Any oblique is occluded by either the house or the outer boundary on a
+    # genuinely narrow passage.  A passage-local plan view is the only camera
+    # that exposes the complete gate-to-rear strip, protrusions, and terminal
+    # steps consistently across ordinary and party-wall topologies.
+    else:
+        side_access_camera = (
+            plan_x_m,
+            passage_target[1],
+            14.0,
+        )
+        side_access_target = (
+            plan_x_m,
+            passage_target[1],
+            0.0,
+        )
+    garden_door_prefix = "rear.extension.wall.garden-facing.door.1"
+    rear_access_members = tuple(
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith(garden_door_prefix)
     )
-    return {
+    if not rear_access_members:
+        rear_access_members = (by_id["house.door.rear"].geometry.world_bounds,)
+    rear_facade_target = (
+        (
+            min(bounds.minimum.x_m for bounds in rear_access_members)
+            + max(bounds.maximum.x_m for bounds in rear_access_members)
+        )
+        / 2.0,
+        max(bounds.maximum.y_m for bounds in rear_access_members),
+        (
+            min(bounds.minimum.z_m for bounds in rear_access_members)
+            + max(bounds.maximum.z_m for bounds in rear_access_members)
+        )
+        / 2.0,
+    )
+    poses = {
         "site-overview": (
             (target[0] - 13.0, target[1] + 16.0, 12.0),
             target,
             (0.0, 0.0, 1.0),
         ),
         "side-access": (
-            (passage_target[0], passage.minimum.y_m - 3.5, 4.2),
-            passage_target,
-            (0.0, 0.0, 1.0),
+            side_access_camera,
+            side_access_target,
+            side_access_up,
         ),
         "backyard-oblique": (
             (target[0] + 10.0, target[1] + 9.0, 7.0),
@@ -208,7 +262,11 @@ def _poses(
             (0.0, 0.0, 1.0),
         ),
         "rear-facade": (
-            (rear_facade_target[0], rear_facade_target[1] + 8.0, 4.0),
+            (
+                rear_facade_target[0] - 3.0,
+                rear.maximum.y_m + 0.20,
+                rear_facade_target[2] + 2.4,
+            ),
             rear_facade_target,
             (0.0, 0.0, 1.0),
         ),
@@ -231,6 +289,19 @@ def _poses(
             (0.0, 1.0, 0.0),
         ),
     }
+    for access in specification.access_plan.backyard_accesses:
+        access_passage = by_id[access.passage_id].geometry.world_bounds
+        entry_target = (
+            (access_passage.minimum.x_m + access_passage.maximum.x_m) / 2.0,
+            access_passage.minimum.y_m + 0.55,
+            1.15,
+        )
+        poses[f"side-access-{access.side.value.lower()}-entry"] = (
+            (entry_target[0], entry_target[1] - 7.0, 2.7),
+            entry_target,
+            (0.0, 0.0, 1.0),
+        )
+    return poses
 
 
 def _camera_fov(view_id: str) -> float:
@@ -238,8 +309,12 @@ def _camera_fov(view_id: str) -> float:
         return 35.0
     if view_id == "robot-height":
         return 52.0
-    if view_id in {"side-access", "rear-facade"}:
+    if view_id == "rear-facade":
+        return 55.0
+    if view_id == "side-access":
         return 38.0
+    if view_id.startswith("side-access-"):
+        return 52.0
     return 44.0
 
 
@@ -247,6 +322,15 @@ def _o6_surface_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
     """Give visually distinct finishes to the dense O6 fixture portfolio."""
+    garden_door_prefix = "rear.extension.wall.garden-facing.door."
+    if (
+        semantic_id == "house.door.rear.glazing"
+        or semantic_id.startswith(garden_door_prefix)
+        and "glazing" in semantic_id
+    ):
+        return (0.20, 0.42, 0.50)
+    if semantic_id.startswith(("house.door.rear", garden_door_prefix)):
+        return (0.23, 0.16, 0.10)
     if semantic_id.startswith("rear.greenhouse"):
         return (0.30, 0.58, 0.66)
     if semantic_id.startswith("garden.water-exclusion"):

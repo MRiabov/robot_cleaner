@@ -60,21 +60,21 @@ _O8_CLUTTER = (
         SceneObjectKind.CLUTTER,
         InteractionRole.STATIC_COLLIDABLE,
         (0.52, 0.38, 0.56),
-        (4.7, 15.0),
+        (4.7, 14.98),
     ),
     (
         "wheelie-bin",
         SceneObjectKind.BIN,
         InteractionRole.DYNAMIC_RIGID,
         (0.70, 0.76, 1.10),
-        (5.8, 16.2),
+        (8.0, 15.25),
     ),
     (
         "bicycle",
         SceneObjectKind.BICYCLE,
-        InteractionRole.STATIC_COLLIDABLE,
+        InteractionRole.DYNAMIC_RIGID,
         (0.64, 1.82, 1.18),
-        (6.8, 14.8),
+        (4.2, 15.20),
     ),
     (
         "bench",
@@ -130,12 +130,102 @@ def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
             None,
             "customer",
             protected=index <= 1,
+            yaw_deg=90.0 if family == "bicycle" else 0.0,
             tags=(
                 "hose" if index == 0 else "garden-item",
                 f"asset-family:{family}",
+                *(
+                    ("adjacent-support:rear.extension",)
+                    if family in {"hose-reel", "wheelie-bin", "bicycle"}
+                    else ()
+                ),
             ),
         )
         for index, (family, kind, role, size, (x_m, y_m)) in enumerate(
             _O8_CLUTTER[: _O8_CLUTTER_COUNTS[clutter_level]]
         )
+    )
+
+
+def build_o8_frontage_objects(
+    lawn: BoxGeometry, clutter_level: int, seed: int
+) -> tuple[SceneObject, ...]:
+    """Place recognizable movable clutter within the front-lawn envelope."""
+    bounds = lawn.world_bounds
+    x_jitter_m = (seed % 3 - 1) * 0.10
+    specifications = (
+        (
+            "front.clutter.wheelie-bin",
+            "wheelie-bin",
+            SceneObjectKind.BIN,
+            (0.70, 0.76, 1.10),
+            (bounds.maximum.x_m - 0.58 + x_jitter_m, bounds.minimum.y_m + 0.40),
+            0.0,
+            "adjacent-support:boundary.front-wall",
+        ),
+        (
+            "front.clutter.bicycle",
+            "bicycle",
+            SceneObjectKind.BICYCLE,
+            (0.64, 1.82, 1.18),
+            (bounds.maximum.x_m - 2.00 + x_jitter_m, bounds.minimum.y_m + 0.34),
+            90.0,
+            "adjacent-support:boundary.front-wall",
+        ),
+        (
+            "front.clutter.planter-pot",
+            "planter-pot",
+            SceneObjectKind.CLUTTER,
+            (0.27, 0.27, 0.22),
+            (bounds.maximum.x_m - 0.46, bounds.maximum.y_m - 0.55),
+            0.0,
+            "placement-support:garden-bed",
+        ),
+        (
+            "front.clutter.watering-can",
+            "watering-can",
+            SceneObjectKind.CLUTTER,
+            (0.19, 0.45, 0.20),
+            (bounds.maximum.x_m - 0.82, bounds.maximum.y_m - 0.62),
+            0.0,
+            "placement-support:garden-bed",
+        ),
+        (
+            "front.clutter.toy-ball",
+            "toy-ball",
+            SceneObjectKind.CLUTTER,
+            (0.22, 0.22, 0.22),
+            (bounds.maximum.x_m - 1.35, bounds.minimum.y_m + 3.05),
+            0.0,
+            "placement-support:ground",
+        ),
+    )
+    count = min(3 + clutter_level, len(specifications))
+    return tuple(
+        _object(
+            semantic_id,
+            kind,
+            InteractionRole.DYNAMIC_RIGID,
+            x_m,
+            y_m,
+            size[2] / 2.0,
+            *size,
+            None,
+            "customer",
+            yaw_deg=yaw_deg,
+            tags=(
+                "front-garden-item",
+                f"asset-family:{family}",
+                placement_support,
+            ),
+        )
+        for (
+            semantic_id,
+            family,
+            kind,
+            size,
+            (x_m, y_m),
+            yaw_deg,
+            placement_support,
+        ) in specifications[:count]
     )

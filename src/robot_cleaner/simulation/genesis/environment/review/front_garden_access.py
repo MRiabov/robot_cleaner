@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.domain.procedural_environment import (
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
@@ -25,20 +26,36 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
     o1_normal_rgb,
     o1_review_reference_position,
 )
+from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
+    o1_terrain_material_texture,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )
 
-O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v2"
+O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v10"
 O5_RUNTIME_VIEW_IDS = (
-    *(view_id for view_id in O1_RUNTIME_VIEW_IDS if view_id != "bottom"),
+    *(
+        view_id
+        for view_id in O1_RUNTIME_VIEW_IDS
+        if view_id
+        not in {
+            "bottom",
+            "foundation-entrance-path-join-close-up",
+            "side-grade-elevation",
+        }
+    ),
+    "entrance-path-stair-toe-closeup",
     "front-garden-access-closeup",
+    "front-gate-closeup",
     "side-gate-closeup",
+    "side-gate-secondary-closeup",
 )
 
 
@@ -101,7 +118,10 @@ def render_o5_front_garden_access_review(
                 specification.terrain.origin_y_m,
                 0.0,
             ),
-            terrain_colour=(0.20, 0.42, 0.16),
+            terrain_diffuse_texture=o1_terrain_material_texture(specification),
+            terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS.intersection(
+                entry.semantic_id for entry in sidecar.entries
+            ),
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
         )
@@ -209,30 +229,110 @@ def _poses(
     # O1's underside diagnostic is intentionally occluded by the native terrain.
     # It provides no O5 access evidence, so do not emit a knowingly blank frame.
     poses.pop("bottom", None)
+    # The O1 foundation diagnostic looks through the raised-entry enclosure for
+    # this profile, while its low side elevation is hidden by the terrain.  O5
+    # owns the observable gate/path/stair relationship instead of retaining
+    # inherited frames that cannot show the claimed join.
+    poses.pop("foundation-entrance-path-join-close-up", None)
+    poses.pop("side-grade-elevation", None)
     objects = {item.semantic_id: item for item in specification.objects}
     path = objects["terrain.entrance-path"].geometry.world_bounds
-    gate = objects["access.side-gate"].geometry.world_bounds
     path_center = (
         (path.minimum.x_m + path.maximum.x_m) / 2.0,
         (path.minimum.y_m + path.maximum.y_m) / 2.0,
         (path.minimum.z_m + path.maximum.z_m) / 2.0,
     )
-    gate_center = (
-        (gate.minimum.x_m + gate.maximum.x_m) / 2.0,
-        (gate.minimum.y_m + gate.maximum.y_m) / 2.0,
-        (gate.minimum.z_m + gate.maximum.z_m) / 2.0,
+    front_gate_center = _assembly_center(objects, "access.front-gate")
+    stair_toe = objects.get("house.entry.extension.tread.01")
+    stair_toe_bounds = (
+        stair_toe.geometry.world_bounds if stair_toe is not None else path
+    )
+    stair_toe_center = (
+        (stair_toe_bounds.minimum.x_m + stair_toe_bounds.maximum.x_m) / 2.0,
+        stair_toe_bounds.minimum.y_m,
+        stair_toe_bounds.minimum.z_m,
+    )
+    poses["entrance-path-stair-toe-closeup"] = (
+        (
+            stair_toe_center[0] + 4.2,
+            stair_toe_center[1] - 3.0,
+            stair_toe_center[2] + 2.2,
+        ),
+        (
+            stair_toe_center[0],
+            stair_toe_center[1] + 0.25,
+            stair_toe_center[2] + 0.18,
+        ),
+        (0.0, 0.0, 1.0),
     )
     poses["front-garden-access-closeup"] = (
         (path_center[0] + 8.0, path_center[1] - 12.0, path_center[2] + 4.5),
         (path_center[0] + 1.5, path_center[1] - 3.0, path_center[2] - 0.4),
         (0.0, 0.0, 1.0),
     )
-    poses["side-gate-closeup"] = (
-        (gate_center[0], gate_center[1] - 6.0, gate_center[2] + 2.3),
-        (gate_center[0], gate_center[1], gate_center[2] + 0.45),
+    poses["front-gate-closeup"] = (
+        (
+            front_gate_center[0] + 3.6,
+            front_gate_center[1] - 5.0,
+            front_gate_center[2] + 1.9,
+        ),
+        (
+            front_gate_center[0],
+            front_gate_center[1],
+            front_gate_center[2],
+        ),
         (0.0, 0.0, 1.0),
     )
+    for view_id, gate_id in (
+        ("side-gate-closeup", "access.side-gate"),
+        ("side-gate-secondary-closeup", "access.side-gate.secondary"),
+    ):
+        if gate_id not in objects:
+            continue
+        side_gate_center = _assembly_center(objects, gate_id)
+        poses[view_id] = (
+            (
+                side_gate_center[0],
+                side_gate_center[1] - 6.0,
+                side_gate_center[2] + 2.3,
+            ),
+            (
+                side_gate_center[0],
+                side_gate_center[1],
+                side_gate_center[2] + 0.45,
+            ),
+            (0.0, 0.0, 1.0),
+        )
     return poses
+
+
+def _assembly_center(
+    objects: dict[str, SceneObject], prefix: str
+) -> tuple[float, float, float]:
+    members = [
+        item.geometry.world_bounds
+        for semantic_id, item in objects.items()
+        if semantic_id == prefix or semantic_id.startswith(f"{prefix}.")
+    ]
+    if not members:
+        raise ValueError(f"O5_RUNTIME_REVIEW_MISSING_ASSEMBLY:{prefix}")
+    return (
+        (
+            min(item.minimum.x_m for item in members)
+            + max(item.maximum.x_m for item in members)
+        )
+        / 2.0,
+        (
+            min(item.minimum.y_m for item in members)
+            + max(item.maximum.y_m for item in members)
+        )
+        / 2.0,
+        (
+            min(item.minimum.z_m for item in members)
+            + max(item.maximum.z_m for item in members)
+        )
+        / 2.0,
+    )
 
 
 def _save(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:
@@ -265,6 +365,8 @@ def _surface_colour(material: object) -> tuple[float, float, float]:
         return (0.14, 0.15, 0.16)
     if "METAL" in text:
         return (0.22, 0.25, 0.28)
+    if "TIMBER" in text:
+        return (0.34, 0.20, 0.11)
     return (0.55, 0.52, 0.46)
 
 

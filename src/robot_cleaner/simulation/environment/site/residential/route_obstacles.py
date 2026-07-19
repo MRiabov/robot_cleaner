@@ -75,6 +75,11 @@ def project_route_obstacles(
         and item.kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
         and item.kind not in _TRAVERSABLE_ROUTE_KINDS
         and "traversable" not in item.tags
+        # Handles, straps and leaf framing are contained by their gate leaf's
+        # footprint. Re-projecting every visual/physical detail as an
+        # independent obstacle adds no collision truth and makes route search
+        # scale with decorative complexity.
+        and "operable-hardware" not in item.tags
         and bounds.minimum.y_m <= maximum_y_m
         # A root envelope contains its trunk in plan and therefore owns the
         # tree's single route obstacle.

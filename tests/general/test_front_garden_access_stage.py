@@ -6,6 +6,7 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
@@ -27,8 +28,9 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         "site.road",
         "house.main",
         "house.door.front.threshold",
-        "terrain.driveway",
         "terrain.entrance-path",
+        "terrain.front-gate-path",
+        "access.front-gate",
         "access.side-gate",
         "boundary.front-wall",
         "boundary.west.front-wall",
@@ -38,6 +40,8 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
     } <= identifiers
     assert (
         not {
+            "access.side-passage.protrusion",
+            "access.side-passage.split-level-step",
             "rear.shed",
             "tree.front.trunk",
             "vehicle.customer",
@@ -45,6 +49,14 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         }
         & identifiers
     )
+    assert {
+        "site.road",
+        "access.side-passage",
+        "garden.bed",
+        "garden.lawn.front",
+        "terrain.entrance-path",
+        "terrain.front-gate-path",
+    } <= O5_TERRAIN_BOUND_SURFACE_IDS.intersection(identifiers)
 
 
 def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
