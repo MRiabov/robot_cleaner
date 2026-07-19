@@ -141,6 +141,9 @@ def run_window_cleaning_genesis_scenario(
             ),
             planner=planner,
             reachable_lower_y_m=reachable_lower_y_m,
+            contact_compression_provider=(
+                lambda: environment.observe().brush_compression_m
+            ),
             clearance_gate=PredictiveMountedClearanceGate(
                 pose_provider=(
                     lambda: environment.observe().measured_cleaning_head_pose

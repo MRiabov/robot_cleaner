@@ -1,5 +1,6 @@
 """Measured, panel-safe execution of the deterministic top-first window plan."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from math import ceil, dist, hypot
@@ -34,6 +35,10 @@ from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
+
+MINIMUM_CONTACT_COMPRESSION_M = 0.002
+MAXIMUM_CONTACT_COMPRESSION_M = 0.020
+CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
 
 
 class WindowCleaningPhase(StrEnum):
@@ -81,6 +86,10 @@ class WindowCleaningWorkflow:
     stroke_waypoint_spacing_m: float = 0.25
     mounted_motion_waypoint_spacing_m: float = 0.20
     maximum_cartesian_correction_attempts: int = 3
+    contact_compression_provider: Callable[[], float | None] | None = None
+    minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
+    maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
+    contact_tangential_tolerance_m: float = CONTACT_TANGENTIAL_TOLERANCE_M
     phase: WindowCleaningPhase = WindowCleaningPhase.IDLE
     water_state: WaterState = WaterState.AVAILABLE
     target: WindowTarget | None = field(default=None, init=False)
@@ -111,6 +120,13 @@ class WindowCleaningWorkflow:
             raise ValueError("mounted motion waypoint spacing must be positive")
         if self.maximum_cartesian_correction_attempts < 0:
             raise ValueError("Cartesian correction attempts must be non-negative")
+        if not (
+            0.0
+            < self.minimum_contact_compression_m
+            < self.maximum_contact_compression_m
+            and self.contact_tangential_tolerance_m > 0.0
+        ):
+            raise ValueError("invalid contact-feedback bounds")
         self._next_sequence_id = self.runtime.safety_gate.last_accepted_sequence_id + 1
 
     def start(self, window_id: str) -> None:
@@ -206,7 +222,9 @@ class WindowCleaningWorkflow:
         head_target = self.window_provider.contact_head_target_for(
             self._required_target(), stroke.start
         )
-        if self._execute_safe_mast(pose, stroke.panel_id, head_target):
+        if self._execute_safe_mast(
+            pose, stroke.panel_id, head_target, contact_motion=True
+        ):
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _enable_water(self) -> None:
@@ -226,7 +244,9 @@ class WindowCleaningWorkflow:
         head_target = self.window_provider.contact_head_target_for(
             self._required_target(), point
         )
-        if not self._execute_safe_mast(pose, stroke.panel_id, head_target):
+        if not self._execute_safe_mast(
+            pose, stroke.panel_id, head_target, contact_motion=True
+        ):
             return
         self._waypoint_index += 1
         if self._waypoint_index < len(waypoints):
@@ -311,6 +331,8 @@ class WindowCleaningWorkflow:
         pose: MastTargetPose,
         panel_id: str,
         head_target_m: tuple[float, float, float],
+        *,
+        contact_motion: bool = False,
     ) -> bool:
         if self._pending_correction_pose is not None:
             desired_head_m = self._pending_desired_head_m
@@ -321,6 +343,7 @@ class WindowCleaningWorkflow:
                 self._pending_correction_pose,
                 panel_id,
                 desired_head_m,
+                contact_motion=contact_motion,
             ):
                 return False
             return completes_motion
@@ -344,7 +367,10 @@ class WindowCleaningWorkflow:
         )
         self._pending_step_completes_motion = step_count == 1
         if not self._execute_safe_mast_step(
-            intermediate_pose, panel_id, intermediate_head_m
+            intermediate_pose,
+            panel_id,
+            intermediate_head_m,
+            contact_motion=contact_motion,
         ):
             return False
         return step_count == 1
@@ -354,6 +380,8 @@ class WindowCleaningWorkflow:
         pose: MastTargetPose,
         panel_id: str,
         head_target_m: tuple[float, float, float],
+        *,
+        contact_motion: bool,
     ) -> bool:
         commanded_pose = self._pending_correction_pose or pose
         clearance_target_m = self._pending_correction_head_m or head_target_m
@@ -400,6 +428,15 @@ class WindowCleaningWorkflow:
             if arrival.safe:
                 self._clear_pending_correction()
                 return True
+            if contact_motion:
+                contact_result = self._accept_or_correct_contact_arrival(
+                    commanded_pose,
+                    head_target_m,
+                    arrival,
+                    correction_attempt,
+                )
+                if contact_result is not None:
+                    return contact_result
             if not self._can_correct_arrival(arrival, correction_attempt):
                 self._pause_for_clearance(
                     CleaningFaultCode.MOTION_FEEDBACK_INVALID,
@@ -438,6 +475,74 @@ class WindowCleaningWorkflow:
             code = CleaningFaultCode.MOTION_FEEDBACK_INVALID
             detail = "mast terminal pose did not match measured feedback"
         self._pause(code, detail, correction_attempt=correction_attempt)
+        return False
+
+    def _accept_or_correct_contact_arrival(
+        self,
+        commanded_pose: MastTargetPose,
+        desired_head_m: tuple[float, float, float],
+        arrival: MountedClearanceAssessment,
+        correction_attempt: int,
+    ) -> bool | None:
+        """Use bounded brush compression for normal depth and correct pane tangent."""
+        if (
+            arrival.reason is not MountedClearanceReason.TRACKING_ERROR
+            or arrival.measured_head_position_m is None
+            or self.contact_compression_provider is None
+        ):
+            return None
+        compression_m = self.contact_compression_provider()
+        if compression_m is None or compression_m < self.minimum_contact_compression_m:
+            return None
+        if compression_m > self.maximum_contact_compression_m:
+            self._pause(
+                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                "brush compression exceeds the contact safety bound",
+                correction_attempt=correction_attempt,
+                brush_compression_m=compression_m,
+            )
+            return False
+        measured = arrival.measured_head_position_m
+        tangential_error_m = hypot(
+            desired_head_m[1] - measured[1],
+            desired_head_m[2] - measured[2],
+        )
+        if tangential_error_m <= self.contact_tangential_tolerance_m:
+            measured_clearance = self.clearance_gate.authorize_measured_contact(
+                at_s=self.runtime.clock.now_s
+            )
+            if not measured_clearance.safe:
+                self._pause_for_clearance(
+                    CleaningFaultCode.SAFETY_GATE_REJECTED,
+                    measured_clearance,
+                    "MOUNTED_CONTACT_CLEARANCE_DENIED",
+                    correction_attempt=correction_attempt,
+                )
+                return False
+            self._clear_pending_correction()
+            return True
+        if correction_attempt >= self.maximum_cartesian_correction_attempts:
+            return None
+        try:
+            self._pending_correction_pose = (
+                self.window_provider.compensated_pose_for_contact_error(
+                    commanded_pose,
+                    desired_head_m,
+                    measured,
+                )
+            )
+        except ValueError as error:
+            self._pause(
+                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                str(error),
+                correction_attempt=correction_attempt,
+            )
+            return False
+        self._pending_correction_head_m = self.window_provider.head_target_for_pose(
+            self._pending_correction_pose
+        )
+        self._pending_desired_head_m = desired_head_m
+        self._pending_correction_attempt = correction_attempt + 1
         return False
 
     def _clear_pending_correction(self) -> None:

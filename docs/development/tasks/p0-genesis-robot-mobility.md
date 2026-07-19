@@ -585,6 +585,16 @@ this digest-bound review record is the acceptance decision. Any robot,
 parameter, manifest, or frame digest change invalidates it and requires a new
 review.
 
+The next remote run cleared the offset carrier and reached compressed contact,
+then exposed a contact-control error. A second full Cartesian correction tried
+to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,
+and displaced the deployed-support base `27.394 mm`; the unchanged `20 mm`
+drift gate paused safely. This is not addressed by relaxing drift or changing
+actuator force. Contact execution now uses measured `2-20 mm` brush compression
+for facade-normal depth, corrects only pane-tangential error to `5 mm`, and
+rechecks measured carrier/mast clearance plus base pose before accepting the
+arrival. R6 remains open pending a new motion-backed recording and human review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current
