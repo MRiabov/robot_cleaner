@@ -55,6 +55,8 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
         "revisions.json",
         "summary.json",
     }
+    costs = json.loads((artifact_dir / "cost-report.json").read_text(encoding="utf-8"))
+    assert costs == {"execution_aggregate": None, "suite_count": 4}
 
 
 def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails_closed(

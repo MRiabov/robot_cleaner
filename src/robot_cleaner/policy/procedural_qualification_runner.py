@@ -185,7 +185,7 @@ def evaluate_procedural_environments(
         qualification_input_digest=input_digest,
         input_artifact_digests=dict(sorted(digests.items())),
     )
-    _write_artifacts(output_dir / input_digest, report, population_audit)
+    _write_artifacts(output_dir / input_digest, report, population_audit, execution)
     if incomplete:
         return report, M8EvaluationExitCode.M8_INCOMPLETE
     if failed:
@@ -526,6 +526,7 @@ def _write_artifacts(
     output_dir: Path,
     report: M8EvaluationReport,
     population_audit: M8PopulationAudit | None,
+    execution: M8CorpusExecutionReport | None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     artifacts = {
@@ -542,7 +543,16 @@ def _write_artifacts(
         )
         + "\n",
         "cost-report.json": dumps(
-            {"suite_count": len(report.suite_results)}, indent=2, sort_keys=True
+            {
+                "suite_count": len(report.suite_results),
+                "execution_aggregate": (
+                    execution.aggregate_performance.model_dump(mode="json")
+                    if execution is not None
+                    else None
+                ),
+            },
+            indent=2,
+            sort_keys=True,
         )
         + "\n",
         "revisions.json": dumps(

@@ -99,6 +99,8 @@ The exact 12 business handoff unit IDs are preregistered separately from the
 profile representatives. The executor copies the coverage specification into
 the evidence bundle, and the evaluator verifies its digest before recomputing
 both the coverage report and deterministic review selection from scene facts.
+The evaluator's cost artifact carries the measured corpus aggregate rather than
+a synthetic suite-count placeholder.
 
 ## Verification
 
