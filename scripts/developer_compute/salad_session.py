@@ -140,6 +140,11 @@ class SaladSessionManager:
         if self.estimated_cost(state, timestamp) >= self.settings.stop_usd:
             raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
         self.client.update_replicas(self.settings.group_name, self.settings.replicas)
+        try:
+            self.client.start_container_group(self.settings.group_name)
+        except Exception:
+            self.client.update_replicas(self.settings.group_name, 0)
+            raise
         updated = state.model_copy(
             update={
                 "desired_replicas": self.settings.replicas,
@@ -200,6 +205,7 @@ class SaladSessionManager:
         state = self.status(timestamp)
         if state.active_jobs and not force:
             raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
+        self.client.stop_container_group(self.settings.group_name)
         self.client.update_replicas(self.settings.group_name, 0)
         stopped = state.model_copy(
             update={"desired_replicas": 0, "stopped_reason": reason}

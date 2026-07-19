@@ -128,6 +128,12 @@ class SaladClient:
         )
         return _container_group(cast(dict[str, object], payload))
 
+    def start_container_group(self, name: str) -> None:
+        self._request_json("POST", f"{self._container_path(name)}/start")
+
+    def stop_container_group(self, name: str) -> None:
+        self._request_json("POST", f"{self._container_path(name)}/stop")
+
     def create_container_group(self, payload: dict[str, object]) -> SaladContainerGroup:
         response = self._request_json("POST", self._containers_path(), payload)
         return _container_group(cast(dict[str, object], response))
@@ -277,12 +283,18 @@ def _items(payload: object, *keys: str) -> tuple[dict[str, object], ...]:
 
 def _container_group(payload: dict[str, object]) -> SaladContainerGroup:
     replicas = int(payload.get("replicas", 0))
+    current_state = payload.get("current_state")
+    nested_status = (
+        current_state.get("status", "unknown")
+        if isinstance(current_state, dict)
+        else "unknown"
+    )
     ready = payload.get("ready_replicas")
     if ready is None:
         ready = payload.get("current_replicas", 0)
     return SaladContainerGroup(
         name=str(payload["name"]),
-        status=str(payload.get("status", payload.get("state", "unknown"))),
+        status=str(payload.get("status", payload.get("state", nested_status))),
         replicas=replicas,
         ready_replicas=int(ready),
         pending_change=bool(payload.get("pending_change", False)),

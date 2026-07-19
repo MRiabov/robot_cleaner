@@ -28,6 +28,7 @@ class _Client:
         self.instances_value: tuple[SaladInstance, ...] = ()
         self.jobs_value: tuple[SaladQueueJob, ...] = ()
         self.updates: list[int] = []
+        self.lifecycle: list[str] = []
 
     def get_queue(self, _name: str) -> dict[str, object]:
         return {"name": "queue"}
@@ -46,6 +47,12 @@ class _Client:
         self.updates.append(replicas)
         return SaladContainerGroup(name, "running", replicas, 0, False)
 
+    def start_container_group(self, _name: str) -> None:
+        self.lifecycle.append("start")
+
+    def stop_container_group(self, _name: str) -> None:
+        self.lifecycle.append("stop")
+
 
 class _AbsentClient(_Client):
     def get_container_group(self, _name: str) -> SaladContainerGroup:
@@ -53,6 +60,11 @@ class _AbsentClient(_Client):
 
     def queue_jobs(self, _name: str) -> tuple[SaladQueueJob, ...]:
         raise AssertionError("absent group must not query an absent queue")
+
+
+class _StartFailureClient(_Client):
+    def start_container_group(self, _name: str) -> None:
+        raise SaladApiError("SALAD_API_FAILED", status=500)
 
 
 def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
@@ -81,6 +93,20 @@ def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     assert status.desired_replicas == 0
     assert started.desired_replicas == 4
     assert client.updates == [4]
+    assert client.lifecycle == ["start"]
+
+
+def test_salad_session_rolls_back_replicas_when_start_action_fails(
+    tmp_path: Path,
+) -> None:
+    client = _StartFailureClient()
+    manager = _manager(tmp_path, client)
+
+    with pytest.raises(SaladApiError, match="SALAD_API_FAILED"):
+        manager.start(datetime(2026, 7, 19, 10, tzinfo=UTC))
+
+    assert client.replicas == 0
+    assert client.updates == [4, 0]
 
 
 def test_salad_session_status_reports_zero_when_not_provisioned(tmp_path: Path) -> None:
@@ -120,6 +146,7 @@ def test_salad_session_refuses_stop_with_active_job(tmp_path: Path) -> None:
         manager.stop()
 
     assert client.updates == []
+    assert client.lifecycle == []
 
 
 def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
@@ -140,6 +167,7 @@ def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
     assert state.desired_replicas == 0
     assert state.stopped_reason == "idle-timeout"
     assert client.updates == [0]
+    assert client.lifecycle == ["stop"]
 
 
 def test_salad_session_accounts_instance_and_compute_seconds_once(
@@ -200,3 +228,4 @@ def test_salad_session_enforces_monthly_stop_before_scale_up(tmp_path: Path) -> 
         manager.start(now)
 
     assert client.updates == []
+    assert client.lifecycle == []

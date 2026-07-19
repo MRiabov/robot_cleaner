@@ -97,6 +97,41 @@ def test_salad_client_uses_merge_patch_for_replica_updates(tmp_path: Path) -> No
     assert json.loads(request.data) == {"replicas": 1}
 
 
+def test_salad_client_uses_explicit_container_group_lifecycle_actions(
+    tmp_path: Path,
+) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(status=202, raw=b"")
+
+    client = _client(tmp_path, opener)
+    client.start_container_group("robot-compute")
+    client.stop_container_group("robot-compute")
+
+    assert [request.method for request, _timeout in requests] == ["POST", "POST"]
+    assert [request.full_url.rsplit("/", 1)[-1] for request, _timeout in requests] == [
+        "start",
+        "stop",
+    ]
+
+
+def test_salad_client_reads_nested_container_group_state(tmp_path: Path) -> None:
+    client = _client(
+        tmp_path,
+        lambda *_args, **_kwargs: _Response(
+            {
+                "name": "robot-compute",
+                "replicas": 1,
+                "current_state": {"status": "stopped"},
+            }
+        ),
+    )
+
+    assert client.get_container_group("robot-compute").status == "stopped"
+
+
 def test_salad_client_rejects_non_json_response(tmp_path: Path) -> None:
     client = _client(tmp_path, lambda *_args, **_kwargs: _Response(raw=b"<html>"))
 
