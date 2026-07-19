@@ -328,6 +328,9 @@ def compile_residential_access_plan(
         if not front_route.executable:
             if fallback is None:
                 fallback = candidate_result
+            if not require_executable_front_route:
+                selected = candidate_result
+                break
             continue
         selected = candidate_result
         break
