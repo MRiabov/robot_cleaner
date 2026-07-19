@@ -110,9 +110,7 @@ def test_oriented_tool_envelope_does_not_use_a_spherical_lintel_clearance() -> N
         pose_provider=lambda: _pose(),
         mast_geometry_provider=lambda: _mast(),
         mast_pivot_m=(-1.0, 0.0, 0.5),
-        obstacles=(
-            _obstacle("window.lintel", (-0.1, -0.1, 2.15), (0.2, 0.1, 2.25)),
-        ),
+        obstacles=(_obstacle("window.lintel", (-0.1, -0.1, 2.15), (0.2, 0.1, 2.25)),),
         parameters=_parameters(),
     )
 
@@ -144,12 +142,8 @@ def test_mast_capsule_uses_euclidean_clearance_at_box_corners() -> None:
     )
     diagonal = ((-1.0, -1.0, 0.5), (-0.1, -0.1, 0.5))
 
-    assert not _segment_intersects_inflated_bounds(
-        *diagonal, bounds, inflation_m=0.14
-    )
-    assert _segment_intersects_inflated_bounds(
-        *diagonal, bounds, inflation_m=0.142
-    )
+    assert not _segment_intersects_inflated_bounds(*diagonal, bounds, inflation_m=0.14)
+    assert _segment_intersects_inflated_bounds(*diagonal, bounds, inflation_m=0.142)
 
 
 def test_oriented_tool_box_does_not_reintroduce_aabb_corner_collisions() -> None:

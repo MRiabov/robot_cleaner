@@ -107,8 +107,9 @@ def test_cartesian_provider_maps_pane_corners_into_distinct_measured_axes() -> N
         pane_target.geometry,
         PanePoint(x_m=0.6, y_m=0.5),
     )
-    assert mapping.cleaning_head_target_for_pose(backed_off)[0] < (
-        mapping.cleaning_head_target_for_pose(contacted)[0]
+    assert (
+        mapping.cleaning_head_target_for_pose(backed_off)[0]
+        < (mapping.cleaning_head_target_for_pose(contacted)[0])
     )
 
 
