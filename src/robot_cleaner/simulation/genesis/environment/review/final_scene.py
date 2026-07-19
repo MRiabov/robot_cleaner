@@ -98,6 +98,8 @@ def render_m8_final_scene(
     o8_asset_root: Path,
     resolution: tuple[int, int] = (1280, 720),
     specification: ResidentialSceneSpec | None = None,
+    view_ids: tuple[str, ...] | None = None,
+    review_outputs: bool = True,
 ) -> Path:
     """Render one non-flat, fully dressed O1--O9 scene through actual Genesis."""
     if frontage_grade_deg == 0.0:
@@ -174,7 +176,16 @@ def render_m8_final_scene(
     )
     typed = cast(O1ReviewScene, scene)
     output_dir.mkdir(parents=True, exist_ok=True)
-    poses = m8_final_camera_poses(specification)
+    all_poses = m8_final_camera_poses(specification)
+    selected_view_ids = view_ids or M8_FINAL_VIEW_IDS
+    if len(selected_view_ids) != len(set(selected_view_ids)):
+        raise ValueError("M8_FINAL_RENDER_VIEW_DUPLICATE")
+    unknown_views = set(selected_view_ids) - set(all_poses)
+    if unknown_views:
+        raise ValueError(
+            "M8_FINAL_RENDER_VIEW_UNKNOWN:" + ",".join(sorted(unknown_views))
+        )
+    poses = {view_id: all_poses[view_id] for view_id in selected_view_ids}
     digests: dict[str, str] = {}
     build_started = perf_counter()
     try:
@@ -219,17 +230,18 @@ def render_m8_final_scene(
                 _runtime_entity_semantics(runtime_entities),
                 getattr(camera, "_visualizer").segmentation_idx_dict,
             )
-            for pass_id, pixels in (
-                ("shaded", rgb_array),
-                ("semantic-id", _semantic_preview(semantic_array)),
-                ("normal", o1_normal_rgb(normal_array)),
-                ("edge", o1_edge_rgb(normal_array)),
-            ):
-                path = output_dir / f"{view_id}-{pass_id}.png"
-                _save_pass(pixels, path, view_id, pass_id)
-                digests[path.name] = o1_digest_file(path)
-                if pass_id == "shaded":
-                    shaded_paths.append(path)
+            if review_outputs:
+                for pass_id, pixels in (
+                    ("shaded", rgb_array),
+                    ("semantic-id", _semantic_preview(semantic_array)),
+                    ("normal", o1_normal_rgb(normal_array)),
+                    ("edge", o1_edge_rgb(normal_array)),
+                ):
+                    path = output_dir / f"{view_id}-{pass_id}.png"
+                    _save_pass(pixels, path, view_id, pass_id)
+                    digests[path.name] = o1_digest_file(path)
+                    if pass_id == "shaded":
+                        shaded_paths.append(path)
             dataset_frames.append(
                 _write_dataset_frame(
                     output_dir,
@@ -248,12 +260,13 @@ def render_m8_final_scene(
     finally:
         typed.destroy()
         release_genesis_review_runtime()
-    contact_sheet = output_dir / "m8-final-contact-sheet.png"
-    _write_contact_sheet(shaded_paths, contact_sheet)
-    digests[contact_sheet.name] = o1_digest_file(contact_sheet)
-    overview = output_dir / "m8-final-scene.png"
-    overview.write_bytes((output_dir / "lot-entry-shaded.png").read_bytes())
-    digests[overview.name] = o1_digest_file(overview)
+    if review_outputs:
+        contact_sheet = output_dir / "m8-final-contact-sheet.png"
+        _write_contact_sheet(shaded_paths, contact_sheet)
+        digests[contact_sheet.name] = o1_digest_file(contact_sheet)
+        overview = output_dir / "m8-final-scene.png"
+        overview.write_bytes(shaded_paths[0].read_bytes())
+        digests[overview.name] = o1_digest_file(overview)
     origins = {origin.value: 0 for origin in O8AssetOrigin}
     for asset in o8_catalog.values():
         origins[asset.origin.value] += 1
@@ -264,8 +277,10 @@ def render_m8_final_scene(
         "scene_spec_digest": _digest_json(specification.model_dump(mode="json")),
         "stage_inventory_digest": sidecar.stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
-        "views": M8_FINAL_VIEW_IDS,
-        "passes": ("shaded", "semantic-id", "normal", "edge"),
+        "views": selected_view_ids,
+        "passes": (
+            ("shaded", "semantic-id", "normal", "edge") if review_outputs else ()
+        ),
         "camera_poses": poses,
         "dataset_frames": dataset_frames,
         "artifact_digests": digests,
@@ -319,7 +334,9 @@ def render_m8_final_scene(
             "RGB/depth and separated semantic/normal truth; temporal continuity, "
             "physics/contact, task truth, and policy behavior are not evaluated."
         ),
-        "review_status": "PENDING_VISUAL_INSPECTION",
+        "review_status": (
+            "PENDING_VISUAL_INSPECTION" if review_outputs else "NOT_REQUESTED"
+        ),
         "acceptance_status": "BLOCKED_BY_O8_REVIEW_ASSET_CATALOG",
     }
     manifest_path = output_dir / "m8-final-review-manifest.json"

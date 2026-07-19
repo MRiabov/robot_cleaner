@@ -12,6 +12,7 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
+    materialize_o1_visual_specification,
 )
 
 
@@ -85,6 +86,18 @@ def test_final_views_fall_back_when_optional_second_side_passage_is_absent() -> 
 
     assert tuple(poses) == M8_FINAL_VIEW_IDS
     assert len(poses["side-access-west"][0]) == 3
+
+
+def test_visual_batch_materialization_does_not_require_a_physics_spawn() -> None:
+    specification = materialize_o1_visual_specification(
+        0,
+        "dublin-street-close",
+        frontage_grade_deg=1.0,
+    )
+
+    heights = np.asarray(specification.terrain.height_samples)
+    assert np.ptp(heights) > 0
+    assert tuple(m8_final_camera_poses(specification)) == M8_FINAL_VIEW_IDS
 
 
 def test_shared_terrain_entity_uses_native_runtime_semantic_name() -> None:
