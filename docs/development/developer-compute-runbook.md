@@ -31,7 +31,7 @@ work uses Salad. Genesis remains one sequential remote job.
 or reuses four replicas automatically. Dispatch starts as soon as the first
 current-version worker is ready; other replicas may continue warming. Do not
 stop a session another job is using. The scheduled reconciler handles the
-normal 90-minute idle shutdown. Status includes the provider's current Batch
+normal 25-minute idle shutdown. Status includes the provider's current Batch
 and on-call availability estimates for this exact CPU/memory/disk profile; they
 are planning signals, not readiness or capacity guarantees.
 
@@ -113,7 +113,7 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
 The five-minute `salad-reconcile.yml` workflow derives recent activity from
 provider instances and queue history, refuses to stop active work, and stops
-the group after 90 observed idle minutes. It uses the Salad API key plus the R2
+the group after 25 observed idle minutes. It uses the Salad API key plus the R2
 credentials needed to restore and persist the small monthly accounting ledger;
 it does not need the registry credential.
 

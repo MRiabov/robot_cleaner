@@ -31,8 +31,9 @@ flowchart LR
 OVH does not execute project checks, tests, Genesis, or renders; it only runs
 the lightweight GitHub Actions coordinator and reconciler. There is no Hetzner
 provider, GitHub JIT registration, or public worker endpoint. The five-minute
-OVH reconciler stops the Salad group after 90 observed idle minutes. The USD 40 warning and USD 60 stop
-are emergency guardrails based on observed instance seconds, not a forecast.
+OVH reconciler stops the Salad group after 25 observed idle minutes only when
+no queue job is pending or running. The USD 40 warning and USD 60 stop are
+emergency guardrails based on observed instance seconds, not a forecast.
 The small credential-free accounting ledger is persisted in coordinator-only
 R2 state so runner replacement cannot reset the monthly total.
 Session status also records Salad's non-binding Batch and on-call availability

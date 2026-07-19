@@ -25,7 +25,7 @@ OVH machine as a lightweight GitHub Actions coordinator; it never executes the
 CPU-heavy commands. Four Batch
 replicas run one native-queue job each. General CI enqueues up to four shards;
 Genesis remains one sequential job. The group stays warm and scales to zero
-after 90 observed idle minutes.
+after 25 observed idle minutes only when no queue job is pending or running.
 
 Do not make Salad containers GitHub self-hosted runners. Workers have no Salad,
 registry, or durable object-store credential. They receive one repository-only,
@@ -51,7 +51,7 @@ Positive:
 - The heavy path has one provider, one queue contract, and one lifecycle.
 - Four warm workers provide up to 32 vCPU and 64 GB aggregate memory.
 - Native queue transport avoids IPv4/IPv6 ingress and GitHub runner credentials.
-- Per-second accounting and a 90-minute idle tail match measured use.
+- Per-second accounting and a 25-minute idle tail match measured use.
 - An interrupted or failed authoritative attempt cannot be retried into green.
 
 Negative:

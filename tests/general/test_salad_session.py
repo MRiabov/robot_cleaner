@@ -270,7 +270,7 @@ def test_salad_session_refuses_stop_with_active_job(tmp_path: Path) -> None:
     assert client.lifecycle == []
 
 
-def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
+def test_salad_session_stops_after_twenty_five_idle_minutes(tmp_path: Path) -> None:
     client = _Client()
     client.replicas = 4
     manager = _manager(tmp_path, client)
@@ -279,7 +279,7 @@ def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
         SaladSessionState(
             billing_month="2026-07",
             desired_replicas=4,
-            last_activity_at=now - timedelta(minutes=91),
+            last_activity_at=now - timedelta(minutes=25),
         )
     )
 
@@ -289,6 +289,59 @@ def test_salad_session_stops_after_ninety_idle_minutes(tmp_path: Path) -> None:
     assert state.stopped_reason == "idle-timeout"
     assert client.updates == [0]
     assert client.lifecycle == ["stop"]
+
+
+def test_salad_session_remains_running_before_idle_timeout(tmp_path: Path) -> None:
+    client = _Client()
+    client.replicas = 4
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 12, tzinfo=UTC)
+    manager.store.save(
+        SaladSessionState(
+            billing_month="2026-07",
+            desired_replicas=4,
+            last_activity_at=now - timedelta(minutes=24, seconds=59),
+        )
+    )
+
+    state = manager.reconcile(now)
+
+    assert state.desired_replicas == 4
+    assert client.updates == []
+    assert client.lifecycle == []
+
+
+@pytest.mark.parametrize("job_status", ["pending", "running"])
+def test_salad_session_idle_timeout_never_stops_outstanding_job(
+    tmp_path: Path, job_status: str
+) -> None:
+    client = _Client()
+    client.replicas = 4
+    client.jobs_value = (
+        SaladQueueJob(
+            "job-1",
+            job_status,
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:01:00Z",
+        ),
+    )
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 12, tzinfo=UTC)
+    manager.store.save(
+        SaladSessionState(
+            billing_month="2026-07",
+            desired_replicas=4,
+            last_activity_at=now - timedelta(hours=1),
+        )
+    )
+
+    state = manager.reconcile(now)
+
+    assert state.desired_replicas == 4
+    assert state.active_jobs == 1
+    assert state.last_activity_at == now
+    assert client.updates == []
+    assert client.lifecycle == []
 
 
 def test_salad_session_accounts_instance_and_compute_seconds_once(

@@ -64,7 +64,7 @@ class SaladSettings(BaseSettings):
     hourly_instance_usd: float = Field(default=0.048, gt=0.0)
     warning_usd: float = Field(default=40.0, gt=0.0)
     stop_usd: float = Field(default=60.0, gt=0.0)
-    idle_minutes: int = Field(default=90, ge=15, le=720)
+    idle_minutes: int = Field(default=25, ge=15, le=720)
 
 
 def load_salad_settings(start: Path | None = None) -> SaladSettings:

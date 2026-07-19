@@ -50,7 +50,7 @@ jobs:
       - name: Restore monthly accounting ledger
         run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
 
-      - name: Stop only after 90 observed idle minutes
+      - name: Stop only after 25 observed idle minutes
         run: uv run --no-sync python -m scripts.developer_compute.salad_session reconcile
 
       - name: Persist monthly accounting ledger

@@ -20,7 +20,7 @@ preserve disposable L1 caches, and return complete terminal evidence.
   coverage.
 - Development session start is explicit; CI starts or reuses four workers.
 - The group is exactly four Batch replicas at 8 vCPU, 16 GB RAM, and 25 GB disk.
-- Idle capacity scales to zero after 90 minutes with no active or queued work.
+- Idle capacity scales to zero after 25 minutes with no active or queued work.
 - USD 40 warns and USD 60 stops a new session; neither is expected spend.
 - One worker runs one job in a fresh source directory.
 - The first command execution creates one immutable claim. A duplicate claim is
