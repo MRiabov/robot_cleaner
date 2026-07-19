@@ -40,6 +40,8 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
     } <= identifiers
     assert (
         not {
+            "access.side-passage.protrusion",
+            "access.side-passage.split-level-step",
             "rear.shed",
             "tree.front.trunk",
             "vehicle.customer",

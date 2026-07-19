@@ -72,7 +72,10 @@ def export_o5_front_garden_access_stage(
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o4.entries}
     selected_ids.update(
-        identifier for identifier in by_id if identifier.startswith(_O5_PREFIXES)
+        identifier
+        for identifier in by_id
+        if identifier.startswith(_O5_PREFIXES)
+        and not identifier.startswith("access.side-passage.")
     )
     if missing := _O5_REQUIRED_IDS - selected_ids:
         raise ValueError(
