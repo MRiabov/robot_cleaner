@@ -127,9 +127,7 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
     jobs = client.queue_jobs("robot-compute")
 
     request, _timeout = requests[0]
-    assert request.full_url.endswith(
-        "/queues/robot-compute/jobs?page=1&page_size=100"
-    )
+    assert request.full_url.endswith("/queues/robot-compute/jobs?page=1&page_size=25")
     assert jobs[0].job_id == "job-1"
     assert jobs[0].status == "running"
 

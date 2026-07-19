@@ -166,7 +166,7 @@ class SaladClient:
         return _queue_job(cast(dict[str, object], payload))
 
     def queue_jobs(
-        self, queue: str, *, page_size: int = 100
+        self, queue: str, *, page_size: int = 25
     ) -> tuple[SaladQueueJob, ...]:
         query = urlencode({"page": 1, "page_size": page_size})
         payload = self._request_json("GET", f"{self._queue_path(queue)}/jobs?{query}")
