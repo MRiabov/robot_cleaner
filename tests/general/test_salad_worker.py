@@ -137,6 +137,14 @@ def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
     assert parsed == envelope
 
 
+def test_salad_worker_never_syncs_into_baked_environment(tmp_path: Path) -> None:
+    worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
+
+    environment = worker._environment(tmp_path)
+
+    assert environment["UV_NO_SYNC"] == "1"
+
+
 def test_salad_worker_publishes_claim_result_and_artifact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

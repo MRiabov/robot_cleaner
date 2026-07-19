@@ -308,6 +308,7 @@ class SaladWorker:
         for name, path in paths.items():
             path.mkdir(parents=True, exist_ok=True)
             environment[name] = str(path)
+        environment["UV_NO_SYNC"] = "1"
         environment["PYTHONPATH"] = os.pathsep.join((str(root / "src"), str(root)))
         return environment
 

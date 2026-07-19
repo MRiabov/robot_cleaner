@@ -40,6 +40,7 @@ def test_salad_image_pins_base_and_downloaded_binaries() -> None:
     assert "QUEUE_WORKER_SHA256=" in dockerfile
     assert dockerfile.count("sha256sum --check --strict") == 2
     assert "USER 10001:10001" in dockerfile
+    assert "UV_NO_SYNC=1" in dockerfile
     assert "SALAD_API" not in dockerfile
     assert "GHCR" not in dockerfile
 

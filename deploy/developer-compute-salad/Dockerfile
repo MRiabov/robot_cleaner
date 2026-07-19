@@ -11,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/robot-venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/worker \
     UV_PROJECT_ENVIRONMENT=/opt/robot-venv \
+    UV_NO_SYNC=1 \
     UV_CACHE_DIR=/opt/uv-cache
 
 RUN apt-get update \
