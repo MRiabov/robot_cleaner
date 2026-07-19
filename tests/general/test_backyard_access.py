@@ -173,17 +173,23 @@ def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
     scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
     house = by_id["house.main"].geometry.world_bounds
-    east_segments = tuple(
+    side_segments = tuple(
         item.geometry.world_bounds
         for item in scene.objects
-        if item.semantic_id in {"boundary.east.front-wall", "boundary.east.wall"}
+        if item.semantic_id
+        in {
+            "boundary.east.front-wall",
+            "boundary.east.wall",
+            "boundary.west.front-wall",
+            "boundary.west.rear-wall",
+        }
     )
 
-    assert len(east_segments) == 2
+    assert len(side_segments) == 4
     assert all(
         segment.maximum.y_m <= house.minimum.y_m
         or segment.minimum.y_m >= house.maximum.y_m
-        for segment in east_segments
+        for segment in side_segments
     )
 
 
