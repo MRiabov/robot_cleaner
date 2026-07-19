@@ -845,7 +845,7 @@ velocity gain of `125`; generic R2 wheel control retains its accepted gains.
 
 `visual_only` now omits the PBD brush entity and solver configuration.
 `soft_contact` materializes the accepted 76-particle
-`m3-r4-pbd-brush-v1` entity and keeps particle identities inside the Genesis
+`m3-r4-pbd-brush-v2` entity and keeps particle identities inside the Genesis
 boundary. Simulator-neutral observations expose only capability mode, revision,
 and aggregate compression. The runtime contact case remains within the
 `0.002-0.020 m` compression bound and returns within `0.002 m` of rest.

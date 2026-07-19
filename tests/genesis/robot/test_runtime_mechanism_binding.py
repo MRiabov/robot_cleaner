@@ -203,7 +203,7 @@ def test_runtime_mast_uses_multistep_servos_and_deployed_stabilizers(
             mobility_hold.joint_positions[actuator], abs=0.005
         )
     assert observation.brush_capability_mode is BrushCapabilityMode.VISUAL_ONLY
-    assert observation.brush_revision == "m3-r4-pbd-brush-v1"
+    assert observation.brush_revision == "m3-r4-pbd-brush-v2"
     assert visual_environment.drive_controller_revision == "m3-r2-wheel-v2"
     assert (
         visual_environment.articulation_controller_revision == "m3-r3-articulation-v9"
@@ -354,7 +354,7 @@ def test_runtime_soft_contact_reproduces_r4_compression_and_recovery(
     assert isinstance(contact, ActuatorCommandResult)
     assert isinstance(retreat, ActuatorCommandResult)
     assert rest.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
-    assert rest.brush_revision == "m3-r4-pbd-brush-v1"
+    assert rest.brush_revision == "m3-r4-pbd-brush-v2"
     assert contact_environment.brush_particle_count == 76
     assert rest.brush_compression_m == pytest.approx(0.0, abs=1.0e-6)
     assert compressed.brush_compression_m is not None
