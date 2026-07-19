@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from robot_cleaner.domain.navigation import Point2D, Polygon2D
 from robot_cleaner.domain.procedural_environment import SceneObjectKind
 from robot_cleaner.domain.residential_access import (
@@ -42,25 +44,51 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
     assert by_id["rear.greenhouse.glazing.front"].protected
 
 
-def test_o6_seeded_geometry_produces_nominal_and_recovery_route_outcomes() -> None:
-    routes = tuple(
-        next(
-            item
-            for item in ResidentialSceneGenerator()
-            .generate(seed, "dublin-raised-basement-terrace")
-            .access_plan.routes
-            if item.route_id == "route.rear.access"
-        )
-        for seed in range(24)
+@pytest.mark.parametrize(
+    ("seed", "expected_mode", "expected_reason"),
+    (
+        (0, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (1, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
+        (2, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (3, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (4, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (5, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
+        (6, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (7, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (8, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (9, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
+        (10, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (11, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
+        (12, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (13, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
+        (14, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (15, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (16, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (17, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
+        (18, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (19, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (20, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (21, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
+        (22, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
+        (23, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
+    ),
+)
+def test_o6_seeded_geometry_produces_expected_route_outcome(
+    seed: int,
+    expected_mode: AccessRouteMode,
+    expected_reason: AccessRouteReason,
+) -> None:
+    route = next(
+        item
+        for item in ResidentialSceneGenerator()
+        .generate(seed, "dublin-raised-basement-terrace")
+        .access_plan.routes
+        if item.route_id == "route.rear.access"
     )
 
-    assert AccessRouteMode.FORWARD in {item.mode for item in routes}
-    assert AccessRouteMode.NO_TURNAROUND in {item.mode for item in routes}
-    assert AccessRouteMode.REVERSE_ONLY in {item.mode for item in routes}
-    assert AccessRouteMode.BLOCKED in {item.mode for item in routes}
-    assert AccessRouteReason.OBSTACLE_BLOCKED in {item.reason for item in routes}
-    assert AccessRouteReason.SPLIT_LEVEL_BLOCKED in {item.reason for item in routes}
-    assert all(item.safe_completion_pose_included for item in routes)
+    assert route.mode is expected_mode
+    assert route.reason is expected_reason
+    assert route.safe_completion_pose_included
 
 
 def test_o6_every_added_object_has_owner_and_support_evidence() -> None:

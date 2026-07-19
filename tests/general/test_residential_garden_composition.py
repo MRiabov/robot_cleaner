@@ -21,7 +21,10 @@ _FAMILY_PROFILES = (
 )
 
 
-@pytest.mark.parametrize("seed_start", range(0, 100, 25))
+_SEED_BATCH_SIZE = 5
+
+
+@pytest.mark.parametrize("seed_start", range(0, 100, _SEED_BATCH_SIZE))
 @pytest.mark.parametrize("profile_id", _FAMILY_PROFILES)
 def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
     profile_id: str, seed_start: int
@@ -29,7 +32,7 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
     """Every seed in the 100-scene family sweep has complete SITE-3 evidence."""
     scenes = tuple(
         ResidentialSceneGenerator().generate(seed, profile_id)
-        for seed in range(seed_start, seed_start + 25)
+        for seed in range(seed_start, seed_start + _SEED_BATCH_SIZE)
     )
 
     # generate() already runs the complete fail-closed SceneValidator and raises
@@ -37,7 +40,7 @@ def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
     # doubled this portfolio's runtime without exercising another contract.
     assert all(scene.garden is not None for scene in scenes)
     gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
-    assert len(gardens) == 25
+    assert len(gardens) == _SEED_BATCH_SIZE
     for garden in gardens:
         garden.validate_placement_evidence()
         assert {

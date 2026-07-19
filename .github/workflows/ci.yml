@@ -144,8 +144,9 @@ jobs:
       - name: Select Lightning edge dependency environment
         if: startsWith(runner.name, 'lightning-ci-')
         run: |
+          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
           echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
-          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv" >> "$GITHUB_ENV"
+          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
 
       - name: Install uv
         uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
@@ -196,8 +197,9 @@ jobs:
       - name: Select Lightning edge dependency environment
         if: startsWith(runner.name, 'lightning-ci-')
         run: |
+          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
           echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
-          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv" >> "$GITHUB_ENV"
+          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
 
       - name: Install uv
         uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
@@ -207,6 +209,10 @@ jobs:
 
       - name: Install Python
         run: uv python install 3.12
+
+      - name: Use every Lightning vCPU for general tests
+        if: startsWith(runner.name, 'lightning-ci-')
+        run: echo "PYTEST_XDIST_AUTO_NUM_WORKERS=4" >> "$GITHUB_ENV"
 
       - name: Restore general affected-test data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -274,10 +280,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
+      - name: Select Lightning edge Genesis environment
+        if: startsWith(runner.name, 'lightning-ci-')
+        run: |
+          lock_digest="$(sha256sum uv.lock | cut -d' ' -f1)"
+          echo "UV_CACHE_DIR=$RUNNER_TOOL_CACHE/uv-cache" >> "$GITHUB_ENV"
+          echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TOOL_CACHE/robot-cleaner-venv-$lock_digest" >> "$GITHUB_ENV"
+          echo "GS_CACHE_FILE_PATH=$RUNNER_TOOL_CACHE/genesis-cpu-cache" >> "$GITHUB_ENV"
+          echo "QD_OFFLINE_CACHE_FILE_PATH=$RUNNER_TOOL_CACHE/quadrants-cpu-cache" >> "$GITHUB_ENV"
+
       - name: Install uv
         uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with:
-          enable-cache: true
+          enable-cache: ${{ !startsWith(runner.name, 'lightning-ci-') }}
           cache-dependency-glob: uv.lock
 
       - name: Install Python
@@ -285,6 +300,7 @@ jobs:
 
       - name: Restore Genesis CPU scene cache
         id: genesis-cpu-cache
+        if: ${{ !startsWith(runner.name, 'lightning-ci-') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -338,7 +354,9 @@ jobs:
           --maximum-bytes "$GENESIS_SCENE_CACHE_MAX_BYTES"
 
       - name: Save Genesis CPU scene cache
-        if: success() || failure()
+        if: >-
+          (success() || failure()) &&
+          !startsWith(runner.name, 'lightning-ci-')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
