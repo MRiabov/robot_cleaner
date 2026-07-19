@@ -6,6 +6,7 @@ from pathlib import Path
 
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.front_garden_access import (
+    O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import (
@@ -34,6 +35,10 @@ _O6_PREFIXES = (
     "garden.rear-ground",
     "garden.water-exclusion",
     "rear.",
+)
+
+O6_TERRAIN_BOUND_SURFACE_IDS = O5_TERRAIN_BOUND_SURFACE_IDS | frozenset(
+    {"garden.rear-ground"}
 )
 
 
