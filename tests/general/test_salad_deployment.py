@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 
@@ -17,6 +18,18 @@ def test_worker_image_is_digest_pinned_and_unprivileged() -> None:
     assert "github_known_hosts" in dockerfile
     assert "ENTRYPOINT" in dockerfile
     assert "COPY ." not in dockerfile
+
+
+def test_worker_image_copy_sources_exist() -> None:
+    dockerfile = Path("deploy/developer-compute-salad/Dockerfile").read_text(
+        encoding="utf-8"
+    )
+
+    for instruction in dockerfile.splitlines():
+        if instruction.startswith("COPY "):
+            sources = shlex.split(instruction)[1:-1]
+            assert sources
+            assert all(Path(source).exists() for source in sources)
 
 
 def test_no_persistent_controller_or_provider_provisioner_remains() -> None:

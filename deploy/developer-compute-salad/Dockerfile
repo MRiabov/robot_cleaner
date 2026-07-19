@@ -50,7 +50,6 @@ RUN uv sync --locked --all-groups --no-install-project \
 
 WORKDIR /opt/worker
 COPY scripts/source_safety.py scripts/source_safety.py
-COPY scripts/developer_compute/__init__.py scripts/developer_compute/__init__.py
 COPY scripts/developer_compute/command_policy.py scripts/developer_compute/command_policy.py
 COPY scripts/developer_compute/contracts.py scripts/developer_compute/contracts.py
 COPY scripts/developer_compute/salad_contracts.py scripts/developer_compute/salad_contracts.py
