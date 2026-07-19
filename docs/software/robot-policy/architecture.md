@@ -749,7 +749,11 @@ Completion is hierarchical and evidence-backed:
   tangential error to `5 mm`. Before accepting
   a compression-backed arrival, deterministic clearance rechecks the measured
   rigid carrier, flexible mast, obstacle envelope, base drift, and base tilt.
-  Missing/insufficient contact continues guarded acquisition; excessive
+  The first accepted contact sample also locks the commanded facade-normal head
+  coordinate for that panel; cleaning waypoints vary only in the two pane-
+  tangent coordinates instead of restoring the nominal glass-depth target.
+  Missing contact continues guarded acquisition only until the nominal contact
+  endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails
   closed with water off.
 - A pane receives a final outcome only through the deterministic job policy.

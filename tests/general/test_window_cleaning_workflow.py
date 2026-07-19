@@ -468,6 +468,88 @@ def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None
     assert gate.measured_contact_calls == 1
 
 
+def test_cleaning_locks_normal_depth_at_first_measured_contact() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    workflow.contact_compression_provider = lambda: 0.010
+    workflow.advance()
+    acquired_extension_m = environment.received_mast_commands[-1].extension_m
+    assert acquired_extension_m < 0.7
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.CLEANING
+    workflow.advance()
+
+    cleaning_command = environment.received_mast_commands[-1]
+    assert cleaning_command.extension_m == pytest.approx(acquired_extension_m)
+
+
+def test_contact_loss_during_cleaning_pauses_without_normal_push() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    compression_m = 0.010
+    workflow.contact_compression_provider = lambda: compression_m
+    workflow.advance()
+    workflow.advance()
+    command_count = len(environment.received_mast_commands)
+    compression_m = 0.001
+
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.PAUSED
+    assert len(environment.received_mast_commands) == command_count + 1
+    assert environment.received_mast_commands[-1].extension_m < 0.7
+    fault = next(
+        event
+        for event in reversed(workflow.runtime.event_log.events)
+        if event.event_name is EventName.CLEANING_FAULT
+    )
+    assert fault.fields["fault_code"] == CleaningFaultCode.CONTACT_LOSS
+    assert fault.fields["brush_compression_m"] == 0.001
+
+
+def test_missing_compression_feedback_fails_closed_during_acquisition() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    workflow.contact_compression_provider = lambda: None
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.PAUSED
+    assert len(environment.received_mast_commands) == command_count + 1
+    fault = next(
+        event
+        for event in reversed(workflow.runtime.event_log.events)
+        if event.event_name is EventName.CLEANING_FAULT
+    )
+    assert fault.fields["fault_code"] == CleaningFaultCode.MOTION_FEEDBACK_INVALID
+
+
 def test_excessive_contact_compression_pauses_without_normal_correction() -> None:
     workflow, environment = make_workflow()
     while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:

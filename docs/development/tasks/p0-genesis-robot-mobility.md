@@ -610,6 +610,15 @@ and stops at the first `2-20 mm` compression sample whose tangential error and
 measured clearance/base checks pass. The threshold is not widened. R6 remains
 open pending a new motion-backed recording and human review.
 
+The next run reached `CLEANING` and completed 11 cleaning mast commands before
+the unchanged gate paused at `20.586 mm`, `0.586 mm` above maximum. Its fine
+acquisition had succeeded; the cleaning path then restored the nominal facade-
+normal contact coordinate instead of retaining the first accepted compression
+depth. The executor now locks that normal coordinate for the panel, varies only
+pane-tangent coordinates during strokes, and treats lost or unavailable
+compression as a fail-closed condition rather than a reason to push normally.
+R6 remains open pending a new motion-backed recording and human review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current
@@ -1123,6 +1132,16 @@ unchanged, while the `60 mm` rigid carrier and camera shift `30 mm` toward the
 brush's lower edge. That creates `60 mm` of compliant top overhang, and the
 predictive OBB represents the same axial offset. The recorded-coordinate replay
 passes, but R6 still requires a new motion-backed recording and human review.
+
+The later fine-acquisition run reached `CLEANING`, completed 11 cleaning mast
+commands, and failed closed at `20.586 mm` compression. The retained 67-frame
+MP4 has SHA-256
+`9257c5f2f3b91ccc4563d3e97878b0b520694ba11c6291cfae9001a869f193bd`.
+Acquisition no longer overshot, but cleaning restored the nominal facade-normal
+coordinate. That coordinate is now locked at the first accepted contact sample
+while strokes vary only pane-tangent coordinates. This remains implementation
+evidence, not accepted R6 evidence, until a new recording passes and receives
+human review.
 
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
