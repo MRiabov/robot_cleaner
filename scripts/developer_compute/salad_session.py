@@ -319,7 +319,7 @@ class SaladSessionManager:
                 "memory": self.settings.memory_mb,
                 "storage_amount": self.settings.storage_bytes,
             },
-            "priority": "batch",
+            "image_caching": True,
         }
         if self.settings.worker_image.startswith("ghcr.io/"):
             if (
@@ -344,6 +344,7 @@ class SaladSessionManager:
             "autostart_policy": False,
             "restart_policy": "always",
             "replicas": 0,
+            "priority": "batch",
             "container": container,
             "queue_connection": {
                 "queue_name": self.settings.queue_name,
@@ -351,16 +352,34 @@ class SaladSessionManager:
                 "port": 8080,
             },
             "startup_probe": {
-                "http": {"path": "/ready", "port": 8080, "scheme": "http"},
-                "period_seconds": 10,
+                "exec": {
+                    "command": [
+                        "curl",
+                        "--fail",
+                        "--silent",
+                        "http://127.0.0.1:8080/ready",
+                    ]
+                },
+                "initial_delay_seconds": 0,
+                "period_seconds": 90,
                 "timeout_seconds": 3,
-                "failure_threshold": 360,
+                "failure_threshold": 20,
+                "success_threshold": 1,
             },
             "readiness_probe": {
-                "http": {"path": "/ready", "port": 8080, "scheme": "http"},
+                "exec": {
+                    "command": [
+                        "curl",
+                        "--fail",
+                        "--silent",
+                        "http://127.0.0.1:8080/ready",
+                    ]
+                },
+                "initial_delay_seconds": 0,
                 "period_seconds": 10,
                 "timeout_seconds": 3,
                 "failure_threshold": 3,
+                "success_threshold": 1,
             },
         }
 

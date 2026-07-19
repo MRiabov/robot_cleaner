@@ -86,6 +86,13 @@ credential with the same stdin operation, confirm one successful status call,
 then revoke the old value. Stop the timer and group immediately on suspected
 compromise.
 
+The worker bridge remains private on IPv4 localhost because Salad's queue
+binary is colocated in the same container. Startup and readiness use exec
+probes against `127.0.0.1`; no gateway or public listener is required. The
+startup probe uses Salad's maximum 20 failures at 90-second intervals so a
+distributed cold allocation may take up to 30 minutes without using an invalid
+failure threshold.
+
 Local pilot commands also recognize the existing ignored
 `SALAD_CLOUD_API_KEY` entry in the primary checkout's `.env`. The client reads
 that named value directly from the file at request time; it does not export it

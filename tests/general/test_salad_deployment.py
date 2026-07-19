@@ -65,5 +65,26 @@ def test_private_ghcr_auth_is_used_only_in_group_creation(tmp_path: Path) -> Non
         }
     }
     assert "environment_variables" not in container
+    assert container["image_caching"] is True
     assert payload["autostart_policy"] is False
+    assert payload["priority"] == "batch"
     assert "queue_autoscaler" not in payload
+
+    startup = payload["startup_probe"]
+    readiness = payload["readiness_probe"]
+    assert isinstance(startup, dict)
+    assert isinstance(readiness, dict)
+    assert startup["failure_threshold"] == 20
+    assert startup["period_seconds"] == 90
+    assert (
+        startup["exec"]
+        == readiness["exec"]
+        == {
+            "command": [
+                "curl",
+                "--fail",
+                "--silent",
+                "http://127.0.0.1:8080/ready",
+            ]
+        }
+    )
