@@ -65,7 +65,10 @@ def _mast(
 def _parameters(**updates: float) -> MountedClearanceParameters:
     values: dict[str, object] = {
         "mast_radius_m": 0.03,
-        "tool_radius_m": 0.05,
+        "tool_back_extent_m": 0.05,
+        "tool_front_extent_m": 0.05,
+        "tool_lateral_half_extent_m": 0.05,
+        "tool_axial_half_extent_m": 0.05,
         "hose_allowance_m": 0.02,
         "safety_margin_m": 0.01,
         "base_pose_error_bound_m": 0.0,
@@ -91,6 +94,38 @@ def test_clear_approach_and_measured_arrival_are_authorized() -> None:
     assert gate.authorize((0.5, 0.0, 2.0), at_s=1.0).safe
     current[0] = _pose((0.5, 0.0, 2.0))
     assert gate.confirm_arrival((0.5, 0.0, 2.0), at_s=1.0).safe
+
+
+def test_oriented_tool_envelope_does_not_use_a_spherical_lintel_clearance() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            _obstacle("window.lintel", (-0.1, -0.1, 2.15), (0.2, 0.1, 2.25)),
+        ),
+        parameters=_parameters(),
+    )
+
+    result = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert result.safe
+
+
+def test_mast_clearance_uses_a_flat_head_end_instead_of_a_capsule_endcap() -> None:
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(
+            _obstacle("window.wall.above.head", (-0.1, -0.1, 2.10), (0.1, 0.1, 2.2)),
+        ),
+        parameters=_parameters(mast_radius_m=0.05, hose_allowance_m=0.05),
+    )
+
+    result = gate.authorize((0.0, 0.0, 2.0), at_s=1.0)
+
+    assert result.safe
 
 
 def test_wall_beside_estimated_window_blocks_uncertainty_inflated_sweep() -> None:

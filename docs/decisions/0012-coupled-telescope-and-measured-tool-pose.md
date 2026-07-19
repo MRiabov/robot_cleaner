@@ -104,7 +104,11 @@ the mast, cleaning head, brush, and declared hose allowance against facade,
 frame, vegetation, protected-object, and other obstacle geometry. Clearance is
 reduced by target, base-pose, tool-pose, geometry, elastic-deflection, and wind
 uncertainty. Approach begins water-off at a safe normal backoff and advances in
-bounded Cartesian increments. Unexpected contact, invalid/stale feedback,
+bounded Cartesian increments. The initial route lifts away from the facade
+before approaching the upper backoff. The asymmetric tool envelope follows the
+measured terminal mast tangent and predicted target axis; the separate mast
+envelope has a flat terminal end instead of extending a capsule beyond the
+cleaning head. Unexpected contact, invalid/stale feedback,
 excessive tracking error or deflection, insufficient clearance, or wind/load
 outside the stability envelope causes a structured halt and retreat/pause; it
 cannot be accepted as cleaning contact.
