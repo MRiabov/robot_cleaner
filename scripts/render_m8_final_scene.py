@@ -16,6 +16,7 @@ from robot_cleaner.simulation.asset_store import (
 )
 from robot_cleaner.simulation.distributed_asset_catalog import materialize_o8_catalog
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
+    PreparedResidentialTextureCatalog,
     load_prepared_texture_catalog,
 )
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
@@ -27,6 +28,43 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
 )
 from robot_cleaner.telemetry.logger import configure_logging
 from scripts.asset_store import credential_files, primary_checkout, repository_root
+
+
+def materialize_final_scene_assets(
+    *,
+    root: Path,
+    primary: Path,
+    texture_manifest_path: Path,
+    o8_manifest_path: Path,
+    o7_source_manifest_path: Path,
+    cache_root: Path,
+    o7_asset_root: Path | None,
+) -> tuple[PreparedResidentialTextureCatalog, Path, Path]:
+    """Fetch and prepare the exact shared asset inputs for an O1--O9 run."""
+    configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
+    store = load_store_config(root / "config/assets/r2-development-v1.json")
+    texture_manifest = load_manifest(texture_manifest_path)
+    o8_manifest = load_manifest(o8_manifest_path)
+    if texture_manifest.store != store or o8_manifest.store != store:
+        raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
+    client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
+    fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
+    texture_root = materialized_pack_root(
+        output_root=cache_root, manifest=texture_manifest
+    )
+    texture_catalog = load_prepared_texture_catalog(
+        texture_root / "prepared-texture-catalog.json"
+    )
+    o8_root = materialize_o8_catalog(
+        client=client,
+        manifest=o8_manifest,
+        output_root=cache_root,
+        profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+    )
+    o7_root = o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
+    if not (o7_root / "o7-vegetation-catalog.json").is_file():
+        prepare_o7_vegetation_catalog(o7_source_manifest_path, o7_root)
+    return texture_catalog, o7_root, o8_root
 
 
 def main() -> int:
@@ -64,30 +102,16 @@ def main() -> int:
 
     root = repository_root()
     primary = primary_checkout(root)
-    configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
     cache_root = arguments.cache_root or primary / "data/distributed-assets"
-    store = load_store_config(root / "config/assets/r2-development-v1.json")
-    texture_manifest = load_manifest(arguments.texture_manifest)
-    o8_manifest = load_manifest(arguments.o8_manifest)
-    if texture_manifest.store != store or o8_manifest.store != store:
-        raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
-    client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
-    fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
-    texture_root = materialized_pack_root(
-        output_root=cache_root, manifest=texture_manifest
+    texture_catalog, o7_root, o8_root = materialize_final_scene_assets(
+        root=root,
+        primary=primary,
+        texture_manifest_path=arguments.texture_manifest,
+        o8_manifest_path=arguments.o8_manifest,
+        o7_source_manifest_path=arguments.o7_source_manifest,
+        cache_root=cache_root,
+        o7_asset_root=arguments.o7_asset_root,
     )
-    texture_catalog = load_prepared_texture_catalog(
-        texture_root / "prepared-texture-catalog.json"
-    )
-    o8_root = materialize_o8_catalog(
-        client=client,
-        manifest=o8_manifest,
-        output_root=cache_root,
-        profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
-    )
-    o7_root = arguments.o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
-    if not (o7_root / "o7-vegetation-catalog.json").is_file():
-        prepare_o7_vegetation_catalog(arguments.o7_source_manifest, o7_root)
     result = render_m8_final_scene(
         arguments.seed,
         arguments.profile,

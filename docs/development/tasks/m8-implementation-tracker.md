@@ -1694,7 +1694,19 @@ site envelope. O9 remains materialized as realistic surrounding context but
 does not justify aerial or distant-neighbourhood training views. The manifest
 fails on a zero-grade or zero-relief terrain and records one native terrain,
 PBR/asset provenance, camera poses, runtime mappings, timings and image
-digests. Until an `M8_REVIEW` O8 catalog replaces the current
+digests. The same render now also writes, for every lot-local view, calibrated
+RGB/depth policy-candidate payloads and stable uncolorized semantic/normal
+arrays beneath a physically separate `training-truth` path. These static frame
+bundles replace neither the controller-backed episode recorder nor acceptance.
+`just render-dispatch render-m8-final-corpus ...` applies this same O1--O9
+materializer and shared asset locks to an exact ordered neutral prefix, writes
+one 11-view bundle per successful unit, and retains every requested unit as a
+success or explicit failure without replacement or filtering. Because neutral
+manifests intentionally retain a flat placeholder height array, this bridge
+invokes the shipped deterministic terrain compiler from each unit's exact
+seed/profile/frontage-grade identity before enforcing non-zero relief; it keeps
+the original neutral manifest digest as source provenance.
+Until an `M8_REVIEW` O8 catalog replaces the current
 `QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
 blocked from final acceptance rather than being mislabeled as qualification
 evidence.
