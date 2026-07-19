@@ -55,12 +55,11 @@ COPY scripts/developer_compute/salad_worker.py scripts/developer_compute/salad_w
 COPY scripts/developer_compute/salad_worker_server.py scripts/developer_compute/salad_worker_server.py
 COPY deploy/developer-compute-salad/start-worker /usr/local/bin/start-salad-worker
 
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin salad-worker \
-    && install -d -o salad-worker -g salad-worker /cache /work/jobs \
+RUN install -d -o 10001 -g 10001 /cache /work/jobs \
     && chmod 0555 /opt/worker /opt/robot-venv \
     && chmod 0555 /usr/local/bin/start-salad-worker
 
-USER salad-worker
+USER 10001:10001
 WORKDIR /work
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/start-salad-worker"]
