@@ -62,6 +62,15 @@ class QueuedJob:
 
 
 @dataclass(frozen=True)
+class JobStatus:
+    """Current GitHub status for one controller-owned job assignment."""
+
+    job_id: int
+    status: str
+    conclusion: str | None
+
+
+@dataclass(frozen=True)
 class RepositoryRunner:
     """Repository runner state used to detect the fixed OVH slot."""
 
@@ -160,6 +169,19 @@ class GitHubClient:
                 )
             )
         return tuple(runners)
+
+    def job_status(self, job_id: int) -> JobStatus:
+        """Read one job to release or fail its ephemeral worker assignment."""
+        payload = cast(
+            dict[str, object],
+            self._get_json(f"/repos/{self.repository}/actions/jobs/{job_id}"),
+        )
+        conclusion = payload.get("conclusion")
+        return JobStatus(
+            job_id=int(payload["id"]),
+            status=str(payload["status"]),
+            conclusion=str(conclusion) if conclusion is not None else None,
+        )
 
     def generate_jit_config(
         self,
