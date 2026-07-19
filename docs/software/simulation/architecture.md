@@ -1362,6 +1362,20 @@ Normal error is still not fed back through the nominal glass plane. The v10 MP4
 SHA-256 is `25f8d605b401e17f84171e1382fc092c96f8b4b2d84dd92f90f298b901beed3c`;
 it remains failed evidence.
 
+Review revision v11 then exercised the new pre-command branch but exposed a
+state-machine loop. A successful tangent correction with sub-`2 mm`
+compression remained pending, so the workflow replayed the same mast command
+510 times and reached the 512-advance scenario ceiling in
+`ACQUIRING_CONTACT`; no stroke or coverage result was emitted. The `80.11 s`
+simulated episode took `2257.363 s` remotely and its MP4 SHA-256 is
+`db025578d01d25030c52c6d4f331599a184dbfcb7fe6f03f8369cd69a7253fe2`.
+The executor now represents command-space and desired measured-contact
+coordinates separately. A completed low-compression correction clears its
+pending action, persists only the tangent command offset, and lets the next
+guarded normal step advance. A deterministic regression reproduces the
+low-compression correction and reaches valid `10 mm` contact in the next step
+instead of replaying. No further Genesis render was started for this repair.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

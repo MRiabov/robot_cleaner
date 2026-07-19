@@ -9,7 +9,6 @@ from robot_cleaner.domain.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     MastTargetPose,
-    PanePoint,
     WindowCleaningPathPlan,
     WindowTarget,
 )
@@ -21,7 +20,6 @@ from robot_cleaner.domain.commands import (
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFaultCode
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
-from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
 from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
 from robot_cleaner.policy.mounted_clearance import (
@@ -31,6 +29,11 @@ from robot_cleaner.policy.mounted_clearance import (
 )
 from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
+from robot_cleaner.policy.window_cleaning_support import (
+    apply_tangent_offset,
+    stroke_waypoints,
+    unsafe_stability_reason,
+)
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
 
@@ -38,6 +41,7 @@ MINIMUM_CONTACT_COMPRESSION_M = 0.002
 MAXIMUM_CONTACT_COMPRESSION_M = 0.020
 CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
 CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
+type HeadPosition = tuple[float, float, float]
 
 
 class WindowCleaningPhase(StrEnum):
@@ -101,17 +105,17 @@ class WindowCleaningWorkflow:
     _transitioning_panel: bool = field(default=False, init=False)
     _initial_clearance_lift_complete: bool = field(default=False, init=False)
     _last_commanded_pose: MastTargetPose | None = field(default=None, init=False)
+    _last_desired_head_m: HeadPosition | None = field(default=None, init=False)
     _pending_correction_pose: MastTargetPose | None = field(default=None, init=False)
-    _pending_correction_head_m: tuple[float, float, float] | None = field(
-        default=None, init=False
-    )
-    _pending_desired_head_m: tuple[float, float, float] | None = field(
-        default=None, init=False
-    )
+    _pending_correction_head_m: HeadPosition | None = field(default=None, init=False)
+    _pending_desired_head_m: HeadPosition | None = field(default=None, init=False)
     _pending_correction_attempt: int = field(default=0, init=False)
     _pending_step_completes_motion: bool = field(default=False, init=False)
     _contact_arrival_satisfied: bool = field(default=False, init=False)
     _contact_normal_head_m: float | None = field(default=None, init=False)
+    _contact_tangent_command_offset_m: tuple[float, float] = field(
+        default=(0.0, 0.0), init=False
+    )
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -141,6 +145,9 @@ class WindowCleaningWorkflow:
             raise ValueError("window cleaning requires STABILIZING physical mode")
         self.target = self.window_provider.target_for(window_id)
         self._last_commanded_pose = self.target.retracted_pose
+        self._last_desired_head_m = self.window_provider.head_target_for_pose(
+            self.target.retracted_pose
+        )
         self.plan = self.planner.plan(
             self.target.geometry,
             reachable_lower_y_m=self.reachable_lower_y_m,
@@ -219,18 +226,20 @@ class WindowCleaningWorkflow:
 
     def _acquire_contact(self) -> None:
         stroke = self._current_stroke()
-        pose = self.window_provider.contact_target_for(
+        desired_head_m = self.window_provider.contact_head_target_for(
             self._required_target(), stroke.start
         )
-        head_target = self.window_provider.contact_head_target_for(
-            self._required_target(), stroke.start
+        head_target = apply_tangent_offset(
+            desired_head_m, self._contact_tangent_command_offset_m
         )
+        pose = self.window_provider.pose_for_head_target(head_target)
         if self._execute_safe_mast(
             pose,
             stroke.panel_id,
             head_target,
             contact_motion=True,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
+            desired_head_target_m=desired_head_m,
         ):
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
@@ -245,20 +254,23 @@ class WindowCleaningWorkflow:
 
     def _execute_next_waypoint(self) -> None:
         stroke = self._current_stroke()
-        waypoints = _stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
+        waypoints = stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
         point = waypoints[self._waypoint_index]
-        head_target = self.window_provider.contact_head_target_for(
+        desired_head_m = self.window_provider.contact_head_target_for(
             self._required_target(), point
         )
         if self._contact_normal_head_m is not None:
-            head_target = (self._contact_normal_head_m, *head_target[1:])
-            pose = self.window_provider.pose_for_head_target(head_target)
-        else:
-            pose = self.window_provider.contact_target_for(
-                self._required_target(), point
-            )
+            desired_head_m = (self._contact_normal_head_m, *desired_head_m[1:])
+        head_target = apply_tangent_offset(
+            desired_head_m, self._contact_tangent_command_offset_m
+        )
+        pose = self.window_provider.pose_for_head_target(head_target)
         if not self._execute_safe_mast(
-            pose, stroke.panel_id, head_target, contact_motion=True
+            pose,
+            stroke.panel_id,
+            head_target,
+            contact_motion=True,
+            desired_head_target_m=desired_head_m,
         ):
             return
         self._waypoint_index += 1
@@ -347,7 +359,9 @@ class WindowCleaningWorkflow:
         *,
         contact_motion: bool = False,
         waypoint_spacing_m: float | None = None,
+        desired_head_target_m: tuple[float, float, float] | None = None,
     ) -> bool:
+        final_desired_head_m = desired_head_target_m or head_target_m
         if self._pending_correction_pose is not None:
             desired_head_m = self._pending_desired_head_m
             if desired_head_m is None:
@@ -356,6 +370,7 @@ class WindowCleaningWorkflow:
             if not self._execute_safe_mast_step(
                 self._pending_correction_pose,
                 panel_id,
+                self._pending_correction_head_m or desired_head_m,
                 desired_head_m,
                 contact_motion=contact_motion,
             ):
@@ -366,6 +381,7 @@ class WindowCleaningWorkflow:
         if start_pose is None:
             raise RuntimeError("window-cleaning commanded mast pose is unavailable")
         start_head_m = self.window_provider.head_target_for_pose(start_pose)
+        start_desired_head_m = self._last_desired_head_m or start_head_m
         remaining_distance_m = dist(start_head_m, head_target_m)
         selected_spacing_m = (
             self.mounted_motion_waypoint_spacing_m
@@ -383,11 +399,18 @@ class WindowCleaningWorkflow:
             if step_count == 1
             else self.window_provider.pose_for_head_target(intermediate_head_m)
         )
+        intermediate_desired_head_m = tuple(
+            start + (target - start) * fraction
+            for start, target in zip(
+                start_desired_head_m, final_desired_head_m, strict=True
+            )
+        )
         self._pending_step_completes_motion = step_count == 1
         if not self._execute_safe_mast_step(
             intermediate_pose,
             panel_id,
             intermediate_head_m,
+            intermediate_desired_head_m,
             contact_motion=contact_motion,
         ):
             return False
@@ -398,12 +421,12 @@ class WindowCleaningWorkflow:
         self,
         pose: MastTargetPose,
         panel_id: str,
-        head_target_m: tuple[float, float, float],
+        clearance_target_m: tuple[float, float, float],
+        desired_head_m: tuple[float, float, float],
         *,
         contact_motion: bool,
     ) -> bool:
         commanded_pose = self._pending_correction_pose or pose
-        clearance_target_m = self._pending_correction_head_m or head_target_m
         correction_attempt = self._pending_correction_attempt
         if not self._safe_to_clean(commanded_pose, panel_id):
             return False
@@ -414,7 +437,7 @@ class WindowCleaningWorkflow:
             if correction_attempt == 0
             else self.clearance_gate.authorize_correction(
                 clearance_target_m,
-                head_target_m,
+                desired_head_m,
                 at_s=self.runtime.clock.now_s,
             )
         )
@@ -425,7 +448,7 @@ class WindowCleaningWorkflow:
                 assert clearance.measured_head_position_m is not None
                 return self._schedule_contact_correction(
                     commanded_pose,
-                    head_target_m,
+                    desired_head_m,
                     clearance.measured_head_position_m,
                     correction_attempt,
                 )
@@ -451,13 +474,14 @@ class WindowCleaningWorkflow:
             and self._pose_confirmed(result, commanded_pose)
         ):
             self._last_commanded_pose = commanded_pose
+            self._last_desired_head_m = desired_head_m
             arrival = self.clearance_gate.confirm_arrival(
-                head_target_m, at_s=self.runtime.clock.now_s
+                desired_head_m, at_s=self.runtime.clock.now_s
             )
             if contact_motion:
                 contact_result = self._accept_or_correct_contact_arrival(
                     commanded_pose,
-                    head_target_m,
+                    desired_head_m,
                     arrival,
                     correction_attempt,
                 )
@@ -479,7 +503,7 @@ class WindowCleaningWorkflow:
                 self._pending_correction_pose = (
                     self.window_provider.compensated_pose_for_head_error(
                         commanded_pose,
-                        head_target_m,
+                        desired_head_m,
                         arrival.measured_head_position_m,
                     )
                 )
@@ -493,7 +517,7 @@ class WindowCleaningWorkflow:
             self._pending_correction_head_m = self.window_provider.head_target_for_pose(
                 self._pending_correction_pose
             )
-            self._pending_desired_head_m = head_target_m
+            self._pending_desired_head_m = desired_head_m
             self._pending_correction_attempt = correction_attempt + 1
             return False
         code = CleaningFaultCode.ACTUATOR_LIMIT
@@ -536,6 +560,8 @@ class WindowCleaningWorkflow:
                         correction_attempt=correction_attempt,
                         brush_compression_m=compression_m,
                     )
+                elif correction_attempt > 0:
+                    self._clear_pending_correction()
                 return False
             self._pause(
                 CleaningFaultCode.CONTACT_LOSS,
@@ -609,6 +635,10 @@ class WindowCleaningWorkflow:
             return False
         self._pending_correction_head_m = self.window_provider.head_target_for_pose(
             self._pending_correction_pose
+        )
+        self._contact_tangent_command_offset_m = (
+            self._pending_correction_head_m[1] - desired_head_m[1],
+            self._pending_correction_head_m[2] - desired_head_m[2],
         )
         self._pending_desired_head_m = desired_head_m
         self._pending_correction_attempt = correction_attempt + 1
@@ -704,7 +734,7 @@ class WindowCleaningWorkflow:
             target_pose=pose,
             simulation_time_s=self.runtime.clock.now_s,
         )
-        reason = _unsafe_reason(assessment, pose)
+        reason = unsafe_stability_reason(assessment, pose)
         if reason is None:
             return True
         self._pause(CleaningFaultCode.SAFETY_GATE_REJECTED, reason)
@@ -742,6 +772,7 @@ class WindowCleaningWorkflow:
         previous = self.phase
         if target is WindowCleaningPhase.ACQUIRING_CONTACT:
             self._contact_normal_head_m = None
+            self._contact_tangent_command_offset_m = (0.0, 0.0)
         self.phase = target
         self.runtime.event_log.emit(
             EventName.CLEANING_PHASE,
@@ -766,34 +797,3 @@ class WindowCleaningWorkflow:
         if self.plan is None:
             raise RuntimeError("window-cleaning plan is not initialized")
         return self.plan
-
-
-def _stroke_waypoints(
-    stroke: CleaningStroke, maximum_spacing_m: float
-) -> tuple[PanePoint, ...]:
-    delta_x = stroke.end.x_m - stroke.start.x_m
-    delta_y = stroke.end.y_m - stroke.start.y_m
-    segment_count = max(1, ceil(hypot(delta_x, delta_y) / maximum_spacing_m))
-    return tuple(
-        PanePoint(
-            x_m=stroke.start.x_m + delta_x * index / segment_count,
-            y_m=stroke.start.y_m + delta_y * index / segment_count,
-        )
-        for index in range(segment_count + 1)
-    )
-
-
-def _unsafe_reason(assessment: StabilityAssessment, pose: MastTargetPose) -> str | None:
-    if not assessment.safe_to_clean:
-        return (
-            assessment.reasons[0].value
-            if assessment.reasons
-            else "SAFE_TO_CLEAN_DENIED"
-        )
-    if pose.extension_m > assessment.maximum_extension_m:
-        return "SAFETY_EXTENSION_LIMIT"
-    if abs(pose.yaw_rad) > assessment.maximum_yaw_rad:
-        return "SAFETY_YAW_LIMIT"
-    if pose.elevation_rad > assessment.maximum_elevation_rad:
-        return "SAFETY_ELEVATION_LIMIT"
-    return None

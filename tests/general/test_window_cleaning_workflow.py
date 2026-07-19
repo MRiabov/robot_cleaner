@@ -264,11 +264,15 @@ class SafeMeasuredContactGate:
 @dataclass
 class PrecommandContactCorrectionGate(SafeMeasuredContactGate):
     correction_targets: list[tuple[float, float, float]] = field(default_factory=list)
+    authorization_count: int = 0
 
     def authorize(
         self, target_head_position_m: tuple[float, float, float], *, at_s: float
     ) -> MountedClearanceAssessment:
         del at_s
+        self.authorization_count += 1
+        if self.authorization_count > 1:
+            return OneCorrectionClearanceGate._safe(target_head_position_m)
         measured = (
             target_head_position_m[0] - 0.01,
             target_head_position_m[1] - 0.067,
@@ -494,6 +498,36 @@ def test_precommand_contact_tracking_error_queues_tangent_only_correction() -> N
     assert len(environment.received_mast_commands) == command_count + 1
     assert gate.correction_targets[0][0] == pytest.approx(0.625)
     assert environment.received_mast_commands[-1].extension_m == pytest.approx(0.625)
+
+
+def test_low_compression_clears_correction_and_preserves_tangent_compensation() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    gate = PrecommandContactCorrectionGate()
+    workflow.clearance_gate = gate
+    compressions = iter((0.001, 0.010))
+    workflow.contact_compression_provider = lambda: next(compressions)
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+    workflow.advance()
+    correction = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.ACQUIRING_CONTACT
+    workflow.advance()
+
+    contact_commands = environment.received_mast_commands[command_count:]
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert len(contact_commands) == 2
+    assert contact_commands[-1].extension_m > correction.extension_m
+    assert contact_commands[-1].yaw_rad == pytest.approx(correction.yaw_rad)
+    assert gate.authorization_count == 2
 
 
 def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None:

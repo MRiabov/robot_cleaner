@@ -223,6 +223,17 @@ queues the same bounded tangent-only correction from a pre-command
 bound. The failed v10 MP4 SHA-256 is
 `25f8d605b401e17f84171e1382fc092c96f8b4b2d84dd92f90f298b901beed3c`.
 
+Review revision v11 ran to the scenario's 512-advance ceiling without leaving
+`ACQUIRING_CONTACT`. It issued 510 successful mast commands because a completed
+tangent correction with sub-`2 mm` compression stayed pending and was replayed
+instead of allowing the next `5 mm` normal approach step. It produced no
+cleaning result. The retained MP4 SHA-256 is
+`db025578d01d25030c52c6d4f331599a184dbfcb7fe6f03f8369cd69a7253fe2`.
+Commanded head coordinates are now separate from desired measured-contact
+coordinates. The completed correction clears, its bounded tangent offset
+persists across the next normal step, and a regression reaches valid `10 mm`
+contact in two commands rather than looping. This repair has not been rendered.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

@@ -752,6 +752,11 @@ Completion is hierarchical and evidence-backed:
   The first accepted contact sample also locks the commanded facade-normal head
   coordinate for that panel; cleaning waypoints vary only in the two pane-
   tangent coordinates instead of restoring the nominal glass-depth target.
+  Commanded head coordinates remain distinct from desired measured-contact
+  coordinates: bounded flexible-mast compensation persists only as a pane-
+  tangent command offset while the next normal acquisition step advances.
+  A correction that has not yet established minimum compression is consumed,
+  not replayed as the next workflow action.
   Missing contact continues guarded acquisition only until the nominal contact
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails

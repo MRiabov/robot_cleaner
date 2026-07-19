@@ -629,6 +629,17 @@ same bounded tangent-only correction and submits it to `authorize_correction`.
 Facade-normal error remains owned by compression and is not corrected through
 the glass plane. R6 remains open pending a passing recording and human review.
 
+Review revision v11 reached the 512-advance ceiling in `ACQUIRING_CONTACT`
+after 510 successful mast commands. One completed tangent correction had
+sub-`2 mm` compression, remained pending, and was replayed rather than allowing
+the next guarded normal step. The episode emitted no cleaning result; its MP4
+SHA-256 is `db025578d01d25030c52c6d4f331599a184dbfcb7fe6f03f8369cd69a7253fe2`.
+The workflow now separates command-space from desired measured-contact
+coordinates, clears the completed correction, and persists only its bounded
+tangent offset while normal acquisition advances. A deterministic regression
+reaches valid `10 mm` contact on the next step. No new motion-backed acceptance
+is claimed, and R6 remains open.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current
