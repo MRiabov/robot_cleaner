@@ -205,7 +205,7 @@ render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" outp
     PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} residential-environment-demo --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Render the integrated O1--O9 scene with non-flat terrain, PBR surfaces,
-# imported vegetation/assets, and the final whole-site camera portfolio.
+# imported vegetation/assets, and the final robot-relevant lot camera portfolio.
 render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-scene":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_m8_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --output-dir {{quote(output_dir)}}
 

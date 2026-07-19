@@ -61,19 +61,19 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v1"
+M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v2"
 M8_FINAL_VIEW_IDS = (
-    "site-overview",
-    "street-context",
+    "lot-entry",
+    "front-garden-traverse",
     "front-facade-normal",
-    "front-oblique-west",
-    "front-oblique-east",
-    "robot-height-approach",
+    "front-facade-oblique",
     "cleaning-head-facade",
     "side-access-west",
     "side-access-east",
-    "backyard",
-    "terrain-profile",
+    "rear-garden-approach",
+    "backyard-traverse",
+    "rear-facade",
+    "frontage-grade",
 )
 
 CameraPose = tuple[
@@ -216,7 +216,7 @@ def render_m8_final_scene(
     _write_contact_sheet(shaded_paths, contact_sheet)
     digests[contact_sheet.name] = o1_digest_file(contact_sheet)
     overview = output_dir / "m8-final-scene.png"
-    overview.write_bytes((output_dir / "site-overview-shaded.png").read_bytes())
+    overview.write_bytes((output_dir / "lot-entry-shaded.png").read_bytes())
     digests[overview.name] = o1_digest_file(overview)
     origins = {origin.value: 0 for origin in O8AssetOrigin}
     for asset in o8_catalog.values():
@@ -291,89 +291,137 @@ def render_m8_final_scene(
 
 
 def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:
-    """Derive the documented whole-site review cameras from compiled bounds."""
-    bounds = tuple(item.geometry.world_bounds for item in specification.objects)
-    min_x = min(item.minimum.x_m for item in bounds)
-    max_x = max(item.maximum.x_m for item in bounds)
-    min_y = min(item.minimum.y_m for item in bounds)
-    max_z = max(item.maximum.z_m for item in bounds)
-    customer = tuple(
+    """Derive lot-local cameras from robot-relevant compiled semantic geometry."""
+    objects = {item.semantic_id: item for item in specification.objects}
+    house = objects["house.main"].geometry.world_bounds
+    rear = objects["garden.rear-ground"].geometry.world_bounds
+    entrance = objects["terrain.entrance-path"].geometry.world_bounds
+    cx = (house.minimum.x_m + house.maximum.x_m) / 2.0
+    house_front_y = house.minimum.y_m
+    frontage_z = specification.terrain.height_at_m(cx, house_front_y)
+    windows = tuple(
         item.geometry.world_bounds
         for item in specification.objects
-        if item.owner == "customer"
+        if item.semantic_id.startswith("house.window.front.")
+        and item.semantic_id.endswith(".pane")
     )
-    house_min_x = min(item.minimum.x_m for item in customer)
-    house_max_x = max(item.maximum.x_m for item in customer)
-    house_min_y = min(item.minimum.y_m for item in customer)
-    house_max_y = max(item.maximum.y_m for item in customer)
-    cx = (house_min_x + house_max_x) / 2.0
-    cy = (house_min_y + house_max_y) / 2.0
-    target = (cx, cy, 3.0)
-    frontage_z = specification.terrain.height_at_m(cx, house_min_y)
+    left_windows = tuple(
+        item for item in windows if (item.minimum.x_m + item.maximum.x_m) / 2.0 < cx
+    )
+    facade_x = (
+        sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in left_windows)
+        / len(left_windows)
+        if left_windows
+        else cx
+    )
+    facade_target = (facade_x, house_front_y, frontage_z + 2.8)
+    entrance_x = (entrance.minimum.x_m + entrance.maximum.x_m) / 2.0
+    rear_target = (
+        (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
+        (rear.minimum.y_m + rear.maximum.y_m) / 2.0,
+        rear.minimum.z_m + 1.1,
+    )
+
+    def terrain_z(x_m: float, y_m: float, offset_m: float) -> float:
+        return specification.terrain.height_at_m(x_m, y_m) + offset_m
+
+    def passage_entry(semantic_id: str) -> CameraPose:
+        passage = objects[semantic_id].geometry.world_bounds
+        x_m = (passage.minimum.x_m + passage.maximum.x_m) / 2.0
+        return (
+            (
+                x_m,
+                passage.minimum.y_m - 5.0,
+                terrain_z(x_m, passage.minimum.y_m - 5.0, 1.25),
+            ),
+            (x_m, passage.minimum.y_m + 1.2, passage.minimum.z_m + 1.0),
+            (0.0, 0.0, 1.0),
+        )
+
     return {
-        "site-overview": (
-            (max_x + 16.0, min_y - 20.0, max_z + 24.0),
-            target,
+        "lot-entry": (
+            (
+                entrance_x,
+                entrance.minimum.y_m - 1.0,
+                terrain_z(entrance_x, entrance.minimum.y_m - 1.0, 1.25),
+            ),
+            (entrance_x, entrance.maximum.y_m, frontage_z + 1.35),
             (0.0, 0.0, 1.0),
         ),
-        "street-context": (
-            (cx, min_y - 7.0, 7.0),
-            (cx, house_min_y + 4.0, 2.8),
+        "front-garden-traverse": (
+            (entrance_x, 2.0, terrain_z(entrance_x, 2.0, 1.2)),
+            (entrance_x, house_front_y, frontage_z + 1.3),
             (0.0, 0.0, 1.0),
         ),
         "front-facade-normal": (
-            (cx, house_min_y - 12.0, frontage_z + 4.0),
-            (cx, house_min_y, frontage_z + 3.0),
-            (0.0, 0.0, 1.0),
-        ),
-        "front-oblique-west": (
-            (house_min_x - 10.0, house_min_y - 11.0, frontage_z + 6.5),
-            target,
-            (0.0, 0.0, 1.0),
-        ),
-        "front-oblique-east": (
-            (house_max_x + 10.0, house_min_y - 11.0, frontage_z + 6.5),
-            target,
-            (0.0, 0.0, 1.0),
-        ),
-        "robot-height-approach": (
             (
-                cx,
-                house_min_y - 8.0,
-                specification.terrain.height_at_m(cx, house_min_y - 8.0) + 1.2,
+                facade_x,
+                house_front_y - 5.2,
+                terrain_z(facade_x, house_front_y - 5.2, 1.8),
             ),
-            (cx, house_min_y, frontage_z + 1.5),
+            facade_target,
+            (0.0, 0.0, 1.0),
+        ),
+        "front-facade-oblique": (
+            (
+                house.minimum.x_m - 1.5,
+                house_front_y - 4.2,
+                terrain_z(house.minimum.x_m - 1.5, house_front_y - 4.2, 1.65),
+            ),
+            facade_target,
             (0.0, 0.0, 1.0),
         ),
         "cleaning-head-facade": (
-            (cx + 2.2, house_min_y - 3.0, frontage_z + 2.0),
-            (cx + 2.2, house_min_y, frontage_z + 2.0),
+            (facade_x, house_front_y - 1.4, frontage_z + 2.15),
+            (facade_x, house_front_y, frontage_z + 2.15),
             (0.0, 0.0, 1.0),
         ),
-        "side-access-west": (
-            (house_min_x - 5.0, cy - 3.0, frontage_z + 2.2),
-            (house_min_x, cy + 4.0, frontage_z + 1.2),
+        "side-access-west": passage_entry("access.side-passage.secondary"),
+        "side-access-east": passage_entry("access.side-passage"),
+        "rear-garden-approach": (
+            (
+                rear_target[0],
+                rear.maximum.y_m - 1.0,
+                terrain_z(rear_target[0], rear.maximum.y_m - 1.0, 1.2),
+            ),
+            (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.2),
             (0.0, 0.0, 1.0),
         ),
-        "side-access-east": (
-            (house_max_x + 5.0, cy - 3.0, frontage_z + 2.2),
-            (house_max_x, cy + 4.0, frontage_z + 1.2),
+        "backyard-traverse": (
+            (
+                rear_target[0] + 3.0,
+                rear_target[1] + 1.5,
+                terrain_z(rear_target[0] + 3.0, rear_target[1] + 1.5, 1.25),
+            ),
+            (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.4),
             (0.0, 0.0, 1.0),
         ),
-        "backyard": (
-            (cx + 10.0, house_max_y + 15.0, frontage_z + 9.0),
-            (cx, house_max_y + 5.0, frontage_z + 1.5),
+        "rear-facade": (
+            (
+                rear_target[0],
+                rear.minimum.y_m + 3.2,
+                terrain_z(rear_target[0], rear.minimum.y_m + 3.2, 1.8),
+            ),
+            (cx, house.maximum.y_m, house.minimum.z_m + 2.5),
             (0.0, 0.0, 1.0),
         ),
-        "terrain-profile": ((min_x - 4.0, cy, 5.0), (max_x, cy, 1.0), (0.0, 0.0, 1.0)),
+        "frontage-grade": (
+            (
+                entrance.maximum.x_m + 2.0,
+                entrance.minimum.y_m,
+                terrain_z(entrance.maximum.x_m + 2.0, entrance.minimum.y_m, 1.25),
+            ),
+            (entrance_x, entrance.maximum.y_m, frontage_z + 0.35),
+            (0.0, 0.0, 1.0),
+        ),
     }
 
 
 def _camera_fov(view_id: str) -> float:
-    if view_id == "site-overview":
-        return 54.0
-    if view_id in {"robot-height-approach", "cleaning-head-facade"}:
+    if view_id in {"lot-entry", "front-garden-traverse", "rear-garden-approach"}:
         return 58.0
+    if view_id == "cleaning-head-facade":
+        return 62.0
     return 46.0
 
 
