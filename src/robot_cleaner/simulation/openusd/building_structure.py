@@ -55,8 +55,12 @@ def export_o2_house_structural_stage(
     selected = {
         item.semantic_id: item
         for item in specification.objects
-        if item.kind in O1_STREET_BASE_KINDS
-        or (item.owner == "customer" and item.kind in _O2_KINDS)
+        if _is_o1_structural_context(item)
+        or (
+            item.owner == "customer"
+            and item.kind in _O2_KINDS
+            and item.semantic_id.startswith(("house.", "rear.extension"))
+        )
         # Only architectural entrance rails belong in the structural-house
         # pass.  Generic frontage/boundary railings are reviewed by their
         # owning site-object batch.
@@ -85,6 +89,14 @@ def export_o2_house_structural_stage(
             for semantic_id, item in selected.items()
         },
         {semantic_id: item.interaction_role for semantic_id, item in selected.items()},
+    )
+
+
+def _is_o1_structural_context(item: SceneObject) -> bool:
+    """Keep later garden/access objects out of the O2 review atlas slot."""
+    return item.kind in O1_STREET_BASE_KINDS and (
+        item.semantic_id.startswith(("site.", "reference."))
+        or item.semantic_id in {"terrain.driveway", "terrain.entrance-path"}
     )
 
 

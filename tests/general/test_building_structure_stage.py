@@ -73,6 +73,15 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
         "house.foundation.plinth",
         "site.road",
     } <= semantic_ids
+    assert {
+        "access.entrance-path.paver.1",
+        "access.rear-door-landing",
+        "access.side-passage",
+        "garden.deck.access-step",
+        "garden.lawn.front",
+        "rear.shed.door",
+        "terrain.front-gate-path",
+    }.isdisjoint(semantic_ids)
 
 
 def test_house_facade_finish_is_seeded_catalog_variation_not_profile_hardcoding() -> (
