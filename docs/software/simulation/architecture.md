@@ -1328,6 +1328,16 @@ brush with zero reported compression, then resolves a `10 mm` local bristle
 deflection as `10 mm`. The impossible reading remains failed evidence; another
 remote run is required.
 
+The next moving-frame run reported a plausible `21.688 mm` compression, only
+`1.688 mm` above the unchanged limit. The executor was still completing the
+nominal contact endpoint instead of stopping on the first acceptable contact
+sample. The limit remains `20 mm`; contact acquisition now subdivides the
+backoff-to-pane approach at `5 mm` and terminates immediately when both
+compression and tangential error are in bounds. A unit workflow regression
+proves the accepted first sample is below the nominal endpoint. This change
+requires another remote run; it is not a retroactive acceptance of the failed
+recording.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

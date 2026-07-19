@@ -744,7 +744,9 @@ Completion is hierarchical and evidence-backed:
   During contact acquisition and cleaning, measured brush compression between
   `2` and `20 mm` owns facade-normal depth: the policy does not command the
   rigid head farther through the nominal glass plane to erase compliant normal
-  deflection. It still corrects pane-tangential error to `5 mm`. Before accepting
+  deflection. Contact acquisition approaches in at-most `5 mm` Cartesian steps
+  and stops at the first in-range compression sample. It still corrects pane-
+  tangential error to `5 mm`. Before accepting
   a compression-backed arrival, deterministic clearance rechecks the measured
   rigid carrier, flexible mast, obstacle envelope, base drift, and base tilt.
   Missing/insufficient contact continues guarded acquisition; excessive
