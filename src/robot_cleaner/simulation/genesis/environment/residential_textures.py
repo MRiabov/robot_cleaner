@@ -51,6 +51,14 @@ _PARAMETER_ONLY_MATERIALS = frozenset(
         SurfaceMaterial.WARM_LIGHT,
     }
 )
+_TEXTILE_COLOURS = (
+    (0.78, 0.75, 0.68),  # oatmeal
+    (0.68, 0.70, 0.68),  # warm grey
+    (0.72, 0.77, 0.72),  # muted sage
+    (0.63, 0.70, 0.75),  # dusty blue
+    (0.82, 0.80, 0.74),  # linen
+    (0.66, 0.52, 0.34),  # muted ochre
+)
 
 
 def genesis_surface_for_material(
@@ -119,7 +127,11 @@ def genesis_review_surface_resolver(
             or material in _PARAMETER_ONLY_MATERIALS
             or not supports_uv
         ):
-            return _parameter_surface(gs, material)
+            return _parameter_surface(
+                gs,
+                material,
+                colour=_seeded_parameter_colour(specification.seed, item),
+            )
         return genesis_surface_for_material(gs, material, catalog)
 
     return resolve
@@ -272,7 +284,12 @@ def _texture_arguments(gs: Any, texture_set: PreparedTextureSet) -> dict[str, An
     }
 
 
-def _parameter_surface(gs: Any, material: SurfaceMaterial | None) -> Any:
+def _parameter_surface(
+    gs: Any,
+    material: SurfaceMaterial | None,
+    *,
+    colour: tuple[float, float, float] | None = None,
+) -> Any:
     colours = {
         SurfaceMaterial.BRICK: (0.46, 0.22, 0.13),
         SurfaceMaterial.RENDER: (0.78, 0.72, 0.61),
@@ -284,7 +301,27 @@ def _parameter_surface(gs: Any, material: SurfaceMaterial | None) -> Any:
         SurfaceMaterial.CERAMIC: (0.38, 0.57, 0.58),
         SurfaceMaterial.WARM_LIGHT: (1.0, 0.72, 0.28),
     }
-    return gs.surfaces.Rough(color=colours.get(material, (0.48, 0.48, 0.46)))
+    return gs.surfaces.Rough(color=colour or colours.get(material, (0.48, 0.48, 0.46)))
+
+
+def _seeded_parameter_colour(
+    seed: int, item: SceneObject
+) -> tuple[float, float, float] | None:
+    """Select stable interior colourways without changing semantic material truth."""
+    if item.material is not SurfaceMaterial.TEXTILE:
+        return None
+    opening = next(
+        (tag for tag in item.tags if tag.startswith("opening:")),
+        None,
+    )
+    if opening is not None:
+        colour_group = f"curtain:{opening}"
+    elif "sofa" in item.tags:
+        colour_group = item.semantic_id.rsplit(".", 1)[0]
+    else:
+        colour_group = item.semantic_id
+    digest = sha256(f"{seed}:textile:{colour_group}".encode()).digest()
+    return _TEXTILE_COLOURS[digest[0] % len(_TEXTILE_COLOURS)]
 
 
 def _image_texture(
