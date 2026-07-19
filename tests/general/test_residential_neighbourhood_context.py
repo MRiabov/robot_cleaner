@@ -181,6 +181,33 @@ def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() 
     assert 10.0 <= east.geometry.center_x_m - active.geometry.center_x_m <= 14.5
 
 
+def test_inner_urban_context_lots_clear_fixed_task_envelope_for_fixed_seed() -> None:
+    scene = ResidentialSceneGenerator().generate(300, "dublin-inner-urban-terrace")
+    nearest_lots = {
+        item.semantic_id: item
+        for item in scene.objects
+        if item.semantic_id
+        in {
+            "context.property.customer-row.west.1.lot",
+            "context.property.customer-row.east.1.lot",
+        }
+    }
+
+    assert len(nearest_lots) == 2
+    assert (
+        nearest_lots[
+            "context.property.customer-row.west.1.lot"
+        ].geometry.world_bounds.maximum.x_m
+        < -0.5
+    )
+    assert (
+        nearest_lots[
+            "context.property.customer-row.east.1.lot"
+        ].geometry.world_bounds.minimum.x_m
+        > 12.5
+    )
+
+
 def test_lane_datum_and_canonical_house_height_are_shared() -> None:
     scene = ResidentialSceneGenerator().generate(811, "tralee-bungalow-estate")
     canonical_prefixes = {
