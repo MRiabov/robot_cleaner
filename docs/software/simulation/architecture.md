@@ -1376,6 +1376,17 @@ guarded normal step advance. A deterministic regression reproduces the
 low-compression correction and reaches valid `10 mm` contact in the next step
 instead of replaying. No further Genesis render was started for this repair.
 
+Review revision v12 verified that correction replay was removed: acquisition
+completed, water enabled, and the workflow entered `CLEANING`. After the second
+cleaning mast command, compression fell to `1.771 mm`, `0.229 mm` below the
+unchanged `2 mm` minimum, and the policy paused as designed. For a flexible
+mast, bounded contact loss is recoverable rather than immediately terminal.
+The executor now disables water, preserves the current waypoint and tangent
+compensation, reacquires normal contact in `5 mm` steps, and resumes only after
+measured compression and clearance pass. Two failed recovery cycles remain a
+terminal contact-loss pause. The failed v12 MP4 SHA-256 is
+`3bad41999c298426424d9efb563d5e2efb3895afdded6ecdc5ace7969f16ad82`.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

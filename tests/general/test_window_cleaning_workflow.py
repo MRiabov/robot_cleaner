@@ -588,6 +588,7 @@ def test_cleaning_locks_normal_depth_at_first_measured_contact() -> None:
 
 def test_contact_loss_during_cleaning_pauses_without_normal_push() -> None:
     workflow, environment = make_workflow()
+    workflow.maximum_contact_recovery_attempts = 0
     while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
         current = workflow.runtime.safety_inputs
         assert current is not None
@@ -616,6 +617,52 @@ def test_contact_loss_during_cleaning_pauses_without_normal_push() -> None:
     )
     assert fault.fields["fault_code"] == CleaningFaultCode.CONTACT_LOSS
     assert fault.fields["brush_compression_m"] == 0.001
+
+
+def test_contact_loss_disables_water_and_reacquires_the_same_waypoint() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    compression_m = 0.010
+    workflow.contact_compression_provider = lambda: compression_m
+    workflow.advance()
+    workflow.advance()
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.CLEANING
+    waypoint_index = workflow._waypoint_index  # noqa: SLF001 - recovery invariant
+
+    compression_m = 0.001
+    workflow.advance()
+    lost_contact_command = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY
+    assert environment.water_enabled is True
+    assert workflow._waypoint_index == waypoint_index  # noqa: SLF001
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+    assert environment.water_enabled is False
+
+    compression_m = 0.010
+    workflow.advance()
+    recovery_command = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert recovery_command.extension_m > lost_contact_command.extension_m
+    assert recovery_command.yaw_rad == pytest.approx(lost_contact_command.yaw_rad)
+    assert recovery_command.elevation_rad == pytest.approx(
+        lost_contact_command.elevation_rad
+    )
+    assert workflow._waypoint_index == waypoint_index  # noqa: SLF001
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.CLEANING
+    assert environment.water_enabled is True
 
 
 def test_missing_compression_feedback_fails_closed_during_acquisition() -> None:

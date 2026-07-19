@@ -640,6 +640,16 @@ tangent offset while normal acquisition advances. A deterministic regression
 reaches valid `10 mm` contact on the next step. No new motion-backed acceptance
 is claimed, and R6 remains open.
 
+Review revision v12 reached `CLEANING`, then paused on `1.771 mm` compression
+after the second cleaning command. The unchanged minimum is `2 mm`; its failed
+MP4 SHA-256 is
+`3bad41999c298426424d9efb563d5e2efb3895afdded6ecdc5ace7969f16ad82`.
+The policy now treats bounded contact loss as recoverable flex: it disables
+water, retains the same waypoint and tangent compensation, reacquires in `5 mm`
+normal steps, and resumes only on valid measured contact. Two failed recovery
+cycles remain terminal. R6 is still open pending a passing recording and human
+review.
+
 ### R3 Product-Owner Acceptance — 2026-07-17
 
 The product owner explicitly accepted R3 after reviewing the current

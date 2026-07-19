@@ -324,6 +324,10 @@ and was replayed 510 times. Command-space and desired measured-contact
 coordinates are now separate; the tangent compensation persists as data while
 the completed correction action clears and the next guarded normal step
 advances. This repair has deterministic loop coverage but no new Genesis claim.
+Review v12 reached cleaning and then failed closed when compression fell to
+`1.771 mm`. The executor now performs at most two autonomous, water-off contact
+recovery cycles at the same waypoint, preserving tangent compensation and using
+the unchanged `5 mm` acquisition step and `2-20 mm` compression bounds.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
