@@ -242,6 +242,10 @@ def build_front_boundary_layout(
         foundation_bounds.minimum.x_m < west_x_m + west_wall_half_width_m
         and foundation_bounds.maximum.x_m > west_x_m - west_wall_half_width_m
     )
+    west_split_y_m = min(
+        lot_front_local_y_m + 9.20,
+        west_end_y_m,
+    )
     west_segments = (
         (
             (
@@ -256,7 +260,10 @@ def build_front_boundary_layout(
             ),
         )
         if west_wall_crosses_house_x
-        else (("boundary.west.wall", west_start_y_m, west_end_y_m),)
+        else (
+            ("boundary.west.front-wall", west_start_y_m, west_split_y_m),
+            ("boundary.west.rear-wall", west_split_y_m, west_end_y_m),
+        )
     )
     for semantic_id, start_y_m, end_y_m in west_segments:
         if end_y_m - start_y_m <= 0.18:
