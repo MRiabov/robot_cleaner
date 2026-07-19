@@ -248,9 +248,9 @@ def _poses(
         ),
         "rear-facade": (
             (
-                rear_facade_target[0],
-                rear.maximum.y_m + 0.35,
-                rear_facade_target[2] + 2.5,
+                rear_facade_target[0] - 3.0,
+                rear.maximum.y_m + 0.20,
+                rear_facade_target[2] + 2.4,
             ),
             rear_facade_target,
             (0.0, 0.0, 1.0),
@@ -282,7 +282,7 @@ def _camera_fov(view_id: str) -> float:
     if view_id == "robot-height":
         return 52.0
     if view_id == "rear-facade":
-        return 65.0
+        return 55.0
     if view_id == "side-access":
         return 38.0
     return 44.0
