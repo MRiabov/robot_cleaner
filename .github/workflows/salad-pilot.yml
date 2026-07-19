@@ -13,13 +13,25 @@ on:
         required: true
         default: false
         type: boolean
+      replicas:
+        description: Explicit worker count for this pilot
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "4"
 
 permissions:
   contents: read
 
 jobs:
   pilot:
-    runs-on: ubuntu-24.04
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
     environment: salad-pilot
     timeout-minutes: 90
     env:
@@ -27,6 +39,7 @@ jobs:
       SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
       SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
       SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_REPLICAS: ${{ inputs.replicas }}
       SALAD_CREDENTIAL_PATH: ${{ runner.temp }}/salad-api-key
       SALAD_REGISTRY_CREDENTIAL_PATH: ${{ runner.temp }}/salad-ghcr-token
       SALAD_STATE_PATH: ${{ runner.temp }}/salad-state.json
@@ -53,7 +66,7 @@ jobs:
       - name: Install locked tools
         run: uv sync --locked --all-groups
 
-      - name: Explicitly start four-worker session
+      - name: Explicitly start requested session
         run: just salad-session-start
 
       - name: Submit native queue job

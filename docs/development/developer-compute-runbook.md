@@ -66,8 +66,9 @@ heavy batch, not a single focused test.
 
 Build the private image using the manual `Salad worker image` workflow. The
 self-hosted trigger authenticates to Google Cloud through repository-scoped
-OIDC, submits the small source context to the free-tier-eligible Cloud Build
-worker, and reports the resulting `ghcr.io/...@sha256:...` coordinate. Salad
+OIDC, submits the small source context to Cloud Build's default free-tier-
+eligible `e2-standard-2` worker, and reports the resulting
+`ghcr.io/...@sha256:...` coordinate. Salad
 does not invoke Cloud Build directly; it imports that immutable GHCR image with
 the separate read-only registry credential. Copy the coordinate into
 `salad.conf`, then install the OVH timer and stream credentials over stdin:

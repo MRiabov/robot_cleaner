@@ -23,10 +23,26 @@ def test_salad_pilot_is_manual_and_does_not_modify_authoritative_ci() -> None:
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["jobs"]["pilot"]["environment"] == "salad-pilot"
+    assert workflow["jobs"]["pilot"]["runs-on"] == [
+        "self-hosted",
+        "Linux",
+        "X64",
+        "robot-ci",
+    ]
+    assert workflow[True]["workflow_dispatch"]["inputs"]["replicas"] == {
+        "description": "Explicit worker count for this pilot",
+        "required": True,
+        "default": "1",
+        "type": "choice",
+        "options": ["1", "4"],
+    }
     text = PILOT.read_text(encoding="utf-8")
     assert "just salad-session-start" in text
     assert "--provider salad" in text
     assert "SALAD_API_KEY" not in workflow["jobs"]["pilot"]["env"]
+    assert (
+        workflow["jobs"]["pilot"]["env"]["SALAD_REPLICAS"] == "${{ inputs.replicas }}"
+    )
 
 
 def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
@@ -57,7 +73,7 @@ def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
     assert "docker/build-push-action" not in text
 
     cloud_build = _workflow(CLOUD_BUILD)
-    assert cloud_build["options"]["machineType"] == "E2_STANDARD_2"
+    assert "machineType" not in cloud_build["options"]
     assert cloud_build["availableSecrets"]["secretManager"] == [
         {
             "versionName": (

@@ -43,8 +43,9 @@ return complete terminal evidence.
   merge, applying the `salad-pilot-image` label to a same-repository PR permits
   the image workflow to exchange GitHub OIDC for a short-lived, repository-
   restricted Google identity. The existing self-hosted `robot-ci` pool uploads
-  only the source context; a free-tier-eligible `E2_STANDARD_2` Cloud Build
-  worker builds and publishes to private GHCR using its Secret Manager
+  only the source context; Cloud Build's default free-tier-eligible
+  `e2-standard-2` worker builds and publishes to private GHCR using its Secret
+  Manager
   credential. Fork pull requests and ordinary PR events cannot publish images,
   and no Google service-account key is stored in GitHub.
 
