@@ -78,6 +78,7 @@ def _parameters(**updates: float) -> MountedClearanceParameters:
         "rigid_tool_front_extent_m": 0.04,
         "rigid_tool_lateral_half_extent_m": 0.04,
         "rigid_tool_axial_half_extent_m": 0.04,
+        "rigid_tool_axial_center_offset_m": 0.0,
         "hose_allowance_m": 0.02,
         "safety_margin_m": 0.01,
         "base_pose_error_bound_m": 0.0,

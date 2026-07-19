@@ -375,7 +375,12 @@ The standard v1 working brush width is `350 mm`. This is the default compromise
 between useful sweep width and clearance inside narrow residential panes; a
 wider head is not assumed by the autonomous coverage policy. The rigid carrier
 must remain narrower than the compliant brush face so edge cleaning does not
-require rigid carrier/frame contact.
+require rigid carrier/frame contact. The P0 reference geometry places its
+`60 mm`-high carrier against the lower edge of the `120 mm`-high brush, leaving
+`60 mm` of compliant top overhang for the normally dirtier top edge. This is a
+reference-assembly clearance requirement, not a released mounting drawing; a
+physical design may use another arrangement only if its complete rigid envelope
+preserves at least the same top access.
 
 Initial cleaning-head mass assumption:
 

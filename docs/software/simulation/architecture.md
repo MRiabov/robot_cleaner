@@ -1195,8 +1195,12 @@ The provisional `0.06 x 0.24 x 0.06 m` rigid carrier is smaller than the
 `0.06 x 0.35 x 0.12 m` compliant brush volume in both facade-tangent axes, so
 the rigid collision body cannot make safe pane-edge coverage impossible before
 the clearance policy accounts for measured uncertainty. Its cleaning-head
-camera is centered behind the brush face inside the same bounded rigid
-envelope rather than protruding above the brush into the top-frame clearance.
+carrier and camera are offset `30 mm` toward the brush's lower edge. The rigid
+lower edge is flush with the compliant volume while the brush has `60 mm` of
+top overhang for top-frame cleaning. The predictive rigid OBB uses the same
+axial offset rather than approximating the asymmetric assembly as concentric.
+The camera remains behind the brush face inside the same bounded rigid envelope
+instead of protruding above the brush into the top-frame clearance.
 These dimensions are simulation geometry, not a released physical
 cleaning-head design.
 Its PBD configuration and `soft_contact`/`visual_only` capability mode are
@@ -1243,6 +1247,16 @@ scene made Genesis's global link index differ from the robot-local index used
 by runtime attachment. Runtime now binds particles to the global link index
 and has a regression with deliberately different indices. Neither repair
 accepts that recording; a new motion-backed run and human review are required.
+
+That new run verified the brush remained attached and reached contact
+acquisition, then failed safely on a `0.074391 m` correction against
+`house.window.front.left.frame.top`. Replaying its exact measured, desired, and
+corrected head coordinates without Genesis reproduced the collision: the
+concentric `60 mm`-high carrier left only `30 mm` of compliant top overhang.
+The carrier and camera are now shifted `30 mm` toward the lower brush edge,
+leaving the `120 mm` brush and its cleaning trajectory unchanged. The recorded-
+coordinate replay passes with the matching asymmetric rigid OBB. This is a
+pre-render regression, not accepted Genesis evidence.
 
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive

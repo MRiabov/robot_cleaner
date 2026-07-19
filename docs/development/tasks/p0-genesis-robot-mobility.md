@@ -1089,6 +1089,16 @@ repairs do not close R6. A new remote run must demonstrate attached brush
 motion, guarded top-first coverage, bounded contact, retraction, and a recording
 accepted by human review.
 
+The following remote run confirmed the brush remained attached, passed
+`ALIGNING_BACKOFF`, and then failed safely in `ACQUIRING_CONTACT`. Its measured
+head needed a `0.074391 m` correction; the corrected concentric carrier envelope
+intersected `house.window.front.left.frame.top`. The exact recorded coordinates
+reproduce the refusal in the analytic gate. The `120 mm` compliant brush path is
+unchanged, while the `60 mm` rigid carrier and camera shift `30 mm` toward the
+brush's lower edge. That creates `60 mm` of compliant top overhang, and the
+predictive OBB represents the same axial offset. The recorded-coordinate replay
+passes, but R6 still requires a new motion-backed recording and human review.
+
 The M7 Genesis scenario uses the two-substep mobility path and reaches both
 window approach poses plus the safe completion pose from measured chassis
 motion. Its point controller rotates in place before translation so physical
