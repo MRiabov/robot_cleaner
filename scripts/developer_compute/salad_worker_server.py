@@ -9,6 +9,19 @@ from scripts.developer_compute.salad_contracts import SaladJobEnvelope
 from scripts.developer_compute.salad_worker import SaladWorker
 
 
+def parse_job_envelope(body: bytes) -> SaladJobEnvelope:
+    """Validate queue JSON without losing strict JSON-to-Python coercions."""
+    payload = json.loads(body)
+    envelope_payload = (
+        payload.get("input", payload) if isinstance(payload, dict) else payload
+    )
+    if isinstance(envelope_payload, str):
+        encoded = envelope_payload
+    else:
+        encoded = json.dumps(envelope_payload)
+    return SaladJobEnvelope.model_validate_json(encoded)
+
+
 def serve(worker: SaladWorker, host: str = "127.0.0.1", port: int = 8080) -> None:
     """Serve readiness and queue execution endpoints."""
 
@@ -24,12 +37,18 @@ def serve(worker: SaladWorker, host: str = "127.0.0.1", port: int = 8080) -> Non
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                payload = json.loads(self.rfile.read(length))
-                envelope_payload = payload.get("input", payload)
-                result = worker.execute(
-                    SaladJobEnvelope.model_validate(envelope_payload)
+                result = worker.execute(parse_job_envelope(self.rfile.read(length)))
+            except Exception as error:
+                print(
+                    json.dumps(
+                        {
+                            "event": "salad_worker_request_failed",
+                            "error_type": type(error).__name__,
+                        },
+                        sort_keys=True,
+                    ),
+                    flush=True,
                 )
-            except Exception:
                 self.send_response(503)
                 self.end_headers()
                 return

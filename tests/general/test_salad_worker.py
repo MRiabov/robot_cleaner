@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -23,6 +24,7 @@ from scripts.developer_compute.salad_contracts import (
 )
 from scripts.developer_compute.salad_source import create_salad_source_archive
 from scripts.developer_compute.salad_worker import SaladWorker
+from scripts.developer_compute.salad_worker_server import parse_job_envelope
 
 
 class _Response:
@@ -124,6 +126,15 @@ def _upload(
         media_type=media_type,
         if_none_match=immutable,
     )
+
+
+def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
+    envelope = _envelope(tmp_path, _ObjectTransport({}))
+    body = json.dumps({"input": envelope.model_dump(mode="json")}).encode()
+
+    parsed = parse_job_envelope(body)
+
+    assert parsed == envelope
 
 
 def test_salad_worker_publishes_claim_result_and_artifact(
