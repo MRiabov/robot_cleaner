@@ -232,12 +232,11 @@ class SaladClient:
         return tuple(_queue_job(item) for item in _items(payload, "items", "jobs"))
 
     def cancel_job(self, queue: str, job_id: str) -> SaladQueueJob:
-        payload = self._request_json(
-            "PATCH",
+        self._request_json(
+            "DELETE",
             f"{self._queue_path(queue)}/jobs/{quote(job_id, safe='')}",
-            {"status": "cancelled"},
         )
-        return _queue_job(cast(dict[str, object], payload))
+        return self.queue_job(queue, job_id)
 
     def _containers_path(self) -> str:
         return f"{self._project_path()}/containers"

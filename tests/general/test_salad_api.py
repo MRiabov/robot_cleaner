@@ -241,6 +241,29 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
     assert jobs[0].status == "running"
 
 
+def test_salad_client_cancels_pending_job_with_delete(tmp_path: Path) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        if request.method == "DELETE":
+            return _Response(status=202, raw=b"")
+        return _Response(
+            {
+                "id": "job-1",
+                "status": "cancelled",
+                "create_time": "2026-07-19T10:00:00Z",
+                "update_time": "2026-07-19T10:01:00Z",
+            }
+        )
+
+    job = _client(tmp_path, opener).cancel_job("robot-compute", "job-1")
+
+    assert [request.method for request, _timeout in requests] == ["DELETE", "GET"]
+    assert requests[0][0].data is None
+    assert job.status == "cancelled"
+
+
 def test_salad_client_reads_existing_named_dotenv_key_without_exporting_it(
     tmp_path: Path,
 ) -> None:
