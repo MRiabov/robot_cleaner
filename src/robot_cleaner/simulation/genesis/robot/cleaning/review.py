@@ -450,7 +450,15 @@ def _mounted_obstacles(
         bounds = world_bounds(geometry)
         if bounds is None:
             raise RuntimeError(f"M5_CLEARANCE_BOUNDS_MISSING:{semantic_id}")
-        obstacles.append(MountedObstacle(geometry_id=semantic_id, bounds=bounds))
+        obstacles.append(
+            MountedObstacle(
+                geometry_id=semantic_id,
+                bounds=bounds,
+                compliant_tool_contact_permitted=semantic_id.startswith(
+                    f"{review.target.geometry.window_id}."
+                ),
+            )
+        )
     return tuple(obstacles)
 
 
