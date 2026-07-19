@@ -10,6 +10,7 @@ from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_cleaning import WindowCleaningResult
 from robot_cleaner.simulation.brush import BrushCapabilityMode
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+    M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
     build_m5_residential_review_scene,
     render_m5_residential_cleaning_review,
 )
@@ -88,6 +89,10 @@ def test_renderer_retains_video_when_physics_episode_fails(
     assert manifest["review_status"] == "NOT_ACCEPTABLE"
     assert manifest["target_window_source_geometry"]["size_x_m"] == pytest.approx(1.268)
     assert "COMPRESSION_OUT_OF_BOUNDS" in manifest["failure"]
+    assert (
+        manifest["executor"]["clearance_parameter_revision"]
+        == "m5-mounted-clearance-exact-m8-review-v2"
+    )
     assert (tmp_path / "m5-residential-cleaning.mp4").is_file()
 
 
@@ -100,6 +105,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         video_path = kwargs["video_path"]
         planner = kwargs["planner"]
         target = kwargs["target"]
+        assert kwargs["clearance_parameters"] is M5_EXACT_SCENE_CLEARANCE_PARAMETERS
         assert isinstance(video_path, Path)
         assert planner.top_sweep_count == 5
         video_path.write_bytes(b"review-video")
@@ -162,3 +168,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
     }
     assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.82
     assert manifest["task_local_transform"]["target_window_center_y_m"] == 0.25
+    assert (
+        manifest["executor"]["clearance_parameter_revision"]
+        == "m5-mounted-clearance-exact-m8-review-v2"
+    )

@@ -12,13 +12,13 @@ from typing import Iterable
 from robot_cleaner.domain.cleaning import CleaningStroke, PanePoint
 from robot_cleaner.policy.mounted_clearance import (
     MountedClearanceAssessment,
-    MountedClearanceParameters,
     PredictiveMountedClearanceGate,
 )
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+    M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
     _mounted_obstacles,
     build_m5_residential_review_scene,
 )
@@ -160,14 +160,7 @@ def run_preflight(seed: int, profile_id: str) -> dict[str, object]:
             state_valid=True,
         )
 
-    parameters = MountedClearanceParameters(
-        revision="m5-mounted-clearance-exact-m8-preflight-v1",
-        base_pose_error_bound_m=0.0005,
-        target_error_bound_m=0.0005,
-        geometry_error_bound_m=0.0005,
-        future_flex_error_bound_m=0.003,
-        safety_margin_m=0.002,
-    )
+    parameters = M5_EXACT_SCENE_CLEARANCE_PARAMETERS
     gate = PredictiveMountedClearanceGate(
         pose_provider=pose,
         mast_geometry_provider=mast,

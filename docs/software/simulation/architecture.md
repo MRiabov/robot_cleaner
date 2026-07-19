@@ -1221,13 +1221,28 @@ Before another Genesis build, the seed-`701` exact M8 review runs the retained
 `scripts/analyze_m5_mounted_clearance.py` analytic preflight. It checks the
 initial lift, `0.25 m` facade backoff, contact acquisition, every at-most
 `0.20 m` Cartesian transit step and cleaning waypoint, panel transfers, and
-retraction against transformed M8 bounds. The declared exact-scene profile
-uses millimetre-scale measured/oracle bounds and a `3 mm` future-flex bound.
+retraction against transformed M8 bounds. The shared
+`m5-mounted-clearance-exact-m8-review-v2` profile uses millimetre-scale
+measured/oracle bounds and a `3 mm` bound on flex change between feedback
+samples. Both the analytic preflight and renderer receive that profile
+explicitly; the renderer must not silently substitute the generic field-
+localization profile. The measured static elastic offset remains closed-loop
+Cartesian tracking error rather than being mislabeled as scene uncertainty.
 At a task-local `0.82 m` pane-front distance and `0.25 m` lateral offset it
 passes all `200` interpolated steps while intentionally omitting the sill-
 blocked bottom `0.286 m`, preserving exactly `80%` planned glass coverage.
 This cheap result is a precondition for rendering, not Genesis dynamics,
 contact, stability, wind, or cleaning-quality evidence.
+
+The first 2026-07-19 remote run remains failed evidence. It paused during top
+backoff after a `0.063587 m` Cartesian correction because the renderer had
+incorrectly retained the generic field profile, whose wider uncertainty
+envelope intersected `house.window.front.left.lintel`. The recording also
+exposed the PBD brush remaining at the sill while the head rose: the full M8
+scene made Genesis's global link index differ from the robot-local index used
+by runtime attachment. Runtime now binds particles to the global link index
+and has a regression with deliberately different indices. Neither repair
+accepts that recording; a new motion-backed run and human review are required.
 
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
