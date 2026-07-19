@@ -159,6 +159,10 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     )
     assert gate_bounds.minimum.x_m >= bounds.minimum.x_m
     assert gate_bounds.maximum.x_m <= bounds.maximum.x_m
+    assert "blocked-strip-proxy" in side_gate.tags
+    assert not any(
+        item.semantic_id.startswith("access.side-gate.") for item in scene.objects
+    )
     assert passage.geometry.size_x_m <= 0.05
     assert route.mode is AccessRouteMode.BLOCKED
 

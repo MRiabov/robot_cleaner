@@ -71,7 +71,8 @@ def build_front_garden_objects(
     result.extend(_gate_assembly(front_gate, topology.gate_variant))
     if driveway_gate_leaves:
         result.extend(_driveway_gate_assembly(driveway_gate_leaves))
-    result.extend(_gate_assembly(side_gate, topology.gate_variant))
+    if "blocked-strip-proxy" not in side_gate.tags:
+        result.extend(_gate_assembly(side_gate, topology.gate_variant))
     fixed_side_infill = by_id.get("access.side-gate.fixed-panel")
     if fixed_side_infill is not None:
         fixed_geometry = _box_geometry(fixed_side_infill)
