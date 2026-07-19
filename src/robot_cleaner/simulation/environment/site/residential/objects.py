@@ -67,14 +67,14 @@ _O8_CLUTTER = (
         SceneObjectKind.BIN,
         InteractionRole.DYNAMIC_RIGID,
         (0.70, 0.76, 1.10),
-        (5.8, 15.25),
+        (8.0, 15.25),
     ),
     (
         "bicycle",
         SceneObjectKind.BICYCLE,
         InteractionRole.DYNAMIC_RIGID,
         (0.64, 1.82, 1.18),
-        (6.8, 15.20),
+        (4.2, 15.20),
     ),
     (
         "bench",

@@ -71,6 +71,17 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
     door_center_x_m = (threshold.minimum.x_m + threshold.maximum.x_m) / 2.0
     assert deck.minimum.x_m <= door_center_x_m <= deck.maximum.x_m
     assert deck.minimum.y_m >= extension.maximum.y_m
+    rear_access_surfaces = (
+        by_id["access.rear-door-landing"].geometry,
+        by_id["garden.deck"].geometry,
+    )
+    assert all(
+        not any(
+            clutter.geometry.overlaps_xy(surface) for surface in rear_access_surfaces
+        )
+        for clutter in scene.objects
+        if clutter.semantic_id.startswith("clutter.")
+    )
     assert rear_panels
     assert min(panel.minimum.x_m for panel in rear_panels) <= min(lot_x) + 0.20
     assert max(panel.maximum.x_m for panel in rear_panels) >= max(lot_x) - 0.20
