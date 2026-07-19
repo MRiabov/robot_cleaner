@@ -183,6 +183,15 @@ The measured carrier, flexible mast, obstacles, base drift, and base tilt are
 rechecked before accepting contact. Excessive compression has an explicit
 water-off pause regression. A new remote run and human review remain required.
 
+The subsequent run failed closed on a reported `0.332357 m` brush compression,
+which visual geometry cannot produce. Runtime was comparing particle depth in
+the world frame, so the head's ordinary translation from sill height to the
+window top contaminated the compression value. `m3-r4-pbd-brush-v3` measures
+exposed-particle depth in the moving, rotating `cleaning_head` frame. A
+regression proves rigid translation and yaw produce zero compression and that a
+`10 mm` local bristle displacement reports `10 mm`. This instrumentation repair
+still requires a new remote recording and human review.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
