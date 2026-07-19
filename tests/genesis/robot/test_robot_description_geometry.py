@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 
 import pytest
 
+from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
 )
@@ -145,6 +146,20 @@ def test_complete_r1_inventory_has_visible_and_collision_assemblies(
         link = _named(robot, "link", name)
         assert link.find("visual") is not None
         assert link.find("collision") is None
+
+
+def test_compliant_brush_overhangs_the_rigid_cleaning_head_carrier(
+    robot: ElementTree.Element,
+) -> None:
+    """Rigid carrier geometry must not make cleanable pane edges unreachable."""
+    cleaning_head = _named(robot, "link", "cleaning_head")
+    carrier_size = _float_tuple(
+        cleaning_head.find("collision/geometry/box"), "size"
+    )
+    brush_size = BrushParameters().brush_size_m
+
+    assert carrier_size[1] < brush_size[1]
+    assert carrier_size[2] < brush_size[2]
 
 
 def test_chassis_has_no_unapproved_visual_equipment_deck(
