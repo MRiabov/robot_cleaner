@@ -548,8 +548,13 @@ cleaning-head pose. The centerline is an ordered, timestamped set of physical
 bend-station positions after articulation and elastic dynamics; an ideal line
 from pivot to tool is not an acceptable substitute. Before every bounded
 increment, deterministic authorization checks the current centerline, proposed
-tool path, predicted mast axis, brush/head radius, hose allowance, and obstacle
-bounds. Facade, frame, vegetation, and protected-object geometry are inflated by
+tool path, predicted mast axis, oriented asymmetric brush/head envelope, hose
+allowance, and obstacle bounds. The tool envelope is sampled every `0.02 m`
+along a permitted increment; its initial axis follows the measured terminal
+flexible-mast segment and its target axis follows the proposed pivot-to-head
+line. Mast tubes use radial inflation with a flat terminal end covered by the
+separate head envelope rather than a fictitious spherical capsule beyond the
+physical head. Facade, frame, vegetation, and protected-object geometry are inflated by
 the linear sum of declared base-pose, target-registration, geometry, measured-
 state, future-flex, and safety bounds when correlations are not established.
 
@@ -560,6 +565,10 @@ increment is authorized. Missing, stale, invalid, elastically faulted, or
 internally inconsistent geometry fails closed. If target registration is only
 known to metre scale, its inflated envelope normally intersects the facade and
 the correct outcome is refusal/re-observation, not joint-space correction.
+Initial deployment follows a two-leg checked route: lift from the parked pose
+while remaining away from the facade, then approach the top-of-window backoff.
+This prevents a shallow joint-space interpolation from sweeping the mast
+through a projecting sill.
 
 ## 8. Proposal Representation
 
