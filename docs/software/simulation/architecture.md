@@ -1301,6 +1301,19 @@ contact during cleaning no longer fall through to geometric arrival
 correction; they fail closed as invalid feedback or contact loss. This policy
 repair requires a new remote run and is not acceptance of the failed recording.
 
+Review revision v10 then failed earlier in `ACQUIRING_CONTACT`, which confirms
+the prior geometric fall-through had not proved minimum compression. After six
+fine approach commands, the nominal contact target still had sub-`2 mm`
+compression and the flexible head was `34.169 mm` outside the measured tracking
+bound, including `66.733 mm` pane-tangent error. The clearance gate reported
+that error before the next command, while the workflow could schedule bounded
+feedback correction only after a command result. Contact pre-authorization now
+routes measured `TRACKING_ERROR` through the same at-most-three-attempt,
+tangent-only correction path and its `authorize_correction` clearance check.
+Normal error is still not fed back through the nominal glass plane. The v10 MP4
+SHA-256 is `25f8d605b401e17f84171e1382fc092c96f8b4b2d84dd92f90f298b901beed3c`;
+it remains failed evidence.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

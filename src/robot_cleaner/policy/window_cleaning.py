@@ -19,9 +19,7 @@ from robot_cleaner.domain.commands import (
     WaterSetCommand,
 )
 from robot_cleaner.domain.events import EventName
-from robot_cleaner.domain.faults import (
-    CleaningFaultCode,
-)
+from robot_cleaner.domain.faults import CleaningFaultCode
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
 from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
@@ -421,6 +419,16 @@ class WindowCleaningWorkflow:
             )
         )
         if not clearance.safe:
+            if contact_motion and self._can_correct_arrival(
+                clearance, correction_attempt
+            ):
+                assert clearance.measured_head_position_m is not None
+                return self._schedule_contact_correction(
+                    commanded_pose,
+                    head_target_m,
+                    clearance.measured_head_position_m,
+                    correction_attempt,
+                )
             self._pause_for_clearance(
                 CleaningFaultCode.SAFETY_GATE_REJECTED,
                 clearance,
@@ -570,12 +578,26 @@ class WindowCleaningWorkflow:
             return True
         if correction_attempt >= self.maximum_cartesian_correction_attempts:
             return None
+        return self._schedule_contact_correction(
+            commanded_pose,
+            desired_head_m,
+            measured,
+            correction_attempt,
+        )
+
+    def _schedule_contact_correction(
+        self,
+        commanded_pose: MastTargetPose,
+        desired_head_m: tuple[float, float, float],
+        measured_head_m: tuple[float, float, float],
+        correction_attempt: int,
+    ) -> bool:
         try:
             self._pending_correction_pose = (
                 self.window_provider.compensated_pose_for_contact_error(
                     commanded_pose,
                     desired_head_m,
-                    measured,
+                    measured_head_m,
                 )
             )
         except ValueError as error:
