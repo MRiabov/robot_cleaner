@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly RUNNER_ROOT=/opt/actions-runner
+readonly JIT_PATH=/run/robot-compute/jit-config
+
+cleanup() {
+    unset jit_config
+    find "${RUNNER_ROOT}/_work" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+    rm -f "$JIT_PATH"
+}
+trap cleanup EXIT
+
+[[ -s $JIT_PATH ]] || { echo "JIT_CONFIG_MISSING" >&2; exit 1; }
+jit_config=$(<"$JIT_PATH")
+rm -f "$JIT_PATH"
+sudo -u github-runner \
+    HOME=/home/github-runner \
+    "${RUNNER_ROOT}/run.sh" --jitconfig "$jit_config"

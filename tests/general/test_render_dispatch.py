@@ -100,9 +100,10 @@ def test_settings_bound_remote_capacity_and_prevent_concurrent_stop() -> None:
     assert RenderDispatchSettings(remote_slots=1).remote_slots == 1
     assert RenderDispatchSettings(remote_slots=2).remote_slots == 2
     assert RenderDispatchSettings(remote_slots=3).remote_slots == 3
+    assert RenderDispatchSettings(remote_slots=4).remote_slots == 4
 
-    with pytest.raises(ValidationError, match="less than or equal to 3"):
-        RenderDispatchSettings(remote_slots=4)
+    with pytest.raises(ValidationError, match="less than or equal to 4"):
+        RenderDispatchSettings(remote_slots=5)
     with pytest.raises(ValidationError, match="stop_remote_after requires"):
         RenderDispatchSettings(remote_slots=2, stop_remote_after=True)
 
@@ -218,31 +219,23 @@ def test_artifact_locks_match_only_the_same_checkout_target(tmp_path: Path) -> N
     assert target != artifact_lock_namespace(tmp_path / "other", "artifacts/render")
 
 
-def test_auto_mode_uses_local_capacity_before_cloud(
+def test_auto_mode_routes_independent_cpu_render_to_shared_pool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     initialize_repository(tmp_path)
     artifact = tmp_path / "artifacts" / "render.png"
 
-    def fake_local(
-        root: Path,
-        recipe: str,
-        arguments: tuple[str, ...],
-        timings: dict[str, float],
-    ) -> None:
-        assert root == tmp_path
-        assert recipe == "render-example"
-        assert arguments == ("argument",)
+    def fake_remote(*args: object, **kwargs: object) -> None:
+        del kwargs
+        assert args[0] == tmp_path
+        assert args[1] == "render-example"
+        assert args[2] == ("argument",)
+        assert args[-1] is None
         artifact.parent.mkdir(parents=True)
         artifact.write_bytes(b"png")
-        timings["recipe"] = 1.25
+        args[-2].timings_seconds["recipe"] = 1.25  # type: ignore[union-attr]
 
-    monkeypatch.setattr(render_dispatch, "run_local", fake_local)
-    monkeypatch.setattr(
-        render_dispatch,
-        "run_remote",
-        lambda *args, **kwargs: pytest.fail("remote route should not run"),
-    )
+    monkeypatch.setattr(render_dispatch, "run_remote", fake_remote)
 
     record = dispatch_render(
         tmp_path,
@@ -252,11 +245,11 @@ def test_auto_mode_uses_local_capacity_before_cloud(
         settings(tmp_path, mode=DispatchMode.AUTO),
     )
 
-    assert record.route is DispatchMode.LOCAL
+    assert record.route is DispatchMode.REMOTE
     assert record.status == "succeeded"
     assert record.artifact_bytes == 3
     saved = json.loads(next((tmp_path / "records").glob("*.json")).read_text())
-    assert saved["route"] == "local"
+    assert saved["route"] == "remote"
     events = [
         json.loads(line)
         for line in (tmp_path / "records" / "invocations.jsonl")
@@ -290,8 +283,7 @@ def test_auto_mode_sends_overflow_to_available_cloud_worker(
         lease: render_dispatch.SlotLease | None,
     ) -> None:
         del root, arguments, dispatch_settings
-        assert lease is not None
-        lease.__exit__()
+        assert lease is None
         remote_calls.append(f"{recipe}:{artifact_path}")
         record.timings_seconds["source_sync"] = 0.5
         record.timings_seconds["recipe"] = 2.0
@@ -321,10 +313,12 @@ def test_auto_queue_reuses_local_capacity_instead_of_piling_onto_cloud(
     remote_first = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
     remote_second = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
     remote_third = acquire_slot(configured.lock_dir, "remote", 3, wait=False)
+    remote_fourth = acquire_slot(configured.lock_dir, "remote", 4, wait=False)
     assert local is not None
     assert remote_first is not None
     assert remote_second is not None
     assert remote_third is not None
+    assert remote_fourth is not None
 
     releaser = threading.Thread(target=lambda: (time.sleep(0.05), local.__exit__()))
     releaser.start()
@@ -335,6 +329,7 @@ def test_auto_queue_reuses_local_capacity_instead_of_piling_onto_cloud(
         remote_first.__exit__()
         remote_second.__exit__()
         remote_third.__exit__()
+        remote_fourth.__exit__()
 
     assert route is DispatchMode.LOCAL
     acquired.__exit__()

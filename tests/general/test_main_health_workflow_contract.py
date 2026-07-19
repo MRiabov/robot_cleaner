@@ -5,6 +5,7 @@ from pathlib import Path
 CI = Path(".github/workflows/ci.yml")
 HEALTH = Path(".github/workflows/main-health.yml")
 WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
+DEVELOPMENT = Path(".github/workflows/development-job.yml")
 
 
 def test_main_health_is_twice_daily_dst_aware_and_never_cancelled() -> None:
@@ -46,3 +47,14 @@ def test_reusable_ci_full_run_cannot_be_skipped_by_same_sha_marker() -> None:
     assert "daily-marker" not in workflow
     assert "robot-compute" in workflow
     assert "--junitxml=" in workflow
+
+
+def test_development_workflow_validates_request_before_shared_pool_execution() -> None:
+    workflow = DEVELOPMENT.read_text(encoding="utf-8")
+
+    assert "RemoteJobRequest.model_validate_json" in workflow
+    assert "runs-on: ubuntu-24.04" in workflow
+    assert "robot-compute" in workflow
+    assert "${{ needs.parse.outputs.profile }}" in workflow
+    assert "CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets." in workflow
+    assert '--request "$REMOTE_JOB_REQUEST"' in workflow

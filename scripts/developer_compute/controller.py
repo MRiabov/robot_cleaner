@@ -40,6 +40,10 @@ class ControllerSettings(BaseSettings):
     state_path: Path = Path("/var/lib/developer-compute-controller/state.json")
     github_credential_name: str = "github-token"
     hetzner_credential_name: str = "hetzner-token"
+    ssh_credential_name: str = "ovh-ssh-key"
+    ssh_known_hosts_path: Path = Path(
+        "/var/lib/developer-compute-controller/known_hosts"
+    )
     pool_label: str = "robot-compute"
     fixed_runner_label: str = "robot-compute-fixed"
     worker_name_prefix: str = "robot-compute"
@@ -63,6 +67,10 @@ class ControllerSettings(BaseSettings):
     @property
     def hetzner_token_path(self) -> Path:
         return self.credential_directory / self.hetzner_credential_name
+
+    @property
+    def ssh_private_key_path(self) -> Path:
+        return self.credential_directory / self.ssh_credential_name
 
 
 class ControllerState(BaseModel):
@@ -115,8 +123,16 @@ class StateStore:
 class WorkerExecutor:
     """Private-network SSH boundary for per-job JIT assignment and cleanup."""
 
-    def __init__(self, *, ssh_user: str) -> None:
+    def __init__(
+        self,
+        *,
+        ssh_user: str,
+        identity_path: Path,
+        known_hosts_path: Path,
+    ) -> None:
         self.ssh_user = ssh_user
+        self.identity_path = identity_path
+        self.known_hosts_path = known_hosts_path
 
     def assign(self, address: str, encoded_jit_config: str) -> None:
         """Send short-lived JIT material on stdin, never argv or environment."""
@@ -145,6 +161,12 @@ class WorkerExecutor:
             "BatchMode=yes",
             "-o",
             "ConnectTimeout=10",
+            "-o",
+            "StrictHostKeyChecking=accept-new",
+            "-o",
+            f"UserKnownHostsFile={self.known_hosts_path}",
+            "-i",
+            str(self.identity_path),
             f"{self.ssh_user}@{address}",
             "sudo",
             "/usr/local/lib/robot-compute/worker-control",
@@ -171,7 +193,11 @@ class ComputeController:
             token_path=settings.github_token_path,
         )
         self.hetzner = hetzner or HetznerClient(token_path=settings.hetzner_token_path)
-        self.executor = executor or WorkerExecutor(ssh_user=settings.worker_ssh_user)
+        self.executor = executor or WorkerExecutor(
+            ssh_user=settings.worker_ssh_user,
+            identity_path=settings.ssh_private_key_path,
+            known_hosts_path=settings.ssh_known_hosts_path,
+        )
         self.store = store or StateStore(settings.state_path)
         self.emit = emit or _emit_json
 

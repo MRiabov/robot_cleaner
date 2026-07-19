@@ -1,0 +1,13 @@
+[Unit]
+Description=Validate Robot Cleaner burst worker image
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/robot-compute/worker-control heartbeat
+RemainAfterExit=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

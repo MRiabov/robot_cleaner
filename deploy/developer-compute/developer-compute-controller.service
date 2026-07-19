@@ -1,0 +1,36 @@
+[Unit]
+Description=Robot Cleaner developer compute controller
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=developer-compute
+Group=developer-compute
+WorkingDirectory=/opt/robot-cleaner
+EnvironmentFile=/etc/developer-compute/controller.conf
+Environment=PYTHONPATH=/opt/robot-cleaner
+LoadCredentialEncrypted=github-token:/etc/credstore.encrypted/developer-compute-github-token.cred
+LoadCredentialEncrypted=hetzner-token:/etc/credstore.encrypted/developer-compute-hetzner-token.cred
+LoadCredentialEncrypted=ovh-ssh-key:/etc/credstore.encrypted/developer-compute-ovh-ssh-key.cred
+ExecStart=/opt/robot-cleaner/.venv/bin/python -m scripts.developer_compute
+Restart=on-failure
+RestartSec=15s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+ReadWritePaths=/var/lib/developer-compute-controller
+
+[Install]
+WantedBy=multi-user.target

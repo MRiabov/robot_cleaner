@@ -1,0 +1,92 @@
+name: Development job
+run-name: Development ${{ inputs.request }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Versioned RemoteJobRequest JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: development-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  parse:
+    name: Validate remote request
+    runs-on: ubuntu-24.04
+    outputs:
+      base_revision: ${{ steps.request.outputs.base_revision }}
+      profile: ${{ steps.request.outputs.profile }}
+      request_id: ${{ steps.request.outputs.request_id }}
+    steps:
+      - name: Check out dispatcher source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Validate versioned request
+        id: request
+        env:
+          REMOTE_JOB_REQUEST: ${{ inputs.request }}
+        run: |
+          uv run --no-project --with pydantic==2.13.4 python - <<'PY'
+          import os
+          from scripts.developer_compute.contracts import RemoteJobRequest
+
+          request = RemoteJobRequest.model_validate_json(os.environ["REMOTE_JOB_REQUEST"])
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"base_revision={request.base_revision}", file=output)
+              print(f"profile={request.profile.value}", file=output)
+              print(f"request_id={request.request_id}", file=output)
+          PY
+
+  execute:
+    name: Execute ${{ needs.parse.outputs.profile }}
+    needs: parse
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+      - robot-ci
+      - robot-compute
+      - ${{ needs.parse.outputs.profile }}
+    timeout-minutes: 480
+    env:
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+      DEVELOPER_COMPUTE_R2_BUCKET: ${{ vars.DEVELOPER_COMPUTE_R2_BUCKET }}
+      REMOTE_JOB_REQUEST: ${{ inputs.request }}
+    steps:
+      - name: Check out exact base revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.parse.outputs.base_revision }}
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          enable-cache: false
+
+      - name: Restore source and execute without a shell
+        run: >-
+          uv run --locked python -m scripts.developer_compute.remote_dispatch
+          --request "$REMOTE_JOB_REQUEST"
+          --result "${RUNNER_TEMP}/development-result/result.json"
+
+      - name: Preserve execution result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: development-result-${{ needs.parse.outputs.request_id }}
+          path: ${{ runner.temp }}/development-result/result.json
+          if-no-files-found: warn
+          retention-days: 30

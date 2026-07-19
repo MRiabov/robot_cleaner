@@ -60,6 +60,7 @@ def test_render_and_validation_profiles_share_capacity_and_telemetry_roots() -> 
         ("just", "test-general"),
         ("just", "test-genesis"),
         ("just", "ci"),
+        ("uv", "run", "--locked", "pytest", "tests/general"),
         (
             "uv",
             "run",
@@ -83,7 +84,6 @@ def test_validation_command_accepts_only_focused_local_checks(
         ("just", "setup"),
         ("just", "deploy"),
         ("uv", "run", "--locked", "pytest"),
-        ("uv", "run", "--locked", "pytest", "tests/general"),
         ("uv", "run", "--locked", "pytest", "-k", "render"),
         ("bash", "-c", "pytest tests/general/test_render_dispatch.py"),
     ],

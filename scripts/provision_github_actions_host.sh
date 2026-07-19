@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly DEFAULT_RUNNER_COUNT=2
+readonly DEFAULT_RUNNER_COUNT=1
 readonly DEFAULT_RUNNER_LABEL=robot-ci
 readonly RUNNER_USER=github-runner
 readonly RUNNER_HOME=/home/github-runner
@@ -21,7 +21,7 @@ input. Registration tokens are short-lived secrets and must not be passed as a
 command-line argument or stored in the repository.
 
 Options:
-  --runner-count COUNT    Number of runner services (default: 2)
+  --runner-count COUNT    Number of runner services (must be 1)
   --runner-label LABEL    Custom routing label (default: robot-ci)
   --help                  Show this help
 EOF
@@ -79,6 +79,7 @@ done
     fail "--runner-sha256 must contain 64 lowercase hexadecimal characters"
 [[ $runner_count =~ ^[1-9][0-9]*$ ]] || \
     fail "--runner-count must be a positive integer"
+[[ $runner_count -eq 1 ]] || fail "OVH is exactly one execution slot"
 [[ $runner_label =~ ^[a-z0-9][a-z0-9._-]*$ ]] || \
     fail "--runner-label contains unsupported characters"
 [[ $(uname -m) == x86_64 ]] || fail "this runner host requires x86_64"
@@ -146,15 +147,9 @@ echo "${runner_sha256}  ${temporary_archive}" | sha256sum --check --status || \
 
 for runner_number in $(seq 1 "$runner_count"); do
     runner_name="${runner_label}-${runner_number}"
-    runner_labels="${runner_label},${runner_label}-ordinary"
-    if [[ $runner_count -eq 1 ]]; then
-        # A single-runner host must satisfy both scheduling roles.
-        runner_labels="${runner_label},${runner_label}-ordinary,${runner_label}-genesis"
-    elif [[ $runner_number -eq $runner_count ]]; then
-        # Reserve exactly one runner on the host for Genesis-capable jobs while
-        # retaining its base label so it can accept ordinary work when idle.
-        runner_labels="${runner_label},${runner_label}-genesis"
-    fi
+    # OVH is one shared fixed slot. General-before-Genesis workflow dependencies
+    # prevent the CPU-heavy profiles from overlapping on this machine.
+    runner_labels="${runner_label},${runner_label}-ordinary,${runner_label}-genesis,robot-compute,robot-compute-fixed,local-check,general-tests,genesis,render,ml-cpu"
     runner_directory="${RUNNER_ROOT}/${runner_name}"
     if [[ -e ${runner_directory}/.runner ]]; then
         fail "runner is already configured: ${runner_directory}"

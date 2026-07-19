@@ -78,6 +78,13 @@ class DispatchMode(StrEnum):
     REMOTE = "remote"
 
 
+class RemoteBackend(StrEnum):
+    """Remote implementations during the shared-pool rollout."""
+
+    SHARED = "shared"
+    LIGHTNING = "lightning"
+
+
 class DispatchStorageSettings(Protocol):
     """Storage and capacity fields shared by every dispatch profile."""
 
@@ -111,12 +118,13 @@ class ValidationDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=2, ge=1, le=2)
-    remote_slots: int = Field(default=3, ge=1, le=3)
+    remote_slots: int = Field(default=4, ge=1, le=4)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
     start_remote: bool = True
     stop_remote_after: bool = False
+    remote_backend: RemoteBackend = RemoteBackend.SHARED
 
     @model_validator(mode="after")
     def require_exclusive_remote_stop(self) -> ValidationDispatchSettings:
@@ -137,6 +145,8 @@ class ValidationDispatchRecord(DispatchRecord):
     studio_machine: str | None = None
     remote_job_id: str | None = None
     remote_slot_index: int | None = None
+    remote_backend: RemoteBackend | None = None
+    github_run_id: int | None = None
     exit_code: int | None = None
 
 
@@ -436,10 +446,12 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
             (value for value in arguments if value.rstrip("/") in BROAD_PYTEST_TARGETS),
             None,
         )
-        if broad_target is not None:
+        if broad_target is not None and broad_target.rstrip("/") == "tests":
             raise ValueError(
-                f"full pytest target {broad_target!r} belongs on server CI"
+                "the cross-tier tests root is ambiguous; select general or Genesis"
             )
+        if broad_target is not None:
+            return checked
         targets = tuple(
             value
             for value in arguments
@@ -458,8 +470,15 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
 
 def command_requires_remote(command: Sequence[str]) -> bool:
     """Return whether repository policy assigns this complete tier to cloud CPU."""
+    if len(command) == 2 and command[0] == "just":
+        return command[1] in REMOTE_JUST_RECIPES
     return (
-        len(command) == 2 and command[0] == "just" and command[1] in REMOTE_JUST_RECIPES
+        any(
+            value.rstrip("/") in {"tests/general", "tests/genesis", "tests/rendering"}
+            or value.startswith(("tests/genesis/", "tests/rendering/"))
+            for value in command
+        )
+        or sum(value.startswith("tests/") for value in command) > 100
     )
 
 
@@ -503,7 +522,23 @@ def run_remote_validation(
     settings: ValidationDispatchSettings,
     record: ValidationDispatchRecord,
 ) -> None:
-    """Execute one validation in an isolated Lightning worktree."""
+    """Execute through the shared pool, retaining Lightning as manual fallback."""
+    record.remote_backend = settings.remote_backend
+    if settings.remote_backend is RemoteBackend.SHARED:
+        from scripts.developer_compute.remote_dispatch import submit_remote_job
+
+        branch = git_output(root, "branch", "--show-current") or record.source_revision
+        _, run_id, _ = submit_remote_job(
+            root=root,
+            command=command,
+            source_revision=record.source_revision,
+            source_dirty=record.source_dirty,
+            source_digest=record.source_digest,
+            workflow_ref=branch,
+        )
+        record.github_run_id = run_id
+        record.remote_job_id = str(run_id)
+        return
     remote_lease = acquire_slot(
         settings.lock_dir, "remote", settings.remote_slots, wait=True
     )
@@ -594,8 +629,11 @@ def dispatch_validation(
         requested_mode=settings.mode,
         route=(
             DispatchMode.REMOTE
-            if settings.mode is DispatchMode.REMOTE
-            or command_requires_remote(checked_command)
+            if settings.mode is not DispatchMode.LOCAL
+            and (
+                settings.mode is DispatchMode.REMOTE
+                or command_requires_remote(checked_command)
+            )
             else DispatchMode.LOCAL
         ),
         worktree_path=str(root.resolve()),
@@ -658,7 +696,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3), default=None)
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3, 4), default=None)
+    routing = parser.add_mutually_exclusive_group()
+    routing.add_argument("--local-only", action="store_true")
+    routing.add_argument("--remote", action="store_true")
+    parser.add_argument("--remote-backend", choices=tuple(RemoteBackend), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
@@ -673,10 +715,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides["local_slots"] = arguments.local_slots
     if arguments.mode is not None:
         overrides["mode"] = arguments.mode
+    if arguments.local_only:
+        overrides["mode"] = DispatchMode.LOCAL
+        overrides["local_slots"] = 1
+    if arguments.remote:
+        overrides["mode"] = DispatchMode.REMOTE
     if arguments.remote_slots is not None:
         overrides["remote_slots"] = arguments.remote_slots
     if arguments.stop_remote_after is not None:
         overrides["stop_remote_after"] = arguments.stop_remote_after
+    if arguments.remote_backend is not None:
+        overrides["remote_backend"] = arguments.remote_backend
     settings = ValidationDispatchSettings(_env_file=env_file, **overrides)
     dispatch_validation(root, shlex.split(arguments.arguments), settings)
     return 0

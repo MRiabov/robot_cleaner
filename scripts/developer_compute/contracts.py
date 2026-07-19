@@ -101,6 +101,7 @@ class RemoteJobRequest(StrictContract):
     timeout_seconds: int = Field(default=1800, ge=30, le=28_800)
     seed: int = Field(default=0, ge=0, le=2**32 - 1)
     artifact_prefix: str = Field(pattern=r"^[a-z0-9][a-z0-9/_.-]+$")
+    artifact_paths: tuple[str, ...] = ()
     requested_shards: int = Field(default=1, ge=1, le=4)
     created_at: datetime
 
@@ -124,6 +125,15 @@ class RemoteJobRequest(StrictContract):
                 raise ValueError("REMOTE_JOB_GENESIS_MUST_BE_SEQUENTIAL")
         if self.profile is ExecutionProfile.ML_GPU:
             raise ValueError("REMOTE_JOB_GPU_PROFILE_NOT_IMPLEMENTED")
+        for path in self.artifact_paths:
+            parts = path.split("/")
+            if (
+                not path
+                or path.startswith("/")
+                or ".." in parts
+                or any(not part for part in parts)
+            ):
+                raise ValueError("REMOTE_JOB_ARTIFACT_PATH_INVALID")
         return self
 
 
@@ -144,8 +154,11 @@ class CacheManifest(StrictContract):
     lock_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     compiler_revision: str = Field(min_length=1)
     genesis_revision: str = Field(min_length=1)
+    quadrants_revision: str = Field(min_length=1)
+    numba_revision: str = Field(min_length=1)
     cpu_features: tuple[str, ...]
     source_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scene_format_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     producer_revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     created_at: datetime
 

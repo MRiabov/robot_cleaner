@@ -22,10 +22,12 @@ from scripts.development_dispatch import (
     DEFAULT_RECORD_DIR,
     DispatchMode,
     DispatchRecord,
+    RemoteBackend,
     SlotLease,
     acquire_slot,
     configure_dispatch_logging,
     ensure_remote_ready,
+    git_output,
     log_dispatch_event,
     measure,
     prepare_consistent_remote_job,
@@ -61,12 +63,13 @@ class RenderDispatchSettings(BaseSettings):
 
     mode: DispatchMode = DispatchMode.AUTO
     local_slots: int = Field(default=1, ge=1, le=2)
-    remote_slots: int = Field(default=3, ge=1, le=3)
+    remote_slots: int = Field(default=4, ge=1, le=4)
     remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
     start_remote: bool = True
     stop_remote_after: bool = False
+    remote_backend: RemoteBackend = RemoteBackend.SHARED
 
     @model_validator(mode="after")
     def require_exclusive_remote_stop(self) -> RenderDispatchSettings:
@@ -90,6 +93,8 @@ class RenderDispatchRecord(DispatchRecord):
     remote_job_id: str | None = None
     remote_slot_index: int | None = None
     artifact_bytes: int | None = None
+    remote_backend: RemoteBackend | None = None
+    github_run_id: int | None = None
 
 
 def validate_render_recipe(value: str) -> str:
@@ -177,7 +182,24 @@ def run_remote(
     record: RenderDispatchRecord,
     lease: SlotLease | None = None,
 ) -> None:
-    """Execute and retrieve one isolated render from a bounded CPU Studio slot."""
+    """Execute in the shared pool or explicit Lightning fallback."""
+    record.remote_backend = dispatch_settings.remote_backend
+    if dispatch_settings.remote_backend is RemoteBackend.SHARED:
+        from scripts.developer_compute.remote_dispatch import submit_remote_job
+
+        branch = git_output(root, "branch", "--show-current") or record.source_revision
+        _, run_id, _ = submit_remote_job(
+            root=root,
+            command=local_recipe_command(recipe, arguments),
+            source_revision=record.source_revision,
+            source_dirty=record.source_dirty,
+            source_digest=record.source_digest,
+            workflow_ref=branch,
+            artifact_paths=(artifact_path,),
+        )
+        record.github_run_id = run_id
+        record.remote_job_id = str(run_id)
+        return
     remote_lease = lease or acquire_slot(
         dispatch_settings.lock_dir,
         "remote",
@@ -309,7 +331,7 @@ def dispatch_render(
         )
         record.route = DispatchMode.LOCAL
     elif settings.mode is DispatchMode.AUTO:
-        record.route, worker_lease = acquire_auto_slot(settings)
+        record.route = DispatchMode.REMOTE
 
     try:
         if record.route is DispatchMode.LOCAL:
@@ -370,7 +392,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3), default=None)
+    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3, 4), default=None)
+    parser.add_argument("--remote-backend", choices=tuple(RemoteBackend), default=None)
     parser.add_argument("--stop-remote-after", action="store_true", default=None)
     return parser
 
@@ -389,6 +412,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides["remote_slots"] = arguments.remote_slots
     if arguments.stop_remote_after is not None:
         overrides["stop_remote_after"] = arguments.stop_remote_after
+    if arguments.remote_backend is not None:
+        overrides["remote_backend"] = arguments.remote_backend
     settings = RenderDispatchSettings(_env_file=env_file, **overrides)
     dispatch_render(
         root,

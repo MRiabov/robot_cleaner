@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly RUNTIME_ROOT=/run/robot-compute
+readonly JIT_PATH=${RUNTIME_ROOT}/jit-config
+readonly UNIT_NAME=robot-compute-job
+
+[[ $EUID -eq 0 ]] || { echo "worker-control requires root" >&2; exit 1; }
+
+case "${1:-}" in
+    heartbeat)
+        [[ -x /opt/actions-runner/run.sh ]]
+        systemctl is-failed --quiet "${UNIT_NAME}.service" && exit 1
+        exit 0
+        ;;
+    assign)
+        if systemctl is-active --quiet "${UNIT_NAME}.service"; then
+            echo "WORKER_ALREADY_ASSIGNED" >&2
+            exit 1
+        fi
+        install -d -m 0700 "$RUNTIME_ROOT"
+        umask 0077
+        IFS= read -r jit_config || true
+        [[ -n $jit_config ]] || { echo "JIT_CONFIG_REQUIRED_ON_STDIN" >&2; exit 1; }
+        printf '%s' "$jit_config" >"${JIT_PATH}.new"
+        jit_config=
+        mv "${JIT_PATH}.new" "$JIT_PATH"
+        systemctl reset-failed "${UNIT_NAME}.service" 2>/dev/null || true
+        systemd-run \
+            --unit="$UNIT_NAME" \
+            --property=Type=exec \
+            --property=RuntimeMaxSec=8h \
+            /usr/local/lib/robot-compute/run-ephemeral
+        ;;
+    *)
+        echo "usage: worker-control heartbeat|assign" >&2
+        exit 2
+        ;;
+esac
