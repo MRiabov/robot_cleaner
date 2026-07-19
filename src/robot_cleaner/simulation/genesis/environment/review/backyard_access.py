@@ -238,7 +238,7 @@ def _poses(
         "rear-facade": (
             (
                 rear_facade_target[0],
-                rear_facade_target[1] + 7.0,
+                rear.maximum.y_m + 0.35,
                 rear_facade_target[2] + 2.5,
             ),
             rear_facade_target,
