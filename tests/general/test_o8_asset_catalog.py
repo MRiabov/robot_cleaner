@@ -16,6 +16,10 @@ from robot_cleaner.simulation.openusd.imported_assets import (
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
+from robot_cleaner.simulation.openusd.neighbourhood_context import (
+    O9_NEIGHBOURHOOD_STAGE_REVISION,
+    export_o9_neighbourhood_stage,
+)
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8_ASSET_SPECS,
     O8_PROJECT_ASSET_REVISION,
@@ -119,6 +123,39 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         assert root.GetCustomDataByKey("m8:catalog_profile") == (
             O8CatalogProfile.CI_FIXTURE.value
         )
+
+
+def test_o9_stage_layers_neighbourhood_over_o1_through_o8_assets(
+    tmp_path: Path,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(
+        811, "dublin-street-close", frontage_grade_deg=3.0
+    )
+    asset_root = tmp_path / "assets"
+    prepare_o8_local_fixture_catalog(asset_root)
+
+    sidecar = export_o9_neighbourhood_stage(
+        scene,
+        tmp_path / "stage",
+        o8_asset_root=asset_root,
+        catalog_profile=O8CatalogProfile.CI_FIXTURE,
+    )
+    identifiers = {entry.semantic_id for entry in sidecar.entries}
+
+    assert sidecar.export_revision == O9_NEIGHBOURHOOD_STAGE_REVISION
+    assert "house.main" in identifiers
+    assert "tree.front.trunk" in identifiers
+    assert "asset.vehicle.customer" in identifiers
+    assert any(identifier.startswith("context.property.") for identifier in identifiers)
+    assert any(identifier.startswith("asset.context.") for identifier in identifiers)
+    assert not any(
+        identifier.startswith("context.") and f"asset.{identifier}" in identifiers
+        for identifier in identifiers
+    )
+    assert scene.terrain_profile.frontage_grade_deg == pytest.approx(3.0)
+    assert max(map(max, scene.terrain.height_samples)) != min(
+        map(min, scene.terrain.height_samples)
+    )
 
 
 def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) -> None:
