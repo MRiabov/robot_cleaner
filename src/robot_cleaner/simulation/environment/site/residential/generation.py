@@ -864,12 +864,13 @@ class ResidentialSceneGenerator:
         gate_opening_max_x_m = (
             min(side_passage_bounds.maximum.x_m, lot_right_local_x_m) - 0.15
         )
-        side_gate_width_m = min(
-            max(gate_opening_max_x_m - gate_opening_min_x_m, 0.04), 1.00
-        )
+        usable_gate_opening_m = gate_opening_max_x_m - gate_opening_min_x_m
+        side_gate_width_m = min(max(usable_gate_opening_m, 0.04), 1.00)
         side_gate_on_west = "west" in side_passage.tags
         side_gate_x_m = (
-            gate_opening_max_x_m - side_gate_width_m / 2.0
+            side_passage.geometry.center_x_m
+            if usable_gate_opening_m <= 0.0
+            else gate_opening_max_x_m - side_gate_width_m / 2.0
             if side_gate_on_west
             else gate_opening_min_x_m + side_gate_width_m / 2.0
         )

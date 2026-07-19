@@ -141,6 +141,9 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     passage = next(
         item for item in scene.objects if item.semantic_id == "access.side-passage"
     )
+    side_gate = next(
+        item for item in scene.objects if item.semantic_id == "access.side-gate"
+    )
     route = next(
         item
         for item in scene.access_plan.routes
@@ -148,8 +151,14 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     )
     lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
     bounds = passage.geometry.world_bounds
+    gate_bounds = side_gate.geometry.world_bounds
 
     assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
+    assert (
+        min(lot_x) <= gate_bounds.minimum.x_m <= gate_bounds.maximum.x_m <= max(lot_x)
+    )
+    assert gate_bounds.minimum.x_m >= bounds.minimum.x_m
+    assert gate_bounds.maximum.x_m <= bounds.maximum.x_m
     assert passage.geometry.size_x_m <= 0.05
     assert route.mode is AccessRouteMode.BLOCKED
 
