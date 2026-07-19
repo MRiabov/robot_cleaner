@@ -42,7 +42,9 @@ return complete terminal evidence.
 - Operator-gated `salad-worker-image` and `salad-pilot` workflows only. Before
   merge, applying the `salad-pilot-image` label to a same-repository PR permits
   the image workflow to use GitHub's short-lived package token; fork pull
-  requests and ordinary PR events cannot publish an image.
+  requests and ordinary PR events cannot publish an image. Image builds use the
+  existing self-hosted `robot-ci` pool, avoiding GitHub-hosted runner billing
+  without adding container work to ordinary CI.
 
 ## Required Pilot Evidence
 

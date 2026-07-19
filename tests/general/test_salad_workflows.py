@@ -36,6 +36,12 @@ def test_worker_image_is_private_ghcr_ready_and_digest_reported() -> None:
     assert workflow["permissions"] == {"contents": "read", "packages": "write"}
     assert "salad-pilot-image" in workflow["jobs"]["build"]["if"]
     assert "head.repo.full_name == github.repository" in workflow["jobs"]["build"]["if"]
+    assert workflow["jobs"]["build"]["runs-on"] == [
+        "self-hosted",
+        "Linux",
+        "X64",
+        "robot-ci",
+    ]
     text = IMAGE.read_text(encoding="utf-8")
     assert "ghcr.io/" in text
     assert "steps.build.outputs.digest" in text
