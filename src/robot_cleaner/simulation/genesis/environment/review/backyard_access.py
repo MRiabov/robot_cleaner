@@ -209,15 +209,26 @@ def _poses(
         passage_target[1],
         0.0,
     )
-    rear_access = (
-        by_id.get("rear.extension.wall.garden-facing.door.1")
-        or by_id["house.door.rear"]
+    garden_door_prefix = "rear.extension.wall.garden-facing.door.1"
+    rear_access_members = tuple(
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith(garden_door_prefix)
     )
-    rear_access_bounds = rear_access.geometry.world_bounds
+    if not rear_access_members:
+        rear_access_members = (by_id["house.door.rear"].geometry.world_bounds,)
     rear_facade_target = (
-        (rear_access_bounds.minimum.x_m + rear_access_bounds.maximum.x_m) / 2.0,
-        rear_access_bounds.maximum.y_m,
-        (rear_access_bounds.minimum.z_m + rear_access_bounds.maximum.z_m) / 2.0,
+        (
+            min(bounds.minimum.x_m for bounds in rear_access_members)
+            + max(bounds.maximum.x_m for bounds in rear_access_members)
+        )
+        / 2.0,
+        max(bounds.maximum.y_m for bounds in rear_access_members),
+        (
+            min(bounds.minimum.z_m for bounds in rear_access_members)
+            + max(bounds.maximum.z_m for bounds in rear_access_members)
+        )
+        / 2.0,
     )
     return {
         "site-overview": (
@@ -270,7 +281,9 @@ def _camera_fov(view_id: str) -> float:
         return 35.0
     if view_id == "robot-height":
         return 52.0
-    if view_id in {"side-access", "rear-facade"}:
+    if view_id == "rear-facade":
+        return 65.0
+    if view_id == "side-access":
         return 38.0
     return 44.0
 
