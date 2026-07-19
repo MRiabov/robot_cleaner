@@ -1,6 +1,6 @@
 # Agent Task: SaladCloud Developer-Compute Experiment
 
-Status: Implemented in draft; real provider pilot pending credentials
+Status: Implemented in draft; real provider pilot pending provider coordinates and image
 Owner: Maksym Riabov
 Branch: `experiment/salad-developer-compute`
 Base: `feature/developer-compute-platform`
@@ -89,8 +89,10 @@ docker build --check -f deploy/developer-compute-salad/Dockerfile .
 
 ## External Inputs Still Required
 
+- [x] Salad API key is available through the primary checkout's ignored
+      `SALAD_CLOUD_API_KEY` dotenv entry and returns an authenticated provider
+      response without entering argv or process environment.
 - Salad organization and project identifiers.
-- Salad API key.
 - A dedicated GHCR username/token with read-only package scope.
 - The published immutable worker-image digest.
 - Existing R2 credentials with the experiment prefix permissions.

@@ -1,12 +1,18 @@
 import io
 import json
+import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
 
-from scripts.developer_compute.salad_api import SaladApiError, SaladClient
+from scripts.developer_compute.salad_api import (
+    SaladApiError,
+    SaladClient,
+    read_salad_credential,
+    resolve_salad_credential_path,
+)
 
 
 class _Response:
@@ -116,3 +122,33 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
 
     assert jobs[0].job_id == "job-1"
     assert jobs[0].status == "running"
+
+
+def test_salad_client_reads_existing_named_dotenv_key_without_exporting_it(
+    tmp_path: Path,
+) -> None:
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    subprocess.run(("git", "init", "-q"), cwd=repository, check=True)
+    dotenv = repository / ".env"
+    dotenv.write_text(
+        "UNRELATED=value\nSALAD_CLOUD_API_KEY='existing-salad-secret'\n",
+        encoding="utf-8",
+    )
+
+    selected = resolve_salad_credential_path(
+        tmp_path / "missing-systemd-credential", start=repository
+    )
+
+    assert selected == dotenv
+    assert read_salad_credential(selected) == "existing-salad-secret"
+
+
+def test_salad_client_does_not_treat_an_entire_dotenv_as_a_token(
+    tmp_path: Path,
+) -> None:
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("OTHER_SECRET=not-the-salad-key\n", encoding="utf-8")
+
+    with pytest.raises(SaladApiError, match="SALAD_AUTH_REJECTED"):
+        read_salad_credential(dotenv)

@@ -86,6 +86,12 @@ credential with the same stdin operation, confirm one successful status call,
 then revoke the old value. Stop the timer and group immediately on suspected
 compromise.
 
+Local pilot commands also recognize the existing ignored
+`SALAD_CLOUD_API_KEY` entry in the primary checkout's `.env`. The client reads
+that named value directly from the file at request time; it does not export it
+or serialize the rest of `.env`. An explicit `SALAD_CREDENTIAL_PATH` raw file,
+including the OVH systemd credential, takes precedence.
+
 ## OVH Controller Installation
 
 Place the reviewed checkout and locked environment at `/opt/robot-cleaner`.

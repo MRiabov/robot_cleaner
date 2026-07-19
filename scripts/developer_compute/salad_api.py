@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ class HttpResponse(Protocol):
 
 
 OpenUrl = Callable[..., HttpResponse]
+SALAD_CREDENTIAL_KEYS = ("SALAD_CLOUD_API_KEY", "SALAD_API_KEY")
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,7 @@ class SaladClient:
         organization: str,
         project: str,
         credential_path: Path,
+        credential_key: str = "SALAD_CLOUD_API_KEY",
         api_url: str = "https://api.salad.com/api/public",
         opener: OpenUrl = urlopen,
     ) -> None:
@@ -105,6 +108,7 @@ class SaladClient:
         self.organization = organization
         self.project = project
         self.credential_path = credential_path
+        self.credential_key = credential_key
         self.api_url = api_url.rstrip("/")
         self._opener = opener
         self.rate_limit = SaladRateLimit()
@@ -196,7 +200,12 @@ class SaladClient:
     def _request_json(
         self, method: str, path: str, payload: object | None = None
     ) -> object:
-        token = self.credential_path.read_text(encoding="utf-8").strip()
+        token = read_salad_credential(
+            resolve_salad_credential_path(
+                self.credential_path, credential_key=self.credential_key
+            ),
+            credential_key=self.credential_key,
+        )
         if not token:
             raise SaladApiError("SALAD_AUTH_REJECTED")
         headers = {
@@ -295,3 +304,63 @@ def _queue_job(payload: dict[str, object]) -> SaladQueueJob:
 
 def _optional_int(value: str | None) -> int | None:
     return int(value) if value and value.isdigit() else None
+
+
+def resolve_salad_credential_path(
+    configured: Path,
+    *,
+    start: Path | None = None,
+    credential_key: str = "SALAD_CLOUD_API_KEY",
+) -> Path:
+    """Prefer the configured raw credential, then an ignored checkout dotenv."""
+    if configured.is_file():
+        return configured
+    root = (start or Path.cwd()).resolve()
+    candidates = [root / ".env"]
+    result = subprocess.run(
+        ("git", "rev-parse", "--path-format=absolute", "--git-common-dir"),
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        candidates.append(Path(result.stdout.strip()).resolve().parent / ".env")
+    for candidate in dict.fromkeys(candidates):
+        if candidate.is_file() and _dotenv_value(candidate, credential_key):
+            return candidate
+    return configured
+
+
+def read_salad_credential(
+    path: Path, *, credential_key: str = "SALAD_CLOUD_API_KEY"
+) -> str:
+    """Read either one raw systemd credential or one named dotenv value."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise SaladApiError("SALAD_AUTH_REJECTED") from error
+    if not any("=" in line for line in content.splitlines()):
+        token = content.strip()
+    else:
+        token = _dotenv_value(path, credential_key) or ""
+    if not token:
+        raise SaladApiError("SALAD_AUTH_REJECTED")
+    return token
+
+
+def _dotenv_value(path: Path, credential_key: str) -> str | None:
+    keys = tuple(dict.fromkeys((credential_key, *SALAD_CREDENTIAL_KEYS)))
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line.removeprefix("export ").lstrip()
+        key, separator, value = line.partition("=")
+        if separator and key.strip() in keys:
+            checked = value.strip()
+            if len(checked) >= 2 and checked[0] == checked[-1] and checked[0] in "'\"":
+                checked = checked[1:-1]
+            return checked or None
+    return None
