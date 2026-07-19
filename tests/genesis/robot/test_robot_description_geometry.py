@@ -153,9 +153,7 @@ def test_compliant_brush_overhangs_the_rigid_cleaning_head_carrier(
 ) -> None:
     """Rigid carrier geometry must not make cleanable pane edges unreachable."""
     cleaning_head = _named(robot, "link", "cleaning_head")
-    carrier_size = _float_tuple(
-        cleaning_head.find("collision/geometry/box"), "size"
-    )
+    carrier_size = _float_tuple(cleaning_head.find("collision/geometry/box"), "size")
     brush_size = BrushParameters().brush_size_m
 
     assert carrier_size == pytest.approx((0.06, 0.24, 0.06))
