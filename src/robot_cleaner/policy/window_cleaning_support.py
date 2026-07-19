@@ -1,0 +1,53 @@
+"""Small numeric helpers for deterministic window-cleaning execution."""
+
+from math import ceil, hypot
+
+from robot_cleaner.domain.cleaning import CleaningStroke, MastTargetPose, PanePoint
+from robot_cleaner.domain.stability import StabilityAssessment
+
+
+def apply_tangent_offset(
+    desired_head_m: tuple[float, float, float], offset_m: tuple[float, float]
+) -> tuple[float, float, float]:
+    """Apply a command compensation only in the facade tangent plane."""
+    offset_y_m, offset_z_m = offset_m
+    return (
+        desired_head_m[0],
+        desired_head_m[1] + offset_y_m,
+        desired_head_m[2] + offset_z_m,
+    )
+
+
+def stroke_waypoints(
+    stroke: CleaningStroke, maximum_spacing_m: float
+) -> tuple[PanePoint, ...]:
+    """Interpolate a pane-local stroke without exceeding the spacing bound."""
+    delta_x = stroke.end.x_m - stroke.start.x_m
+    delta_y = stroke.end.y_m - stroke.start.y_m
+    segment_count = max(1, ceil(hypot(delta_x, delta_y) / maximum_spacing_m))
+    return tuple(
+        PanePoint(
+            x_m=stroke.start.x_m + delta_x * index / segment_count,
+            y_m=stroke.start.y_m + delta_y * index / segment_count,
+        )
+        for index in range(segment_count + 1)
+    )
+
+
+def unsafe_stability_reason(
+    assessment: StabilityAssessment, pose: MastTargetPose
+) -> str | None:
+    """Return the first deterministic stability refusal for a mast target."""
+    if not assessment.safe_to_clean:
+        return (
+            assessment.reasons[0].value
+            if assessment.reasons
+            else "SAFE_TO_CLEAN_DENIED"
+        )
+    if pose.extension_m > assessment.maximum_extension_m:
+        return "SAFETY_EXTENSION_LIMIT"
+    if abs(pose.yaw_rad) > assessment.maximum_yaw_rad:
+        return "SAFETY_YAW_LIMIT"
+    if pose.elevation_rad > assessment.maximum_elevation_rad:
+        return "SAFETY_ELEVATION_LIMIT"
+    return None

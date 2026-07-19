@@ -318,6 +318,12 @@ pre-command `34.169 mm` flexible-head tracking error during acquisition. The
 same measured, clearance-checked, tangent-only correction path now applies
 whether tracking error is observed before command authorization or after
 arrival; normal error remains owned by brush compression.
+Review v11 then exhausted the 512-advance scenario ceiling in acquisition
+because one successful but low-compression tangent correction stayed pending
+and was replayed 510 times. Command-space and desired measured-contact
+coordinates are now separate; the tangent compensation persists as data while
+the completed correction action clears and the next guarded normal step
+advances. This repair has deterministic loop coverage but no new Genesis claim.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
