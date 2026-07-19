@@ -27,8 +27,6 @@ from scripts.developer_compute.object_store import (
 )
 from scripts.developer_compute.salad_api import SaladClient
 from scripts.developer_compute.salad_contracts import (
-    SaladCacheInput,
-    SaladCacheOutput,
     SaladJobEnvelope,
     SaladJobResult,
     SaladObjectDownload,
@@ -105,9 +103,6 @@ class SaladDispatcher:
         source_digest: str | None,
         source_ref: str | None = None,
         artifact_paths: tuple[str, ...] = (),
-        cache_inputs: tuple[SaladCacheInput, ...] = (),
-        cache_outputs: tuple[SaladCacheOutput, ...] = (),
-        trusted_cache_builder: bool = False,
         origin: JobOrigin = JobOrigin.DEVELOPMENT,
         timeout_seconds: int = 1800,
     ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
@@ -126,9 +121,6 @@ class SaladDispatcher:
             source_digest=source_digest,
             source_ref=source_ref,
             origin=origin,
-            cache_inputs=cache_inputs,
-            cache_outputs=cache_outputs,
-            trusted_cache_builder=trusted_cache_builder,
         )
         request, job_id, result = submitted[0]
         if result.exit_code != 0:
@@ -145,9 +137,6 @@ class SaladDispatcher:
         source_digest: str | None,
         origin: JobOrigin,
         source_ref: str | None = None,
-        cache_inputs: tuple[SaladCacheInput, ...] = (),
-        cache_outputs: tuple[SaladCacheOutput, ...] = (),
-        trusted_cache_builder: bool = False,
     ) -> tuple[tuple[RemoteJobRequest, str, SaladJobResult], ...]:
         """Upload one optional overlay, enqueue commands, and collect results."""
         if not specs or len(specs) > 4:
@@ -183,23 +172,16 @@ class SaladDispatcher:
                     source_ref=source_ref,
                     source_dirty=source_dirty,
                     source_digest=observed_digest,
-                    bundle_key=source.object_key if source is not None else None,
-                    bundle_sha256=source.sha256 if source is not None else None,
                     profile=execution_profile(spec.command),
                     command=spec.command,
                     timeout_seconds=spec.timeout_seconds,
-                    artifact_prefix=f"salad-results/{request_id}",
                     artifact_paths=spec.artifact_paths,
-                    requested_shards=spec.requested_shards,
                     created_at=created,
                 )
                 envelope = self.build_envelope(
                     request,
                     source,
                     artifact_paths=spec.artifact_paths,
-                    cache_inputs=cache_inputs,
-                    cache_outputs=cache_outputs,
-                    trusted_cache_builder=trusted_cache_builder,
                 )
                 job = self.salad.submit_job(
                     self.settings.queue_name,
@@ -228,9 +210,6 @@ class SaladDispatcher:
         source: StoredObject | None,
         *,
         artifact_paths: tuple[str, ...] = (),
-        cache_inputs: tuple[SaladCacheInput, ...] = (),
-        cache_outputs: tuple[SaladCacheOutput, ...] = (),
-        trusted_cache_builder: bool = False,
     ) -> SaladJobEnvelope:
         """Create fixed object capabilities without logging their query strings."""
         expires_seconds = 28_800
@@ -273,9 +252,6 @@ class SaladDispatcher:
             claim=claim,
             result=result,
             artifacts=artifacts,
-            cache_inputs=cache_inputs,
-            cache_outputs=cache_outputs,
-            trusted_cache_builder=trusted_cache_builder,
             expires_at=request.created_at + timedelta(seconds=expires_seconds),
         )
 

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   reconcile:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-control]
     environment: salad-pilot
     timeout-minutes: 10
     env:

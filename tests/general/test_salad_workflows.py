@@ -13,23 +13,23 @@ HEALTH = Path(".github/workflows/main-health.yml")
 WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
 QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
 CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
+OVH_COORDINATOR = ["self-hosted", "Linux", "X64", "robot-ci-control"]
 
 
 def _workflow(path: Path) -> dict[object, object]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def test_authoritative_ci_uses_salad_without_self_hosted_runners() -> None:
+def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     workflow = _workflow(CI)
     text = CI.read_text(encoding="utf-8")
 
     assert workflow[True]["pull_request"] is None
     assert workflow[True]["push"] == {"branches": ["main"]}
     assert set(workflow["jobs"]) == {"changes", "worker-image", "salad-ci"}
-    assert workflow["jobs"]["salad-ci"]["runs-on"] == "ubuntu-24.04"
+    assert workflow["jobs"]["salad-ci"]["runs-on"] == OVH_COORDINATOR
     assert workflow["jobs"]["salad-ci"]["environment"] == "salad-pilot"
-    assert "self-hosted" not in text
-    assert "robot-ci" not in text
+    assert all(job["runs-on"] == OVH_COORDINATOR for job in workflow["jobs"].values())
     assert "scripts.developer_compute.salad_ci" in text
     assert "salad-ci-general-shard" not in text
     assert "worker_image_changed" in text
@@ -40,13 +40,13 @@ def test_authoritative_ci_uses_salad_without_self_hosted_runners() -> None:
     assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
 
 
-def test_pilot_is_manual_and_uses_a_lightweight_hosted_coordinator() -> None:
+def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
     workflow = _workflow(PILOT)
     pilot = workflow["jobs"]["pilot"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
     assert workflow["permissions"] == {"contents": "read"}
-    assert pilot["runs-on"] == "ubuntu-24.04"
+    assert pilot["runs-on"] == OVH_COORDINATOR
     assert pilot["environment"] == "salad-pilot"
     text = PILOT.read_text(encoding="utf-8")
     assert "--only-group developer-compute" in text
@@ -55,13 +55,13 @@ def test_pilot_is_manual_and_uses_a_lightweight_hosted_coordinator() -> None:
     assert "start --no-wait" in text
 
 
-def test_idle_reconciler_is_hosted_and_never_contains_registry_secret() -> None:
+def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
     workflow = _workflow(RECONCILE)
     job = workflow["jobs"]["reconcile"]
     text = RECONCILE.read_text(encoding="utf-8")
 
     assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
-    assert job["runs-on"] == "ubuntu-24.04"
+    assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad-pilot"
     assert "salad_session reconcile" in text
     assert "SALAD_GHCR_READ_TOKEN" not in text
@@ -69,7 +69,7 @@ def test_idle_reconciler_is_hosted_and_never_contains_registry_secret() -> None:
     assert "salad_state push" in text
 
 
-def test_main_health_is_twice_daily_and_has_an_independent_watchdog() -> None:
+def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
     health = HEALTH.read_text(encoding="utf-8")
     watchdog = WATCHDOG.read_text(encoding="utf-8")
 
@@ -77,17 +77,16 @@ def test_main_health_is_twice_daily_and_has_an_independent_watchdog() -> None:
     assert 'timezone: "Europe/Dublin"' in health
     assert "cancel-in-progress: false" in health
     assert "authoritative_full: true" in health
-    assert "runs-on: ubuntu-24.04" in health
+    assert "runs-on: [self-hosted, Linux, X64, robot-ci-control]" in health
     assert "if: always()" in health
     assert 'cron: "17 5,17 * * *"' in watchdog
-    assert "runs-on: ubuntu-24.04" in watchdog
-    assert "self-hosted" not in watchdog
+    assert "runs-on: [self-hosted, Linux, X64, robot-ci-control]" in watchdog
 
 
-def test_qualification_evidence_has_no_self_hosted_runner_dependency() -> None:
+def test_qualification_evidence_uses_the_existing_ovh_runner() -> None:
     workflow = _workflow(QUALIFICATION)
 
-    assert workflow["jobs"]["m8-checked-in-evidence"]["runs-on"] == "ubuntu-24.04"
+    assert workflow["jobs"]["m8-checked-in-evidence"]["runs-on"] == OVH_COORDINATOR
 
 
 def test_cloud_build_publishes_an_immutable_private_image() -> None:

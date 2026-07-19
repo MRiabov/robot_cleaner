@@ -9,8 +9,6 @@ from typing import Self
 from pydantic import Field, model_validator
 
 from scripts.developer_compute.contracts import (
-    CacheManifest,
-    JobOrigin,
     RemoteJobRequest,
     StrictContract,
 )
@@ -43,23 +41,6 @@ class SaladObjectUpload(StrictContract):
     if_none_match: bool = False
 
 
-class SaladCacheInput(StrictContract):
-    """Compatible immutable L2 cache archive offered to one worker."""
-
-    manifest: CacheManifest
-    archive: SaladObjectDownload
-    destination: str = Field(pattern=r"^[a-z0-9][a-z0-9/_.-]+$")
-    native: bool = False
-
-
-class SaladCacheOutput(StrictContract):
-    """Predetermined L2 upload available only to trusted builders."""
-
-    namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]+$")
-    source: str = Field(pattern=r"^[a-z0-9][a-z0-9/_.-]+$")
-    target: SaladObjectUpload
-
-
 class SaladJobEnvelope(StrictContract):
     """Credential-minimized native-queue request consumed by Salad workers."""
 
@@ -69,9 +50,6 @@ class SaladJobEnvelope(StrictContract):
     claim: SaladObjectUpload
     result: SaladObjectUpload
     artifacts: SaladObjectUpload | None = None
-    cache_inputs: tuple[SaladCacheInput, ...] = ()
-    cache_outputs: tuple[SaladCacheOutput, ...] = ()
-    trusted_cache_builder: bool = False
     expires_at: datetime
 
     @model_validator(mode="after")
@@ -83,13 +61,6 @@ class SaladJobEnvelope(StrictContract):
             raise ValueError("SALAD_JOB_OVERLAY_MISMATCH")
         if self.expires_at <= self.request.created_at:
             raise ValueError("SALAD_JOB_URLS_EXPIRE_TOO_EARLY")
-        if self.cache_outputs and not self.trusted_cache_builder:
-            raise ValueError("SALAD_JOB_UNTRUSTED_CACHE_OUTPUT")
-        if self.trusted_cache_builder and self.request.origin not in {
-            JobOrigin.MAIN,
-            JobOrigin.SCHEDULED,
-        }:
-            raise ValueError("SALAD_JOB_CACHE_BUILDER_ORIGIN_INVALID")
         return self
 
     def redacted_summary(self) -> dict[str, object]:
@@ -100,20 +71,8 @@ class SaladJobEnvelope(StrictContract):
             "origin": self.request.origin,
             "profile": self.request.profile,
             "overlay_sha256": self.source.sha256 if self.source is not None else None,
-            "cache_inputs": len(self.cache_inputs),
-            "cache_outputs": len(self.cache_outputs),
             "expires_at": self.expires_at.isoformat(),
         }
-
-
-class SaladCacheObservation(StrictContract):
-    """Measured restore or publish event for one cache namespace."""
-
-    namespace: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]+$")
-    outcome: str = Field(pattern=r"^(hit|miss|published|rejected)$")
-    reason: str = Field(min_length=1)
-    bytes: int = Field(default=0, ge=0)
-    duration_seconds: float = Field(default=0.0, ge=0.0)
 
 
 class SaladArtifact(StrictContract):
@@ -143,7 +102,6 @@ class SaladJobResult(StrictContract):
     peak_rss_bytes: int = Field(default=0, ge=0)
     timings_seconds: dict[str, float] = Field(default_factory=dict)
     attempt_evidence: dict[str, str | int] = Field(default_factory=dict)
-    caches: tuple[SaladCacheObservation, ...] = ()
     artifact: SaladArtifact | None = None
 
     @model_validator(mode="after")

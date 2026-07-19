@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 import os
 import shutil
-import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.error import HTTPError, URLError
-from urllib.request import Request
+from urllib.error import HTTPError
 
 import pytest
 
-from scripts.developer_compute.contracts import CacheManifest
 from scripts.developer_compute.salad_api import (
     SaladApiError,
     SaladClient,
@@ -23,11 +19,7 @@ from scripts.developer_compute.salad_api import (
     SaladQueueJob,
     SaladRateLimit,
 )
-from scripts.developer_compute.salad_contracts import (
-    SaladCacheInput,
-    SaladObjectDownload,
-    SaladSessionState,
-)
+from scripts.developer_compute.salad_contracts import SaladSessionState
 from scripts.developer_compute.salad_dispatch import SaladDispatcher
 from scripts.developer_compute.salad_session import SaladSessionManager, SaladSettings
 from scripts.developer_compute.salad_worker import SaladWorker
@@ -56,29 +48,6 @@ def _settings(tmp_path: Path) -> SaladSettings:
         worker_image="public.invalid/worker@sha256:abc",
         credential_path=tmp_path / "salad-key",
         state_path=tmp_path / "state.json",
-    )
-
-
-def _manifest(lock_digest: str, cpu_features: tuple[str, ...]) -> CacheManifest:
-    return CacheManifest(
-        namespace="genesis",
-        object_key="developer-compute/cache/genesis",
-        sha256="b" * 64,
-        size_bytes=1,
-        image_digest="image",
-        operating_system="ubuntu-24.04",
-        architecture=__import__("platform").machine(),
-        python_revision="3.12",
-        lock_digest=lock_digest,
-        compiler_revision="gcc",
-        genesis_revision="1.2.2",
-        quadrants_revision="1.0.2",
-        numba_revision="0.61.2",
-        cpu_features=cpu_features,
-        source_digest="a" * 64,
-        scene_format_digest="c" * 64,
-        producer_revision="d" * 40,
-        created_at=datetime.now(tz=UTC),
     )
 
 
@@ -147,53 +116,6 @@ def test_queue_timeout_cancels_job_without_retrying_command(
             submitted_at=datetime.now(tz=UTC),
         )
     assert queue.cancelled == ["job-1"]
-
-
-def test_compatible_l2_cache_restores_and_r2_outage_fails_closed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "source"
-    source.mkdir()
-    (source / "uv.lock").write_text("lock\n")
-    payload_root = tmp_path / "payload"
-    payload_root.mkdir()
-    (payload_root / "compiled.bin").write_bytes(b"compiled")
-    archive = tmp_path / "cache.tar.gz"
-    with tarfile.open(archive, "w:gz") as stream:
-        stream.add(payload_root / "compiled.bin", arcname="compiled.bin")
-    data = archive.read_bytes()
-    lock_digest = hashlib.sha256(b"lock\n").hexdigest()
-    monkeypatch.setattr(
-        "scripts.developer_compute.salad_worker._cpu_features", lambda: ("avx2",)
-    )
-    item = SaladCacheInput(
-        manifest=_manifest(lock_digest, ("avx2",)),
-        archive=SaladObjectDownload(
-            object_key="developer-compute/cache/archive",
-            sha256=hashlib.sha256(data).hexdigest(),
-            size_bytes=len(data),
-            download_url="https://objects.invalid/cache",
-        ),
-        destination="genesis/exact",
-        native=True,
-    )
-    worker = SaladWorker(
-        work_root=tmp_path / "work",
-        cache_root=tmp_path / "cache",
-        opener=lambda _request, **_kwargs: _Response(data),
-    )
-
-    observations = worker._restore_caches((item,), source)
-
-    assert observations[0].outcome == "hit"
-    assert (tmp_path / "cache/genesis/exact/compiled.bin").read_bytes() == b"compiled"
-
-    def unavailable(_request: Request, *, timeout: int) -> _Response:
-        raise URLError("unavailable")
-
-    worker.opener = unavailable
-    with pytest.raises(RuntimeError, match="SALAD_OBJECT_DOWNLOAD_FAILED"):
-        worker._download("https://objects.invalid/missing", tmp_path / "missing")
 
 
 def test_l1_eviction_removes_oldest_entry_below_five_gb(

@@ -6,8 +6,8 @@ robot-policy qualification evidence.
 
 ## Architecture
 
-SaladCloud is the only remote execution provider. GitHub Actions is a
-lightweight coordinator: it detects affected tiers, starts or reuses four
+SaladCloud is the only remote execution provider. The existing OVH host runs
+one GitHub self-hosted coordinator slot: it detects affected tiers, starts or reuses four
 Salad workers, identifies the exact Git source revision, submits
 native Job Queue requests, restores evidence, and reports the result. Salad
 workers are not GitHub self-hosted runners. They receive one repository-scoped,
@@ -17,23 +17,24 @@ durable R2 credential.
 ```mermaid
 flowchart LR
     DEV["Developer or coding agent"] --> DISPATCH["Local/remote dispatcher"]
-    PR["PR, main, or health schedule"] --> GHA["GitHub-hosted coordinator"]
+    PR["PR, main, or health schedule"] --> OVH["OVH coordinator"]
     DISPATCH -->|"small"| LOCAL["One local slot"]
     DISPATCH -->|"heavy"| QUEUE["Salad native queue"]
-    GHA --> QUEUE
+    OVH --> QUEUE
     QUEUE --> WORKERS["Zero to four 8-vCPU workers"]
     GIT["GitHub exact commit fetch"] --> WORKERS
-    R2["R2 overlays, cache, and evidence"] <--> WORKERS
-    HEALTH["04:17 and 16:17 main health"] --> GHA
+    R2["R2 overlays and evidence"] <--> WORKERS
+    HEALTH["04:17 and 16:17 main health"] --> OVH
     HEALTH --> ISSUE["One deduplicated incident issue"]
 ```
 
-There is no OVH/Hetzner controller, GitHub JIT registration, public worker
-endpoint, or persistent CI VM. A GitHub-hosted five-minute reconciler stops the
-Salad group after 90 observed idle minutes. The USD 40 warning and USD 60 stop
+OVH does not execute project checks, tests, Genesis, or renders; it only runs
+the lightweight GitHub Actions coordinator and reconciler. There is no Hetzner
+provider, GitHub JIT registration, or public worker endpoint. The five-minute
+OVH reconciler stops the Salad group after 90 observed idle minutes. The USD 40 warning and USD 60 stop
 are emergency guardrails based on observed instance seconds, not a forecast.
 The small credential-free accounting ledger is persisted in coordinator-only
-R2 state so hosted runner replacement cannot reset the monthly total.
+R2 state so runner replacement cannot reset the monthly total.
 Session status also records Salad's non-binding Batch and on-call availability
 estimate for the exact 8-vCPU/16-GB/25-GB profile. The estimate informs cold
 start expectations but never converts a queued placement into a false failure.
@@ -96,11 +97,10 @@ environment make dependency drift fail closed. Changes to the lockfile or
 worker runtime trigger Google Cloud Build from CI; ordinary source changes do
 not rebuild the image.
 
-Workers keep disposable dependency, Genesis, Numba, scene, and test-selection
-L1 caches. R2 objects are immutable L2. Native caches require an exact CPU
-feature and toolchain identity. Pull requests and development jobs may read
-promoted caches but cannot publish them. Only successful trusted authoritative
-jobs may promote dependency or compiled caches.
+Workers keep disposable dependency, Genesis, Numba, scene, testmon, and Git object L1
+caches. They are intentionally best-effort and disappear with an instance.
+Shared L2 cache promotion is not implemented; R2 carries source overlays,
+results, artifacts, and the small accounting ledger only.
 
 Workers run one command at a time in a fresh source directory. Requested
 artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
@@ -109,16 +109,19 @@ evicted before free disk falls below 5 GB.
 
 ## CI And Main Health
 
-`.github/workflows/ci.yml` uses GitHub-hosted coordination and Salad execution.
+`.github/workflows/ci.yml` uses the OVH self-hosted coordinator and Salad execution.
 It runs quality, then one or four general jobs, then sequential Genesis.
-Lockfile, task-runner, workflow, and broad lifecycle changes force full tiers.
+Testmon selects affected tests from a warm worker-local database and runs the
+complete selected tier on a cold cache miss. An immutable cross-worker baseline
+is deferred and is not claimed.
 Ordinary failures are not rerun.
 
 `.github/workflows/main-health.yml` requests complete general and Genesis tiers
-at 04:17 and 16:17 `Europe/Dublin`. Its final reporter runs independently on a
-GitHub-hosted runner and evaluates every required step plus restored JUnit. A
-watchdog at 05:17 and 17:17 treats a missing, stuck, cancelled, incomplete, or
-unreported run as red.
+at 04:17 and 16:17 `Europe/Dublin`. Its final reporter evaluates every required
+step plus restored JUnit. A watchdog at 05:17 and 17:17 treats a missing, stuck,
+cancelled, incomplete, or unreported run as red. Both use OVH, so an OVH outage
+delays notification until the runner returns; GitHub-hosted independence is not
+claimed while the repository has no hosted Actions capacity.
 
 At most one open issue has label `ci-main-health`. The first failure assigns and
 mentions `CI_HEALTH_NOTIFY_LOGIN` (repository owner by default). Identical

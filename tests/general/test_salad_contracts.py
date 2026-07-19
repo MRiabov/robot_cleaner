@@ -23,11 +23,8 @@ def _request(origin: JobOrigin = JobOrigin.DEVELOPMENT) -> RemoteJobRequest:
         base_revision="a" * 40,
         source_dirty=True,
         source_digest="b" * 64,
-        bundle_key="developer-compute/overlay/a",
-        bundle_sha256="c" * 64,
         profile=ExecutionProfile.GENERAL_TESTS,
         command=("just", "test-general"),
-        artifact_prefix="salad/results/salad-job-0001",
         created_at=datetime(2026, 7, 19, tzinfo=UTC),
     )
 

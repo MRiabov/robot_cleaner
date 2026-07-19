@@ -25,7 +25,7 @@ concurrency:
 jobs:
   changes:
     name: Plan Salad CI
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-control]
     timeout-minutes: 10
     outputs:
       python_changed: ${{ steps.plan.outputs.python }}
@@ -94,7 +94,6 @@ jobs:
               deploy/developer-compute-salad/github_known_hosts | \
               deploy/developer-compute-salad/start-worker | \
               scripts/source_safety.py | \
-              scripts/developer_compute/cache_policy.py | \
               scripts/developer_compute/command_policy.py | \
               scripts/developer_compute/contracts.py | \
               scripts/developer_compute/salad_contracts.py | \
@@ -118,7 +117,7 @@ jobs:
     name: Build Salad worker image
     needs: changes
     if: needs.changes.outputs.worker_image_changed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-control]
     environment: salad-pilot
     timeout-minutes: 60
     permissions:
@@ -174,7 +173,7 @@ jobs:
       always() &&
       needs.changes.outputs.python_changed == 'true' &&
       (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-control]
     environment: salad-pilot
     timeout-minutes: 120
     env:

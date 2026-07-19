@@ -70,6 +70,7 @@ def main() -> int:
         "--timeout=30",
         "--durations=0",
         "--durations-min=60.0",
+        "--testmon-noselect",
     )
     if arguments.junit is not None:
         arguments.junit.parent.mkdir(parents=True, exist_ok=True)

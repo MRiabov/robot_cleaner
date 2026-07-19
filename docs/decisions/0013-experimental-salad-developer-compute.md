@@ -20,8 +20,9 @@ GitHub runner registration.
 
 ## Decision
 
-Use Salad as the sole remote developer-compute and CI provider. GitHub-hosted
-Actions coordinate jobs but never execute the CPU-heavy commands. Four Batch
+Use Salad as the sole remote developer-compute and CI provider. Keep one fixed
+OVH machine as a lightweight GitHub Actions coordinator; it never executes the
+CPU-heavy commands. Four Batch
 replicas run one native-queue job each. General CI enqueues up to four shards;
 Genesis remains one sequential job. The group stays warm and scales to zero
 after 90 observed idle minutes.
@@ -39,8 +40,9 @@ environment or worker runtime changes. Ordinary commits travel in the source
 overlay. Every container update resubmits the complete container definition and
 write-only registry authentication.
 
-Retire the OVH/Hetzner controller, provider adapters, JIT runners, provisioning,
-and hourly-boundary logic. Retain Lightning only as a manual emergency fallback.
+Retire Hetzner, provider adapters, JIT provisioning, and hourly-boundary logic.
+Retain the existing OVH runner only as the event bridge, queue coordinator,
+reconciler, and health reporter. Retain Lightning as a manual emergency fallback.
 
 ## Consequences
 
@@ -57,14 +59,15 @@ Negative:
 - Cold allocation can be too slow for interactive work.
 - Batch CPU is interruptible and hardware identity varies.
 - A dependency change requires an image build and rollout before CI execution.
-- L1 caches disappear with workers; native R2 caches require exact CPU features.
-- GitHub-hosted coordination consumes Actions minutes, though not heavy CPU time.
+- L1 caches disappear with workers; shared L2 cache promotion is deferred.
+- Main-health reporting shares the OVH failure domain and may be delayed by an
+  OVH outage.
 
 ## Validation
 
 The route remains draft until the [Salad delivery tracker](../development/tasks/salad-developer-compute-experiment.md)
 records the required cold/warm observations, at least 20 real jobs, four-way
 fan-out without duplicate execution, Genesis and rendering comparisons, worker
-replacement/cache restoration, interruption behavior, and notification tests.
+replacement, interruption behavior, and notification tests.
 Failure of a performance gate triggers an explicit provider decision; it does
 not authorize hiding failures or retrying authoritative attempts.

@@ -24,7 +24,6 @@ def _request(command: tuple[str, ...]) -> RemoteJobRequest:
         source_digest="b" * 64,
         profile=ExecutionProfile.GENERAL_TESTS,
         command=command,
-        artifact_prefix="salad-results/salad-ci-request",
         created_at=datetime.now(tz=UTC),
     )
 

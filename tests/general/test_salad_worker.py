@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -13,16 +12,13 @@ from urllib.request import Request
 import pytest
 
 from scripts.developer_compute.contracts import (
-    CacheManifest,
     ExecutionProfile,
     JobOrigin,
     RemoteJobRequest,
 )
 from scripts.developer_compute.salad_contracts import (
-    SaladCacheInput,
     SaladJobEnvelope,
     SaladJobStatus,
-    SaladObjectDownload,
     SaladObjectUpload,
 )
 from scripts.developer_compute.salad_source import source_tree_digest
@@ -98,7 +94,6 @@ def _envelope(
     transport: _ObjectTransport,
     *,
     command: tuple[str, ...] = ("just", "check"),
-    cache_inputs: tuple[SaladCacheInput, ...] = (),
 ) -> tuple[SaladJobEnvelope, Path]:
     source_root, revision = _source(tmp_path)
     created = datetime.now(tz=UTC)
@@ -109,7 +104,6 @@ def _envelope(
         source_digest="a" * 64,
         profile=ExecutionProfile.GENERAL_TESTS,
         command=command,
-        artifact_prefix="salad/results/salad-job-0001",
         artifact_paths=("result.txt",),
         created_at=created,
     )
@@ -118,7 +112,6 @@ def _envelope(
         claim=_upload("claim", immutable=True),
         result=_upload("result"),
         artifacts=_upload("artifacts", media_type="application/gzip"),
-        cache_inputs=cache_inputs,
         expires_at=created + timedelta(hours=8),
     ), source_root
 
@@ -153,6 +146,22 @@ def test_salad_worker_never_syncs_or_exposes_source_key_to_commands(
 
     assert environment["UV_NO_SYNC"] == "1"
     assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in environment
+
+
+def test_salad_worker_links_separate_warm_testmon_databases(tmp_path: Path) -> None:
+    root = tmp_path / "checkout"
+    root.mkdir()
+    worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
+
+    worker._link_testmon_cache(root, ExecutionProfile.GENERAL_TESTS)
+    general = (root / ".testmondata").resolve(strict=False)
+    (root / ".testmondata").write_bytes(b"general-db")
+    worker._link_testmon_cache(root, ExecutionProfile.GENESIS)
+    genesis = (root / ".testmondata").resolve(strict=False)
+
+    assert general == tmp_path / "cache/testmon/general.sqlite"
+    assert general.read_bytes() == b"general-db"
+    assert genesis == tmp_path / "cache/testmon/genesis.sqlite"
 
 
 def test_salad_worker_publishes_claim_result_and_artifact(
@@ -295,61 +304,3 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
     )
     assert (tmp_path / "cache/git/robot-cleaner.git").is_dir()
     assert not (directory / "github-source-key").exists()
-
-
-def test_salad_worker_rejects_native_cache_for_other_cpu(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    transport = _ObjectTransport({})
-    cache_source, _ = _source(tmp_path / "cache-source")
-    path = tmp_path / "cache.tar.gz"
-    with tarfile.open(path, "w:gz") as archive:
-        archive.add(cache_source, arcname=".")
-    transport.downloads["https://objects.invalid/cache"] = path.read_bytes()
-    lock_digest = __import__("hashlib").sha256(b"lock\n").hexdigest()
-    manifest = CacheManifest(
-        namespace="genesis",
-        object_key="developer-compute/cache/genesis",
-        sha256="b" * 64,
-        size_bytes=path.stat().st_size,
-        image_digest="image",
-        operating_system="ubuntu-24.04",
-        architecture="x86_64",
-        python_revision="3.12",
-        lock_digest=lock_digest,
-        compiler_revision="gcc",
-        genesis_revision="1.2.2",
-        quadrants_revision="1.0.2",
-        numba_revision="0.61.2",
-        cpu_features=("impossible-feature",),
-        source_digest="a" * 64,
-        scene_format_digest="c" * 64,
-        producer_revision="d" * 40,
-        created_at=datetime.now(tz=UTC),
-    )
-    cache = SaladCacheInput(
-        manifest=manifest,
-        archive=SaladObjectDownload(
-            object_key=manifest.object_key,
-            sha256=__import__("hashlib").sha256(path.read_bytes()).hexdigest(),
-            size_bytes=path.stat().st_size,
-            download_url="https://objects.invalid/cache",
-        ),
-        destination="genesis/test",
-        native=True,
-    )
-    envelope, source = _envelope(tmp_path / "job", transport, cache_inputs=(cache,))
-    monkeypatch.setattr(
-        "scripts.developer_compute.salad_worker.subprocess.run",
-        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0),
-    )
-
-    result = SaladWorker(
-        work_root=tmp_path / "work",
-        cache_root=tmp_path / "cache",
-        opener=transport,
-        source_preparer=_source_preparer(source),
-    ).execute(envelope)
-
-    assert result.caches[0].outcome == "rejected"
-    assert result.caches[0].reason == "CACHE_CPU_FEATURES_MISMATCH"

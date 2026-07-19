@@ -1,4 +1,4 @@
-"""Immutable R2 storage for source bundles, caches, and CI artifacts."""
+"""Immutable R2 storage for source overlays and CI artifacts."""
 
 from __future__ import annotations
 
@@ -103,22 +103,6 @@ class ImmutableObjectStore:
         finally:
             temporary.unlink(missing_ok=True)
         return destination
-
-    def describe(
-        self, *, object_key: str, expected_sha256: str, media_type: str
-    ) -> StoredObject:
-        """Resolve size from R2 while verifying immutable digest metadata."""
-        response = self.client.head_object(Bucket=self.bucket, Key=object_key)
-        size = response.get("ContentLength")
-        if not isinstance(size, int) or size < 0:
-            raise ValueError("DEVELOPER_STORE_REMOTE_SIZE_INVALID")
-        _verify(response, expected_sha256, size, object_key)
-        return StoredObject(
-            object_key=object_key,
-            sha256=expected_sha256,
-            size_bytes=size,
-            media_type=media_type,
-        )
 
 
 def _verify(

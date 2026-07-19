@@ -174,7 +174,6 @@ def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> N
         source_digest="b" * 64,
         profile=ExecutionProfile.GENERAL_TESTS,
         command=("just", "test-general"),
-        artifact_prefix="salad/results/salad-job-0001",
         created_at=created,
     )
     envelope = dispatcher.build_envelope(request, None)

@@ -8,9 +8,9 @@ Base: `main`
 ## Outcome
 
 Four Salad CPU workers execute developer jobs, PR CI, and authoritative main
-health through the native Job Queue. GitHub-hosted runners coordinate only.
+health through the native Job Queue. One fixed OVH self-hosted runner coordinates only.
 Workers consume short-lived object capabilities, claim attempts immutably,
-preserve compatible caches, and return complete terminal evidence.
+preserve disposable L1 caches, and return complete terminal evidence.
 
 ## Scope And Invariants
 
@@ -36,12 +36,12 @@ preserve compatible caches, and return complete terminal evidence.
 - `salad_contracts.py`: versioned envelope, result, and session state.
 - `salad_source.py`: deterministic patch/untracked overlay and safe application
   over an exact Git-fetched commit.
-- `salad_worker.py`: single-slot execution, immutable claim, cache and artifact handling.
+- `salad_worker.py`: single-slot execution, immutable claim, L1 and artifact handling.
 - `salad_session.py`: explicit start/status/stop and measured instance accounting.
 - `salad_dispatch.py`: R2 capabilities, native queue polling, verified restoration.
 - `salad_ci.py`: one-source native-queue fan-out and terminal aggregation.
-- `ci.yml`: GitHub-hosted coordination, conditional Cloud Build, rollout, and CI.
-- `salad-reconcile.yml`: five-minute hosted idle reaper with no persistent VM.
+- `ci.yml`: OVH coordination, conditional Cloud Build, rollout, and Salad CI.
+- `salad-reconcile.yml`: five-minute OVH idle reconciler.
 - `main-health*.yml`: twice-daily authoritative CI, incident reporter, and watchdog.
 
 ## Required Pilot Evidence
@@ -49,7 +49,7 @@ preserve compatible caches, and return complete terminal evidence.
 Store raw session-state and dispatch JSON outside Git under
 `artifacts/development/salad-pilot/<pilot-id>/`. Never hand-edit provider
 timestamps. Each job record must retain queue/command time, instance and machine
-IDs, CPU model/features, RSS, cache observations, terminal status, worker time,
+IDs, CPU model/features, RSS, terminal status, worker time,
 and restored artifact identity. Session records retain each instance allocation
 time, aggregate running seconds, compute seconds, idle tail, and measured cost.
 
@@ -59,7 +59,7 @@ Run and record:
 - [ ] At least 20 real jobs and at least 10 labelled warm observations.
 - [ ] `just check`, four-way general fan-out, sequential Genesis, and one CPU render.
 - [ ] A four-vCPU/eight-GB control group using a separately named pilot group.
-- [ ] One idle-worker replacement followed by compatible L2 restoration.
+- [ ] One idle-worker replacement followed by warm-up evidence.
 - [ ] One active-worker interruption with a terminal interrupted attempt.
 - [ ] Secret scan across Git, image history, logs, queue results, and artifacts.
 
@@ -72,7 +72,7 @@ Run and record:
 - [ ] Genesis atlas construction <= 180 seconds.
 - [ ] No representative OOM.
 - [ ] No interrupted or failed attempt becomes green.
-- [ ] Compatible L2 restores after worker replacement.
+- [ ] A replacement worker warms successfully without stale source or cache state.
 - [ ] General throughput improves at least 20% over the former route, or queue
       contention disappears without a per-job p95 regression above 10%.
 - [ ] Genesis and rendering p95 stay within 10% of the recorded former baseline.

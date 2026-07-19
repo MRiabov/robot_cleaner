@@ -20,12 +20,10 @@ from typing import Callable, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from scripts.developer_compute.cache_policy import authorize_cache_promotion
 from scripts.developer_compute.command_policy import validate_validation_command
+from scripts.developer_compute.contracts import ExecutionProfile
 from scripts.developer_compute.salad_contracts import (
     SaladArtifact,
-    SaladCacheInput,
-    SaladCacheObservation,
     SaladJobEnvelope,
     SaladJobResult,
     SaladJobStatus,
@@ -71,12 +69,11 @@ class SaladWorker:
             raise RuntimeError("SALAD_WORKER_BUSY")
         started = datetime.now(tz=UTC)
         directory = Path(tempfile.mkdtemp(prefix="salad-job-", dir=self._work_root()))
-        caches: list[SaladCacheObservation] = []
         try:
             if started >= envelope.expires_at:
                 raise ValueError("SALAD_JOB_URLS_EXPIRED")
             source_root = self.source_preparer(envelope, directory)
-            caches.extend(self._restore_caches(envelope.cache_inputs, source_root))
+            self._link_testmon_cache(source_root, envelope.request.profile)
             command = validate_validation_command(envelope.request.command)
             claim = json.dumps(
                 {
@@ -93,17 +90,12 @@ class SaladWorker:
                     SaladJobStatus.INTERRUPTED,
                     125,
                     "SALAD_WORKER_INTERRUPTED",
-                    caches,
                 )
                 self._publish_result(envelope, result)
                 return result
-            result = self._run(envelope, source_root, command, started, caches)
-            if result.status is SaladJobStatus.SUCCEEDED:
-                caches.extend(self._publish_caches(envelope, source_root))
+            result = self._run(envelope, source_root, command, started)
             artifact = self._publish_artifacts(envelope, source_root, directory)
-            result = result.model_copy(
-                update={"caches": tuple(caches), "artifact": artifact}
-            )
+            result = result.model_copy(update={"artifact": artifact})
             self._publish_result(envelope, result)
             return result
         finally:
@@ -270,7 +262,6 @@ class SaladWorker:
         root: Path,
         command: tuple[str, ...],
         started: datetime,
-        caches: list[SaladCacheObservation],
     ) -> SaladJobResult:
         command_started = time.monotonic()
         environment = self._environment(root)
@@ -309,7 +300,6 @@ class SaladWorker:
             status,
             exit_code,
             failure,
-            caches,
             command_seconds=round(time.monotonic() - command_started, 6),
             attempt_evidence={
                 "stdout_sha256": _file_sha256(stdout_path),
@@ -326,7 +316,6 @@ class SaladWorker:
         status: SaladJobStatus,
         exit_code: int,
         failure_code: str | None,
-        caches: list[SaladCacheObservation],
         *,
         command_seconds: float = 0.0,
         attempt_evidence: dict[str, str | int] | None = None,
@@ -346,83 +335,7 @@ class SaladWorker:
             * 1024,
             timings_seconds={"command": command_seconds},
             attempt_evidence=attempt_evidence or {},
-            caches=tuple(caches),
         )
-
-    def _restore_caches(
-        self, inputs: tuple[SaladCacheInput, ...], source_root: Path
-    ) -> list[SaladCacheObservation]:
-        observations: list[SaladCacheObservation] = []
-        lock_digest = _optional_file_digest(source_root / "uv.lock")
-        for item in inputs:
-            started = time.monotonic()
-            reason = _cache_compatibility(item, lock_digest)
-            if reason is not None:
-                observations.append(
-                    SaladCacheObservation(
-                        namespace=item.manifest.namespace,
-                        outcome="rejected",
-                        reason=reason,
-                        duration_seconds=round(time.monotonic() - started, 6),
-                    )
-                )
-                continue
-            archive = self.cache_root / "downloads" / f"{item.archive.sha256}.tar.gz"
-            self._download(item.archive.download_url, archive)
-            if (
-                archive.stat().st_size != item.archive.size_bytes
-                or _file_sha256(archive) != item.archive.sha256
-            ):
-                raise ValueError("SALAD_CACHE_DOWNLOAD_MISMATCH")
-            target = _safe_child(self.cache_root, item.destination)
-            _extract_tar(archive, target)
-            observations.append(
-                SaladCacheObservation(
-                    namespace=item.manifest.namespace,
-                    outcome="hit",
-                    reason="CACHE_COMPATIBLE",
-                    bytes=item.archive.size_bytes,
-                    duration_seconds=round(time.monotonic() - started, 6),
-                )
-            )
-        return observations
-
-    def _publish_caches(
-        self, envelope: SaladJobEnvelope, source_root: Path
-    ) -> list[SaladCacheObservation]:
-        observations: list[SaladCacheObservation] = []
-        for item in envelope.cache_outputs:
-            allowed, reason = authorize_cache_promotion(
-                namespace=item.namespace,
-                origin=envelope.request.origin,
-                job_succeeded=True,
-                cache_builder=envelope.trusted_cache_builder,
-                authoritative_full_main=envelope.trusted_cache_builder,
-            )
-            if not allowed:
-                observations.append(
-                    SaladCacheObservation(
-                        namespace=item.namespace, outcome="rejected", reason=reason
-                    )
-                )
-                continue
-            source = _safe_child(self.cache_root, item.source)
-            if not source.exists():
-                continue
-            started = time.monotonic()
-            archive = source_root.parent / f"cache-{item.namespace}.tar.gz"
-            _archive_path(source, archive)
-            self._upload_required(item.target, archive.read_bytes())
-            observations.append(
-                SaladCacheObservation(
-                    namespace=item.namespace,
-                    outcome="published",
-                    reason=reason,
-                    bytes=archive.stat().st_size,
-                    duration_seconds=round(time.monotonic() - started, 6),
-                )
-            )
-        return observations
 
     def _publish_artifacts(
         self, envelope: SaladJobEnvelope, root: Path, directory: Path
@@ -476,6 +389,20 @@ class SaladWorker:
         environment["PYTHONPATH"] = os.pathsep.join((str(root / "src"), str(root)))
         return environment
 
+    def _link_testmon_cache(self, root: Path, profile: ExecutionProfile) -> None:
+        """Keep affected-test state across fresh worktrees on one warm worker."""
+        tier = {
+            ExecutionProfile.GENERAL_TESTS: "general",
+            ExecutionProfile.GENESIS: "genesis",
+        }.get(profile)
+        if tier is None:
+            return
+        target = self.cache_root / "testmon" / f"{tier}.sqlite"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        link = root / ".testmondata"
+        link.unlink(missing_ok=True)
+        link.symlink_to(target)
+
     def _download(self, url: str, destination: Path) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         request = Request(url, method="GET")
@@ -522,42 +449,11 @@ class SaladWorker:
             ) if oldest.is_dir() else oldest.unlink()
 
 
-def _cache_compatibility(item: SaladCacheInput, lock_digest: str | None) -> str | None:
-    manifest = item.manifest
-    if manifest.architecture != platform.machine():
-        return "CACHE_ARCHITECTURE_MISMATCH"
-    if lock_digest is not None and manifest.lock_digest != lock_digest:
-        return "CACHE_LOCK_DIGEST_MISMATCH"
-    if item.native and manifest.cpu_features != _cpu_features():
-        return "CACHE_CPU_FEATURES_MISMATCH"
-    return None
-
-
 def _safe_child(root: Path, relative: str) -> Path:
     path = PurePosixPath(relative)
     if path.is_absolute() or ".." in path.parts:
         raise ValueError("SALAD_WORKER_PATH_INVALID")
     return root.joinpath(*path.parts)
-
-
-def _extract_tar(archive: Path, destination: Path) -> None:
-    destination.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive, "r:gz") as stream:
-        for member in stream.getmembers():
-            path = PurePosixPath(member.name)
-            if (
-                path.is_absolute()
-                or ".." in path.parts
-                or member.issym()
-                or member.islnk()
-            ):
-                raise ValueError("SALAD_CACHE_ARCHIVE_INVALID")
-        stream.extractall(destination, filter="data")
-
-
-def _archive_path(source: Path, destination: Path) -> None:
-    with tarfile.open(destination, "w:gz") as stream:
-        stream.add(source, arcname=".", recursive=True)
 
 
 def _cpu_model() -> str:

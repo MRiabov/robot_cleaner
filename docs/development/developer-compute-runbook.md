@@ -81,7 +81,7 @@ during the cutover; it is the authoritative CI environment despite the legacy
 ## Worker Image
 
 CI rebuilds the worker only when `uv.lock`, `pyproject.toml`, the Dockerfile,
-startup script, worker service, command/cache policy, source safety, or boundary
+startup script, worker service, command policy, source safety, or boundary
 contracts change. `.gcloudignore` limits upload to those inputs. Cloud Build
 pushes a revision tag and reports an immutable digest. The same CI run starts
 the existing group and rolls out the digest using the protected GHCR read
@@ -101,12 +101,12 @@ never run on an older baked environment.
 
 Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
-1. A GitHub-hosted job detects affected tiers and image inputs.
+1. The OVH `robot-ci-control` runner detects affected tiers and image inputs.
 2. Cloud Build runs only if the baked environment/runtime changed.
-3. One GitHub-hosted coordinator materializes credentials into mode-0600 files.
+3. The same OVH coordinator materializes credentials into mode-0600 files.
 4. It starts or reuses four Batch replicas.
 5. Quality runs first. Full general CI enqueues four duration-balanced jobs
-   before waiting; affected general CI enqueues one job.
+   before waiting; affected general CI uses one worker's warm testmon cache.
 6. Genesis is submitted only after general succeeds and uses one worker.
 7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
 8. Credentials are deleted. Workers remain warm for later development.
@@ -167,8 +167,8 @@ treated as exposed.
 
 Keep provider timestamps and queue results outside Git under
 `artifacts/development/salad-pilot/`. Record cold allocation, warm queue wait,
-execution duration, CPU identity/features, peak RSS, cache observations,
-worker-seconds, idle seconds, and cost. Required gates remain in the
+execution duration, CPU identity/features, peak RSS, worker-seconds, idle
+seconds, and cost. Required gates remain in the
 [delivery tracker](tasks/salad-developer-compute-experiment.md). Unit tests prove
 contracts; they do not replace real four-worker, Genesis, rendering,
-interruption, cache-restoration, and notification demonstrations.
+interruption, worker-replacement, and notification demonstrations.
