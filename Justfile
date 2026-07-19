@@ -192,9 +192,13 @@ render-m9-robot-sensor-rig registration="artifacts/milestone-9/environment-sourc
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
 
-# Render O7's exact procedural vegetation meshes and diagnostic passes in Genesis.
-render-m8-o7-vegetation output_dir="artifacts/milestone-8/o7-vegetation":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --output-dir {{output_dir}}
+# Selectively fetch and prepare the pinned CC0 O7 bush/hedge/vine catalog.
+prepare-m8-o7-vegetation-catalog output_dir="artifacts/milestone-8/o7-imported-vegetation-catalog":
+    uv run --locked python scripts/prepare_m8_o7_vegetation_catalog.py --output-dir {{quote(output_dir)}}
+
+# Render O7's exact imported foliage, proxy geometry, and diagnostic passes in Genesis.
+render-m8-o7-vegetation asset_root="artifacts/milestone-8/o7-imported-vegetation-catalog" output_dir="artifacts/milestone-8/o7-vegetation" tree_model="include":
+    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o7-vegetation --asset-root {{quote(asset_root)}} --output-dir {{quote(output_dir)}} {{if tree_model == "skip" { "--skip-tree-model" } else { "--include-tree-model" }}}
 
 # Render one O9 seeded street row and its kinematic context aggregates.
 render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" output_dir="artifacts/milestone-8/o9-neighbourhood-context":

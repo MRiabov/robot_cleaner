@@ -9,6 +9,7 @@ import pytest
 import trimesh
 from PIL import Image
 from pxr import Usd, UsdGeom, UsdShade
+from pygltflib import GLTF2
 
 from robot_cleaner.domain.procedural_environment import InteractionRole
 from robot_cleaner.simulation.openusd.assets import (
@@ -112,6 +113,40 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
         stage.GetPrimAtPath("/Asset").GetCustomDataByKey("m8:runtime_glb_sha256")
         == first.runtime_glb_sha256
     )
+
+
+def test_prepared_cutout_texture_remains_masked_and_two_sided(tmp_path: Path) -> None:
+    source = tmp_path / "cutout.glb"
+    mesh = trimesh.creation.box(extents=(1.0, 0.5, 0.25))
+    texture = Image.new("RGBA", (2, 2), (30, 120, 35, 255))
+    texture.putpixel((0, 0), (30, 120, 35, 0))
+    mesh.visual = trimesh.visual.TextureVisuals(
+        uv=np.tile(np.array(((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))), (3, 1))[
+            : len(mesh.vertices)
+        ],
+        image=texture,
+    )
+    mesh.export(source, file_type="glb")
+
+    prepared = prepare_runtime_asset(
+        RuntimeAssetRequest(
+            asset_id="fixture.cutout",
+            source_glb=source,
+            source_sha256=sha256(source.read_bytes()).hexdigest(),
+            license_id="PROJECT-OWNED",
+            source_uri="project://m8/fixtures/cutout",
+            source_revision="fixture-v1",
+            target_triangles=12,
+            texture_max_px=64,
+        ),
+        tmp_path / "prepared",
+    )
+
+    runtime = GLTF2().load(str(prepared.runtime_glb))
+    assert runtime.materials
+    assert runtime.materials[0].alphaMode == "MASK"
+    assert runtime.materials[0].alphaCutoff == 0.5
+    assert runtime.materials[0].doubleSided is True
 
 
 def test_prepared_p4_fixture_writes_a_verified_complete_runtime_asset_closure(

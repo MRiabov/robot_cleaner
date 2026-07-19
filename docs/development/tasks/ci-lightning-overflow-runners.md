@@ -1,4 +1,4 @@
-# Agent Task: Offload ordinary CI to Lightning Studio
+# Agent Task: Offload CI to Lightning Studio
 
 Status: Implemented — independent CI verification pending
 Owner: Maksym Riabov
@@ -8,12 +8,10 @@ Base: `origin/main`
 ## Outcome
 
 Up to three repository-scoped GitHub Actions listeners, each on its own
-persistent four-vCPU Lightning Studio, accept static-quality and
-simulator-neutral general-test jobs alongside the OVH ordinary runner. Genesis
-integration remains restricted to the dedicated OVH Genesis runner. Five
-simultaneously active pull-request workflows therefore have four independent
-ordinary machines instead of one ordinary machine and three contending
-processes.
+persistent four-vCPU Lightning Studio, accept static-quality, simulator-neutral
+general-test, and sequential Genesis/rendering jobs alongside the OVH runners.
+Five simultaneously active pull-request workflows therefore use independent
+machines instead of contending processes on one OVH host.
 
 ## Source Requirements
 
@@ -29,21 +27,22 @@ processes.
   guide](../lightning-studio.md).
 - Repository-administrator authority to create a short-lived GitHub Actions
   registration token.
-- The existing OVH runner carrying `robot-ci-genesis` remains online.
+- The existing OVH runner carrying `robot-ci-genesis` remains online as a
+  backstop.
 
 ## In Scope
 
 - Reproducible installation of one GitHub Actions listener per Studio across a
   fleet of one to three independent Studios.
 - Automatic listener restart through Lightning's persistent `on_start.sh` hook.
-- Ordinary-only GitHub labels and separate Actions work directories.
+- Ordinary and Genesis GitHub labels with separate Actions work directories.
 - Four xdist workers per Lightning general-test job, one per machine vCPU.
 - Canonical quality, CI, and Lightning-runner documentation.
 - Live registration and a concurrent ordinary-job scheduling demonstration.
 
 ## Out Of Scope
 
-- Genesis integration, rendering, or qualification on Lightning.
+- Canonical Genesis qualification on Lightning.
 - Replacing the OVH host or its authoritative daily Genesis backstop.
 - Organization-wide runners or use by another repository.
 - Perfect CPU arbitration between manually dispatched development renders and
@@ -52,17 +51,18 @@ processes.
 ## Contracts And Invariants
 
 - Lightning listener names are `lightning-ci-1` through `lightning-ci-3`.
-- Every listener carries `robot-ci`, `robot-ci-ordinary`, and
-  `robot-ci-lightning`. None carries `robot-ci-genesis`.
+- Every listener carries `robot-ci`, `robot-ci-ordinary`, `robot-ci-genesis`,
+  and `robot-ci-lightning`.
 - The fleet contains one to three unique Studio name/SSH pairs and assigns
   exactly one listener to each Studio. Duplicate machine coordinates fail
   closed.
 - Each listener owns a distinct installation and `_work` directory. A
   process-held `flock` prevents duplicate listeners for the same registration.
-- Each listener owns a persistent `uv` cache and project environment beneath
-  its Actions tool directory. Lightning jobs do not upload or restore dependency
-  archives through GitHub's cache service. Concurrent listeners must never
-  mutate one shared package archive cache or project environment.
+- Each listener owns a persistent `uv` cache, lockfile-keyed project
+  environment, Genesis scene cache, and Quadrants compilation cache beneath
+  its Actions tool directory. Lightning jobs do not upload or restore these
+  edge artifacts through GitHub's cache service. Concurrent listeners must
+  never mutate one shared cache or project environment.
 - The initial GitHub runner archive is selected by an explicit version and
   SHA-256. GitHub's normal runner self-update behavior remains enabled.
 - The short-lived registration token enters through standard input and is
@@ -74,9 +74,10 @@ processes.
 - Lightning ordinary jobs receive four xdist workers on their independent
   four-vCPU machines. OVH ordinary jobs retain two because their host also owns
   the Genesis service.
-- Genesis retains the `robot-ci-genesis` label and cannot select Lightning.
-- If every Lightning listener is offline, GitHub queues ordinary jobs for the
-  remaining OVH runner rather than weakening or skipping a required gate.
+- Genesis retains the `robot-ci-genesis` label and may select any Lightning
+  listener or the OVH backstop.
+- If every Lightning listener is offline, GitHub queues jobs for the matching
+  OVH runner rather than weakening or skipping a required gate.
 
 ## Acceptance Scenarios
 
@@ -87,11 +88,12 @@ processes.
 - Then: GitHub assigns ordinary jobs across all four listeners without waiting
   for the OVH Genesis listener.
 
-### Scenario: Genesis remains on its canonical host
+### Scenario: Genesis consumes an independent Lightning machine
 
 - Given: A change selects Genesis integration.
 - When: GitHub evaluates the Genesis job labels.
-- Then: Only the OVH listener carrying `robot-ci-genesis` can accept the job.
+- Then: Any idle Lightning listener or the OVH backstop carrying
+  `robot-ci-genesis` can accept the job.
 
 ### Scenario: Studio restart recovers its listener
 

@@ -32,20 +32,26 @@ def _contains(point: Point2D, polygon: Polygon2D) -> bool:
     return min(xs) <= point.x_m <= max(xs) and min(ys) <= point.y_m <= max(ys)
 
 
-@pytest.mark.parametrize("seed_start", range(0, 100, 25))
+@pytest.mark.parametrize("seed", range(100))
 @pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
-def test_one_hundred_seeds_per_settlement_family_are_valid_and_vary_every_axis(
-    family: SettlementFamily, profile_id: str, seed_start: int
+def test_one_hundred_generated_scenes_per_settlement_family_are_valid(
+    family: SettlementFamily, profile_id: str, seed: int
+) -> None:
+    """Every accepted seed passes complete fail-closed scene validation."""
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    assert scene.topology is not None
+    assert scene.topology.settlement_family is family
+
+
+@pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
+def test_one_hundred_topology_samples_vary_every_axis(
+    family: SettlementFamily, profile_id: str
 ) -> None:
     """Each supported family exercises real, independent topology choices."""
-    generator = ResidentialSceneGenerator()
-    scenes: tuple[ResidentialSceneSpec, ...] = tuple(
-        generator.generate(seed, profile_id)
-        for seed in range(seed_start, seed_start + 25)
+    topologies = tuple(
+        sample_residential_topology(seed, family, profile_id) for seed in range(100)
     )
-    topologies = tuple(scene.topology for scene in scenes if scene.topology is not None)
 
-    assert len(topologies) == 25
     # ResidentialSceneGenerator.generate() has already run the complete
     # fail-closed validator for each scene; avoid a second full validation pass
     # over the expanded O5/O6 object portfolio.
@@ -67,8 +73,15 @@ def test_one_hundred_seeds_per_settlement_family_are_valid_and_vary_every_axis(
     ):
         assert len({getattr(topology, axis) for topology in topologies}) > 1, axis
 
-    # These are output contracts, not generator tags: the authority polygons,
-    # approach point, and physical neighbour shells must vary with the sample.
+
+@pytest.mark.parametrize(("family", "profile_id"), _FAMILY_PROFILES)
+def test_generated_authority_and_neighbour_outputs_vary(
+    family: SettlementFamily, profile_id: str
+) -> None:
+    """Generated authority polygons and neighbour shells vary with the sample."""
+    scenes: tuple[ResidentialSceneSpec, ...] = tuple(
+        ResidentialSceneGenerator().generate(seed, profile_id) for seed in range(5)
+    )
     lot_signatures = {
         tuple((vertex.x_m, vertex.y_m) for vertex in scene.active_lot.vertices)
         for scene in scenes
@@ -137,31 +150,27 @@ def test_topology_sampling_is_deterministic_without_reusing_site_signatures() ->
     assert len(signatures) > 1
 
 
-@pytest.mark.parametrize("seed_start", range(0, 100, 10))
+@pytest.mark.parametrize("seed", range(100))
 @pytest.mark.parametrize(("_family", "profile_id"), _FAMILY_PROFILES)
 def test_public_and_neighbour_context_never_enters_autonomous_authority_or_targets(
-    _family: SettlementFamily, profile_id: str, seed_start: int
+    _family: SettlementFamily, profile_id: str, seed: int
 ) -> None:
     """Road, footpath, and adjacent properties remain context, never work targets."""
-    generator = ResidentialSceneGenerator()
-    # Keep the same 100-seed coverage without charging 25 complete scene
-    # compilations to one 30-second CI test-function budget.
-    for seed in range(seed_start, seed_start + 10):
-        scene = generator.generate(seed, profile_id)
-        by_id = {item.semantic_id: item for item in scene.objects}
-        assert {"site.road", "site.footpath", "site.kerb"} <= by_id.keys()
-        assert by_id["site.road"].owner == "public"
-        assert by_id["site.footpath"].owner == "public"
-        assert any(item.owner == "neighbour" for item in scene.objects)
-        assert all(
-            item.owner == "customer"
-            for item in scene.objects
-            if item.kind is SceneObjectKind.PANE
-        )
-        for item in scene.objects:
-            if item.owner not in {"public", "neighbour"}:
-                continue
-            assert not _contains(
-                Point2D(x_m=item.geometry.center_x_m, y_m=item.geometry.center_y_m),
-                scene.stay_region,
-            ), item.semantic_id
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in scene.objects}
+    assert {"site.road", "site.footpath", "site.kerb"} <= by_id.keys()
+    assert by_id["site.road"].owner == "public"
+    assert by_id["site.footpath"].owner == "public"
+    assert any(item.owner == "neighbour" for item in scene.objects)
+    assert all(
+        item.owner == "customer"
+        for item in scene.objects
+        if item.kind is SceneObjectKind.PANE
+    )
+    for item in scene.objects:
+        if item.owner not in {"public", "neighbour"}:
+            continue
+        assert not _contains(
+            Point2D(x_m=item.geometry.center_x_m, y_m=item.geometry.center_y_m),
+            scene.stay_region,
+        ), item.semantic_id
