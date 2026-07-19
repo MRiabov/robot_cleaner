@@ -94,6 +94,10 @@ from robot_cleaner.simulation.environment.site.residential.profiles import (
     FIXED_PROFILES,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.environment.site.residential.side_gates import (
+    backyard_accesses_are_gated,
+    build_side_gate_objects,
+)
 from robot_cleaner.simulation.environment.site.residential.soiling import (
     compile_window_soiling,
 )
@@ -113,9 +117,9 @@ from robot_cleaner.simulation.environment.site.residential.vegetation import (
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v9"
+GENERATOR_REVISION = "p0-residential-grammar-v10"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
-TASK_TRUTH_REVISION = "m8-residential-task-truth-v1"
+TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
 
 
 class ResidentialSceneGenerator:
@@ -881,93 +885,29 @@ class ResidentialSceneGenerator:
         )
         objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
-        side_passage = next(
-            item for item in objects if item.semantic_id == "access.side-passage"
-        )
-        side_passage_bounds = side_passage.geometry.world_bounds
         lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
-        gate_opening_min_x_m = (
-            max(side_passage_bounds.minimum.x_m, lot_left_local_x_m) + 0.15
+        side_passages = tuple(
+            item
+            for item in objects
+            if item.semantic_id
+            in {"access.side-passage", "access.side-passage.secondary"}
+            and "structural-backyard-access" in item.tags
         )
-        gate_opening_max_x_m = (
-            min(side_passage_bounds.maximum.x_m, lot_right_local_x_m) - 0.15
-        )
-        usable_gate_opening_m = gate_opening_max_x_m - gate_opening_min_x_m
-        side_gate_width_m = min(max(usable_gate_opening_m, 0.04), 1.00)
-        side_gate_on_west = "west" in side_passage.tags
-        side_gate_x_m = (
-            side_passage.geometry.center_x_m
-            if usable_gate_opening_m <= 0.0
-            else gate_opening_max_x_m - side_gate_width_m / 2.0
-            if side_gate_on_west
-            else gate_opening_min_x_m + side_gate_width_m / 2.0
-        )
-        side_gate_random = Random(f"m8-o5-side-gate:{seed}:{profile.profile_id}")
-        side_gate_y_m = side_passage_bounds.minimum.y_m + side_gate_random.uniform(
-            0.35, 0.85
-        )
-        side_gate_height_m = round(side_gate_random.uniform(1.78, 2.05), 2)
-        add(
-            _object(
-                "access.side-gate",
-                SceneObjectKind.GATE,
-                InteractionRole.STATIC_COLLIDABLE,
-                side_gate_x_m,
-                side_gate_y_m,
-                side_gate_height_m / 2.0,
-                side_gate_width_m,
-                0.12,
-                side_gate_height_m,
-                SurfaceMaterial.TIMBER,
-                "customer",
-                tags=(
-                    "customer-access",
-                    "side-passage-gate",
-                    "recessed-timber-side-door",
-                    "gate-leaf-pattern:timber-boarded",
-                    "gate-family:timber-boarded-side",
-                    "gate-state:closed",
-                    f"gate-form:{topology.gate_variant}",
-                    *(
-                        (
-                            "operable-hinged",
-                            "hinge:house-side",
-                            "hinge:east" if side_gate_on_west else "hinge:west",
-                        )
-                        if usable_gate_opening_m > 0.0
-                        else ()
-                    ),
-                    *(("blocked-strip-proxy",) if usable_gate_opening_m <= 0.0 else ()),
-                ),
-            )
-        )
-        infill_min_x_m = (
-            gate_opening_min_x_m
-            if side_gate_on_west
-            else side_gate_x_m + side_gate_width_m / 2.0
-        )
-        infill_max_x_m = (
-            side_gate_x_m - side_gate_width_m / 2.0
-            if side_gate_on_west
-            else gate_opening_max_x_m
-        )
-        if infill_max_x_m - infill_min_x_m > 0.18:
-            add(
-                _object(
-                    "access.side-gate.fixed-panel",
-                    SceneObjectKind.FENCE,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    (infill_min_x_m + infill_max_x_m) / 2.0,
-                    side_gate_y_m,
-                    side_gate_height_m / 2.0,
-                    infill_max_x_m - infill_min_x_m,
-                    0.12,
-                    side_gate_height_m,
-                    SurfaceMaterial.TIMBER,
-                    "customer",
-                    tags=("side-passage-gate", "fixed-infill", "timber-infill"),
+        if backyard_accesses_are_gated(
+            topology, rural_context="rural" in profile.coverage_tags, seed=seed
+        ):
+            for index, side_passage in enumerate(side_passages):
+                objects.extend(
+                    build_side_gate_objects(
+                        side_passage,
+                        topology,
+                        profile.profile_id,
+                        seed,
+                        index=index,
+                        lot_left_local_x_m=lot_left_local_x_m,
+                        lot_right_local_x_m=lot_right_local_x_m,
+                    )
                 )
-            )
         objects.extend(
             build_front_garden_objects(
                 objects,
@@ -1096,6 +1036,23 @@ class ResidentialSceneGenerator:
             approach_surfaces,
             house_translation=topology.house_translation,
             terrain_height_at=terrain.height_at_m,
+        )
+        if access_plan.usable_backyard_access_count == 0:
+            rear_pane_ids = {
+                surface.pane_id
+                for surface in pane_surfaces
+                if surface.approach_vector.y_m > 0.5
+            }
+            target_panes = tuple(
+                pane for pane in target_panes if pane.semantic_id not in rear_pane_ids
+            )
+        decisions = (
+            *decisions,
+            f"backyard_access_count:{len(access_plan.backyard_accesses)}",
+            f"usable_backyard_access_count:{access_plan.usable_backyard_access_count}",
+            "rear_task_assignment:included"
+            if access_plan.usable_backyard_access_count
+            else "rear_task_assignment:omitted-no-usable-access",
         )
         spec = ResidentialSceneSpec(
             seed=seed,

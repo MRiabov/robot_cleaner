@@ -27,7 +27,11 @@ def build_front_garden_objects(
     bed = _box(by_id, "garden.bed")
     path = _box(by_id, "terrain.entrance-path")
     front_gate = by_id["access.front-gate"]
-    side_gate = by_id["access.side-gate"]
+    side_gates = tuple(
+        by_id[identifier]
+        for identifier in ("access.side-gate", "access.side-gate.secondary")
+        if identifier in by_id
+    )
     driveway_gate_leaves = tuple(
         by_id[f"access.driveway-gate.leaf.{side}"]
         for side in ("west", "east")
@@ -71,10 +75,17 @@ def build_front_garden_objects(
     result.extend(_gate_assembly(front_gate, topology.gate_variant))
     if driveway_gate_leaves:
         result.extend(_driveway_gate_assembly(driveway_gate_leaves))
-    if "blocked-strip-proxy" not in side_gate.tags:
+    for side_gate in side_gates:
         result.extend(_gate_assembly(side_gate, topology.gate_variant))
-    fixed_side_infill = by_id.get("access.side-gate.fixed-panel")
-    if fixed_side_infill is not None:
+    fixed_side_infills = tuple(
+        by_id[identifier]
+        for identifier in (
+            "access.side-gate.fixed-panel",
+            "access.side-gate.secondary.fixed-panel",
+        )
+        if identifier in by_id
+    )
+    for fixed_side_infill in fixed_side_infills:
         fixed_geometry = _box_geometry(fixed_side_infill)
         result.extend(
             _gate_leaf_details(

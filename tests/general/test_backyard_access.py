@@ -9,6 +9,8 @@ from robot_cleaner.domain.procedural_environment import SceneObjectKind
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
+    BackyardAccessProtection,
+    BackyardAccessSide,
 )
 from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
@@ -217,9 +219,6 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     passage = next(
         item for item in scene.objects if item.semantic_id == "access.side-passage"
     )
-    side_gate = next(
-        item for item in scene.objects if item.semantic_id == "access.side-gate"
-    )
     route = next(
         item
         for item in scene.access_plan.routes
@@ -227,22 +226,61 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     )
     lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
     bounds = passage.geometry.world_bounds
-    gate_bounds = side_gate.geometry.world_bounds
 
     assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
-    assert (
-        min(lot_x) <= gate_bounds.minimum.x_m <= gate_bounds.maximum.x_m <= max(lot_x)
-    )
-    assert gate_bounds.minimum.x_m >= bounds.minimum.x_m
-    assert gate_bounds.maximum.x_m <= bounds.maximum.x_m
-    assert "blocked-strip-proxy" in side_gate.tags
-    assert "operable-hinged" not in side_gate.tags
+    assert "blocked-strip-evidence" in passage.tags
     assert not any(
-        item.semantic_id.startswith("access.side-gate.") for item in scene.objects
+        item.semantic_id.startswith("access.side-gate") for item in scene.objects
     )
     assert passage.geometry.size_x_m <= 0.05
     assert route.mode is AccessRouteMode.BLOCKED
+    assert scene.access_plan.backyard_accesses == ()
+    assert scene.access_plan.usable_backyard_access_count == 0
     assert scene.operable_gate_states == ()
+    rear_pane_ids = {
+        surface.pane_id
+        for surface in scene.pane_surfaces
+        if surface.approach_vector.y_m > 0.5
+    }
+    assert rear_pane_ids
+    assert rear_pane_ids.isdisjoint(scene.task_truth.target_pane_ids)
+
+
+def test_o6_access_count_and_gate_protection_are_independent() -> None:
+    no_access = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    one_gated = ResidentialSceneGenerator().generate(
+        0, "dublin-raised-basement-terrace"
+    )
+    two_gated = ResidentialSceneGenerator().generate(
+        2, "dublin-raised-basement-terrace"
+    )
+    two_open = ResidentialSceneGenerator().generate(0, "tralee-mature-tree-gravel")
+    rural_two_gated = ResidentialSceneGenerator().generate(
+        1, "tralee-mature-tree-gravel"
+    )
+
+    assert len(no_access.access_plan.backyard_accesses) == 0
+    assert len(one_gated.access_plan.backyard_accesses) == 1
+    assert len(two_gated.access_plan.backyard_accesses) == 2
+    assert {item.side for item in two_gated.access_plan.backyard_accesses} == {
+        BackyardAccessSide.WEST,
+        BackyardAccessSide.EAST,
+    }
+    assert all(
+        item.protection is BackyardAccessProtection.GATED and item.gate_id is not None
+        for item in two_gated.access_plan.backyard_accesses
+    )
+    assert len(two_gated.operable_gate_states) == 2
+    assert all(
+        item.protection is BackyardAccessProtection.OPEN and item.gate_id is None
+        for item in two_open.access_plan.backyard_accesses
+    )
+    assert two_open.operable_gate_states == ()
+    assert all(
+        item.protection is BackyardAccessProtection.GATED
+        for item in rural_two_gated.access_plan.backyard_accesses
+    )
+    assert len(rural_two_gated.operable_gate_states) == 2
 
 
 def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:

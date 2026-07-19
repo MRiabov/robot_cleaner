@@ -17,11 +17,28 @@ _SIDE_GATE_OPENING_DEG = 78.0
 def compile_operable_side_gate(
     objects: list[SceneObject], seed: int
 ) -> tuple[list[SceneObject], tuple[OperableGateState, ...]]:
-    """Give a usable side leaf one seeded pose and a complete hinge contract."""
+    """Give every usable side leaf a seeded pose and complete hinge contract."""
+    gate_ids = tuple(
+        gate_id
+        for gate_id in ("access.side-gate", "access.side-gate.secondary")
+        if any(item.semantic_id == gate_id for item in objects)
+    )
+    transformed = objects
+    states: list[OperableGateState] = []
+    for index, gate_id in enumerate(gate_ids):
+        transformed, state = _compile_one_side_gate(transformed, seed + index, gate_id)
+        if state is not None:
+            states.append(state)
+    return transformed, tuple(states)
+
+
+def _compile_one_side_gate(
+    objects: list[SceneObject], seed: int, gate_id: str
+) -> tuple[list[SceneObject], OperableGateState | None]:
     by_id = {item.semantic_id: item for item in objects}
-    gate = by_id.get("access.side-gate")
-    if gate is None or "blocked-strip-proxy" in gate.tags:
-        return objects, ()
+    gate = by_id.get(gate_id)
+    if gate is None:
+        return objects, None
     closed_gate = _box(gate)
     hinge_edge = GateHingeEdge.EAST if "hinge:east" in gate.tags else GateHingeEdge.WEST
     hinge_x_m = closed_gate.center_x_m + (
@@ -95,17 +112,15 @@ def compile_operable_side_gate(
         size_y_m=maximum_y_m - minimum_y_m,
         size_z_m=maximum_z_m - minimum_z_m,
     )
-    return transformed, (
-        OperableGateState(
-            gate_id=gate.semantic_id,
-            hinge_edge=hinge_edge,
-            hinge_x_m=hinge_x_m,
-            hinge_y_m=hinge_y_m,
-            opening_angle_deg=opening_angle_deg,
-            maximum_opening_angle_deg=_SIDE_GATE_MAXIMUM_OPENING_DEG,
-            motion_envelope=envelope.shared_geometry,
-            moving_member_ids=moving_ids,
-        ),
+    return transformed, OperableGateState(
+        gate_id=gate.semantic_id,
+        hinge_edge=hinge_edge,
+        hinge_x_m=hinge_x_m,
+        hinge_y_m=hinge_y_m,
+        opening_angle_deg=opening_angle_deg,
+        maximum_opening_angle_deg=_SIDE_GATE_MAXIMUM_OPENING_DEG,
+        motion_envelope=envelope.shared_geometry,
+        moving_member_ids=moving_ids,
     )
 
 

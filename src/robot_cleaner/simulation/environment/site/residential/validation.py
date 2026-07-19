@@ -239,6 +239,12 @@ class SceneValidator:
             pane.semantic_id
             for pane in select_cleanable_panes(scene.objects, scene.pane_surfaces)
         }
+        if scene.access_plan.usable_backyard_access_count == 0:
+            selected_ids -= {
+                surface.pane_id
+                for surface in scene.pane_surfaces
+                if surface.approach_vector.y_m > 0.5
+            }
         if selected_ids != set(scene.task_truth.target_pane_ids):
             reject(  # type: ignore[operator]
                 SceneValidationReason.INVALID_PANE_GEOMETRY,
