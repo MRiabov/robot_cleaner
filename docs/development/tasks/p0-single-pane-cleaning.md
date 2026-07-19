@@ -234,6 +234,15 @@ coordinates. The completed correction clears, its bounded tangent offset
 persists across the next normal step, and a regression reaches valid `10 mm`
 contact in two commands rather than looping. This repair has not been rendered.
 
+Review revision v12 then completed acquisition, enabled water, and entered
+`CLEANING`. Its second cleaning command measured `1.771 mm` compression and
+paused below the unchanged `2 mm` minimum. The MP4 SHA-256 is
+`3bad41999c298426424d9efb563d5e2efb3895afdded6ecdc5ace7969f16ad82`.
+Contact loss now starts an at-most-two-cycle autonomous recovery: water turns
+off, the same waypoint and tangent compensation are retained, normal contact is
+reacquired in `5 mm` steps, and water resumes only after compression and
+clearance pass. Exhaustion still pauses with `CONTACT_LOSS`.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime
