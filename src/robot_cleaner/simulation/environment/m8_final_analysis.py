@@ -279,9 +279,7 @@ def build_coverage_report(
         for bucket_id in sorted(observed_required_buckets - declared_buckets)
     )
     declared_axes = {item.axis_id for item in specification.continuous_axes}
-    observed_axes = {
-        axis_id for scene in scenes for axis_id in scene.continuous_values
-    }
+    observed_axes = {axis_id for scene in scenes for axis_id in scene.continuous_values}
     known_axes = declared_axes | set(specification.monitored_continuous_axis_ids)
     failures.extend(
         f"continuous-axis-undeclared:{axis_id}"

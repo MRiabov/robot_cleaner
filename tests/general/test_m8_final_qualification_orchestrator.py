@@ -37,7 +37,9 @@ def test_orchestrator_attempts_all_machine_stages_before_fail_closed_evaluation(
     def evaluate(output_dir: Path, *, evidence_dir: Path) -> tuple[object, object]:
         del output_dir, evidence_dir
         calls.append("evaluate")
-        return SimpleNamespace(status="M8_INCOMPLETE"), M8EvaluationExitCode.M8_INCOMPLETE
+        return SimpleNamespace(
+            status="M8_INCOMPLETE"
+        ), M8EvaluationExitCode.M8_INCOMPLETE
 
     monkeypatch.setattr(run_m8_final_qualification, "generate_neutral", neutral)
     monkeypatch.setattr(run_m8_final_qualification, "execute_corpus", corpus)

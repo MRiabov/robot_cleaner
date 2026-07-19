@@ -120,9 +120,7 @@ def render_m8_final_scene(
     if int(np.ptp(samples)) == 0:
         raise RuntimeError("M8_FINAL_RENDER_COMPILED_TERRAIN_IS_FLAT")
     o7_catalog = load_o7_vegetation_catalog(o7_asset_root)
-    o8_catalog = load_o8_asset_catalog(
-        o8_asset_root, profile=o8_catalog_profile
-    )
+    o8_catalog = load_o8_asset_catalog(o8_asset_root, profile=o8_catalog_profile)
     stage_dir = output_dir / "stage"
     export_started = perf_counter()
     sidecar = export_o9_neighbourhood_stage(
@@ -136,9 +134,7 @@ def render_m8_final_scene(
     stage_path = stage_dir / "o9-neighbourhood.usda"
     runtime_meshes = {
         **load_o7_runtime_meshes(o7_asset_root),
-        **load_o8_runtime_meshes(
-            o8_asset_root, catalog_profile=o8_catalog_profile
-        ),
+        **load_o8_runtime_meshes(o8_asset_root, catalog_profile=o8_catalog_profile),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
     terrain_bound_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(

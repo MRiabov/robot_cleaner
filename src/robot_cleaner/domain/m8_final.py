@@ -496,9 +496,7 @@ class M8VisualReviewClosure(BaseModel):
     reviewer_id: Annotated[str, Field(min_length=1)]
     reviewed_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]
     failed_unit_ids: tuple[str, ...] = ()
-    render_manifest_digests: dict[
-        str, Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-    ]
+    render_manifest_digests: dict[str, Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]]
 
     @model_validator(mode="after")
     def require_exact_canonical_closure(self) -> "M8VisualReviewClosure":

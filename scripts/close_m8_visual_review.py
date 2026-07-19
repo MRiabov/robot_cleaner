@@ -32,7 +32,9 @@ def main(arguments: list[str] | None = None) -> int:
     )
     closure = close_visual_review(selection, execution, submission)
     options.output.parent.mkdir(parents=True, exist_ok=True)
-    options.output.write_text(closure.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    options.output.write_text(
+        closure.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
     print(options.output)  # noqa: T201 - command result
     return 0 if not closure.failed_unit_ids else 1
 

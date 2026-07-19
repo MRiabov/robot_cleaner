@@ -123,9 +123,7 @@ def test_review_selection_uses_one_deterministic_member_per_fixed_profile() -> N
 
 
 def test_scene_analysis_keeps_terrain_case_as_one_categorical_bucket() -> None:
-    scene = ResidentialSceneGenerator().generate(
-        10, "dublin-mixed-lawn-drive-row"
-    )
+    scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
 
     analysis = analyze_scene("unit", scene)
 
