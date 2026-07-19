@@ -42,7 +42,7 @@ def window() -> WindowGeometry:
 
 
 def planner() -> TopFirstWindowPlanner:
-    return TopFirstWindowPlanner(brush_width_m=0.38, brush_height_m=0.12)
+    return TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12)
 
 
 def test_normal_pattern_finishes_every_top_phase_before_descending() -> None:
@@ -66,10 +66,11 @@ def test_strokes_stay_inside_panels_and_never_cross_the_mullion() -> None:
     assert plan.path_within_panels is True
     for stroke in plan.strokes:
         panel = by_id[stroke.panel_id]
-        assert panel.lower_x_m <= stroke.start.x_m <= panel.upper_x_m
-        assert panel.lower_x_m <= stroke.end.x_m <= panel.upper_x_m
-        assert panel.lower_y_m <= stroke.start.y_m <= panel.upper_y_m
-        assert panel.lower_y_m <= stroke.end.y_m <= panel.upper_y_m
+        for point in (stroke.start, stroke.end):
+            assert point.x_m - 0.35 / 2.0 >= panel.lower_x_m - 1.0e-9
+            assert point.x_m + 0.35 / 2.0 <= panel.upper_x_m + 1.0e-9
+            assert point.y_m - 0.12 / 2.0 >= panel.lower_y_m - 1.0e-9
+            assert point.y_m + 0.12 / 2.0 <= panel.upper_y_m + 1.0e-9
 
 
 def test_top_zigzags_use_25cm_scale_and_body_strokes_use_50_to_75cm() -> None:
@@ -91,6 +92,33 @@ def test_top_zigzags_use_25cm_scale_and_body_strokes_use_50_to_75cm() -> None:
     assert all(0.50 <= stroke.nominal_scale_m <= 0.75 for stroke in body)
 
 
+def test_full_reach_keeps_brush_footprint_above_the_sill() -> None:
+    plan = planner().plan(window())
+    body = tuple(
+        stroke
+        for stroke in plan.strokes
+        if stroke.phase is CleaningStrokePhase.DESCENDING_BODY
+    )
+
+    assert min(min(stroke.start.y_m, stroke.end.y_m) for stroke in body) == pytest.approx(
+        0.06
+    )
+
+
+def test_350mm_standard_brush_fits_the_381mm_m8_panel() -> None:
+    narrow_panel = window().panels[1]
+
+    assert narrow_panel.width_m == pytest.approx(0.38176)
+    assert planner().plan(window()).path_within_panels
+
+
+def test_brush_wider_than_a_panel_is_rejected_instead_of_crossing_its_frame() -> None:
+    with pytest.raises(ValueError, match="brush footprint exceeds"):
+        TopFirstWindowPlanner(brush_width_m=0.382, brush_height_m=0.12).plan(
+            window()
+        )
+
+
 def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
     accepted = planner().plan(window(), reachable_lower_y_m=0.286)
 
@@ -107,7 +135,7 @@ def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
 def test_top_conditioning_sweep_count_is_bounded(count: int) -> None:
     with pytest.raises(ValueError, match="between four and six"):
         TopFirstWindowPlanner(
-            brush_width_m=0.38,
+            brush_width_m=0.35,
             brush_height_m=0.12,
             top_sweep_count=count,
         )
