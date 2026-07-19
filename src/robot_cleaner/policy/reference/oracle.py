@@ -62,6 +62,13 @@ class WindowTargetProvider(Protocol):
         measured_head_position_m: tuple[float, float, float],
     ) -> MastTargetPose: ...
 
+    def compensated_pose_for_contact_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose: ...
+
 
 @dataclass(frozen=True)
 class DeterministicOraclePaneProvider:
@@ -215,6 +222,21 @@ class CartesianPaneMapping:
         )
         return self.mast_pose_for_head_target(compensated)
 
+    def compensated_pose_for_contact_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        """Correct only facade-tangent error while compliance owns normal depth."""
+        nominal = self.cleaning_head_target_for_pose(pose)
+        compensated = (
+            nominal[0],
+            nominal[1] + desired_head_position_m[1] - measured_head_position_m[1],
+            nominal[2] + desired_head_position_m[2] - measured_head_position_m[2],
+        )
+        return self.mast_pose_for_head_target(compensated)
+
     def mast_pose_for_head_target(
         self, head_position_m: tuple[float, float, float]
     ) -> MastTargetPose:
@@ -323,6 +345,16 @@ class DeterministicCartesianWindowProvider:
         measured_head_position_m: tuple[float, float, float],
     ) -> MastTargetPose:
         return self.mapping.compensated_pose_for_head_error(
+            pose, desired_head_position_m, measured_head_position_m
+        )
+
+    def compensated_pose_for_contact_error(
+        self,
+        pose: MastTargetPose,
+        desired_head_position_m: tuple[float, float, float],
+        measured_head_position_m: tuple[float, float, float],
+    ) -> MastTargetPose:
+        return self.mapping.compensated_pose_for_contact_error(
             pose, desired_head_position_m, measured_head_position_m
         )
 

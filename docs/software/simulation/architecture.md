@@ -1306,6 +1306,18 @@ leaving the `120 mm` brush and its cleaning trajectory unchanged. The recorded-
 coordinate replay passes with the matching asymmetric rigid OBB. This is a
 pre-render regression, not accepted Genesis evidence.
 
+The next run cleared the shifted carrier and reached compressed contact, but a
+second full Cartesian correction then drove against that compliance for
+`10.8 s` of simulated motion and moved the physically stabilized base
+`27.394 mm`, beyond the unchanged `20 mm` drift limit. The supports were
+deployed; this was not repaired by weakening the drift gate or retuning joint
+forces. Contact execution now separates coordinates: `2-20 mm` measured brush
+compression owns facade-normal depth, while a maximum `5 mm` pane-tangential
+error remains subject to IK correction. A compression-backed arrival is
+accepted only after the gate rechecks measured carrier/mast clearance and base
+pose. Excess compression still pauses. These checks are simulator-neutral
+policy behavior and require another remote Genesis run before acceptance.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

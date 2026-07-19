@@ -171,6 +171,18 @@ rigid OBB carries the same axial offset. The recorded-coordinate replay passes
 without permitting rigid frame contact. This repair still awaits another
 motion-backed run and human review.
 
+The following remote run cleared the shifted carrier and reached compressed
+contact, but the policy then tried to remove compliant facade-normal deflection
+with another full Cartesian correction. That command ran for `10.8 s` of
+simulated motion and displaced the physically stabilized base `27.394 mm`, so
+the unchanged `20 mm` drift gate paused safely. The stabilizers were already
+deployed; the repair does not raise the drift limit or tune controller forces.
+Contact motion now accepts facade-normal depth only from measured `2-20 mm`
+brush compression and corrects pane-tangential error independently to `5 mm`.
+The measured carrier, flexible mast, obstacles, base drift, and base tilt are
+rechecked before accepting contact. Excessive compression has an explicit
+water-off pause regression. A new remote run and human review remain required.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

@@ -93,6 +93,8 @@ def test_renderer_retains_video_when_physics_episode_fails(
         manifest["executor"]["clearance_parameter_revision"]
         == "m5-mounted-clearance-exact-m8-review-v2"
     )
+    assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
+    assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
     assert (tmp_path / "m5-residential-cleaning.mp4").is_file()
 
 
@@ -172,3 +174,5 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         manifest["executor"]["clearance_parameter_revision"]
         == "m5-mounted-clearance-exact-m8-review-v2"
     )
+    assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
+    assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005

@@ -408,7 +408,7 @@ def test_measured_pivot_reference_allows_settlement_but_bounds_later_drift() -> 
     assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
     geometry[0] = _mast(centerline=((-0.94, 0.0, 0.5), (0.0, 0.0, 2.0)))
 
-    refused = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+    refused = gate.authorize_measured_contact(at_s=1.0)
     assert refused.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
     assert refused.geometry_consistency_component == "pivot_drift"
     assert refused.geometry_consistency_error_m == pytest.approx(0.05)
@@ -446,7 +446,7 @@ def test_measured_chassis_pose_owns_planar_drift_when_available() -> None:
 
     assert gate.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
     base_position[0] = (0.03, 0.0, 0.15)
-    refused = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+    refused = gate.authorize_measured_contact(at_s=1.0)
 
     assert refused.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
     assert refused.geometry_consistency_component == "base_planar_drift"
