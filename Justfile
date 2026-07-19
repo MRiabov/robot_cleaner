@@ -192,6 +192,10 @@ render-m9-residential-preview registration="artifacts/milestone-9/environment-so
 render-m9-robot-sensor-rig registration="artifacts/milestone-9/environment-source/environment-registration.json" output_dir="artifacts/milestone-9/robot-sensor-capture":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m9_robot_sensor_rig.py --registration {{registration}} --output-dir {{output_dir}}
 
+# Capture calibrated frames aligned to bounded rigid-runtime commands and state.
+render-m9-controller-sensor-sequence registration="artifacts/milestone-9/environment-source/environment-registration.json" output_dir="artifacts/milestone-9/controller-sensor-sequence":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m9_controller_sensor_sequence.py --registration {{registration}} --output-dir {{output_dir}}
+
 # Render canonical M8 visual review views for one registered fixture unit.
 render-m8-model-review model_id output_dir="artifacts/milestone-8/model-review":
     uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-model-review {{model_id}} --output-dir {{output_dir}}
@@ -212,6 +216,10 @@ render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" outp
 # imported vegetation/assets, and the final robot-relevant lot camera portfolio.
 render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-scene":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/render_m8_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --output-dir {{quote(output_dir)}}
+
+# Render an exact neutral prefix through the same O1--O9 PBR dataset materializer.
+render-m8-final-corpus neutral_report count="1" output_dir="artifacts/milestone-8/final-corpus" width="1280" height="720":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/capture_m8_final_corpus.py --neutral-report {{quote(neutral_report)}} --count {{quote(count)}} --width {{quote(width)}} --height {{quote(height)}} --output-dir {{quote(output_dir)}}
 
 # Render lightweight local O8 fixtures as non-acceptance pipeline diagnostics.
 render-m8-o8-local-fixtures output_dir="artifacts/milestone-8/o8-local-fixtures" seed="202" profile="rear-family-clutter":

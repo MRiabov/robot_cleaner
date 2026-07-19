@@ -119,6 +119,53 @@ class GenesisCaptureReport(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
+class FinalSceneCorpusCapture(BaseModel):
+    """One ordered neutral unit rendered by the integrated O1--O9 path."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    unit_id: str = Field(min_length=1)
+    scene_manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    renderer_revision: str = Field(min_length=1)
+    render_manifest_relative_path: str = Field(min_length=1)
+    render_manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    camera_ids: tuple[str, ...] = Field(min_length=1)
+    frame_count: int = Field(ge=1)
+
+
+class FinalSceneCorpusCaptureReport(BaseModel):
+    """Unfiltered O1--O9 rendering result for an exact neutral corpus prefix."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    report_revision: str = "m8-final-scene-corpus-capture-v1"
+    neutral_report_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    requested_unit_ids: tuple[str, ...] = Field(min_length=1)
+    captures: tuple[FinalSceneCorpusCapture, ...]
+    failures: tuple[GenesisCaptureFailure, ...]
+
+    @model_validator(mode="after")
+    def require_exact_unfiltered_accounting(self) -> "FinalSceneCorpusCaptureReport":
+        requested = set(self.requested_unit_ids)
+        captured = {item.unit_id for item in self.captures}
+        failed = {item.unit_id for item in self.failures}
+        if len(requested) != len(self.requested_unit_ids):
+            raise ValueError("FINAL_CAPTURE_REQUESTED_UNIT_DUPLICATE")
+        if len(captured) != len(self.captures) or len(failed) != len(self.failures):
+            raise ValueError("FINAL_CAPTURE_UNIT_DUPLICATE")
+        if captured & failed or captured | failed != requested:
+            raise ValueError("FINAL_CAPTURE_UNIT_ACCOUNTING_MISMATCH")
+        return self
+
+    @property
+    def complete(self) -> bool:
+        return len(self.captures) == len(self.requested_unit_ids) and not self.failures
+
+    @property
+    def digest(self) -> str:
+        return _digest(self.model_dump(mode="json"))
+
+
 def _digest(value: object) -> str:
     encoded = dumps(
         value, allow_nan=False, separators=(",", ":"), sort_keys=True
