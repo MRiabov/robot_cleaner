@@ -154,11 +154,14 @@ def test_compliant_brush_overhangs_the_rigid_cleaning_head_carrier(
     """Rigid carrier geometry must not make cleanable pane edges unreachable."""
     cleaning_head = _named(robot, "link", "cleaning_head")
     carrier_size = _float_tuple(cleaning_head.find("collision/geometry/box"), "size")
+    carrier_origin = _float_tuple(cleaning_head.find("collision/origin"), "xyz")
     brush_size = BrushParameters().brush_size_m
 
     assert carrier_size == pytest.approx((0.06, 0.24, 0.06))
     assert carrier_size[1] < brush_size[1]
     assert carrier_size[2] < brush_size[2]
+    assert carrier_origin == pytest.approx((0.0, 0.0, -0.03))
+    assert carrier_origin[2] + carrier_size[2] / 2.0 == pytest.approx(0.0)
 
 
 def test_chassis_has_no_unapproved_visual_equipment_deck(
@@ -286,7 +289,7 @@ def test_brush_face_has_depth_and_coarse_tuft_rows(robot: ElementTree.Element) -
     assert head_size[1] > head_size[0]
     camera_joint = _named(robot, "joint", "cleaning_head_camera_fixed")
     camera_origin = _float_tuple(camera_joint.find("origin"), "xyz")
-    assert camera_origin == pytest.approx((0.025, 0.0, 0.0))
+    assert camera_origin == pytest.approx((0.025, 0.0, -0.03))
 
 
 def test_retracted_mast_stages_are_nested_and_retain_overlap_at_full_travel(

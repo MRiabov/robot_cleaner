@@ -86,6 +86,7 @@ class MountedClearanceParameters:
     rigid_tool_front_extent_m: float = 0.060
     rigid_tool_lateral_half_extent_m: float = 0.120
     rigid_tool_axial_half_extent_m: float = 0.030
+    rigid_tool_axial_center_offset_m: float = -0.030
     tool_sweep_sample_spacing_m: float = 0.02
     hose_allowance_m: float = 0.008
     safety_margin_m: float = 0.03
@@ -128,6 +129,7 @@ class MountedClearanceParameters:
         if (
             not self.revision
             or any(not isfinite(value) or value < 0.0 for value in values)
+            or not isfinite(self.rigid_tool_axial_center_offset_m)
             or not self.mast_segment_radii_m
             or any(
                 not isfinite(value) or value <= 0.0
@@ -301,6 +303,9 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                     self.parameters.rigid_tool_lateral_half_extent_m,
                     self.parameters.rigid_tool_axial_half_extent_m,
                 ),
+                axial_center_offset_m=(
+                    self.parameters.rigid_tool_axial_center_offset_m
+                ),
             )
             compliant_tool_blocked = (
                 not obstacle.compliant_tool_contact_permitted
@@ -317,6 +322,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
                         self.parameters.tool_lateral_half_extent_m,
                         self.parameters.tool_axial_half_extent_m,
                     ),
+                    axial_center_offset_m=0.0,
                 )
             )
             current_mast_blocked = any(
@@ -735,6 +741,7 @@ def _swept_tool_envelope_intersects_bounds(
     parameters: MountedClearanceParameters,
     inflation_m: float,
     extents: tuple[float, float, float, float],
+    axial_center_offset_m: float,
 ) -> bool:
     """Sample the short swept oriented head/brush envelope conservatively."""
     start, end = path
@@ -760,6 +767,7 @@ def _swept_tool_envelope_intersects_bounds(
             parameters=parameters,
             inflation_m=inflation_m,
             extents=extents,
+            axial_center_offset_m=axial_center_offset_m,
         ):
             return True
     return False
@@ -773,6 +781,7 @@ def _tool_envelope_intersects_bounds(
     parameters: MountedClearanceParameters,
     inflation_m: float,
     extents: tuple[float, float, float, float],
+    axial_center_offset_m: float,
 ) -> bool:
     """Test one oriented asymmetric cleaning envelope through a world AABB."""
     axis_z = _normalise(mast_axis)
@@ -791,8 +800,10 @@ def _tool_envelope_intersects_bounds(
     local_x_center_m = (front_extent_m - back_extent_m) / 2.0
     local_x_half_extent_m = (front_extent_m + back_extent_m) / 2.0
     envelope_center = tuple(
-        coordinate + local_x_center_m * direction
-        for coordinate, direction in zip(head_position_m, axis_x, strict=True)
+        coordinate + local_x_center_m * normal + axial_center_offset_m * axial
+        for coordinate, normal, axial in zip(
+            head_position_m, axis_x, axis_z, strict=True
+        )
     )
     envelope_half_extents = (
         local_x_half_extent_m + inflation_m,
