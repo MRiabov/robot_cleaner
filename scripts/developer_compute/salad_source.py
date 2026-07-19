@@ -87,10 +87,12 @@ def create_salad_source_archive(
     files: list[SaladSourceFile] = []
     payloads: list[tuple[str, bytes, bool]] = []
     digest = sha256()
-    for value in paths:
+    for value, tracked in paths:
         relative = Path(value)
         if _unsafe_path(relative):
-            raise ValueError(f"SALAD_SOURCE_CREDENTIAL_PATH:{value}")
+            if tracked:
+                raise ValueError(f"SALAD_SOURCE_CREDENTIAL_PATH:{value}")
+            continue
         source = repository / relative
         if not source.exists():
             continue
@@ -193,16 +195,25 @@ def extract_salad_source_archive(
     return manifest
 
 
-def _git_paths(root: Path) -> tuple[str, ...]:
+def _git_paths(root: Path) -> tuple[tuple[str, bool], ...]:
+    tracked = _git_path_set(root, "--cached")
+    untracked = _git_path_set(root, "--others", "--exclude-standard")
+    return tuple(
+        sorted(
+            [(value, True) for value in tracked]
+            + [(value, False) for value in untracked]
+        )
+    )
+
+
+def _git_path_set(root: Path, *arguments: str) -> tuple[str, ...]:
     result = subprocess.run(
-        ("git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"),
+        ("git", "ls-files", *arguments, "-z"),
         cwd=root,
         check=True,
         capture_output=True,
     )
-    return tuple(
-        sorted(os.fsdecode(value) for value in result.stdout.split(b"\0") if value)
-    )
+    return tuple(os.fsdecode(value) for value in result.stdout.split(b"\0") if value)
 
 
 def _unsafe_path(path: Path) -> bool:

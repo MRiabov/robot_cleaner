@@ -54,6 +54,30 @@ def test_salad_source_rejects_tracked_credentials(tmp_path: Path) -> None:
         create_salad_source_archive(root, tmp_path / "source.tar.gz")
 
 
+def test_salad_source_omits_untracked_runtime_artifacts(tmp_path: Path) -> None:
+    root = _repository(tmp_path)
+    telemetry = root / "artifacts/development/job-dispatch/invocations.jsonl"
+    telemetry.parent.mkdir(parents=True)
+    telemetry.write_text('{"status":"started"}\n', encoding="utf-8")
+
+    archive = create_salad_source_archive(root, tmp_path / "source.tar.gz")
+
+    assert "artifacts/development/job-dispatch/invocations.jsonl" not in {
+        item.path for item in archive.manifest.files
+    }
+
+
+def test_salad_source_rejects_tracked_runtime_artifacts(tmp_path: Path) -> None:
+    root = _repository(tmp_path)
+    artifact = root / "artifacts/result.json"
+    artifact.parent.mkdir(parents=True)
+    artifact.write_text("{}\n", encoding="utf-8")
+    subprocess.run(("git", "add", "-f", artifact), cwd=root, check=True)
+
+    with pytest.raises(ValueError, match="SALAD_SOURCE_CREDENTIAL_PATH"):
+        create_salad_source_archive(root, tmp_path / "source.tar.gz")
+
+
 def test_salad_source_rejects_archive_traversal(tmp_path: Path) -> None:
     archive = tmp_path / "malicious.tar.gz"
     payload = tmp_path / "payload"
