@@ -165,8 +165,15 @@ The guarded executor additionally subdivides nominal mounted-head motion at
 publishes the actual six-point flexible centerline (five elastic bend stations
 plus cleaning head) in the world frame. Authorization rejects stale, invalid,
 elastically faulted, endpoint-inconsistent, or pivot-inconsistent centerline
-state before checking uncertainty-inflated tool and mast capsules against the
-M8 facade and obstacle bounds. The error budget sums base, target, geometry,
+state before checking uncertainty-inflated tool and mast envelopes against the
+M8 facade and obstacle bounds. The tool is no longer approximated as a sphere:
+the gate samples the asymmetric rigid-carrier/compliant-brush envelope every
+`0.02 m`, aligned from the measured terminal mast tangent toward the predicted
+target axis. The mast retains radial and hose inflation but uses a flat head
+termination covered by that tool envelope. Initial alignment first lifts clear
+away from the facade and only then approaches the top backoff, preventing the
+projecting sill from being crossed by a shallow deployment pose. The error
+budget sums base, target, geometry,
 measured-state, future-flex, hose/tool, and safety allowances conservatively;
 a regression proves that a metre-scale target-registration bound refuses motion
 beside the facade, and a bent-centerline regression proves that a tree can block
