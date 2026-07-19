@@ -84,6 +84,9 @@ from robot_cleaner.simulation.environment.site.residential.objects import (
     build_o8_frontage_objects,
     build_o8_ordinary_objects,
 )
+from robot_cleaner.simulation.environment.site.residential.operable_gates import (
+    compile_operable_side_gate,
+)
 from robot_cleaner.simulation.environment.site.residential.panes import (
     compile_o3_pane_surfaces,
 )
@@ -898,10 +901,17 @@ class ResidentialSceneGenerator:
                     "recessed-timber-side-door",
                     "gate-leaf-pattern:timber-boarded",
                     "gate-family:timber-boarded-side",
-                    "operable-hinged",
                     "gate-state:closed",
-                    "hinge:house-side",
                     f"gate-form:{topology.gate_variant}",
+                    *(
+                        (
+                            "operable-hinged",
+                            "hinge:house-side",
+                            "hinge:east" if side_gate_on_west else "hinge:west",
+                        )
+                        if usable_gate_opening_m > 0.0
+                        else ()
+                    ),
                     *(("blocked-strip-proxy",) if usable_gate_opening_m <= 0.0 else ()),
                 ),
             )
@@ -1012,6 +1022,7 @@ class ResidentialSceneGenerator:
             objects, profile.profile_id
         )
         objects, pane_soiling = compile_window_soiling(objects, seed)
+        objects, operable_gate_states = compile_operable_side_gate(objects, seed)
         compiled_objects = _compile_generated_objects(objects)
         no_go = (*no_go, water_exclusion_no_go(compiled_objects))
         driveway = next(
@@ -1081,6 +1092,7 @@ class ResidentialSceneGenerator:
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
+            operable_gate_states=operable_gate_states,
             objects=compiled_objects,
             composition=_composition_evidence(
                 compiled_objects,

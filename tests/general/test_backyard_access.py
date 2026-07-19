@@ -160,11 +160,31 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
     assert gate_bounds.minimum.x_m >= bounds.minimum.x_m
     assert gate_bounds.maximum.x_m <= bounds.maximum.x_m
     assert "blocked-strip-proxy" in side_gate.tags
+    assert "operable-hinged" not in side_gate.tags
     assert not any(
         item.semantic_id.startswith("access.side-gate.") for item in scene.objects
     )
     assert passage.geometry.size_x_m <= 0.05
     assert route.mode is AccessRouteMode.BLOCKED
+    assert scene.operable_gate_states == ()
+
+
+def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
+    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    house = by_id["house.main"].geometry.world_bounds
+    east_segments = tuple(
+        item.geometry.world_bounds
+        for item in scene.objects
+        if item.semantic_id in {"boundary.east.front-wall", "boundary.east.wall"}
+    )
+
+    assert len(east_segments) == 2
+    assert all(
+        segment.maximum.y_m <= house.minimum.y_m
+        or segment.minimum.y_m >= house.maximum.y_m
+        for segment in east_segments
+    )
 
 
 def _inside(point: Point2D, polygon: Polygon2D) -> bool:

@@ -260,6 +260,31 @@ def build_front_boundary_layout(
             )
         )
     east_length_m = topology.lot_depth_m * (0.65 if topology.corner_condition else 1.0)
+    east_end_y_m = lot_front_local_y_m + topology.lot_depth_m
+    east_start_y_m = east_end_y_m - east_length_m
+    east_x_m = lot_right_local_x_m
+    east_wall_half_width_m = 0.09
+    foundation_bounds = foundation.geometry.world_bounds
+    wall_crosses_house_x = (
+        foundation_bounds.minimum.x_m < east_x_m + east_wall_half_width_m
+        and foundation_bounds.maximum.x_m > east_x_m - east_wall_half_width_m
+    )
+    east_segments = (
+        (
+            (
+                "boundary.east.front-wall",
+                east_start_y_m,
+                min(east_end_y_m, foundation_bounds.minimum.y_m - 0.12),
+            ),
+            (
+                "boundary.east.wall",
+                max(east_start_y_m, foundation_bounds.maximum.y_m + 0.12),
+                east_end_y_m,
+            ),
+        )
+        if wall_crosses_house_x
+        else (("boundary.east.wall", east_start_y_m, east_end_y_m),)
+    )
     gate_height_m = round(random.uniform(*palette.gate_height_range_m), 2)
     gate_material = palette.gate_material
     vehicle_y_m = (
@@ -274,32 +299,31 @@ def build_front_boundary_layout(
     gate_root_height_m = (
         0.10 if gate_material is SurfaceMaterial.METAL else gate_height_m
     )
-    add(
-        _object(
-            "boundary.east.wall",
-            SceneObjectKind.WALL,
-            InteractionRole.STATIC_COLLIDABLE,
-            topology.lot_origin.x_m
-            + topology.lot_width_m
-            - topology.house_translation.x_m,
-            topology.lot_origin.y_m
-            + topology.lot_depth_m
-            - east_length_m / 2.0
-            - topology.house_translation.y_m,
-            side_boundary_height_m / 2.0,
-            0.18,
-            east_length_m,
-            side_boundary_height_m,
-            SurfaceMaterial.STONE,
-            "customer",
-            tags=(
-                "boundary",
-                "east",
-                "side-wall",
-                "corner-return" if topology.corner_condition else "interior-lot",
-            ),
+    for semantic_id, start_y_m, end_y_m in east_segments:
+        if end_y_m - start_y_m <= 0.18:
+            continue
+        add(
+            _object(
+                semantic_id,
+                SceneObjectKind.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                east_x_m,
+                (start_y_m + end_y_m) / 2.0,
+                side_boundary_height_m / 2.0,
+                0.18,
+                end_y_m - start_y_m,
+                side_boundary_height_m,
+                SurfaceMaterial.STONE,
+                "customer",
+                tags=(
+                    "boundary",
+                    "east",
+                    "side-wall",
+                    "house-clear-segment" if wall_crosses_house_x else "continuous",
+                    "corner-return" if topology.corner_condition else "interior-lot",
+                ),
+            )
         )
-    )
     add(
         _object(
             "access.front-gate",

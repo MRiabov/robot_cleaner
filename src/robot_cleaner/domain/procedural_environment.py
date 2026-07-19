@@ -15,6 +15,7 @@ from robot_cleaner.domain.residential_openings import (
     ResidentialPaneSoiling,
     ResidentialPaneSurface,
 )
+from robot_cleaner.domain.residential_operable_gates import OperableGateState
 from robot_cleaner.domain.residential_operable_windows import OperableWindowState
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.domain.scene_anchors import AnchorConnection, ResidentialAnchor
@@ -644,6 +645,7 @@ class ResidentialSceneSpec(BaseModel):
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
     pane_soiling: tuple[ResidentialPaneSoiling, ...] = ()
     operable_window_states: tuple[OperableWindowState, ...] = ()
+    operable_gate_states: tuple[OperableGateState, ...] = ()
     objects: tuple[SceneObject, ...]
     composition: "SceneCompositionEvidence | None" = None
     generation_decisions: tuple[str, ...]
@@ -710,6 +712,18 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("O4_OPERABLE_STATE_UNKNOWN_HARDWARE")
         if set(operating_pane_ids) & set(self.task_truth.target_pane_ids):
             raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
+        operating_gate_ids = [state.gate_id for state in self.operable_gate_states]
+        if len(operating_gate_ids) != len(set(operating_gate_ids)):
+            raise ValueError("O5_OPERABLE_GATE_STATE_DUPLICATE")
+        if set(operating_gate_ids) - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_GATE")
+        moving_gate_member_ids = {
+            member_id
+            for state in self.operable_gate_states
+            for member_id in state.moving_member_ids
+        }
+        if moving_gate_member_ids - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_MEMBER")
         if any(
             set(event.affected_object_ids) - known_ids
             for event in self.task_truth.dynamic_site_changes

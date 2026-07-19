@@ -13,6 +13,9 @@ from robot_cleaner.simulation.environment.site.residential import (
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.simulation.environment.site.residential.operable_gates import (
+    operable_gate_motion_frame_geometries,
+)
 
 
 def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> None:
@@ -103,6 +106,29 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         "FRONT": {1.05},
         "WIDE": {1.10},
     }
+
+
+def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
+    scene = ResidentialSceneGenerator().generate(1, "dublin-mixed-lawn-drive-row")
+    state = scene.operable_gate_states[0]
+    by_id = {item.semantic_id: item for item in scene.objects}
+    closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)
+    opened = operable_gate_motion_frame_geometries(scene.objects, state, 1.0)
+
+    assert state.gate_id == "access.side-gate"
+    assert state.opening_angle_deg == pytest.approx(78.0)
+    assert state.maximum_opening_angle_deg == pytest.approx(90.0)
+    assert {
+        "access.side-gate",
+        "access.side-gate.handle",
+        "access.side-gate.hinge-strap.1",
+    } <= set(state.moving_member_ids)
+    assert "access.side-gate.post.1" not in state.moving_member_ids
+    assert closed[state.gate_id].yaw_deg == pytest.approx(0.0)
+    assert abs(opened[state.gate_id].yaw_deg) == pytest.approx(90.0)
+    assert opened[state.gate_id].center_y_m > closed[state.gate_id].center_y_m
+    assert "gate-state:open" in by_id[state.gate_id].tags
+    assert "opening-angle-deg:78.0" in by_id[state.gate_id].tags
 
 
 def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
