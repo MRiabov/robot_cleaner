@@ -32,7 +32,10 @@ from robot_cleaner.domain.scene_geometry import (
     world_bounds,
 )
 from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.mounted_clearance import MountedObstacle
+from robot_cleaner.policy.mounted_clearance import (
+    MountedClearanceParameters,
+    MountedObstacle,
+)
 from robot_cleaner.policy.oracle import (
     CartesianPaneMapping,
     DeterministicCartesianWindowProvider,
@@ -65,6 +68,14 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
 )
 
 M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v5"
+M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
+    revision="m5-mounted-clearance-exact-m8-review-v2",
+    base_pose_error_bound_m=0.0005,
+    target_error_bound_m=0.0005,
+    geometry_error_bound_m=0.0005,
+    future_flex_error_bound_m=0.003,
+    safety_margin_m=0.002,
+)
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -124,6 +135,7 @@ def render_m5_residential_cleaning_review(
             recording_capture_stride_steps=capture_stride_steps,
             mounted_obstacles=_mounted_obstacles(review),
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
+            clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
             reachable_lower_y_m=0.286,
         )
     except RuntimeError as error:
@@ -510,6 +522,9 @@ def _review_manifest(
         "executor": {
             "stroke_waypoint_spacing_m": 0.25,
             "mast_pose_confirmation_tolerance": 0.011,
+            "clearance_parameter_revision": (
+                M5_EXACT_SCENE_CLEARANCE_PARAMETERS.revision
+            ),
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
@@ -591,6 +606,9 @@ def _failed_review_manifest(
         "executor": {
             "stroke_waypoint_spacing_m": 0.25,
             "mast_pose_confirmation_tolerance": 0.011,
+            "clearance_parameter_revision": (
+                M5_EXACT_SCENE_CLEARANCE_PARAMETERS.revision
+            ),
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
