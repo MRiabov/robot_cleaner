@@ -18,6 +18,7 @@ from robot_cleaner.simulation.environment.site.residential.generation import (
 )
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
     _joined_facade_uv_mapping,
+    _seeded_parameter_colour,
     _seeded_uv_transform,
     genesis_surface_for_material,
 )
@@ -107,6 +108,25 @@ def test_directional_material_variation_never_selects_a_quarter_turn() -> None:
     }
 
     assert rotations == {0, 2}
+
+
+def test_curtain_colourways_match_within_an_opening_and_vary_across_house() -> None:
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    curtains = tuple(
+        item
+        for item in scene.objects
+        if item.material is SurfaceMaterial.TEXTILE and "interior-curtain" in item.tags
+    )
+    colours = {
+        item.semantic_id: _seeded_parameter_colour(scene.seed, item)
+        for item in curtains
+    }
+
+    assert (
+        colours["house.interior.curtain.house.window.front.left.panel.east"]
+        == colours["house.interior.curtain.house.window.front.left.panel.west"]
+    )
+    assert len(set(colours.values())) >= 3
 
 
 def test_generated_gable_mesh_receives_vertical_planar_uvs() -> None:
