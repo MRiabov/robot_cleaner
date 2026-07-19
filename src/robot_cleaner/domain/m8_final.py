@@ -314,6 +314,7 @@ class M8ContinuousAxis(BaseModel):
 
     axis_id: Annotated[str, Field(min_length=1)]
     bins: Annotated[tuple[M8ContinuousBin, ...], Field(min_length=1)]
+    fewer_bins_justification: Annotated[str, Field(min_length=1)] | None = None
 
     @model_validator(mode="after")
     def require_ordered_nonoverlapping_bins(self) -> "M8ContinuousAxis":
@@ -326,6 +327,8 @@ class M8ContinuousAxis(BaseModel):
             for first, second in zip(self.bins, self.bins[1:])
         ):
             raise ValueError("M8_CONTINUOUS_BINS_OVERLAP")
+        if len(self.bins) < 10 and self.fewer_bins_justification is None:
+            raise ValueError("M8_CONTINUOUS_AXIS_FEWER_BINS_UNJUSTIFIED")
         return self
 
 
@@ -338,10 +341,24 @@ class M8CoverageSpecification(BaseModel):
     categorical_minima: Annotated[tuple[M8CoverageMinimum, ...], Field(min_length=1)]
     compatible_pair_minima: tuple[M8CompatiblePairMinimum, ...] = ()
     continuous_axes: Annotated[tuple[M8ContinuousAxis, ...], Field(min_length=1)]
+    required_bucket_prefixes: Annotated[tuple[str, ...], Field(min_length=1)]
+    monitored_continuous_axis_ids: tuple[str, ...] = ()
     fixed_unit_ids: tuple[str, ...] = ()
     fixed_profile_ids: tuple[str, ...] = ()
     minimum_review_count: Annotated[int, Field(ge=100)] = 100
     minimum_reviews_per_bucket: Annotated[int, Field(ge=2)] = 2
+
+    @model_validator(mode="after")
+    def require_unique_coverage_declarations(self) -> "M8CoverageSpecification":
+        bucket_ids = tuple(item.bucket_id for item in self.categorical_minima)
+        axis_ids = tuple(item.axis_id for item in self.continuous_axes)
+        if len(bucket_ids) != len(set(bucket_ids)):
+            raise ValueError("M8_COVERAGE_BUCKET_DECLARATION_DUPLICATE")
+        if len(axis_ids) != len(set(axis_ids)):
+            raise ValueError("M8_COVERAGE_AXIS_DECLARATION_DUPLICATE")
+        if set(axis_ids).intersection(self.monitored_continuous_axis_ids):
+            raise ValueError("M8_COVERAGE_AXIS_DECLARATION_OVERLAP")
+        return self
 
 
 class M8SceneAnalysis(BaseModel):
@@ -430,6 +447,40 @@ class M8ReviewSelection(BaseModel):
         return _digest(self.model_dump(mode="json"))
 
 
+class M8ReviewVerdict(StrEnum):
+    PASS = "PASS"
+    FAIL = "FAIL"
+
+
+class M8VisualReviewDecision(BaseModel):
+    """One reviewer-authored decision over exact render-manifest bytes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    unit_id: Annotated[str, Field(min_length=1)]
+    render_manifest_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    verdict: M8ReviewVerdict
+    notes: Annotated[str, Field(min_length=1)] | None = None
+
+
+class M8VisualReviewSubmission(BaseModel):
+    """Independent input consumed by the deterministic closure command."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    review_revision: Annotated[str, Field(min_length=1)]
+    selection_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    reviewer_id: Annotated[str, Field(min_length=1)]
+    decisions: Annotated[tuple[M8VisualReviewDecision, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def require_canonical_decisions(self) -> "M8VisualReviewSubmission":
+        unit_ids = tuple(item.unit_id for item in self.decisions)
+        if unit_ids != tuple(sorted(set(unit_ids))):
+            raise ValueError("M8_REVIEW_SUBMISSION_DECISIONS_NONCANONICAL")
+        return self
+
+
 class M8VisualReviewClosure(BaseModel):
     """Human inspection state kept separate from deterministic selection."""
 
@@ -440,6 +491,21 @@ class M8VisualReviewClosure(BaseModel):
     reviewer_id: Annotated[str, Field(min_length=1)]
     reviewed_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]
     failed_unit_ids: tuple[str, ...] = ()
+    render_manifest_digests: dict[
+        str, Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    ]
+
+    @model_validator(mode="after")
+    def require_exact_canonical_closure(self) -> "M8VisualReviewClosure":
+        if self.reviewed_unit_ids != tuple(sorted(set(self.reviewed_unit_ids))):
+            raise ValueError("M8_REVIEW_CLOSURE_UNITS_NONCANONICAL")
+        if self.failed_unit_ids != tuple(sorted(set(self.failed_unit_ids))):
+            raise ValueError("M8_REVIEW_CLOSURE_FAILURES_NONCANONICAL")
+        if not set(self.failed_unit_ids) <= set(self.reviewed_unit_ids):
+            raise ValueError("M8_REVIEW_CLOSURE_FAILURE_NOT_REVIEWED")
+        if set(self.render_manifest_digests) != set(self.reviewed_unit_ids):
+            raise ValueError("M8_REVIEW_CLOSURE_RENDER_DIGEST_MISMATCH")
+        return self
 
     @property
     def digest(self) -> str:

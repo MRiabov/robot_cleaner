@@ -27,7 +27,36 @@
     {"bucket_id": "soiling-class:LIGHT_FILM", "minimum_count": 20},
     {"bucket_id": "soiling-class:MODERATE_FILM", "minimum_count": 20},
     {"bucket_id": "soiling-class:HEAVY_FILM", "minimum_count": 20},
-    {"bucket_id": "soiling-class:ADHERED_SPOT", "minimum_count": 20}
+    {"bucket_id": "soiling-class:ADHERED_SPOT", "minimum_count": 20},
+    {"bucket_id": "soiling-severity:LIGHT", "minimum_count": 20},
+    {"bucket_id": "soiling-severity:MODERATE", "minimum_count": 20},
+    {"bucket_id": "soiling-severity:HEAVY", "minimum_count": 20},
+    {"bucket_id": "settlement:TERRACE", "minimum_count": 20},
+    {"bucket_id": "settlement:SEMI_DETACHED", "minimum_count": 20},
+    {"bucket_id": "settlement:DETACHED", "minimum_count": 20},
+    {"bucket_id": "settlement:BUNGALOW", "minimum_count": 20},
+    {"bucket_id": "boundary:LOW_WALL", "minimum_count": 20},
+    {"bucket_id": "boundary:HEDGE", "minimum_count": 20},
+    {"bucket_id": "boundary:MIXED", "minimum_count": 20},
+    {"bucket_id": "drive:SINGLE", "minimum_count": 20},
+    {"bucket_id": "drive:SHARED", "minimum_count": 20},
+    {"bucket_id": "drive:NONE", "minimum_count": 20},
+    {"bucket_id": "gate:SIDE", "minimum_count": 20},
+    {"bucket_id": "gate:FRONT", "minimum_count": 20},
+    {"bucket_id": "gate:WIDE", "minimum_count": 20},
+    {"bucket_id": "water:HOSE_CONNECTED", "minimum_count": 20},
+    {"bucket_id": "water:TANK_RESERVE", "minimum_count": 20},
+    {"bucket_id": "frontage-transition:level", "minimum_count": 20},
+    {"bucket_id": "frontage-transition:continuous-slope", "minimum_count": 20},
+    {"bucket_id": "frontage-transition:slope-steps-landing", "minimum_count": 20},
+    {"bucket_id": "frontage-transition:terraces-retaining-stairs", "minimum_count": 20},
+    {"bucket_id": "terrain-case:flat", "minimum_count": 20},
+    {"bucket_id": "terrain-case:longitudinal-slope", "minimum_count": 20},
+    {"bucket_id": "terrain-case:cross-slope", "minimum_count": 20},
+    {"bucket_id": "terrain-case:uneven-grass", "minimum_count": 20},
+    {"bucket_id": "terrain-case:gravel-dirt", "minimum_count": 20},
+    {"bucket_id": "terrain-case:cambered-drive", "minimum_count": 20},
+    {"bucket_id": "terrain-case:mixed-edge", "minimum_count": 20}
   ],
   "compatible_pair_minima": [
     {"first_bucket_id": "settlement:BUNGALOW", "second_bucket_id": "water:HOSE_CONNECTED", "minimum_count": 5},
@@ -54,10 +83,64 @@
         {"bin_id": "24-27", "minimum_inclusive": 24.0, "maximum_exclusive": 27.0, "minimum_count": 20},
         {"bin_id": "27-31", "minimum_inclusive": 27.0, "maximum_exclusive": 31.0, "minimum_count": 20}
       ]
+    },
+    {
+      "axis_id": "lot-width-m",
+      "bins": [
+        {"bin_id": "13.0-13.6", "minimum_inclusive": 13.0, "maximum_exclusive": 13.6, "minimum_count": 20},
+        {"bin_id": "13.6-14.0", "minimum_inclusive": 13.6, "maximum_exclusive": 14.0, "minimum_count": 20},
+        {"bin_id": "14.0-14.4", "minimum_inclusive": 14.0, "maximum_exclusive": 14.4, "minimum_count": 20},
+        {"bin_id": "14.4-14.7", "minimum_inclusive": 14.4, "maximum_exclusive": 14.7, "minimum_count": 20},
+        {"bin_id": "14.7-15.0", "minimum_inclusive": 14.7, "maximum_exclusive": 15.0, "minimum_count": 20},
+        {"bin_id": "15.0-15.3", "minimum_inclusive": 15.0, "maximum_exclusive": 15.3, "minimum_count": 20},
+        {"bin_id": "15.3-15.6", "minimum_inclusive": 15.3, "maximum_exclusive": 15.6, "minimum_count": 20},
+        {"bin_id": "15.6-15.9", "minimum_inclusive": 15.6, "maximum_exclusive": 15.9, "minimum_count": 20},
+        {"bin_id": "15.9-16.2", "minimum_inclusive": 15.9, "maximum_exclusive": 16.2, "minimum_count": 20},
+        {"bin_id": "16.2-16.5", "minimum_inclusive": 16.2, "maximum_exclusive": 16.5, "minimum_count": 20}
+      ]
+    },
+    {
+      "axis_id": "lot-depth-m",
+      "fewer_bins_justification": "The generator intentionally exposes four whole-metre lot-depth choices.",
+      "bins": [
+        {"bin_id": "19", "minimum_inclusive": 18.5, "maximum_exclusive": 19.5, "minimum_count": 20},
+        {"bin_id": "20", "minimum_inclusive": 19.5, "maximum_exclusive": 20.5, "minimum_count": 20},
+        {"bin_id": "21", "minimum_inclusive": 20.5, "maximum_exclusive": 21.5, "minimum_count": 20},
+        {"bin_id": "22", "minimum_inclusive": 21.5, "maximum_exclusive": 22.5, "minimum_count": 20}
+      ]
+    },
+    {
+      "axis_id": "front-setback-m",
+      "fewer_bins_justification": "The generator intentionally exposes four 0.4-m setback choices.",
+      "bins": [
+        {"bin_id": "6.8", "minimum_inclusive": 6.6, "maximum_exclusive": 7.0, "minimum_count": 20},
+        {"bin_id": "7.2", "minimum_inclusive": 7.0, "maximum_exclusive": 7.4, "minimum_count": 20},
+        {"bin_id": "7.6", "minimum_inclusive": 7.4, "maximum_exclusive": 7.8, "minimum_count": 20},
+        {"bin_id": "8.0", "minimum_inclusive": 7.8, "maximum_exclusive": 8.2, "minimum_count": 20}
+      ]
     }
+  ],
+  "required_bucket_prefixes": [
+    "boundary:",
+    "drive:",
+    "frontage-transition:",
+    "gate:",
+    "settlement:",
+    "soiling:",
+    "soiling-class:",
+    "soiling-severity:",
+    "terrain-case:",
+    "water:"
+  ],
+  "monitored_continuous_axis_ids": [
+    "eligible-pane-count",
+    "maximum-pane-height-m",
+    "minimum-route-clearance-m",
+    "signed-frontage-grade-deg"
   ],
   "fixed_unit_ids": [],
   "fixed_profile_ids": [
+    "dublin-raised-basement-terrace",
     "dublin-dense-hedge",
     "dublin-high-wall-narrow-gate",
     "dublin-mixed-lawn-drive-row",
@@ -86,6 +169,8 @@
     "tralee-adjacent-occupied-drives",
     "tralee-car-occluded-hardstanding",
     "tralee-hedge-pedestrian-gate",
+    "tralee-mature-tree-gravel",
+    "tralee-multi-glazed-bungalow",
     "tralee-reference-01",
     "tralee-reference-02",
     "tralee-reference-03",
@@ -97,7 +182,8 @@
     "tralee-reference-09",
     "tralee-reference-10",
     "tralee-reference-11",
-    "tralee-reference-12"
+    "tralee-reference-12",
+    "tralee-wide-gated-semi"
   ],
   "minimum_review_count": 100,
   "minimum_reviews_per_bucket": 2

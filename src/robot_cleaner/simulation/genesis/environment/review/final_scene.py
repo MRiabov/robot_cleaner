@@ -53,6 +53,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogProfile,
     load_o8_asset_catalog,
+    o8_acceptance_status,
 )
 from robot_cleaner.simulation.openusd.vegetation import (
     load_o7_runtime_meshes,
@@ -93,6 +94,7 @@ def render_m8_final_scene(
     texture_catalog: PreparedResidentialTextureCatalog,
     o7_asset_root: Path,
     o8_asset_root: Path,
+    o8_catalog_profile: O8CatalogProfile = O8CatalogProfile.M8_REVIEW,
     resolution: tuple[int, int] = (1280, 720),
     specification: ResidentialSceneSpec | None = None,
     view_ids: tuple[str, ...] | None = None,
@@ -119,7 +121,7 @@ def render_m8_final_scene(
         raise RuntimeError("M8_FINAL_RENDER_COMPILED_TERRAIN_IS_FLAT")
     o7_catalog = load_o7_vegetation_catalog(o7_asset_root)
     o8_catalog = load_o8_asset_catalog(
-        o8_asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+        o8_asset_root, profile=o8_catalog_profile
     )
     stage_dir = output_dir / "stage"
     export_started = perf_counter()
@@ -128,13 +130,14 @@ def render_m8_final_scene(
         stage_dir,
         o8_asset_root=o8_asset_root,
         o7_asset_root=o7_asset_root,
+        catalog_profile=o8_catalog_profile,
     )
     export_s = perf_counter() - export_started
     stage_path = stage_dir / "o9-neighbourhood.usda"
     runtime_meshes = {
         **load_o7_runtime_meshes(o7_asset_root),
         **load_o8_runtime_meshes(
-            o8_asset_root, catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+            o8_asset_root, catalog_profile=o8_catalog_profile
         ),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
@@ -303,7 +306,7 @@ def render_m8_final_scene(
             "runtime_mesh_count": len(load_o7_runtime_meshes(o7_asset_root)),
         },
         "ordinary_assets": {
-            "catalog_profile": O8CatalogProfile.QUICK_PIPELINE_REVIEW.value,
+            "catalog_profile": o8_catalog_profile.value,
             "family_count": len(o8_catalog),
             "origin_counts": origins,
         },
@@ -323,24 +326,35 @@ def render_m8_final_scene(
             "total": perf_counter() - started,
             "peak_rss_kib": getrusage(RUSAGE_SELF).ru_maxrss,
         },
-        "claim_boundary": (
-            "Near-final integrated O1--O9 visual review using the current shipped "
-            "development asset locks. Visual composition is pending inspection; "
-            "the QUICK_PIPELINE_REVIEW O8 catalog may contain project fixtures and "
-            "is not M8 acceptance evidence. Dataset frames provide calibrated static "
-            "RGB/depth and separated semantic/normal truth; temporal continuity, "
-            "physics/contact, task truth, and policy behavior are not evaluated."
-        ),
+        "claim_boundary": _claim_boundary(o8_catalog_profile),
         "review_status": (
             "PENDING_VISUAL_INSPECTION" if review_outputs else "NOT_REQUESTED"
         ),
-        "acceptance_status": "BLOCKED_BY_O8_REVIEW_ASSET_CATALOG",
+        "acceptance_status": o8_acceptance_status(o8_catalog_profile),
     }
     manifest_path = output_dir / "m8-final-review-manifest.json"
     manifest_path.write_text(
         dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return manifest_path
+
+
+def _claim_boundary(profile: O8CatalogProfile) -> str:
+    dataset_boundary = (
+        "Dataset frames provide calibrated static RGB/depth and separated "
+        "semantic/normal truth; temporal continuity, physics/contact, task truth, "
+        "and policy behavior are not evaluated."
+    )
+    if profile is O8CatalogProfile.M8_REVIEW:
+        return (
+            "Integrated O1--O9 visual-review candidate using the fail-closed "
+            "M8_REVIEW ordinary-asset catalog. Visual composition remains pending "
+            f"independent inspection. {dataset_boundary}"
+        )
+    return (
+        "Development-only integrated O1--O9 visual review. The selected O8 catalog "
+        f"profile {profile.value} is not M8 acceptance evidence. {dataset_boundary}"
+    )
 
 
 def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:

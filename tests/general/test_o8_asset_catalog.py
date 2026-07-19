@@ -27,9 +27,19 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogProfile,
     load_o8_asset_catalog,
+    o8_acceptance_status,
     prepare_o8_imported_asset_catalog,
     prepare_o8_local_fixture_catalog,
 )
+
+
+def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
+    assert o8_acceptance_status(O8CatalogProfile.M8_REVIEW) == (
+        "M8_ACCEPTANCE_ELIGIBLE"
+    )
+    assert o8_acceptance_status(O8CatalogProfile.QUICK_PIPELINE_REVIEW).startswith(
+        "BLOCKED_BY_O8_"
+    )
 
 
 def test_o8_local_fixture_catalog_covers_required_real_scale_families(

@@ -1739,10 +1739,12 @@ reset, or motion; every requested sample remains either one capture or one
 recorded failure without retry or replacement. These outputs are source data
 for later `DATA-1`, `DQA-13`, and `DQA-14` work, not evidence that their label,
 diversity, split, reconstruction, or model-quality gates pass.
-Until an `M8_REVIEW` O8 catalog replaces the current
-`QUICK_PIPELINE_REVIEW` development lock, these renders remain explicitly
-blocked from final acceptance rather than being mislabeled as qualification
-evidence.
+Development renders explicitly select `QUICK_PIPELINE_REVIEW` and remain
+blocked from final acceptance. The qualification executor instead selects
+`M8_REVIEW`; it accepts only a complete imported/provenance-valid catalog and
+cannot silently fall back to project fixtures. The currently checked-in
+development lock therefore fails that qualification boundary until a reviewed
+acceptance lock is supplied.
 
 `just reserve-m8-populations` consumes the checked-in outcome-independent
 ENV-011 population plan and writes immutable scene manifests, task-truth
@@ -1759,6 +1761,19 @@ artifacts and fails closed on missing files, malformed/stale digests, incomplete
 denominators, budget/runtime failures, review gaps, task-oracle gaps, or split
 overlap. This implements the final orchestration contract but does not accept M8
 until the full corpus, reservations, and fresh independent reviews exist.
+`just render-dispatch render-m8-final-qualification ...` executes every
+machine-owned stage in order and always writes a preparation/evaluation result.
+`just close-m8-visual-review ...` is the only closure path: it consumes an
+independently authored decision for every selected unit and binds those
+decisions to the exact selection and render-manifest digests. It does not infer
+approval from successful rendering.
+
+The coverage contract now rejects newly observed but undeclared topology,
+terrain, water, or soiling values and undeclared continuous measurements. It
+also fixes terrain-case accounting to retain one complete bucket ID rather than
+accidentally splitting the ID into characters. Lot width uses ten bins; the
+four-choice lot-depth and setback axes carry checked-in reduced-domain
+justifications.
 
 The gate requires:
 

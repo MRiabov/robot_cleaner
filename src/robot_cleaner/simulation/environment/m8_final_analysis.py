@@ -13,8 +13,11 @@ from robot_cleaner.domain.m8_final import (
     M8CoverageSpecification,
     M8PopulationAudit,
     M8ReviewSelection,
+    M8ReviewVerdict,
     M8SceneAnalysis,
     M8TaskOracleAudit,
+    M8VisualReviewClosure,
+    M8VisualReviewSubmission,
     canonical_digest,
 )
 from robot_cleaner.domain.population import PopulationCatalog, PopulationSplit
@@ -163,7 +166,7 @@ def analyze_scene(
                 f"boundary:{topology.boundary_variant}",
             }
         )
-    buckets.update(f"terrain-case:{scene.terrain_profile.terrain_case}")
+    buckets.add(f"terrain-case:{scene.terrain_profile.terrain_case}")
     buckets.add(f"frontage-transition:{scene.terrain_profile.frontage_transition}")
     buckets.update(f"object-kind:{item.kind.value}" for item in scene.objects)
     buckets.update(
@@ -260,6 +263,29 @@ def build_coverage_report(
         f"bucket:{item.bucket_id}:{bucket_counts[item.bucket_id]}<{item.minimum_count}"
         for item in specification.categorical_minima
         if bucket_counts[item.bucket_id] < item.minimum_count
+    )
+    declared_buckets = {item.bucket_id for item in specification.categorical_minima}
+    observed_required_buckets = {
+        bucket_id
+        for scene in scenes
+        for bucket_id in scene.bucket_ids
+        if any(
+            bucket_id.startswith(prefix)
+            for prefix in specification.required_bucket_prefixes
+        )
+    }
+    failures.extend(
+        f"categorical-undeclared:{bucket_id}"
+        for bucket_id in sorted(observed_required_buckets - declared_buckets)
+    )
+    declared_axes = {item.axis_id for item in specification.continuous_axes}
+    observed_axes = {
+        axis_id for scene in scenes for axis_id in scene.continuous_values
+    }
+    known_axes = declared_axes | set(specification.monitored_continuous_axis_ids)
+    failures.extend(
+        f"continuous-axis-undeclared:{axis_id}"
+        for axis_id in sorted(observed_axes - known_axes)
     )
     failures.extend(
         f"pair:{_pair_key(item.first_bucket_id, item.second_bucket_id)}:"
@@ -399,6 +425,44 @@ def attach_execution_metrics(
                 "texture-bytes": float(metrics.texture_bytes),
             }
         }
+    )
+
+
+def close_visual_review(
+    selection: M8ReviewSelection,
+    execution: M8CorpusExecutionReport,
+    submission: M8VisualReviewSubmission,
+) -> M8VisualReviewClosure:
+    """Close a human review only over every exact selected render manifest."""
+    if submission.selection_digest != selection.digest:
+        raise ValueError("M8_REVIEW_SUBMISSION_SELECTION_DIGEST_MISMATCH")
+    selected_ids = tuple(sorted(selection.selected_unit_ids))
+    decision_ids = tuple(item.unit_id for item in submission.decisions)
+    if decision_ids != selected_ids:
+        raise ValueError("M8_REVIEW_SUBMISSION_SELECTION_ACCOUNTING_MISMATCH")
+    render_digests = {
+        item.unit_id: item.render.manifest_digest
+        for item in execution.results
+        if item.render is not None
+    }
+    if any(
+        render_digests.get(item.unit_id) != item.render_manifest_digest
+        for item in submission.decisions
+    ):
+        raise ValueError("M8_REVIEW_SUBMISSION_RENDER_DIGEST_MISMATCH")
+    return M8VisualReviewClosure(
+        review_revision=submission.review_revision,
+        selection_digest=selection.digest,
+        reviewer_id=submission.reviewer_id,
+        reviewed_unit_ids=selected_ids,
+        failed_unit_ids=tuple(
+            item.unit_id
+            for item in submission.decisions
+            if item.verdict is M8ReviewVerdict.FAIL
+        ),
+        render_manifest_digests={
+            item.unit_id: item.render_manifest_digest for item in submission.decisions
+        },
     )
 
 

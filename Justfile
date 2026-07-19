@@ -231,6 +231,15 @@ render-m8-final-qualification-corpus neutral_report count="1000" output_dir="art
 reserve-m8-populations output_dir="artifacts/milestone-8/final-qualification":
     uv run --locked python scripts/reserve_m8_populations.py --output-dir {{quote(output_dir)}}
 
+# Bind independently authored review decisions to the exact deterministic sample.
+close-m8-visual-review submission evidence_dir="artifacts/milestone-8/final-qualification":
+    uv run --locked python scripts/close_m8_visual_review.py --selection {{quote(evidence_dir + "/m8-review-selection.json")}} --execution {{quote(evidence_dir + "/m8-corpus-execution-report.json")}} --submission {{quote(submission)}} --output {{quote(evidence_dir + "/m8-visual-review-closure.json")}}
+
+# Execute all machine-owned M8-FINAL stages and evaluate the resulting evidence.
+# Invoke this render recipe only through `just render-dispatch`.
+render-m8-final-qualification count="1000" evidence_dir="artifacts/milestone-8/final-qualification" evaluation_dir="artifacts/milestone-8/evaluation" o8_manifest="config/assets/locks/m8-o8-development-v1.json" review_submission="":
+    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/run_m8_final_qualification.py --count {{quote(count)}} --evidence-dir {{quote(evidence_dir)}} --evaluation-dir {{quote(evaluation_dir)}} --o8-manifest {{quote(o8_manifest)}} {{if review_submission == "" { "" } else { "--review-submission " + quote(review_submission) }}}
+
 # Render a shardable DQA source batch. Defaults produce ten calibrated views for
 # each of ten deterministic seeds: 100 RGB images plus aligned channel sidecars.
 render-dqa-source-batch seed_start="0" seed_count="10" images_per_seed="10" shard_index="0" shard_count="1" output_dir="artifacts/dqa/render-source-batch" width="1280" height="720":

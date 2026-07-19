@@ -47,6 +47,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_r
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
@@ -64,6 +65,7 @@ class M8GenesisExecutionAssets:
     texture_catalog: PreparedResidentialTextureCatalog
     vegetation_asset_root: Path
     ordinary_asset_root: Path
+    ordinary_asset_profile: O8CatalogProfile
     texture_bytes: int
 
 
@@ -113,6 +115,7 @@ def execute_m8_genesis_scene(
             texture_catalog=assets.texture_catalog,
             o7_asset_root=assets.vegetation_asset_root,
             o8_asset_root=assets.ordinary_asset_root,
+            o8_catalog_profile=assets.ordinary_asset_profile,
             resolution=_OVERVIEW_RESOLUTION,
             specification=materialized,
             view_ids=_OVERVIEW_VIEW_IDS,

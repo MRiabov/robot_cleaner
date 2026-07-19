@@ -143,7 +143,7 @@ def evaluate_procedural_environments(
     results_by_suite = {
         M8SuiteName.NEUTRAL_PROPERTY: _neutral_suite(neutral, execution, evidence_dir),
         M8SuiteName.REFERENCE_CLOSURE: _reference_suite(
-            coverage, review_selection, review_closure
+            coverage, execution, review_selection, review_closure
         ),
         M8SuiteName.GENESIS_QUALIFICATION: _genesis_suite(
             neutral, execution, evidence_dir
@@ -222,9 +222,19 @@ def _neutral_suite(
 
 def _reference_suite(
     coverage: M8CoverageReport | None,
+    execution: M8CorpusExecutionReport | None,
     selection: M8ReviewSelection | None,
     closure: M8VisualReviewClosure | None,
 ) -> M8SuiteResult:
+    execution_render_digests = (
+        {
+            item.unit_id: item.render.manifest_digest
+            for item in execution.results
+            if item.render is not None
+        }
+        if execution is not None
+        else {}
+    )
     checks = (
         _check("coverage-present", coverage is not None, "coverage report loaded"),
         _check(
@@ -252,6 +262,19 @@ def _reference_suite(
             and set(closure.reviewed_unit_ids) == set(selection.selected_unit_ids)
             and not closure.failed_unit_ids,
             "every selected unit received passing human visual inspection",
+        ),
+        _check(
+            "independent-review-render-digests",
+            closure is not None
+            and bool(execution_render_digests)
+            and closure.render_manifest_digests
+            == {
+                unit_id: execution_render_digests[unit_id]
+                for unit_id in closure.reviewed_unit_ids
+                if unit_id in execution_render_digests
+            }
+            and len(closure.render_manifest_digests) == len(closure.reviewed_unit_ids),
+            "review decisions reference the exact evaluated render manifests",
         ),
     )
     return _suite(M8SuiteName.REFERENCE_CLOSURE, checks)

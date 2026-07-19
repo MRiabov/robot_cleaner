@@ -32,6 +32,11 @@ contracts.
   reservations with immutable task-truth digests and abnormal-soiling strata.
 - Replace the placeholder four-suite evaluator with an artifact-driven,
   fail-closed orchestrator.
+- Keep development and acceptance ordinary-asset consumers explicit: local
+  renders use `QUICK_PIPELINE_REVIEW`, while corpus qualification requires the
+  fail-closed `M8_REVIEW` profile and can never inherit a development profile.
+- Bind independent reviewer decisions to the exact deterministic selection and
+  exact render-manifest digests; a selection file alone is never review closure.
 
 ## Out of Scope
 
@@ -48,6 +53,10 @@ contracts.
 content-addressed corpus, runtime, render, review, and population artifacts. It
 returns success only when the full preregistered corpus and every required gate
 pass. Development prefixes remain executable but are explicitly incomplete.
+`just render-dispatch render-m8-final-qualification ...` is the end-to-end
+machine entry point: it regenerates the neutral corpus, executes the renderer
+and LOAD-1 path, reserves populations, optionally imports an independent review
+submission, and then runs the evaluator even when an upstream stage fails.
 
 ## Acceptance Scenarios
 
@@ -66,6 +75,10 @@ pass. Development prefixes remain executable but are explicitly incomplete.
 7. Identical inputs produce byte-identical simulator-neutral reports and
    selections; Genesis images and timings use the documented tolerances and
    budgets rather than byte identity.
+8. A development O8 profile remains explicitly blocked, while an imported-only
+   catalog validated under `M8_REVIEW` makes a render acceptance-eligible.
+9. A review submission with missing units, extra units, stale selection digest,
+   or stale render-manifest digest is rejected rather than converted to closure.
 
 ## Dependencies And Claim Boundary
 
@@ -75,6 +88,13 @@ Genesis lifecycle work remains in the Genesis adapter/worker, and the full run
 must be dispatched through `just render-dispatch` or a qualification runner.
 Generated reports are acceptance inputs only after the actual 1,000-scene run
 and independent visual review complete.
+
+The coverage specification names every bounded topology, terrain, water and
+soiling categorical value in scope, catches newly observed undeclared values,
+and accounts for every derived continuous measurement as either a preregistered
+coverage axis or an explicitly monitored diagnostic. Continuous axes use ten
+task-relevant bins unless their finite generator domain is documented in the
+checked-in specification.
 
 ## Verification
 
