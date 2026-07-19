@@ -31,8 +31,11 @@ def build_vegetation_objects(
     objects: list[SceneObject], topology: ResidentialSiteTopology, *, seed: int
 ) -> tuple[SceneObject, ...]:
     """Upgrade vegetation placeholders and add task-readable tree assemblies."""
+    boundary_aligned = _align_side_hedge_with_neighbour_boundary(objects)
     source = [
-        *objects,
+        *boundary_aligned,
+        *_neighbour_boundary_hedges(boundary_aligned, seed),
+        *_wall_cap_hedges(boundary_aligned, seed),
         *_front_tree(seed),
         *_rear_tree(topology, seed),
         *_distant_tree(topology, seed),
@@ -51,6 +54,45 @@ def build_vegetation_objects(
     return tuple(result)
 
 
+def _align_side_hedge_with_neighbour_boundary(
+    objects: list[SceneObject],
+) -> list[SceneObject]:
+    """Move the frontage side hedge onto the neighbour edge, preserving access."""
+    east_wall = next(
+        (item for item in objects if item.semantic_id == "boundary.east.wall"), None
+    )
+    if east_wall is None:
+        return objects
+    aligned: list[SceneObject] = []
+    for item in objects:
+        if item.semantic_id != "reference.vegetation.hedge.side":
+            aligned.append(item)
+            continue
+        aligned.append(
+            item.model_copy(
+                update={
+                    "geometry": item.geometry.model_copy(
+                        update={
+                            "center_x_m": east_wall.geometry.center_x_m,
+                            "size_x_m": 0.60,
+                        }
+                    ),
+                    "parent_id": east_wall.semantic_id,
+                    "tags": tuple(
+                        dict.fromkeys(
+                            (
+                                *item.tags,
+                                "garden-fence",
+                                "neighbour-boundary",
+                            )
+                        )
+                    ),
+                }
+            )
+        )
+    return aligned
+
+
 def ground_vegetation(
     objects: tuple[SceneObject, ...], terrain: HeightFieldTerrain
 ) -> tuple[SceneObject, ...]:
@@ -61,7 +103,10 @@ def ground_vegetation(
         tree_root = tree_assembly_id(item.semantic_id, shifts)
         if tree_root is not None:
             delta_z_m = shifts[tree_root]
-        elif item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
+        elif (
+            item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+            and "wall-mounted" not in item.tags
+        ):
             delta_z_m = (
                 terrain.height_at_m(item.geometry.center_x_m, item.geometry.center_y_m)
                 - item.geometry.world_bounds.minimum.z_m
@@ -79,6 +124,83 @@ def ground_vegetation(
             )
         )
     return tuple(grounded)
+
+
+def _neighbour_boundary_hedges(
+    objects: list[SceneObject], seed: int
+) -> tuple[SceneObject, ...]:
+    """Add two varied hedge-fence runs along the customer/neighbour wall."""
+    east_wall = next(
+        (item for item in objects if item.semantic_id == "boundary.east.wall"), None
+    )
+    if east_wall is None:
+        return ()
+    box = east_wall.geometry
+    segment_gap_m = 0.8
+    segment_length_m = (box.size_y_m - segment_gap_m) / 2.0
+    if segment_length_m <= 0.5:
+        return ()
+    x_m = box.center_x_m
+    return tuple(
+        _vegetation_object(
+            f"boundary.east.neighbour-hedge.{index + 1}",
+            SceneObjectKind.HEDGE,
+            VegetationForm.HEDGE,
+            x_m,
+            box.center_y_m
+            + (-1.0 if index == 0 else 1.0) * (segment_length_m + segment_gap_m) / 2.0,
+            0.9,
+            0.60,
+            segment_length_m,
+            1.8,
+            seed + 310 + index,
+            east_wall.owner,
+            role=InteractionRole.STATIC_COLLIDABLE,
+            parent_id=east_wall.semantic_id,
+            tags=(
+                "hedge",
+                "garden-fence",
+                "neighbour-boundary",
+                "protected-property",
+            ),
+        )
+        for index in range(2)
+    )
+
+
+def _wall_cap_hedges(objects: list[SceneObject], seed: int) -> tuple[SceneObject, ...]:
+    """Turn selected low-wall sections into realistic wall-and-hedge boundaries."""
+    candidates = tuple(
+        item
+        for item in objects
+        if item.kind is SceneObjectKind.WALL
+        and item.semantic_id in {"boundary.front-wall", "reference.boundary.low-wall"}
+        and item.geometry.size_z_m <= 1.15
+    )
+    return tuple(
+        _vegetation_object(
+            f"{wall.semantic_id}.hedge-cap",
+            SceneObjectKind.HEDGE,
+            VegetationForm.HEDGE,
+            wall.geometry.center_x_m,
+            wall.geometry.center_y_m,
+            wall.geometry.world_bounds.maximum.z_m + 0.48,
+            max(0.5, wall.geometry.size_x_m * 0.96),
+            max(0.46, wall.geometry.size_y_m + 0.22),
+            0.96,
+            seed + 330 + index,
+            wall.owner,
+            role=InteractionRole.STATIC_COLLIDABLE,
+            parent_id=wall.semantic_id,
+            tags=(
+                "hedge",
+                "garden-fence",
+                "wall-mounted",
+                "protected-property",
+            ),
+        )
+        for index, wall in enumerate(candidates)
+    )
 
 
 def tree_assembly_lifts(

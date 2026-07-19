@@ -688,9 +688,7 @@ def _decimate_component_mesh(
     source_uv_array = np.asarray(source_uv, dtype=np.float64)
     if len(source.faces) <= target_triangles:
         runtime = source.copy()
-        runtime.visual = trimesh.visual.TextureVisuals(
-            uv=source_uv_array, image=texture
-        )
+        runtime.visual = _runtime_texture_visuals(source_uv_array, texture)
         return runtime
     # Fast Quadric Mesh Simplification ships a portable prebuilt QEM binding
     # for every supported CI platform.  The prior MeshLab binding exposed
@@ -757,11 +755,31 @@ def _decimate_component_mesh(
         faces=faces,
         process=False,
     )
-    runtime.visual = trimesh.visual.TextureVisuals(
-        uv=_project_vertex_uv(source, source_uv_array, runtime.vertices),
-        image=texture,
+    runtime.visual = _runtime_texture_visuals(
+        _project_vertex_uv(source, source_uv_array, runtime.vertices), texture
     )
     return runtime
+
+
+def _runtime_texture_visuals(
+    uv: np.ndarray, texture: Image.Image
+) -> trimesh.visual.TextureVisuals:
+    """Preserve cutout foliage as a masked, two-sided runtime material."""
+    alpha_range = (
+        texture.getchannel("A").getextrema() if "A" in texture.getbands() else None
+    )
+    if alpha_range is not None and alpha_range[0] < 255:
+        material = trimesh.visual.material.PBRMaterial(
+            name="base_colour_cutout",
+            baseColorTexture=texture,
+            metallicFactor=0.0,
+            roughnessFactor=1.0,
+            alphaMode="MASK",
+            alphaCutoff=0.5,
+            doubleSided=True,
+        )
+        return trimesh.visual.TextureVisuals(uv=uv, material=material)
+    return trimesh.visual.TextureVisuals(uv=uv, image=texture)
 
 
 def _project_vertex_uv(
