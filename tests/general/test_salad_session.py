@@ -1,3 +1,4 @@
+import base64
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -10,6 +11,7 @@ from scripts.developer_compute.salad_api import (
     SaladCpuAvailability,
     SaladInstance,
     SaladQueueJob,
+    SaladRateLimit,
 )
 from scripts.developer_compute.salad_contracts import (
     SaladJobResult,
@@ -101,6 +103,29 @@ class _StartFailureClient(_Client):
         raise SaladApiError("SALAD_API_FAILED", status=500)
 
 
+class _CreateRaceClient(_Client):
+    def __init__(self) -> None:
+        super().__init__()
+        self.exists = False
+        self.scale_attempts = 0
+        self.rate_limit = SaladRateLimit()
+
+    def get_container_group(self, name: str) -> SaladContainerGroup:
+        if not self.exists:
+            raise SaladApiError("SALAD_RESOURCE_NOT_FOUND", status=404)
+        return super().get_container_group(name)
+
+    def create_container_group(self, payload: dict[str, object]) -> SaladContainerGroup:
+        self.exists = True
+        return super().get_container_group(str(payload["name"]))
+
+    def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
+        self.scale_attempts += 1
+        if self.scale_attempts == 1:
+            raise SaladApiError("SALAD_API_FAILED", status=400)
+        return super().update_replicas(name, replicas)
+
+
 def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
     settings = SaladSettings(
         organization="robot-cleaner",
@@ -150,6 +175,30 @@ def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     assert status.available_batch_nodes == 7
     assert started.desired_replicas == 4
     assert client.updates == [4]
+    assert client.lifecycle == ["start"]
+
+
+def test_salad_session_retries_scale_during_new_group_consistency_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _CreateRaceClient()
+    manager = _manager(tmp_path, client)
+    source_credential = tmp_path / "github-source-key"
+    source_credential.write_text("private-source-key\n", encoding="utf-8")
+    manager.settings = manager.settings.model_copy(
+        update={
+            "source_credential_path": source_credential,
+            "worker_image": "example.invalid/robot/worker@sha256:" + "a" * 64,
+        }
+    )
+    monkeypatch.setattr(
+        "scripts.developer_compute.salad_session.time.sleep", lambda _: None
+    )
+
+    state = manager.start(datetime(2026, 7, 19, 10, tzinfo=UTC))
+
+    assert state.desired_replicas == 4
+    assert client.scale_attempts == 2
     assert client.lifecycle == ["start"]
 
 
@@ -212,7 +261,9 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
     }
     assert client.container_updates[0]["environment_variables"] == {
         "SALAD_GITHUB_SOURCE_REPOSITORY": "git@github.com:MRiabov/robot_cleaner.git",
-        "SALAD_GITHUB_SOURCE_SSH_KEY": "private-source-key",
+        "SALAD_GITHUB_SOURCE_SSH_KEY_B64": base64.b64encode(
+            b"private-source-key"
+        ).decode("ascii"),
     }
 
 

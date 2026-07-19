@@ -13,6 +13,8 @@ import tarfile
 import tempfile
 import threading
 import time
+from base64 import b64decode
+from binascii import Error as Base64Error
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
@@ -37,6 +39,7 @@ from scripts.developer_compute.salad_source import (
 _SOURCE_SECRET_NAMES = {
     "GITHUB_SOURCE_SSH_KEY",
     "SALAD_GITHUB_SOURCE_SSH_KEY",
+    "SALAD_GITHUB_SOURCE_SSH_KEY_B64",
     "GIT_ASKPASS",
     "GIT_SSH_COMMAND",
 }
@@ -107,9 +110,13 @@ class SaladWorker:
     def _prepare_git_source(self, envelope: SaladJobEnvelope, directory: Path) -> Path:
         """Fetch the exact commit into a warm bare cache and apply an overlay."""
         request = envelope.request
-        key = os.environ.get("SALAD_GITHUB_SOURCE_SSH_KEY")
-        if not key:
+        encoded_key = os.environ.get("SALAD_GITHUB_SOURCE_SSH_KEY_B64")
+        if not encoded_key:
             raise RuntimeError("SALAD_GITHUB_SOURCE_AUTH_MISSING")
+        try:
+            key = b64decode(encoded_key, validate=True).decode("utf-8")
+        except (Base64Error, UnicodeDecodeError):
+            raise RuntimeError("SALAD_GITHUB_SOURCE_AUTH_INVALID") from None
         known_hosts = Path(
             os.environ.get("SALAD_GITHUB_KNOWN_HOSTS", "/opt/worker/github_known_hosts")
         )
@@ -200,7 +207,7 @@ class SaladWorker:
         finally:
             private_key.unlink(missing_ok=True)
             git_environment.pop("GIT_SSH_COMMAND", None)
-            git_environment.pop("SALAD_GITHUB_SOURCE_SSH_KEY", None)
+            git_environment.pop("SALAD_GITHUB_SOURCE_SSH_KEY_B64", None)
         if _git_text(checkout, "rev-parse", "HEAD") != request.base_revision:
             raise RuntimeError("SALAD_SOURCE_REVISION_MISMATCH")
         if envelope.source is not None:
@@ -230,9 +237,20 @@ class SaladWorker:
     def _git(
         arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
     ) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(
-            ("git", *arguments), check=check, capture_output=True, env=env
+        completed = subprocess.run(
+            ("git", *arguments), check=False, capture_output=True, env=env
         )
+        if check and completed.returncode != 0:
+            operation = next(
+                (
+                    value.upper().replace("-", "_")
+                    for value in arguments
+                    if value in {"init", "remote", "fetch", "worktree"}
+                ),
+                "COMMAND",
+            )
+            raise RuntimeError(f"SALAD_GIT_{operation}_FAILED")
+        return completed
 
     def _remove_git_worktree(self, checkout: Path) -> None:
         bare = self.cache_root / "git" / "robot-cleaner.git"

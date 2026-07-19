@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -146,8 +147,9 @@ class SaladSessionManager:
         )
         self.store = store or SaladStateStore(settings.state_path)
 
-    def ensure(self) -> None:
+    def ensure(self) -> bool:
         """Idempotently create the queue and zero-replica container group."""
+        created = False
         try:
             self.client.get_queue(self.settings.queue_name)
         except SaladApiError as error:
@@ -162,16 +164,18 @@ class SaladSessionManager:
             if error.code != "SALAD_RESOURCE_NOT_FOUND":
                 raise
             self.client.create_container_group(self._group_payload())
+            created = True
+        return created
 
     def start(self, now: datetime | None = None) -> SaladSessionState:
         """Explicitly request all four workers after enforcing the spend stop."""
         timestamp = now or datetime.now(tz=UTC)
-        self.ensure()
+        created = self.ensure()
         group = self.client.get_container_group(self.settings.group_name)
         state = self.status(timestamp)
         if self.estimated_cost(state, timestamp) >= self.settings.stop_usd:
             raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
-        self.client.update_replicas(self.settings.group_name, self.settings.replicas)
+        self._update_replicas_after_create(created=created)
         if group.status not in {"deploying", "running"}:
             try:
                 self.client.start_container_group(self.settings.group_name)
@@ -189,6 +193,20 @@ class SaladSessionManager:
         )
         self.store.save(updated)
         return updated
+
+    def _update_replicas_after_create(self, *, created: bool) -> None:
+        """Retry the brief provider consistency window after group creation."""
+        deadline = time.monotonic() + 60.0
+        while True:
+            try:
+                self.client.update_replicas(
+                    self.settings.group_name, self.settings.replicas
+                )
+                return
+            except SaladApiError as error:
+                if not created or error.status != 400 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(self.client.rate_limit.poll_seconds)
 
     def rollout_image(self, timeout_seconds: int = 2700) -> SaladSessionState:
         """Deploy the configured image with the complete authenticated container."""
@@ -445,7 +463,9 @@ class SaladSessionManager:
             raise RuntimeError("SALAD_GITHUB_SOURCE_CREDENTIAL_EMPTY")
         container["environment_variables"] = {
             "SALAD_GITHUB_SOURCE_REPOSITORY": self.settings.source_repository,
-            "SALAD_GITHUB_SOURCE_SSH_KEY": source_key,
+            "SALAD_GITHUB_SOURCE_SSH_KEY_B64": base64.b64encode(
+                source_key.encode("utf-8")
+            ).decode("ascii"),
         }
         if self.settings.worker_image.startswith("ghcr.io/"):
             if (

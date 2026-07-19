@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from base64 import b64encode
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -23,7 +24,10 @@ from scripts.developer_compute.salad_contracts import (
 )
 from scripts.developer_compute.salad_source import source_tree_digest
 from scripts.developer_compute.salad_worker import SaladWorker
-from scripts.developer_compute.salad_worker_server import parse_job_envelope
+from scripts.developer_compute.salad_worker_server import (
+    parse_job_envelope,
+    safe_worker_error_code,
+)
 
 
 class _Response:
@@ -139,13 +143,15 @@ def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
 def test_salad_worker_never_syncs_or_exposes_source_key_to_commands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("SALAD_GITHUB_SOURCE_SSH_KEY", "private-key")
+    monkeypatch.setenv(
+        "SALAD_GITHUB_SOURCE_SSH_KEY_B64", b64encode(b"private-key").decode()
+    )
     worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
 
     environment = worker._environment(tmp_path)
 
     assert environment["UV_NO_SYNC"] == "1"
-    assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in environment
+    assert "SALAD_GITHUB_SOURCE_SSH_KEY_B64" not in environment
 
 
 def test_salad_worker_links_separate_warm_testmon_databases(tmp_path: Path) -> None:
@@ -243,7 +249,7 @@ def test_salad_worker_rejects_missing_git_credential_before_claim(
 ) -> None:
     transport = _ObjectTransport({})
     envelope, _ = _envelope(tmp_path, transport)
-    monkeypatch.delenv("SALAD_GITHUB_SOURCE_SSH_KEY", raising=False)
+    monkeypatch.delenv("SALAD_GITHUB_SOURCE_SSH_KEY_B64", raising=False)
 
     with pytest.raises(RuntimeError, match="SALAD_GITHUB_SOURCE_AUTH_MISSING"):
         SaladWorker(
@@ -268,7 +274,9 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
     envelope = envelope.model_copy(update={"request": request})
     known_hosts = tmp_path / "known_hosts"
     known_hosts.write_text("github.com ssh-ed25519 test-key\n", encoding="utf-8")
-    monkeypatch.setenv("SALAD_GITHUB_SOURCE_SSH_KEY", "private-key")
+    monkeypatch.setenv(
+        "SALAD_GITHUB_SOURCE_SSH_KEY_B64", b64encode(b"private-key").decode()
+    )
     monkeypatch.setenv("SALAD_GITHUB_KNOWN_HOSTS", str(known_hosts))
 
     def local_git(
@@ -304,3 +312,11 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
     )
     assert (tmp_path / "cache/git/robot-cleaner.git").is_dir()
     assert not (directory / "github-source-key").exists()
+
+
+def test_salad_worker_reports_only_stable_source_failure_codes() -> None:
+    assert (
+        safe_worker_error_code(RuntimeError("SALAD_GIT_FETCH_FAILED"))
+        == "SALAD_GIT_FETCH_FAILED"
+    )
+    assert safe_worker_error_code(RuntimeError("secret value")) is None
