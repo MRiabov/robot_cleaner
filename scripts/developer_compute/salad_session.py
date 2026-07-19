@@ -136,15 +136,17 @@ class SaladSessionManager:
         """Explicitly request all four workers after enforcing the spend stop."""
         timestamp = now or datetime.now(tz=UTC)
         self.ensure()
+        group = self.client.get_container_group(self.settings.group_name)
         state = self.status(timestamp)
         if self.estimated_cost(state, timestamp) >= self.settings.stop_usd:
             raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
         self.client.update_replicas(self.settings.group_name, self.settings.replicas)
-        try:
-            self.client.start_container_group(self.settings.group_name)
-        except Exception:
-            self.client.update_replicas(self.settings.group_name, 0)
-            raise
+        if group.status not in {"deploying", "running"}:
+            try:
+                self.client.start_container_group(self.settings.group_name)
+            except Exception:
+                self.client.update_replicas(self.settings.group_name, 0)
+                raise
         updated = state.model_copy(
             update={
                 "desired_replicas": self.settings.replicas,
@@ -157,16 +159,21 @@ class SaladSessionManager:
         self.store.save(updated)
         return updated
 
-    def wait_ready(self, timeout_seconds: int = 2700) -> SaladSessionState:
-        """Wait for all explicitly requested replicas while showing progress."""
+    def wait_ready(
+        self, timeout_seconds: int = 2700, *, minimum_ready: int = 1
+    ) -> SaladSessionState:
+        """Wait for usable capacity while remaining replicas warm asynchronously."""
+        if minimum_ready < 1:
+            raise ValueError("SALAD_MINIMUM_READY_INVALID")
         deadline = time.monotonic() + timeout_seconds
         while True:
             state = self.status()
             print(
-                f"Salad workers ready: {state.ready_replicas}/{state.desired_replicas}",
+                f"Salad workers ready: {state.ready_replicas}/"
+                f"{state.desired_replicas} (minimum {minimum_ready})",
                 flush=True,
             )
-            if state.ready_replicas >= state.desired_replicas > 0:
+            if state.desired_replicas > 0 and state.ready_replicas >= minimum_ready:
                 return state
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_SESSION_READY_TIMEOUT")

@@ -34,7 +34,8 @@ class _Client:
         return {"name": "queue"}
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
-        return SaladContainerGroup(name, "running", self.replicas, 0, False)
+        status = "running" if self.replicas else "stopped"
+        return SaladContainerGroup(name, status, self.replicas, 0, False)
 
     def instances(self, _name: str) -> tuple[SaladInstance, ...]:
         return self.instances_value
@@ -107,6 +108,36 @@ def test_salad_session_rolls_back_replicas_when_start_action_fails(
 
     assert client.replicas == 0
     assert client.updates == [4, 0]
+
+
+def test_salad_session_reuses_running_group_without_restarting_it(
+    tmp_path: Path,
+) -> None:
+    client = _Client()
+    client.replicas = 3
+    manager = _manager(tmp_path, client)
+
+    state = manager.start(datetime(2026, 7, 19, 10, tzinfo=UTC))
+
+    assert state.desired_replicas == 4
+    assert client.updates == [4]
+    assert client.lifecycle == []
+
+
+def test_salad_session_releases_work_when_first_worker_is_ready(
+    tmp_path: Path,
+) -> None:
+    client = _Client()
+    client.replicas = 4
+    client.instances_value = (
+        SaladInstance("instance-1", "machine-1", "running", True, ""),
+    )
+    manager = _manager(tmp_path, client)
+
+    state = manager.wait_ready(timeout_seconds=0)
+
+    assert state.desired_replicas == 4
+    assert state.ready_replicas == 1
 
 
 def test_salad_session_status_reports_zero_when_not_provisioned(tmp_path: Path) -> None:

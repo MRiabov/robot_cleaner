@@ -15,6 +15,7 @@ from scripts.developer_compute.contracts import (
 from scripts.developer_compute.object_store import StoredObject
 from scripts.developer_compute.salad_api import (
     SaladContainerGroup,
+    SaladInstance,
     SaladQueueJob,
     SaladRateLimit,
 )
@@ -75,6 +76,18 @@ class _Salad:
     def get_container_group(self, name: str) -> SaladContainerGroup:
         return SaladContainerGroup(name, "running", 4, self.ready, False)
 
+    def instances(self, _name: str) -> tuple[SaladInstance, ...]:
+        return tuple(
+            SaladInstance(
+                f"instance-{index}",
+                f"machine-{index}",
+                "running",
+                True,
+                "",
+            )
+            for index in range(self.ready)
+        )
+
     def submit_job(
         self, queue: str, payload: object, *, metadata: dict[str, object]
     ) -> SaladQueueJob:
@@ -84,8 +97,13 @@ class _Salad:
 
     def queue_job(self, queue: str, job_id: str) -> SaladQueueJob:
         del queue, job_id
+        result = self.result
+        if isinstance(self.submitted, dict):
+            request = self.submitted.get("request")
+            if isinstance(request, dict):
+                result = result.model_copy(update={"request_id": request["request_id"]})
         return SaladQueueJob(
-            "queue-job-1", "succeeded", "", "", self.result.model_dump(mode="json")
+            "queue-job-1", "succeeded", "", "", result.model_dump(mode="json")
         )
 
 
@@ -177,7 +195,7 @@ def test_salad_dispatch_refuses_to_allocate_or_submit_without_ready_session(
     tmp_path: Path,
 ) -> None:
     root, revision = _repository(tmp_path)
-    salad = _Salad(_result(), ready=3)
+    salad = _Salad(_result(), ready=0)
     dispatcher = SaladDispatcher(
         salad=salad,  # type: ignore[arg-type]
         settings=_settings(tmp_path),
@@ -198,6 +216,31 @@ def test_salad_dispatch_refuses_to_allocate_or_submit_without_ready_session(
     else:
         raise AssertionError("unready Salad session accepted work")
     assert salad.submitted is None
+
+
+def test_salad_dispatch_submits_when_any_requested_worker_is_ready(
+    tmp_path: Path,
+) -> None:
+    root, revision = _repository(tmp_path)
+    salad = _Salad(_result(), ready=1)
+    dispatcher = SaladDispatcher(
+        salad=salad,  # type: ignore[arg-type]
+        settings=_settings(tmp_path),
+        store=_Store(),  # type: ignore[arg-type]
+        presigner=_Presigner(),
+    )
+
+    _request, job_id, result = dispatcher.submit(
+        root=root,
+        command=("just", "check"),
+        source_revision=revision,
+        source_dirty=False,
+        source_digest="d" * 64,
+    )
+
+    assert job_id == "queue-job-1"
+    assert result.status is SaladJobStatus.SUCCEEDED
+    assert salad.submitted is not None
 
 
 def test_development_dispatch_routes_only_explicit_salad_provider(

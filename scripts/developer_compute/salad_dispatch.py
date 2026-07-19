@@ -77,10 +77,8 @@ class SaladDispatcher:
     ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
         """Require a ready explicit session; this method never scales up workers."""
         group = self.salad.get_container_group(self.settings.group_name)
-        if (
-            group.replicas != self.settings.replicas
-            or group.ready_replicas < self.settings.replicas
-        ):
+        instances = self.salad.instances(self.settings.group_name)
+        if group.replicas < 1 or not any(instance.ready for instance in instances):
             raise RuntimeError("SALAD_SESSION_NOT_READY")
         created = datetime.now(tz=UTC)
         request_id = f"salad-{created:%y%m%d%H%M%S}-{uuid4().hex[:8]}"

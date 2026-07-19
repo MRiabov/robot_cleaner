@@ -59,10 +59,11 @@ just render-dispatch <render-recipe> <artifact-path> '<arguments>' remote 1 sala
 just salad-session-stop
 ```
 
-Dispatch requires all four workers ready and never starts them implicitly. The
-OVH timer checks every five minutes and stops the group after 90 idle minutes.
-Cold allocation can take up to 45 minutes; use this path for an intentional
-heavy batch, not a single focused test.
+Dispatch starts consuming queued work as soon as the first requested worker is
+ready; the remaining replicas continue warming asynchronously. Dispatch never
+starts a session implicitly. The OVH timer checks every five minutes and stops
+the group after 90 idle minutes. Cold allocation can take up to 45 minutes; use
+this path for an intentional heavy batch, not a single focused test.
 
 Build the private image using the manual `Salad worker image` workflow. The
 self-hosted trigger authenticates to Google Cloud through repository-scoped
