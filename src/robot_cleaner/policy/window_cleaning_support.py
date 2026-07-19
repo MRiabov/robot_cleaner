@@ -4,6 +4,39 @@ from math import ceil, hypot
 
 from robot_cleaner.domain.cleaning import CleaningStroke, MastTargetPose, PanePoint
 from robot_cleaner.domain.stability import StabilityAssessment
+from robot_cleaner.policy.mounted_clearance import MountedClearanceAssessment
+
+
+def clearance_fault_evidence(
+    assessment: MountedClearanceAssessment, correction_attempt: int
+) -> dict[str, object]:
+    """Flatten measured clearance evidence for the structured event boundary."""
+    evidence: dict[str, object] = {"correction_attempt": correction_attempt}
+    for key, value in (
+        ("tracking_error_m", assessment.tracking_error_m),
+        ("blocking_geometry_id", assessment.blocking_geometry_id),
+        ("geometry_consistency_component", assessment.geometry_consistency_component),
+        ("geometry_consistency_error_m", assessment.geometry_consistency_error_m),
+    ):
+        if value is not None:
+            evidence[key] = value
+    if assessment.blocking_components:
+        evidence["blocking_components"] = ",".join(
+            component.value for component in assessment.blocking_components
+        )
+    for prefix, position in (
+        ("target_head", assessment.target_head_position_m),
+        ("measured_head", assessment.measured_head_position_m),
+    ):
+        if position is not None:
+            evidence.update(
+                {
+                    f"{prefix}_x_m": position[0],
+                    f"{prefix}_y_m": position[1],
+                    f"{prefix}_z_m": position[2],
+                }
+            )
+    return evidence
 
 
 def apply_tangent_offset(

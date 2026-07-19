@@ -757,6 +757,11 @@ Completion is hierarchical and evidence-backed:
   tangent command offset while the next normal acquisition step advances.
   A correction that has not yet established minimum compression is consumed,
   not replayed as the next workflow action.
+  If compression drops below `2 mm` during a stroke, the policy disables water,
+  preserves the current waypoint and pane-tangent compensation, and performs a
+  new guarded `5 mm`-step normal acquisition. It re-enables water only after
+  compression and measured clearance recover. At most two recovery cycles are
+  allowed before contact loss becomes a terminal fail-closed pause.
   Missing contact continues guarded acquisition only until the nominal contact
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails

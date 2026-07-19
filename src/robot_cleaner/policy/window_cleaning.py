@@ -2,13 +2,13 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from enum import StrEnum
 from math import ceil, dist, hypot
 
 from robot_cleaner.domain.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     MastTargetPose,
+    PanePoint,
     WindowCleaningPathPlan,
     WindowTarget,
 )
@@ -29,50 +29,24 @@ from robot_cleaner.policy.mounted_clearance import (
 )
 from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
+from robot_cleaner.policy.window_cleaning_contracts import (
+    CONTACT_APPROACH_WAYPOINT_SPACING_M,
+    CONTACT_TANGENTIAL_TOLERANCE_M,
+    MAXIMUM_CONTACT_COMPRESSION_M,
+    MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MINIMUM_CONTACT_COMPRESSION_M,
+    HeadPosition,
+    WindowCleaningPhase,
+    WindowCleaningResult,
+)
 from robot_cleaner.policy.window_cleaning_support import (
     apply_tangent_offset,
+    clearance_fault_evidence,
     stroke_waypoints,
     unsafe_stability_reason,
 )
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
-
-MINIMUM_CONTACT_COMPRESSION_M = 0.002
-MAXIMUM_CONTACT_COMPRESSION_M = 0.020
-CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
-CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
-type HeadPosition = tuple[float, float, float]
-
-
-class WindowCleaningPhase(StrEnum):
-    """Observable task phases, including every non-contact panel transition."""
-
-    IDLE = "IDLE"
-    STABILIZING = "STABILIZING"
-    ALIGNING_BACKOFF = "ALIGNING_BACKOFF"
-    ACQUIRING_CONTACT = "ACQUIRING_CONTACT"
-    ENABLING_WATER = "ENABLING_WATER"
-    CLEANING = "CLEANING"
-    DISABLING_WATER = "DISABLING_WATER"
-    BACKING_OFF = "BACKING_OFF"
-    TRANSITING_PANEL = "TRANSITING_PANEL"
-    RETRACTING = "RETRACTING"
-    PAUSED = "PAUSED"
-    E_STOPPED = "E_STOPPED"
-    COMPLETED = "COMPLETED"
-
-
-@dataclass(frozen=True)
-class WindowCleaningResult:
-    """Separated plan and measured terminal-pose evidence for one window."""
-
-    window_id: str
-    planned_coverage_ratio: float
-    measured_executed_coverage_ratio: float
-    confirmed_stroke_count: int
-    confirmed_top_stroke_count: int
-    panel_transition_count: int
-    water_state: WaterState
 
 
 @dataclass
@@ -89,6 +63,7 @@ class WindowCleaningWorkflow:
     stroke_waypoint_spacing_m: float = 0.25
     mounted_motion_waypoint_spacing_m: float = 0.20
     maximum_cartesian_correction_attempts: int = 3
+    maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     contact_compression_provider: Callable[[], float | None] | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
@@ -116,6 +91,7 @@ class WindowCleaningWorkflow:
     _contact_tangent_command_offset_m: tuple[float, float] = field(
         default=(0.0, 0.0), init=False
     )
+    _contact_recovery_attempts: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -126,6 +102,8 @@ class WindowCleaningWorkflow:
             raise ValueError("mounted motion waypoint spacing must be positive")
         if self.maximum_cartesian_correction_attempts < 0:
             raise ValueError("Cartesian correction attempts must be non-negative")
+        if self.maximum_contact_recovery_attempts < 0:
+            raise ValueError("contact recovery attempts must be non-negative")
         if not (
             0.0
             < self.minimum_contact_compression_m
@@ -166,6 +144,10 @@ class WindowCleaningWorkflow:
             WindowCleaningPhase.ACQUIRING_CONTACT: self._acquire_contact,
             WindowCleaningPhase.ENABLING_WATER: self._enable_water,
             WindowCleaningPhase.CLEANING: self._execute_next_waypoint,
+            WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY: (
+                self._disable_water_for_contact_recovery
+            ),
+            WindowCleaningPhase.RECOVERING_CONTACT: self._recover_contact,
             WindowCleaningPhase.DISABLING_WATER: self._disable_water,
             WindowCleaningPhase.BACKING_OFF: self._back_off,
             WindowCleaningPhase.TRANSITING_PANEL: self._transit_panel,
@@ -225,9 +207,15 @@ class WindowCleaningWorkflow:
             self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
 
     def _acquire_contact(self) -> None:
+        self._acquire_contact_at(self._current_stroke().start)
+
+    def _recover_contact(self) -> None:
+        self._acquire_contact_at(self._current_waypoint())
+
+    def _acquire_contact_at(self, point: PanePoint) -> None:
         stroke = self._current_stroke()
         desired_head_m = self.window_provider.contact_head_target_for(
-            self._required_target(), stroke.start
+            self._required_target(), point
         )
         head_target = apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
@@ -242,6 +230,13 @@ class WindowCleaningWorkflow:
             desired_head_target_m=desired_head_m,
         ):
             self._transition(WindowCleaningPhase.ENABLING_WATER)
+
+    def _disable_water_for_contact_recovery(self) -> None:
+        if not self._execute_water(False):
+            return
+        self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
+        self._contact_normal_head_m = None
+        self._transition(WindowCleaningPhase.RECOVERING_CONTACT)
 
     def _enable_water(self) -> None:
         if self.water_state is not WaterState.AVAILABLE:
@@ -274,6 +269,7 @@ class WindowCleaningWorkflow:
         ):
             return
         self._waypoint_index += 1
+        self._contact_recovery_attempts = 0
         if self._waypoint_index < len(waypoints):
             return
         self.confirmed_stroke_count += 1
@@ -563,6 +559,27 @@ class WindowCleaningWorkflow:
                 elif correction_attempt > 0:
                     self._clear_pending_correction()
                 return False
+            if self.phase is WindowCleaningPhase.RECOVERING_CONTACT:
+                if self._pending_step_completes_motion:
+                    self._pause(
+                        CleaningFaultCode.CONTACT_LOSS,
+                        "brush did not recover minimum compression at the contact target",
+                        correction_attempt=correction_attempt,
+                        brush_compression_m=compression_m,
+                    )
+                elif correction_attempt > 0:
+                    self._clear_pending_correction()
+                return False
+            if (
+                self.phase is WindowCleaningPhase.CLEANING
+                and self._contact_recovery_attempts
+                < self.maximum_contact_recovery_attempts
+            ):
+                self._contact_recovery_attempts += 1
+                self._transition(
+                    WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY
+                )
+                return False
             self._pause(
                 CleaningFaultCode.CONTACT_LOSS,
                 "brush compression fell below the contact safety bound",
@@ -674,41 +691,10 @@ class WindowCleaningWorkflow:
         *,
         correction_attempt: int,
     ) -> None:
-        evidence: dict[str, object] = {
-            "correction_attempt": correction_attempt,
-        }
-        if assessment.tracking_error_m is not None:
-            evidence["tracking_error_m"] = assessment.tracking_error_m
-        if assessment.blocking_geometry_id is not None:
-            evidence["blocking_geometry_id"] = assessment.blocking_geometry_id
-        if assessment.blocking_components:
-            evidence["blocking_components"] = ",".join(
-                component.value for component in assessment.blocking_components
-            )
-        if assessment.geometry_consistency_component is not None:
-            evidence["geometry_consistency_component"] = (
-                assessment.geometry_consistency_component
-            )
-        if assessment.geometry_consistency_error_m is not None:
-            evidence["geometry_consistency_error_m"] = (
-                assessment.geometry_consistency_error_m
-            )
-        for prefix, position in (
-            ("target_head", assessment.target_head_position_m),
-            ("measured_head", assessment.measured_head_position_m),
-        ):
-            if position is not None:
-                evidence.update(
-                    {
-                        f"{prefix}_x_m": position[0],
-                        f"{prefix}_y_m": position[1],
-                        f"{prefix}_z_m": position[2],
-                    }
-                )
         self._pause(
             code,
             assessment.reason or fallback_detail,
-            **evidence,
+            **clearance_fault_evidence(assessment, correction_attempt),
         )
 
     def _execute_water(self, enabled: bool) -> bool:
@@ -787,6 +773,11 @@ class WindowCleaningWorkflow:
 
     def _current_stroke(self) -> CleaningStroke:
         return self._required_plan().strokes[self.confirmed_stroke_count]
+
+    def _current_waypoint(self) -> PanePoint:
+        return stroke_waypoints(self._current_stroke(), self.stroke_waypoint_spacing_m)[
+            self._waypoint_index
+        ]
 
     def _required_target(self) -> WindowTarget:
         if self.target is None:
