@@ -109,6 +109,22 @@ cache-miss route to acquisition or decimation: a missing manifest, credential,
 or locked object fails closed. Valid files already in the shared persistent
 cache are hash-checked and reused without a download.
 
+The residential PBR development render follows the same boundary with a
+separate 128 px derivative pack:
+
+```bash
+just render-dispatch render-m8-textured-development \
+  artifacts/milestone-8/residential-textures \
+  'config/assets/locks/m8-residential-textures-development-v1.json 202 dublin-raised-basement-terrace artifacts/milestone-8/residential-textures' \
+  remote 1 3
+```
+
+Its lock contains the prepared catalog plus diffuse, roughness, normal and
+displacement derivatives for all 19 materials. The render recipe fetches those
+objects into the Studio's persistent verified cache before Genesis starts; it
+never downloads the upstream 1K Poly Haven sources or resizes textures inside
+an ephemeral render worktree.
+
 ## Verify or fetch a lock
 
 Verify remote existence and immutable metadata without downloading payloads:

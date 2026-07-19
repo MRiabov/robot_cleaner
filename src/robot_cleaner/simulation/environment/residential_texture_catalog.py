@@ -253,6 +253,7 @@ def prepare_polyhaven_residential_textures(
     """Selectively fetch, verify and resize the manifest-named PBR channels."""
     manifest = load_texture_manifest(manifest_path)
     texture_max_px = {
+        RuntimeRenderProfile.DEVELOPMENT: 128,
         RuntimeRenderProfile.CI_FAST: 512,
         RuntimeRenderProfile.REVIEW: 1024,
         RuntimeRenderProfile.PERCEPTION_EVAL: 512,

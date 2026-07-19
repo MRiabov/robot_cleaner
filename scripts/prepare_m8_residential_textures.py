@@ -23,7 +23,7 @@ def main() -> int:
         "--profile",
         type=RuntimeRenderProfile,
         choices=tuple(RuntimeRenderProfile),
-        default=RuntimeRenderProfile.REVIEW,
+        default=RuntimeRenderProfile.DEVELOPMENT,
     )
     arguments = parser.parse_args()
     catalog = prepare_polyhaven_residential_textures(
