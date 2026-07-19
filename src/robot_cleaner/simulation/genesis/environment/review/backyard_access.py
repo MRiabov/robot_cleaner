@@ -186,20 +186,19 @@ def _poses(
         (passage.minimum.y_m + passage.maximum.y_m) / 2.0,
         0.9,
     )
-    # A low axial camera makes a closed gate fill the frame, while a low lateral
-    # camera is occluded by either the house or the outer boundary.  Use one
-    # elevated front oblique over the complete passage instead: the gate, house
-    # wall, boundary, narrowing protrusion, and terminal step stay in one view.
-    house_direction = 1.0 if house.minimum.x_m > passage_target[0] else -1.0
+    # Any oblique is occluded by either the house or the outer boundary on a
+    # genuinely narrow passage.  A passage-local plan view is the only camera
+    # that exposes the complete gate-to-rear strip, protrusions, and terminal
+    # steps consistently across ordinary and party-wall topologies.
     side_access_camera = (
-        passage_target[0] - house_direction * 0.8,
-        passage.minimum.y_m - 3.0,
-        7.2,
+        passage_target[0],
+        passage_target[1],
+        14.0,
     )
     side_access_target = (
         passage_target[0],
         passage_target[1],
-        0.45,
+        0.0,
     )
     rear_facade_target = (
         (house.minimum.x_m + house.maximum.x_m) / 2.0,
@@ -215,7 +214,7 @@ def _poses(
         "side-access": (
             side_access_camera,
             side_access_target,
-            (0.0, 0.0, 1.0),
+            (0.0, 1.0, 0.0),
         ),
         "backyard-oblique": (
             (target[0] + 10.0, target[1] + 9.0, 7.0),
