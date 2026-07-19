@@ -13,6 +13,8 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_topology import ResidentialSiteTopology
 from robot_cleaner.simulation.environment.site.residential.objects import _object
 
+_MINIMUM_STRUCTURAL_ACCESS_WIDTH_M = 1.05
+
 
 def build_backyard_objects(
     objects: list[SceneObject],
@@ -133,17 +135,60 @@ def _side_passage(
     local_lot_max_x_m = local_lot_min_x_m + topology.lot_width_m
     west_width_m = house.world_bounds.minimum.x_m - local_lot_min_x_m
     east_width_m = local_lot_max_x_m - house.world_bounds.maximum.x_m
-    use_west = west_width_m >= east_width_m
-    measured_clearance_m = max(west_width_m, east_width_m, 0.0)
+    candidates = sorted(
+        (("west", west_width_m), ("east", east_width_m)),
+        key=lambda item: (-item[1], item[0]),
+    )
+    viable = tuple(
+        item
+        for item in candidates
+        if _usable_passage_width(item[1]) >= _MINIMUM_STRUCTURAL_ACCESS_WIDTH_M
+    )
+    selected = viable if viable else (candidates[0],)
+    result: list[SceneObject] = []
+    for index, (side, measured_clearance_m) in enumerate(selected):
+        result.extend(
+            _side_passage_on_side(
+                topology,
+                house,
+                seed,
+                side=side,
+                measured_clearance_m=max(measured_clearance_m, 0.0),
+                suffix="" if index == 0 else ".secondary",
+                structurally_usable=bool(viable),
+                apply_seeded_obstacle=index == 0,
+            )
+        )
+    return tuple(result)
+
+
+def _usable_passage_width(measured_clearance_m: float) -> float:
+    return max(measured_clearance_m - 0.22, measured_clearance_m * 0.5)
+
+
+def _side_passage_on_side(
+    topology: ResidentialSiteTopology,
+    house: BoxGeometry,
+    seed: int,
+    *,
+    side: str,
+    measured_clearance_m: float,
+    suffix: str,
+    structurally_usable: bool,
+    apply_seeded_obstacle: bool,
+) -> tuple[SceneObject, ...]:
+    local_lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
+    local_lot_max_x_m = local_lot_min_x_m + topology.lot_width_m
+    use_west = side == "west"
     # A flush party-wall condition still needs a small, inspectable blocked
     # envelope.  Keep that envelope inside the lot; its 0.04 m usable strip is
     # deliberately far below robot clearance and therefore cannot become a
     # false executable route.
     corridor_width_m = max(measured_clearance_m, 0.08)
     corridor_x_m = (
-        local_lot_min_x_m + corridor_width_m / 2.0
+        local_lot_min_x_m + corridor_width_m / 2.0 + 0.11
         if use_west
-        else local_lot_max_x_m - corridor_width_m / 2.0
+        else local_lot_max_x_m - corridor_width_m / 2.0 - 0.11
     )
     front_y_m = house.world_bounds.minimum.y_m - 0.3
     rear_y_m = house.world_bounds.maximum.y_m + 1.0
@@ -151,11 +196,11 @@ def _side_passage(
     # when that clearance is too narrow for the robot.  The earlier 0.42 m
     # floor fabricated geometry outside narrow lots instead of recording the
     # intended blocked access outcome.
-    natural_width_m = max(corridor_width_m - 0.22, corridor_width_m * 0.5)
+    natural_width_m = _usable_passage_width(corridor_width_m)
     usable_width_m = min(natural_width_m, 1.25) if seed % 4 == 1 else natural_width_m
     result: list[SceneObject] = [
         _object(
-            "access.side-passage",
+            f"access.side-passage{suffix}",
             SceneObjectKind.PATH,
             InteractionRole.STATIC_COLLIDABLE,
             corridor_x_m,
@@ -169,11 +214,14 @@ def _side_passage(
             tags=(
                 "side-access",
                 "west" if use_west else "east",
+                "structural-backyard-access"
+                if structurally_usable
+                else "blocked-strip-evidence",
                 f"access-variant:{seed % 4}",
             ),
         )
     ]
-    if seed % 4 in {2, 3}:
+    if apply_seeded_obstacle and seed % 4 in {2, 3}:
         protrusion_depth_m = (
             max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
         )
@@ -184,7 +232,7 @@ def _side_passage(
         )
         result.append(
             _object(
-                "access.side-passage.protrusion",
+                f"access.side-passage{suffix}.protrusion",
                 SceneObjectKind.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
                 protrusion_x_m,
@@ -204,10 +252,10 @@ def _side_passage(
                 ),
             )
         )
-    if seed % 6 == 5:
+    if apply_seeded_obstacle and seed % 6 == 5:
         result.append(
             _object(
-                "access.side-passage.split-level-step",
+                f"access.side-passage{suffix}.split-level-step",
                 SceneObjectKind.STEP,
                 InteractionRole.STATIC_COLLIDABLE,
                 corridor_x_m,

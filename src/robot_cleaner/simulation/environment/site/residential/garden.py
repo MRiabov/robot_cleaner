@@ -53,6 +53,7 @@ def _garden_composition(
             raise ValueError("driveway must declare a supporting material")
         drive_material = driveway.material
     side_passage = by_id["access.side-passage"]
+    side_gate = by_id.get("access.side-gate")
     if side_passage.material is None:
         raise ValueError("side passage must declare a supporting material")
 
@@ -239,14 +240,20 @@ def _garden_composition(
             traversable=True,
             anchor_ids=("side.front", "side.rear"),
         ),
-        ResidentialRegion(
-            region_id="garden.side-gate",
-            parent_region_id="site",
-            polygon=group_rectangle(("access.side-gate",)),
-            elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
-            material=grass,
-            use=RegionUse.SIDE,
-            traversable=True,
+        *(
+            (
+                ResidentialRegion(
+                    region_id="garden.side-gate",
+                    parent_region_id="site",
+                    polygon=group_rectangle(("access.side-gate",)),
+                    elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
+                    material=grass,
+                    use=RegionUse.SIDE,
+                    traversable=True,
+                ),
+            )
+            if side_gate is not None
+            else ()
         ),
         ResidentialRegion(
             region_id="garden.structure",
@@ -378,20 +385,30 @@ def _garden_composition(
                 "garden.front-gate",
                 GardenContentCategory.STRUCTURE,
             ),
-            placement(
-                "access.side-gate",
-                "garden.side-gate",
-                GardenContentCategory.STRUCTURE,
+            *(
+                (
+                    placement(
+                        "access.side-gate",
+                        "garden.side-gate",
+                        GardenContentCategory.STRUCTURE,
+                    ),
+                )
+                if side_gate is not None
+                else ()
             ),
             *placements_for_prefixes(
                 ("access.front-gate.",),
                 "garden.front-gate",
                 GardenContentCategory.STRUCTURE,
             ),
-            *placements_for_prefixes(
-                ("access.side-gate.",),
-                "garden.side-gate",
-                GardenContentCategory.STRUCTURE,
+            *(
+                placements_for_prefixes(
+                    ("access.side-gate.",),
+                    "garden.side-gate",
+                    GardenContentCategory.STRUCTURE,
+                )
+                if side_gate is not None
+                else ()
             ),
             *placements_for_prefixes(
                 ("access.side-passage",),

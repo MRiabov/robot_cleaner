@@ -47,7 +47,6 @@ _O5_PREFIXES = (
 _O5_REQUIRED_IDS = frozenset(
     {
         "access.front-gate",
-        "access.side-gate",
         "boundary.front-wall",
         "boundary.west.front-wall",
         "garden.bed",

@@ -660,6 +660,11 @@ class ResidentialSceneSpec(BaseModel):
         if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
             raise ValueError("approach poses must use the scene frame")
         known_ids = set(identifiers)
+        for access in self.access_plan.backyard_accesses:
+            if access.passage_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_PASSAGE")
+            if access.gate_id is not None and access.gate_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_GATE")
         pane_surface_ids = [surface.pane_id for surface in self.pane_surfaces]
         if len(pane_surface_ids) != len(set(pane_surface_ids)):
             raise ValueError("O3_PANE_SURFACE_DUPLICATE")

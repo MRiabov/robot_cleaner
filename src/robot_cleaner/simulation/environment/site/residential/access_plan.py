@@ -13,6 +13,9 @@ from robot_cleaner.domain.procedural_environment import (
 from robot_cleaner.domain.residential_access import (
     AccessRouteMode,
     AccessRouteReason,
+    BackyardAccessPoint,
+    BackyardAccessProtection,
+    BackyardAccessSide,
     InitialRobotMode,
     ResidentialAccessPlan,
     ResidentialAccessRoute,
@@ -38,7 +41,7 @@ from robot_cleaner.simulation.environment.site.residential.route_planning import
     plan_clear_route,
 )
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v4"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v5"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
 _CHASSIS_WIDTH_M = 0.74
 _CHASSIS_LENGTH_M = 0.92
@@ -339,13 +342,51 @@ def compile_residential_access_plan(
         no_go_regions,
         obstacle_regions,
     )
-    rear_route = _rear_route(
-        candidate_id,
-        spawn_xy,
-        by_id,
-        stay_region,
-        no_go_regions,
-        safe_completion_pose,
+    side_passages = tuple(
+        by_id[identifier]
+        for identifier in ("access.side-passage", "access.side-passage.secondary")
+        if identifier in by_id
+    )
+    rear_routes = tuple(
+        _rear_route(
+            candidate_id,
+            spawn_xy,
+            by_id,
+            stay_region,
+            no_go_regions,
+            safe_completion_pose,
+            passage_id=passage.semantic_id,
+            route_id=(
+                "route.rear.access"
+                if passage.semantic_id == "access.side-passage"
+                else "route.rear.access.secondary"
+            ),
+        )
+        for passage in side_passages
+    )
+    backyard_accesses = tuple(
+        BackyardAccessPoint(
+            access_id=f"backyard.access.{side}",
+            side=(
+                BackyardAccessSide.WEST if side == "west" else BackyardAccessSide.EAST
+            ),
+            protection=(
+                BackyardAccessProtection.GATED
+                if gate_id in by_id
+                else BackyardAccessProtection.OPEN
+            ),
+            passage_id=passage.semantic_id,
+            route_id=route.route_id,
+            gate_id=gate_id if gate_id in by_id else None,
+        )
+        for passage, route in zip(side_passages, rear_routes, strict=True)
+        if "structural-backyard-access" in passage.tags
+        for side in ("west" if "west" in passage.tags else "east",)
+        for gate_id in (
+            "access.side-gate"
+            if passage.semantic_id == "access.side-passage"
+            else "access.side-gate.secondary",
+        )
     )
     support_id = (
         "terrain.driveway" if support is not None else "terrain.site.heightfield"
@@ -390,7 +431,8 @@ def compile_residential_access_plan(
         robot_revision=ROBOT_REVISION,
         spawn_candidates=(spawn,),
         default_spawn_candidate_id=candidate_id,
-        routes=(front_route, rear_route),
+        routes=(front_route, *rear_routes),
+        backyard_accesses=backyard_accesses,
     )
 
 
@@ -823,12 +865,15 @@ def _rear_route(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     safe_pose: Point2D,
+    *,
+    passage_id: str,
+    route_id: str,
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
     rear_ground = _box(by_id, "garden.rear-ground")
-    passage = _box(by_id, "access.side-passage")
-    protrusion = by_id.get("access.side-passage.protrusion")
-    split_level = by_id.get("access.side-passage.split-level-step")
+    passage = _box(by_id, passage_id)
+    protrusion = by_id.get(f"{passage_id}.protrusion")
+    split_level = by_id.get(f"{passage_id}.split-level-step")
     passage_width_m = passage.size_x_m
     passage_x_m = passage.center_x_m
     deliberate_blocker = False
@@ -887,7 +932,7 @@ def _rear_route(
         mode = AccessRouteMode.FORWARD
         reason = AccessRouteReason.VALID
     return ResidentialAccessRoute(
-        route_id="route.rear.access",
+        route_id=route_id,
         start_spawn_candidate_id=candidate_id,
         points=points,
         safe_completion_pose_included=True,

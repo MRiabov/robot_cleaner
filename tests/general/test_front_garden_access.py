@@ -76,17 +76,22 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         for seed in range(30)
     )
     widths_by_variant: dict[str, set[float]] = {}
+    gated_scene_count = 0
     for scene in scenes:
         assert scene.topology is not None
         by_id = {item.semantic_id: item for item in scene.objects}
         front_gate = by_id["access.front-gate"]
-        side_gate = by_id["access.side-gate"]
-        side_passage = by_id["access.side-passage"]
         widths_by_variant.setdefault(scene.topology.gate_variant, set()).add(
             front_gate.geometry.size_x_m
         )
 
         assert {"front-pedestrian-gate", "operable-hinged"} <= set(front_gate.tags)
+        side_gate = by_id.get("access.side-gate")
+        if side_gate is None:
+            assert scene.access_plan.backyard_accesses == ()
+            continue
+        gated_scene_count += 1
+        side_passage = by_id["access.side-passage"]
         assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
         assert front_gate.geometry.size_y_m == pytest.approx(0.12)
         assert side_gate.geometry.size_y_m == pytest.approx(0.12)
@@ -100,6 +105,7 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         if driveway is not None:
             assert not front_gate.geometry.overlaps_xy(driveway.geometry)
 
+    assert gated_scene_count > 0
     assert set(widths_by_variant) == {"SIDE", "FRONT", "WIDE"}
     assert widths_by_variant == {
         "SIDE": {0.95},

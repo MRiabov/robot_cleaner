@@ -1099,6 +1099,19 @@ fixed infill remain static. A blocked party-wall marker is deliberately not
 advertised as operable. This contract proves bounded geometry materialization,
 not motorization, contact response, or a Genesis revolute-joint controller.
 
+O6 backyard access is explicitly cardinal rather than mandatory. A generated
+property owns zero, one, or two structural accesses, never more than one per
+house side. Gate protection is independent of that count: dense Dublin
+passages are normally represented by operable hinged timber doors, including
+two distinct doors when both sides provide access; detached/rural forms may be
+open walk-around passages, but may also be gated. Every access has stable
+passage, route and optional gate identities. When no structural access exists,
+or when none of the recorded access routes is executable for the robot, rear
+windows remain physical scene/perception objects but are excluded from the
+assigned cleaning task. The robot is not required to reach a backyard that the
+site topology makes impossible to enter. A party-wall strip is retained only
+as blocked-access evidence and never materialized as a false door.
+
 Rear access is compiled from the actual O3 rear-door anchor rather than a
 fixed garden x-coordinate. The door landing bridges its threshold to the
 seeded deck or patio, and the deck/patio is centred on that landing so the rear
@@ -1111,7 +1124,8 @@ of the rear structures.
 
 Add these 3D objects:
 
-- narrow and wide side passages with turns, gates and protrusions;
+- zero-, one- and two-access side topology with independently gated or open
+  passages, turns and protrusions;
 - rear patios, decks, mixed ground and split levels;
 - rear extension/conservatory access and rear glazing surroundings;
 - sheds, greenhouses, pergolas and other bounded outbuildings;
@@ -1123,6 +1137,8 @@ Add these 3D objects:
 Make them coherent with O1/O2/O5 and the owner-declared backyard checklist.
 Every object has an owning/supporting region or attachment. Side/rear routes
 include retreat, reverse-only or explicit no-turnaround behavior where needed.
+Task truth omits rear-window work whenever every structural rear route is
+unexecutable.
 
 Batch-specific acceptance:
 
@@ -1149,7 +1165,7 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary. Access contract `m8-o5-o6-access-v4` additionally sweeps the complete
+boundary. Access contract `m8-o5-o6-access-v5` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.
