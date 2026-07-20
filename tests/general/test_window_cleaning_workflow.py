@@ -365,7 +365,7 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
     return workflow, environment
 
 
-def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> None:
+def test_window_executes_all_window_wide_top_first_strokes() -> None:
     workflow, environment = make_workflow()
     mast_water_states: list[tuple[float, bool]] = []
     execute_mast = environment.execute_mast
@@ -393,7 +393,7 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
     assert result.measured_executed_coverage_ratio == 1.0
     assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
     assert result.confirmed_top_stroke_count > 0
-    assert result.panel_transition_count > 0
+    assert result.panel_transition_count == 0
     assert environment.water_enabled is False
     assert all(
         water_enabled is False
@@ -402,7 +402,7 @@ def test_window_executes_all_top_first_strokes_and_safe_panel_transitions() -> N
     )
     assert [command.enabled for command in environment.received_water_commands].count(
         True
-    ) == result.panel_transition_count + 1
+    ) == 1
 
 
 def test_initial_alignment_lifts_before_extending_toward_the_facade() -> None:

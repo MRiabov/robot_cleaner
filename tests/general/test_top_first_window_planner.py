@@ -1,8 +1,11 @@
-"""Observable requirements for the panel-aware top-first cleaning pattern."""
+"""Observable requirements for the whole-window top-first N pattern."""
+
+from math import atan2, degrees, hypot
 
 import pytest
 
 from robot_cleaner.domain.cleaning import (
+    CleaningStroke,
     CleaningStrokePhase,
     ExteriorMemberInterval,
     WindowGeometry,
@@ -45,76 +48,228 @@ def planner() -> TopFirstWindowPlanner:
     return TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12)
 
 
-def test_normal_pattern_finishes_every_top_phase_before_descending() -> None:
+def strokes_for(
+    plan_strokes: tuple[CleaningStroke, ...], phase: CleaningStrokePhase
+) -> tuple[CleaningStroke, ...]:
+    return tuple(stroke for stroke in plan_strokes if stroke.phase is phase)
+
+
+def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None:
     plan = planner().plan(window())
-    phases = [stroke.phase for stroke in plan.strokes]
-    first_body = phases.index(CleaningStrokePhase.DESCENDING_BODY)
+    phases = tuple(stroke.phase for stroke in plan.strokes)
 
     assert plan.top_sweep_count == 5
-    assert phases[:first_body].count(CleaningStrokePhase.TOP_CONDITIONING) == 10
-    assert CleaningStrokePhase.TOP_ZIGZAG in phases[:first_body]
-    assert CleaningStrokePhase.PANEL_TOP_REINFORCEMENT in phases[:first_body]
-    assert set(phases[first_body:]) == {CleaningStrokePhase.DESCENDING_BODY}
+    assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
+    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 5
+    assert all(
+        phase in phases
+        for phase in (
+            CleaningStrokePhase.UPPER_BOX,
+            CleaningStrokePhase.MIDDLE_BOX,
+            CleaningStrokePhase.LOWER_BOX,
+        )
+    )
     assert plan.planned_coverage_ratio == 1.0
 
 
-def test_strokes_stay_inside_panels_and_never_cross_the_mullion() -> None:
-    geometry = window()
-    by_id = {panel.panel_id: panel for panel in geometry.panels}
-    plan = planner().plan(geometry)
+def test_top_conditioning_uses_five_reciprocating_full_width_strokes() -> None:
+    strokes = strokes_for(
+        planner().plan(window()).strokes, CleaningStrokePhase.TOP_CONDITIONING
+    )
+    left_center_m = 0.35 / 2.0
+    right_center_m = window().width_m - left_center_m
 
-    assert plan.path_within_panels is True
+    assert len(strokes) == 5
+    assert all(stroke.start.y_m == stroke.end.y_m for stroke in strokes)
+    assert all(
+        {stroke.start.x_m, stroke.end.x_m} == {left_center_m, right_center_m}
+        for stroke in strokes
+    )
+    assert all(
+        strokes[index].end.x_m == strokes[index + 1].start.x_m
+        for index in range(len(strokes) - 1)
+    )
+    assert all(
+        window().exterior_members[0].member_id in stroke.intersected_member_ids
+        for stroke in strokes
+    )
+
+
+@pytest.mark.parametrize(
+    ("phase", "expected_height_m"),
+    [
+        (CleaningStrokePhase.UPPER_BOX, 0.25),
+        (CleaningStrokePhase.MIDDLE_BOX, 0.53),
+        (CleaningStrokePhase.LOWER_BOX, 0.53),
+    ],
+)
+def test_each_box_is_a_gap_closing_n_path(
+    phase: CleaningStrokePhase, expected_height_m: float
+) -> None:
+    strokes = strokes_for(planner().plan(window()).strokes, phase)
+    vertical = strokes[0::2]
+    advances = strokes[1::2]
+
+    assert len(vertical) == len(advances) + 1
+    assert all(stroke.start.x_m == stroke.end.x_m for stroke in vertical)
+    assert all(
+        abs(stroke.end.y_m - stroke.start.y_m) == pytest.approx(expected_height_m)
+        for stroke in vertical
+    )
+    expected_advance_sign = 1.0 if phase is CleaningStrokePhase.MIDDLE_BOX else -1.0
+    assert all(
+        (stroke.end.x_m - stroke.start.x_m) * expected_advance_sign > 0.0
+        for stroke in advances
+    )
+    assert all(
+        advance.start == vertical[index].end
+        and advance.end == vertical[index + 1].start
+        for index, advance in enumerate(advances)
+    )
+    assert all(
+        degrees(
+            atan2(
+                abs(advance.end.x_m - advance.start.x_m),
+                abs(advance.end.y_m - advance.start.y_m),
+            )
+        )
+        <= 30.0 + 1.0e-9
+        for advance in advances
+    )
+    assert all(
+        abs(right.start.x_m - left.start.x_m) <= 0.35 * 0.80 + 1.0e-9
+        for left, right in zip(vertical, vertical[1:])
+    )
+
+
+def test_window_boxes_handoff_at_the_same_edge_without_a_full_width_return() -> None:
+    plan = planner().plan(window())
+    phases = (
+        CleaningStrokePhase.TOP_CONDITIONING,
+        CleaningStrokePhase.UPPER_BOX,
+        CleaningStrokePhase.MIDDLE_BOX,
+        CleaningStrokePhase.LOWER_BOX,
+    )
+    by_phase = {phase: strokes_for(plan.strokes, phase) for phase in phases}
+
+    for current, following in zip(phases, phases[1:]):
+        current_end = by_phase[current][-1].end
+        following_start = by_phase[following][0].start
+        assert current_end.x_m == pytest.approx(following_start.x_m)
+        assert abs(current_end.y_m - following_start.y_m) <= 0.25
+
+
+def test_actual_segment_length_is_recorded_instead_of_a_nominal_label() -> None:
+    plan = planner().plan(window())
+
+    assert all(
+        stroke.nominal_scale_m
+        == pytest.approx(
+            hypot(
+                stroke.end.x_m - stroke.start.x_m,
+                stroke.end.y_m - stroke.start.y_m,
+            )
+        )
+        for stroke in plan.strokes
+    )
+
+
+def test_complete_brush_footprint_stays_inside_the_window() -> None:
+    plan = planner().plan(window())
+
+    assert plan.path_within_window is True
     for stroke in plan.strokes:
-        panel = by_id[stroke.panel_id]
+        assert stroke.contact_region_id == window().window_id
         for point in (stroke.start, stroke.end):
-            assert point.x_m - 0.35 / 2.0 >= panel.lower_x_m - 1.0e-9
-            assert point.x_m + 0.35 / 2.0 <= panel.upper_x_m + 1.0e-9
-            assert point.y_m - 0.12 / 2.0 >= panel.lower_y_m - 1.0e-9
-            assert point.y_m + 0.12 / 2.0 <= panel.upper_y_m + 1.0e-9
+            assert point.x_m - 0.35 / 2.0 >= -1.0e-9
+            assert point.x_m + 0.35 / 2.0 <= window().width_m + 1.0e-9
+            assert point.y_m - 0.12 / 2.0 >= -1.0e-9
+            assert point.y_m + 0.12 / 2.0 <= window().height_m + 1.0e-9
 
 
-def test_top_zigzags_use_25cm_scale_and_body_strokes_use_50_to_75cm() -> None:
-    plan = planner().plan(window())
-    top_zigzags = tuple(
-        stroke
-        for stroke in plan.strokes
-        if stroke.phase is CleaningStrokePhase.TOP_ZIGZAG
-    )
-    body = tuple(
-        stroke
-        for stroke in plan.strokes
-        if stroke.phase is CleaningStrokePhase.DESCENDING_BODY
-    )
-
-    assert top_zigzags
-    assert all(stroke.nominal_scale_m == 0.25 for stroke in top_zigzags)
-    assert body
-    assert all(0.50 <= stroke.nominal_scale_m <= 0.75 for stroke in body)
-
-
-def test_full_reach_keeps_brush_footprint_above_the_sill() -> None:
-    plan = planner().plan(window())
-    body = tuple(
-        stroke
-        for stroke in plan.strokes
-        if stroke.phase is CleaningStrokePhase.DESCENDING_BODY
-    )
-
-    assert min(
-        min(stroke.start.y_m, stroke.end.y_m) for stroke in body
-    ) == pytest.approx(0.06)
-
-
-def test_350mm_standard_brush_fits_the_381mm_m8_panel() -> None:
+def test_350mm_brush_uses_window_width_not_individual_panel_width() -> None:
     narrow_panel = window().panels[1]
 
     assert narrow_panel.width_m == pytest.approx(0.38176)
-    assert planner().plan(window()).path_within_panels
+    assert (
+        TopFirstWindowPlanner(brush_width_m=0.382, brush_height_m=0.12)
+        .plan(window())
+        .path_within_window
+    )
 
 
-def test_brush_wider_than_a_panel_is_rejected_instead_of_crossing_its_frame() -> None:
-    with pytest.raises(ValueError, match="brush footprint exceeds"):
-        TopFirstWindowPlanner(brush_width_m=0.382, brush_height_m=0.12).plan(window())
+def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
+    reference = window()
+    complex_window = WindowGeometry(
+        window_id=reference.window_id,
+        frame_id=reference.frame_id,
+        width_m=reference.width_m,
+        height_m=reference.height_m,
+        panels=(
+            WindowPanelGeometry(
+                panel_id="upper-left",
+                lower_x_m=0.0,
+                upper_x_m=0.60,
+                lower_y_m=0.76,
+                upper_y_m=1.43,
+            ),
+            WindowPanelGeometry(
+                panel_id="upper-right",
+                lower_x_m=0.67,
+                upper_x_m=1.268,
+                lower_y_m=0.76,
+                upper_y_m=1.43,
+            ),
+            WindowPanelGeometry(
+                panel_id="lower-left",
+                lower_x_m=0.0,
+                upper_x_m=0.60,
+                lower_y_m=0.0,
+                upper_y_m=0.69,
+            ),
+            WindowPanelGeometry(
+                panel_id="lower-right",
+                lower_x_m=0.67,
+                upper_x_m=1.268,
+                lower_y_m=0.0,
+                upper_y_m=0.69,
+            ),
+        ),
+        exterior_members=reference.exterior_members,
+    )
+
+    simple_plan = planner().plan(reference)
+    complex_plan = planner().plan(complex_window)
+
+    assert len(complex_plan.strokes) == len(simple_plan.strokes)
+    assert tuple(stroke.phase for stroke in complex_plan.strokes) == tuple(
+        stroke.phase for stroke in simple_plan.strokes
+    )
+
+
+def test_true_two_dimensional_panel_overlap_is_rejected() -> None:
+    with pytest.raises(ValueError, match="WINDOW_PANELS_OVERLAP"):
+        WindowGeometry(
+            window_id="overlap",
+            frame_id="overlap.frame",
+            width_m=1.0,
+            height_m=1.43,
+            panels=(
+                WindowPanelGeometry(
+                    panel_id="a",
+                    lower_x_m=0.0,
+                    upper_x_m=0.7,
+                    upper_y_m=1.0,
+                ),
+                WindowPanelGeometry(
+                    panel_id="b",
+                    lower_x_m=0.5,
+                    upper_x_m=1.0,
+                    lower_y_m=0.5,
+                    upper_y_m=1.43,
+                ),
+            ),
+        )
 
 
 def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
@@ -122,7 +277,8 @@ def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
 
     assert accepted.planned_coverage_ratio == pytest.approx(0.80)
     assert all(
-        min(stroke.start.y_m, stroke.end.y_m) >= 0.286 for stroke in accepted.strokes
+        min(stroke.start.y_m, stroke.end.y_m) - 0.12 / 2.0 >= 0.286 - 1.0e-9
+        for stroke in strokes_for(accepted.strokes, CleaningStrokePhase.LOWER_BOX)
     )
 
     with pytest.raises(ValueError, match="below 80 percent"):
