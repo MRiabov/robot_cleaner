@@ -103,6 +103,16 @@ advances one simulation step, and closes cleanly. Its report proves viewer and
 keybinding startup only; the product owner still owns interactive/visual
 acceptance through `just control-m8-final-scene`.
 
+The ignored `logs/m8-final-runtime-control.jsonl` also records the interactive
+input boundary at debug level. Registration emits
+`simulation.manual_viewer_keybinds_registered`; each raw press or release emits
+`simulation.manual_viewer_input_received`; consumed batches emit
+`simulation.manual_input_applied` with the resulting bounded targets; and
+`simulation.manual_viewer_input_closed` records whether any viewer event was
+received. Registration failures retain their exception type and message. This
+distinguishes viewer focus/input failures from runtime or actuator failures
+without treating debug telemetry as acceptance evidence.
+
 The seed-811 `dublin-street-close` grade-3 integrated diagnostic materialized
 509 rigid and 1,645 kinematic semantics. It reached the stationary gate after
 500 additional steps (`0.018303 m/s` planar and `0.031627 rad/s` angular),

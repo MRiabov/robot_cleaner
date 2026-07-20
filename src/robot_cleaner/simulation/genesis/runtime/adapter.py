@@ -303,7 +303,17 @@ class GenesisEnvironment:
         self, on_event: Callable[[ManualInputEvent], None]
     ) -> None:
         """Reserve robot keys in the focused viewer and enqueue their actions."""
+        logger.debug(
+            "simulation.manual_viewer_controls_registration_requested",
+            manual_viewer_controls=self.manual_viewer_controls,
+            show_viewer=self.show_viewer,
+        )
         if not self.manual_viewer_controls:
+            logger.debug(
+                "simulation.manual_viewer_controls_registration_unavailable",
+                reason="MANUAL_VIEWER_CONTROLS_DISABLED",
+                show_viewer=self.show_viewer,
+            )
             raise RuntimeError("environment was not built for manual viewer controls")
 
         from robot_cleaner.simulation.genesis.runtime.viewer_controls import (

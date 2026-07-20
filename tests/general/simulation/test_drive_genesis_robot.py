@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import pytest
+from structlog.testing import capture_logs
 
 from robot_cleaner.contracts.control.commands import DriveVelocityCommand
 from robot_cleaner.contracts.control.manual import (
@@ -98,15 +99,32 @@ class _SmokeEnvironment:
 def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
     environment = _FakeViewerEnvironment()
 
-    with ViewerKeys(environment) as controls:
-        assert environment.callback is not None
-        environment.callback(ManualInputEvent("w", True))
-        environment.callback(ManualInputEvent("w", False))
-        assert controls.read_available() == (
-            ManualInputEvent("w", True),
-            ManualInputEvent("w", False),
-        )
-        assert controls.read_available() == ()
+    with capture_logs() as logs:
+        with ViewerKeys(environment) as controls:
+            assert environment.callback is not None
+            environment.callback(ManualInputEvent("w", True))
+            environment.callback(ManualInputEvent("w", False))
+            assert controls.read_available() == (
+                ManualInputEvent("w", True),
+                ManualInputEvent("w", False),
+            )
+            assert controls.read_available() == ()
+
+    assert [entry["event"] for entry in logs] == [
+        "simulation.manual_viewer_input_registering",
+        "simulation.manual_viewer_input_registered",
+        "simulation.manual_viewer_input_waiting_for_first_event",
+        "simulation.manual_viewer_input_received",
+        "simulation.manual_viewer_input_received",
+        "simulation.manual_viewer_input_closed",
+    ]
+    received = logs[-3:-1]
+    assert [(entry["key"], entry["pressed"]) for entry in received] == [
+        ("w", True),
+        ("w", False),
+    ]
+    assert logs[-1]["received_event_count"] == 2
+    assert logs[-1]["received_any_event"] is True
 
 
 def test_held_drive_keys_command_full_speed_until_release() -> None:

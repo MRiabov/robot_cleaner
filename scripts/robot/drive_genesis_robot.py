@@ -18,6 +18,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Protocol, TextIO
 
+import structlog
+
 from robot_cleaner.contracts.control.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
@@ -43,6 +45,7 @@ from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 CONTROL_PERIOD_S = 0.05
 SIMULATED_SUPPORT_LOAD_N = 60.0
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -107,9 +110,24 @@ class ViewerKeys:
     def __init__(self, environment: ViewerControlEnvironment) -> None:
         self._environment = environment
         self._events: queue.SimpleQueue[ManualInputEvent] = queue.SimpleQueue()
+        self._event_count = 0
 
     def __enter__(self) -> ViewerKeys:
-        self._environment.register_manual_viewer_controls(self._events.put)
+        logger.debug("simulation.manual_viewer_input_registering")
+        try:
+            self._environment.register_manual_viewer_controls(self._on_event)
+        except Exception as error:
+            logger.debug(
+                "simulation.manual_viewer_input_registration_failed",
+                error_type=type(error).__name__,
+                error=str(error),
+            )
+            raise
+        logger.debug("simulation.manual_viewer_input_registered")
+        logger.debug(
+            "simulation.manual_viewer_input_waiting_for_first_event",
+            received_event_count=0,
+        )
         return self
 
     def __exit__(
@@ -118,7 +136,11 @@ class ViewerKeys:
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        return None
+        logger.debug(
+            "simulation.manual_viewer_input_closed",
+            received_event_count=self._event_count,
+            received_any_event=self._event_count > 0,
+        )
 
     def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Drain viewer-thread callbacks without blocking the physics loop."""
@@ -128,6 +150,17 @@ class ViewerKeys:
                 buffered.append(self._events.get_nowait())
             except queue.Empty:
                 return tuple(buffered)
+
+    def _on_event(self, event: ManualInputEvent) -> None:
+        """Record one raw viewer callback before the simulation loop consumes it."""
+        self._event_count += 1
+        logger.debug(
+            "simulation.manual_viewer_input_received",
+            key=event.key,
+            pressed=event.pressed,
+            received_event_count=self._event_count,
+        )
+        self._events.put(event)
 
 
 def main() -> None:
@@ -164,7 +197,8 @@ def control_environment(
         with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
-                for event in controls.read_available():
+                input_events = controls.read_available()
+                for event in input_events:
                     key = event.key
                     normalized = key.lower()
                     if controls.continuous:
@@ -220,8 +254,6 @@ def control_environment(
                         mast_target = updated_target
                         sequence_id += 1
                         _require_mast(runtime, environment, sequence_id, mast_target)
-                if exit_requested:
-                    break
                 if controls.continuous:
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         drive_target = DriveTarget.from_pressed(pressed_keys)
@@ -229,6 +261,24 @@ def control_environment(
                         mast_velocity_target = MastVelocityTarget.from_pressed(
                             pressed_keys
                         )
+                if input_events:
+                    logger.debug(
+                        "simulation.manual_input_applied",
+                        source="viewer" if controls.continuous else "terminal",
+                        input_event_count=len(input_events),
+                        physical_mode=runtime.physical_mode.value,
+                        pressed_keys=tuple(sorted(pressed_keys)),
+                        drive_linear_mps=drive_target.linear_mps,
+                        drive_angular_radps=drive_target.angular_radps,
+                        mast_yaw_rad=mast_target.yaw_rad,
+                        mast_elevation_rad=mast_target.elevation_rad,
+                        mast_extension_m=mast_target.extension_m,
+                        mast_yaw_radps=mast_velocity_target.yaw_radps,
+                        mast_elevation_radps=mast_velocity_target.elevation_radps,
+                        mast_extension_mps=mast_velocity_target.extension_mps,
+                    )
+                if exit_requested:
+                    break
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
                     sequence_id += 1
                     _require_drive(runtime, environment, sequence_id, drive_target)

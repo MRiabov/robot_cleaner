@@ -5,9 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Protocol
 
+import structlog
 from genesis.vis.keybindings import Key, KeyAction, Keybind
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
+
+logger = structlog.get_logger(__name__)
 
 
 class ViewerKeybindRegistry(Protocol):
@@ -47,21 +50,40 @@ def register_manual_viewer_controls(
     event. Runtime commands remain on the simulation loop. Press and release
     are both registered so held-key state does not depend on repeated events.
     """
-    viewer.register_keybinds(
-        *(
-            Keybind(
-                f"{name}_{'press' if pressed else 'release'}",
-                key,
-                key_action=action,
-                callback=on_event,
-                args=(ManualInputEvent(value, pressed),),
-                allow_overload=True,
-            )
-            for key, value, name in MANUAL_VIEWER_CONTROLS
-            for action, pressed in (
-                (KeyAction.PRESS, True),
-                (KeyAction.RELEASE, False),
-            )
-        ),
+    keybinds = tuple(
+        Keybind(
+            f"{name}_{'press' if pressed else 'release'}",
+            key,
+            key_action=action,
+            callback=on_event,
+            args=(ManualInputEvent(value, pressed),),
+            allow_overload=True,
+        )
+        for key, value, name in MANUAL_VIEWER_CONTROLS
+        for action, pressed in (
+            (KeyAction.PRESS, True),
+            (KeyAction.RELEASE, False),
+        )
+    )
+    logger.debug(
+        "simulation.manual_viewer_keybinds_registering",
+        control_count=len(MANUAL_VIEWER_CONTROLS),
+        keybind_count=len(keybinds),
+    )
+    try:
+        viewer.register_keybinds(*keybinds, overwrite=True)
+    except Exception as error:
+        logger.debug(
+            "simulation.manual_viewer_keybinds_registration_failed",
+            control_count=len(MANUAL_VIEWER_CONTROLS),
+            keybind_count=len(keybinds),
+            error_type=type(error).__name__,
+            error=str(error),
+        )
+        raise
+    logger.debug(
+        "simulation.manual_viewer_keybinds_registered",
+        control_count=len(MANUAL_VIEWER_CONTROLS),
+        keybind_count=len(keybinds),
         overwrite=True,
     )

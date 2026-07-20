@@ -3,6 +3,7 @@
 import genesis as gs
 import pytest
 from genesis.vis.keybindings import Key, KeyAction, Keybind, Keybindings
+from structlog.testing import capture_logs
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
@@ -40,7 +41,8 @@ def test_robot_controls_replace_conflicting_genesis_viewer_shortcuts(
     viewer = _ViewerRegistry()
     received: list[ManualInputEvent] = []
 
-    register_manual_viewer_controls(viewer, received.append)
+    with capture_logs() as logs:
+        register_manual_viewer_controls(viewer, received.append)
 
     assert viewer.overwrite is True
     assert len(MANUAL_VIEWER_CONTROLS) == 18
@@ -62,6 +64,31 @@ def test_robot_controls_replace_conflicting_genesis_viewer_shortcuts(
         released = viewer.keybindings.get(key, 0, KeyAction.RELEASE)
         assert released is not None
         assert released.name.startswith("robot_")
+    assert logs[-1] == {
+        "control_count": 18,
+        "keybind_count": 36,
+        "overwrite": True,
+        "event": "simulation.manual_viewer_keybinds_registered",
+        "log_level": "debug",
+    }
+
+
+def test_manual_viewer_registration_logs_failure() -> None:
+    class _RejectingViewer:
+        def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None:
+            del keybinds, overwrite
+            raise RuntimeError("viewer unavailable")
+
+    with (
+        capture_logs() as logs,
+        pytest.raises(RuntimeError, match="viewer unavailable"),
+    ):
+        register_manual_viewer_controls(_RejectingViewer(), lambda event: None)
+
+    assert logs[-1]["event"] == (
+        "simulation.manual_viewer_keybinds_registration_failed"
+    )
+    assert logs[-1]["error_type"] == "RuntimeError"
 
 
 def test_mast_uses_navigation_keys_in_the_visible_viewer() -> None:
