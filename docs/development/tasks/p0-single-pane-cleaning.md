@@ -278,6 +278,16 @@ the regulation band, not chase the nominal midpoint. After triggering at
 `aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
 High-contact recovery now resumes at the first sample at or below `15 mm`.
 
+Review v18 resumed at `14.790 mm` but returned to `15.144 mm`, followed by a
+`15.593-17.719 mm` release plateau. Review v19 inserted `0.5 s` holds and still
+plateaued at `18.386 mm`; their failed MP4 SHA-256 values are
+`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0` and
+`bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
+The abandoned timed-hold extension is removed. High-side recovery now performs
+the standard clearance-checked `80 mm` panel backoff with water off, then
+reacquires the same waypoint; a twenty-step bound covers the sixteen nominal
+`5 mm` backoff increments.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

@@ -626,6 +626,17 @@ High-contact recovery now uses hysteresis correctly: it triggers above `15 mm`
 and resumes at the first sample at or below `15 mm`. Acquisition and low-contact
 recovery still target `10 mm +/- 1 mm`; the `2-20 mm` hard limits are unchanged.
 
+Review v18 re-entered at `14.790 mm`, but the resumed tangent command reached
+`15.144 mm`; the next `60 mm` release stayed at `15.593-17.719 mm`. Review v19
+added a `0.5 s` hold after each release and exposed a stable `18.386 mm`
+deformation plateau instead of relaxation. Their failed MP4 SHA-256 values are
+`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0` and
+`bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
+The timed-hold contract was removed. High-side recovery now uses the already
+guarded panel operation: water off, full `80 mm` backoff in `5 mm` authorized
+steps, then reacquire the same waypoint to `10 mm +/- 1 mm`. Twenty steps bound
+the reset without permitting more than the geometric full-backoff target.
+
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,
