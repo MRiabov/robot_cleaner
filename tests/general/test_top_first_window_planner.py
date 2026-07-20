@@ -11,6 +11,7 @@ from robot_cleaner.domain.cleaning import (
     WindowGeometry,
     WindowPanelGeometry,
 )
+from robot_cleaner.policy.window_cleaning_support import episode_step_budget
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 
 
@@ -312,6 +313,19 @@ def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
 
     with pytest.raises(ValueError, match="below 80 percent"):
         planner().plan(window(), reachable_lower_y_m=0.30)
+
+
+def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
+    plan = planner().plan(window(), reachable_lower_y_m=0.286)
+
+    assert (
+        episode_step_budget(
+            plan,
+            stroke_waypoint_spacing_m=0.25,
+            contact_motion_waypoint_spacing_m=0.05,
+        )
+        == 671
+    )
 
 
 @pytest.mark.parametrize("count", [3, 7])

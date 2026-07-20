@@ -2,7 +2,12 @@
 
 from math import ceil, hypot
 
-from robot_cleaner.domain.cleaning import CleaningStroke, MastTargetPose, PanePoint
+from robot_cleaner.domain.cleaning import (
+    CleaningStroke,
+    MastTargetPose,
+    PanePoint,
+    WindowCleaningPathPlan,
+)
 from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.policy.mounted_clearance import MountedClearanceAssessment
 from robot_cleaner.policy.window_cleaning_contracts import CONTACT_TARGET_TOLERANCE_M
@@ -77,6 +82,35 @@ def stroke_waypoints(
         )
         for index in range(segment_count + 1)
     )
+
+
+def episode_step_budget(
+    plan: WindowCleaningPathPlan,
+    *,
+    stroke_waypoint_spacing_m: float,
+    contact_motion_waypoint_spacing_m: float,
+    fixed_workflow_overhead: int = 128,
+) -> int:
+    """Bound nominal contact commands plus non-coverage workflow overhead."""
+    if (
+        stroke_waypoint_spacing_m <= 0.0
+        or contact_motion_waypoint_spacing_m <= 0.0
+        or fixed_workflow_overhead < 0
+    ):
+        raise ValueError("invalid window-cleaning episode budget parameters")
+    previous = plan.strokes[0].start
+    contact_command_count = 0
+    for stroke in plan.strokes:
+        for point in stroke_waypoints(stroke, stroke_waypoint_spacing_m):
+            distance_m = hypot(point.x_m - previous.x_m, point.y_m - previous.y_m)
+            contact_command_count += max(
+                1,
+                ceil(
+                    max(0.0, distance_m - 1.0e-12) / contact_motion_waypoint_spacing_m
+                ),
+            )
+            previous = point
+    return contact_command_count + fixed_workflow_overhead
 
 
 def unsafe_stability_reason(

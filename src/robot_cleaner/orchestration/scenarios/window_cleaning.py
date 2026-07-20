@@ -22,6 +22,10 @@ from robot_cleaner.policy.window_cleaning import (
     WindowCleaningResult,
     WindowCleaningWorkflow,
 )
+from robot_cleaner.policy.window_cleaning_contracts import (
+    CONTACT_MOTION_WAYPOINT_SPACING_M,
+)
+from robot_cleaner.policy.window_cleaning_support import episode_step_budget
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
 from robot_cleaner.runtime.stability import (
@@ -47,7 +51,7 @@ class WindowCleaningScenarioManifest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    scenario_id: str = "m8-window-top-first-genesis-v1"
+    scenario_id: str = "m8-window-wide-n-path-genesis-v2"
     seed: int = Field(ge=0)
     safety_parameter_revision: str
     window_id: str
@@ -56,6 +60,7 @@ class WindowCleaningScenarioManifest(BaseModel):
     height_m: float = Field(gt=0.0)
     top_sweep_count: int = Field(ge=4, le=6)
     minimum_coverage_ratio: float = Field(ge=0.8, le=1.0)
+    episode_step_budget: int = Field(ge=1)
 
 
 @dataclass(frozen=True)
@@ -86,6 +91,15 @@ def run_window_cleaning_genesis_scenario(
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
+    planned_path = planner.plan(
+        target.geometry,
+        reachable_lower_y_m=reachable_lower_y_m,
+    )
+    workflow_step_budget = episode_step_budget(
+        planned_path,
+        stroke_waypoint_spacing_m=0.25,
+        contact_motion_waypoint_spacing_m=CONTACT_MOTION_WAYPOINT_SPACING_M,
+    )
     manifest = WindowCleaningScenarioManifest(
         seed=seed,
         safety_parameter_revision=stability_parameters.revision,
@@ -95,6 +109,7 @@ def run_window_cleaning_genesis_scenario(
         height_m=target.geometry.height_m,
         top_sweep_count=planner.top_sweep_count,
         minimum_coverage_ratio=planner.minimum_coverage_ratio,
+        episode_step_budget=workflow_step_budget,
     )
     brush_parameters = BrushParameters(seed=seed)
     environment = GenesisEnvironment(
@@ -161,7 +176,7 @@ def run_window_cleaning_genesis_scenario(
         environment.start_video_recording()
         recording_active = True
         compressions = [environment.observe().brush_compression_m]
-        for _ in range(512):
+        for _ in range(workflow_step_budget):
             if workflow.phase is WindowCleaningPhase.COMPLETED:
                 break
             current = runtime.safety_inputs
