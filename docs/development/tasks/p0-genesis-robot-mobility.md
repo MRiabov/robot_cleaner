@@ -617,6 +617,15 @@ SHA-256 is
 The `10 mm` setpoint now has a `1 mm` arrival tolerance; the hard and soft bands
 are unchanged. R6 remains open pending a passing recording and human review.
 
+Review revision v17 later triggered high-contact regulation at `15.366 mm` but
+continued all twelve backoff steps toward the nominal `10 mm` setpoint. The
+underdamped brush alternated between `14.404 mm` and `16.873 mm` instead of
+relaxing monotonically; the failed MP4 SHA-256 is
+`aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
+High-contact recovery now uses hysteresis correctly: it triggers above `15 mm`
+and resumes at the first sample at or below `15 mm`. Acquisition and low-contact
+recovery still target `10 mm +/- 1 mm`; the `2-20 mm` hard limits are unchanged.
+
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,
