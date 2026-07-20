@@ -1421,6 +1421,15 @@ The nominal target therefore carries a `1 mm` arrival tolerance that represents
 compliant solver and sensor resolution; neither the `5-15 mm` regulation band
 nor the `2-20 mm` hard band changes.
 
+Review revision v17 triggered release at `15.366 mm`, then exposed an incorrect
+controller target: continuing toward the `10 mm` midpoint drove an underdamped
+`14.404-16.873 mm` oscillation across all twelve backoff steps. Its failed MP4
+SHA-256 is
+`aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
+The high-side controller now applies band hysteresis: trigger above `15 mm` and
+resume on the first sample at or below `15 mm`. The midpoint remains the
+acquisition/low-side target and is not an overpressure-release acceptance gate.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

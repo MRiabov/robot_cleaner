@@ -346,6 +346,13 @@ target missed an exact `10 mm` requirement. The failed MP4 SHA-256 is
 `8a0e9b0cfa009f86b86038a07435b8639e8934f79ad8279999eca216985036bd`.
 The nominal contact target now has a `1 mm` arrival tolerance while both soft
 and hard bounds remain unchanged.
+Review v17 then showed high-side release chasing the `10 mm` midpoint after it
+had already re-entered the safe regulation band. The compliant brush oscillated
+between `14.404 mm` and `16.873 mm` until the twelve-step budget ended; its
+failed MP4 SHA-256 is
+`aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
+High-side hysteresis now triggers above `15 mm` and resumes at or below `15 mm`;
+the midpoint remains the acquisition and low-side target.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

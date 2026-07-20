@@ -271,6 +271,13 @@ tolerance made that safe arrival fail. Its failed MP4 SHA-256 is
 Acquisition now accepts `10 mm +/- 1 mm`; all regulation and hard limits remain
 unchanged.
 
+Review revision v17 showed that high-contact release must stop on re-entry into
+the regulation band, not chase the nominal midpoint. After triggering at
+`15.366 mm`, twelve consecutive backoffs oscillated between `14.404 mm` and
+`16.873 mm`; its failed MP4 SHA-256 is
+`aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
+High-contact recovery now resumes at the first sample at or below `15 mm`.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

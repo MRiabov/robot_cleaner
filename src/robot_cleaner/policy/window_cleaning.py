@@ -600,7 +600,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         if (
             self.phase is WindowCleaningPhase.RECOVERING_CONTACT
             and self._contact_recovery_direction < 0
-            and compression_m > self.target_contact_compression_m
+            and compression_m > self.contact_regulation_maximum_m
         ):
             if correction_attempt > 0:
                 self._clear_pending_correction()
