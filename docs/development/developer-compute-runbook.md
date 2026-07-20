@@ -118,15 +118,16 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
 8. Credentials are deleted. Workers remain warm for later development.
 
-The manual `salad-dqa-acceptance.yml` workflow is the reproducible render
-acceptance route. One OVH coordinator refreshes the current repository-read
-token once, replaces stale workers, and dispatches four concurrent whole-seed
-Salad jobs for seeds `0-9` and ten calibrated views per seed. It restores the
-four artifact roots, verifies exact 100-request/100-capture/zero-failure
-accounting, deterministic seed ownership, all RGB/depth/semantic/normal file
-digests, and camera calibration, then stops the group. Only the compact summary
-and shard reports are uploaded to GitHub; the coordinator performs validation
-against the fully restored files before cleanup.
+The manual `salad-pilot.yml` workflow's `dqa-render-acceptance` workload is the
+reproducible render acceptance route. One OVH coordinator refreshes the current
+repository-read token once, replaces stale workers, and dispatches four
+concurrent whole-seed Salad jobs for seeds `0-9` and ten calibrated views per
+seed. It restores the four artifact roots, verifies exact
+100-request/100-capture/zero-failure accounting, deterministic seed ownership,
+all RGB/depth/semantic/normal file digests, and camera calibration, then stops
+the group. Only the compact summary and shard reports are uploaded to GitHub;
+the coordinator performs validation against the fully restored files before
+cleanup.
 
 The five-minute `salad-reconcile.yml` workflow derives recent activity from
 provider instances and queue history, refuses to stop active work, and stops
