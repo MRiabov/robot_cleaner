@@ -626,17 +626,6 @@ High-contact recovery now uses hysteresis correctly: it triggers above `15 mm`
 and resumes at the first sample at or below `15 mm`. Acquisition and low-contact
 recovery still target `10 mm +/- 1 mm`; the `2-20 mm` hard limits are unchanged.
 
-Review revision v18 re-entered at `14.790 mm`, but the resumed tangent command
-rose immediately to `15.144 mm`. Its second normal-release series stayed in an
-underdamped `15.593-17.719 mm` mode for the complete `60 mm` budget; the failed
-MP4 SHA-256 is
-`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`.
-After any release step that remains above `15 mm`, the runtime now issues one
-bounded `0.5 s` zero-velocity mast hold with water off before considering
-another normal move. The hold advances simulation time through the existing
-simulator-neutral mast command contract and rechecks compression plus measured
-clearance before resuming. It is not a wall-clock sleep or Genesis API in policy.
-
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,

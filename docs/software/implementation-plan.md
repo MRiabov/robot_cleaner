@@ -353,13 +353,6 @@ failed MP4 SHA-256 is
 `aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
 High-side hysteresis now triggers above `15 mm` and resumes at or below `15 mm`;
 the midpoint remains the acquisition and low-side target.
-Review v18 re-entered at `14.790 mm`, then returned to `15.144 mm`; the following
-release oscillated at `15.593-17.719 mm` through the budget. Its failed MP4
-SHA-256 is
-`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`.
-An above-band release now inserts a bounded `0.5 s` zero-velocity semantic mast
-hold with water off, followed by compression and mounted-clearance revalidation,
-before any further normal move.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
