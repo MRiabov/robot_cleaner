@@ -1,4 +1,4 @@
-"""Simulator-neutral corpus analysis for ENV-012 and M8-FINAL."""
+"""Simulator-neutral qualification-corpus analysis."""
 
 from __future__ import annotations
 

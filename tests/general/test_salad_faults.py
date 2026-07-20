@@ -73,7 +73,7 @@ def test_salad_auth_failure_is_redacted_for_missing_and_rejected_keys(
     client._opener = rejected  # type: ignore[assignment]
     with pytest.raises(SaladApiError) as caught:
         client.get_queue("queue")
-    assert str(caught.value) == "SALAD_AUTH_REJECTED"
+    assert str(caught.value) == "SALAD_AUTH_REJECTED (HTTP 403)"
     assert "secret-value" not in repr(caught.value)
 
 
