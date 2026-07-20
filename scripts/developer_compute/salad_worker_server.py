@@ -3,21 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from scripts.developer_compute.salad_contracts import SaladJobEnvelope
 from scripts.developer_compute.salad_worker import SaladWorker
 
-
-def safe_worker_error_code(error: Exception) -> str | None:
-    """Expose only stable reason codes, never exception text from subprocesses."""
-    message = str(error)
-    if message.startswith("SALAD_") and all(
-        character.isupper() or character.isdigit() or character == "_"
-        for character in message
-    ):
-        return message
-    return None
+logger = logging.getLogger(__name__)
 
 
 def parse_job_envelope(body: bytes) -> SaladJobEnvelope:
@@ -49,19 +41,8 @@ def serve(worker: SaladWorker, host: str = "127.0.0.1", port: int = 8080) -> Non
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 result = worker.execute(parse_job_envelope(self.rfile.read(length)))
-            except Exception as error:
-                error_code = safe_worker_error_code(error)
-                print(
-                    json.dumps(
-                        {
-                            "event": "salad_worker_request_failed",
-                            "error_type": type(error).__name__,
-                            **({"error_code": error_code} if error_code else {}),
-                        },
-                        sort_keys=True,
-                    ),
-                    flush=True,
-                )
+            except Exception:
+                logger.exception("salad_worker_request_failed")
                 self.send_response(503)
                 self.end_headers()
                 return
@@ -79,4 +60,5 @@ def serve(worker: SaladWorker, host: str = "127.0.0.1", port: int = 8080) -> Non
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     serve(SaladWorker())

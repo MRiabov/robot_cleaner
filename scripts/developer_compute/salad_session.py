@@ -49,8 +49,8 @@ class SaladSettings(BaseSettings):
         "/run/credentials/developer-compute-salad/salad-api-key"
     )
     api_url: str = "https://api.salad.com/api/public"
-    # Salad retains deleted group names, so this must not reuse the retired
-    # retired group or either zero-replica contract probe.
+    # Salad retains deleted group names, so do not reuse the original group or
+    # either zero-replica contract probe.
     group_name: str = "robot-compute-cpu-v3"
     queue_name: str = "robot-compute-cpu"
     worker_image: str

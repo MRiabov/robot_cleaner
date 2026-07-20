@@ -27,10 +27,7 @@ from scripts.developer_compute.salad_worker import (
     SaladWorker,
     _git_failure_suffix,
 )
-from scripts.developer_compute.salad_worker_server import (
-    parse_job_envelope,
-    safe_worker_error_code,
-)
+from scripts.developer_compute.salad_worker_server import parse_job_envelope
 
 
 class _Response:
@@ -346,18 +343,6 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
     assert all(not path.exists() for path in askpass_paths)
     assert source_tokens == ["repository-read-token"] * len(source_tokens)
     assert request.source_repository == "https://github.com/MRiabov/robot_cleaner.git"
-
-
-def test_salad_worker_reports_only_stable_source_failure_codes() -> None:
-    assert (
-        safe_worker_error_code(RuntimeError("SALAD_GIT_FETCH_FAILED"))
-        == "SALAD_GIT_FETCH_FAILED"
-    )
-    assert (
-        safe_worker_error_code(RuntimeError("SALAD_GIT_FETCH_NETWORK_FAILED"))
-        == "SALAD_GIT_FETCH_NETWORK_FAILED"
-    )
-    assert safe_worker_error_code(RuntimeError("secret value")) is None
 
 
 @pytest.mark.parametrize(
