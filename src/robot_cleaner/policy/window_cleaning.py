@@ -1,4 +1,4 @@
-"""Measured, panel-safe execution of the deterministic top-first window plan."""
+"""Measured execution of the deterministic whole-window top-first plan."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -181,7 +181,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         if self.confirmed_stroke_count != len(plan.strokes):
             raise RuntimeError("window completed without all planned strokes")
         top_count = sum(
-            stroke.phase is not CleaningStrokePhase.DESCENDING_BODY
+            stroke.phase
+            in (CleaningStrokePhase.TOP_CONDITIONING, CleaningStrokePhase.UPPER_BOX)
             for stroke in plan.strokes
         )
         return WindowCleaningResult(
@@ -216,10 +217,12 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             start_head_m = self.window_provider.head_target_for_pose(start_pose)
             lift_head_m = (start_head_m[0], start_head_m[1], head_target[2])
             lift_pose = self.window_provider.pose_for_head_target(lift_head_m)
-            if self._execute_safe_mast(lift_pose, stroke.panel_id, lift_head_m):
+            if self._execute_safe_mast(
+                lift_pose, stroke.contact_region_id, lift_head_m
+            ):
                 self._initial_clearance_lift_complete = True
             return
-        if self._execute_safe_mast(pose, stroke.panel_id, head_target):
+        if self._execute_safe_mast(pose, stroke.contact_region_id, head_target):
             self._transition(WindowCleaningPhase.ACQUIRING_CONTACT)
 
     def _acquire_contact(self) -> None:
@@ -251,7 +254,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         pose = self.window_provider.pose_for_head_target(head_target)
         if not self._execute_safe_mast(
             pose,
-            stroke.panel_id,
+            stroke.contact_region_id,
             head_target,
             contact_motion=True,
             desired_head_target_m=desired_head_m,
@@ -269,7 +272,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             self._transition(WindowCleaningPhase.DISABLING_WATER)
             return
         next_stroke = self._current_stroke()
-        if next_stroke.panel_id != stroke.panel_id:
+        if next_stroke.contact_region_id != stroke.contact_region_id:
             self._transitioning_panel = True
             self._transition(WindowCleaningPhase.DISABLING_WATER)
 
@@ -287,7 +290,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         head_target = self.window_provider.backoff_head_target_for(
             self._required_target(), previous.end
         )
-        if not self._execute_safe_mast(pose, previous.panel_id, head_target):
+        if not self._execute_safe_mast(pose, previous.contact_region_id, head_target):
             return
         self._transition(
             WindowCleaningPhase.TRANSITING_PANEL
@@ -303,7 +306,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         head_target = self.window_provider.backoff_head_target_for(
             self._required_target(), stroke.start
         )
-        if not self._execute_safe_mast(pose, stroke.panel_id, head_target):
+        if not self._execute_safe_mast(pose, stroke.contact_region_id, head_target):
             return
         self.panel_transition_count += 1
         self._transitioning_panel = False
@@ -313,7 +316,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         retracted_pose = self._required_target().retracted_pose
         if not self._execute_safe_mast(
             retracted_pose,
-            self._required_plan().strokes[-1].panel_id,
+            self._required_plan().strokes[-1].contact_region_id,
             self.window_provider.head_target_for_pose(retracted_pose),
         ):
             return
@@ -723,10 +726,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         self._pause(CleaningFaultCode.ACTUATOR_LIMIT, "water command was rejected")
         return False
 
-    def _safe_to_clean(self, pose: MastTargetPose, panel_id: str | None = None) -> bool:
-        selected_panel_id = panel_id or self._current_stroke().panel_id
+    def _safe_to_clean(
+        self, pose: MastTargetPose, contact_region_id: str | None = None
+    ) -> bool:
+        selected_region_id = (
+            contact_region_id or self._current_stroke().contact_region_id
+        )
         assessment = self.safety_gate.evaluate(
-            pane_id=selected_panel_id,
+            pane_id=selected_region_id,
             target_pose=pose,
             simulation_time_s=self.runtime.clock.now_s,
         )

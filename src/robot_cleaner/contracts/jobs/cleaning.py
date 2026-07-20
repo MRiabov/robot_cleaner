@@ -1,6 +1,7 @@
-"""Typed pane-local geometry and deterministic cleaning-path contracts."""
+"""Typed pane/window geometry and deterministic cleaning-path contracts."""
 
 from enum import StrEnum
+from itertools import combinations
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -131,8 +132,7 @@ class WindowGeometry(BaseModel):
         panel_ids = [panel.panel_id for panel in self.panels]
         if len(set(panel_ids)) != len(panel_ids):
             raise ValueError("WINDOW_PANEL_ID_DUPLICATE")
-        ordered = sorted(self.panels, key=lambda panel: panel.lower_x_m)
-        for panel in ordered:
+        for panel in self.panels:
             if (
                 panel.lower_x_m < 0.0
                 or panel.upper_x_m > self.width_m
@@ -141,8 +141,10 @@ class WindowGeometry(BaseModel):
             ):
                 raise ValueError("WINDOW_PANEL_OUTSIDE_WINDOW")
         if any(
-            left.upper_x_m > right.lower_x_m
-            for left, right in zip(ordered, ordered[1:])
+            max(left.lower_x_m, right.lower_x_m) < min(left.upper_x_m, right.upper_x_m)
+            and max(left.lower_y_m, right.lower_y_m)
+            < min(left.upper_y_m, right.upper_y_m)
+            for left, right in combinations(self.panels, 2)
         ):
             raise ValueError("WINDOW_PANELS_OVERLAP")
         if any(
@@ -171,27 +173,28 @@ class CleaningStrokePhase(StrEnum):
     """Deterministic top-first phase ordering for normal window cleaning."""
 
     TOP_CONDITIONING = "TOP_CONDITIONING"
-    TOP_ZIGZAG = "TOP_ZIGZAG"
-    PANEL_TOP_REINFORCEMENT = "PANEL_TOP_REINFORCEMENT"
-    DESCENDING_BODY = "DESCENDING_BODY"
+    UPPER_BOX = "UPPER_BOX"
+    MIDDLE_BOX = "MIDDLE_BOX"
+    LOWER_BOX = "LOWER_BOX"
 
 
 class CleaningStroke(BaseModel):
-    """One contacted panel-local stroke; transitions are never implicit strokes."""
+    """One contacted window-region stroke; transitions are never implicit."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     stroke_index: Annotated[int, Field(ge=0)]
     phase: CleaningStrokePhase
-    panel_id: Annotated[str, Field(min_length=1)]
+    contact_region_id: Annotated[str, Field(min_length=1)]
     start: PanePoint
     end: PanePoint
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     coverage_credit: bool = True
+    intersected_member_ids: tuple[str, ...] = ()
 
 
 class WindowCleaningPathPlan(BaseModel):
-    """Panel-aware normal pattern and its cleanable-glass coverage contract."""
+    """Window-wide normal pattern and its cleanable-glass coverage contract."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -201,4 +204,4 @@ class WindowCleaningPathPlan(BaseModel):
     planned_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     minimum_coverage_ratio: Annotated[float, Field(ge=0.8, le=1.0)]
     reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
-    path_within_panels: bool
+    path_within_window: bool
