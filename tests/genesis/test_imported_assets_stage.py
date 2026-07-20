@@ -12,6 +12,8 @@ from robot_cleaner.simulation.environment.site.residential import (
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.imported_assets import (
+    O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
+    O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
     export_o8_catalog_stage,
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
@@ -75,7 +77,9 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
         )
 
 
-def test_o8_isolated_stage_contains_every_catalog_family(tmp_path: Path) -> None:
+def test_o8_isolated_stage_applies_clearance_only_to_dynamic_families(
+    tmp_path: Path,
+) -> None:
     asset_root = _write_catalog(tmp_path / "assets")
     sidecar = export_o8_catalog_stage(
         tmp_path / "catalog-stage",
@@ -89,7 +93,18 @@ def test_o8_isolated_stage_contains_every_catalog_family(tmp_path: Path) -> None
     bounds = stage_geometry_bounds(
         tmp_path / "catalog-stage" / "o8-asset-catalog.usda", sidecar
     )
-    assert all(minimum[2] == pytest.approx(0.0) for minimum, _ in bounds.values())
+    for entry in sidecar.entries:
+        minimum, maximum = bounds[entry.semantic_id]
+        height_m = maximum[2] - minimum[2]
+        expected_clearance_m = (
+            max(
+                O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
+                height_m * O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
+            )
+            if entry.interaction_role.value == "DYNAMIC_RIGID"
+            else 0.0
+        )
+        assert minimum[2] == pytest.approx(expected_clearance_m)
 
 
 @pytest.mark.genesis
