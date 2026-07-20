@@ -128,6 +128,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
                 height_m=target.geometry.height_m,
                 top_sweep_count=5,
                 minimum_coverage_ratio=0.8,
+                episode_step_budget=671,
             ),
             result=WindowCleaningResult(
                 window_id=target.geometry.window_id,
@@ -175,6 +176,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         "water_state": "AVAILABLE",
         "window_id": "house.window.front.left",
     }
+    assert manifest["executor"]["episode_step_budget"] == 671
     assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.82
     assert manifest["task_local_transform"]["target_window_center_y_m"] == 0.25
     assert (
