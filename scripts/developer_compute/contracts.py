@@ -43,8 +43,8 @@ class RemoteJobRequest(StrictContract):
     origin: JobOrigin
     base_revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     source_repository: str = Field(
-        default="git@github.com:MRiabov/robot_cleaner.git",
-        pattern=r"^git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git$",
+        default="https://github.com/MRiabov/robot_cleaner.git",
+        pattern=r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git$",
     )
     source_ref: str | None = Field(
         default=None, pattern=r"^refs/(heads/[A-Za-z0-9._/-]+|pull/[0-9]+/merge)$"

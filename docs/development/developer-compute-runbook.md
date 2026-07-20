@@ -62,7 +62,6 @@ Secrets:
 
 - `SALAD_API_KEY`
 - `SALAD_GHCR_READ_TOKEN` (dedicated package-read credential)
-- `SALAD_GITHUB_SOURCE_SSH_KEY` (read-only deploy key for this repository)
 - `CLOUDFLARE_S3_API_ENDPOINT`
 - `CLOUDFLARE_R2_ACCESS_KEY_ID`
 - `CLOUDFLARE_SECRET_ACCESS_KEY`
@@ -70,13 +69,17 @@ Secrets:
 Google Cloud Build reads its GHCR write credential from Google Secret Manager;
 that credential is not stored in GitHub. GitHub OIDC must restrict the Cloud
 Build service-account binding to this repository. Workers receive none of these
-durable provider credentials. The source deploy key is the one narrow exception:
-CI supplies it as Salad container configuration so workers can update their warm
-bare Git cache. It is not sent in queue payloads.
-Workers route that SSH connection through GitHub's documented
-`ssh.github.com:443` endpoint because distributed Salad nodes cannot be assumed
-to permit direct SSH egress on port 22. Strict host-key checking still uses
-GitHub's pinned, published Ed25519 key under the `github.com` host alias.
+durable provider credentials. CI and the manual pilot use the built-in
+repository-read-only `github.token` as the source credential. Each run refreshes
+the complete Salad container configuration before dispatch because the token is
+short-lived. Workers expose it to Git only through `GIT_ASKPASS` over HTTPS,
+never in a clone URL, command argument, or queue request, and remove it from the
+environment used to execute repository code.
+
+Direct local provider sessions require a separate fine-grained GitHub token
+restricted to this repository with Contents read permission, supplied through
+`SALAD_SOURCE_CREDENTIAL_PATH`. Never substitute a classic `repo` token. A
+workflow-dispatched pilot needs no separately managed source token.
 
 The current environment name is retained to avoid a risky secret migration
 during the cutover; it is the authoritative CI environment despite the legacy
@@ -143,9 +146,9 @@ Rotate the Salad API key and GHCR token after the diagnostic exposure recorded
 during this rollout. Update the protected GitHub environment first, verify one
 status call and one authenticated image pull, then revoke the old credential.
 Update local ignored dotenv files only if local operator commands still need
-them. Rotate the source deploy key independently in repository deploy-key
-settings and `SALAD_GITHUB_SOURCE_SSH_KEY`. Never print or pass any credential
-through argv.
+them. Delete the retired source deploy key and protected environment secret
+after the HTTPS rollout succeeds. Never print a source token or pass one through
+argv.
 
 On suspected compromise: stop new dispatch, force-stop the Salad group if safe,
 revoke the affected credential, inspect queue and R2 audit history, replace the
@@ -161,8 +164,8 @@ treated as exposed.
 | `SALAD_RATE_LIMITED` | Honor retry/reset; do not shorten polling. |
 | `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
 | `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
-| `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Repair the repository-scoped deploy key in the full container configuration. |
-| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/host-key/key/auth/ref suffix to repair the exact fetch boundary. Confirm the worker uses `ssh.github.com:443`; do not open port 22, emit raw Git stderr, or disable host-key checking. |
+| `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Refresh the full container configuration with a repository-read-only source token. |
+| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/auth/ref suffix to repair the exact HTTPS fetch boundary; never emit raw Git stderr or place the token in a URL or argument. |
 | `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
 | `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
 | `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |

@@ -33,10 +33,12 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert "scripts.developer_compute.salad_ci" in text
     assert "salad-ci-general-shard" not in text
     assert "worker_image_changed" in text
+    assert "Refresh authenticated worker configuration" in text
     assert "rollout-image" in text
     assert "start --no-wait" in text
-    assert "wait-ready" in text
-    assert "SALAD_GITHUB_SOURCE_SSH_KEY" in text
+    assert "wait-ready" not in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
+    assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in text
     assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
 
 
@@ -53,6 +55,8 @@ def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
     assert "--provider salad" in text
     assert "scripts.developer_compute.salad_session" in text
     assert "start --no-wait" in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
+    assert "wait-ready" not in text
 
 
 def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
@@ -109,5 +113,5 @@ def test_cloud_build_context_contains_only_worker_inputs() -> None:
     assert "**" in patterns
     assert "!uv.lock" in patterns
     assert "!deploy/developer-compute-salad/Dockerfile" in patterns
-    assert "!deploy/developer-compute-salad/github_known_hosts" in patterns
+    assert "!deploy/developer-compute-salad/github_known_hosts" not in patterns
     assert "!scripts/developer_compute/salad_worker.py" in patterns

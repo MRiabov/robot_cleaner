@@ -10,9 +10,9 @@ SaladCloud is the only remote execution provider. The existing OVH host runs
 one GitHub self-hosted coordinator slot: it detects affected tiers, starts or reuses four
 Salad workers, identifies the exact Git source revision, submits
 native Job Queue requests, restores evidence, and reports the result. Salad
-workers are not GitHub self-hosted runners. They receive one repository-scoped,
-read-only SSH deploy key for incremental source fetches, but no Salad, GHCR, or
-durable R2 credential.
+workers are not GitHub self-hosted runners. During a coordinator run they
+receive its short-lived, repository-scoped, Contents-read GitHub token for
+incremental source fetches, but no Salad, GHCR, or durable R2 credential.
 
 ```mermaid
 flowchart LR
@@ -62,7 +62,7 @@ explicit recipes.
 ## Source And Job Boundary
 
 Each worker retains a bare repository at `/cache/git/robot-cleaner.git`, fetches
-the requested ref with the repository-scoped deploy key, verifies the exact
+the requested ref over HTTPS with the current repository-read token, verifies the exact
 40-character commit identity, and creates a fresh detached worktree per job.
 Clean CI sends no source archive. A development job based on unpushed commits or
 dirty files sends only a deterministic binary patch plus permitted untracked
@@ -70,11 +70,14 @@ files through an expiring R2 URL. The worker applies that overlay to a fetchable
 base commit and verifies the whole-source SHA-256 before claiming execution.
 
 Ignored paths, credentials, `.env` files, caches, artifacts, dependency trees,
-runtime state, symlinks, and model weights are omitted or rejected. GitHub's
-Ed25519 host key is pinned in the image. The private deploy key is written to a
-mode-0600 temporary file only for Git operations, removed before execution, and
-deleted from the child command environment. Fork pull requests fail closed
-before entering the credential-bearing route.
+runtime state, symlinks, and model weights are omitted or rejected. The worker
+exposes the token to Git only through an ephemeral `GIT_ASKPASS` helper. The
+credential never appears in the remote URL, command arguments, queue request,
+or repository command environment. Fork pull requests fail closed before
+entering the credential-bearing route. Because workflow tokens are short-lived,
+every coordinator run refreshes the complete container configuration before it
+dispatches work. Direct local sessions instead require a separately supplied
+fine-grained token restricted to this repository and Contents read.
 
 `RemoteJobRequest` and `SaladJobEnvelope` bind source identity, origin,
 execution profile, shell-free argv, timeout, artifact paths, immutable claim,
@@ -134,11 +137,12 @@ closes the issue with run evidence.
 
 - Salad API, GHCR read, and R2 credentials exist only in the protected GitHub
   environment and coordinator credential files.
-- The worker's separate GitHub deploy key is restricted to repository Contents
-  read and is never put in a queue request, Git URL, command argv, or job env.
+- The workflow source token is short-lived and restricted to repository Contents
+  read; it is never put in a queue request, Git URL, command argv, or repository
+  command environment.
 - Salad receives GHCR authentication only as registry configuration. Registry
   authentication is write-only and must accompany every full container update.
-- Apart from the read-only source deploy key in container configuration, workers
+- Apart from the read-only source token in container configuration, workers
   receive only the native queue envelope and short-lived object URLs.
 - Authorization headers and signed URLs never enter logs, queue metadata, source,
   artifacts, or argv.

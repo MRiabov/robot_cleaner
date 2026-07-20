@@ -17,5 +17,4 @@
 !deploy/developer-compute-salad/
 !deploy/developer-compute-salad/Dockerfile
 !deploy/developer-compute-salad/cloudbuild.publish.yaml
-!deploy/developer-compute-salad/github_known_hosts
 !deploy/developer-compute-salad/start-worker

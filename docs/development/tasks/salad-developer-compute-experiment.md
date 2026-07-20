@@ -26,8 +26,9 @@ preserve disposable L1 caches, and return complete terminal evidence.
 - The first command execution creates one immutable claim. A duplicate claim is
   terminal `SALAD_WORKER_INTERRUPTED`; command/test failures use HTTP 200 result
   data so Salad cannot retry them into green.
-- Workers have only one repository-scoped read-only Git deploy key; they have no
-  Salad, GHCR, or durable R2 credential.
+- Workers receive only the current coordinator run's short-lived,
+  repository-read-only GitHub token for Git fetches; they have no Salad, GHCR,
+  or durable R2 credential, and repository commands do not inherit the token.
 - Ordinary CI and main health select Salad. Lightning is manual fallback only.
 
 ## Delivered Boundaries

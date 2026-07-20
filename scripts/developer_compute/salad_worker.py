@@ -6,15 +6,12 @@ import json
 import os
 import platform
 import resource
-import shlex
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import threading
 import time
-from base64 import b64decode
-from binascii import Error as Base64Error
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
@@ -37,12 +34,19 @@ from scripts.developer_compute.salad_source import (
 )
 
 _SOURCE_SECRET_NAMES = {
-    "GITHUB_SOURCE_SSH_KEY",
-    "SALAD_GITHUB_SOURCE_SSH_KEY",
-    "SALAD_GITHUB_SOURCE_SSH_KEY_B64",
+    "GITHUB_TOKEN",
+    "SALAD_GITHUB_SOURCE_TOKEN",
     "GIT_ASKPASS",
-    "GIT_SSH_COMMAND",
+    "GIT_ASKPASS_REQUIRE",
 }
+
+_GITHUB_ASKPASS = """#!/bin/sh
+case "$1" in
+  *Username*) printf '%s\\n' 'x-access-token' ;;
+  *Password*) printf '%s\\n' "$SALAD_GITHUB_SOURCE_TOKEN" ;;
+  *) exit 1 ;;
+esac
+"""
 
 
 class OpenUrl(Protocol):
@@ -110,39 +114,16 @@ class SaladWorker:
     def _prepare_git_source(self, envelope: SaladJobEnvelope, directory: Path) -> Path:
         """Fetch the exact commit into a warm bare cache and apply an overlay."""
         request = envelope.request
-        encoded_key = os.environ.get("SALAD_GITHUB_SOURCE_SSH_KEY_B64")
-        if not encoded_key:
+        source_token = os.environ.get("SALAD_GITHUB_SOURCE_TOKEN")
+        if not source_token:
             raise RuntimeError("SALAD_GITHUB_SOURCE_AUTH_MISSING")
-        try:
-            key = b64decode(encoded_key, validate=True).decode("utf-8")
-        except (Base64Error, UnicodeDecodeError):
-            raise RuntimeError("SALAD_GITHUB_SOURCE_AUTH_INVALID") from None
-        known_hosts = Path(
-            os.environ.get("SALAD_GITHUB_KNOWN_HOSTS", "/opt/worker/github_known_hosts")
-        )
-        if not known_hosts.is_file():
-            raise RuntimeError("SALAD_GITHUB_KNOWN_HOSTS_MISSING")
-        private_key = directory / "github-source-key"
-        private_key.write_text(key.rstrip("\n") + "\n", encoding="utf-8")
-        private_key.chmod(0o600)
+        askpass = directory / "github-askpass"
+        askpass.write_text(_GITHUB_ASKPASS, encoding="utf-8")
+        askpass.chmod(0o700)
         git_environment = os.environ.copy()
         git_environment["GIT_TERMINAL_PROMPT"] = "0"
-        git_environment["GIT_SSH_COMMAND"] = " ".join(
-            (
-                "ssh",
-                "-oBatchMode=yes",
-                "-oIdentitiesOnly=yes",
-                "-oStrictHostKeyChecking=yes",
-                # Salad nodes can reject or lack direct SSH egress on port 22.
-                # GitHub exposes the same SSH service and published host key on
-                # ssh.github.com:443 specifically for restricted networks.
-                "-oHostName=ssh.github.com",
-                "-p443",
-                "-oHostKeyAlias=github.com",
-                f"-oUserKnownHostsFile={shlex.quote(str(known_hosts))}",
-                f"-i{shlex.quote(str(private_key))}",
-            )
-        )
+        git_environment["GIT_ASKPASS"] = str(askpass)
+        git_environment["GIT_ASKPASS_REQUIRE"] = "force"
         bare = self.cache_root / "git" / "robot-cleaner.git"
         checkout = directory / "checkout"
         try:
@@ -211,9 +192,9 @@ class SaladWorker:
                 env=git_environment,
             )
         finally:
-            private_key.unlink(missing_ok=True)
-            git_environment.pop("GIT_SSH_COMMAND", None)
-            git_environment.pop("SALAD_GITHUB_SOURCE_SSH_KEY_B64", None)
+            askpass.unlink(missing_ok=True)
+            for name in _SOURCE_SECRET_NAMES:
+                git_environment.pop(name, None)
         if _git_text(checkout, "rev-parse", "HEAD") != request.base_revision:
             raise RuntimeError("SALAD_SOURCE_REVISION_MISMATCH")
         if envelope.source is not None:
@@ -519,22 +500,33 @@ def _git_text(root: Path, *arguments: str) -> str:
 
 
 def _git_failure_suffix(stderr: bytes) -> str:
-    """Classify Git/SSH stderr without returning provider or credential text."""
+    """Classify Git/HTTPS stderr without returning provider or credential text."""
     message = stderr.decode("utf-8", errors="replace").lower()
     categories = (
-        ("KEY_INVALID", ("load key", "invalid format", "error in libcrypto")),
-        ("HOST_KEY_FAILED", ("host key verification failed", "no host key is known")),
-        ("DNS_FAILED", ("could not resolve hostname", "name or service not known")),
+        (
+            "DNS_FAILED",
+            ("could not resolve host", "name or service not known"),
+        ),
         (
             "NETWORK_FAILED",
             (
                 "connection timed out",
                 "connection refused",
+                "failed to connect",
+                "couldn't connect",
                 "network is unreachable",
                 "no route to host",
             ),
         ),
-        ("AUTH_FAILED", ("permission denied (publickey)",)),
+        (
+            "AUTH_FAILED",
+            (
+                "authentication failed",
+                "http basic: access denied",
+                "requested url returned error: 401",
+                "requested url returned error: 403",
+            ),
+        ),
         ("REF_FAILED", ("couldn't find remote ref", "not our ref")),
     )
     return next(

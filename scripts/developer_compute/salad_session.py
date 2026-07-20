@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import os
 import subprocess
@@ -58,7 +57,7 @@ class SaladSettings(BaseSettings):
     registry_username: str | None = None
     registry_credential_path: Path | None = None
     source_credential_path: Path | None = None
-    source_repository: str = "git@github.com:MRiabov/robot_cleaner.git"
+    source_repository: str = "https://github.com/MRiabov/robot_cleaner.git"
     state_path: Path = Field(default_factory=_default_state_path)
     replicas: int = Field(default=4, ge=1, le=4)
     cpu: int = Field(default=8, ge=1, le=16)
@@ -458,14 +457,12 @@ class SaladSessionManager:
         }
         if self.settings.source_credential_path is None:
             raise RuntimeError("SALAD_GITHUB_SOURCE_CREDENTIAL_REQUIRED")
-        source_key = _raw_credential(self.settings.source_credential_path)
-        if not source_key:
+        source_token = _raw_credential(self.settings.source_credential_path)
+        if not source_token:
             raise RuntimeError("SALAD_GITHUB_SOURCE_CREDENTIAL_EMPTY")
         container["environment_variables"] = {
             "SALAD_GITHUB_SOURCE_REPOSITORY": self.settings.source_repository,
-            "SALAD_GITHUB_SOURCE_SSH_KEY_B64": base64.b64encode(
-                source_key.encode("utf-8")
-            ).decode("ascii"),
+            "SALAD_GITHUB_SOURCE_TOKEN": source_token,
         }
         if self.settings.worker_image.startswith("ghcr.io/"):
             if (

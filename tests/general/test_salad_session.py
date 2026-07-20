@@ -1,4 +1,3 @@
-import base64
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -183,8 +182,8 @@ def test_salad_session_retries_scale_during_new_group_consistency_window(
 ) -> None:
     client = _CreateRaceClient()
     manager = _manager(tmp_path, client)
-    source_credential = tmp_path / "github-source-key"
-    source_credential.write_text("private-source-key\n", encoding="utf-8")
+    source_credential = tmp_path / "github-source-token"
+    source_credential.write_text("repository-read-token\n", encoding="utf-8")
     manager.settings = manager.settings.model_copy(
         update={
             "source_credential_path": source_credential,
@@ -234,8 +233,8 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
 ) -> None:
     credential = tmp_path / "ghcr-read-token"
     credential.write_text("read-token\n", encoding="utf-8")
-    source_credential = tmp_path / "github-source-key"
-    source_credential.write_text("private-source-key\n", encoding="utf-8")
+    source_credential = tmp_path / "github-source-token"
+    source_credential.write_text("repository-read-token\n", encoding="utf-8")
     settings = SaladSettings(
         organization="robot-cleaner",
         project="ci",
@@ -260,18 +259,16 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
         "basic": {"username": "robot-reader", "password": "read-token"}
     }
     assert client.container_updates[0]["environment_variables"] == {
-        "SALAD_GITHUB_SOURCE_REPOSITORY": "git@github.com:MRiabov/robot_cleaner.git",
-        "SALAD_GITHUB_SOURCE_SSH_KEY_B64": base64.b64encode(
-            b"private-source-key"
-        ).decode("ascii"),
+        "SALAD_GITHUB_SOURCE_REPOSITORY": "https://github.com/MRiabov/robot_cleaner.git",
+        "SALAD_GITHUB_SOURCE_TOKEN": "repository-read-token",
     }
 
 
 def test_salad_group_creation_places_batch_priority_on_container(
     tmp_path: Path,
 ) -> None:
-    source_credential = tmp_path / "github-source-key"
-    source_credential.write_text("private-source-key\n", encoding="utf-8")
+    source_credential = tmp_path / "github-source-token"
+    source_credential.write_text("repository-read-token\n", encoding="utf-8")
     settings = SaladSettings(
         organization="robot-cleaner",
         project="ci",

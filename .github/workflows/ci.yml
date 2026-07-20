@@ -91,7 +91,6 @@ jobs:
             case "$path" in
               pyproject.toml | uv.lock | README.md | \
               deploy/developer-compute-salad/Dockerfile | \
-              deploy/developer-compute-salad/github_known_hosts | \
               deploy/developer-compute-salad/start-worker | \
               scripts/source_safety.py | \
               scripts/developer_compute/command_policy.py | \
@@ -186,7 +185,7 @@ jobs:
       SALAD_REPLICAS: "4"
       SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
       SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-ghcr-read-token
-      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-key
+      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-token
       SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
@@ -210,12 +209,12 @@ jobs:
         env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
           SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
-          SALAD_GITHUB_SOURCE_SSH_KEY: ${{ secrets.SALAD_GITHUB_SOURCE_SSH_KEY }}
+          SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}
         run: |
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
           printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
-          printf '%s\n' "$SALAD_GITHUB_SOURCE_SSH_KEY" > "$SALAD_SOURCE_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GITHUB_SOURCE_TOKEN" > "$SALAD_SOURCE_CREDENTIAL_PATH"
 
       - name: Restore monthly accounting ledger
         run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
@@ -225,13 +224,8 @@ jobs:
           uv run --no-sync python -m scripts.developer_compute.salad_session
           start --no-wait
 
-      - name: Roll out image built for this revision
-        if: needs.changes.outputs.worker_image_changed == 'true'
+      - name: Refresh authenticated worker configuration
         run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
-
-      - name: Wait for an existing-image worker
-        if: needs.changes.outputs.worker_image_changed != 'true'
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session wait-ready
 
       - id: quality
         name: Run static quality on Salad

@@ -64,6 +64,14 @@ def test_salad_envelope_redacts_every_presigned_url() -> None:
     assert "download_url" not in summary
 
 
+def test_salad_request_allows_only_credential_free_github_https_remote() -> None:
+    values = _request().model_dump()
+    values["source_repository"] = "git@github.com:MRiabov/robot_cleaner.git"
+
+    with pytest.raises(ValueError, match="source_repository"):
+        RemoteJobRequest.model_validate(values)
+
+
 def test_salad_envelope_rejects_mutable_claim() -> None:
     request = _request()
     with pytest.raises(ValueError, match="SALAD_JOB_CLAIM_MUST_BE_IMMUTABLE"):

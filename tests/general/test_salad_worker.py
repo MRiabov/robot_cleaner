@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from base64 import b64encode
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -23,7 +22,11 @@ from scripts.developer_compute.salad_contracts import (
     SaladObjectUpload,
 )
 from scripts.developer_compute.salad_source import source_tree_digest
-from scripts.developer_compute.salad_worker import SaladWorker, _git_failure_suffix
+from scripts.developer_compute.salad_worker import (
+    _GITHUB_ASKPASS,
+    SaladWorker,
+    _git_failure_suffix,
+)
 from scripts.developer_compute.salad_worker_server import (
     parse_job_envelope,
     safe_worker_error_code,
@@ -140,18 +143,44 @@ def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
     assert parsed == envelope
 
 
-def test_salad_worker_never_syncs_or_exposes_source_key_to_commands(
+def test_salad_worker_never_syncs_or_exposes_source_token_to_commands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(
-        "SALAD_GITHUB_SOURCE_SSH_KEY_B64", b64encode(b"private-key").decode()
-    )
+    monkeypatch.setenv("SALAD_GITHUB_SOURCE_TOKEN", "repository-read-token")
     worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
 
     environment = worker._environment(tmp_path)
 
     assert environment["UV_NO_SYNC"] == "1"
-    assert "SALAD_GITHUB_SOURCE_SSH_KEY_B64" not in environment
+    assert "SALAD_GITHUB_SOURCE_TOKEN" not in environment
+
+
+def test_salad_worker_askpass_reads_token_without_embedding_it(
+    tmp_path: Path,
+) -> None:
+    askpass = tmp_path / "github-askpass"
+    askpass.write_text(_GITHUB_ASKPASS, encoding="utf-8")
+    askpass.chmod(0o700)
+    environment = {"SALAD_GITHUB_SOURCE_TOKEN": "repository-read-token"}
+
+    username = subprocess.run(
+        (str(askpass), "Username for GitHub"),
+        check=True,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+    password = subprocess.run(
+        (str(askpass), "Password for GitHub"),
+        check=True,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+    assert username.stdout == "x-access-token\n"
+    assert password.stdout == "repository-read-token\n"
+    assert "repository-read-token" not in _GITHUB_ASKPASS
 
 
 def test_salad_worker_links_separate_warm_testmon_databases(tmp_path: Path) -> None:
@@ -249,7 +278,7 @@ def test_salad_worker_rejects_missing_git_credential_before_claim(
 ) -> None:
     transport = _ObjectTransport({})
     envelope, _ = _envelope(tmp_path, transport)
-    monkeypatch.delenv("SALAD_GITHUB_SOURCE_SSH_KEY_B64", raising=False)
+    monkeypatch.delenv("SALAD_GITHUB_SOURCE_TOKEN", raising=False)
 
     with pytest.raises(RuntimeError, match="SALAD_GITHUB_SOURCE_AUTH_MISSING"):
         SaladWorker(
@@ -272,18 +301,17 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
         }
     )
     envelope = envelope.model_copy(update={"request": request})
-    known_hosts = tmp_path / "known_hosts"
-    known_hosts.write_text("github.com ssh-ed25519 test-key\n", encoding="utf-8")
-    monkeypatch.setenv(
-        "SALAD_GITHUB_SOURCE_SSH_KEY_B64", b64encode(b"private-key").decode()
-    )
-    monkeypatch.setenv("SALAD_GITHUB_KNOWN_HOSTS", str(known_hosts))
-    ssh_commands: list[str] = []
+    monkeypatch.setenv("SALAD_GITHUB_SOURCE_TOKEN", "repository-read-token")
+    askpass_paths: list[Path] = []
+    source_tokens: list[str] = []
 
     def local_git(
         arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
     ) -> subprocess.CompletedProcess[bytes]:
-        ssh_commands.append(env["GIT_SSH_COMMAND"])
+        askpass_paths.append(Path(env["GIT_ASKPASS"]))
+        source_tokens.append(env["SALAD_GITHUB_SOURCE_TOKEN"])
+        assert env["GIT_ASKPASS_REQUIRE"] == "force"
+        assert env["GIT_TERMINAL_PROMPT"] == "0"
         values = list(arguments)
         if "remote" in values and "add" in values:
             values[-1] = str(source)
@@ -313,11 +341,11 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
         == request.base_revision
     )
     assert (tmp_path / "cache/git/robot-cleaner.git").is_dir()
-    assert not (directory / "github-source-key").exists()
-    assert ssh_commands
-    assert all("-oHostName=ssh.github.com" in command for command in ssh_commands)
-    assert all("-p443" in command for command in ssh_commands)
-    assert all("-oHostKeyAlias=github.com" in command for command in ssh_commands)
+    assert askpass_paths
+    assert all(path == directory / "github-askpass" for path in askpass_paths)
+    assert all(not path.exists() for path in askpass_paths)
+    assert source_tokens == ["repository-read-token"] * len(source_tokens)
+    assert request.source_repository == "https://github.com/MRiabov/robot_cleaner.git"
 
 
 def test_salad_worker_reports_only_stable_source_failure_codes() -> None:
@@ -335,14 +363,15 @@ def test_salad_worker_reports_only_stable_source_failure_codes() -> None:
 @pytest.mark.parametrize(
     ("stderr", "suffix"),
     (
-        (b"Load key /work/key: error in libcrypto", "KEY_INVALID"),
-        (b"Host key verification failed.", "HOST_KEY_FAILED"),
-        (b"ssh: Could not resolve hostname ssh.github.com", "DNS_FAILED"),
         (
-            b"ssh: connect to host ssh.github.com port 443: Network is unreachable",
+            b"fatal: unable to access URL: Could not resolve host: github.com",
+            "DNS_FAILED",
+        ),
+        (
+            b"fatal: unable to access URL: Failed to connect to github.com",
             "NETWORK_FAILED",
         ),
-        (b"git@ssh.github.com: Permission denied (publickey).", "AUTH_FAILED"),
+        (b"fatal: Authentication failed for https://github.com/repo", "AUTH_FAILED"),
         (b"fatal: couldn't find remote ref refs/pull/189/merge", "REF_FAILED"),
         (b"fatal: unexpected provider response", "FAILED"),
     ),

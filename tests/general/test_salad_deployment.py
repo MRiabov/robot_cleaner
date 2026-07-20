@@ -14,8 +14,8 @@ def test_worker_image_is_digest_pinned_and_unprivileged() -> None:
     assert "FROM ubuntu:24.04@sha256:" in dockerfile
     assert "USER 10001:10001" in dockerfile
     assert "UV_NO_SYNC=1" in dockerfile
-    assert "openssh-client" in dockerfile
-    assert "github_known_hosts" in dockerfile
+    assert "openssh-client" not in dockerfile
+    assert "github_known_hosts" not in dockerfile
     assert "ENTRYPOINT" in dockerfile
     assert "COPY ." not in dockerfile
 
