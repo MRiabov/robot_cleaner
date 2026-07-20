@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from robot_cleaner.domain.cleaning import PanePoint
+from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFaultCode
 from robot_cleaner.domain.state import WorkflowState
 from robot_cleaner.policy import window_cleaning_support as cleaning_support
@@ -91,3 +92,33 @@ class WindowContactRecoveryMixin:
         self._contact_recovery_attempts += 1
         self._contact_recovery_direction = direction
         self._transition(WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY)
+
+    def _record_contact_sample(
+        self: WindowCleaningWorkflow, compression_m: float
+    ) -> None:
+        self.runtime.event_log.emit(
+            EventName.CLEANING_CONTACT_SAMPLE,
+            self.runtime.clock.now_s,
+            {
+                "phase": self.phase,
+                "brush_compression_m": compression_m,
+                "recovery_direction": self._contact_recovery_direction,
+                "release_step": self._contact_release_steps,
+            },
+        )
+
+    def _regulate_cleaning_contact(
+        self: WindowCleaningWorkflow, compression_m: float
+    ) -> bool:
+        if (
+            self.phase is not WindowCleaningPhase.CLEANING
+            or self._contact_recovery_attempts >= self.maximum_contact_recovery_attempts
+        ):
+            return False
+        if compression_m < self.contact_regulation_minimum_m:
+            self._begin_contact_recovery(direction=1)
+            return True
+        if compression_m > self.contact_regulation_maximum_m:
+            self._begin_contact_recovery(direction=-1)
+            return True
+        return False

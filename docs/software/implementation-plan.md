@@ -333,9 +333,13 @@ no lower-bound margin. Acquisition and recovery now target `10 mm` nominal
 compression inside the unchanged safety band; cleaning still accepts the full
 band and recovers only below `2 mm`.
 Review v14 later exceeded the upper bound by `0.204 mm` during a tangent
-correction. The unchanged `20 mm` ceiling now triggers the symmetric water-off
-pressure release: at most four guarded `5 mm` normal backoff steps target
-`10 mm` before cleaning resumes.
+correction. Review v15 disabled water but exhausted its `20 mm` release budget
+before the compliant brush returned to `10 mm`; its failed MP4 SHA-256 is
+`9e7d1a5b6e7c72990432b7405d99cc02c3a4f91faa71e3ffd29f05ab56ba31f8`.
+The executor now samples contact motion at `50 mm` intervals and regulates at
+soft `5-15 mm` thresholds before the unchanged hard `2-20 mm` limits. Water-off
+normal release remains guarded in `5 mm` steps with a `60 mm` distance budget;
+hard-limit samples remain terminal.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

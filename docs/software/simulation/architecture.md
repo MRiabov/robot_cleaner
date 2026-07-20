@@ -1353,10 +1353,16 @@ Review revision v14 used the new contact margin, completed acquisition and one
 loss-recovery cycle, then measured `20.204 mm` during a tangent correction,
 `0.204 mm` above the unchanged maximum. It failed closed; its MP4 SHA-256 is
 `86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
-Over-compression during cleaning now invokes the symmetric water-off recovery:
-the normal command backs away in guarded `5 mm` steps until compression is at
-or below the `10 mm` target. Four release steps bound the recovery; exhaustion
-or contact loss remains terminal.
+Review revision v15 exhausted that four-step release budget: after water-off
+backoff of `20 mm`, compliant-brush compression still had not relaxed to the
+`10 mm` target. Its failed MP4 SHA-256 is
+`9e7d1a5b6e7c72990432b7405d99cc02c3a4f91faa71e3ffd29f05ab56ba31f8`.
+Contact control therefore distinguishes a soft `5-15 mm` regulation band from
+the unchanged hard `2-20 mm` acceptance band. Contact motion is subdivided at
+`50 mm`, outside-soft-band samples disable water and return toward `10 mm`, and
+normal release is bounded to twelve clearance-checked `5 mm` steps (`60 mm`).
+A hard-limit sample remains terminal and cannot become valid evidence merely
+because a later command relaxes the brush.
 
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
