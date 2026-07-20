@@ -120,6 +120,11 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
 8. Credentials are deleted. Workers remain warm for later development.
 
+Workflow/cache metadata alone does not expand the project-test selection to the
+full general and Genesis tiers. A `tests/general`-only change runs affected
+general coverage without Genesis. Runtime, lockfile, task-runner, and Genesis
+changes retain the broader gates.
+
 The manual `salad-manual.yml` workflow's `dqa-render-acceptance` workload is the
 reproducible render acceptance route. One OVH coordinator refreshes the current
 repository-read token once, replaces stale workers, and dispatches four

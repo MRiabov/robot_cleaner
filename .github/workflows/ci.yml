@@ -72,16 +72,20 @@ jobs:
           fi
           while IFS= read -r path; do
             case "$path" in
-              docs/* | *.md) ;;
+              docs/* | *.md | .gcloudignore | .github/workflows/*.yml | \
+              deploy/developer-compute-salad/cloudbuild.publish.yaml | \
+              deploy/developer-compute-salad/image-inputs.txt)
+                ;;
               *) python=true ;;
             esac
             case "$path" in
-              *.py | Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml)
+              tests/general/*.py) ;;
+              *.py | Justfile | pyproject.toml | uv.lock)
                 genesis=true
                 ;;
             esac
             case "$path" in
-              Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml)
+              Justfile | pyproject.toml | uv.lock)
                 general_full=true
                 genesis_full=true
                 ;;
@@ -90,8 +94,11 @@ jobs:
                 ;;
             esac
             case "$path" in
+              .gcloudignore | .github/workflows/ci.yml | \
               pyproject.toml | uv.lock | README.md | \
               deploy/developer-compute-salad/Dockerfile | \
+              deploy/developer-compute-salad/cloudbuild.publish.yaml | \
+              deploy/developer-compute-salad/image-inputs.txt | \
               deploy/developer-compute-salad/start-worker | \
               scripts/source_safety.py | \
               scripts/developer_compute/command_policy.py | \

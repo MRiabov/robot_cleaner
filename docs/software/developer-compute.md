@@ -130,6 +130,13 @@ complete selected tier on a cold cache miss. An immutable cross-worker baseline
 is deferred and is not claimed.
 Ordinary failures are not rerun.
 
+Planning keeps orchestration validation separate from project-test breadth.
+Workflow and image-cache metadata changes resolve the worker image but do not
+by themselves request full general or Genesis. Changes confined to
+`tests/general` run affected general coverage without Genesis. Lockfile,
+repository task-runner, and actual Genesis/runtime changes retain their broader
+gates.
+
 `.github/workflows/main-health.yml` requests complete general and Genesis tiers
 at 04:17 and 16:17 `Europe/Dublin`. Its final reporter evaluates every required
 step plus restored JUnit. A watchdog at 05:17 and 17:17 treats a missing, stuck,

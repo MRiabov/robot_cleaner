@@ -38,6 +38,10 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert "Resolve existing content-addressed image" in text
     assert "if: steps.cached.outputs.hit != 'true'" in text
     assert "salad-worker:inputs-${INPUT_DIGEST}" in text
+    assert "tests/general/*.py) ;;" in text
+    assert ".github/workflows/*.yml" in text
+    assert ".gcloudignore | .github/workflows/ci.yml" in text
+    assert "Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml" not in text
     assert "Replace authenticated Salad workers" in text
     assert "rollout-image" in text
     assert "start --no-wait" not in text
