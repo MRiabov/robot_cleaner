@@ -731,15 +731,21 @@ Completion is hierarchical and evidence-backed:
   reached without invalidating fault.
 - A cleaning pass completes when its authorized path terminates and coverage,
   contact, water, and fault evidence are recorded.
-- Normal deterministic window coverage completes four to six top-conditioning
-  sweeps, `0.25 m` panel-top zigzags and reinforcement before any descending
-  body strokes. The standard v1 brush is `350 mm` wide. Its full nominal
-  footprint stays inside the assigned panel, including above the sill, and the
-  policy rejects a panel narrower than the brush instead of crossing its frame.
-  Descending strokes are physically `0.50-0.75 m` long and overlap where needed
-  instead of disguising a short remainder with a broad nominal scale. Exterior
-  members split contacted paths. An unreachable bottom strip is acceptable only
-  at or above `80%` confirmed glass-area coverage.
+- Normal deterministic window coverage completes four to six reciprocating
+  full-width strokes along the whole window top, then completes upper, middle,
+  and lower horizontal boxes in order. These are window-wide boxes, not a set
+  of boxes repeated for every panel. Each box uses a continuous N-like path:
+  alternating approximately vertical coverage strokes joined by angled
+  lateral advances, nominally around `30°` but adjusted to close brush-footprint gaps.
+  The upper box uses approximately `0.25 m` strokes; middle and lower boxes use
+  physical `0.50-0.75 m` strokes. An individual panel top may receive one or two
+  extra strokes, but not a separately repeated panel-cleaning phase. The
+  standard v1 brush is `350 mm` wide.
+  Internal glazing members are crossed in contact only when the compliant-brush
+  envelope and measured force, clearance, and snag checks authorize traversal;
+  otherwise the executor inserts a dry backed-off transition. Exterior frames
+  and sills remain excluded. An unreachable bottom strip is acceptable only at
+  or above `80%` confirmed glass-area coverage.
 - Backoff and free-space alignment retain full three-axis Cartesian correction.
   During contact acquisition and cleaning, measured brush compression between
   `2` and `20 mm` owns facade-normal depth: the policy does not command the
