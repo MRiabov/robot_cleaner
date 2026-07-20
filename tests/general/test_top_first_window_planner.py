@@ -62,7 +62,7 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
 
     assert plan.top_sweep_count == 5
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
-    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 10
+    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 10
     assert all(
         phase in phases
         for phase in (
@@ -74,9 +74,9 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
     assert plan.planned_coverage_ratio == 1.0
 
 
-def test_top_conditioning_uses_five_frame_top_sweeps_split_at_members() -> None:
+def test_top_frame_pass_uses_five_frame_top_sweeps_split_at_members() -> None:
     strokes = strokes_for(
-        planner().plan(window()).strokes, CleaningStrokePhase.TOP_CONDITIONING
+        planner().plan(window()).strokes, CleaningStrokePhase.TOP_FRAME_PASS
     )
     panel_ids = {panel.panel_id for panel in window().panels}
 
@@ -146,7 +146,7 @@ def test_each_box_is_a_gap_closing_n_path(
 def test_window_boxes_handoff_at_the_same_edge_without_a_full_width_return() -> None:
     plan = planner().plan(window())
     phases = (
-        CleaningStrokePhase.TOP_CONDITIONING,
+        CleaningStrokePhase.TOP_FRAME_PASS,
         CleaningStrokePhase.UPPER_BOX,
         CleaningStrokePhase.MIDDLE_BOX,
         CleaningStrokePhase.LOWER_BOX,
@@ -255,7 +255,7 @@ def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
     complex_plan = planner().plan(complex_window)
     phases = tuple(stroke.phase for stroke in complex_plan.strokes)
 
-    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 10
+    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 10
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
     assert set(phases) == set(CleaningStrokePhase)
 
@@ -337,12 +337,12 @@ def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
             stroke_waypoint_spacing_m=0.25,
             contact_motion_waypoint_spacing_m=0.05,
         )
-        == 538
+        == 537
     )
 
 
 @pytest.mark.parametrize("count", [3, 7])
-def test_top_conditioning_sweep_count_is_bounded(count: int) -> None:
+def test_top_frame_pass_sweep_count_is_bounded(count: int) -> None:
     with pytest.raises(ValueError, match="between four and six"):
         TopFirstWindowPlanner(
             brush_width_m=0.35,

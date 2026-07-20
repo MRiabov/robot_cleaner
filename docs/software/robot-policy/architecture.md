@@ -731,9 +731,10 @@ Completion is hierarchical and evidence-backed:
   reached without invalidating fault.
 - A cleaning pass completes when its authorized path terminates and coverage,
   contact, water, and fault evidence are recorded.
-- Normal deterministic window coverage completes four to six reciprocating
-  frame-top conditioning sweeps along the top ledges, split at internal members,
-  then completes upper, middle, and lower horizontal boxes in order. These are
+- Normal deterministic window coverage first completes four to six
+  reciprocating passes over the top frame ledges, split at internal members,
+  then completes upper, middle, and lower horizontal boxes in order. The
+  top-frame pass is not a separate all-frame cleaning phase. These are
   window-wide boxes, not a set of boxes repeated for every panel. Each box uses
   a continuous N-like path within each safe contacted pane span:
   alternating approximately vertical coverage strokes joined by angled

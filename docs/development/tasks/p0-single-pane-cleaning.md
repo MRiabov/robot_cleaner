@@ -20,9 +20,9 @@ injected cleaning faults.
 
 The annotated reference above owns the spatial intent of the normal path:
 
-1. Apply four to six reciprocating frame-top conditioning sweeps (default five)
-   along the top ledges of the window, split at internal members, to dislodge
-   the dirtier top-edge deposits and wet the assembly quickly.
+1. Apply four to six reciprocating passes (default five) over the top frame
+   ledges of the window, split at internal members, to dislodge the dirtier
+   top-edge deposits and wet the assembly quickly.
 2. Complete one window-wide upper box with a continuous N-like zigzag using
    approximately `0.25 m` strokes.
 3. Complete one window-wide middle box with the same N-like zigzag using broader
@@ -38,12 +38,13 @@ but it must not become a separately repeated panel-cleaning phase. The drawing
 expresses coverage order; measured contact, force, clearance, snag, stability,
 and reach gates remain authoritative for every physical segment.
 
-The top conditioning strokes target frame tops rather than counted glass
-coverage. Within each box, the deterministic column set includes the brush-safe left and
-right edge anchors of every intersected pane. A `350 mm` brush therefore places
-its centre half a brush width inside a pane edge (or at one clamped centre for a
-pane no wider than the brush), sweeps the pane-box corners, and only then
-advances across the next internal member. These anchors are best estimates when
+The first phase targets only the top frame ledges rather than counted glass
+coverage; it is not a separate all-frame cleaning phase. Within each glass box,
+the deterministic column set includes the brush-safe left and right edge
+anchors of every intersected pane. A `350 mm` brush therefore places its centre
+half a brush width inside a pane edge (or at one clamped centre for a pane no
+wider than the brush), sweeps the pane-box corners, and only then advances
+across the next internal member. These anchors are best estimates when
 perception is imperfect, not permission to override uncertainty-inflated
 clearance or measured contact limits.
 
@@ -69,7 +70,7 @@ clearance or measured contact limits.
 - Typed window-local rectangular panel/member geometry, bounded mast target
   poses, and stable window/panel/frame identifiers.
 - Oracle geometry, cleaning-start pose, retraction pose, and deterministic pane-local to mast-target mapping.
-- Four-to-six reciprocating frame-top conditioning sweeps followed by ordered
+- Four-to-six reciprocating passes over the top frame ledges followed by ordered
   window-wide upper, middle, and lower N-zigzag boxes; approximately `0.25 m` upper
   strokes; `0.50-0.75 m` middle/lower strokes; no more than two optional strokes
   at an individual panel top; overlap, internal-member traversal validation,
@@ -91,7 +92,7 @@ clearance or measured contact limits.
 
 - Pane-local coordinates use metres with origin at the pane's lower-left corner; `+x` points right and `+y` points upward when viewing the exterior pane face.
 - Oracle providers use stable pane/frame identifiers and bounded `MastTargetPose` values; they do not expose Genesis APIs or raw actuator effort.
-- The planner finishes all frame-top conditioning sweeps and the complete window-wide
+- The planner finishes all top-frame passes and the complete window-wide
   upper box before the middle box, then finishes the complete middle box before
   the lower box. Within each box, alternating approximately vertical strokes
   and angled lateral advances form a continuous N-like path. Internal glazing
@@ -116,7 +117,7 @@ clearance or measured contact limits.
 
 - Given: a fixed-seed oracle window with two glass panels and a physical
   mullion, current safety inputs, and an M4-compatible gate.
-- When: the workflow executes five reciprocating frame-top conditioning sweeps, then
+- When: the workflow executes five reciprocating passes over the top frame ledges, then
   complete window-wide upper, middle, and lower N-zigzag boxes in order.
 - Then: approximately `0.25 m` upper strokes and `0.50-0.75 m` middle/lower
   strokes close brush-footprint gaps; no panel top receives more than two
