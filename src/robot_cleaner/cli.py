@@ -485,9 +485,16 @@ def evaluate_m8_procedural_environments(
         "--suite",
         help="One development suite; omit to run all required suites.",
     ),
+    evidence_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/final-qualification"),
+        "--evidence-dir",
+        help="Directory containing the exact corpus and reservation evidence.",
+    ),
 ) -> None:
     """Run M8 qualification suites and return explicit completion truth."""
-    report, exit_code = evaluate_procedural_environments(output_dir, suite)
+    report, exit_code = evaluate_procedural_environments(
+        output_dir, suite, evidence_dir=evidence_dir
+    )
     typer.echo(report.model_dump_json(indent=2))
     raise typer.Exit(code=int(exit_code))
 

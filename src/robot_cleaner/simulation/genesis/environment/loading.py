@@ -47,10 +47,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.observation_binding import ObservationBindingContext
-from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry, UsdStageSidecar
-from robot_cleaner.simulation.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+from robot_cleaner.simulation.openusd.backyard_access import (
+    O6_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry, UsdStageSidecar
 from robot_cleaner.simulation.residential_source import (
     ResidentialEnvironmentRegistrationManifest,
     load_residential_registration_manifest,
@@ -197,7 +197,7 @@ def load_registered_residential_bundle(
         rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         aggregate_static_collidables=True,
@@ -321,7 +321,7 @@ def load_registered_residential_reset_ablation(
     sidecar = UsdStageSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     available_static_ids = frozenset(
@@ -501,7 +501,7 @@ def _validated_bindings(
     entities: dict[str, RuntimeEntityProtocol],
 ) -> tuple[ResidentialRuntimeBinding, ...]:
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(expected_ids)
+    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(expected_ids)
     expected_entity_ids = expected_ids | {"terrain.site.heightfield"}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
@@ -569,7 +569,7 @@ def _validate_static_aggregate(
     sidecar: UsdStageSidecar,
     entities: dict[str, RuntimeEntityProtocol],
 ) -> None:
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     static_entries = tuple(
