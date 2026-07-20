@@ -18,7 +18,7 @@ from robot_cleaner.domain.cleaning import (
 
 @dataclass(frozen=True)
 class TopFirstWindowPlanner:
-    """Plan frame-top conditioning followed by three window-wide N boxes."""
+    """Plan top-frame passes followed by three window-wide N boxes."""
 
     brush_width_m: float
     brush_height_m: float
@@ -52,7 +52,7 @@ class TopFirstWindowPlanner:
         *,
         reachable_lower_y_m: float = 0.0,
     ) -> WindowCleaningPathPlan:
-        """Return top strokes and ordered upper, middle, and lower N boxes."""
+        """Return top-frame strokes and ordered upper, middle, and lower N boxes."""
         self._validate_window(window, reachable_lower_y_m)
         planned_coverage_ratio = self._reachable_coverage_ratio(
             window, reachable_lower_y_m
@@ -128,11 +128,7 @@ class TopFirstWindowPlanner:
         strokes: list[CleaningStroke],
     ) -> None:
         top_sweep_depth_m = self.brush_height_m * (1.0 - self.overlap_ratio)
-        y_positions = _even_positions(
-            upper_y_m - top_sweep_depth_m,
-            upper_y_m,
-            self.top_sweep_count,
-        )
+        y_positions = tuple(upper_y_m for _ in range(self.top_sweep_count))
         for index, y_m in enumerate(reversed(y_positions)):
             panels = self._ordered_box_panels(
                 window,
@@ -167,7 +163,7 @@ class TopFirstWindowPlanner:
                     start, end = end, start
                 self._append_stroke(
                     window,
-                    CleaningStrokePhase.TOP_CONDITIONING,
+                    CleaningStrokePhase.TOP_FRAME_PASS,
                     start,
                     end,
                     strokes,

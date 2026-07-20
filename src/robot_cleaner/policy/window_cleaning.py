@@ -182,7 +182,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             raise RuntimeError("window completed without all planned strokes")
         top_count = sum(
             stroke.phase
-            in (CleaningStrokePhase.TOP_CONDITIONING, CleaningStrokePhase.UPPER_BOX)
+            in (CleaningStrokePhase.TOP_FRAME_PASS, CleaningStrokePhase.UPPER_BOX)
             for stroke in plan.strokes
         )
         return WindowCleaningResult(

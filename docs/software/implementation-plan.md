@@ -375,9 +375,9 @@ Implement:
 
 - Oracle window/panel/member geometry and cleaning-start-pose provider.
 - Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
-- Four to six reciprocating frame-top conditioning sweeps along the whole
-  window's top ledges, split at internal members, to dislodge top-edge dirt and
-  wet the assembly quickly, followed by one window-wide upper, middle, and
+- Four to six reciprocating passes over the window's top frame ledges, split at
+  internal members, to dislodge top-edge dirt and wet the assembly quickly,
+  followed by one window-wide upper, middle, and
   lower horizontal cleaning box. The boxes divide the window, not each panel.
 - A continuous N-like path inside each box: alternating approximately vertical
   coverage strokes joined by angled lateral advances (nominally around `30°`,
