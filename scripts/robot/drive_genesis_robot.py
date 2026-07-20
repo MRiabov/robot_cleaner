@@ -69,12 +69,18 @@ class RawTerminal:
     def __init__(self, stream: TextIO) -> None:
         self._stream = stream
         self._settings: list[object] | None = None
+        self._event_count = 0
 
     def __enter__(self) -> RawTerminal:
         if not self._stream.isatty():
+            logger.debug(
+                "simulation.manual_terminal_input_registration_failed",
+                reason="stdin_not_tty",
+            )
             raise RuntimeError("interactive driving requires a TTY")
         self._settings = termios.tcgetattr(self._stream.fileno())
         tty.setcbreak(self._stream.fileno())
+        logger.debug("simulation.manual_terminal_input_registered")
         return self
 
     def __exit__(
@@ -85,12 +91,23 @@ class RawTerminal:
     ) -> None:
         if self._settings is not None:
             termios.tcsetattr(self._stream.fileno(), termios.TCSADRAIN, self._settings)
+        logger.debug(
+            "simulation.manual_terminal_input_closed",
+            received_event_count=self._event_count,
+            received_any_event=self._event_count > 0,
+        )
 
     def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Return every key currently buffered without blocking physics."""
         if not select.select([self._stream], [], [], 0.0)[0]:
             return ()
         buffered = os.read(self._stream.fileno(), 1024).decode(errors="ignore")
+        self._event_count += len(buffered)
+        logger.debug(
+            "simulation.manual_terminal_input_received",
+            keys=tuple(buffered),
+            received_event_count=self._event_count,
+        )
         return tuple(ManualInputEvent(key, True) for key in buffered)
 
 
@@ -173,14 +190,14 @@ def main() -> None:
         show_viewer=not arguments.headless,
         manual_viewer_controls=not arguments.headless,
     )
-    control_environment(environment, seed=arguments.seed, headless=arguments.headless)
+    control_environment(environment, seed=arguments.seed)
 
 
 def control_environment(
     environment: GenesisEnvironment,
     *,
     seed: int,
-    headless: bool,
+    viewer_controls: bool = False,
 ) -> None:
     """Run the shared safety-authorized manual loop for one built environment."""
     runtime: RuntimeController | None = None
@@ -192,8 +209,10 @@ def control_environment(
     exit_requested = False
     try:
         runtime = _mobility_runtime(environment, seed)
-        _print_controls(viewer_controls=not headless)
-        key_source = RawTerminal(sys.stdin) if headless else ViewerKeys(environment)
+        _print_controls(viewer_controls=viewer_controls)
+        key_source = (
+            ViewerKeys(environment) if viewer_controls else RawTerminal(sys.stdin)
+        )
         with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
@@ -618,6 +637,11 @@ def _print_status(
 
 def _print_controls(*, viewer_controls: bool) -> None:
     control_focus = "Genesis viewer window" if viewer_controls else "terminal"
+    mobility_controls = (
+        "hold W/S drive, hold A/D steer, C straighten, M mast mode"
+        if viewer_controls
+        else "W/S adjust drive, A/D adjust steer, C straighten, M mast mode"
+    )
     mast_controls = (
         "hold Left/Right yaw, Up/Down raise/lower, PageUp/PageDown extend/retract"
         if viewer_controls
@@ -625,7 +649,7 @@ def _print_controls(*, viewer_controls: bool) -> None:
     )
     print(
         f"Controls (focus the {control_focus}):\n"
-        "  MOBILITY  hold W/S drive, hold A/D steer, C straighten, M mast mode\n"
+        f"  MOBILITY  {mobility_controls}\n"
         f"  MAST      {mast_controls}\n"
         "            0 operating home, V park mast and return to mobility\n"
         "  GLOBAL    Space/X stop or hold, Q/Esc stop and quit"

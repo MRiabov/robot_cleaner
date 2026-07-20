@@ -521,7 +521,7 @@ class GenesisRuntimeMechanisms:
             )
 
     def _configure_mobility_hold_controller(self) -> None:
-        """Reuse the accepted R2/O5 parked-assembly hold gains."""
+        """Hold parked assemblies with their accepted articulation controllers."""
         self._robot.set_dofs_kp(
             [self.wheel_parameters.hold_position_gain]
             * len(self._mobility_hold_indices),
@@ -532,6 +532,19 @@ class GenesisRuntimeMechanisms:
             * len(self._mobility_hold_indices),
             dofs_idx_local=self._mobility_hold_indices,
         )
+        for axis in self.articulation_parameters.axes:
+            indices = self._axis_indices[axis.name]
+            self._robot.set_dofs_kp(
+                [axis.position_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_kv(
+                [axis.velocity_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_force_range(
+                [-limit for limit in axis.force_limits],
+                list(axis.force_limits),
+                dofs_idx_local=indices,
+            )
 
     def _require_mobility_hold(self) -> None:
         positions = _float_list(self._robot.get_dofs_position())

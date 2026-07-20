@@ -76,8 +76,11 @@ retain one invisible rigid aggregate with independently addressable members;
 collision-disabled kinematic visual twins retain final-render UV/material and
 imported-mesh appearance. Native terrain and the articulated robot are rigid.
 The prebuilt scene is transferred without a second initialization, scene, or
-build, then the established runtime-authorized WASD and mast loop owns viewer
-press/release events. Before enabling that manual authority, the developer
+build, then the established runtime-authorized WASD and mast loop captures
+nonblocking raw input from the launching terminal while the viewer remains
+open. This avoids depending on viewer focus or renderer-thread key callbacks;
+the real integrated scene, runtime authorization, and articulated controllers
+are unchanged. Before enabling that manual authority, the developer
 command may advance at most five additional seconds of simulation in one-second
 increments. It does not assign pose or velocity, and fails closed unless the
 measured planar and angular speeds reach the existing `0.02 m/s` and
@@ -104,13 +107,15 @@ keybinding startup only; the product owner still owns interactive/visual
 acceptance through `just control-m8-final-scene`.
 
 The ignored `logs/m8-final-runtime-control.jsonl` also records the interactive
-input boundary at debug level. Registration emits
-`simulation.manual_viewer_keybinds_registered`; each raw press or release emits
-`simulation.manual_viewer_input_received`; consumed batches emit
+input boundary at debug level. Terminal setup emits
+`simulation.manual_terminal_input_registered`; each nonblocking read emits
+`simulation.manual_terminal_input_received`; consumed batches emit
 `simulation.manual_input_applied` with the resulting bounded targets; and
-`simulation.manual_viewer_input_closed` records whether any viewer event was
-received. Registration failures retain their exception type and message. This
-distinguishes viewer focus/input failures from runtime or actuator failures
+`simulation.manual_terminal_input_closed` records whether any terminal event
+was received. A non-TTY launch fails closed with
+`simulation.manual_terminal_input_registration_failed`. The separate viewer
+startup smoke retains the viewer-keybinding registration diagnostics. This
+distinguishes terminal capture failures from runtime or actuator failures
 without treating debug telemetry as acceptance evidence.
 
 The seed-811 `dublin-street-close` grade-3 integrated diagnostic materialized

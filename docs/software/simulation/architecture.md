@@ -1126,9 +1126,13 @@ only the aggregate enters the rigid solver. The native terrain and articulated
 robot remain rigid, while unreachable O7--O9 context remains kinematic. The
 prebuilt assembly records whether its scene owns a viewer, and the runtime
 adapter must match that ownership before registering the existing manual
-keybindings. `just control-m8-final-scene` is developer interaction evidence,
-not M8/M9 acceptance or policy qualification; its quick-review O8 asset lock
-may still contain development-only fixtures.
+keybindings for viewer-startup diagnostics. The interactive
+`just control-m8-final-scene` path instead captures raw input from its launching
+terminal so renderer focus and callback delivery cannot suppress commands; the
+viewer, real integrated scene, runtime safety path, and articulated actuation
+remain unchanged. This command is developer interaction evidence, not M8/M9
+acceptance or policy qualification; its quick-review O8 asset lock may still
+contain development-only fixtures.
 
 ## 6. Hardware-In-The-Loop
 

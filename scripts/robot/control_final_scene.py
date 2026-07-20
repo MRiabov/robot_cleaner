@@ -114,7 +114,7 @@ def main() -> None:
     if arguments.viewer_startup_smoke:
         _run_viewer_startup_smoke(loaded, arguments.runtime_dir, settlement)
         return
-    control_environment(loaded.environment, seed=arguments.seed, headless=False)
+    control_environment(loaded.environment, seed=arguments.seed)
 
 
 def _optional_grade(value: str) -> float | None:
@@ -175,7 +175,14 @@ def _run_headless_smoke(
     environment = loaded.environment
     try:
         initial = settlement.observation
-        smoke = run_manual_drive_smoke(environment, seed=loaded.specification.seed)
+        smoke = run_manual_drive_smoke(
+            environment,
+            seed=loaded.specification.seed,
+            idle_cycles=180,
+            straight_cycles=20,
+            curved_cycles=20,
+            stop_cycles=40,
+        )
         driven = smoke.curved
         stopped = smoke.stopped
         displacement_m = hypot(

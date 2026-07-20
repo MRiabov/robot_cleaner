@@ -18,6 +18,7 @@ from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from scripts.robot.drive_genesis_robot import (
+    RawTerminal,
     ViewerKeys,
     _enter_mast_mode,
     _enter_mobility_mode,
@@ -128,6 +129,45 @@ def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
     assert logs[-1]["received_any_event"] is True
 
 
+def test_raw_terminal_captures_buffered_keys_without_blocking(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Stream:
+        def isatty(self) -> bool:
+            return True
+
+        def fileno(self) -> int:
+            return 17
+
+    monkeypatch.setattr(
+        "scripts.drive_genesis_robot.termios.tcgetattr", lambda _fd: [object()]
+    )
+    monkeypatch.setattr(
+        "scripts.drive_genesis_robot.termios.tcsetattr", lambda *_args: None
+    )
+    monkeypatch.setattr("scripts.drive_genesis_robot.tty.setcbreak", lambda _fd: None)
+    monkeypatch.setattr(
+        "scripts.drive_genesis_robot.select.select",
+        lambda *_args: ([17], [], []),
+    )
+    monkeypatch.setattr("scripts.drive_genesis_robot.os.read", lambda *_args: b"wa")
+
+    with capture_logs() as logs:
+        with RawTerminal(_Stream()) as controls:  # type: ignore[arg-type]
+            assert controls.read_available() == (
+                ManualInputEvent("w", True),
+                ManualInputEvent("a", True),
+            )
+
+    assert [entry["event"] for entry in logs] == [
+        "simulation.manual_terminal_input_registered",
+        "simulation.manual_terminal_input_received",
+        "simulation.manual_terminal_input_closed",
+    ]
+    assert logs[1]["keys"] == ("w", "a")
+    assert logs[-1]["received_event_count"] == 2
+
+
 def test_held_drive_keys_command_full_speed_until_release() -> None:
     assert DriveTarget.from_pressed({"w", "a"}) == DriveTarget(
         linear_mps=0.2,
@@ -205,7 +245,7 @@ def test_viewer_tap_is_applied_before_a_coalesced_release(
 
     with capture_logs() as logs:
         control_environment(  # type: ignore[arg-type]
-            environment, seed=41, headless=False
+            environment, seed=41, viewer_controls=True
         )
 
     assert applied == [DriveTarget(linear_mps=0.2), DriveTarget()]
