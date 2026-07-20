@@ -52,7 +52,10 @@ from robot_cleaner.policy.window_cleaning import (
     MINIMUM_CONTACT_COMPRESSION_M,
     TARGET_CONTACT_COMPRESSION_M,
 )
-from robot_cleaner.policy.window_cleaning_contracts import CONTACT_TARGET_TOLERANCE_M
+from robot_cleaner.policy.window_cleaning_contracts import (
+    CONTACT_SETTLE_HOLD_S,
+    CONTACT_TARGET_TOLERANCE_M,
+)
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.environment.site.residential import (
@@ -80,7 +83,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v18"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v19"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -544,6 +547,7 @@ def _review_manifest(
             ),
             "target_contact_compression_m": TARGET_CONTACT_COMPRESSION_M,
             "contact_target_tolerance_m": CONTACT_TARGET_TOLERANCE_M,
+            "contact_settle_hold_s": CONTACT_SETTLE_HOLD_S,
             "contact_regulation_bounds_m": (
                 CONTACT_REGULATION_MINIMUM_M,
                 CONTACT_REGULATION_MAXIMUM_M,
@@ -645,6 +649,7 @@ def _failed_review_manifest(
             ),
             "target_contact_compression_m": TARGET_CONTACT_COMPRESSION_M,
             "contact_target_tolerance_m": CONTACT_TARGET_TOLERANCE_M,
+            "contact_settle_hold_s": CONTACT_SETTLE_HOLD_S,
             "contact_regulation_bounds_m": (
                 CONTACT_REGULATION_MINIMUM_M,
                 CONTACT_REGULATION_MAXIMUM_M,

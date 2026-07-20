@@ -1382,6 +1382,16 @@ The high-side controller now applies band hysteresis: trigger above `15 mm` and
 resume on the first sample at or below `15 mm`. The midpoint remains the
 acquisition/low-side target and is not an overpressure-release acceptance gate.
 
+Review revision v18 proved band re-entry alone did not dissipate the compliant
+mode: after `14.790 mm`, resuming produced `15.144 mm`, and the next release
+oscillated at `15.593-17.719 mm`. Its failed MP4 SHA-256 is
+`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`.
+The semantic zero-velocity mast command now optionally carries a bounded hold
+duration (`0.01-1.0 s`, zero velocities only). M5 uses `0.5 s` after a release
+that remains above-band. Genesis advances its own simulation clock for that
+duration; policy imports no Genesis API and revalidates compression and measured
+clearance before water can resume.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`
