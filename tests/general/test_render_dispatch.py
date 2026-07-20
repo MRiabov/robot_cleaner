@@ -100,9 +100,10 @@ def test_settings_bound_remote_capacity_and_prevent_concurrent_stop() -> None:
     assert RenderDispatchSettings(remote_slots=1).remote_slots == 1
     assert RenderDispatchSettings(remote_slots=2).remote_slots == 2
     assert RenderDispatchSettings(remote_slots=3).remote_slots == 3
+    assert RenderDispatchSettings(remote_slots=4).remote_slots == 4
 
-    with pytest.raises(ValidationError, match="less than or equal to 3"):
-        RenderDispatchSettings(remote_slots=4)
+    with pytest.raises(ValidationError, match="less than or equal to 4"):
+        RenderDispatchSettings(remote_slots=5)
     with pytest.raises(ValidationError, match="stop_remote_after requires"):
         RenderDispatchSettings(remote_slots=2, stop_remote_after=True)
 
@@ -321,10 +322,12 @@ def test_auto_queue_reuses_local_capacity_instead_of_piling_onto_cloud(
     remote_first = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
     remote_second = acquire_slot(configured.lock_dir, "remote", 2, wait=False)
     remote_third = acquire_slot(configured.lock_dir, "remote", 3, wait=False)
+    remote_fourth = acquire_slot(configured.lock_dir, "remote", 4, wait=False)
     assert local is not None
     assert remote_first is not None
     assert remote_second is not None
     assert remote_third is not None
+    assert remote_fourth is not None
 
     releaser = threading.Thread(target=lambda: (time.sleep(0.05), local.__exit__()))
     releaser.start()
@@ -335,6 +338,7 @@ def test_auto_queue_reuses_local_capacity_instead_of_piling_onto_cloud(
         remote_first.__exit__()
         remote_second.__exit__()
         remote_third.__exit__()
+        remote_fourth.__exit__()
 
     assert route is DispatchMode.LOCAL
     acquired.__exit__()

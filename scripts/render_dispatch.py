@@ -55,7 +55,7 @@ class RenderDispatchSettings(BaseSettings):
     mode: DispatchMode = DispatchMode.AUTO
     provider: RemoteProvider = RemoteProvider.SALAD
     local_slots: int = Field(default=1, ge=1, le=2)
-    remote_slots: int = Field(default=3, ge=1, le=3)
+    remote_slots: int = Field(default=4, ge=1, le=4)
     stop_remote_after: bool = False
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR

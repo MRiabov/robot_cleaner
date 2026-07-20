@@ -8,6 +8,7 @@ import yaml
 
 CI = Path(".github/workflows/ci.yml")
 PILOT = Path(".github/workflows/salad-pilot.yml")
+DQA_ACCEPTANCE = Path(".github/workflows/salad-dqa-acceptance.yml")
 RECONCILE = Path(".github/workflows/salad-reconcile.yml")
 HEALTH = Path(".github/workflows/main-health.yml")
 WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
@@ -57,6 +58,26 @@ def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
     assert "start --no-wait" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
     assert "wait-ready" not in text
+
+
+def test_dqa_acceptance_runs_four_salad_shards_from_one_manual_coordinator() -> None:
+    workflow = _workflow(DQA_ACCEPTANCE)
+    render = workflow["jobs"]["render"]
+    text = DQA_ACCEPTANCE.read_text(encoding="utf-8")
+
+    assert workflow[True] == {"workflow_dispatch": None}
+    assert workflow["permissions"] == {"contents": "read"}
+    assert render["runs-on"] == OVH_COORDINATOR
+    assert render["environment"] == "salad-pilot"
+    assert render["timeout-minutes"] == 90
+    assert render["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
+    assert "rollout-image" in text
+    assert "for shard in 0 1 2 3" in text
+    assert "render-dispatch render-dqa-source-batch" in text
+    assert "validate_dqa_render_acceptance.py" in text
+    assert "salad_session stop" in text
+    assert "--force" not in text
 
 
 def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:

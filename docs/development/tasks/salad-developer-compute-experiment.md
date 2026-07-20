@@ -1,6 +1,6 @@
 # Agent Task: SaladCloud Developer-Compute And CI
 
-Status: Implementation in draft; live CI acceptance pending
+Status: Live CI accepted; four-shard DQA render acceptance pending
 Owner: Maksym Riabov
 Branch: `experiment/salad-developer-compute`
 Base: `main`
@@ -44,6 +44,8 @@ preserve disposable L1 caches, and return complete terminal evidence.
 - `ci.yml`: OVH coordination, conditional Cloud Build, rollout, and Salad CI.
 - `salad-reconcile.yml`: five-minute OVH idle reconciler.
 - `main-health*.yml`: twice-daily authoritative CI, incident reporter, and watchdog.
+- `salad-dqa-acceptance.yml`: manual four-worker, whole-seed DQA render and
+  restored-channel acceptance.
 
 ## Required Pilot Evidence
 
