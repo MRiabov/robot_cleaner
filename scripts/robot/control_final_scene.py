@@ -114,7 +114,11 @@ def main() -> None:
     if arguments.viewer_startup_smoke:
         _run_viewer_startup_smoke(loaded, arguments.runtime_dir, settlement)
         return
-    control_environment(loaded.environment, seed=arguments.seed)
+    control_environment(
+        loaded.environment,
+        seed=arguments.seed,
+        viewer_controls=True,
+    )
 
 
 def _optional_grade(value: str) -> float | None:

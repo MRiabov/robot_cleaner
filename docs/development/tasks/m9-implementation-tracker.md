@@ -96,9 +96,10 @@ O1--O6 bundle. It keeps an invisible rigid static aggregate for collision,
 adds collision-disabled kinematic visual twins for the final materials and
 imported assets, inserts the qualified articulated robot before the sole build,
 and transfers the viewer-owning scene into the existing runtime-authorized
-WASD/mast console, which captures keys from the launching terminal independently
-of viewer focus. Its headless smoke records reset, bounded drive, and measured
-stop only. Neither the interactive command nor its smoke admits a source,
+WASD/mast console, whose live post-build viewer plugin captures focused-window
+press/release events ahead of Genesis's window-level dispatcher. Its headless
+smoke records reset, bounded drive, and measured stop only. Neither the
+interactive command nor its smoke admits a source,
 closes every-source `LOAD-1`, or upgrades the quick-review O8 lock to accepted
 M8 evidence.
 

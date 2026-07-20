@@ -6,17 +6,18 @@ from collections.abc import Callable
 from typing import Protocol
 
 import structlog
-from genesis.vis.keybindings import Key, KeyAction, Keybind
+from genesis.vis.keybindings import Key
+from genesis.vis.viewer_plugins import EVENT_HANDLE_STATE, EVENT_HANDLED, ViewerPlugin
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 
 logger = structlog.get_logger(__name__)
 
 
-class ViewerKeybindRegistry(Protocol):
-    """The narrow Genesis viewer surface used to reserve keyboard controls."""
+class ViewerPluginRegistry(Protocol):
+    """The narrow Genesis viewer surface used to attach live input handlers."""
 
-    def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None: ...
+    def add_plugin(self, plugin: ViewerPlugin) -> ViewerPlugin: ...
 
 
 MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
@@ -40,43 +41,57 @@ MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
     (Key.ESCAPE, "\x1b", "robot_stop_and_quit_escape"),
 )
 
+_CONTROL_VALUES = {int(key): value for key, value, _ in MANUAL_VIEWER_CONTROLS}
+
+
+class ManualViewerControlsPlugin(ViewerPlugin):
+    """Deliver focused-window keyboard events ahead of Genesis handlers."""
+
+    def __init__(self, on_event: Callable[[ManualInputEvent], None]) -> None:
+        super().__init__()
+        self._on_event = on_event
+
+    def on_key_press(self, symbol: int, modifiers: int) -> EVENT_HANDLE_STATE:
+        del modifiers
+        return self._emit(symbol, pressed=True)
+
+    def on_key_release(self, symbol: int, modifiers: int) -> EVENT_HANDLE_STATE:
+        del modifiers
+        return self._emit(symbol, pressed=False)
+
+    def _emit(self, symbol: int, *, pressed: bool) -> EVENT_HANDLE_STATE:
+        value = _CONTROL_VALUES.get(symbol)
+        if value is None:
+            return None
+        self._on_event(ManualInputEvent(value, pressed))
+        return EVENT_HANDLED
+
 
 def register_manual_viewer_controls(
-    viewer: ViewerKeybindRegistry, on_event: Callable[[ManualInputEvent], None]
+    viewer: ViewerPluginRegistry, on_event: Callable[[ManualInputEvent], None]
 ) -> None:
-    """Override Genesis shortcuts with queued press/release robot actions.
+    """Attach queued press/release robot actions to the focused live viewer.
 
-    Callbacks run on Genesis's viewer thread, so they only report a semantic
-    event. Runtime commands remain on the simulation loop. Press and release
-    are both registered so held-key state does not depend on repeated events.
+    The plugin is pushed onto Pyglet's live handler stack after scene build, so
+    it receives events before Genesis's window-level keybinding dispatcher.
+    Callbacks only report semantic events; runtime commands remain on the
+    simulation loop.
     """
-    keybinds = tuple(
-        Keybind(
-            f"{name}_{'press' if pressed else 'release'}",
-            key,
-            key_action=action,
-            callback=on_event,
-            args=(ManualInputEvent(value, pressed),),
-            allow_overload=True,
-        )
-        for key, value, name in MANUAL_VIEWER_CONTROLS
-        for action, pressed in (
-            (KeyAction.PRESS, True),
-            (KeyAction.RELEASE, False),
-        )
-    )
+    plugin = ManualViewerControlsPlugin(on_event)
     logger.debug(
         "simulation.manual_viewer_keybinds_registering",
         control_count=len(MANUAL_VIEWER_CONTROLS),
-        keybind_count=len(keybinds),
+        keybind_count=2 * len(MANUAL_VIEWER_CONTROLS),
+        implementation="viewer_plugin",
     )
     try:
-        viewer.register_keybinds(*keybinds, overwrite=True)
+        viewer.add_plugin(plugin)
     except Exception as error:
         logger.debug(
             "simulation.manual_viewer_keybinds_registration_failed",
             control_count=len(MANUAL_VIEWER_CONTROLS),
-            keybind_count=len(keybinds),
+            keybind_count=2 * len(MANUAL_VIEWER_CONTROLS),
+            implementation="viewer_plugin",
             error_type=type(error).__name__,
             error=str(error),
         )
@@ -84,6 +99,6 @@ def register_manual_viewer_controls(
     logger.debug(
         "simulation.manual_viewer_keybinds_registered",
         control_count=len(MANUAL_VIEWER_CONTROLS),
-        keybind_count=len(keybinds),
-        overwrite=True,
+        keybind_count=2 * len(MANUAL_VIEWER_CONTROLS),
+        implementation="viewer_plugin",
     )

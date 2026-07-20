@@ -1125,14 +1125,13 @@ imported meshes, and visible composition. This is not duplicate collision:
 only the aggregate enters the rigid solver. The native terrain and articulated
 robot remain rigid, while unreachable O7--O9 context remains kinematic. The
 prebuilt assembly records whether its scene owns a viewer, and the runtime
-adapter must match that ownership before registering the existing manual
-keybindings for viewer-startup diagnostics. The interactive
-`just control-m8-final-scene` path instead captures raw input from its launching
-terminal so renderer focus and callback delivery cannot suppress commands; the
-viewer, real integrated scene, runtime safety path, and articulated actuation
-remain unchanged. This command is developer interaction evidence, not M8/M9
-acceptance or policy qualification; its quick-review O8 asset lock may still
-contain development-only fixtures.
+adapter must match that ownership before attaching the manual-control viewer
+plugin. The plugin is added after build to Pyglet's active handler stack so the
+focused Genesis window delivers press/release events directly, ahead of the
+window-level keybinding dispatcher. The runtime queue, safety path, and
+articulated actuation remain unchanged. This command is developer interaction
+evidence, not M8/M9 acceptance or policy qualification; its quick-review O8
+asset lock may still contain development-only fixtures.
 
 ## 6. Hardware-In-The-Loop
 
