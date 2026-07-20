@@ -35,20 +35,20 @@ from robot_cleaner.policy.window_cleaning_contracts import (
     CONTACT_TANGENTIAL_TOLERANCE_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MAXIMUM_CONTACT_RELEASE_STEPS,
     MINIMUM_CONTACT_COMPRESSION_M,
     TARGET_CONTACT_COMPRESSION_M,
     HeadPosition,
     WindowCleaningPhase,
     WindowCleaningResult,
 )
+from robot_cleaner.policy.window_cleaning_recovery import WindowContactRecoveryMixin
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
 
 
 @dataclass
-class WindowCleaningWorkflow:
-    """Execute one top-first plan with water-off, backed-off panel transits."""
-
+class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     runtime: RuntimeController
     window_provider: WindowTargetProvider
     safety_gate: CleaningSafetyGate
@@ -60,6 +60,7 @@ class WindowCleaningWorkflow:
     mounted_motion_waypoint_spacing_m: float = 0.20
     maximum_cartesian_correction_attempts: int = 3
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
+    maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
     contact_compression_provider: Callable[[], float | None] | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
@@ -89,6 +90,8 @@ class WindowCleaningWorkflow:
         default=(0.0, 0.0), init=False
     )
     _contact_recovery_attempts: int = field(default=0, init=False)
+    _contact_recovery_direction: int = field(default=0, init=False)
+    _contact_release_steps: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -101,6 +104,8 @@ class WindowCleaningWorkflow:
             raise ValueError("Cartesian correction attempts must be non-negative")
         if self.maximum_contact_recovery_attempts < 0:
             raise ValueError("contact recovery attempts must be non-negative")
+        if self.maximum_contact_release_steps <= 0:
+            raise ValueError("contact release steps must be positive")
         if not (
             0.0
             < self.minimum_contact_compression_m
@@ -206,35 +211,6 @@ class WindowCleaningWorkflow:
 
     def _acquire_contact(self) -> None:
         self._acquire_contact_at(self._current_stroke().start)
-
-    def _recover_contact(self) -> None:
-        self._acquire_contact_at(self._current_waypoint())
-
-    def _acquire_contact_at(self, point: PanePoint) -> None:
-        stroke = self._current_stroke()
-        desired_head_m = self.window_provider.contact_head_target_for(
-            self._required_target(), point
-        )
-        head_target = cleaning_support.apply_tangent_offset(
-            desired_head_m, self._contact_tangent_command_offset_m
-        )
-        pose = self.window_provider.pose_for_head_target(head_target)
-        if self._execute_safe_mast(
-            pose,
-            stroke.panel_id,
-            head_target,
-            contact_motion=True,
-            waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
-            desired_head_target_m=desired_head_m,
-        ):
-            self._transition(WindowCleaningPhase.ENABLING_WATER)
-
-    def _disable_water_for_contact_recovery(self) -> None:
-        if not self._execute_water(False):
-            return
-        self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
-        self._contact_normal_head_m = None
-        self._transition(WindowCleaningPhase.RECOVERING_CONTACT)
 
     def _enable_water(self) -> None:
         if self.water_state is not WaterState.AVAILABLE:
@@ -384,7 +360,10 @@ class WindowCleaningWorkflow:
             if waypoint_spacing_m is None
             else waypoint_spacing_m
         )
-        step_count = max(1, ceil(remaining_distance_m / selected_spacing_m))
+        step_count = max(
+            1,
+            ceil(max(0.0, remaining_distance_m - 1.0e-12) / selected_spacing_m),
+        )
         fraction = 1.0 / step_count
         intermediate_head_m = tuple(
             start + (target - start) * fraction
@@ -533,7 +512,6 @@ class WindowCleaningWorkflow:
         arrival: MountedClearanceAssessment,
         correction_attempt: int,
     ) -> bool | None:
-        """Use bounded brush compression for normal depth and correct pane tangent."""
         if (
             arrival.measured_head_position_m is None
             or self.contact_compression_provider is None
@@ -550,11 +528,13 @@ class WindowCleaningWorkflow:
         required_compression_m = cleaning_support.required_contact_compression(
             self.minimum_contact_compression_m,
             self.target_contact_compression_m,
-            acquiring=self.phase
-            in {
-                WindowCleaningPhase.ACQUIRING_CONTACT,
-                WindowCleaningPhase.RECOVERING_CONTACT,
-            },
+            acquiring=(
+                self.phase is WindowCleaningPhase.ACQUIRING_CONTACT
+                or (
+                    self.phase is WindowCleaningPhase.RECOVERING_CONTACT
+                    and self._contact_recovery_direction >= 0
+                )
+            ),
         )
         if compression_m < required_compression_m:
             if self.phase is WindowCleaningPhase.ACQUIRING_CONTACT:
@@ -584,10 +564,7 @@ class WindowCleaningWorkflow:
                 and self._contact_recovery_attempts
                 < self.maximum_contact_recovery_attempts
             ):
-                self._contact_recovery_attempts += 1
-                self._transition(
-                    WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY
-                )
+                self._begin_contact_recovery(direction=1)
                 return False
             self._pause(
                 CleaningFaultCode.CONTACT_LOSS,
@@ -597,12 +574,34 @@ class WindowCleaningWorkflow:
             )
             return False
         if compression_m > self.maximum_contact_compression_m:
+            if (
+                self.phase is WindowCleaningPhase.RECOVERING_CONTACT
+                and self._contact_recovery_direction < 0
+            ):
+                if correction_attempt > 0:
+                    self._clear_pending_correction()
+                return False
+            if (
+                self.phase is WindowCleaningPhase.CLEANING
+                and self._contact_recovery_attempts
+                < self.maximum_contact_recovery_attempts
+            ):
+                self._begin_contact_recovery(direction=-1)
+                return False
             self._pause(
                 CleaningFaultCode.MOTION_FEEDBACK_INVALID,
                 "brush compression exceeds the contact safety bound",
                 correction_attempt=correction_attempt,
                 brush_compression_m=compression_m,
             )
+            return False
+        if (
+            self.phase is WindowCleaningPhase.RECOVERING_CONTACT
+            and self._contact_recovery_direction < 0
+            and compression_m > self.target_contact_compression_m
+        ):
+            if correction_attempt > 0:
+                self._clear_pending_correction()
             return False
         measured = arrival.measured_head_position_m
         tangential_error_m = hypot(

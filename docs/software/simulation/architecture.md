@@ -1397,6 +1397,15 @@ Acquisition and recovery now target `10 mm` nominal compression, centered in
 the unchanged `2-20 mm` safety band. A deterministic test proves a safe `5 mm`
 sample continues to the next `5 mm` approach step and stops at `10 mm`.
 
+Review revision v14 used the new contact margin, completed acquisition and one
+loss-recovery cycle, then measured `20.204 mm` during a tangent correction,
+`0.204 mm` above the unchanged maximum. It failed closed; its MP4 SHA-256 is
+`86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
+Over-compression during cleaning now invokes the symmetric water-off recovery:
+the normal command backs away in guarded `5 mm` steps until compression is at
+or below the `10 mm` target. Four release steps bound the recovery; exhaustion
+or contact loss remains terminal.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

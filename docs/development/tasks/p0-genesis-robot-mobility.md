@@ -593,6 +593,14 @@ Acquisition and recovery now target `10 mm` nominal compression, centered in
 the unchanged `2-20 mm` band; cleaning still accepts any in-band value. R6
 remains open pending a passing recording and human review.
 
+Review revision v14 progressed through acquisition and loss recovery, then
+failed closed at `20.204 mm` compression during a tangent correction. The
+unchanged maximum is `20 mm`; its MP4 SHA-256 is
+`86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
+The policy now mirrors low-contact recovery for over-compression: water off,
+at most four clearance-checked `5 mm` normal release steps toward `10 mm`, then
+resume the same waypoint only on valid contact. R6 remains open.
+
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,

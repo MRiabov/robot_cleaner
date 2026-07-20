@@ -332,6 +332,10 @@ Review v13 demonstrated both recovery cycles but each resumed with essentially
 no lower-bound margin. Acquisition and recovery now target `10 mm` nominal
 compression inside the unchanged safety band; cleaning still accepts the full
 band and recovers only below `2 mm`.
+Review v14 later exceeded the upper bound by `0.204 mm` during a tangent
+correction. The unchanged `20 mm` ceiling now triggers the symmetric water-off
+pressure release: at most four guarded `5 mm` normal backoff steps target
+`10 mm` before cleaning resumes.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

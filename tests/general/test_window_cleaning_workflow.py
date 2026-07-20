@@ -691,6 +691,54 @@ def test_contact_loss_disables_water_and_reacquires_the_same_waypoint() -> None:
     assert environment.water_enabled is True
 
 
+def test_excess_compression_disables_water_and_releases_normal_pressure() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    compression_m = 0.010
+    workflow.contact_compression_provider = lambda: compression_m
+    workflow.advance()
+    workflow.advance()
+    workflow.advance()
+
+    compression_m = 0.021
+    workflow.advance()
+    excess_command = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY
+    assert environment.water_enabled is True
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+    assert environment.water_enabled is False
+
+    compression_m = 0.015
+    workflow.advance()
+    first_release = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+
+    compression_m = 0.010
+    workflow.advance()
+    second_release = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert excess_command.extension_m - first_release.extension_m == pytest.approx(
+        0.005
+    )
+    assert first_release.extension_m - second_release.extension_m == pytest.approx(
+        0.005
+    )
+
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.CLEANING
+    assert environment.water_enabled is True
+
+
 def test_missing_compression_feedback_fails_closed_during_acquisition() -> None:
     workflow, environment = make_workflow()
     while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
