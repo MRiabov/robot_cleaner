@@ -255,7 +255,9 @@ class SaladWorker:
                 ),
                 "COMMAND",
             )
-            raise RuntimeError(f"SALAD_GIT_{operation}_FAILED")
+            raise RuntimeError(
+                f"SALAD_GIT_{operation}_{_git_failure_suffix(completed.stderr)}"
+            )
         return completed
 
     def _remove_git_worktree(self, checkout: Path) -> None:
@@ -514,6 +516,35 @@ def _git_text(root: Path, *arguments: str) -> str:
         capture_output=True,
         text=True,
     ).stdout.strip()
+
+
+def _git_failure_suffix(stderr: bytes) -> str:
+    """Classify Git/SSH stderr without returning provider or credential text."""
+    message = stderr.decode("utf-8", errors="replace").lower()
+    categories = (
+        ("KEY_INVALID", ("load key", "invalid format", "error in libcrypto")),
+        ("HOST_KEY_FAILED", ("host key verification failed", "no host key is known")),
+        ("DNS_FAILED", ("could not resolve hostname", "name or service not known")),
+        (
+            "NETWORK_FAILED",
+            (
+                "connection timed out",
+                "connection refused",
+                "network is unreachable",
+                "no route to host",
+            ),
+        ),
+        ("AUTH_FAILED", ("permission denied (publickey)",)),
+        ("REF_FAILED", ("couldn't find remote ref", "not our ref")),
+    )
+    return next(
+        (
+            category
+            for category, markers in categories
+            if any(item in message for item in markers)
+        ),
+        "FAILED",
+    )
 
 
 def _file_sha256(path: Path) -> str:

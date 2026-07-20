@@ -23,7 +23,7 @@ from scripts.developer_compute.salad_contracts import (
     SaladObjectUpload,
 )
 from scripts.developer_compute.salad_source import source_tree_digest
-from scripts.developer_compute.salad_worker import SaladWorker
+from scripts.developer_compute.salad_worker import SaladWorker, _git_failure_suffix
 from scripts.developer_compute.salad_worker_server import (
     parse_job_envelope,
     safe_worker_error_code,
@@ -325,4 +325,29 @@ def test_salad_worker_reports_only_stable_source_failure_codes() -> None:
         safe_worker_error_code(RuntimeError("SALAD_GIT_FETCH_FAILED"))
         == "SALAD_GIT_FETCH_FAILED"
     )
+    assert (
+        safe_worker_error_code(RuntimeError("SALAD_GIT_FETCH_NETWORK_FAILED"))
+        == "SALAD_GIT_FETCH_NETWORK_FAILED"
+    )
     assert safe_worker_error_code(RuntimeError("secret value")) is None
+
+
+@pytest.mark.parametrize(
+    ("stderr", "suffix"),
+    (
+        (b"Load key /work/key: error in libcrypto", "KEY_INVALID"),
+        (b"Host key verification failed.", "HOST_KEY_FAILED"),
+        (b"ssh: Could not resolve hostname ssh.github.com", "DNS_FAILED"),
+        (
+            b"ssh: connect to host ssh.github.com port 443: Network is unreachable",
+            "NETWORK_FAILED",
+        ),
+        (b"git@ssh.github.com: Permission denied (publickey).", "AUTH_FAILED"),
+        (b"fatal: couldn't find remote ref refs/pull/189/merge", "REF_FAILED"),
+        (b"fatal: unexpected provider response", "FAILED"),
+    ),
+)
+def test_salad_worker_classifies_git_failures_without_exposing_stderr(
+    stderr: bytes, suffix: str
+) -> None:
+    assert _git_failure_suffix(stderr) == suffix

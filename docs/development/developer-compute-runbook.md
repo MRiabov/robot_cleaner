@@ -162,7 +162,7 @@ treated as exposed.
 | `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
 | `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
 | `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Repair the repository-scoped deploy key in the full container configuration. |
-| `SALAD_GIT_FETCH_FAILED` | Confirm the deployed key matches the repository deploy key and that the worker uses `ssh.github.com:443`; do not open port 22 or disable host-key checking. |
+| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/host-key/key/auth/ref suffix to repair the exact fetch boundary. Confirm the worker uses `ssh.github.com:443`; do not open port 22, emit raw Git stderr, or disable host-key checking. |
 | `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
 | `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
 | `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
