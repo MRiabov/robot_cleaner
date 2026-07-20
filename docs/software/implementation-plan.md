@@ -360,6 +360,11 @@ and `bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
 The hold experiment is removed. High-side recovery now performs the existing
 guarded `80 mm` full backoff with water off and reacquires the same waypoint in
 bounded `5 mm` steps.
+Review v20 stayed below `15.366 mm` but exhausted the twenty-command guard before
+measured full-backoff arrival. Its failed MP4 SHA-256 is
+`50e6f52bac8548cb32d00d3b36e73686bd32a6de9045b24b1a57f4166af0ec95`.
+The guard now permits 32 interpolation/correction commands to the unchanged
+`80 mm` target; clearance remains mandatory at every command.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
