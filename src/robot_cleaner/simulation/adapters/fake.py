@@ -65,9 +65,7 @@ class FakeEnvironment:
         self.received_mast_velocity_commands.append(command)
         return ActuatorCommandResult(
             command_sequence_id=command.sequence_id,
-            completed_at_s=self.clock.advance(
-                command.hold_duration_s or self.command_duration_s
-            ),
+            completed_at_s=self.clock.advance(self.command_duration_s),
             command_type="mast_velocity",
         )
 
