@@ -263,6 +263,14 @@ at no more than `50 mm` Cartesian intervals, and permits at most twelve guarded
 `5 mm` water-off release steps. The hard `2-20 mm` acceptance band is unchanged;
 crossing it still pauses and cannot be erased by later recovery.
 
+Review revision v16 held the sampled maximum to `16.066 mm`, completed the
+first panel and transitioned safely, then reached `9.276 mm` when reacquiring
+the second-panel contact target. Requiring the nominal `10 mm` setpoint with no
+tolerance made that safe arrival fail. Its failed MP4 SHA-256 is
+`8a0e9b0cfa009f86b86038a07435b8639e8934f79ad8279999eca216985036bd`.
+Acquisition now accepts `10 mm +/- 1 mm`; all regulation and hard limits remain
+unchanged.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

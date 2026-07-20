@@ -5,6 +5,7 @@ from math import ceil, hypot
 from robot_cleaner.domain.cleaning import CleaningStroke, MastTargetPose, PanePoint
 from robot_cleaner.domain.stability import StabilityAssessment
 from robot_cleaner.policy.mounted_clearance import MountedClearanceAssessment
+from robot_cleaner.policy.window_cleaning_contracts import CONTACT_TARGET_TOLERANCE_M
 
 
 def clearance_fault_evidence(
@@ -54,8 +55,12 @@ def apply_tangent_offset(
 def required_contact_compression(
     minimum_m: float, target_m: float, *, acquiring: bool
 ) -> float:
-    """Select nominal acquisition compression or the hard cleaning minimum."""
-    return target_m if acquiring else minimum_m
+    """Select tolerance-bounded acquisition or the hard cleaning minimum."""
+    return (
+        max(minimum_m, target_m - CONTACT_TARGET_TOLERANCE_M - 1.0e-12)
+        if acquiring
+        else minimum_m
+    )
 
 
 def stroke_waypoints(

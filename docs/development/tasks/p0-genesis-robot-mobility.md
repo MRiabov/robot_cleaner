@@ -608,6 +608,15 @@ and regulates outside a soft `5-15 mm` band before reaching the unchanged
 a `60 mm` distance budget to accommodate compliant relaxation; a hard-limit
 sample still pauses rather than being retroactively accepted. R6 remains open.
 
+Review revision v16 kept every sampled peak below the hard ceiling (maximum
+`16.066 mm`), completed the first panel, and safely transitioned to the second.
+It paused when compliant reacquisition reached `9.276 mm` at the geometric
+contact target but the executor required exactly `10 mm`. Its failed MP4
+SHA-256 is
+`8a0e9b0cfa009f86b86038a07435b8639e8934f79ad8279999eca216985036bd`.
+The `10 mm` setpoint now has a `1 mm` arrival tolerance; the hard and soft bands
+are unchanged. R6 remains open pending a passing recording and human review.
+
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,
