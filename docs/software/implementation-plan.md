@@ -328,6 +328,10 @@ Review v12 reached cleaning and then failed closed when compression fell to
 `1.771 mm`. The executor now performs at most two autonomous, water-off contact
 recovery cycles at the same waypoint, preserving tangent compensation and using
 the unchanged `5 mm` acquisition step and `2-20 mm` compression bounds.
+Review v13 demonstrated both recovery cycles but each resumed with essentially
+no lower-bound margin. Acquisition and recovery now target `10 mm` nominal
+compression inside the unchanged safety band; cleaning still accepts the full
+band and recovers only below `2 mm`.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 

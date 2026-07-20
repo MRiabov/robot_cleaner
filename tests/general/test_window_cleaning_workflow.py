@@ -562,6 +562,32 @@ def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None
     assert gate.measured_contact_calls == 1
 
 
+def test_contact_acquisition_advances_past_safe_minimum_to_nominal_target() -> None:
+    workflow, environment = make_workflow()
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    compressions = iter((0.005, 0.010))
+    workflow.contact_compression_provider = lambda: next(compressions)
+    command_count = len(environment.received_mast_commands)
+
+    workflow.advance()
+    first = environment.received_mast_commands[-1]
+    assert workflow.phase is WindowCleaningPhase.ACQUIRING_CONTACT
+    workflow.advance()
+    second = environment.received_mast_commands[-1]
+
+    assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
+    assert len(environment.received_mast_commands) == command_count + 2
+    assert second.extension_m - first.extension_m == pytest.approx(0.005)
+
+
 def test_cleaning_locks_normal_depth_at_first_measured_contact() -> None:
     workflow, environment = make_workflow()
     while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
