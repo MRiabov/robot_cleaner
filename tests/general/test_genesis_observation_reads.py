@@ -124,3 +124,10 @@ def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:
         "extension_m": 0.4,
     }
     assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}
+
+
+def test_brush_compression_read_skips_base_velocity_and_contact_tensors() -> None:
+    environment, robot = _environment()
+
+    assert environment.observe_brush_compression() is None
+    assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}
