@@ -1,4 +1,4 @@
-"""Full rigid-runtime and O1--O9 render execution for one ENV-012 unit."""
+"""Full rigid-runtime and render execution for one qualification unit."""
 
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from robot_cleaner.domain.m8_final import (
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
 from robot_cleaner.domain.synthesis_corpus import scene_manifest_digest
-from robot_cleaner.simulation.environment.m8_corpus_execution import M8StageFailure
-from robot_cleaner.simulation.environment.m8_final_analysis import audit_task_oracle
+from robot_cleaner.simulation.environment.corpus_analysis import audit_task_oracle
+from robot_cleaner.simulation.environment.corpus_execution import M8StageFailure
 from robot_cleaner.simulation.environment.residential_texture_catalog import (
     PreparedResidentialTextureCatalog,
 )

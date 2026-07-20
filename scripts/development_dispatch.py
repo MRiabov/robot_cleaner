@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
-import hashlib
+import json
 import os
 import shlex
 import subprocess
@@ -20,13 +20,20 @@ from pathlib import Path
 from typing import IO, Any, Protocol, TypeVar
 
 import structlog
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from robot_cleaner.telemetry.logger import configure_logging
+from scripts.developer_compute.command_policy import (
+    REMOTE_JUST_RECIPES,
+)
+from scripts.developer_compute.command_policy import (
+    validate_validation_command as _validate_validation_command,
+)
+from scripts.developer_compute.salad_contracts import SaladJobResult
+from scripts.developer_compute.salad_source import source_tree_digest
 from scripts.lightning_studio import (
     LightningAuthentication,
-    LightningCIFleetSettings,
     LightningStudioSettings,
     git_visible_paths,
     lifecycle_environment,
@@ -41,7 +48,6 @@ from scripts.lightning_worktrees import (
     RemoteJobWorkspace,
     finish_remote_job,
     prepare_remote_job,
-    remote_job_command,
 )
 
 DEFAULT_LOCK_DIR = Path(tempfile.gettempdir()) / (
@@ -49,21 +55,6 @@ DEFAULT_LOCK_DIR = Path(tempfile.gettempdir()) / (
 )
 DEFAULT_RECORD_DIR = Path("artifacts/development/job-dispatch")
 INVOCATION_LOG_NAME = "invocations.jsonl"
-LOCAL_JUST_RECIPES = frozenset({"check", "lint", "file-size"})
-REMOTE_JUST_RECIPES = frozenset(
-    {
-        "ci",
-        "ci-quality",
-        "test",
-        "test-general",
-        "test-genesis",
-        "test-genesis-qualification",
-        "test-rendering",
-    }
-)
-BROAD_PYTEST_TARGETS = frozenset(
-    {"tests", "tests/general", "tests/genesis", "tests/rendering"}
-)
 logger = structlog.get_logger(__name__)
 T = TypeVar("T")
 REMOTE_READY_ATTEMPTS = 4
@@ -76,6 +67,12 @@ class DispatchMode(StrEnum):
     AUTO = "auto"
     LOCAL = "local"
     REMOTE = "remote"
+
+
+class RemoteProvider(StrEnum):
+    """Remote execution provider selected by the repository policy."""
+
+    SALAD = "salad"
 
 
 class DispatchStorageSettings(Protocol):
@@ -92,6 +89,7 @@ class DispatchRecord(BaseModel):
     job_kind: str
     worktree_path: str
     source_revision: str
+    source_ref: str | None = None
     source_dirty: bool
     source_digest: str
     started_at: datetime
@@ -110,20 +108,10 @@ class ValidationDispatchSettings(BaseSettings):
     )
 
     mode: DispatchMode = DispatchMode.AUTO
-    local_slots: int = Field(default=2, ge=1, le=2)
-    remote_slots: int = Field(default=3, ge=1, le=3)
-    remote_job_ttl_seconds: int = Field(default=86_400, ge=3_600, le=604_800)
+    provider: RemoteProvider = RemoteProvider.SALAD
+    local_slots: int = Field(default=1, ge=1, le=2)
     lock_dir: Path = DEFAULT_LOCK_DIR
     record_dir: Path = DEFAULT_RECORD_DIR
-    start_remote: bool = True
-    stop_remote_after: bool = False
-
-    @model_validator(mode="after")
-    def require_exclusive_remote_stop(self) -> ValidationDispatchSettings:
-        """Prevent one concurrent request from stopping another request's Studio."""
-        if self.stop_remote_after and self.remote_slots != 1:
-            raise ValueError("stop_remote_after requires remote_slots=1")
-        return self
 
 
 class ValidationDispatchRecord(DispatchRecord):
@@ -133,10 +121,12 @@ class ValidationDispatchRecord(DispatchRecord):
     command: list[str]
     requested_mode: DispatchMode
     route: DispatchMode
-    studio_name: str | None = None
-    studio_machine: str | None = None
+    remote_provider: RemoteProvider = RemoteProvider.SALAD
     remote_job_id: str | None = None
     remote_slot_index: int | None = None
+    studio_name: str | None = None
+    studio_machine: str | None = None
+    salad_result: SaladJobResult | None = None
     exit_code: int | None = None
 
 
@@ -153,6 +143,20 @@ class SlotLease(AbstractContextManager["SlotLease"]):
     def __exit__(self, *exc_info: object) -> None:
         fcntl.flock(self._stream.fileno(), fcntl.LOCK_UN)
         self._stream.close()
+
+
+def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
+    """Keep broad raw pytest targets out of the developer-facing wrapper."""
+    checked = _validate_validation_command(command)
+    if "pytest" in checked:
+        pytest_index = checked.index("pytest")
+        if any(
+            value.rstrip("/")
+            in {"tests", "tests/general", "tests/genesis", "tests/rendering"}
+            for value in checked[pytest_index + 1 :]
+        ):
+            raise ValueError("complete pytest tiers require an allowlisted Just recipe")
+    return checked
 
 
 def acquire_slot(
@@ -199,7 +203,7 @@ def ensure_remote_ready(
     lock_dir: Path,
     lifecycle_namespace: str = "remote-lifecycle",
 ) -> None:
-    """Start and bootstrap one Studio without racing concurrent remote slots."""
+    """Retain the explicit Lightning fallback's serialized readiness contract."""
     lifecycle_lease = measure(
         timings,
         "studio_lifecycle_wait",
@@ -247,7 +251,7 @@ def stop_remote_when_idle(
     lock_dir: Path,
     lifecycle_namespace: str = "remote-lifecycle",
 ) -> None:
-    """Stop the leased Studio while serializing its own lifecycle operations."""
+    """Stop an explicitly selected fallback Studio under its lifecycle lock."""
     lifecycle_lease = acquire_slot(lock_dir, lifecycle_namespace, 1, wait=True)
     if lifecycle_lease is None:
         raise AssertionError("blocking Studio lifecycle lock returned no lease")
@@ -264,29 +268,78 @@ def stop_remote_when_idle(
 
 
 def select_remote_studio(
-    root: Path,
-    slot_index: int,
-    remote_slots: int,
+    root: Path, slot_index: int, remote_slots: int
 ) -> LightningStudioSettings:
-    """Map one process-wide remote slot to one independent fleet Studio."""
+    """Map a manual-fallback slot to one configured Lightning Studio."""
     env_file = local_env_file(root)
     primary = LightningStudioSettings(_env_file=env_file)
+    if remote_slots == 1 and slot_index == 0:
+        return primary
+    raw = ""
+    if env_file is not None and env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.partition("=")
+            if separator and key.strip() == "LIGHTNING_CI_STUDIOS":
+                raw = value.strip()
+                break
     try:
-        fleet = LightningCIFleetSettings(_env_file=env_file)
-    except ValidationError as error:
-        if remote_slots == 1 and slot_index == 0:
-            return primary
+        studios = json.loads(raw)
+    except json.JSONDecodeError as error:
         raise ValueError(
             "multiple remote slots require LIGHTNING_CI_STUDIOS with one "
             "independent Studio per slot"
         ) from error
-    if remote_slots > len(fleet.studios):
+    if not isinstance(studios, list) or remote_slots > len(studios):
+        count = len(studios) if isinstance(studios, list) else 0
         raise ValueError(
             f"requested {remote_slots} remote slots but LIGHTNING_CI_STUDIOS "
-            f"contains {len(fleet.studios)} Studios"
+            f"contains {count} Studios"
         )
-    selected = fleet.studios[slot_index]
-    return primary.model_copy(update={"name": selected.name, "ssh": selected.ssh})
+    selected = studios[slot_index]
+    if not isinstance(selected, dict):
+        raise ValueError("LIGHTNING_CI_STUDIOS entry must be an object")
+    name = str(selected.get("name", ""))
+    ssh = LightningStudioSettings.require_ssh_target(str(selected.get("ssh", "")))
+    if not name:
+        raise ValueError("LIGHTNING_CI_STUDIOS name must not be blank")
+    return primary.model_copy(update={"name": name, "ssh": ssh})
+
+
+def prepare_consistent_remote_job(
+    studio: LightningStudioSettings,
+    root: Path,
+    record: DispatchRecord,
+    ttl_seconds: int,
+) -> RemoteJobWorkspace:
+    """Preserve the manual fallback's source-change capture invariant."""
+    before = source_state(root)
+    record.source_revision, record.source_dirty, record.source_digest = before[:3]
+    workspace = prepare_remote_job(studio, root, record.run_id, ttl_seconds)
+    after = source_state(root)
+    if after != before:
+        finish_remote_job(studio, workspace)
+        raise RuntimeError("DEVELOPMENT_DISPATCH_SOURCE_CHANGED_DURING_CAPTURE")
+    return workspace
+
+
+def remote_validation_command(command: Sequence[str]) -> tuple[str, ...]:
+    """Build the legacy fallback command without synchronizing dependencies."""
+    checked = tuple(command)
+    if checked[0] != "just":
+        return checked
+    recipes = {
+        "ci": ("lint", "file-size", "test"),
+        "ci-quality": ("lint", "file-size"),
+    }.get(checked[1], (checked[1],))
+    return (
+        "uv",
+        "tool",
+        "run",
+        "--from",
+        "rust-just==1.56.0",
+        "just",
+        *recipes,
+    )
 
 
 def git_output(root: Path, *arguments: str) -> str:
@@ -302,8 +355,29 @@ def git_output(root: Path, *arguments: str) -> str:
 
 
 def source_state(root: Path) -> tuple[str, bool, str]:
-    """Describe the exact Git-visible source selected for a development job."""
-    revision = git_output(root, "rev-parse", "HEAD")
+    """Describe a fetchable Git base plus an optional local-change overlay."""
+    head = git_output(root, "rev-parse", "HEAD")
+    upstream = subprocess.run(
+        ("git", "rev-parse", "--verify", "@{upstream}"),
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if upstream.returncode == 0:
+        revision = upstream.stdout.strip()
+    else:
+        remote_main = subprocess.run(
+            ("git", "rev-parse", "--verify", "origin/main"),
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if remote_main.returncode == 0:
+            revision = git_output(root, "merge-base", "HEAD", "origin/main")
+        else:
+            revision = head
     tracked_dirty = subprocess.run(
         ("git", "diff-index", "--quiet", "HEAD", "--"),
         cwd=root,
@@ -324,43 +398,8 @@ def source_state(root: Path) -> tuple[str, bool, str]:
     untracked_dirty = any(
         os.fsdecode(path) in visible_names for path in untracked if path
     )
-    digest = hashlib.sha256()
-    digest.update(revision.encode("ascii"))
-    digest.update(b"\0")
-    for relative_path in visible_paths:
-        path = root / relative_path
-        digest.update(relative_path.as_posix().encode())
-        digest.update(b"\0")
-        if path.is_symlink():
-            digest.update(os.readlink(path).encode())
-        else:
-            with path.open("rb") as source:
-                for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                    digest.update(chunk)
-        digest.update(b"\0")
-    return revision, tracked_dirty == 1 or untracked_dirty, digest.hexdigest()
-
-
-def prepare_consistent_remote_job(
-    studio: LightningStudioSettings,
-    root: Path,
-    record: DispatchRecord,
-    ttl_seconds: int,
-) -> RemoteJobWorkspace:
-    """Prepare one remote snapshot and reject source edits during its capture."""
-    before = source_state(root)
-    record.source_revision, record.source_dirty, record.source_digest = before
-    workspace = prepare_remote_job(
-        studio,
-        root,
-        record.run_id,
-        ttl_seconds,
-    )
-    after = source_state(root)
-    if after != before:
-        finish_remote_job(studio, workspace)
-        raise RuntimeError("DEVELOPMENT_DISPATCH_SOURCE_CHANGED_DURING_CAPTURE")
-    return workspace
+    dirty = head != revision or tracked_dirty == 1 or untracked_dirty
+    return revision, dirty, source_tree_digest(root, revision)
 
 
 def repository_common_root(root: Path) -> Path:
@@ -412,75 +451,39 @@ def write_record(directory: Path, record: DispatchRecord) -> Path:
     return destination
 
 
-def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
-    """Allow known validation recipes and shell-free focused pytest commands."""
-    checked = tuple(command)
-    if not checked:
-        raise ValueError("provide a validation command")
-    if checked[0] == "just":
-        if len(checked) == 2 and checked[1] in (
-            LOCAL_JUST_RECIPES | REMOTE_JUST_RECIPES
-        ):
-            return checked
-        raise ValueError(
-            "validation command is not an allowlisted Just check or test recipe"
-        )
-    if checked[:2] == ("uv", "run") and "pytest" in checked:
-        pytest_index = checked.index("pytest")
-        if any(
-            value not in {"--locked", "--no-sync"} for value in checked[2:pytest_index]
-        ):
-            raise ValueError("focused pytest validation uses only locked uv run")
-        arguments = checked[pytest_index + 1 :]
-        broad_target = next(
-            (value for value in arguments if value.rstrip("/") in BROAD_PYTEST_TARGETS),
-            None,
-        )
-        if broad_target is not None:
-            raise ValueError(
-                f"full pytest target {broad_target!r} belongs on server CI"
-            )
-        targets = tuple(
-            value
-            for value in arguments
-            if value.split("::", maxsplit=1)[0].startswith("tests/")
-            and value.split("::", maxsplit=1)[0].endswith(".py")
-        )
-        if not targets:
-            raise ValueError(
-                "focused pytest validation requires an explicit test file or node"
-            )
-        return checked
-    raise ValueError(
-        "validation requires an allowlisted Just recipe or focused uv pytest command"
-    )
-
-
 def command_requires_remote(command: Sequence[str]) -> bool:
     """Return whether repository policy assigns this complete tier to cloud CPU."""
+    if len(command) == 2 and command[0] == "just":
+        return command[1] in REMOTE_JUST_RECIPES or command[1].startswith("ml-cpu-")
     return (
-        len(command) == 2 and command[0] == "just" and command[1] in REMOTE_JUST_RECIPES
+        any(
+            value.rstrip("/") in {"tests/general", "tests/genesis", "tests/rendering"}
+            or value.startswith(("tests/genesis/", "tests/rendering/"))
+            for value in command
+        )
+        or sum(value.startswith("tests/") for value in command) > 100
     )
 
 
-def remote_validation_command(command: Sequence[str]) -> tuple[str, ...]:
-    """Build a remote command while skipping redundant project synchronization."""
+def selection_requires_remote(root: Path, command: Sequence[str]) -> bool:
+    """Route selections over 100 collected neutral nodes off the laptop."""
+    if command_requires_remote(command):
+        return True
     checked = tuple(command)
-    if checked[0] != "just":
-        return checked
-    recipes = {
-        "ci": ("lint", "file-size", "test"),
-        "ci-quality": ("lint", "file-size"),
-    }.get(checked[1], (checked[1],))
-    return (
-        "uv",
-        "tool",
-        "run",
-        "--from",
-        "rust-just==1.56.0",
-        "just",
-        *recipes,
+    if "pytest" not in checked:
+        return False
+    targets = tuple(
+        value
+        for value in checked[checked.index("pytest") + 1 :]
+        if value.startswith("tests/general/")
+        and value.endswith(".py")
+        and "::" not in value
     )
+    if not targets:
+        return False
+    from scripts.developer_compute.test_planner import collect_pytest_nodes
+
+    return len(collect_pytest_nodes(root, targets)) > 100
 
 
 def validation_environment(root: Path) -> dict[str, str]:
@@ -503,79 +506,20 @@ def run_remote_validation(
     settings: ValidationDispatchSettings,
     record: ValidationDispatchRecord,
 ) -> None:
-    """Execute one validation in an isolated Lightning worktree."""
-    remote_lease = acquire_slot(
-        settings.lock_dir, "remote", settings.remote_slots, wait=True
+    """Execute through Salad's private native queue."""
+    from scripts.developer_compute.salad_dispatch import submit_salad_job
+
+    _, job_id, result = submit_salad_job(
+        root=root,
+        command=command,
+        source_revision=record.source_revision,
+        source_dirty=record.source_dirty,
+        source_digest=record.source_digest,
+        source_ref=record.source_ref,
     )
-    if remote_lease is None:
-        raise AssertionError("blocking remote slot acquisition returned no lease")
-    with remote_lease:
-        env_file = local_env_file(root)
-        slot_index = int(remote_lease.path.stem.rsplit("-", maxsplit=1)[1])
-        studio = select_remote_studio(root, slot_index, settings.remote_slots)
-        authentication = LightningAuthentication(_env_file=env_file)
-        record.studio_name = studio.name
-        record.studio_machine = studio.machine
-        record.remote_slot_index = slot_index
-        if settings.start_remote:
-            ensure_remote_ready(
-                studio,
-                authentication,
-                record.timings_seconds,
-                settings.lock_dir,
-                f"remote-lifecycle-{slot_index}",
-            )
-        workspace: RemoteJobWorkspace | None = None
-        try:
-            repository_lease = acquire_slot(
-                settings.lock_dir, f"remote-repository-{slot_index}", 1, wait=True
-            )
-            if repository_lease is None:
-                raise AssertionError(
-                    "blocking remote repository lock returned no lease"
-                )
-            with repository_lease:
-                workspace = measure(
-                    record.timings_seconds,
-                    "workspace_prepare",
-                    lambda: prepare_consistent_remote_job(
-                        studio,
-                        root,
-                        record,
-                        settings.remote_job_ttl_seconds,
-                    ),
-                )
-            record.remote_job_id = workspace.job_id
-            measure(
-                record.timings_seconds,
-                "command",
-                lambda: subprocess.run(
-                    ssh_command(
-                        studio,
-                        remote_job_command(
-                            workspace,
-                            remote_validation_command(command),
-                            0,
-                        ),
-                    ),
-                    check=True,
-                ),
-            )
-        finally:
-            if workspace is not None:
-                measure(
-                    record.timings_seconds,
-                    "workspace_finish",
-                    lambda: finish_remote_job(studio, workspace),
-                )
-            if settings.stop_remote_after:
-                stop_remote_when_idle(
-                    studio,
-                    authentication,
-                    record.timings_seconds,
-                    settings.lock_dir,
-                    f"remote-lifecycle-{slot_index}",
-                )
+    record.remote_job_id = job_id
+    if isinstance(result, SaladJobResult):
+        record.salad_result = result
 
 
 def dispatch_validation(
@@ -587,19 +531,25 @@ def dispatch_validation(
     checked_command = validate_validation_command(command)
     started_at = datetime.now(tz=UTC)
     revision, dirty, digest = source_state(root)
+    source_ref = None
     record = ValidationDispatchRecord(
         run_id=f"{started_at.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}",
         job_kind="validation",
         command=list(checked_command),
         requested_mode=settings.mode,
+        remote_provider=settings.provider,
         route=(
             DispatchMode.REMOTE
-            if settings.mode is DispatchMode.REMOTE
-            or command_requires_remote(checked_command)
+            if settings.mode is not DispatchMode.LOCAL
+            and (
+                settings.mode is DispatchMode.REMOTE
+                or selection_requires_remote(root, checked_command)
+            )
             else DispatchMode.LOCAL
         ),
         worktree_path=str(root.resolve()),
         source_revision=revision,
+        source_ref=source_ref,
         source_dirty=dirty,
         source_digest=digest,
         started_at=started_at,
@@ -658,8 +608,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
-    parser.add_argument("--remote-slots", type=int, choices=(1, 2, 3), default=None)
-    parser.add_argument("--stop-remote-after", action="store_true", default=None)
+    parser.add_argument("--provider", choices=tuple(RemoteProvider), default=None)
+    routing = parser.add_mutually_exclusive_group()
+    routing.add_argument("--local-only", action="store_true")
+    routing.add_argument("--remote", action="store_true")
     return parser
 
 
@@ -673,10 +625,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides["local_slots"] = arguments.local_slots
     if arguments.mode is not None:
         overrides["mode"] = arguments.mode
-    if arguments.remote_slots is not None:
-        overrides["remote_slots"] = arguments.remote_slots
-    if arguments.stop_remote_after is not None:
-        overrides["stop_remote_after"] = arguments.stop_remote_after
+    if arguments.provider is not None:
+        overrides["provider"] = arguments.provider
+        if arguments.mode is None and not arguments.local_only:
+            overrides["mode"] = DispatchMode.REMOTE
+    if arguments.local_only:
+        overrides["mode"] = DispatchMode.LOCAL
+        overrides["local_slots"] = 1
+    if arguments.remote:
+        overrides["mode"] = DispatchMode.REMOTE
     settings = ValidationDispatchSettings(_env_file=env_file, **overrides)
     dispatch_validation(root, shlex.split(arguments.arguments), settings)
     return 0

@@ -1,0 +1,127 @@
+"""Static contracts for Salad-backed GitHub workflows."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+CI = Path(".github/workflows/ci.yml")
+MANUAL = Path(".github/workflows/salad-manual.yml")
+RECONCILE = Path(".github/workflows/salad-reconcile.yml")
+HEALTH = Path(".github/workflows/main-health.yml")
+WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
+QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
+CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
+OVH_COORDINATOR = ["self-hosted", "Linux", "X64", "robot-ci-control"]
+
+
+def _workflow(path: Path) -> dict[object, object]:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
+    workflow = _workflow(CI)
+    text = CI.read_text(encoding="utf-8")
+
+    assert workflow[True]["pull_request"] is None
+    assert workflow[True]["push"] == {"branches": ["main"]}
+    assert set(workflow["jobs"]) == {"changes", "worker-image", "salad-ci"}
+    assert workflow["jobs"]["salad-ci"]["runs-on"] == OVH_COORDINATOR
+    assert workflow["jobs"]["salad-ci"]["environment"] == "salad"
+    assert all(job["runs-on"] == OVH_COORDINATOR for job in workflow["jobs"].values())
+    assert "scripts.developer_compute.salad_ci" in text
+    assert "salad-ci-general-shard" not in text
+    assert "worker_image_changed" in text
+    assert "Replace authenticated Salad workers" in text
+    assert "rollout-image" in text
+    assert "start --no-wait" not in text
+    assert "wait-ready" not in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
+    assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in text
+    assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
+
+
+def test_manual_workflow_uses_the_ovh_coordinator() -> None:
+    workflow = _workflow(MANUAL)
+    manual = workflow["jobs"]["manual"]
+
+    assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
+    assert workflow["permissions"] == {"contents": "read"}
+    assert manual["runs-on"] == OVH_COORDINATOR
+    assert manual["environment"] == "salad"
+    text = MANUAL.read_text(encoding="utf-8")
+    assert "--only-group developer-compute" in text
+    assert "--provider salad" in text
+    assert "scripts.developer_compute.salad_session" in text
+    assert "start --no-wait" not in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
+    assert "wait-ready" not in text
+    assert manual["timeout-minutes"] == 90
+    assert manual["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
+    assert "dqa-render-acceptance" in text
+    assert "rollout-image" in text
+    assert "for shard in 0 1 2 3" in text
+    assert "uv tool run --from rust-just==1.56.0 just" in text
+    assert "render-dispatch render-dqa-source-batch" in text
+    assert "validate_dqa_render_acceptance.py" in text
+    assert "salad_session stop" in text
+    assert "--force" not in text
+
+
+def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
+    workflow = _workflow(RECONCILE)
+    job = workflow["jobs"]["reconcile"]
+    text = RECONCILE.read_text(encoding="utf-8")
+
+    assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
+    assert job["runs-on"] == OVH_COORDINATOR
+    assert job["environment"] == "salad"
+    assert "salad_session reconcile" in text
+    assert "SALAD_GHCR_READ_TOKEN" not in text
+    assert "salad_state pull" in text
+    assert "salad_state push" in text
+
+
+def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
+    health = HEALTH.read_text(encoding="utf-8")
+    watchdog = WATCHDOG.read_text(encoding="utf-8")
+
+    assert 'cron: "17 4,16 * * *"' in health
+    assert 'timezone: "Europe/Dublin"' in health
+    assert "cancel-in-progress: false" in health
+    assert "authoritative_full: true" in health
+    assert "runs-on: [self-hosted, Linux, X64, robot-ci-control]" in health
+    assert "if: always()" in health
+    assert 'cron: "17 5,17 * * *"' in watchdog
+    assert "runs-on: [self-hosted, Linux, X64, robot-ci-control]" in watchdog
+
+
+def test_qualification_evidence_uses_the_existing_ovh_runner() -> None:
+    workflow = _workflow(QUALIFICATION)
+
+    assert workflow["jobs"]["m8-checked-in-evidence"]["runs-on"] == OVH_COORDINATOR
+
+
+def test_cloud_build_publishes_an_immutable_private_image() -> None:
+    cloud_build = _workflow(CLOUD_BUILD)
+    text = CLOUD_BUILD.read_text(encoding="utf-8")
+
+    assert cloud_build["availableSecrets"]["secretManager"][0]["env"] == "GHCR_TOKEN"
+    assert cloud_build["artifacts"]["objects"]["paths"] == [
+        "salad-image-coordinate.txt"
+    ]
+    assert "docker login ghcr.io" in text
+    assert "docker push" in text
+    assert "salad-image-coordinate.txt" in text
+
+
+def test_cloud_build_context_contains_only_worker_inputs() -> None:
+    patterns = Path(".gcloudignore").read_text(encoding="utf-8").splitlines()
+
+    assert patterns[0].startswith("#")
+    assert "**" in patterns
+    assert "!uv.lock" in patterns
+    assert "!deploy/developer-compute-salad/Dockerfile" in patterns
+    assert "!deploy/developer-compute-salad/github_known_hosts" not in patterns
+    assert "!scripts/developer_compute/salad_worker.py" in patterns

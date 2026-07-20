@@ -18,7 +18,7 @@ from robot_cleaner.domain.synthesis_corpus import (
     SynthesisPlan,
     SynthesisPlanEntry,
 )
-from robot_cleaner.simulation.environment.m8_corpus_execution import (
+from robot_cleaner.simulation.environment.corpus_execution import (
     M8StageFailure,
     execute_m8_corpus,
 )

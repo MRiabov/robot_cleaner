@@ -137,13 +137,13 @@ P0 still models the contracts and failure semantics needed to represent later ph
 
 ## CI And Genesis Performance Requirements
 
-- Development renders have a Lightning CPU offload path. Agents must invoke
+- Development renders have a Salad CPU offload path. Agents must invoke
   existing `render-*` recipes through the `just render-dispatch` wrapper instead
   of starting the render recipe directly on the laptop. The default `auto` policy
-  bounds local work and sends overflow to either of two isolated cloud
-  worktrees; use `remote` mode when the laptop is already busy. See
-  [the Lightning Studio development runner](docs/development/lightning-studio.md)
-  for configuration, cleanup, evidence boundaries, and examples. Invocation
+  sends renders to Salad's native queue; use `local` only for an explicitly
+  bounded local diagnostic. See the
+  [developer-compute runbook](docs/development/developer-compute-runbook.md) for
+  configuration, cleanup, evidence boundaries, and examples. Invocation
   records from every worktree are centralized beneath the primary checkout's
   `artifacts/development/job-dispatch/` directory. This applies to
   development render artifacts, not focused local tests or canonical
@@ -162,8 +162,8 @@ P0 still models the contracts and failure semantics needed to represent later ph
   individually verified CC0 BlendKit assets retain their provider ID, source
   URI/revision, license, source hash, and deterministic derivation revision.
   Never publish provider catalog mirrors, rejected review outputs, signed URLs,
-  credentials, or caches. R2 credentials remain in ignored `.env.r2`; the Git
-  source archive must not contain that file. The runner's separate narrowed
+  credentials, or caches. R2 credentials remain in ignored `.env.r2`; Salad
+  source overlays must not contain that file. The runner's separate narrowed
   SSH-stdin provisioning path may send only the three required S3 variables to
   the persistent Studio.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
@@ -228,11 +228,19 @@ P0 still models the contracts and failure semantics needed to represent later ph
 - Before pushing a Genesis/CI change, run the lifecycle AST gate and focused
   affected tests through `just development-dispatch`. If a complete pre-push
   Genesis tier is justified, request its Just recipe through the same wrapper so
-  it runs in Lightning; canonical server CI remains the merge authority. Report
+  it runs on Salad; canonical GitHub CI remains the merge authority. Report
   scene setup/build time, total duration, and peak RSS when a focused measurement
   alters entity materialization or solver participation.
 
 ## Verification
+
+SaladCloud is the default remote execution provider. Run `just check` and at
+most 100 simulator-neutral tests locally in one slot. Route broader general
+selections, Genesis, renders, full CI, and CPU ML work through
+`just development-dispatch` or `just render-dispatch`; these use Salad's native
+queue. Workers receive only the repository-scoped read-only Git deploy key, not
+general GitHub credentials. Do not stop a warm session needed by another job.
+The scheduled reconciler stops it after 90 idle minutes.
 
 Before committing a completed batch, run:
 
@@ -245,7 +253,7 @@ laptop during ordinary agent work. Run focused affected tests through
 `just development-dispatch 'uv run --locked pytest -q <test-file-or-node>'`,
 and request any justified pre-push complete tier through
 `just development-dispatch 'just <test-recipe>'`; complete recipes route to
-Lightning automatically. Pushes still let canonical server CI execute the full
+Salad automatically. Pushes still let canonical CI execute the full
 approximately 550-test validation.
 The dispatcher shares the laptop's one-or-two-slot capacity with local renders,
 uses the current worktree through `PYTHONPATH` without changing the shared

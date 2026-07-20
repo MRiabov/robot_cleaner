@@ -1,9 +1,14 @@
 # Agent Task: Run CI on two self-hosted x86_64 runners
 
-Status: Implemented; merge blocked by pre-existing scene-generation failures
+Status: Superseded by Salad native-queue CI; retained as historical evidence
 Owner: Maksym Riabov
 Branch: `ci/ovh-self-hosted-runners`
 Base: `origin/main`
+
+This task no longer describes active repository CI. ADR 0013 and the
+[developer-compute architecture](../../software/developer-compute.md) retire
+the OVH runner services, labels, and daily workflow. Do not provision or route
+new work through this contract.
 
 ## Outcome
 

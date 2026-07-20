@@ -19,7 +19,7 @@ from robot_cleaner.domain.synthesis_corpus import (
     scene_manifest_digest,
     structural_diversity_signature,
 )
-from robot_cleaner.simulation.environment.m8_final_analysis import (
+from robot_cleaner.simulation.environment.corpus_analysis import (
     analyze_scene,
     audit_population_catalog,
     audit_task_oracle,

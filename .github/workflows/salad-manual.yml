@@ -1,0 +1,152 @@
+name: Salad manual developer compute
+
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: Manual Salad workload to coordinate
+        required: true
+        default: command
+        type: choice
+        options:
+          - command
+          - dqa-render-acceptance
+      command:
+        description: Allowlisted command to run on the explicit Salad session
+        required: true
+        default: just check
+        type: string
+      stop_after:
+        description: Scale the Salad group to zero after this manual command
+        required: true
+        default: false
+        type: boolean
+      replicas:
+        description: Explicit worker count for this command
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "4"
+permissions:
+  contents: read
+
+jobs:
+  manual:
+    runs-on: [self-hosted, Linux, X64, robot-ci-control]
+    environment: salad
+    timeout-minutes: 90
+    env:
+      UV_NO_SYNC: "1"
+      PYTHONPATH: src:.
+      RENDER_DISPATCH_REMOTE_SLOTS: "4"
+      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
+      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_REPLICAS: ${{ inputs.workload == 'dqa-render-acceptance' && '4' || inputs.replicas }}
+      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-api-key
+      SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-ghcr-token
+      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-source-token
+      SALAD_STATE_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-state.json
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.11.29"
+          enable-cache: true
+
+      - name: Materialize runner-only credentials
+        env:
+          SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
+          SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}
+        run: |
+          umask 077
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GITHUB_SOURCE_TOKEN" > "$SALAD_SOURCE_CREDENTIAL_PATH"
+
+      - name: Install lightweight queue coordinator
+        run: uv sync --locked --only-group developer-compute --no-install-project
+
+      - name: Restore monthly accounting ledger
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+
+      - name: Replace authenticated Salad workers
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+
+      - name: Submit native queue job
+        if: ${{ inputs.workload == 'command' }}
+        env:
+          MANUAL_COMMAND: ${{ inputs.command }}
+        run: >-
+          uv run --no-sync python -m scripts.development_dispatch
+          --arguments "$MANUAL_COMMAND" --remote --local-slots 1 --provider salad
+
+      - name: Dispatch four whole-seed render shards
+        if: ${{ inputs.workload == 'dqa-render-acceptance' }}
+        run: |
+          pids=()
+          for shard in 0 1 2 3; do
+            output_root="artifacts/dqa/salad-acceptance/shard-$shard"
+            arguments="0 10 10 $shard 4 $output_root 1280 720"
+            uv tool run --from rust-just==1.56.0 just \
+              render-dispatch render-dqa-source-batch \
+              "$output_root" "$arguments" remote 1 salad &
+            pids+=("$!")
+          done
+          result=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || result=1
+          done
+          exit "$result"
+
+      - name: Validate restored render batch
+        if: ${{ inputs.workload == 'dqa-render-acceptance' }}
+        run: >-
+          uv run --locked python scripts/validate_dqa_render_acceptance.py
+          --root artifacts/dqa/salad-acceptance
+          --output artifacts/dqa/salad-acceptance/acceptance-summary.json
+
+      - name: Publish acceptance manifests
+        if: ${{ always() && inputs.workload == 'dqa-render-acceptance' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: salad-dqa-render-acceptance-${{ github.run_id }}
+          path: |
+            artifacts/dqa/salad-acceptance/acceptance-summary.json
+            artifacts/dqa/salad-acceptance/**/dqa-render-batch-shard-*.json
+          if-no-files-found: warn
+
+      - name: Record observed session state
+        if: always()
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_session status
+          >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Optional explicit stop
+        if: ${{ always() && inputs.workload == 'command' && inputs.stop_after }}
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_session stop
+
+      - name: Stop workers after terminal render jobs
+        if: ${{ always() && inputs.workload == 'dqa-render-acceptance' }}
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session stop
+
+      - name: Persist monthly accounting ledger after an explicit stop
+        if: >-
+          ${{ always() && (inputs.workload == 'dqa-render-acceptance' ||
+          inputs.stop_after) }}
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state push
+
+      - name: Remove credential files
+        if: always()
+        run: >-
+          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          "$SALAD_SOURCE_CREDENTIAL_PATH"
