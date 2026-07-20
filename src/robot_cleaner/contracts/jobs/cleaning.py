@@ -191,6 +191,7 @@ class CleaningStroke(BaseModel):
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     coverage_credit: bool = True
     intersected_member_ids: tuple[str, ...] = ()
+    pane_edge_anchor_ids: tuple[str, ...] = ()
 
 
 class WindowCleaningPathPlan(BaseModel):

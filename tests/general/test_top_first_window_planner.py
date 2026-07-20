@@ -238,13 +238,42 @@ def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
         exterior_members=reference.exterior_members,
     )
 
-    simple_plan = planner().plan(reference)
     complex_plan = planner().plan(complex_window)
+    phases = tuple(stroke.phase for stroke in complex_plan.strokes)
 
-    assert len(complex_plan.strokes) == len(simple_plan.strokes)
-    assert tuple(stroke.phase for stroke in complex_plan.strokes) == tuple(
-        stroke.phase for stroke in simple_plan.strokes
-    )
+    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 5
+    assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
+    assert set(phases) == set(CleaningStrokePhase)
+
+
+@pytest.mark.parametrize(
+    "phase",
+    [
+        CleaningStrokePhase.UPPER_BOX,
+        CleaningStrokePhase.MIDDLE_BOX,
+        CleaningStrokePhase.LOWER_BOX,
+    ],
+)
+def test_each_n_box_explicitly_anchors_both_edges_of_every_pane(
+    phase: CleaningStrokePhase,
+) -> None:
+    strokes = strokes_for(planner().plan(window()).strokes, phase)
+    vertical = tuple(stroke for stroke in strokes if stroke.start.x_m == stroke.end.x_m)
+
+    for panel in window().panels:
+        anchors = tuple(
+            stroke
+            for stroke in vertical
+            if panel.panel_id in stroke.pane_edge_anchor_ids
+        )
+        assert len(anchors) == 2
+        expected_x_m = (
+            panel.lower_x_m + 0.35 / 2.0,
+            panel.upper_x_m - 0.35 / 2.0,
+        )
+        assert tuple(sorted(stroke.start.x_m for stroke in anchors)) == pytest.approx(
+            expected_x_m
+        )
 
 
 def test_true_two_dimensional_panel_overlap_is_rejected() -> None:

@@ -737,6 +737,11 @@ Completion is hierarchical and evidence-backed:
   of boxes repeated for every panel. Each box uses a continuous N-like path:
   alternating approximately vertical coverage strokes joined by angled
   lateral advances, nominally around `30°` but adjusted to close brush-footprint gaps.
+  The column set includes each intersected pane's brush-safe left and right
+  edge anchors, ensuring the swept footprint reaches its pane-box corners before
+  the path advances across the next internal member. Perception uncertainty
+  inflates these approximate anchors; measured contact and clearance remain
+  authoritative.
   The upper box uses approximately `0.25 m` strokes; middle and lower boxes use
   physical `0.50-0.75 m` strokes. An individual panel top may receive one or two
   extra strokes, but not a separately repeated panel-cleaning phase. The

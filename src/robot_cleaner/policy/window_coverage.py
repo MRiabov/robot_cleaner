@@ -11,6 +11,7 @@ from robot_cleaner.domain.cleaning import (
     PanePoint,
     WindowCleaningPathPlan,
     WindowGeometry,
+    WindowPanelGeometry,
 )
 
 
@@ -158,7 +159,12 @@ class TopFirstWindowPlanner:
         strokes: list[CleaningStroke],
     ) -> None:
         stroke_height_m = upper_y_m - lower_y_m
-        x_positions = self._n_columns(window, stroke_height_m)
+        x_positions = self._n_columns(
+            window,
+            stroke_height_m,
+            upper_y_m=upper_y_m,
+            lower_y_m=lower_y_m,
+        )
         if not left_to_right:
             x_positions = tuple(reversed(x_positions))
         for column_index, x_m in enumerate(x_positions):
@@ -172,6 +178,12 @@ class TopFirstWindowPlanner:
                 PanePoint(x_m=x_m, y_m=vertical_start_y_m),
                 vertical_end,
                 strokes,
+                pane_edge_anchor_ids=self._pane_edge_anchor_ids(
+                    window,
+                    x_m,
+                    upper_y_m=upper_y_m,
+                    lower_y_m=lower_y_m,
+                ),
             )
             if column_index == len(x_positions) - 1:
                 continue
@@ -204,7 +216,12 @@ class TopFirstWindowPlanner:
         return middle, lower
 
     def _n_columns(
-        self, window: WindowGeometry, stroke_height_m: float
+        self,
+        window: WindowGeometry,
+        stroke_height_m: float,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
     ) -> tuple[float, ...]:
         left_x_m, right_x_m = self._horizontal_center_bounds(window)
         maximum_coverage_advance_m = self.brush_width_m * (1.0 - self.overlap_ratio)
@@ -213,7 +230,16 @@ class TopFirstWindowPlanner:
         )
         maximum_advance_m = min(maximum_coverage_advance_m, nominal_angle_advance_m)
         count = max(2, ceil((right_x_m - left_x_m) / maximum_advance_m) + 1)
-        return _even_positions(left_x_m, right_x_m, count)
+        regular_positions = _even_positions(left_x_m, right_x_m, count)
+        pane_edge_positions = tuple(
+            x_m
+            for panel in window.panels
+            if self._panel_intersects_box(
+                panel, upper_y_m=upper_y_m, lower_y_m=lower_y_m
+            )
+            for x_m in self._panel_center_bounds(window, panel)
+        )
+        return _sorted_unique_positions((*regular_positions, *pane_edge_positions))
 
     def _append_stroke(
         self,
@@ -224,6 +250,7 @@ class TopFirstWindowPlanner:
         strokes: list[CleaningStroke],
         *,
         coverage_credit: bool = True,
+        pane_edge_anchor_ids: tuple[str, ...] = (),
     ) -> None:
         strokes.append(
             CleaningStroke(
@@ -235,7 +262,52 @@ class TopFirstWindowPlanner:
                 nominal_scale_m=hypot(end.x_m - start.x_m, end.y_m - start.y_m),
                 coverage_credit=coverage_credit,
                 intersected_member_ids=self._intersected_member_ids(window, start, end),
+                pane_edge_anchor_ids=pane_edge_anchor_ids,
             )
+        )
+
+    def _pane_edge_anchor_ids(
+        self,
+        window: WindowGeometry,
+        x_m: float,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+    ) -> tuple[str, ...]:
+        return tuple(
+            panel.panel_id
+            for panel in window.panels
+            if self._panel_intersects_box(
+                panel, upper_y_m=upper_y_m, lower_y_m=lower_y_m
+            )
+            and any(
+                abs(x_m - edge_x_m) <= 1.0e-9
+                for edge_x_m in self._panel_center_bounds(window, panel)
+            )
+        )
+
+    def _panel_center_bounds(
+        self, window: WindowGeometry, panel: WindowPanelGeometry
+    ) -> tuple[float, ...]:
+        window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
+        if panel.width_m <= self.brush_width_m:
+            center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
+            return (min(window_upper_x_m, max(window_lower_x_m, center_x_m)),)
+        return (
+            max(window_lower_x_m, panel.lower_x_m + self.brush_width_m / 2.0),
+            min(window_upper_x_m, panel.upper_x_m - self.brush_width_m / 2.0),
+        )
+
+    def _panel_intersects_box(
+        self,
+        panel: WindowPanelGeometry,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+    ) -> bool:
+        return (
+            panel.lower_y_m < upper_y_m + self.brush_height_m / 2.0
+            and panel.upper_y_m > lower_y_m - self.brush_height_m / 2.0
         )
 
     def _horizontal_center_bounds(self, window: WindowGeometry) -> tuple[float, float]:
@@ -291,3 +363,11 @@ def _even_positions(lower: float, upper: float, count: int) -> tuple[float, ...]
     return tuple(
         lower + index * (upper - lower) / (count - 1) for index in range(count)
     )
+
+
+def _sorted_unique_positions(values: tuple[float, ...]) -> tuple[float, ...]:
+    positions: list[float] = []
+    for value in sorted(values):
+        if not positions or abs(value - positions[-1]) > 1.0e-9:
+            positions.append(value)
+    return tuple(positions)
