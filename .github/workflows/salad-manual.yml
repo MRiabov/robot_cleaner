@@ -1,4 +1,4 @@
-name: Salad developer-compute pilot
+name: Salad manual developer compute
 
 on:
   workflow_dispatch:
@@ -17,12 +17,12 @@ on:
         default: just check
         type: string
       stop_after:
-        description: Scale the Salad group to zero after this pilot command
+        description: Scale the Salad group to zero after this manual command
         required: true
         default: false
         type: boolean
       replicas:
-        description: Explicit worker count for this pilot
+        description: Explicit worker count for this command
         required: true
         default: "1"
         type: choice
@@ -33,9 +33,9 @@ permissions:
   contents: read
 
 jobs:
-  pilot:
+  manual:
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    environment: salad-pilot
+    environment: salad
     timeout-minutes: 90
     env:
       UV_NO_SYNC: "1"
@@ -84,10 +84,10 @@ jobs:
       - name: Submit native queue job
         if: ${{ inputs.workload == 'command' }}
         env:
-          PILOT_COMMAND: ${{ inputs.command }}
+          MANUAL_COMMAND: ${{ inputs.command }}
         run: >-
           uv run --no-sync python -m scripts.development_dispatch
-          --arguments "$PILOT_COMMAND" --remote --local-slots 1 --provider salad
+          --arguments "$MANUAL_COMMAND" --remote --local-slots 1 --provider salad
 
       - name: Dispatch four whole-seed render shards
         if: ${{ inputs.workload == 'dqa-render-acceptance' }}

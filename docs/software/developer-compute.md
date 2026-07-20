@@ -74,7 +74,7 @@ runtime state, symlinks, and model weights are omitted or rejected. The worker
 exposes the token to Git only through an ephemeral `GIT_ASKPASS` helper. The
 credential never appears in the remote URL, command arguments, queue request,
 or repository command environment. Fork pull requests fail closed before
-entering the credential-bearing route. CI, manual pilots, and direct local
+entering the credential-bearing route. CI, manual commands, and direct local
 sessions use the same protected persistent read-only source credential.
 
 `RemoteJobRequest` and `SaladJobEnvelope` bind source identity, origin,
@@ -149,5 +149,5 @@ closes the issue with run evidence.
   the explicit force path.
 
 See the [operator and agent runbook](../development/developer-compute-runbook.md),
-[provider decision](../decisions/0013-experimental-salad-developer-compute.md),
-and [delivery tracker](../development/tasks/salad-developer-compute-experiment.md).
+[provider decision](../decisions/0013-salad-developer-compute.md),
+and [delivery tracker](../development/tasks/salad-developer-compute.md).

@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 CI = Path(".github/workflows/ci.yml")
-PILOT = Path(".github/workflows/salad-pilot.yml")
+MANUAL = Path(".github/workflows/salad-manual.yml")
 RECONCILE = Path(".github/workflows/salad-reconcile.yml")
 HEALTH = Path(".github/workflows/main-health.yml")
 WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
@@ -28,7 +28,7 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert workflow[True]["push"] == {"branches": ["main"]}
     assert set(workflow["jobs"]) == {"changes", "worker-image", "salad-ci"}
     assert workflow["jobs"]["salad-ci"]["runs-on"] == OVH_COORDINATOR
-    assert workflow["jobs"]["salad-ci"]["environment"] == "salad-pilot"
+    assert workflow["jobs"]["salad-ci"]["environment"] == "salad"
     assert all(job["runs-on"] == OVH_COORDINATOR for job in workflow["jobs"].values())
     assert "scripts.developer_compute.salad_ci" in text
     assert "salad-ci-general-shard" not in text
@@ -42,23 +42,23 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
 
 
-def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
-    workflow = _workflow(PILOT)
-    pilot = workflow["jobs"]["pilot"]
+def test_manual_workflow_uses_the_ovh_coordinator() -> None:
+    workflow = _workflow(MANUAL)
+    manual = workflow["jobs"]["manual"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
     assert workflow["permissions"] == {"contents": "read"}
-    assert pilot["runs-on"] == OVH_COORDINATOR
-    assert pilot["environment"] == "salad-pilot"
-    text = PILOT.read_text(encoding="utf-8")
+    assert manual["runs-on"] == OVH_COORDINATOR
+    assert manual["environment"] == "salad"
+    text = MANUAL.read_text(encoding="utf-8")
     assert "--only-group developer-compute" in text
     assert "--provider salad" in text
     assert "scripts.developer_compute.salad_session" in text
     assert "start --no-wait" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
     assert "wait-ready" not in text
-    assert pilot["timeout-minutes"] == 90
-    assert pilot["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
+    assert manual["timeout-minutes"] == 90
+    assert manual["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
     assert "dqa-render-acceptance" in text
     assert "rollout-image" in text
     assert "for shard in 0 1 2 3" in text
@@ -76,7 +76,7 @@ def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
 
     assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
     assert job["runs-on"] == OVH_COORDINATOR
-    assert job["environment"] == "salad-pilot"
+    assert job["environment"] == "salad"
     assert "salad_session reconcile" in text
     assert "SALAD_GHCR_READ_TOKEN" not in text
     assert "salad_state pull" in text

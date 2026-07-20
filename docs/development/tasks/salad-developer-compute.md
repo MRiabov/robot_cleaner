@@ -2,7 +2,7 @@
 
 Status: Live CI accepted; four-shard DQA render acceptance pending
 Owner: Maksym Riabov
-Branch: `experiment/salad-developer-compute`
+Delivery: PR #189
 Base: `main`
 
 ## Outcome
@@ -44,13 +44,13 @@ preserve disposable L1 caches, and return complete terminal evidence.
 - `ci.yml`: OVH coordination, conditional Cloud Build, rollout, and Salad CI.
 - `salad-reconcile.yml`: five-minute OVH idle reconciler.
 - `main-health*.yml`: twice-daily authoritative CI, incident reporter, and watchdog.
-- `salad-pilot.yml`: manual command pilot plus four-worker, whole-seed DQA
+- `salad-manual.yml`: manual commands plus four-worker, whole-seed DQA
   render and restored-channel acceptance.
 
-## Required Pilot Evidence
+## Required Acceptance Evidence
 
 Store raw session-state and dispatch JSON outside Git under
-`artifacts/development/salad-pilot/<pilot-id>/`. Never hand-edit provider
+`artifacts/development/salad/<session-id>/`. Never hand-edit provider
 timestamps. Each job record must retain queue/command time, instance and machine
 IDs, CPU model/features, RSS, terminal status, worker time,
 and restored artifact identity. Session records retain each instance allocation
@@ -100,7 +100,7 @@ docker build --check -f deploy/developer-compute-salad/Dockerfile .
       response without entering argv or process environment.
 - [x] Salad organization and project identifiers are protected environment variables.
 - [x] A dedicated GHCR username/token with read-only package scope is stored in
-      the protected `salad-pilot` environment.
-- [x] Published pilot image:
+      the protected `salad` environment.
+- [x] Published worker image:
       `ghcr.io/mriabov/robot_cleaner/salad-worker@sha256:565abf3ad7e8d9501bb9a3acaa73a3f037a53d97d7c04925affe970e12eb44dc`.
 - [x] Existing R2 credentials have the developer-compute prefix permissions.

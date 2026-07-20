@@ -1,6 +1,6 @@
 # 0013: Salad Native-Queue Developer Compute
 
-Status: Accepted for implementation; performance acceptance pending
+Status: Accepted
 Date: 2026-07-19
 Owner: Maksym Riabov
 Related architecture: [Developer compute, CI, and main health](../software/developer-compute.md)
@@ -68,9 +68,7 @@ Negative:
 
 ## Validation
 
-The route remains draft until the [Salad delivery tracker](../development/tasks/salad-developer-compute-experiment.md)
-records the required cold/warm observations, at least 20 real jobs, four-way
-fan-out without duplicate execution, Genesis and rendering comparisons, worker
-replacement, interruption behavior, and notification tests.
-Failure of a performance gate triggers an explicit provider decision; it does
-not authorize hiding failures or retrying authoritative attempts.
+The [Salad delivery tracker](../development/tasks/salad-developer-compute.md)
+records rollout evidence and remaining acceptance work. Failure of a
+performance gate triggers an explicit provider decision; it does not authorize
+hiding failures or retrying authoritative attempts.

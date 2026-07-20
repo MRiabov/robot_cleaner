@@ -117,7 +117,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.worker_image_changed == 'true'
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    environment: salad-pilot
+    environment: salad
     timeout-minutes: 60
     permissions:
       contents: read
@@ -173,7 +173,7 @@ jobs:
       needs.changes.outputs.python_changed == 'true' &&
       (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    environment: salad-pilot
+    environment: salad
     timeout-minutes: 120
     env:
       UV_NO_SYNC: "1"

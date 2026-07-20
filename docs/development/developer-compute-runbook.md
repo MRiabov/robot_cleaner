@@ -45,7 +45,7 @@ just lightning-studio-pull <artifact-path>
 
 ## Protected GitHub Environment
 
-Create or retain the `salad-pilot` environment with:
+Create the protected `salad` environment with:
 
 Variables:
 
@@ -70,7 +70,7 @@ Secrets:
 Google Cloud Build reads its GHCR write credential from Google Secret Manager;
 that credential is not stored in GitHub. GitHub OIDC must restrict the Cloud
 Build service-account binding to this repository. Workers receive none of these
-durable provider credentials. CI, manual pilots, and direct remote dispatch use
+durable provider credentials. CI, manual commands, and direct remote dispatch use
 the protected persistent read-only `SALAD_GITHUB_SOURCE_TOKEN` as the Git source
 credential. Salad injects it into the container environment. Workers expose it
 to Git only through `GIT_ASKPASS` over HTTPS, never in a clone URL, command
@@ -79,10 +79,6 @@ repository code.
 
 Direct local provider sessions use the same persistent credential through
 `SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
-
-The current environment name is retained to avoid a risky secret migration
-during the cutover; it is the authoritative CI environment despite the legacy
-`pilot` name.
 
 ## Worker Image
 
@@ -117,7 +113,7 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
 8. Credentials are deleted. Workers remain warm for later development.
 
-The manual `salad-pilot.yml` workflow's `dqa-render-acceptance` workload is the
+The manual `salad-manual.yml` workflow's `dqa-render-acceptance` workload is the
 reproducible render acceptance route. One OVH coordinator refreshes the current
 repository-read token once, replaces stale workers, and dispatches four
 concurrent whole-seed Salad jobs for seeds `0-9` and ten calibrated views per
@@ -184,9 +180,9 @@ treated as exposed.
 ## Acceptance Evidence
 
 Keep provider timestamps and queue results outside Git under
-`artifacts/development/salad-pilot/`. Record cold allocation, warm queue wait,
+`artifacts/development/salad/`. Record cold allocation, warm queue wait,
 execution duration, CPU identity/features, peak RSS, worker-seconds, idle
 seconds, and cost. Required gates remain in the
-[delivery tracker](tasks/salad-developer-compute-experiment.md). Unit tests prove
+[delivery tracker](tasks/salad-developer-compute.md). Unit tests prove
 contracts; they do not replace real four-worker, Genesis, rendering,
 interruption, worker-replacement, and notification demonstrations.

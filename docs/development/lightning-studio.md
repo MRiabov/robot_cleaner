@@ -53,9 +53,9 @@ do not become qualification evidence merely because they ran remotely.
   or the frozen qualification suite.
 
 The former Lightning GitHub-runner fleet and automatic overflow dispatcher were
-retired by [ADR 0013](../decisions/0013-experimental-salad-developer-compute.md).
+retired by [ADR 0013](../decisions/0013-salad-developer-compute.md).
 The remaining commands are isolated compatibility tools and can be removed
-once the Salad pilot has completed its post-cutover observation period.
+after the Salad post-cutover observation period.
 
 ## Faults
 
@@ -66,4 +66,3 @@ once the Salad pilot has completed its post-cutover observation period.
 - Source rejection: remove the unsafe path; do not bypass the source filter.
 - Artifact retrieval failure: keep the Studio running until the explicit pull
   is retried or the output is declared disposable.
-

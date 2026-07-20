@@ -15,7 +15,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    environment: salad-pilot
+    environment: salad
     timeout-minutes: 10
     env:
       UV_NO_SYNC: "1"
