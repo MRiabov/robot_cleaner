@@ -39,14 +39,19 @@ expresses coverage order; measured contact, force, clearance, snag, stability,
 and reach gates remain authoritative for every physical segment.
 
 The first phase targets only the top frame ledges rather than counted glass
-coverage; it is not a separate all-frame cleaning phase. Within each glass box,
-the deterministic column set includes the brush-safe left and right edge
-anchors of every intersected pane. A `350 mm` brush therefore places its centre
-half a brush width inside a pane edge (or at one clamped centre for a pane no
-wider than the brush), sweeps the pane-box corners, and only then advances
-across the next internal member. These anchors are best estimates when
-perception is imperfect, not permission to override uncertainty-inflated
-clearance or measured contact limits.
+coverage; it is not a separate all-frame cleaning phase. The frame pass uses an
+explicit window-local top-frame contact line derived from the selected M8 top
+rail geometry. For the current `120 mm` brush and exact M8 frame, that line is
+biased below the rail's upper edge so the uncertainty-inflated brush envelope
+does not collide with the facade or lintel; it must still remain above the
+glass top, so the visual pass rides on the top rail rather than inside the
+pane. Within each glass box, the deterministic column set includes the
+brush-safe left and right edge anchors of every intersected pane. A `350 mm`
+brush therefore places its centre half a brush width inside a pane edge (or at
+one clamped centre for a pane no wider than the brush), sweeps the pane-box
+corners, and only then advances across the next internal member. These anchors
+are best estimates when perception is imperfect, not permission to override
+uncertainty-inflated clearance or measured contact limits.
 
 Genesis execution carries the planned stroke contact region into mounted
 clearance authorization. During the first top-frame phase the selected region is

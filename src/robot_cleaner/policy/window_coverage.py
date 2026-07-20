@@ -66,7 +66,7 @@ class TopFirstWindowPlanner:
         middle_box, lower_box = self._body_boxes(upper_box_lower_y_m, lower_y_m)
 
         strokes: list[CleaningStroke] = []
-        self._add_top_strokes(window, upper_y_m, strokes)
+        self._add_top_strokes(window, strokes)
         self._add_n_box(
             window,
             CleaningStrokePhase.UPPER_BOX,
@@ -124,11 +124,12 @@ class TopFirstWindowPlanner:
     def _add_top_strokes(
         self,
         window: WindowGeometry,
-        upper_y_m: float,
         strokes: list[CleaningStroke],
     ) -> None:
         left_x_m, right_x_m = self._horizontal_center_bounds(window)
-        y_positions = tuple(upper_y_m for _ in range(self.top_sweep_count))
+        y_positions = tuple(
+            self._top_frame_contact_y(window) for _ in range(self.top_sweep_count)
+        )
         for index, y_m in enumerate(reversed(y_positions)):
             start = PanePoint(x_m=left_x_m, y_m=y_m)
             end = PanePoint(x_m=right_x_m, y_m=y_m)
@@ -388,6 +389,11 @@ class TopFirstWindowPlanner:
         self, stroke: CleaningStroke, window: WindowGeometry
     ) -> bool:
         tolerance_m = 1.0e-9
+        upper_limit_y_m = (
+            self._top_frame_contact_y(window) + self.brush_height_m / 2.0
+            if stroke.surface is CleaningStrokeSurface.FRAME_TOP
+            else window.height_m
+        )
         return all(
             -tolerance_m
             <= point.x_m - self.brush_width_m / 2.0
@@ -396,8 +402,15 @@ class TopFirstWindowPlanner:
             and -tolerance_m
             <= point.y_m - self.brush_height_m / 2.0
             <= point.y_m + self.brush_height_m / 2.0
-            <= window.height_m + tolerance_m
+            <= upper_limit_y_m + tolerance_m
             for point in (stroke.start, stroke.end)
+        )
+
+    def _top_frame_contact_y(self, window: WindowGeometry) -> float:
+        return (
+            window.top_frame_contact_y_m
+            if window.top_frame_contact_y_m is not None
+            else window.height_m - self.brush_height_m / 2.0
         )
 
     @staticmethod

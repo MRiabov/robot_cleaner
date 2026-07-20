@@ -126,6 +126,7 @@ class WindowGeometry(BaseModel):
     height_m: Annotated[float, Field(gt=0.0)]
     panels: Annotated[tuple[WindowPanelGeometry, ...], Field(min_length=1)]
     exterior_members: tuple[ExteriorMemberInterval, ...] = ()
+    top_frame_contact_y_m: Annotated[float | None, Field(gt=0.0)] = None
 
     @model_validator(mode="after")
     def validate_partition(self) -> "WindowGeometry":
@@ -152,6 +153,11 @@ class WindowGeometry(BaseModel):
             for member in self.exterior_members
         ):
             raise ValueError("WINDOW_MEMBER_OUTSIDE_WINDOW")
+        if (
+            self.top_frame_contact_y_m is not None
+            and self.top_frame_contact_y_m <= self.height_m
+        ):
+            raise ValueError("WINDOW_TOP_FRAME_CONTACT_NOT_ABOVE_GLASS")
         return self
 
     @property

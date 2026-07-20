@@ -96,6 +96,30 @@ def test_top_frame_pass_uses_five_full_width_strokes_over_the_top_frame() -> Non
     )
 
 
+def test_explicit_top_frame_geometry_places_first_pass_above_glass() -> None:
+    geometry = window().model_copy(update={"top_frame_contact_y_m": 1.445})
+    strokes = strokes_for(
+        planner().plan(geometry).strokes,
+        CleaningStrokePhase.TOP_FRAME_PASS,
+    )
+
+    assert all(stroke.start.y_m == pytest.approx(1.445) for stroke in strokes)
+    assert all(stroke.end.y_m == pytest.approx(1.445) for stroke in strokes)
+    assert all(stroke.start.y_m > geometry.height_m for stroke in strokes)
+
+
+def test_top_frame_contact_line_must_be_above_glass() -> None:
+    with pytest.raises(ValueError, match="WINDOW_TOP_FRAME_CONTACT_NOT_ABOVE_GLASS"):
+        WindowGeometry(
+            window_id="house.window.front.left",
+            frame_id="house.window.front.left.frame",
+            width_m=1.268,
+            height_m=1.43,
+            top_frame_contact_y_m=1.43,
+            panels=window().panels,
+        )
+
+
 @pytest.mark.parametrize(
     ("phase", "expected_height_m"),
     [
