@@ -207,17 +207,36 @@ class SaladSessionManager:
                     raise
                 time.sleep(self.client.rate_limit.poll_seconds)
 
-    def rollout_image(self, timeout_seconds: int = 2700) -> SaladSessionState:
-        """Replace authenticated workers without retaining stale queue consumers."""
+    def rollout_image(
+        self, timeout_seconds: int = 2700, *, force: bool = False
+    ) -> SaladSessionState:
+        """Reuse the requested image or replace stale queue consumers safely."""
         self.ensure()
         deadline = time.monotonic() + timeout_seconds
         group = self.client.get_container_group(self.settings.group_name)
         state = self.status()
-        if state.active_jobs:
-            raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
         if self.estimated_cost(state) >= self.settings.stop_usd:
             raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
-        if group.replicas or self.client.instances(self.settings.group_name):
+        instances = self.client.instances(self.settings.group_name)
+        obsolete = tuple(
+            instance for instance in instances if instance.version != group.version
+        )
+        if not force and group.image == self.settings.worker_image and not obsolete:
+            if group.replicas != self.settings.replicas or group.status not in {
+                "deploying",
+                "running",
+            }:
+                if state.active_jobs:
+                    raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
+                self.start()
+            print(
+                f"Reusing Salad worker image at version {group.version}.",
+                flush=True,
+            )
+            return self.wait_ready(timeout_seconds=timeout_seconds)
+        if state.active_jobs:
+            raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
+        if group.replicas or instances:
             self.stop(reason="credential-refresh")
             while True:
                 group = self.client.get_container_group(self.settings.group_name)
@@ -667,7 +686,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         manager.ensure()
         return 0
     if arguments.command == "rollout-image":
-        state = manager.rollout_image()
+        state = manager.rollout_image(force=arguments.force)
     elif arguments.command == "start":
         state = manager.start()
         if not arguments.no_wait:

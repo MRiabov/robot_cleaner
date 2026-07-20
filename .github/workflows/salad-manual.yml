@@ -79,7 +79,9 @@ jobs:
         run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
 
       - name: Replace authenticated Salad workers
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+        run: >-
+          uv run --no-sync python -m scripts.developer_compute.salad_session
+          rollout-image --force
 
       - name: Submit native queue job
         if: ${{ inputs.workload == 'command' }}

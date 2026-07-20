@@ -18,14 +18,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'workflow_call' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
-
 jobs:
   changes:
     name: Plan Salad CI
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       python_changed: ${{ steps.plan.outputs.python }}
@@ -79,7 +75,10 @@ jobs:
               *) python=true ;;
             esac
             case "$path" in
-              tests/general/*.py) ;;
+              tests/general/*.py | \
+              scripts/developer_compute/salad_api.py | \
+              scripts/developer_compute/salad_session.py)
+                ;;
               *.py | Justfile | pyproject.toml | uv.lock)
                 genesis=true
                 ;;
@@ -131,8 +130,8 @@ jobs:
   worker-image:
     name: Resolve Salad worker image
     needs: changes
-    if: needs.changes.outputs.worker_image_changed == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
+    if: needs.changes.outputs.python_changed == 'true'
+    runs-on: ubuntu-24.04
     environment: salad
     timeout-minutes: 60
     permissions:
@@ -204,14 +203,102 @@ jobs:
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "Salad worker image: \`$value\`" >> "$GITHUB_STEP_SUMMARY"
 
-  salad-ci:
-    name: Execute on Salad
+  salad-lifecycle:
+    name: Prepare Salad workers
     needs: [changes, worker-image]
     if: >-
       always() &&
       needs.changes.outputs.python_changed == 'true' &&
       (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
+    concurrency:
+      group: salad-worker-lifecycle
+      cancel-in-progress: false
+    environment: salad
+    timeout-minutes: 60
+    outputs:
+      current: ${{ steps.current.outputs.value }}
+    env:
+      UV_NO_SYNC: "1"
+      PYTHONPATH: src:.
+      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate }}
+      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_REPLICAS: "4"
+      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
+      SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-ghcr-read-token
+      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-token
+      SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
+      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - id: current
+        name: Reject superseded source head before provider access
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          current_sha=$(git ls-remote origin "refs/heads/${SOURCE_BRANCH}" | cut -f1)
+          if [[ -n "$current_sha" && "$current_sha" == "$EXPECTED_SHA" ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping superseded source head before Salad access." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        if: steps.current.outputs.value == 'true'
+        with:
+          version: "0.11.29"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install lightweight queue coordinator
+        if: steps.current.outputs.value == 'true'
+        run: uv sync --locked --only-group developer-compute --no-install-project
+
+      - name: Materialize coordinator-only credentials
+        if: steps.current.outputs.value == 'true'
+        env:
+          SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
+          SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}
+        run: |
+          umask 077
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          printf '%s' "$SALAD_GITHUB_SOURCE_TOKEN" > "$SALAD_SOURCE_CREDENTIAL_PATH"
+
+      - name: Restore monthly accounting ledger
+        if: steps.current.outputs.value == 'true'
+        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+
+      - name: Reuse or replace authenticated Salad workers
+        if: steps.current.outputs.value == 'true'
+        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+
+      - name: Remove lifecycle credentials
+        if: always()
+        run: >-
+          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
+          "$SALAD_SOURCE_CREDENTIAL_PATH"
+
+  salad-ci:
+    name: Execute on Salad
+    needs: [changes, worker-image, salad-lifecycle]
+    if: >-
+      always() &&
+      needs.changes.outputs.python_changed == 'true' &&
+      needs.salad-lifecycle.result == 'success' &&
+      needs.salad-lifecycle.outputs.current == 'true' &&
+      (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
+    runs-on: ubuntu-24.04
     environment: salad
     timeout-minutes: 120
     env:
@@ -219,12 +306,9 @@ jobs:
       PYTHONPATH: src:.
       SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
       SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
-      SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate || vars.SALAD_WORKER_IMAGE }}
-      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
+      SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate }}
       SALAD_REPLICAS: "4"
       SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
-      SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-ghcr-read-token
-      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-token
       SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
@@ -244,22 +328,15 @@ jobs:
       - name: Install lightweight queue coordinator
         run: uv sync --locked --only-group developer-compute --no-install-project
 
-      - name: Materialize coordinator-only credentials
+      - name: Materialize queue API credential
         env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
-          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
-          SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}
         run: |
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
-          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
-          printf '%s' "$SALAD_GITHUB_SOURCE_TOKEN" > "$SALAD_SOURCE_CREDENTIAL_PATH"
 
       - name: Restore monthly accounting ledger
         run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
-
-      - name: Replace authenticated Salad workers
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
 
       - id: quality
         name: Run static quality on Salad
@@ -323,9 +400,7 @@ jobs:
 
       - name: Remove coordinator credentials
         if: always()
-        run: >-
-          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
-          "$SALAD_SOURCE_CREDENTIAL_PATH"
+        run: rm -f "$SALAD_CREDENTIAL_PATH"
 
       - name: Enforce terminal CI result
         if: always()

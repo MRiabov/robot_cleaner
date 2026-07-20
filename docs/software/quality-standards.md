@@ -10,12 +10,14 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 
-Repository CI uses one fixed OVH self-hosted coordinator and four Salad Batch workers,
-each with eight vCPU and 16 GB RAM. The coordinator does not execute heavy
-commands. Workers incrementally fetch the exact Git revision; only dirty or
-unpushed development state uses a deterministic overlay. The coordinator
-enqueues up to four duration-balanced general shards before waiting and submits
-Genesis only after general succeeds. Genesis receives one worker because its process-global tests
+Repository CI uses GitHub-hosted queue coordinators and four Salad Batch workers,
+each with eight vCPU and 16 GB RAM. Coordinators do not execute heavy commands.
+The fixed OVH control runner owns only the serialized worker lifecycle gate;
+planning, content-addressed image resolution, queue submission, and result
+waiting do not occupy it. Workers incrementally fetch the exact Git revision;
+only dirty or unpushed development state uses a deterministic overlay. A CI
+run enqueues up to four duration-balanced general shards before waiting and
+submits Genesis only after general succeeds. Genesis receives one worker because its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between

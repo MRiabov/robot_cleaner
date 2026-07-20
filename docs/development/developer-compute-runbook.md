@@ -82,17 +82,21 @@ Direct local provider sessions use the same persistent credential through
 
 ## Worker Image
 
+Every code CI resolves the committed worker-input digest before touching Salad.
 CI rebuilds the worker only when `uv.lock`, `pyproject.toml`, the Dockerfile,
 startup script, worker service, command policy, source safety, or boundary
 contracts change. `image-inputs.txt` owns that exact set and `.gcloudignore`
-limits upload to it. CI hashes the committed input blobs and first resolves the
-digest in the Cloud Build result bucket. A cache hit reuses the recorded
+limits upload to it. CI hashes the committed input blobs and resolves the
+digest in the Cloud Build result bucket on every code run. A cache hit reuses the recorded
 immutable image coordinate; only a cache miss invokes Cloud Build. This image
 decision is independent of PR-diff-based test selection, so a later docs commit
 may rerun required tests without rebuilding the same container. Cloud Build
-pushes a content-digest tag and reports an immutable registry digest. The same
-CI run starts the existing group and rolls out the digest using the protected
-GHCR read credential.
+pushes a content-digest tag and reports an immutable registry digest. A short,
+serialized lifecycle job reuses a matching ready group without mutation. It
+cold-replaces workers only when the requested immutable digest differs. The
+manual workflow passes `rollout-image --force` when an operator intentionally
+needs to refresh persistent source or registry credentials without changing
+the image digest.
 
 Salad registry authentication is write-only. Never patch only
 `container.image`; submit the complete container definition and registry
@@ -108,22 +112,36 @@ never run on an older baked environment.
 
 Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
-1. The OVH `robot-ci-control` runner detects affected tiers and hashes the image
-   inputs independently.
-2. Cloud Build runs only when the exact image-input digest has no recorded
-   immutable coordinate.
-3. The same OVH coordinator materializes credentials into mode-0600 files.
-4. It starts or reuses four Batch replicas.
-5. Quality runs first. Full general CI enqueues four duration-balanced jobs
+1. A GitHub-hosted planner detects affected tiers and hashes the image inputs
+   independently.
+2. A GitHub-hosted resolver invokes Cloud Build only when the exact image-input
+   digest has no recorded immutable coordinate.
+3. The OVH `robot-ci-control` runner briefly acquires the
+   `salad-worker-lifecycle` lock. It reuses a matching ready group or, only
+   after proving the complete queue idle, cold-replaces workers for a different
+   immutable image. Before any provider access, it compares the run's source SHA
+   with the current remote branch head and drops superseded runs.
+4. The lifecycle runner deletes its registry and source credentials and
+   releases the lock before tests begin.
+5. A GitHub-hosted queue coordinator submits work independently of the lifecycle
+   runner. Multiple stable-image CI runs may enqueue concurrently; Salad owns
+   scheduling across the four workers.
+6. Quality runs first. Full general CI enqueues four duration-balanced jobs
    before waiting; affected general CI uses one worker's warm testmon cache.
-6. Genesis is submitted only after general succeeds and uses one worker.
-7. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
-8. Credentials are deleted. Workers remain warm for later development.
+7. Genesis is submitted only after general succeeds and uses one worker.
+8. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
+9. The queue API credential is deleted. Workers remain warm for later development.
 
-Workflow/cache metadata alone does not expand the project-test selection to the
-full general and Genesis tiers. A `tests/general`-only change runs affected
-general coverage without Genesis. Runtime, lockfile, task-runner, and Genesis
-changes retain the broader gates.
+The workflow has no run-wide concurrency lock or cancellation because a run may
+already own native provider jobs that GitHub cannot safely interrupt.
+Superseded runs that have not reached Salad are discarded by the serialized
+lifecycle head check; runs already executing provider jobs drain normally while
+a newer run may enqueue against the same stable worker image.
+
+Workflow/cache metadata and coordinator-only Salad API/session code do not
+expand project-test selection to Genesis. A `tests/general`-only or Salad
+control-plane-only change runs affected general coverage without Genesis.
+Runtime, lockfile, task-runner, and Genesis changes retain the broader gates.
 
 The manual `salad-manual.yml` workflow's `dqa-render-acceptance` workload is the
 reproducible render acceptance route. One OVH coordinator refreshes the current
