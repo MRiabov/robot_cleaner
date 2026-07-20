@@ -84,7 +84,7 @@ the registered bundle, then admission fails without an alternate-spawn fallback.
 just check
 just file-size
 just test-general
-uv run --locked pytest tests/general/simulation/test_environment_factory.py tests/general/test_runtime_assets.py tests/genesis/geometry/test_openusd_export.py tests/genesis/environment/test_residential_load_fixture.py -q
+uv run --locked pytest tests/general/simulation/test_environment_factory.py tests/general/simulation/test_runtime_assets.py tests/genesis/geometry/test_openusd_export.py tests/genesis/environment/test_residential_load_fixture.py -q
 ```
 
 ## Demonstration Or Evaluation Artifacts

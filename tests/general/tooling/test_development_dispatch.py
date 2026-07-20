@@ -69,7 +69,7 @@ def test_render_and_validation_profiles_share_capacity_and_telemetry_roots() -> 
             "--locked",
             "pytest",
             "-q",
-            "tests/general/test_render_dispatch.py::test_slot_pool_exposes_exact_configured_capacity",
+            "tests/general/tooling/test_render_dispatch.py::test_slot_pool_exposes_exact_configured_capacity",
         ),
     ],
 )
@@ -88,7 +88,7 @@ def test_validation_command_accepts_only_focused_local_checks(
         ("uv", "run", "--locked", "pytest"),
         ("uv", "run", "--locked", "pytest", "tests/general"),
         ("uv", "run", "--locked", "pytest", "-k", "render"),
-        ("bash", "-c", "pytest tests/general/test_render_dispatch.py"),
+        ("bash", "-c", "pytest tests/general/tooling/test_render_dispatch.py"),
     ],
 )
 def test_validation_command_rejects_full_ci_and_arbitrary_commands(

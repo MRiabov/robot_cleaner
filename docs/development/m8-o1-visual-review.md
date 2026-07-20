@@ -119,7 +119,7 @@ collision member or collision-only obstruction was observed.
 The exact passing current-revision checks were:
 
 - `just check`;
-- `uv run --locked pytest tests/general/test_street_base_stage.py
+- `uv run --locked pytest tests/general/simulation/test_street_base_stage.py
   tests/general/tooling/test_cli_environment_review.py -q` (`5 passed`);
 - `uv run --locked pytest tests/genesis/geometry/test_terrain_evidence.py -q`
   (`20 passed`);
