@@ -107,7 +107,7 @@ model-ready dataset. `DQA-9` remains open.
 
 ```bash
 just check
-uv run --locked pytest -n 0 -q tests/genesis/test_m9_residential_load_contract.py
+uv run --locked pytest -n 0 -q tests/genesis/environment/test_residential_load_contract.py
 just check-genesis-lifecycle
 just prepare-m9-residential-source
 just load-m9-residential-source

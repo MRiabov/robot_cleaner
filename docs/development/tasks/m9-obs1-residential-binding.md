@@ -149,8 +149,8 @@ uv run --locked pytest -n 0 -q \
   tests/general/simulation/test_observation_binding.py \
   tests/general/contracts/test_robot_sensor_rig.py \
   tests/general/simulation/test_truth_separation.py \
-  tests/genesis/test_m9_residential_load_contract.py \
-  tests/genesis/test_m9_robot_sensor_capture_contract.py
+  tests/genesis/environment/test_residential_load_contract.py \
+  tests/genesis/robot/test_robot_sensor_capture_contract.py
 just render-dispatch render-m9-robot-sensor-rig \
   artifacts/milestone-9/robot-sensor-capture \
   'artifacts/milestone-9/environment-source/environment-registration.json artifacts/milestone-9/robot-sensor-capture'
