@@ -146,7 +146,7 @@ Before review, run:
 
 ```bash
 uv run --locked pytest tests/general/simulation/test_runtime_assets.py tests/general/orchestration/test_cli_runtime_assets.py -q
-uv run --locked pytest tests/genesis/test_runtime_assets.py -q
+uv run --locked pytest tests/genesis/runtime/test_runtime_assets.py -q
 just check
 ```
 
