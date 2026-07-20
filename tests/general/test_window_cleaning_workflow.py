@@ -708,7 +708,7 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
     workflow.advance()
     workflow.advance()
 
-    compression_m = 0.021
+    compression_m = 0.016
     workflow.advance()
     excess_command = environment.received_mast_commands[-1]
     assert workflow.phase is WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY

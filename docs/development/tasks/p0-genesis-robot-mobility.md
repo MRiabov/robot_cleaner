@@ -597,9 +597,16 @@ Review revision v14 progressed through acquisition and loss recovery, then
 failed closed at `20.204 mm` compression during a tangent correction. The
 unchanged maximum is `20 mm`; its MP4 SHA-256 is
 `86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
-The policy now mirrors low-contact recovery for over-compression: water off,
-at most four clearance-checked `5 mm` normal release steps toward `10 mm`, then
-resume the same waypoint only on valid contact. R6 remains open.
+Review revision v15 proved that reacting only after the `20 mm` hard ceiling is
+too late: its recovery disabled water and backed away by the complete `20 mm`
+release budget, but the compliant brush had not relaxed to `10 mm`. The failed
+MP4 SHA-256 is
+`9e7d1a5b6e7c72990432b7405d99cc02c3a4f91faa71e3ffd29f05ab56ba31f8`.
+Contact motion now samples feedback at no more than `50 mm` Cartesian intervals
+and regulates outside a soft `5-15 mm` band before reaching the unchanged
+`2-20 mm` hard limits. Water-off release remains in guarded `5 mm` steps, with
+a `60 mm` distance budget to accommodate compliant relaxation; a hard-limit
+sample still pauses rather than being retroactively accepted. R6 remains open.
 
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried

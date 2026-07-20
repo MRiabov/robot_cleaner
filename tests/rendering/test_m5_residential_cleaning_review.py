@@ -95,10 +95,12 @@ def test_renderer_retains_video_when_physics_episode_fails(
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01
+    assert manifest["executor"]["contact_regulation_bounds_m"] == [0.005, 0.015]
+    assert manifest["executor"]["contact_motion_waypoint_spacing_m"] == 0.05
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
     assert manifest["executor"]["contact_approach_waypoint_spacing_m"] == 0.005
     assert manifest["executor"]["maximum_contact_recovery_attempts"] == 2
-    assert manifest["executor"]["maximum_contact_release_steps"] == 4
+    assert manifest["executor"]["maximum_contact_release_steps"] == 12
     assert (tmp_path / "m5-residential-cleaning.mp4").is_file()
 
 
@@ -180,7 +182,9 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01
+    assert manifest["executor"]["contact_regulation_bounds_m"] == [0.005, 0.015]
+    assert manifest["executor"]["contact_motion_waypoint_spacing_m"] == 0.05
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
     assert manifest["executor"]["contact_approach_waypoint_spacing_m"] == 0.005
     assert manifest["executor"]["maximum_contact_recovery_attempts"] == 2
-    assert manifest["executor"]["maximum_contact_release_steps"] == 4
+    assert manifest["executor"]["maximum_contact_release_steps"] == 12

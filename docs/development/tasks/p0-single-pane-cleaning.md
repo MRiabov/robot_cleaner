@@ -254,9 +254,14 @@ Acquisition and recovery now target `10 mm`, centered within the unchanged
 Review revision v14 later measured `20.204 mm` during a tangent correction and
 failed closed above the unchanged `20 mm` ceiling. Its MP4 SHA-256 is
 `86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
-Over-compression during cleaning now disables water and releases normal
-pressure in at most four guarded `5 mm` steps, targeting `10 mm` before water
-and the same waypoint resume. Exhaustion remains terminal.
+Review revision v15 then exhausted the four-step release budget after water was
+disabled; `20 mm` of backoff was insufficient for the compliant brush to relax
+to the `10 mm` target. Its failed MP4 SHA-256 is
+`9e7d1a5b6e7c72990432b7405d99cc02c3a4f91faa71e3ffd29f05ab56ba31f8`.
+The executor now regulates at soft `5-15 mm` thresholds, samples contact motion
+at no more than `50 mm` Cartesian intervals, and permits at most twelve guarded
+`5 mm` water-off release steps. The hard `2-20 mm` acceptance band is unchanged;
+crossing it still pauses and cannot be erased by later recovery.
 
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
