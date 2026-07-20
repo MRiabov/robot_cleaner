@@ -80,7 +80,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v23"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v24"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -89,6 +89,11 @@ M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     future_flex_error_bound_m=0.003,
     safety_margin_m=0.002,
 )
+# The 120 mm brush is taller than the current exact-M8 110 mm top rail. The
+# frame pass therefore targets a rail contact line, not the rail centre: above
+# the glass top but low enough that the inflated brush envelope clears the
+# facade/lintel above the frame.
+_TOP_FRAME_UPPER_CLEARANCE_MARGIN_M = 0.035
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -251,6 +256,9 @@ def build_m5_residential_review_scene(
         if item.semantic_id.startswith(f"{window_id}.mullion")
         and isinstance(item.geometry, BoxGeometry)
     )
+    top_frame = by_id.get(f"{window_id}.frame.top")
+    if top_frame is None or not isinstance(top_frame.geometry, BoxGeometry):
+        raise RuntimeError("M5_REVIEW_TOP_FRAME_GEOMETRY_MISSING")
     geometry = WindowGeometry(
         window_id=window_id,
         frame_id=f"{window_id}.frame",
@@ -269,6 +277,13 @@ def build_m5_residential_review_scene(
             )
             for item in member_objects
             if isinstance(item.geometry, BoxGeometry)
+        ),
+        top_frame_contact_y_m=(
+            top_frame.geometry.center_z_m
+            + top_frame.geometry.size_z_m / 2.0
+            - lower_z_m
+            - parameters.brush_size_m[2] / 2.0
+            - _TOP_FRAME_UPPER_CLEARANCE_MARGIN_M
         ),
     )
     fixture_front_x_m = pane_front_x(parameters)

@@ -5,9 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from robot_cleaner.domain.cleaning import CleaningStrokePhase
 from robot_cleaner.domain.procedural_environment import BoxGeometry
 from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_cleaning import WindowCleaningResult
+from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.simulation.brush import BrushCapabilityMode
 from robot_cleaner.simulation.genesis.robot.cleaning.review import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
@@ -32,6 +34,10 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert review.target.geometry.width_m == pytest.approx(1.268)
     assert review.target.geometry.width_m == source.size_x_m
     assert review.target.geometry.height_m == source.size_z_m
+    assert review.target.geometry.top_frame_contact_y_m == pytest.approx(1.445)
+    assert (
+        review.target.geometry.top_frame_contact_y_m > review.target.geometry.height_m
+    )
     assert "house.window.front.left.frame.west" in review.context_semantic_ids
     assert "house.window.front.left.mullion.center" in review.context_semantic_ids
     assert "house.facade.front.band.1.pier.0" in review.context_semantic_ids
@@ -49,6 +55,27 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.82)
     assert review.window_provider.mapping.pane_center_y_m == pytest.approx(0.25)
     assert review.target.cleaning_start_pose.extension_m > 0.0
+
+
+def test_review_top_frame_pass_targets_exact_frame_contact_line_above_glass() -> None:
+    review = build_m5_residential_review_scene(
+        701, "dublin-zero-setback-bay", "house.window.front.left.pane"
+    )
+    planner = TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12)
+    plan = planner.plan(review.target.geometry, reachable_lower_y_m=0.286)
+    first = plan.strokes[0]
+
+    assert first.phase is CleaningStrokePhase.TOP_FRAME_PASS
+    assert first.start.y_m == pytest.approx(1.445)
+    assert first.start.y_m > review.target.geometry.height_m
+    head = review.window_provider.contact_head_target_for(
+        review.target,
+        first.start,
+    )
+
+    assert head[2] > review.window_provider.mapping.pane_center_z_m + (
+        review.target.geometry.height_m / 2.0
+    )
 
 
 def test_review_scene_fails_when_requested_pane_is_not_cleanable() -> None:

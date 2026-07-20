@@ -735,7 +735,10 @@ Completion is hierarchical and evidence-backed:
   side-to-side reciprocating passes over the top frame ledge assembly,
   including the tops of internal frame members, then completes upper, middle,
   and lower horizontal boxes in order. The top-frame pass is not a separate
-  all-frame cleaning phase. These are
+  all-frame cleaning phase. It uses an explicit frame-contact line above the
+  glass top and, where exact frame geometry is available, below the top rail's
+  upper edge by enough margin for the full brush envelope to clear the adjacent
+  facade/lintel. These are
   window-wide boxes, not a set of boxes repeated for every panel. Each box uses
   a continuous N-like path within each safe contacted pane span:
   alternating approximately vertical coverage strokes joined by angled

@@ -149,9 +149,14 @@ class CartesianPaneMapping:
         contact_depth_m: float | None = None,
     ) -> MastTargetPose:
         """Solve the yaw/elevation/extension pose for one brush-front point."""
+        maximum_y_m = (
+            geometry.top_frame_contact_y_m
+            if isinstance(geometry, WindowGeometry)
+            and geometry.top_frame_contact_y_m is not None
+            else geometry.height_m
+        )
         if not (
-            0.0 <= point.x_m <= geometry.width_m
-            and 0.0 <= point.y_m <= geometry.height_m
+            0.0 <= point.x_m <= geometry.width_m and 0.0 <= point.y_m <= maximum_y_m
         ):
             raise ValueError("pane-local point lies outside target geometry")
         selected_contact_depth_m = (
