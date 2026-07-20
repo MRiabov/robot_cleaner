@@ -35,7 +35,11 @@ class M8FinalSceneAssets:
     o8_asset_root: Path
 
 
-def add_m8_final_asset_arguments(parser: ArgumentParser) -> None:
+def add_m8_final_asset_arguments(
+    parser: ArgumentParser,
+    *,
+    default_o8_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+) -> None:
     """Add the common locked-asset inputs to an integrated-scene parser."""
     parser.add_argument(
         "--texture-manifest",
@@ -51,7 +55,7 @@ def add_m8_final_asset_arguments(parser: ArgumentParser) -> None:
         "--o8-profile",
         type=O8CatalogProfile,
         choices=tuple(O8CatalogProfile),
-        default=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        default=default_o8_profile,
     )
     parser.add_argument(
         "--o7-source-manifest",
