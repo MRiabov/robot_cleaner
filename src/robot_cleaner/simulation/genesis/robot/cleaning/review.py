@@ -80,7 +80,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v21"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v22"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -555,6 +555,7 @@ def _review_manifest(
             ),
             "maximum_contact_recovery_attempts": (MAXIMUM_CONTACT_RECOVERY_ATTEMPTS),
             "maximum_contact_release_steps": MAXIMUM_CONTACT_RELEASE_STEPS,
+            "episode_step_budget": run.manifest.episode_step_budget,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
