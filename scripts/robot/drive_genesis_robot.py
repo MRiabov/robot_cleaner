@@ -198,6 +198,7 @@ def control_environment(
             while not exit_requested:
                 started_at = time.monotonic()
                 input_events = controls.read_available()
+                drive_transitions: list[DriveTarget] = []
                 for event in input_events:
                     key = event.key
                     normalized = key.lower()
@@ -207,6 +208,14 @@ def control_environment(
                         else:
                             pressed_keys.discard(normalized)
                     if not event.pressed:
+                        if (
+                            controls.continuous
+                            and runtime.physical_mode is PhysicalMode.MOBILITY
+                            and normalized in {"w", "a", "s", "d"}
+                        ):
+                            drive_transitions.append(
+                                DriveTarget.from_pressed(pressed_keys)
+                            )
                         continue
                     if normalized in {"q", "\x1b"}:
                         exit_requested = True
@@ -229,6 +238,10 @@ def control_environment(
                         if controls.continuous:
                             if normalized == "c":
                                 pressed_keys.difference_update({"a", "d"})
+                            if normalized in {"w", "a", "s", "d", "c"}:
+                                drive_transitions.append(
+                                    DriveTarget.from_pressed(pressed_keys)
+                                )
                         else:
                             drive_target, _ = drive_target.apply(key)
                         continue
@@ -280,6 +293,27 @@ def control_environment(
                 if exit_requested:
                     break
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
+                    # Genesis physics can take longer than a short key tap. Preserve
+                    # every state transition except the final state, which the normal
+                    # cycle below applies. Otherwise a press and release queued during
+                    # one step collapse to an idle target and the robot never moves.
+                    for transition in drive_transitions[:-1]:
+                        sequence_id += 1
+                        _require_drive(runtime, environment, sequence_id, transition)
+                        transition_remaining_steps = max(
+                            0,
+                            round(CONTROL_PERIOD_S / environment.time_step_s) - 1,
+                        )
+                        if transition_remaining_steps:
+                            environment.step(transition_remaining_steps)
+                        logger.debug(
+                            "simulation.manual_drive_transition_applied",
+                            source="viewer",
+                            command_sequence_id=sequence_id,
+                            drive_linear_mps=transition.linear_mps,
+                            drive_angular_radps=transition.angular_radps,
+                            reason="coalesced_viewer_input",
+                        )
                     sequence_id += 1
                     _require_drive(runtime, environment, sequence_id, drive_target)
                     steps_already_advanced = 1
