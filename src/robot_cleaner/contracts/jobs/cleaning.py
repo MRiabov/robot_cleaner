@@ -172,7 +172,7 @@ class WindowTarget(BaseModel):
 class CleaningStrokePhase(StrEnum):
     """Deterministic top-first phase ordering for normal window cleaning."""
 
-    TOP_CONDITIONING = "TOP_CONDITIONING"
+    TOP_FRAME_PASS = "TOP_FRAME_PASS"
     UPPER_BOX = "UPPER_BOX"
     MIDDLE_BOX = "MIDDLE_BOX"
     LOWER_BOX = "LOWER_BOX"

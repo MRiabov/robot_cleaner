@@ -30,12 +30,14 @@ BRUSH_WIDTH_M = 0.35
 BRUSH_HEIGHT_M = 0.12
 FOOTPRINT_SAMPLE_SPACING_M = 0.025
 NUMERIC_TOLERANCE_M = 1.0e-9
+VISUAL_FRAME_WIDTH_M = 0.075
 PHASE_COLORS = {
-    CleaningStrokePhase.TOP_CONDITIONING: "#1f77b4",
+    CleaningStrokePhase.TOP_FRAME_PASS: "#1f77b4",
     CleaningStrokePhase.UPPER_BOX: "#00a878",
     CleaningStrokePhase.MIDDLE_BOX: "#ff8c00",
     CleaningStrokePhase.LOWER_BOX: "#8e44ad",
 }
+type Rect = tuple[float, float, float, float]
 
 
 def review_window() -> WindowGeometry:
@@ -136,23 +138,24 @@ def _draw_window(axes: Axes, geometry: WindowGeometry) -> None:
         )
     )
     for panel in geometry.panels:
+        glass_x_m, glass_y_m, glass_width_m, glass_height_m = _glass_rect(panel)
         axes.add_patch(
             Rectangle(
-                (panel.lower_x_m, panel.lower_y_m),
-                panel.width_m,
-                panel.height_m,
+                (glass_x_m, glass_y_m),
+                glass_width_m,
+                glass_height_m,
                 facecolor="#edf8fc",
                 edgecolor="#37474f",
                 linewidth=1.6,
                 zorder=1,
             )
         )
-    for member in geometry.exterior_members:
+    for frame_x_m, frame_y_m, frame_width_m, frame_height_m in _frame_rects(geometry):
         axes.add_patch(
             Rectangle(
-                (member.lower_x_m, 0.0),
-                member.upper_x_m - member.lower_x_m,
-                geometry.height_m,
+                (frame_x_m, frame_y_m),
+                frame_width_m,
+                frame_height_m,
                 facecolor="#606b72",
                 edgecolor="#263238",
                 linewidth=1.0,
@@ -183,8 +186,170 @@ def _phase_samples(strokes: tuple[CleaningStroke, ...]) -> np.ndarray:
     return np.concatenate(tuple(_stroke_samples(stroke) for stroke in strokes))
 
 
+def _glass_rect(panel: WindowPanelGeometry) -> Rect:
+    inset_m = min(
+        VISUAL_FRAME_WIDTH_M,
+        max(panel.width_m, panel.height_m) / 3.0,
+        panel.width_m / 2.0 - 1.0e-6,
+        panel.height_m / 2.0 - 1.0e-6,
+    )
+    return (
+        panel.lower_x_m + inset_m,
+        panel.lower_y_m + inset_m,
+        panel.width_m - 2.0 * inset_m,
+        panel.height_m - 2.0 * inset_m,
+    )
+
+
+def _top_frame_rect(panel: WindowPanelGeometry) -> Rect:
+    inset_x_m = min(
+        VISUAL_FRAME_WIDTH_M,
+        panel.width_m / 2.0 - 1.0e-6,
+    )
+    return (
+        panel.lower_x_m + inset_x_m,
+        panel.upper_y_m - VISUAL_FRAME_WIDTH_M,
+        panel.width_m - 2.0 * inset_x_m,
+        VISUAL_FRAME_WIDTH_M,
+    )
+
+
+def _top_frame_rects(geometry: WindowGeometry) -> tuple[Rect, ...]:
+    return tuple(
+        _top_frame_rect(panel)
+        for panel in geometry.panels
+        if panel.upper_y_m > geometry.height_m - VISUAL_FRAME_WIDTH_M
+    )
+
+
+def _frame_rects(geometry: WindowGeometry) -> tuple[Rect, ...]:
+    frame_rects: list[Rect] = [
+        (0.0, 0.0, geometry.width_m, VISUAL_FRAME_WIDTH_M),
+        (
+            0.0,
+            geometry.height_m - VISUAL_FRAME_WIDTH_M,
+            geometry.width_m,
+            VISUAL_FRAME_WIDTH_M,
+        ),
+        (0.0, 0.0, VISUAL_FRAME_WIDTH_M, geometry.height_m),
+        (
+            geometry.width_m - VISUAL_FRAME_WIDTH_M,
+            0.0,
+            VISUAL_FRAME_WIDTH_M,
+            geometry.height_m,
+        ),
+    ]
+    frame_rects.extend(
+        (
+            member.lower_x_m,
+            0.0,
+            member.upper_x_m - member.lower_x_m,
+            geometry.height_m,
+        )
+        for member in geometry.exterior_members
+    )
+    x_edges = sorted(
+        {panel.lower_x_m for panel in geometry.panels}
+        | {panel.upper_x_m for panel in geometry.panels}
+    )
+    y_edges = sorted(
+        {panel.lower_y_m for panel in geometry.panels}
+        | {panel.upper_y_m for panel in geometry.panels}
+    )
+    for left_x_m, right_x_m in zip(x_edges, x_edges[1:]):
+        if right_x_m <= left_x_m:
+            continue
+        for lower_y_m, upper_y_m in zip(y_edges, y_edges[1:]):
+            if upper_y_m <= lower_y_m:
+                continue
+            covered = any(
+                panel.lower_x_m <= left_x_m + 1.0e-9
+                and panel.upper_x_m >= right_x_m - 1.0e-9
+                and panel.lower_y_m <= lower_y_m + 1.0e-9
+                and panel.upper_y_m >= upper_y_m - 1.0e-9
+                for panel in geometry.panels
+            )
+            if not covered:
+                frame_rects.append(
+                    (left_x_m, lower_y_m, right_x_m - left_x_m, upper_y_m - lower_y_m)
+                )
+    return tuple(frame_rects)
+
+
+def _stroke_surface_rects(
+    geometry: WindowGeometry, stroke: CleaningStroke
+) -> tuple[Rect, ...]:
+    if stroke.surface is CleaningStrokeSurface.FRAME_TOP:
+        top_frame_by_panel_id = {
+            panel.panel_id: rect
+            for panel, rect in zip(
+                (
+                    panel
+                    for panel in geometry.panels
+                    if panel.upper_y_m > geometry.height_m - VISUAL_FRAME_WIDTH_M
+                ),
+                _top_frame_rects(geometry),
+                strict=True,
+            )
+        }
+        selected = top_frame_by_panel_id.get(stroke.contact_region_id)
+        return tuple((selected,) if selected is not None else ())
+    return tuple(
+        _glass_rect(panel)
+        for panel in geometry.panels
+        if panel.panel_id == stroke.contact_region_id
+    )
+
+
+def _intersect_rect(left: Rect, right: Rect) -> Rect | None:
+    left_x, left_y, left_width, left_height = left
+    right_x, right_y, right_width, right_height = right
+    lower_x_m = max(left_x, right_x)
+    lower_y_m = max(left_y, right_y)
+    upper_x_m = min(left_x + left_width, right_x + right_width)
+    upper_y_m = min(left_y + left_height, right_y + right_height)
+    if upper_x_m <= lower_x_m or upper_y_m <= lower_y_m:
+        return None
+    return (lower_x_m, lower_y_m, upper_x_m - lower_x_m, upper_y_m - lower_y_m)
+
+
+def _draw_brush_footprint(
+    axes: Axes,
+    geometry: WindowGeometry,
+    stroke: CleaningStroke,
+    x_m: float,
+    y_m: float,
+    brush_color: str,
+    *,
+    edge: bool,
+) -> None:
+    footprint = (
+        x_m - BRUSH_WIDTH_M / 2.0,
+        y_m - BRUSH_HEIGHT_M / 2.0,
+        BRUSH_WIDTH_M,
+        BRUSH_HEIGHT_M,
+    )
+    for surface in _stroke_surface_rects(geometry, stroke):
+        clipped = _intersect_rect(footprint, surface)
+        if clipped is None:
+            continue
+        axes.add_patch(
+            Rectangle(
+                (clipped[0], clipped[1]),
+                clipped[2],
+                clipped[3],
+                facecolor=brush_color,
+                edgecolor=brush_color if edge else "none",
+                linewidth=0.25,
+                alpha=0.04,
+                zorder=3,
+            )
+        )
+
+
 def _draw_strokes(
     axes: Axes,
+    geometry: WindowGeometry,
     phase: CleaningStrokePhase,
     strokes: tuple[CleaningStroke, ...],
 ) -> None:
@@ -192,32 +357,44 @@ def _draw_strokes(
     upper_x_m = max(max(stroke.start.x_m, stroke.end.x_m) for stroke in strokes)
     lower_y_m = min(min(stroke.start.y_m, stroke.end.y_m) for stroke in strokes)
     upper_y_m = max(max(stroke.start.y_m, stroke.end.y_m) for stroke in strokes)
-    axes.add_patch(
-        Rectangle(
-            (lower_x_m - BRUSH_WIDTH_M / 2.0, lower_y_m - BRUSH_HEIGHT_M / 2.0),
-            upper_x_m - lower_x_m + BRUSH_WIDTH_M,
-            upper_y_m - lower_y_m + BRUSH_HEIGHT_M,
-            fill=False,
-            edgecolor="#00a63c",
-            linewidth=1.5,
-            zorder=2,
-        )
+    phase_box = (
+        lower_x_m - BRUSH_WIDTH_M / 2.0,
+        lower_y_m - BRUSH_HEIGHT_M / 2.0,
+        upper_x_m - lower_x_m + BRUSH_WIDTH_M,
+        upper_y_m - lower_y_m + BRUSH_HEIGHT_M,
     )
-    brush_color = PHASE_COLORS[phase]
-    samples = _phase_samples(strokes)
-    for sample_index, (x_m, y_m) in enumerate(samples):
-        axes.add_patch(
-            Rectangle(
-                (x_m - BRUSH_WIDTH_M / 2.0, y_m - BRUSH_HEIGHT_M / 2.0),
-                BRUSH_WIDTH_M,
-                BRUSH_HEIGHT_M,
-                facecolor=brush_color,
-                edgecolor=brush_color if sample_index % 8 == 0 else "none",
-                linewidth=0.25,
-                alpha=0.035,
-                zorder=2,
+    seen_surface_rects: set[Rect] = set()
+    for stroke in strokes:
+        for surface in _stroke_surface_rects(geometry, stroke):
+            clipped = _intersect_rect(phase_box, surface)
+            if clipped is None or clipped in seen_surface_rects:
+                continue
+            seen_surface_rects.add(clipped)
+            axes.add_patch(
+                Rectangle(
+                    (clipped[0], clipped[1]),
+                    clipped[2],
+                    clipped[3],
+                    fill=False,
+                    edgecolor="#00a63c",
+                    linewidth=1.5,
+                    zorder=3,
+                )
             )
-        )
+    brush_color = PHASE_COLORS[phase]
+    sample_index = 0
+    for stroke in strokes:
+        for x_m, y_m in _stroke_samples(stroke):
+            _draw_brush_footprint(
+                axes,
+                geometry,
+                stroke,
+                float(x_m),
+                float(y_m),
+                brush_color,
+                edge=sample_index % 8 == 0,
+            )
+            sample_index += 1
     for stroke in strokes:
         axes.annotate(
             "",
@@ -231,7 +408,7 @@ def _draw_strokes(
                 "shrinkA": 0.0,
                 "shrinkB": 0.0,
             },
-            zorder=3,
+            zorder=4,
         )
 
 
@@ -267,7 +444,7 @@ def _numpy_coverage(
                 <= BRUSH_HEIGHT_M / 2.0 + NUMERIC_TOLERANCE_M
             )
             phase_mask[np.ix_(y_mask, x_mask)] = True
-        if phase is CleaningStrokePhase.TOP_CONDITIONING:
+        if phase is CleaningStrokePhase.TOP_FRAME_PASS:
             phase_coverage[phase.value] = 0.0
             continue
         swept_mask |= phase_mask
@@ -402,7 +579,7 @@ def _render_figure(
 ) -> None:
     phases = tuple(by_phase)
     titles = (
-        "1. Five frame-top conditioning sweeps",
+        "1. Five passes over top frames",
         "2. Window-wide upper N box (250 mm)",
         "3. Window-wide middle N box",
         "4. Window-wide lower N box",
@@ -410,7 +587,7 @@ def _render_figure(
     figure, axes_grid = plt.subplots(2, 2, figsize=(10, 9), dpi=180)
     for axes, phase, panel_title in zip(axes_grid.flat, phases, titles, strict=True):
         _draw_window(axes, geometry)
-        _draw_strokes(axes, phase, by_phase[phase])
+        _draw_strokes(axes, geometry, phase, by_phase[phase])
         axes.set_title(panel_title, fontsize=11)
     figure.suptitle(title, fontsize=14)
     figure.tight_layout(rect=(0.0, 0.0, 1.0, 0.96))
@@ -427,7 +604,7 @@ def analyze(output_directory: Path) -> None:
     )
     plan = planner.plan(geometry)
     phases = (
-        CleaningStrokePhase.TOP_CONDITIONING,
+        CleaningStrokePhase.TOP_FRAME_PASS,
         CleaningStrokePhase.UPPER_BOX,
         CleaningStrokePhase.MIDDLE_BOX,
         CleaningStrokePhase.LOWER_BOX,
@@ -478,7 +655,7 @@ def analyze(output_directory: Path) -> None:
             "total_segment_count": len(plan.strokes),
             "phase_order": [phase.value for phase in phases],
             "phase_handoffs": phase_handoffs,
-            "top_conditioning_surface": CleaningStrokeSurface.FRAME_TOP.value,
+            "top_frame_pass_surface": CleaningStrokeSurface.FRAME_TOP.value,
             "phases": {
                 phase.value: _phase_metrics(by_phase[phase]) for phase in phases
             },
