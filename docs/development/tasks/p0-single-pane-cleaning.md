@@ -37,6 +37,14 @@ but it must not become a separately repeated panel-cleaning phase. The drawing
 expresses coverage order; measured contact, force, clearance, snag, stability,
 and reach gates remain authoritative for every physical segment.
 
+Within each box, the deterministic column set includes the brush-safe left and
+right edge anchors of every intersected pane. A `350 mm` brush therefore places
+its centre half a brush width inside a pane edge (or at one clamped centre for a
+pane no wider than the brush), sweeps the pane-box corners, and only then
+advances across the next internal member. These anchors are best estimates when
+perception is imperfect, not permission to override uncertainty-inflated
+clearance or measured contact limits.
+
 ## Source Requirements
 
 - Product requirement: [Story 5: Autonomous Pane Cleaning](../../product/prd.md#story-5-autonomous-pane-cleaning), [Story 6: Water Supply Flexibility](../../product/prd.md#story-6-water-supply-flexibility), and [P0 safety requirements](../../product/prd.md#112-safety-and-stability).

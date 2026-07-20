@@ -381,7 +381,10 @@ Implement:
 - A continuous N-like path inside each box: alternating approximately vertical
   coverage strokes joined by angled lateral advances (nominally around `30°`,
   adjusted to close coverage gaps). The upper box uses approximately `0.25 m`
-  strokes; middle and lower boxes use broader `0.50-0.75 m` strokes.
+  strokes; middle and lower boxes use broader `0.50-0.75 m` strokes. Add the
+  brush-safe left and right edge columns of every pane intersected by the box,
+  so its swept footprint reaches each pane-box corner before crossing to the
+  next pane.
 - Window-level ordering: the complete upper box finishes before the middle box,
   and the complete middle box before the lower box. An individual panel top may
   receive one or two extra strokes, but not a separately repeated panel phase.
