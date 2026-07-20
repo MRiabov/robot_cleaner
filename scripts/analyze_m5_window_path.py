@@ -201,24 +201,12 @@ def _glass_rect(panel: WindowPanelGeometry) -> Rect:
     )
 
 
-def _top_frame_rect(panel: WindowPanelGeometry) -> Rect:
-    inset_x_m = min(
-        VISUAL_FRAME_WIDTH_M,
-        panel.width_m / 2.0 - 1.0e-6,
-    )
+def _top_frame_rect(geometry: WindowGeometry) -> Rect:
     return (
-        panel.lower_x_m + inset_x_m,
-        panel.upper_y_m - VISUAL_FRAME_WIDTH_M,
-        panel.width_m - 2.0 * inset_x_m,
+        0.0,
+        geometry.height_m - VISUAL_FRAME_WIDTH_M,
+        geometry.width_m,
         VISUAL_FRAME_WIDTH_M,
-    )
-
-
-def _top_frame_rects(geometry: WindowGeometry) -> tuple[Rect, ...]:
-    return tuple(
-        _top_frame_rect(panel)
-        for panel in geometry.panels
-        if panel.upper_y_m > geometry.height_m - VISUAL_FRAME_WIDTH_M
     )
 
 
@@ -280,20 +268,7 @@ def _stroke_surface_rects(
     geometry: WindowGeometry, stroke: CleaningStroke
 ) -> tuple[Rect, ...]:
     if stroke.surface is CleaningStrokeSurface.FRAME_TOP:
-        top_frame_by_panel_id = {
-            panel.panel_id: rect
-            for panel, rect in zip(
-                (
-                    panel
-                    for panel in geometry.panels
-                    if panel.upper_y_m > geometry.height_m - VISUAL_FRAME_WIDTH_M
-                ),
-                _top_frame_rects(geometry),
-                strict=True,
-            )
-        }
-        selected = top_frame_by_panel_id.get(stroke.contact_region_id)
-        return tuple((selected,) if selected is not None else ())
+        return (_top_frame_rect(geometry),)
     return tuple(
         _glass_rect(panel)
         for panel in geometry.panels
