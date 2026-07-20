@@ -37,7 +37,7 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert "rollout-image" in text
     assert "start --no-wait" not in text
     assert "wait-ready" not in text
-    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
     assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in text
     assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
 
@@ -55,7 +55,7 @@ def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
     assert "--provider salad" in text
     assert "scripts.developer_compute.salad_session" in text
     assert "start --no-wait" not in text
-    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}" in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
     assert "wait-ready" not in text
     assert pilot["timeout-minutes"] == 90
     assert pilot["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"

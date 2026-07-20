@@ -62,6 +62,7 @@ Secrets:
 
 - `SALAD_API_KEY`
 - `SALAD_GHCR_READ_TOKEN` (dedicated package-read credential)
+- `SALAD_GITHUB_SOURCE_TOKEN` (persistent read-only Git source PAT)
 - `CLOUDFLARE_S3_API_ENDPOINT`
 - `CLOUDFLARE_R2_ACCESS_KEY_ID`
 - `CLOUDFLARE_SECRET_ACCESS_KEY`
@@ -69,17 +70,15 @@ Secrets:
 Google Cloud Build reads its GHCR write credential from Google Secret Manager;
 that credential is not stored in GitHub. GitHub OIDC must restrict the Cloud
 Build service-account binding to this repository. Workers receive none of these
-durable provider credentials. CI and the manual pilot use the built-in
-repository-read-only `github.token` as the source credential. Each run refreshes
-the complete Salad container configuration before dispatch because the token is
-short-lived. Workers expose it to Git only through `GIT_ASKPASS` over HTTPS,
-never in a clone URL, command argument, or queue request, and remove it from the
-environment used to execute repository code.
+durable provider credentials. CI, manual pilots, and direct remote dispatch use
+the protected persistent read-only `SALAD_GITHUB_SOURCE_TOKEN` as the Git source
+credential. Salad injects it into the container environment. Workers expose it
+to Git only through `GIT_ASKPASS` over HTTPS, never in a clone URL, command
+argument, or queue request, and remove it from the environment used to execute
+repository code.
 
-Direct local provider sessions require a separate fine-grained GitHub token
-restricted to this repository with Contents read permission, supplied through
-`SALAD_SOURCE_CREDENTIAL_PATH`. Never substitute a classic `repo` token. A
-workflow-dispatched pilot needs no separately managed source token.
+Direct local provider sessions use the same persistent credential through
+`SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
 
 The current environment name is retained to avoid a risky secret migration
 during the cutover; it is the authoritative CI environment despite the legacy

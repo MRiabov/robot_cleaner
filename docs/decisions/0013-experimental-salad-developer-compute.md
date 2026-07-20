@@ -28,13 +28,12 @@ Genesis remains one sequential job. The group stays warm and scales to zero
 after 25 observed idle minutes only when no queue job is pending or running.
 
 Do not make Salad containers GitHub self-hosted runners. Workers have no Salad,
-registry, or durable object-store credential. Each GitHub coordinator run gives
-the group its short-lived, repository-read-only workflow token, and workers use
+registry, or durable object-store credential. The group receives a persistent
+read-only GitHub source PAT through its container environment, and workers use
 Git's non-interactive askpass interface over HTTPS to incrementally fetch an
 exact commit into a warm bare cache. The token is absent from the remote URL,
-queue request, command arguments, and repository command environment. Every
-coordinator run refreshes the full container configuration before dispatch so
-an expired token is never reused. Only dirty or unpushed development state uses
+queue request, command arguments, and repository command environment. Only
+dirty or unpushed development state uses
 a deterministic patch and safe-untracked overlay plus expiring R2 capabilities. An immutable
 claim is created before execution; redelivery after the claim is terminal
 `SALAD_WORKER_INTERRUPTED`, and command failures are returned as terminal data.

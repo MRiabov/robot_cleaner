@@ -65,7 +65,7 @@ jobs:
         env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
           SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
-          SALAD_GITHUB_SOURCE_TOKEN: ${{ github.token }}
+          SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}
         run: |
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
