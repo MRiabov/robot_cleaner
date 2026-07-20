@@ -138,7 +138,7 @@ def test_held_drive_keys_command_full_speed_until_release() -> None:
     assert DriveTarget.from_pressed(set()) == DriveTarget()
 
 
-def test_viewer_tap_is_applied_before_a_coalesced_release(
+def test_repeated_viewer_hold_is_coalesced_before_release(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class _Runtime:
@@ -151,6 +151,8 @@ def test_viewer_tap_is_applied_before_a_coalesced_release(
             self._batches = iter(
                 (
                     (
+                        ManualInputEvent("w", True),
+                        ManualInputEvent("w", True),
                         ManualInputEvent("w", True),
                         ManualInputEvent("w", False),
                     ),
@@ -218,6 +220,10 @@ def test_viewer_tap_is_applied_before_a_coalesced_release(
     )
     assert transition_log["drive_linear_mps"] == 0.2
     assert transition_log["reason"] == "coalesced_viewer_input"
+    input_log = next(
+        entry for entry in logs if entry["event"] == "simulation.manual_input_applied"
+    )
+    assert input_log["repeated_hold_event_count"] == 2
 
 
 def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None:

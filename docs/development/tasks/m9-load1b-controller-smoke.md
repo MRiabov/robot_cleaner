@@ -78,9 +78,12 @@ imported-mesh appearance. Native terrain and the articulated robot are rigid.
 The prebuilt scene is transferred without a second initialization, scene, or
 build, then the established runtime-authorized WASD and mast loop captures
 press/release events from the focused Genesis window through a live viewer
-plugin. The plugin attaches to Pyglet's active event-handler stack after build,
-rather than relying only on Genesis's window-level keybinding table. Before
-enabling that manual authority, the developer
+binding. The integration registers Genesis-native keybindings after scene build,
+using `HOLD` for continuous drive and mast inputs and `RELEASE` to stop them.
+Because Genesis emits `HOLD` on every simulation step, the controller coalesces
+repeated callbacks that do not change the held-key set. This preserves a genuine
+press/release tap without turning every held frame into another physics-command
+transition. Before enabling that manual authority, the developer
 command may advance at most five additional seconds of simulation in one-second
 increments. It does not assign pose or velocity, and fails closed unless the
 measured planar and angular speeds reach the existing `0.02 m/s` and
@@ -119,6 +122,26 @@ received. Registration failures retain their exception type and message. This
 distinguishes live viewer delivery failures from runtime or actuator failures
 without treating debug telemetry as acceptance evidence.
 
+The bounded keyboard-evidence recipe drives that same interface through the OS,
+not through a direct controller call. Under an isolated X display it focuses the
+actual Genesis viewer, injects XTest `W` down/up events, requires at least
+`0.10 m` of measured planar displacement, then injects `Q` and records the
+before, moving, and stopped frames plus a contact sheet and hashed JSON report:
+
+```bash
+just render-dispatch render-m8-final-runtime-keyboard-evidence \
+  artifacts/milestone-8/final-runtime-keyboard-evidence \
+  '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-keyboard-evidence' \
+  local 1
+```
+
+The seed-811 run received 83 native `W` HOLD callbacks and one `W` RELEASE,
+coalesced the repeated held state, and measured `0.102956 m` between the initial
+and moving observations. Its result is developer evidence that Genesis-window
+keyboard delivery reaches the runtime-authorized controller and moves the
+integrated robot; it is not M8 acceptance, M9 qualification, route execution,
+cleaning contact, or policy evidence.
+
 The seed-811 `dublin-street-close` grade-3 integrated diagnostic materialized
 509 rigid and 1,645 kinematic semantics. It reached the stationary gate after
 500 additional steps (`0.018303 m/s` planar and `0.031627 rad/s` angular),
@@ -147,6 +170,10 @@ just render-dispatch render-m8-final-runtime-smoke \
   artifacts/milestone-8/final-runtime-control
 just render-dispatch render-m8-final-runtime-viewer-smoke \
   artifacts/milestone-8/final-runtime-control
+just render-dispatch render-m8-final-runtime-keyboard-evidence \
+  artifacts/milestone-8/final-runtime-keyboard-evidence \
+  '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-keyboard-evidence' \
+  local 1
 ```
 
 The ignored JSON report preserves the exact source and runtime identities and

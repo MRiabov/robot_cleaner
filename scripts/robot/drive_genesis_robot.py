@@ -205,17 +205,24 @@ def control_environment(
                 started_at = time.monotonic()
                 input_events = controls.read_available()
                 drive_transitions: list[DriveTarget] = []
+                repeated_hold_event_count = 0
                 for event in input_events:
                     key = event.key
                     normalized = key.lower()
+                    held_state_changed = False
                     if controls.continuous:
+                        was_pressed = normalized in pressed_keys
                         if event.pressed:
                             pressed_keys.add(normalized)
                         else:
                             pressed_keys.discard(normalized)
+                        held_state_changed = event.pressed != was_pressed
+                        if event.pressed and not held_state_changed:
+                            repeated_hold_event_count += 1
                     if not event.pressed:
                         if (
                             controls.continuous
+                            and held_state_changed
                             and runtime.physical_mode is PhysicalMode.MOBILITY
                             and normalized in {"w", "a", "s", "d"}
                         ):
@@ -243,8 +250,16 @@ def control_environment(
                             continue
                         if controls.continuous:
                             if normalized == "c":
+                                steering_was_active = bool(
+                                    pressed_keys.intersection({"a", "d"})
+                                )
                                 pressed_keys.difference_update({"a", "d"})
-                            if normalized in {"w", "a", "s", "d", "c"}:
+                            else:
+                                steering_was_active = False
+                            if (
+                                normalized in {"w", "a", "s", "d"}
+                                and held_state_changed
+                            ) or (normalized == "c" and steering_was_active):
                                 drive_transitions.append(
                                     DriveTarget.from_pressed(pressed_keys)
                                 )
@@ -285,6 +300,7 @@ def control_environment(
                         "simulation.manual_input_applied",
                         source="viewer" if controls.continuous else "terminal",
                         input_event_count=len(input_events),
+                        repeated_hold_event_count=repeated_hold_event_count,
                         physical_mode=runtime.physical_mode.value,
                         pressed_keys=tuple(sorted(pressed_keys)),
                         drive_linear_mps=drive_target.linear_mps,
