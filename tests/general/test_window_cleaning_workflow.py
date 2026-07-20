@@ -725,15 +725,18 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
 
     compression_m = 0.0149
     workflow.advance()
-    second_release = environment.received_mast_commands[-1]
     assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
     assert excess_command.extension_m - first_release.extension_m == pytest.approx(
         0.005
     )
-    assert first_release.extension_m - second_release.extension_m == pytest.approx(
-        0.005
-    )
+    assert environment.received_mast_commands[-1] == first_release
+    assert environment.received_mast_velocity_commands[-1].hold_duration_s == 0.5
 
+    current = workflow.runtime.safety_inputs
+    assert current is not None
+    workflow.runtime.update_safety_inputs(
+        current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+    )
     workflow.advance()
     assert workflow.phase is WindowCleaningPhase.CLEANING
     assert environment.water_enabled is True
