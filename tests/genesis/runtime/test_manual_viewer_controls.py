@@ -1,46 +1,69 @@
 """Genesis-specific checks for manual viewer key ownership."""
 
+import genesis as gs
 import pytest
-from genesis.vis.keybindings import Key
-from genesis.vis.viewer_plugins import ViewerPlugin
+from genesis.vis.keybindings import Key, KeyAction, Keybind, Keybindings
 from structlog.testing import capture_logs
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_CONTROLS,
-    ManualViewerControlsPlugin,
     register_manual_viewer_controls,
 )
 
 
 class _ViewerRegistry:
     def __init__(self) -> None:
-        self.plugin: ViewerPlugin | None = None
+        self.keybindings = Keybindings(
+            (
+                Keybind("genesis_world_frame", Key.W),
+                Keybind("genesis_save_image", Key.S),
+                Keybind("genesis_camera_rotation", Key.A),
+            )
+        )
+        self.overwrite: bool | None = None
 
-    def add_plugin(self, plugin: ViewerPlugin) -> ViewerPlugin:
-        self.plugin = plugin
-        return plugin
+    def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None:
+        self.overwrite = overwrite
+        for keybind in keybinds:
+            self.keybindings.register(keybind, overwrite)
 
 
-def test_robot_controls_attach_live_genesis_viewer_event_plugin() -> None:
+class _TestLogger:
+    def warning(self, message: str) -> None:
+        del message
+
+
+def test_robot_controls_register_native_genesis_press_and_release_actions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(gs, "logger", _TestLogger())
     viewer = _ViewerRegistry()
     received: list[ManualInputEvent] = []
 
     with capture_logs() as logs:
         register_manual_viewer_controls(viewer, received.append)
 
-    assert isinstance(viewer.plugin, ManualViewerControlsPlugin)
+    assert viewer.overwrite is True
     assert len(MANUAL_VIEWER_CONTROLS) == 18
-    for key, value, _name in MANUAL_VIEWER_CONTROLS:
-        assert viewer.plugin.on_key_press(int(key), 0) is True
-        assert received[-1] == ManualInputEvent(value, True)
-        assert viewer.plugin.on_key_release(int(key), 0) is True
-        assert received[-1] == ManualInputEvent(value, False)
-    assert viewer.plugin.on_key_press(int(Key.F12), 0) is None
+    for key, value, name in MANUAL_VIEWER_CONTROLS:
+        for action, pressed in (
+            (KeyAction.PRESS, True),
+            (KeyAction.RELEASE, False),
+        ):
+            registered = viewer.keybindings.get(int(key), 0, action)
+            assert registered is not None
+            suffix = "press" if pressed else "release"
+            assert registered.name == f"{name}_{suffix}"
+            assert registered.allow_overload
+            assert registered.callback is not None
+            registered.callback(*registered.args)
+            assert received[-1] == ManualInputEvent(value, pressed)
     assert logs[-1] == {
         "control_count": 18,
         "keybind_count": 36,
-        "implementation": "viewer_plugin",
+        "implementation": "native_keybinds",
+        "overwrite": True,
         "event": "simulation.manual_viewer_keybinds_registered",
         "log_level": "debug",
     }
@@ -48,8 +71,8 @@ def test_robot_controls_attach_live_genesis_viewer_event_plugin() -> None:
 
 def test_manual_viewer_registration_logs_failure() -> None:
     class _RejectingViewer:
-        def add_plugin(self, plugin: ViewerPlugin) -> ViewerPlugin:
-            del plugin
+        def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None:
+            del keybinds, overwrite
             raise RuntimeError("viewer unavailable")
 
     with (

@@ -107,9 +107,9 @@ keybinding startup only; the product owner still owns interactive/visual
 acceptance through `just control-m8-final-scene`.
 
 The ignored `logs/m8-final-runtime-control.jsonl` also records the interactive
-input boundary at debug level. Viewer-plugin setup emits
+input boundary at debug level. Native Genesis keybind setup emits
 `simulation.manual_viewer_keybinds_registered` with
-`implementation=viewer_plugin`; each live press/release emits
+`implementation=native_keybinds`; each live press/release emits
 `simulation.manual_viewer_input_received`; consumed batches emit
 `simulation.manual_input_applied` with the resulting bounded targets; and
 `simulation.manual_viewer_input_closed` records whether any viewer event was
