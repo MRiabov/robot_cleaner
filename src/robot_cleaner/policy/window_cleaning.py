@@ -32,6 +32,9 @@ from robot_cleaner.policy.oracle import WindowTargetProvider
 from robot_cleaner.policy.pane_cleaning import WaterState
 from robot_cleaner.policy.window_cleaning_contracts import (
     CONTACT_APPROACH_WAYPOINT_SPACING_M,
+    CONTACT_MOTION_WAYPOINT_SPACING_M,
+    CONTACT_REGULATION_MAXIMUM_M,
+    CONTACT_REGULATION_MINIMUM_M,
     CONTACT_TANGENTIAL_TOLERANCE_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
@@ -58,6 +61,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     mast_pose_confirmation_tolerance: float = 0.011
     stroke_waypoint_spacing_m: float = 0.25
     mounted_motion_waypoint_spacing_m: float = 0.20
+    contact_motion_waypoint_spacing_m: float = CONTACT_MOTION_WAYPOINT_SPACING_M
     maximum_cartesian_correction_attempts: int = 3
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
@@ -65,6 +69,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
     maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
+    contact_regulation_minimum_m: float = CONTACT_REGULATION_MINIMUM_M
+    contact_regulation_maximum_m: float = CONTACT_REGULATION_MAXIMUM_M
     contact_tangential_tolerance_m: float = CONTACT_TANGENTIAL_TOLERANCE_M
     contact_approach_waypoint_spacing_m: float = CONTACT_APPROACH_WAYPOINT_SPACING_M
     phase: WindowCleaningPhase = WindowCleaningPhase.IDLE
@@ -100,6 +106,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             raise ValueError("stroke waypoint spacing must be positive")
         if self.mounted_motion_waypoint_spacing_m <= 0.0:
             raise ValueError("mounted motion waypoint spacing must be positive")
+        if self.contact_motion_waypoint_spacing_m <= 0.0:
+            raise ValueError("contact motion waypoint spacing must be positive")
         if self.maximum_cartesian_correction_attempts < 0:
             raise ValueError("Cartesian correction attempts must be non-negative")
         if self.maximum_contact_recovery_attempts < 0:
@@ -110,6 +118,11 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             0.0
             < self.minimum_contact_compression_m
             < self.target_contact_compression_m
+            < self.maximum_contact_compression_m
+            and self.minimum_contact_compression_m
+            < self.contact_regulation_minimum_m
+            < self.target_contact_compression_m
+            < self.contact_regulation_maximum_m
             < self.maximum_contact_compression_m
             and self.contact_tangential_tolerance_m > 0.0
             and self.contact_approach_waypoint_spacing_m > 0.0
@@ -355,10 +368,10 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         start_head_m = self.window_provider.head_target_for_pose(start_pose)
         start_desired_head_m = self._last_desired_head_m or start_head_m
         remaining_distance_m = dist(start_head_m, head_target_m)
-        selected_spacing_m = (
-            self.mounted_motion_waypoint_spacing_m
-            if waypoint_spacing_m is None
-            else waypoint_spacing_m
+        selected_spacing_m = waypoint_spacing_m or (
+            self.contact_motion_waypoint_spacing_m
+            if contact_motion
+            else self.mounted_motion_waypoint_spacing_m
         )
         step_count = max(
             1,
@@ -525,6 +538,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 correction_attempt=correction_attempt,
             )
             return False
+        self._record_contact_sample(compression_m)
         required_compression_m = cleaning_support.required_contact_compression(
             self.minimum_contact_compression_m,
             self.target_contact_compression_m,
@@ -574,26 +588,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             )
             return False
         if compression_m > self.maximum_contact_compression_m:
-            if (
-                self.phase is WindowCleaningPhase.RECOVERING_CONTACT
-                and self._contact_recovery_direction < 0
-            ):
-                if correction_attempt > 0:
-                    self._clear_pending_correction()
-                return False
-            if (
-                self.phase is WindowCleaningPhase.CLEANING
-                and self._contact_recovery_attempts
-                < self.maximum_contact_recovery_attempts
-            ):
-                self._begin_contact_recovery(direction=-1)
-                return False
             self._pause(
                 CleaningFaultCode.MOTION_FEEDBACK_INVALID,
                 "brush compression exceeds the contact safety bound",
                 correction_attempt=correction_attempt,
                 brush_compression_m=compression_m,
             )
+            return False
+        if self._regulate_cleaning_contact(compression_m):
             return False
         if (
             self.phase is WindowCleaningPhase.RECOVERING_CONTACT

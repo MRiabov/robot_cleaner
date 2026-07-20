@@ -42,6 +42,9 @@ from robot_cleaner.policy.oracle import (
 )
 from robot_cleaner.policy.window_cleaning import (
     CONTACT_APPROACH_WAYPOINT_SPACING_M,
+    CONTACT_MOTION_WAYPOINT_SPACING_M,
+    CONTACT_REGULATION_MAXIMUM_M,
+    CONTACT_REGULATION_MINIMUM_M,
     CONTACT_TANGENTIAL_TOLERANCE_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
@@ -76,7 +79,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v15"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-top-first-window-review-v16"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -539,6 +542,11 @@ def _review_manifest(
                 MAXIMUM_CONTACT_COMPRESSION_M,
             ),
             "target_contact_compression_m": TARGET_CONTACT_COMPRESSION_M,
+            "contact_regulation_bounds_m": (
+                CONTACT_REGULATION_MINIMUM_M,
+                CONTACT_REGULATION_MAXIMUM_M,
+            ),
+            "contact_motion_waypoint_spacing_m": (CONTACT_MOTION_WAYPOINT_SPACING_M),
             "contact_tangential_tolerance_m": CONTACT_TANGENTIAL_TOLERANCE_M,
             "contact_approach_waypoint_spacing_m": (
                 CONTACT_APPROACH_WAYPOINT_SPACING_M
@@ -634,6 +642,11 @@ def _failed_review_manifest(
                 MAXIMUM_CONTACT_COMPRESSION_M,
             ),
             "target_contact_compression_m": TARGET_CONTACT_COMPRESSION_M,
+            "contact_regulation_bounds_m": (
+                CONTACT_REGULATION_MINIMUM_M,
+                CONTACT_REGULATION_MAXIMUM_M,
+            ),
+            "contact_motion_waypoint_spacing_m": (CONTACT_MOTION_WAYPOINT_SPACING_M),
             "contact_tangential_tolerance_m": CONTACT_TANGENTIAL_TOLERANCE_M,
             "contact_approach_waypoint_spacing_m": (
                 CONTACT_APPROACH_WAYPOINT_SPACING_M

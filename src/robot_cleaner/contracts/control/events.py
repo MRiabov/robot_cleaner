@@ -26,6 +26,7 @@ class EventName(StrEnum):
     OPERATOR_INTERVENTION = "runtime.operator_intervention"
     ABORT = "runtime.abort"
     CLEANING_PHASE = "cleaning.phase_transition"
+    CLEANING_CONTACT_SAMPLE = "cleaning.contact_sample"
     CLEANING_FAULT = "cleaning.fault"
     CLEANING_RESULT = "cleaning.result"
     JOB_STARTED = "job.started"
