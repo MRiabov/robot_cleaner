@@ -96,6 +96,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01
     assert manifest["executor"]["contact_target_tolerance_m"] == 0.001
+    assert manifest["executor"]["contact_settle_hold_s"] == 0.5
     assert manifest["executor"]["contact_regulation_bounds_m"] == [0.005, 0.015]
     assert manifest["executor"]["contact_motion_waypoint_spacing_m"] == 0.05
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
@@ -184,6 +185,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01
     assert manifest["executor"]["contact_target_tolerance_m"] == 0.001
+    assert manifest["executor"]["contact_settle_hold_s"] == 0.5
     assert manifest["executor"]["contact_regulation_bounds_m"] == [0.005, 0.015]
     assert manifest["executor"]["contact_motion_waypoint_spacing_m"] == 0.05
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
