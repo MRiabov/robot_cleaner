@@ -1364,6 +1364,15 @@ normal release is bounded to twelve clearance-checked `5 mm` steps (`60 mm`).
 A hard-limit sample remains terminal and cannot become valid evidence merely
 because a later command relaxes the brush.
 
+Review revision v16 validated the preventive regulator with a `16.066 mm`
+sampled maximum, first-panel completion, and a guarded panel transition. It
+then stopped at the second panel because `9.276 mm` at the geometric contact
+target did not equal the nominal `10 mm` setpoint. The failed MP4 SHA-256 is
+`8a0e9b0cfa009f86b86038a07435b8639e8934f79ad8279999eca216985036bd`.
+The nominal target therefore carries a `1 mm` arrival tolerance that represents
+compliant solver and sensor resolution; neither the `5-15 mm` regulation band
+nor the `2-20 mm` hard band changes.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

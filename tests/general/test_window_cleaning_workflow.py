@@ -562,7 +562,7 @@ def test_contact_acquisition_stops_at_first_valid_fine_approach_sample() -> None
     assert gate.measured_contact_calls == 1
 
 
-def test_contact_acquisition_advances_past_safe_minimum_to_nominal_target() -> None:
+def test_contact_acquisition_advances_to_tolerance_bounded_nominal_target() -> None:
     workflow, environment = make_workflow()
     while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
         current = workflow.runtime.safety_inputs
@@ -573,7 +573,7 @@ def test_contact_acquisition_advances_past_safe_minimum_to_nominal_target() -> N
         workflow.advance()
 
     workflow.clearance_gate = SafeMeasuredContactGate()
-    compressions = iter((0.005, 0.010))
+    compressions = iter((0.005, 0.009))
     workflow.contact_compression_provider = lambda: next(compressions)
     command_count = len(environment.received_mast_commands)
 

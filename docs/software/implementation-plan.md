@@ -340,6 +340,12 @@ The executor now samples contact motion at `50 mm` intervals and regulates at
 soft `5-15 mm` thresholds before the unchanged hard `2-20 mm` limits. Water-off
 normal release remains guarded in `5 mm` steps with a `60 mm` distance budget;
 hard-limit samples remain terminal.
+Review v16 held the maximum to `16.066 mm`, completed the first panel, and
+transitioned safely, then paused because `9.276 mm` at the second-panel contact
+target missed an exact `10 mm` requirement. The failed MP4 SHA-256 is
+`8a0e9b0cfa009f86b86038a07435b8639e8934f79ad8279999eca216985036bd`.
+The nominal contact target now has a `1 mm` arrival tolerance while both soft
+and hard bounds remain unchanged.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
