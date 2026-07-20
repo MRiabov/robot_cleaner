@@ -278,14 +278,6 @@ the regulation band, not chase the nominal midpoint. After triggering at
 `aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
 High-contact recovery now resumes at the first sample at or below `15 mm`.
 
-Review revision v18 reached `14.790 mm`, resumed, then immediately returned to
-`15.144 mm`; a second backoff series oscillated at `15.593-17.719 mm` until the
-budget ended. Its failed MP4 SHA-256 is
-`a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`.
-An unsuccessful high-side release now performs a bounded `0.5 s` water-off,
-zero-velocity mast hold before another move, then rechecks compression and
-measured mounted clearance.
-
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

@@ -683,12 +683,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 status=CommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        step_count = (
-            1
-            if command.hold_duration_s is None
-            else round(command.hold_duration_s / self.time_step_s)
-        )
-        self.step(step_count)
+        self.step()
         return ActuatorCommandResult(
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,

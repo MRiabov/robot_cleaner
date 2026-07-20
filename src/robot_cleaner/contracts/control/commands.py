@@ -3,7 +3,7 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CommandAuthority(StrEnum):
@@ -45,20 +45,6 @@ class MastVelocityCommand(SemanticCommand):
     yaw_velocity_radps: Annotated[float, Field(ge=-0.30, le=0.30)]
     elevation_velocity_radps: Annotated[float, Field(ge=-0.20, le=0.20)]
     extension_velocity_mps: Annotated[float, Field(ge=-0.60, le=0.60)]
-    hold_duration_s: Annotated[float | None, Field(ge=0.01, le=1.0)] = None
-
-    @model_validator(mode="after")
-    def require_zero_velocity_for_timed_hold(self) -> "MastVelocityCommand":
-        if self.hold_duration_s is not None and any(
-            value != 0.0
-            for value in (
-                self.yaw_velocity_radps,
-                self.elevation_velocity_radps,
-                self.extension_velocity_mps,
-            )
-        ):
-            raise ValueError("timed mast hold requires zero velocity")
-        return self
 
 
 class WaterSetCommand(SemanticCommand):

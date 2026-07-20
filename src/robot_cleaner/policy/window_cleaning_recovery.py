@@ -5,16 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from robot_cleaner.domain.cleaning import PanePoint
-from robot_cleaner.domain.commands import CommandAuthority, MastVelocityCommand
 from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFaultCode
-from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
 from robot_cleaner.domain.state import WorkflowState
 from robot_cleaner.policy import window_cleaning_support as cleaning_support
-from robot_cleaner.policy.window_cleaning_contracts import (
-    CONTACT_SETTLE_HOLD_S,
-    WindowCleaningPhase,
-)
+from robot_cleaner.policy.window_cleaning_contracts import WindowCleaningPhase
 
 if TYPE_CHECKING:
     from robot_cleaner.policy.window_cleaning import WindowCleaningWorkflow
@@ -30,9 +25,6 @@ class WindowContactRecoveryMixin:
         self._acquire_contact_at(self._current_waypoint())
 
     def _release_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
-        if getattr(self, "_contact_release_hold_pending", False):
-            self._settle_released_contact()
-            return
         if self._pending_correction_pose is None:
             if self._contact_release_steps >= self.maximum_contact_release_steps:
                 self._pause(
@@ -66,64 +58,6 @@ class WindowContactRecoveryMixin:
         ):
             self._contact_recovery_direction = 0
             self._transition(WindowCleaningPhase.ENABLING_WATER)
-        elif self.phase is WindowCleaningPhase.RECOVERING_CONTACT:
-            self._contact_release_hold_pending = True
-
-    def _settle_released_contact(self: WindowCleaningWorkflow) -> None:
-        self._contact_release_hold_pending = False
-        result = self.runtime.execute_mast_velocity(
-            MastVelocityCommand(
-                sequence_id=self._sequence_id(),
-                issued_at_s=self.runtime.clock.now_s,
-                authority=CommandAuthority.AUTONOMY,
-                yaw_velocity_radps=0.0,
-                elevation_velocity_radps=0.0,
-                extension_velocity_mps=0.0,
-                hold_duration_s=CONTACT_SETTLE_HOLD_S,
-            )
-        )
-        if not (
-            isinstance(result, ActuatorCommandResult)
-            and result.status is CommandResultStatus.SUCCEEDED
-        ):
-            self._pause(
-                CleaningFaultCode.ACTUATOR_LIMIT,
-                "mast contact-settle hold was rejected",
-            )
-            return
-        compression_m = (
-            None
-            if self.contact_compression_provider is None
-            else self.contact_compression_provider()
-        )
-        if compression_m is None:
-            self._pause(
-                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                "brush compression feedback is unavailable after contact settle",
-            )
-            return
-        self._record_contact_sample(compression_m)
-        if compression_m > self.maximum_contact_compression_m:
-            self._pause(
-                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                "brush compression exceeds the contact safety bound after settle",
-                brush_compression_m=compression_m,
-            )
-            return
-        if compression_m <= self.contact_regulation_maximum_m:
-            measured_clearance = self.clearance_gate.authorize_measured_contact(
-                at_s=self.runtime.clock.now_s
-            )
-            if not measured_clearance.safe:
-                self._pause_for_clearance(
-                    CleaningFaultCode.SAFETY_GATE_REJECTED,
-                    measured_clearance,
-                    "MOUNTED_CONTACT_CLEARANCE_DENIED_AFTER_SETTLE",
-                    correction_attempt=0,
-                )
-                return
-            self._contact_recovery_direction = 0
-            self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _acquire_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
         stroke = self._current_stroke()
@@ -150,7 +84,6 @@ class WindowContactRecoveryMixin:
         self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
         self._contact_normal_head_m = None
         self._contact_release_steps = 0
-        self._contact_release_hold_pending = False
         self._transition(WindowCleaningPhase.RECOVERING_CONTACT)
 
     def _begin_contact_recovery(
