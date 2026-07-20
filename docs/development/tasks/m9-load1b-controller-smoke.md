@@ -109,7 +109,9 @@ acceptance through `just control-m8-final-scene`.
 The ignored `logs/m8-final-runtime-control.jsonl` also records the interactive
 input boundary at debug level. Native Genesis keybind setup emits
 `simulation.manual_viewer_keybinds_registered` with
-`implementation=native_keybinds`; each live press/release emits
+`implementation=native_keybinds`; continuous drive/mast keys use Genesis's
+simulation-step `HOLD` action and all held controls have a `RELEASE` action.
+Each delivered hold/release or edge-triggered press/release emits
 `simulation.manual_viewer_input_received`; consumed batches emit
 `simulation.manual_input_applied` with the resulting bounded targets; and
 `simulation.manual_viewer_input_closed` records whether any viewer event was

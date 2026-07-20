@@ -46,19 +46,35 @@ def test_robot_controls_register_native_genesis_press_and_release_actions(
 
     assert viewer.overwrite is True
     assert len(MANUAL_VIEWER_CONTROLS) == 18
+    held_keys = {
+        Key.W,
+        Key.S,
+        Key.A,
+        Key.D,
+        Key.LEFT,
+        Key.RIGHT,
+        Key.UP,
+        Key.DOWN,
+        Key.PAGEUP,
+        Key.PAGEDOWN,
+    }
     for key, value, name in MANUAL_VIEWER_CONTROLS:
+        active_action = KeyAction.HOLD if key in held_keys else KeyAction.PRESS
         for action, pressed in (
-            (KeyAction.PRESS, True),
+            (active_action, True),
             (KeyAction.RELEASE, False),
         ):
             registered = viewer.keybindings.get(int(key), 0, action)
             assert registered is not None
-            suffix = "press" if pressed else "release"
-            assert registered.name == f"{name}_{suffix}"
+            assert registered.name == f"{name}_{action}"
             assert registered.allow_overload
             assert registered.callback is not None
             registered.callback(*registered.args)
             assert received[-1] == ManualInputEvent(value, pressed)
+        inactive_action = (
+            KeyAction.PRESS if active_action is KeyAction.HOLD else KeyAction.HOLD
+        )
+        assert viewer.keybindings.get(int(key), 0, inactive_action) is None
     assert logs[-1] == {
         "control_count": 18,
         "keybind_count": 36,

@@ -40,6 +40,21 @@ MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
     (Key.ESCAPE, "\x1b", "robot_stop_and_quit_escape"),
 )
 
+_HELD_CONTROL_KEYS = frozenset(
+    {
+        Key.W,
+        Key.S,
+        Key.A,
+        Key.D,
+        Key.LEFT,
+        Key.RIGHT,
+        Key.UP,
+        Key.DOWN,
+        Key.PAGEUP,
+        Key.PAGEDOWN,
+    }
+)
+
 
 def register_manual_viewer_controls(
     viewer: ViewerKeybindRegistry, on_event: Callable[[ManualInputEvent], None]
@@ -48,12 +63,15 @@ def register_manual_viewer_controls(
 
     Genesis owns focused-window event dispatch. Callbacks only report semantic
     events from its viewer thread; runtime commands remain on the simulation
-    loop. The viewer is created without Genesis's default keybind plugin, while
-    ``overwrite=True`` protects this boundary if another binding is present.
+    loop. Continuous axes use Genesis's native ``HOLD`` action, which runs from
+    ``scene.step()`` while a key remains down, plus ``RELEASE`` to clear state.
+    Edge-triggered controls use ``PRESS`` and ``RELEASE``. The viewer is created
+    without Genesis's default keybind plugin, while ``overwrite=True`` protects
+    this boundary if another binding is present.
     """
     keybinds = tuple(
         Keybind(
-            f"{name}_{'press' if pressed else 'release'}",
+            f"{name}_{action}",
             key,
             key_action=action,
             callback=on_event,
@@ -62,7 +80,10 @@ def register_manual_viewer_controls(
         )
         for key, value, name in MANUAL_VIEWER_CONTROLS
         for action, pressed in (
-            (KeyAction.PRESS, True),
+            (
+                KeyAction.HOLD if key in _HELD_CONTROL_KEYS else KeyAction.PRESS,
+                True,
+            ),
             (KeyAction.RELEASE, False),
         )
     )
