@@ -55,9 +55,9 @@ remain unchanged.
 
 - Reorganize all production Python beneath `src/robot_cleaner` into the target
   hierarchy in this task.
-- Separate declarative neutral 3D models from the logic that generates,
-  compiles, queries, and validates them. Keep both beneath the owning
-  `environment` package while enforcing one-way dependencies.
+- Separate declarative neutral 3D scene models, geometry kernels, and queries
+  from the simulated-environment logic that generates, compiles, and validates
+  synthetic residential scenes.
 - Add `robot_cleaner.orchestration` for jobs, scenarios, qualification runners,
   and CLI composition that legitimately depend on policy, runtime, and
   simulator implementations together.
@@ -101,15 +101,11 @@ src/robot_cleaner/
 ├── contracts/
 │   ├── control/
 │   └── jobs/
-├── environment/
+├── scene/
 │   ├── model/
+│   │   └── residential/
 │   ├── geometry/
-│   ├── queries/
-│   └── residential/
-│       ├── model/
-│       ├── generation/
-│       ├── compilation/
-│       └── validation/
+│   └── queries/
 ├── evaluation/
 │   ├── data/
 │   └── evidence/
@@ -128,6 +124,10 @@ src/robot_cleaner/
 │   ├── assets/
 │   ├── bindings/
 │   ├── environment/
+│   │   └── residential/
+│   │       ├── generation/
+│   │       ├── compilation/
+│   │       └── validation/
 │   ├── evaluation/
 │   ├── robot/
 │   ├── genesis/
@@ -144,22 +144,22 @@ The architectural package roots contain no implementation modules. Aside from
 
 ### Feasibility Evidence From The Current Code
 
-- The neutral environment import graph is already acyclic. Construction
+- The neutral scene import graph is already acyclic. Construction
   modules consume `domain.procedural_environment`, scene geometry, topology,
   access, openings, and region types; those definitions do not import the
   residential generator, OpenUSD, or Genesis.
 - `ResidentialSceneGenerator` already produces a neutral
   `ResidentialSceneSpec`, `SceneValidator` validates it before materialization,
   and the Genesis environment consumes it downstream. The desired three-stage
-  model/construction/materialization flow therefore exists in behaviour even
-  though its files are poorly located.
+  scene-model/simulation-construction/materialization flow therefore exists in
+  behaviour even though its files are poorly located.
 - The current `domain.procedural_environment` module has 25 top-level model
   classes and approximately 80 direct imports from simulation modules. This
   makes the atomic import migration broad but does not create a dependency
   blocker.
 - The only current production import strongly connected component found during
   planning is within Genesis robot adapter/actuation modules. It is unrelated
-  to the neutral environment boundary and is not part of this task unless a
+  to the neutral scene boundary and is not part of this task unless a
   required file move exposes it as a direct blocker.
 
 ### Shared Contracts Allocation
@@ -169,55 +169,46 @@ The architectural package roots contain no implementation modules. Aside from
   sensor-rig value contracts. It contains shared data and semantics, not
   controller behaviour.
 - `contracts.jobs` owns job, cleaning, and navigation value objects and
-  immutable task contracts that are not part of the 3D environment model.
-- Contracts may import other contracts. They may not import environment,
+  immutable task contracts that are not part of the neutral 3D scene model.
+- Contracts may import other contracts. They may not import scene,
   evaluation, policy, runtime, simulation, orchestration, or Genesis.
 
-### Environment Model And Construction Allocation
+### Neutral Scene Allocation
 
-`environment` owns the complete simulator-neutral representation and
-construction of residential scenes. It does not reset, step, render, or
-materialize a simulator.
+`scene` owns the simulator-independent 3D representation that policy, runtime,
+evaluation, simulation, and a future real-world perception/reconstruction path
+can share. It does not procedurally construct a residential property, reset or
+step an executor, render, or materialize a simulator.
 
-- `environment.model` owns generic declarative 3D types: vectors, transforms,
+- `scene.model` owns generic declarative 3D types: vectors, transforms,
   primitive and mesh references, materials, scene objects, semantic ownership,
   scene specifications, and composition/validation evidence records.
-- `environment.geometry` owns pure geometry operations over those models,
+- `scene.model.residential` owns residential topology, regions, access,
+  openings, operable windows/gates, garden, vegetation, terrain, task-truth,
+  and generation-profile schemas.
+- `scene.geometry` owns pure geometry operations over those models,
   including transformed vertices, world bounds, mesh compilation, and other
   reusable numeric kernels. A model may retain local schema validation and
   small intrinsic value properties, but it must not synthesize a mesh or
   assemble other scene objects.
-- `environment.queries` owns spatial and surface query engines and their query
+- `scene.queries` owns spatial and surface query engines and their query
   result types.
-- `environment.residential.model` owns residential topology, regions, access,
-  openings, operable windows/gates, garden, vegetation, terrain, task-truth,
-  and generation-profile schemas.
-- `environment.residential.generation` owns fixed-seed topology sampling,
-  profile selection, architecture/site construction, openings, gardens,
-  terrain, neighbourhood context, and final `ResidentialSceneSpec` assembly.
-- `environment.residential.compilation` owns aggregate compilation, anchor
-  interface compilation, and residential mesh construction.
-- `environment.residential.validation` owns cross-object, composition,
-  clearance, ownership, topology, access, and business-job validation.
 
-The model/construction split is one-way rather than pretending the two concerns
-are independent:
+The neutral scene boundary is one-way:
 
 ```text
 contracts
     ↑
-environment.model
+scene.model
     ↑
-environment.geometry / environment.queries
-    ↑
-environment.residential.model
-    ↑
-environment.residential.generation / compilation / validation
+scene.geometry / scene.queries
 ```
 
-More specifically, generation, compilation, and validation may consume model,
-geometry, and query modules. Model modules must never import generation,
-compilation, validation, simulation, policy, or runtime.
+Scene geometry and query modules may consume scene models. Scene modules may
+consume shared contracts, but must never import simulation, evaluation, policy,
+runtime, or orchestration. The dependency direction permits a future real-world
+deployment to construct or update the same model through perception and
+reconstruction without depending on procedural simulation code.
 
 Apply these code-audited extractions rather than treating the change as only a
 directory move:
@@ -227,20 +218,22 @@ directory move:
   task models. It currently contains 25 classes and is imported broadly, so
   preserve symbol and serialized-field names while updating all leaf imports.
 - Move `sample_residential_topology` and
-  `settlement_family_for_form` out of the topology model and into residential
-  generation.
-- Move `select_garden_variants` out of the garden model and into residential
-  generation.
+  `settlement_family_for_form` out of the topology model and into
+  `simulation.environment.residential.generation`.
+- Move `select_garden_variants` out of the garden model and into simulated
+  residential generation.
 - Move `compile_region_tree`, `compile_scene_objects`, and
-  `compile_aggregate_scene` out of their model modules and into residential
-  compilation.
+  `compile_aggregate_scene` out of their model modules and into
+  `simulation.environment.residential.compilation`.
 - Move `validate_anchor_interfaces` and the `SceneValidator` implementation
-  into residential validation while retaining their report/evidence schemas in
-  model modules.
+  into `simulation.environment.residential.validation` while retaining their
+  report/evidence schemas in scene model modules.
 - Extract mesh synthesis from `VegetationGeometry.shared_geometry`,
   `GablePrismGeometry.shared_geometry`, and `HipRoofGeometry.shared_geometry`
-  into geometry or residential compilation functions. Remove the current local
-  import of the vegetation mesh builder from the model.
+  into explicit pure functions in `scene.geometry`. Preserve the existing
+  discriminated geometry schemas and exact deterministic mesh output; only the
+  ownership and call surface change. Remove the current local import of the
+  vegetation mesh builder from the model.
 - Keep Pydantic field/model validators that enforce a value's local integrity
   beside the model. Do not move cross-object or generated-scene validation into
   a model validator.
@@ -255,7 +248,7 @@ directory move:
   qualification records. Rename `m8_final.py` to
   `environment_qualification.py`; retain M8 identifiers inside schemas where
   they are evidence-contract values.
-- Evaluation may import contracts and neutral environment models. It may not
+- Evaluation may import contracts and neutral scene models. It may not
   import runtime or orchestration; simulator-specific evidence execution stays
   under simulation or orchestration as described below.
 
@@ -284,9 +277,10 @@ directory move:
   `orchestration.qualification.procedural_environment` because it combines
   policy, simulation analysis, evidence, and filesystem output.
 
-Policy may import contracts, neutral environment models/query interfaces,
-evaluation record contracts, and policy modules. It may not import environment
-generation/compilation, runtime, simulation, orchestration, or Genesis.
+Policy may import contracts, neutral scene models/query interfaces,
+evaluation record contracts, and policy modules. It may not import simulated
+environment generation/compilation, runtime, simulation, orchestration, or
+Genesis.
 
 ### Runtime Allocation And Ports
 
@@ -303,9 +297,9 @@ generation/compilation, runtime, simulation, orchestration, or Genesis.
   policy-owned event-sink protocol where it needs to emit events; it does not
   import the runtime logger.
 
-Runtime may import contracts, required neutral environment model/query
-interfaces, and runtime modules. It may not import environment construction,
-policy, simulation, orchestration, or Genesis.
+Runtime may import contracts, required neutral scene model/query
+interfaces, and runtime modules. It may not import simulated environment
+construction, policy, simulation, orchestration, or Genesis.
 
 ### Simulation Allocation And Required Splits
 
@@ -314,16 +308,19 @@ policy, simulation, orchestration, or Genesis.
 - `simulation.assets` owns asset storage and distributed asset catalogs.
 - `simulation.bindings` owns observation, truth, trace, and sensor-sequence
   binding.
-- Move the current neutral `simulation.environment.architecture` and
-  `simulation.environment.site` construction logic into the owning
-  `environment.residential` generation/compilation/validation packages. These
-  modules do not import Genesis today and should not remain labelled as
-  simulator execution.
-- Keep only simulator adapter implementations under `simulation.environment`,
-  such as simulator-facing factory/source bindings that genuinely reset, step,
-  capture, render, or materialize an environment. Prefer a more specific
-  adapter package when `simulation.environment` would otherwise become another
-  catch-all.
+- `simulation.environment.residential.generation` owns fixed-seed topology
+  sampling, profile selection, architecture/site construction, openings,
+  gardens, terrain, neighbourhood context, and final neutral
+  `ResidentialSceneSpec` assembly. Move the current
+  `simulation.environment.architecture.residential` and
+  `simulation.environment.site.residential` builders beneath this package.
+- `simulation.environment.residential.compilation` owns aggregate compilation,
+  anchor-interface compilation, and procedural residential mesh construction.
+- `simulation.environment.residential.validation` owns cross-object,
+  composition, clearance, ownership, topology, access, and simulated
+  business-job scene validation.
+- Other `simulation.environment` modules must own genuine simulated execution,
+  corpus construction, or adapter behaviour rather than neutral shared models.
 - `simulation.evaluation` owns artifact contracts, DQA execution, episode
   storage, model/procedural review, and corpus analysis/execution.
 - `simulation.robot` owns simulator-neutral brush and elastic-mast models.
@@ -333,12 +330,13 @@ policy, simulation, orchestration, or Genesis.
 - Move `simulation.scenarios` to `orchestration.scenarios`, since those runners
   compose policy and runtime with an environment.
 - Move frontage generation helpers currently imported by residential scene
-  generation from `policy` into `environment.residential.generation`.
-  Environment generation must not depend on policy implementations.
+  generation from `policy` into
+  `simulation.environment.residential.generation`. Simulated environment
+  generation must not depend on policy implementations.
 - Replace Genesis imports of concrete runtime manual-control modules with
   shared value contracts or the narrow runtime port they implement.
 
-Simulation may import contracts, the neutral environment package, evaluation
+Simulation may import contracts, the neutral scene package, evaluation
 records, simulation modules, and explicitly named `runtime.ports` modules. It
 may not import policy, orchestration, concrete runtime controllers, or runtime
 safety implementations. Third-party Genesis imports remain confined to
@@ -359,7 +357,7 @@ authority, execute it through an environment adapter, and record the result.
   Split the current root `cli.py` by command family and update the console entry
   point to `robot_cleaner.orchestration.cli.main:main`.
 
-Orchestration may import contracts, environment, evaluation, policy, runtime,
+Orchestration may import contracts, scene, evaluation, policy, runtime,
 simulation, and runtime telemetry. Lower layers may not import orchestration.
 
 ## Script And Test Hierarchy
@@ -390,7 +388,7 @@ a shell bootstrap entry point, not a Python module.
 Preserve test execution tiers and nest by owner:
 
 ```text
-tests/general/{contracts,environment,evaluation,policy,runtime,simulation,orchestration,tooling}/
+tests/general/{contracts,scene,evaluation,policy,runtime,simulation,orchestration,tooling}/
 tests/genesis/{environment,geometry,robot,runtime}/
 tests/rendering/{environment,robot}/
 tests/qualification/{environment,policy}/
@@ -420,33 +418,34 @@ prohibition, and pytest timeout behaviour must remain identical.
 - Do not introduce import-time side effects or circular-import workarounds such
   as local imports, `TYPE_CHECKING` abuse, or package-level re-exports. If a
   cycle appears, move the shared contract inward to `contracts`, move the
-  neutral scene type into `environment.model`, or define a runtime port.
+  neutral scene type into `scene.model`, or define a runtime port.
 
 The enforced dependency graph is:
 
 ```mermaid
 flowchart LR
-    EnvironmentModel["Environment model"] --> Contracts["Shared contracts"]
-    EnvironmentLogic["Environment generation, compilation, validation"] --> EnvironmentModel
+    SceneModel["Neutral scene model"] --> Contracts["Shared contracts"]
+    SceneLogic["Scene geometry and queries"] --> SceneModel
+    EnvironmentLogic["Simulated environment generation, compilation, validation"] --> SceneModel
     Policy["Policy"] --> Contracts
-    Policy --> EnvironmentModel
+    Policy --> SceneModel
     Runtime["Runtime"] --> Contracts
-    Runtime --> EnvironmentModel
+    Runtime --> SceneModel
     Simulation["Simulation adapters"] --> EnvironmentLogic
     Simulation --> RuntimePorts["Runtime ports"]
     Orchestration["Orchestration"] --> Policy
     Orchestration --> Runtime
     Orchestration --> Simulation
     Evaluation["Evaluation"] --> Contracts
-    Evaluation --> EnvironmentModel
+    Evaluation --> SceneModel
 ```
 
 An arrow means "may import." It does not mean that every importer must consume
 every permitted dependency.
 
 More precisely, orchestration may depend on every lower layer; simulation may
-depend on contracts, neutral environment packages, evaluation records, and
-`runtime.ports`; policy may depend on contracts and neutral model/query
+depend on contracts, neutral scene packages, evaluation records, and
+`runtime.ports`; policy may depend on contracts and neutral scene/query
 interfaces; runtime may depend on contracts and the narrow neutral interfaces
 required for deterministic authority. All other cross-layer imports fail the
 static gate.
@@ -465,16 +464,16 @@ static gate.
 ### Scenario: A new loose or misowned module is rejected
 
 - Given a Python implementation file is added directly beneath `contracts`,
-  `environment`, `evaluation`, `policy`, `runtime`, `simulation`, or
+  `scene`, `evaluation`, `policy`, `runtime`, `simulation`, or
   `orchestration`, or policy imports a runtime implementation.
 - When the general architecture tests run.
 - Then the test fails with the offending relative path and violated rule.
 
 ### Scenario: A dependency inversion is rejected
 
-- Given a model imports construction, runtime imports a simulation clock/
-  environment, neutral environment generation imports policy, or simulation
-  imports a concrete runtime controller.
+- Given a scene model imports simulation construction, runtime imports a
+  simulation clock/environment, simulated environment generation imports
+  policy, or simulation imports a concrete runtime controller.
 - When the dependency-boundary test runs.
 - Then the test fails with the importer, imported module, and allowed
   dependency set.
@@ -565,8 +564,9 @@ Deliver one atomic PR, but keep its commit history reviewable:
 
 1. Add the decision record, target hierarchy, and failing architecture tests.
 2. Extract shared contracts and establish runtime ports.
-3. Extract the neutral environment model, then move geometry, query,
-   generation, compilation, and validation logic behind its one-way boundary.
+3. Extract the neutral scene model, geometry, and query packages; keep simulated
+   residential generation, compilation, and validation on the simulation side
+   of the one-way boundary.
 4. Move and split policy/runtime modules; add orchestration jobs.
 5. Move simulator-specific adapters and scenario composition while preserving
    the Genesis/OpenUSD boundaries.
@@ -593,7 +593,7 @@ Stop and request direction if implementation discovers:
 - a required move that changes a serialized schema, semantic identifier,
   evidence digest, qualification denominator, or CLI behaviour beyond naming;
 - a dependency cycle that cannot be removed by moving a pure contract to
-  `contracts`, a neutral scene type to `environment.model`, or a runtime
+  `contracts`, a neutral scene type to `scene.model`, or a runtime
   protocol to `runtime.ports`;
 - a need for a new dependency or framework; or
 - an active dependent PR that cannot be landed, paused, or rebased without
