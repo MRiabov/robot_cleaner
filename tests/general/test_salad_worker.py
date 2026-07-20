@@ -278,10 +278,12 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
         "SALAD_GITHUB_SOURCE_SSH_KEY_B64", b64encode(b"private-key").decode()
     )
     monkeypatch.setenv("SALAD_GITHUB_KNOWN_HOSTS", str(known_hosts))
+    ssh_commands: list[str] = []
 
     def local_git(
         arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
     ) -> subprocess.CompletedProcess[bytes]:
+        ssh_commands.append(env["GIT_SSH_COMMAND"])
         values = list(arguments)
         if "remote" in values and "add" in values:
             values[-1] = str(source)
@@ -312,6 +314,10 @@ def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(
     )
     assert (tmp_path / "cache/git/robot-cleaner.git").is_dir()
     assert not (directory / "github-source-key").exists()
+    assert ssh_commands
+    assert all("-oHostName=ssh.github.com" in command for command in ssh_commands)
+    assert all("-p443" in command for command in ssh_commands)
+    assert all("-oHostKeyAlias=github.com" in command for command in ssh_commands)
 
 
 def test_salad_worker_reports_only_stable_source_failure_codes() -> None:

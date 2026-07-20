@@ -133,6 +133,12 @@ class SaladWorker:
                 "-oBatchMode=yes",
                 "-oIdentitiesOnly=yes",
                 "-oStrictHostKeyChecking=yes",
+                # Salad nodes can reject or lack direct SSH egress on port 22.
+                # GitHub exposes the same SSH service and published host key on
+                # ssh.github.com:443 specifically for restricted networks.
+                "-oHostName=ssh.github.com",
+                "-p443",
+                "-oHostKeyAlias=github.com",
                 f"-oUserKnownHostsFile={shlex.quote(str(known_hosts))}",
                 f"-i{shlex.quote(str(private_key))}",
             )

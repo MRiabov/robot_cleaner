@@ -73,6 +73,10 @@ Build service-account binding to this repository. Workers receive none of these
 durable provider credentials. The source deploy key is the one narrow exception:
 CI supplies it as Salad container configuration so workers can update their warm
 bare Git cache. It is not sent in queue payloads.
+Workers route that SSH connection through GitHub's documented
+`ssh.github.com:443` endpoint because distributed Salad nodes cannot be assumed
+to permit direct SSH egress on port 22. Strict host-key checking still uses
+GitHub's pinned, published Ed25519 key under the `github.com` host alias.
 
 The current environment name is retained to avoid a risky secret migration
 during the cutover; it is the authoritative CI environment despite the legacy
@@ -158,6 +162,7 @@ treated as exposed.
 | `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
 | `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
 | `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Repair the repository-scoped deploy key in the full container configuration. |
+| `SALAD_GIT_FETCH_FAILED` | Confirm the deployed key matches the repository deploy key and that the worker uses `ssh.github.com:443`; do not open port 22 or disable host-key checking. |
 | `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
 | `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
 | `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
