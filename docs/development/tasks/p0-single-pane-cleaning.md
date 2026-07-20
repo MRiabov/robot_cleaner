@@ -20,9 +20,9 @@ injected cleaning faults.
 
 The annotated reference above owns the spatial intent of the normal path:
 
-1. Apply four to six reciprocating passes (default five) over the top frame
-   ledges of the window, split at internal members, to dislodge the dirtier
-   top-edge deposits and wet the assembly quickly.
+1. Apply four to six full side-to-side reciprocating passes (default five) over
+   the top frame ledge assembly, including the tops of internal frame members,
+   to dislodge the dirtier top-edge deposits and wet the assembly quickly.
 2. Complete one window-wide upper box with a continuous N-like zigzag using
    approximately `0.25 m` strokes.
 3. Complete one window-wide middle box with the same N-like zigzag using broader

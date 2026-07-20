@@ -669,10 +669,11 @@ Flow:
 4. Firmware confirms `MAST_OPERATION`, with chassis drive inhibited and both front stabilizers carrying the required support load.
 5. Robot moves into cleaning start position using bounded actuator commands.
 6. Robot starts water flow.
-7. Robot first completes four to six passes over the top frame ledges, split at
-   internal members, to dislodge top-edge dirt and wet the assembly quickly,
-   then one window-wide upper, middle, and lower N-zigzag box in order. An
-   individual panel top receives at most two optional extra strokes. An
+7. Robot first completes four to six full side-to-side passes over the top
+   frame ledge assembly, including the tops of internal frame members, to
+   dislodge top-edge dirt and wet the assembly quickly, then one window-wide
+   upper, middle, and lower N-zigzag box in order. An individual panel top
+   receives at most two optional extra strokes. An
    internal glazing member is crossed in contact only when compliant-brush
    force, clearance, and snag checks remain authorized; otherwise the executor
    disables water, backs off, transits, reacquires contact, and reauthorizes

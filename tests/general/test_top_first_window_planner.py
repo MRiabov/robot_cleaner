@@ -62,7 +62,7 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
 
     assert plan.top_sweep_count == 5
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
-    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 10
+    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 5
     assert all(
         phase in phases
         for phase in (
@@ -74,19 +74,25 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
     assert plan.planned_coverage_ratio == 1.0
 
 
-def test_top_frame_pass_uses_five_frame_top_sweeps_split_at_members() -> None:
+def test_top_frame_pass_uses_five_full_width_strokes_over_the_top_frame() -> None:
     strokes = strokes_for(
         planner().plan(window()).strokes, CleaningStrokePhase.TOP_FRAME_PASS
     )
-    panel_ids = {panel.panel_id for panel in window().panels}
+    left_center_m = 0.35 / 2.0
+    right_center_m = window().width_m - left_center_m
 
-    assert len(strokes) == 5 * len(window().panels)
+    assert len(strokes) == 5
     assert all(stroke.start.y_m == stroke.end.y_m for stroke in strokes)
     assert all(stroke.surface is CleaningStrokeSurface.FRAME_TOP for stroke in strokes)
     assert all(stroke.coverage_credit is False for stroke in strokes)
-    assert {stroke.contact_region_id for stroke in strokes} == panel_ids
+    assert {stroke.contact_region_id for stroke in strokes} == {window().frame_id}
     assert all(
-        _stroke_stays_inside_contact_panel(stroke, window()) for stroke in strokes
+        {stroke.start.x_m, stroke.end.x_m} == {left_center_m, right_center_m}
+        for stroke in strokes
+    )
+    assert all(
+        window().exterior_members[0].member_id in stroke.intersected_member_ids
+        for stroke in strokes
     )
 
 
@@ -195,6 +201,8 @@ def test_contact_strokes_do_not_span_across_the_mullion_gap() -> None:
     member = window().exterior_members[0]
 
     for stroke in planner().plan(window()).strokes:
+        if stroke.surface is CleaningStrokeSurface.FRAME_TOP:
+            continue
         assert not (
             min(stroke.start.x_m, stroke.end.x_m) < member.lower_x_m
             and max(stroke.start.x_m, stroke.end.x_m) > member.upper_x_m
@@ -255,7 +263,7 @@ def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
     complex_plan = planner().plan(complex_window)
     phases = tuple(stroke.phase for stroke in complex_plan.strokes)
 
-    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 10
+    assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 5
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
     assert set(phases) == set(CleaningStrokePhase)
 
@@ -360,19 +368,3 @@ def _group_by_contact_region(
             groups.append([])
         groups[-1].append(stroke)
     return tuple(tuple(group) for group in groups)
-
-
-def _stroke_stays_inside_contact_panel(
-    stroke: CleaningStroke, geometry: WindowGeometry
-) -> bool:
-    panel = next(
-        panel for panel in geometry.panels if panel.panel_id == stroke.contact_region_id
-    )
-    lower_x_m = min(stroke.start.x_m, stroke.end.x_m)
-    upper_x_m = max(stroke.start.x_m, stroke.end.x_m)
-    return (
-        panel.lower_x_m - 1.0e-9
-        <= lower_x_m - 0.35 / 2.0
-        <= upper_x_m + 0.35 / 2.0
-        <= panel.upper_x_m + 1.0e-9
-    )

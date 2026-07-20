@@ -127,51 +127,23 @@ class TopFirstWindowPlanner:
         upper_y_m: float,
         strokes: list[CleaningStroke],
     ) -> None:
-        top_sweep_depth_m = self.brush_height_m * (1.0 - self.overlap_ratio)
+        left_x_m, right_x_m = self._horizontal_center_bounds(window)
         y_positions = tuple(upper_y_m for _ in range(self.top_sweep_count))
         for index, y_m in enumerate(reversed(y_positions)):
-            panels = self._ordered_box_panels(
+            start = PanePoint(x_m=left_x_m, y_m=y_m)
+            end = PanePoint(x_m=right_x_m, y_m=y_m)
+            if index % 2:
+                start, end = end, start
+            self._append_stroke(
                 window,
-                upper_y_m=upper_y_m,
-                lower_y_m=upper_y_m - top_sweep_depth_m,
-                left_to_right=index % 2 == 0,
+                CleaningStrokePhase.TOP_FRAME_PASS,
+                start,
+                end,
+                strokes,
+                contact_region_id=window.frame_id,
+                coverage_credit=False,
+                surface=CleaningStrokeSurface.FRAME_TOP,
             )
-            for panel in panels:
-                bounds = self._panel_center_bounds(window, panel)
-                if len(bounds) == 1:
-                    center_x_m = bounds[0]
-                    half_span_m = min(
-                        0.005,
-                        center_x_m - self.brush_width_m / 2.0,
-                        window.width_m - self.brush_width_m / 2.0 - center_x_m,
-                    )
-                    left_x_m = center_x_m - half_span_m
-                    right_x_m = center_x_m + half_span_m
-                else:
-                    left_x_m, right_x_m = bounds
-                start = PanePoint(x_m=left_x_m, y_m=y_m)
-                end = PanePoint(x_m=right_x_m, y_m=y_m)
-                if abs(start.x_m - end.x_m) <= 1.0e-9:
-                    end = PanePoint(
-                        x_m=end.x_m,
-                        y_m=max(
-                            self.brush_height_m / 2.0,
-                            end.y_m - min(0.005, top_sweep_depth_m),
-                        ),
-                    )
-                if index % 2:
-                    start, end = end, start
-                self._append_stroke(
-                    window,
-                    CleaningStrokePhase.TOP_FRAME_PASS,
-                    start,
-                    end,
-                    strokes,
-                    contact_region_id=panel.panel_id,
-                    coverage_credit=False,
-                    surface=CleaningStrokeSurface.FRAME_TOP,
-                    pane_edge_anchor_ids=(panel.panel_id,),
-                )
 
     def _ordered_box_panels(
         self,
