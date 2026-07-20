@@ -61,7 +61,7 @@ Run and record:
 - [ ] Three scale-zero-to-four starts with four allocation observations each.
 - [ ] At least 20 real jobs and at least 10 labelled warm observations.
 - [ ] `just check`, four-way general fan-out, sequential Genesis, and one CPU render.
-- [ ] A four-vCPU/eight-GB control group using a separately named pilot group.
+- [ ] A four-vCPU/eight-GB control group using a separately named comparison group.
 - [ ] One idle-worker replacement followed by warm-up evidence.
 - [ ] One active-worker interruption with a terminal interrupted attempt.
 - [ ] Secret scan across Git, image history, logs, queue results, and artifacts.

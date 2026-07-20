@@ -109,6 +109,14 @@ artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
 fails. Source and runtime state are removed after every attempt; L1 data is
 evicted before free disk falls below 5 GB.
 
+The worker service writes ordinary Python exception logs to container stderr.
+SaladCloud container logs therefore retain the complete traceback and native
+validation message for request parsing, source preparation, and worker-service
+failures. Do not replace those diagnostics with exception-class-only summaries
+or a second stable-error taxonomy. Repository command output remains a separate
+restored artifact, and the Git source token is neither part of the queue
+envelope nor inherited by repository commands.
+
 ## CI And Main Health
 
 `.github/workflows/ci.yml` uses the OVH self-hosted coordinator and Salad execution.

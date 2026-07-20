@@ -164,6 +164,13 @@ treated as exposed.
 
 ## Stable Faults
 
+For a provider job that fails without queue output, inspect the SaladCloud
+container logs first. The worker service uses standard exception logging, so
+the container log contains the full traceback and native Pydantic validation
+message. A queue status of `failed` alone is not sufficient diagnosis; do not
+reduce worker exceptions to an exception class or invent a parallel error-code
+mapping.
+
 | Fault | Meaning and action |
 |---|---|
 | `SALAD_AUTH_REJECTED` | Rotate/repair the protected API key. |
