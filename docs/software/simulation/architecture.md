@@ -1430,6 +1430,16 @@ The high-side controller now applies band hysteresis: trigger above `15 mm` and
 resume on the first sample at or below `15 mm`. The midpoint remains the
 acquisition/low-side target and is not an overpressure-release acceptance gate.
 
+Review v18 resumed at `14.790 mm`, immediately returned to `15.144 mm`, and
+plateaued at `15.593-17.719 mm` during release. Review v19 added `0.5 s` holds
+and instead measured a stable `18.386 mm` plateau. Their failed MP4 SHA-256
+values are `a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`
+and `bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
+The experimental timed-hold command extension was removed. High-side reset now
+reuses the simulator-neutral guarded mast-position path: full `80 mm` backoff
+in `5 mm` steps, then same-waypoint reacquisition. No Genesis API or direct
+simulation stepping enters policy.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

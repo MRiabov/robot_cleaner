@@ -718,21 +718,25 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
     assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
     assert environment.water_enabled is False
 
-    compression_m = 0.0151
-    workflow.advance()
-    first_release = environment.received_mast_commands[-1]
+    reset_command_count = len(environment.received_mast_commands)
+    while workflow._contact_recovery_direction < 0:  # noqa: SLF001
+        workflow.advance()
+    reset_commands = environment.received_mast_commands[reset_command_count:]
     assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+    assert reset_commands
+    expected_backoff = workflow.window_provider.backoff_target_for(  # type: ignore[attr-defined]
+        workflow.target,  # type: ignore[arg-type]
+        workflow._current_waypoint(),  # noqa: SLF001
+    )
+    assert reset_commands[-1].extension_m == pytest.approx(expected_backoff.extension_m)
+    assert reset_commands[-1].extension_m < excess_command.extension_m
 
-    compression_m = 0.0149
+    compression_m = 0.0
+    for _ in range(15):
+        workflow.advance()
+    compression_m = 0.010
     workflow.advance()
-    second_release = environment.received_mast_commands[-1]
     assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
-    assert excess_command.extension_m - first_release.extension_m == pytest.approx(
-        0.005
-    )
-    assert first_release.extension_m - second_release.extension_m == pytest.approx(
-        0.005
-    )
 
     workflow.advance()
     assert workflow.phase is WindowCleaningPhase.CLEANING

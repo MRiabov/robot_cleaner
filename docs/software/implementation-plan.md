@@ -353,6 +353,13 @@ failed MP4 SHA-256 is
 `aeeca5cf268c7f6f0b63fde8f46371e54e8ca6068a77a171194803b97e8b0047`.
 High-side hysteresis now triggers above `15 mm` and resumes at or below `15 mm`;
 the midpoint remains the acquisition and low-side target.
+Review v18 returned from `14.790 mm` to `15.144 mm` and plateaued during release;
+review v19 added `0.5 s` holds but plateaued at `18.386 mm`. Their failed MP4
+SHA-256 values are `a03138f623e891aa2d9a8672d069811173770a6db35492dc4e402a91b3038ff0`
+and `bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
+The hold experiment is removed. High-side recovery now performs the existing
+guarded `80 mm` full backoff with water off and reacquires the same waypoint in
+bounded `5 mm` steps.
 M5 remains open until the remediated exact-M8 episode passes physics checks and
 its new recording receives product-owner review.
 
