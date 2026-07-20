@@ -44,7 +44,7 @@ RUN apt-get update \
 
 WORKDIR /opt/build
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --locked --all-groups --no-install-project \
+RUN UV_CACHE_DIR=/opt/uv-cache uv sync --locked --all-groups --no-install-project \
     && sha256sum uv.lock | cut -d ' ' -f 1 > /opt/robot-lock-digest \
     && rm -rf /opt/uv-cache /opt/build
 
