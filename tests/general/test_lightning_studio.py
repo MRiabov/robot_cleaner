@@ -13,8 +13,6 @@ from scripts.lightning_studio import (
     R2_CREDENTIAL_KEYS,
     SYNC_MANIFEST,
     LightningAuthentication,
-    LightningCIFleetSettings,
-    LightningCIStudio,
     LightningStudioSettings,
     build_source_archive,
     entrypoint,
@@ -24,7 +22,6 @@ from scripts.lightning_studio import (
     r2_credential_payload,
     remote_apply_archive_command,
     remote_bootstrap_command,
-    remote_ci_provision_command,
     remote_recipe_command,
     remote_source_manifest_command,
     safe_extract,
@@ -69,41 +66,6 @@ def test_start_command_selects_named_cpu_studio_without_prompting() -> None:
         "--machine",
         "CPU",
     )
-
-
-def test_ci_provision_command_bounds_ordinary_runners_without_embedding_token() -> None:
-    command = remote_ci_provision_command(
-        settings(),
-        "https://github.com/MRiabov/robot_cleaner",
-        "2.327.1",
-        "a" * 64,
-        "lightning-ci-3",
-    )
-
-    assert "provision_lightning_github_runners.sh" in command
-    assert "--runner-name lightning-ci-3" in command
-    assert "registration" not in command.lower()
-
-    with pytest.raises(ValueError, match="invalid Lightning CI runner name"):
-        remote_ci_provision_command(
-            settings(),
-            "https://github.com/MRiabov/robot_cleaner",
-            "2.327.1",
-            "a" * 64,
-            "lightning-ci-4",
-        )
-
-
-def test_ci_fleet_requires_unique_independent_studios() -> None:
-    studios = (
-        LightningCIStudio(name="ci-1", ssh="studio-1@ssh.lightning.ai"),
-        LightningCIStudio(name="ci-2", ssh="studio-2@ssh.lightning.ai"),
-        LightningCIStudio(name="ci-3", ssh="studio-3@ssh.lightning.ai"),
-    )
-
-    assert LightningCIFleetSettings(studios=studios).studios == studios
-    with pytest.raises(ValidationError, match="unique Studio names and SSH targets"):
-        LightningCIFleetSettings(studios=(studios[0], studios[0]))
 
 
 def test_bootstrap_installs_process_lock_required_by_runner_launcher() -> None:

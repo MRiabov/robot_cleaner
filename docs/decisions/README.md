@@ -14,3 +14,6 @@ Do not create a decision record for ordinary local implementation choices that a
 6. Link the decision from the owning architecture document and affected pull requests.
 
 Decision records describe why a consequential choice was made. Canonical architecture documents continue to describe the current system.
+
+The current developer-compute decision is [0013: Salad Native-Queue Developer
+Compute](0013-salad-developer-compute.md).

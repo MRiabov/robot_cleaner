@@ -1,4 +1,4 @@
-"""Exact, backend-neutral accounting around an M8 per-scene executor."""
+"""Exact, backend-neutral accounting around a qualification corpus executor."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from robot_cleaner.domain.synthesis_corpus import (
     SynthesisSceneStatus,
     scene_manifest_digest,
 )
-from robot_cleaner.simulation.environment.m8_final_analysis import audit_task_oracle
+from robot_cleaner.simulation.environment.corpus_analysis import audit_task_oracle
 
 M8SceneExecutor = Callable[
     [int, str, ResidentialSceneSpec, str, Path, M8PerformanceBudget],

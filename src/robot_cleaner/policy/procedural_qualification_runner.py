@@ -31,7 +31,7 @@ from robot_cleaner.domain.synthesis_corpus import (
     SynthesisCorpusReport,
     scene_manifest_digest,
 )
-from robot_cleaner.simulation.environment.m8_final_analysis import (
+from robot_cleaner.simulation.environment.corpus_analysis import (
     audit_population_catalog,
     build_coverage_report,
     select_visual_review_sample,

@@ -36,10 +36,6 @@ lightning-studio-run recipe arguments="":
 lightning-studio-pull path:
     uv run --locked python scripts/lightning_studio.py pull {{quote(path)}}
 
-# Install or repair persistent ordinary GitHub Actions listeners in Lightning.
-lightning-ci-provision repository_url runner_version runner_sha256:
-    uv run --locked python scripts/lightning_studio.py provision-ci --repository-url {{quote(repository_url)}} --runner-version {{quote(runner_version)}} --runner-sha256 {{quote(runner_sha256)}}
-
 # Publish one prepared asset directory as immutable, content-addressed R2 objects.
 asset-store-publish source_root manifest logical_prefix provider asset_id license_id source_uri source_revision derivation_revision:
     uv run --locked python scripts/asset_store.py publish-tree {{quote(source_root)}} {{quote(manifest)}} --logical-prefix {{quote(logical_prefix)}} --provider {{quote(provider)}} --asset-id {{quote(asset_id)}} --license-id {{quote(license_id)}} --source-uri {{quote(source_uri)}} --source-revision {{quote(source_revision)}} --derivation-revision {{quote(derivation_revision)}}
@@ -65,12 +61,22 @@ asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REV
     uv run --locked python scripts/asset_store.py fetch-o8-catalog {{quote(manifest)}} {{if output_root != "" { quote(output_root) } else { "" }}} --profile {{quote(profile)}}
 
 # Route one development render through bounded local capacity or the CPU Studio.
-render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" remote_slots="3":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" provider="salad":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --provider {{quote(provider)}}
 
-# Run one focused local validation through shared capacity and centralized logs.
-development-dispatch arguments mode="auto" local_slots="2" remote_slots="3":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --remote-slots {{quote(remote_slots)}}
+# Route bounded validation locally or through the shared developer-compute queue.
+development-dispatch arguments mode="auto" local_slots="1" provider="salad":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development_dispatch --arguments {{if arguments == "--provider" { quote(local_slots) } else { quote(arguments) }}} {{if arguments == "--provider" { "--remote" } else if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{if arguments == "--provider" { "1" } else { quote(local_slots) }}} --provider {{if arguments == "--provider" { quote(mode) } else { quote(provider) }}}
+
+# Explicitly start, inspect, or stop the shared Salad worker session.
+salad-session-start:
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session start
+
+salad-session-status:
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session status
+
+salad-session-stop force="":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.developer_compute.salad_session stop {{if force == "--force" { "--force" } else { "" }}}
 
 # Synchronize all locked dependency groups.
 setup:
@@ -124,13 +130,33 @@ ci: setup lint file-size test
 # Run fast, always-on repository quality checks without tests.
 ci-quality: setup lint file-size
 
+# Run quality against the dependency environment baked into a Salad worker.
+salad-ci-quality: lint file-size
+
+# Exercise main-health failure reporting without retrying a real test.
+salad-ci-forced-failure:
+    exit 1
+
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
 
+# Run affected general tests on Salad without mutating the baked environment.
+salad-ci-general-affected:
+    mkdir -p artifacts/ci
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-0-junit.xml
+
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
+
+# Run one deterministic duration-balanced shard of the complete general tier.
+ci-general-shard shard count: setup
+    uv run --locked python -m scripts.developer_compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json {{general_test_paths}}
+
+# Run one full general shard against Salad's baked dependency environment.
+salad-ci-general-shard shard count:
+    uv run --locked python -m scripts.developer_compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json --junit artifacts/ci/general-{{shard}}-junit.xml {{general_test_paths}}
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
@@ -144,9 +170,19 @@ ci-genesis: setup
 ci-genesis-affected: setup
     GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
 
+# Run affected Genesis tests sequentially on a Salad worker.
+salad-ci-genesis-affected:
+    mkdir -p artifacts/ci
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
+
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
     GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
+
+# Run the complete Genesis tier sequentially on a Salad worker.
+salad-ci-genesis-full:
+    mkdir -p artifacts/ci
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup

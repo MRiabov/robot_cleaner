@@ -1,0 +1,48 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv:
+      - GHCR_TOKEN
+    args:
+      - -ceu
+      - |
+        set -o pipefail
+        printf '%s' "$$GHCR_TOKEN" |
+          docker login ghcr.io --username MRiabov --password-stdin
+        image="${_IMAGE}"
+        cache_seed="${_CACHE_IMAGE}"
+        repository="$${image%:*}"
+        cache_image="$${repository}:build-cache"
+        docker pull "$${cache_image}" || docker pull "$${cache_seed}" || true
+        docker build \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --cache-from "$${cache_image}" \
+          --cache-from "$${cache_seed}" \
+          --file deploy/developer-compute-salad/Dockerfile \
+          --tag "$${image}" \
+          --tag "$${cache_image}" \
+          .
+        docker push "$${image}" 2>&1 | tee /workspace/salad-image-push.log
+        digest=$(sed -n \
+          's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' \
+          /workspace/salad-image-push.log | tail -n 1)
+        test -n "$digest"
+        printf '%s@%s\n' "$${repository}" "$digest" |
+          tee /workspace/salad-image-coordinate.txt
+        docker push "$${cache_image}"
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/robot-cleaner-ghcr-packages-write/versions/latest
+      env: GHCR_TOKEN
+
+artifacts:
+  objects:
+    location: gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/
+    paths:
+      - salad-image-coordinate.txt
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s

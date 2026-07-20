@@ -14,17 +14,17 @@ from robot_cleaner.domain.m8_final import (
 )
 from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
 from robot_cleaner.domain.synthesis_corpus import SynthesisCorpusReport
-from robot_cleaner.simulation.environment.m8_corpus_execution import (
-    M8StageFailure,
-    execute_m8_corpus,
-)
-from robot_cleaner.simulation.environment.m8_final_analysis import (
+from robot_cleaner.simulation.environment.corpus_analysis import (
     analyze_scene,
     attach_execution_metrics,
     build_coverage_report,
     select_visual_review_sample,
 )
-from robot_cleaner.simulation.genesis.environment.m8_corpus_execution import (
+from robot_cleaner.simulation.environment.corpus_execution import (
+    M8StageFailure,
+    execute_m8_corpus,
+)
+from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
     M8GenesisExecutionAssets,
     execute_m8_genesis_scene,
     prepared_asset_bytes,

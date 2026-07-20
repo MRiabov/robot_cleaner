@@ -108,13 +108,12 @@ separate sequential groups while independent simulator-neutral tests run in
 parallel. Genesis-marked tests are excluded from `test-general` even when their
 source module remains under `tests/general/`.
 
-Change-triggered CI uses `pytest-testmon` with separate general and Genesis data
-files. Testmon selects tests whose executed Python dependencies changed and
-always reruns tests that failed in that data file. Native pytest
-`--last-failed` is not a default because `-lf` forces testmon into no-selection
-mode and would defeat affected-test CI. The daily full run uses
-`--testmon-noselect` to execute every tier and refresh dependency data; local
-full recipes continue to run every test in their named tier. The production
+Change-triggered Salad CI uses `pytest-testmon` with separate general and
+Genesis databases in each worker's disposable L1 cache. Fresh worktrees link
+to that cache; a cold or missing database runs the complete selected tier.
+Cross-worker immutable baseline promotion is deferred. Native pytest
+`--last-failed` is not a default because rerunning an authoritative failure
+into green is forbidden. The production
 Genesis implementation is isolated under
 `src/robot_cleaner/simulation/genesis/`; dynamics and rendering have separate
 path-filtered jobs within that boundary. See the

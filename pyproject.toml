@@ -36,6 +36,12 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [dependency-groups]
+developer-compute = [
+    "boto3>=1.42.0",
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.2",
+    "structlog>=26.1.0",
+]
 dev = [
     "boto3>=1.42.0",
     "hypothesis>=6.156.5",
