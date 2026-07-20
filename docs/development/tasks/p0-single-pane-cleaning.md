@@ -48,6 +48,15 @@ across the next internal member. These anchors are best estimates when
 perception is imperfect, not permission to override uncertainty-inflated
 clearance or measured contact limits.
 
+Genesis execution carries the planned stroke contact region into mounted
+clearance authorization. During the first top-frame phase the selected region is
+the full frame assembly, allowing the predictive gate to accept contact with the
+named top-frame, side-frame, and internal-member geometry when measured force,
+snag, mast, and base checks remain safe. During the upper, middle, and lower
+glass boxes the selected region is the individual pane id, so the same frame and
+mullion geometry remains an obstacle and the workflow must use a water-off
+backed-off transition before entering the next pane span.
+
 ## Source Requirements
 
 - Product requirement: [Story 5: Autonomous Pane Cleaning](../../product/prd.md#story-5-autonomous-pane-cleaning), [Story 6: Water Supply Flexibility](../../product/prd.md#story-6-water-supply-flexibility), and [P0 safety requirements](../../product/prd.md#112-safety-and-stability).

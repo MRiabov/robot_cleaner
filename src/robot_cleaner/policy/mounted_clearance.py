@@ -44,6 +44,7 @@ class MountedObstacle(BaseModel):
     geometry_id: str
     bounds: Bounds3D
     compliant_tool_contact_permitted: bool = False
+    permitted_contact_region_ids: tuple[str, ...] = ()
 
 
 class MountedClearanceAssessment(BaseModel):
@@ -155,11 +156,19 @@ class MountedClearanceGate:
     """Interface consumed by deterministic mounted-cleaning execution."""
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment: ...
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment: ...
 
     def authorize_correction(
@@ -168,9 +177,12 @@ class MountedClearanceGate:
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment: ...
 
-    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
         """Authorize the measured pose when bounded compliance owns normal depth."""
         ...
 
@@ -204,13 +216,18 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
     )
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
         return self._authorize_motion(
             target_head_position_m,
             at_s=at_s,
             recovery_target_m=None,
             measured_contact=False,
+            contact_region_id=contact_region_id,
         )
 
     def authorize_correction(
@@ -219,6 +236,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
         """Authorize a bounded recovery sweep from valid measured feedback."""
         return self._authorize_motion(
@@ -226,9 +244,12 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             at_s=at_s,
             recovery_target_m=desired_head_position_m,
             measured_contact=False,
+            contact_region_id=contact_region_id,
         )
 
-    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
         """Recheck base, measured mast, and current tool without nominal-depth error."""
         pose, rejected = self._current_pose(at_s)
         if rejected is not None:
@@ -239,6 +260,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
             at_s=at_s,
             recovery_target_m=pose.position_m,
             measured_contact=True,
+            contact_region_id=contact_region_id,
         )
         if assessment.safe:
             self._expected_head_position_m = pose.position_m
@@ -251,6 +273,7 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         at_s: float,
         recovery_target_m: tuple[float, float, float] | None,
         measured_contact: bool,
+        contact_region_id: str | None,
     ) -> MountedClearanceAssessment:
         pose, rejected = self._current_pose(at_s)
         if rejected is not None:
@@ -313,36 +336,43 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         )
         minimum_clearance: float | None = None
         for obstacle in self.obstacles:
-            rigid_tool_blocked = _swept_tool_envelope_intersects_bounds(
-                tool_path,
-                current_axis=_vector_between(centerline[-2], centerline[-1]),
-                target_axis=(
-                    _vector_between(centerline[-2], centerline[-1])
-                    if measured_contact
-                    else _vector_between(centerline[0], target_head_position_m)
-                ),
-                bounds=obstacle.bounds,
-                parameters=self.parameters,
-                inflation_m=(
-                    inflation
-                    + (
-                        0.0
+            selected_contact_permitted = _selected_contact_permitted(
+                obstacle, contact_region_id
+            )
+            rigid_tool_blocked = (
+                not selected_contact_permitted
+                and _swept_tool_envelope_intersects_bounds(
+                    tool_path,
+                    current_axis=_vector_between(centerline[-2], centerline[-1]),
+                    target_axis=(
+                        _vector_between(centerline[-2], centerline[-1])
                         if measured_contact
-                        else self.parameters.future_flex_error_bound_m
-                    )
-                ),
-                extents=(
-                    self.parameters.rigid_tool_back_extent_m,
-                    self.parameters.rigid_tool_front_extent_m,
-                    self.parameters.rigid_tool_lateral_half_extent_m,
-                    self.parameters.rigid_tool_axial_half_extent_m,
-                ),
-                axial_center_offset_m=(
-                    self.parameters.rigid_tool_axial_center_offset_m
-                ),
+                        else _vector_between(centerline[0], target_head_position_m)
+                    ),
+                    bounds=obstacle.bounds,
+                    parameters=self.parameters,
+                    inflation_m=(
+                        inflation
+                        + (
+                            0.0
+                            if measured_contact
+                            else self.parameters.future_flex_error_bound_m
+                        )
+                    ),
+                    extents=(
+                        self.parameters.rigid_tool_back_extent_m,
+                        self.parameters.rigid_tool_front_extent_m,
+                        self.parameters.rigid_tool_lateral_half_extent_m,
+                        self.parameters.rigid_tool_axial_half_extent_m,
+                    ),
+                    axial_center_offset_m=(
+                        self.parameters.rigid_tool_axial_center_offset_m
+                    ),
+                )
             )
             compliant_tool_blocked = (
-                not obstacle.compliant_tool_contact_permitted
+                not selected_contact_permitted
+                and not obstacle.compliant_tool_contact_permitted
                 and _swept_tool_envelope_intersects_bounds(
                     tool_path,
                     current_axis=_vector_between(centerline[-2], centerline[-1]),
@@ -461,8 +491,13 @@ class PredictiveMountedClearanceGate(MountedClearanceGate):
         )
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
+        del contact_region_id
         pose, rejected = self._current_pose(at_s)
         if rejected is not None:
             return rejected
@@ -649,15 +684,23 @@ class FakeMountedClearanceGate(MountedClearanceGate):
     reason: MountedClearanceReason = MountedClearanceReason.OBSTACLE_CLEARANCE
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del target_head_position_m, at_s
+        del target_head_position_m, at_s, contact_region_id
         return self._assessment()
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del target_head_position_m, at_s
+        del target_head_position_m, at_s, contact_region_id
         return self._assessment()
 
     def authorize_correction(
@@ -666,12 +709,15 @@ class FakeMountedClearanceGate(MountedClearanceGate):
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del target_head_position_m, desired_head_position_m, at_s
+        del target_head_position_m, desired_head_position_m, at_s, contact_region_id
         return self._assessment()
 
-    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
-        del at_s
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
+        del at_s, contact_region_id
         return self._assessment()
 
     def _assessment(self) -> MountedClearanceAssessment:
@@ -681,6 +727,16 @@ class FakeMountedClearanceGate(MountedClearanceGate):
             reason=None if self.safe else self.reason,
             uncertainty_inflation_m=0.0,
         )
+
+
+def _selected_contact_permitted(
+    obstacle: MountedObstacle, contact_region_id: str | None
+) -> bool:
+    """Return whether the selected stroke is intentionally contacting an obstacle."""
+    return (
+        contact_region_id is not None
+        and contact_region_id in obstacle.permitted_contact_region_ids
+    )
 
 
 def _segment_intersects_inflated_bounds(
