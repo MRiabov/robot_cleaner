@@ -15,7 +15,12 @@ QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
 CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
 IMAGE_INPUTS = Path("deploy/developer-compute-salad/image-inputs.txt")
 OVH_COORDINATOR = ["self-hosted", "Linux", "X64", "robot-ci-control"]
-GITHUB_COORDINATOR = "ubuntu-24.04"
+QUEUE_COORDINATOR = [
+    "self-hosted",
+    "Linux",
+    "X64",
+    "robot-ci-queue-coordinator",
+]
 
 
 def _workflow(path: Path) -> dict[object, object]:
@@ -35,13 +40,13 @@ def test_authoritative_ci_serializes_only_salad_worker_lifecycle() -> None:
         "salad-lifecycle",
         "salad-ci",
     }
-    assert workflow["jobs"]["changes"]["runs-on"] == GITHUB_COORDINATOR
-    assert workflow["jobs"]["worker-image"]["runs-on"] == GITHUB_COORDINATOR
+    assert workflow["jobs"]["changes"]["runs-on"] == QUEUE_COORDINATOR
+    assert workflow["jobs"]["worker-image"]["runs-on"] == QUEUE_COORDINATOR
     assert (
         workflow["jobs"]["worker-image"]["if"]
         == "needs.changes.outputs.python_changed == 'true'"
     )
-    assert workflow["jobs"]["salad-ci"]["runs-on"] == GITHUB_COORDINATOR
+    assert workflow["jobs"]["salad-ci"]["runs-on"] == QUEUE_COORDINATOR
     lifecycle = workflow["jobs"]["salad-lifecycle"]
     assert lifecycle["runs-on"] == OVH_COORDINATOR
     assert lifecycle["concurrency"] == {

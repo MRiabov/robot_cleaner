@@ -21,7 +21,7 @@ permissions:
 jobs:
   changes:
     name: Plan Salad CI
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-queue-coordinator]
     timeout-minutes: 10
     outputs:
       python_changed: ${{ steps.plan.outputs.python }}
@@ -131,7 +131,7 @@ jobs:
     name: Resolve Salad worker image
     needs: changes
     if: needs.changes.outputs.python_changed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-queue-coordinator]
     environment: salad
     timeout-minutes: 60
     permissions:
@@ -298,7 +298,7 @@ jobs:
       needs.salad-lifecycle.result == 'success' &&
       needs.salad-lifecycle.outputs.current == 'true' &&
       (needs.worker-image.result == 'success' || needs.worker-image.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, robot-ci-queue-coordinator]
     environment: salad
     timeout-minutes: 120
     env:

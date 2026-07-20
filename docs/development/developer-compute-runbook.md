@@ -112,9 +112,9 @@ never run on an older baked environment.
 
 Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
-1. A GitHub-hosted planner detects affected tiers and hashes the image inputs
+1. A lightweight `robot-ci-queue-coordinator` detects affected tiers and hashes the image inputs
    independently.
-2. A GitHub-hosted resolver invokes Cloud Build only when the exact image-input
+2. A queue coordinator invokes Cloud Build only when the exact image-input
    digest has no recorded immutable coordinate.
 3. The OVH `robot-ci-control` runner briefly acquires the
    `salad-worker-lifecycle` lock. It reuses a matching ready group or, only
@@ -123,7 +123,7 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
    with the current remote branch head and drops superseded runs.
 4. The lifecycle runner deletes its registry and source credentials and
    releases the lock before tests begin.
-5. A GitHub-hosted queue coordinator submits work independently of the lifecycle
+5. A queue coordinator submits work independently of the lifecycle
    runner. Multiple stable-image CI runs may enqueue concurrently; Salad owns
    scheduling across the four workers.
 6. Quality runs first. Full general CI enqueues four duration-balanced jobs
