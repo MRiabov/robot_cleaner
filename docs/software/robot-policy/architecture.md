@@ -732,9 +732,10 @@ Completion is hierarchical and evidence-backed:
 - A cleaning pass completes when its authorized path terminates and coverage,
   contact, water, and fault evidence are recorded.
 - Normal deterministic window coverage completes four to six reciprocating
-  full-width strokes along the whole window top, then completes upper, middle,
-  and lower horizontal boxes in order. These are window-wide boxes, not a set
-  of boxes repeated for every panel. Each box uses a continuous N-like path:
+  frame-top conditioning sweeps along the top ledges, split at internal members,
+  then completes upper, middle, and lower horizontal boxes in order. These are
+  window-wide boxes, not a set of boxes repeated for every panel. Each box uses
+  a continuous N-like path within each safe contacted pane span:
   alternating approximately vertical coverage strokes joined by angled
   lateral advances, nominally around `30°` but adjusted to close brush-footprint gaps.
   The column set includes each intersected pane's brush-safe left and right
