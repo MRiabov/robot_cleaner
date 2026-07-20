@@ -634,8 +634,14 @@ deformation plateau instead of relaxation. Their failed MP4 SHA-256 values are
 `bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
 The timed-hold contract was removed. High-side recovery now uses the already
 guarded panel operation: water off, full `80 mm` backoff in `5 mm` authorized
-steps, then reacquire the same waypoint to `10 mm +/- 1 mm`. Twenty steps bound
-the reset without permitting more than the geometric full-backoff target.
+steps, then reacquire the same waypoint to `10 mm +/- 1 mm`. A command guard
+bounds the reset without permitting more than the geometric full-backoff target.
+Review v20 held the sampled maximum to `15.366 mm` and moved only toward the
+exact backoff pose, but exhausted the twenty-command interpolation/correction
+guard before measured arrival. Its failed MP4 SHA-256 is
+`50e6f52bac8548cb32d00d3b36e73686bd32a6de9045b24b1a57f4166af0ec95`.
+The command-count guard is now 32; the physical target remains the same `80 mm`
+backoff and every intermediate/correction command remains clearance checked.
 
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried

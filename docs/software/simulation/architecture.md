@@ -1391,6 +1391,12 @@ The experimental timed-hold command extension was removed. High-side reset now
 reuses the simulator-neutral guarded mast-position path: full `80 mm` backoff
 in `5 mm` steps, then same-waypoint reacquisition. No Genesis API or direct
 simulation stepping enters policy.
+Review v20 kept compression at or below `15.366 mm` but reached its
+twenty-command interpolation/correction limit before measured full-backoff
+arrival. Its failed MP4 SHA-256 is
+`50e6f52bac8548cb32d00d3b36e73686bd32a6de9045b24b1a57f4166af0ec95`.
+The command guard is now 32; the Cartesian target remains exactly `80 mm` away,
+so additional allowance covers feedback correction rather than extra travel.
 
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
