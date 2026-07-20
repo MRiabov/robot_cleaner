@@ -38,7 +38,7 @@ availableSecrets:
 
 artifacts:
   objects:
-    location: gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/
+    location: gs://${PROJECT_ID}_cloudbuild/salad-image-results/by-input/${_INPUT_DIGEST}/
     paths:
       - salad-image-coordinate.txt
 

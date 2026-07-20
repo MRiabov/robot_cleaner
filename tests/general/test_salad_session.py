@@ -341,6 +341,34 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
     }
 
 
+def test_salad_rollout_reuses_matching_ready_image_without_lifecycle_mutation(
+    tmp_path: Path,
+) -> None:
+    client = _Client()
+    manager = _rollout_manager(tmp_path, client)
+    client.replicas = manager.settings.replicas
+    client.image = manager.settings.worker_image
+    client.instances_value = (
+        SaladInstance(
+            "instance-current",
+            "machine-current",
+            "running",
+            True,
+            "",
+            version=client.version,
+        ),
+    )
+    client.jobs_value = (SaladQueueJob("job-running", "running", "", ""),)
+
+    state = manager.rollout_image(timeout_seconds=0)
+
+    assert state.ready_replicas == 1
+    assert state.active_jobs == 1
+    assert client.container_updates == []
+    assert client.lifecycle == []
+    assert client.updates == []
+
+
 def test_salad_rollout_does_not_release_queue_to_obsolete_ready_worker(
     tmp_path: Path,
 ) -> None:
@@ -358,6 +386,19 @@ def test_salad_rollout_drains_obsolete_consumers_before_configuring_and_starting
     manager = _rollout_manager(tmp_path, client)
 
     state = manager.rollout_image(timeout_seconds=0)
+
+    assert state.desired_replicas == 4
+    assert client.events == ["stop", "drain", "configure", "start"]
+
+
+def test_salad_forced_rollout_refreshes_matching_image_credentials(
+    tmp_path: Path,
+) -> None:
+    client = _WarmClient()
+    manager = _rollout_manager(tmp_path, client)
+    client.image = manager.settings.worker_image
+
+    state = manager.rollout_image(timeout_seconds=0, force=True)
 
     assert state.desired_replicas == 4
     assert client.events == ["stop", "drain", "configure", "start"]

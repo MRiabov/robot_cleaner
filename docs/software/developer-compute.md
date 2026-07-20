@@ -96,8 +96,12 @@ The private digest-pinned image contains Ubuntu 24.04, the complete locked
 Python environment, Genesis prerequisites, `just`, Salad's checksum-pinned
 queue bridge, and the small worker service. `UV_NO_SYNC=1` and a read-only baked
 environment make dependency drift fail closed. Changes to the lockfile or
-worker runtime trigger Google Cloud Build from CI; ordinary source changes do
-not rebuild the image.
+worker runtime select a content-addressed image input digest. CI resolves that
+digest to an existing immutable image coordinate and invokes Google Cloud Build
+only on a cache miss. Test selection remains independently based on the PR diff,
+so follow-up commits and the eventual `main` merge can rerun affected tests
+without rebuilding an identical image. Ordinary source changes do not rebuild
+the image.
 
 Workers keep disposable dependency, Genesis, Numba, scene, testmon, and Git object L1
 caches. They are intentionally best-effort and disappear with an instance.
@@ -125,6 +129,13 @@ Testmon selects affected tests from a warm worker-local database and runs the
 complete selected tier on a cold cache miss. An immutable cross-worker baseline
 is deferred and is not claimed.
 Ordinary failures are not rerun.
+
+Planning keeps orchestration validation separate from project-test breadth.
+Workflow and image-cache metadata changes resolve the worker image but do not
+by themselves request full general or Genesis. Changes confined to
+`tests/general` run affected general coverage without Genesis. Lockfile,
+repository task-runner, and actual Genesis/runtime changes retain their broader
+gates.
 
 `.github/workflows/main-health.yml` requests complete general and Genesis tiers
 at 04:17 and 16:17 `Europe/Dublin`. Its final reporter evaluates every required
