@@ -585,6 +585,14 @@ this digest-bound review record is the acceptance decision. Any robot,
 parameter, manifest, or frame digest change invalidates it and requires a new
 review.
 
+Review revision v13 completed both bounded recovery cycles, but reacquiring at
+the first sample above `2 mm` left insufficient flex margin: the resumed stroke
+fell to `1.771 mm` and `1.376 mm` before the budget terminated. The failed MP4
+SHA-256 is `c345148344f461bdcf142e564bfc79ae2586b6084c4de4ec0a9b3517b767de93`.
+Acquisition and recovery now target `10 mm` nominal compression, centered in
+the unchanged `2-20 mm` band; cleaning still accepts any in-band value. R6
+remains open pending a passing recording and human review.
+
 The next remote run cleared the offset carrier and reached compressed contact,
 then exposed a contact-control error. A second full Cartesian correction tried
 to erase normal brush/mast compliance, ran for `10.8 s` of simulated motion,

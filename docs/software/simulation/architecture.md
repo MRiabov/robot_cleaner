@@ -1339,6 +1339,16 @@ measured compression and clearance pass. Two failed recovery cycles remain a
 terminal contact-loss pause. The failed v12 MP4 SHA-256 is
 `3bad41999c298426424d9efb563d5e2efb3895afdded6ecdc5ace7969f16ad82`.
 
+Review revision v13 proved both water-off recovery cycles completed and resumed
+the same cleaning waypoint. They nevertheless reacquired at the first sample
+above `2 mm`, after which the same tangential stroke immediately fell to
+`1.771 mm` and then `1.376 mm`; the two-cycle budget correctly terminated the
+episode. Its failed MP4 SHA-256 is
+`c345148344f461bdcf142e564bfc79ae2586b6084c4de4ec0a9b3517b767de93`.
+Acquisition and recovery now target `10 mm` nominal compression, centered in
+the unchanged `2-20 mm` safety band. A deterministic test proves a safe `5 mm`
+sample continues to the next `5 mm` approach step and stops at `10 mm`.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`
