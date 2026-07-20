@@ -208,18 +208,63 @@ class SaladSessionManager:
                 time.sleep(self.client.rate_limit.poll_seconds)
 
     def rollout_image(self, timeout_seconds: int = 2700) -> SaladSessionState:
-        """Deploy the configured image with the complete authenticated container."""
+        """Replace authenticated workers without retaining stale queue consumers."""
         self.ensure()
+        deadline = time.monotonic() + timeout_seconds
+        group = self.client.get_container_group(self.settings.group_name)
+        state = self.status()
+        if state.active_jobs:
+            raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
+        if self.estimated_cost(state) >= self.settings.stop_usd:
+            raise RuntimeError("SALAD_MONTHLY_SPEND_STOP")
+        if group.replicas or self.client.instances(self.settings.group_name):
+            self.stop(reason="credential-refresh")
+            while True:
+                group = self.client.get_container_group(self.settings.group_name)
+                instances = self.client.instances(self.settings.group_name)
+                if not group.replicas and not instances and not group.pending_change:
+                    break
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("SALAD_IMAGE_DRAIN_TIMEOUT")
+                time.sleep(self.client.rate_limit.poll_seconds)
         payload = self._group_payload()
         container = payload["container"]
         if not isinstance(container, dict):
             raise AssertionError("SALAD_CONTAINER_PAYLOAD_INVALID")
+        previous_version = group.version
         self.client.update_container_group(
             self.settings.group_name,
             container=container,
             replicas=self.settings.replicas,
         )
-        deadline = time.monotonic() + timeout_seconds
+        while True:
+            group = self.client.get_container_group(self.settings.group_name)
+            if (
+                group.version > previous_version
+                and group.image == self.settings.worker_image
+                and not group.pending_change
+            ):
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("SALAD_IMAGE_CONFIGURATION_TIMEOUT")
+            time.sleep(self.client.rate_limit.poll_seconds)
+        try:
+            self.client.start_container_group(self.settings.group_name)
+        except Exception:
+            self.client.update_replicas(self.settings.group_name, 0)
+            raise
+        timestamp = datetime.now(tz=UTC)
+        self.store.save(
+            state.model_copy(
+                update={
+                    "desired_replicas": self.settings.replicas,
+                    "last_activity_at": timestamp,
+                    "start_requested_at": timestamp,
+                    "allocation_seconds": {},
+                    "stopped_reason": None,
+                }
+            )
+        )
         while True:
             group = self.client.get_container_group(self.settings.group_name)
             instances = self.client.instances(self.settings.group_name)
@@ -230,12 +275,16 @@ class SaladSessionManager:
                 and instance.version == group.version
                 and group.image == self.settings.worker_image
             )
+            obsolete = tuple(
+                instance for instance in instances if instance.version != group.version
+            )
             print(
                 "Salad rollout ready: "
-                f"{len(matching)} matching worker(s), version {group.version}",
+                f"{len(matching)} matching worker(s), "
+                f"{len(obsolete)} obsolete worker(s), version {group.version}",
                 flush=True,
             )
-            if matching and not group.pending_change:
+            if matching and not obsolete and not group.pending_change:
                 return self.status()
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_IMAGE_ROLLOUT_TIMEOUT")

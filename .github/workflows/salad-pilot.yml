@@ -69,12 +69,7 @@ jobs:
       - name: Restore monthly accounting ledger
         run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
 
-      - name: Explicitly request capacity
-        run: >-
-          uv run --no-sync python -m scripts.developer_compute.salad_session
-          start --no-wait
-
-      - name: Refresh authenticated worker configuration
+      - name: Replace authenticated Salad workers
         run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
 
       - name: Submit native queue job

@@ -102,6 +102,65 @@ class _StartFailureClient(_Client):
         raise SaladApiError("SALAD_API_FAILED", status=500)
 
 
+class _RollingClient(_Client):
+    def update_container_group(
+        self, name: str, *, container: dict[str, object], replicas: int
+    ) -> SaladContainerGroup:
+        group = super().update_container_group(
+            name, container=container, replicas=replicas
+        )
+        self.instances_value += (
+            SaladInstance(
+                "instance-obsolete",
+                "machine-obsolete",
+                "running",
+                True,
+                "",
+                version=group.version - 1,
+            ),
+        )
+        return group
+
+
+class _WarmClient(_Client):
+    def __init__(self) -> None:
+        super().__init__()
+        self.replicas = 4
+        self.instances_value = (
+            SaladInstance(
+                "instance-obsolete",
+                "machine-obsolete",
+                "running",
+                True,
+                "",
+                version=self.version,
+            ),
+        )
+        self.events: list[str] = []
+
+    def stop_container_group(self, name: str) -> None:
+        self.events.append("stop")
+        super().stop_container_group(name)
+
+    def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
+        if replicas == 0:
+            self.events.append("drain")
+            self.instances_value = ()
+        return super().update_replicas(name, replicas)
+
+    def update_container_group(
+        self, name: str, *, container: dict[str, object], replicas: int
+    ) -> SaladContainerGroup:
+        self.events.append("configure")
+        return super().update_container_group(
+            name, container=container, replicas=replicas
+        )
+
+    def start_container_group(self, name: str) -> None:
+        self.events.append("start")
+        super().start_container_group(name)
+
+
 class _CreateRaceClient(_Client):
     def __init__(self) -> None:
         super().__init__()
@@ -130,6 +189,24 @@ def _manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
         organization="robot-cleaner",
         project="ci",
         worker_image="ghcr.io/robot/worker@sha256:" + "a" * 64,
+        credential_path=tmp_path / "credential",
+        state_path=tmp_path / "state.json",
+    )
+    return SaladSessionManager(
+        settings,
+        client=client,  # type: ignore[arg-type]
+        store=SaladStateStore(settings.state_path),
+    )
+
+
+def _rollout_manager(tmp_path: Path, client: _Client) -> SaladSessionManager:
+    source_credential = tmp_path / "github-source-token"
+    source_credential.write_text("repository-read-token\n", encoding="utf-8")
+    settings = SaladSettings(
+        organization="robot-cleaner",
+        project="ci",
+        worker_image="example.invalid/robot/worker@sha256:" + "a" * 64,
+        source_credential_path=source_credential,
         credential_path=tmp_path / "credential",
         state_path=tmp_path / "state.json",
     )
@@ -262,6 +339,28 @@ def test_salad_session_rolls_out_image_with_registry_authentication(
         "SALAD_GITHUB_SOURCE_REPOSITORY": "https://github.com/MRiabov/robot_cleaner.git",
         "SALAD_GITHUB_SOURCE_TOKEN": "repository-read-token",
     }
+
+
+def test_salad_rollout_does_not_release_queue_to_obsolete_ready_worker(
+    tmp_path: Path,
+) -> None:
+    client = _RollingClient()
+    manager = _rollout_manager(tmp_path, client)
+
+    with pytest.raises(TimeoutError, match="SALAD_IMAGE_ROLLOUT_TIMEOUT"):
+        manager.rollout_image(timeout_seconds=0)
+
+
+def test_salad_rollout_drains_obsolete_consumers_before_configuring_and_starting(
+    tmp_path: Path,
+) -> None:
+    client = _WarmClient()
+    manager = _rollout_manager(tmp_path, client)
+
+    state = manager.rollout_image(timeout_seconds=0)
+
+    assert state.desired_replicas == 4
+    assert client.events == ["stop", "drain", "configure", "start"]
 
 
 def test_salad_group_creation_places_batch_priority_on_container(
