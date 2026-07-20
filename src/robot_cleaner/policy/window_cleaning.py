@@ -21,6 +21,7 @@ from robot_cleaner.domain.events import EventName
 from robot_cleaner.domain.faults import CleaningFaultCode
 from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
 from robot_cleaner.domain.state import PhysicalMode, WorkflowState
+from robot_cleaner.policy import window_cleaning_support as cleaning_support
 from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
 from robot_cleaner.policy.mounted_clearance import (
     MountedClearanceAssessment,
@@ -35,15 +36,10 @@ from robot_cleaner.policy.window_cleaning_contracts import (
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
     MINIMUM_CONTACT_COMPRESSION_M,
+    TARGET_CONTACT_COMPRESSION_M,
     HeadPosition,
     WindowCleaningPhase,
     WindowCleaningResult,
-)
-from robot_cleaner.policy.window_cleaning_support import (
-    apply_tangent_offset,
-    clearance_fault_evidence,
-    stroke_waypoints,
-    unsafe_stability_reason,
 )
 from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.runtime.controller import RuntimeController
@@ -66,6 +62,7 @@ class WindowCleaningWorkflow:
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     contact_compression_provider: Callable[[], float | None] | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
+    target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
     maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
     contact_tangential_tolerance_m: float = CONTACT_TANGENTIAL_TOLERANCE_M
     contact_approach_waypoint_spacing_m: float = CONTACT_APPROACH_WAYPOINT_SPACING_M
@@ -107,6 +104,7 @@ class WindowCleaningWorkflow:
         if not (
             0.0
             < self.minimum_contact_compression_m
+            < self.target_contact_compression_m
             < self.maximum_contact_compression_m
             and self.contact_tangential_tolerance_m > 0.0
             and self.contact_approach_waypoint_spacing_m > 0.0
@@ -217,7 +215,7 @@ class WindowCleaningWorkflow:
         desired_head_m = self.window_provider.contact_head_target_for(
             self._required_target(), point
         )
-        head_target = apply_tangent_offset(
+        head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
         )
         pose = self.window_provider.pose_for_head_target(head_target)
@@ -249,14 +247,16 @@ class WindowCleaningWorkflow:
 
     def _execute_next_waypoint(self) -> None:
         stroke = self._current_stroke()
-        waypoints = stroke_waypoints(stroke, self.stroke_waypoint_spacing_m)
+        waypoints = cleaning_support.stroke_waypoints(
+            stroke, self.stroke_waypoint_spacing_m
+        )
         point = waypoints[self._waypoint_index]
         desired_head_m = self.window_provider.contact_head_target_for(
             self._required_target(), point
         )
         if self._contact_normal_head_m is not None:
             desired_head_m = (self._contact_normal_head_m, *desired_head_m[1:])
-        head_target = apply_tangent_offset(
+        head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
         )
         pose = self.window_provider.pose_for_head_target(head_target)
@@ -547,12 +547,21 @@ class WindowCleaningWorkflow:
                 correction_attempt=correction_attempt,
             )
             return False
-        if compression_m < self.minimum_contact_compression_m:
+        required_compression_m = cleaning_support.required_contact_compression(
+            self.minimum_contact_compression_m,
+            self.target_contact_compression_m,
+            acquiring=self.phase
+            in {
+                WindowCleaningPhase.ACQUIRING_CONTACT,
+                WindowCleaningPhase.RECOVERING_CONTACT,
+            },
+        )
+        if compression_m < required_compression_m:
             if self.phase is WindowCleaningPhase.ACQUIRING_CONTACT:
                 if self._pending_step_completes_motion:
                     self._pause(
                         CleaningFaultCode.CONTACT_LOSS,
-                        "brush did not establish minimum compression at the contact target",
+                        "brush did not establish target compression at the contact target",
                         correction_attempt=correction_attempt,
                         brush_compression_m=compression_m,
                     )
@@ -563,7 +572,7 @@ class WindowCleaningWorkflow:
                 if self._pending_step_completes_motion:
                     self._pause(
                         CleaningFaultCode.CONTACT_LOSS,
-                        "brush did not recover minimum compression at the contact target",
+                        "brush did not recover target compression at the contact target",
                         correction_attempt=correction_attempt,
                         brush_compression_m=compression_m,
                     )
@@ -694,7 +703,7 @@ class WindowCleaningWorkflow:
         self._pause(
             code,
             assessment.reason or fallback_detail,
-            **clearance_fault_evidence(assessment, correction_attempt),
+            **cleaning_support.clearance_fault_evidence(assessment, correction_attempt),
         )
 
     def _execute_water(self, enabled: bool) -> bool:
@@ -720,7 +729,7 @@ class WindowCleaningWorkflow:
             target_pose=pose,
             simulation_time_s=self.runtime.clock.now_s,
         )
-        reason = unsafe_stability_reason(assessment, pose)
+        reason = cleaning_support.unsafe_stability_reason(assessment, pose)
         if reason is None:
             return True
         self._pause(CleaningFaultCode.SAFETY_GATE_REJECTED, reason)
@@ -775,9 +784,9 @@ class WindowCleaningWorkflow:
         return self._required_plan().strokes[self.confirmed_stroke_count]
 
     def _current_waypoint(self) -> PanePoint:
-        return stroke_waypoints(self._current_stroke(), self.stroke_waypoint_spacing_m)[
-            self._waypoint_index
-        ]
+        return cleaning_support.stroke_waypoints(
+            self._current_stroke(), self.stroke_waypoint_spacing_m
+        )[self._waypoint_index]
 
     def _required_target(self) -> WindowTarget:
         if self.target is None:

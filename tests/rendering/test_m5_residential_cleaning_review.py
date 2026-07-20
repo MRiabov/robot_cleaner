@@ -94,6 +94,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
         == "m5-mounted-clearance-exact-m8-review-v2"
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
+    assert manifest["executor"]["target_contact_compression_m"] == 0.01
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
     assert manifest["executor"]["contact_approach_waypoint_spacing_m"] == 0.005
     assert manifest["executor"]["maximum_contact_recovery_attempts"] == 2
@@ -177,6 +178,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         == "m5-mounted-clearance-exact-m8-review-v2"
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
+    assert manifest["executor"]["target_contact_compression_m"] == 0.01
     assert manifest["executor"]["contact_tangential_tolerance_m"] == 0.005
     assert manifest["executor"]["contact_approach_waypoint_spacing_m"] == 0.005
     assert manifest["executor"]["maximum_contact_recovery_attempts"] == 2

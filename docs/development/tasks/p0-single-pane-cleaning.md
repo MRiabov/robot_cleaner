@@ -243,6 +243,14 @@ off, the same waypoint and tangent compensation are retained, normal contact is
 reacquired in `5 mm` steps, and water resumes only after compression and
 clearance pass. Exhaustion still pauses with `CONTACT_LOSS`.
 
+Review revision v13 successfully executed two water-off recovery cycles and
+returned to the same waypoint, but each stopped at the first sample above the
+`2 mm` minimum. The resumed stroke fell to `1.771 mm` and then `1.376 mm`, so
+the retry budget terminated correctly. The failed MP4 SHA-256 is
+`c345148344f461bdcf142e564bfc79ae2586b6084c4de4ec0a9b3517b767de93`.
+Acquisition and recovery now target `10 mm`, centered within the unchanged
+`2-20 mm` hard band. Cleaning continues to accept all in-band contact.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

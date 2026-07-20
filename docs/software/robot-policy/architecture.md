@@ -762,6 +762,10 @@ Completion is hierarchical and evidence-backed:
   new guarded `5 mm`-step normal acquisition. It re-enables water only after
   compression and measured clearance recover. At most two recovery cycles are
   allowed before contact loss becomes a terminal fail-closed pause.
+  Acquisition and recovery target `10 mm` nominal compression inside the hard
+  `2-20 mm` band. This supplies equal compression headroom for flexible-mast
+  motion; it does not widen the safety band. Cleaning accepts any in-band
+  measurement and invokes recovery only below `2 mm`.
   Missing contact continues guarded acquisition only until the nominal contact
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails

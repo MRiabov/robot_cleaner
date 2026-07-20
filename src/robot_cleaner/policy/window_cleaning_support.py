@@ -51,6 +51,13 @@ def apply_tangent_offset(
     )
 
 
+def required_contact_compression(
+    minimum_m: float, target_m: float, *, acquiring: bool
+) -> float:
+    """Select nominal acquisition compression or the hard cleaning minimum."""
+    return target_m if acquiring else minimum_m
+
+
 def stroke_waypoints(
     stroke: CleaningStroke, maximum_spacing_m: float
 ) -> tuple[PanePoint, ...]:
