@@ -375,12 +375,19 @@ Implement:
 
 - Oracle window/panel/member geometry and cleaning-start-pose provider.
 - Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
-- Four to six top-conditioning sweeps, `0.25 m` panel-clipped top zigzags and
-  reinforcement, then descending `0.50-0.75 m` nominal body strokes.
-- Window-level phase ordering: every top phase finishes on all panels before
-  body coverage descends. Physical mullions split contacted paths; a panel
-  transition turns water off, backs away, transits, reacquires contact, then
-  reauthorizes water.
+- Four to six reciprocating full-width strokes along the whole window top to
+  wet the assembly quickly, followed by one window-wide upper, middle, and
+  lower horizontal cleaning box. The boxes divide the window, not each panel.
+- A continuous N-like path inside each box: alternating approximately vertical
+  coverage strokes joined by angled lateral advances (nominally around `30°`,
+  adjusted to close coverage gaps). The upper box uses approximately `0.25 m`
+  strokes; middle and lower boxes use broader `0.50-0.75 m` strokes.
+- Window-level ordering: the complete upper box finishes before the middle box,
+  and the complete middle box before the lower box. An individual panel top may
+  receive one or two extra strokes, but not a separately repeated panel phase.
+  A narrow internal glazing member may be crossed only when compliant-brush
+  clearance, force, and snag checks authorize it; otherwise the path is split
+  by a water-off, backed-off transition.
 - Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
 - Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
   and actuator-limit handling.

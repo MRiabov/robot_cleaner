@@ -14,6 +14,29 @@ It produces a replayable path result, keeps water enabled only for active
 cleaning, and reaches a defined safe outcome for pause, abort, E-stop, and
 injected cleaning faults.
 
+## Authoritative Normal Path Reference
+
+![Annotated four-stage whole-window cleaning path](../../images/m5-window-cleaning-path-reference.png)
+
+The annotated reference above owns the spatial intent of the normal path:
+
+1. Apply four to six reciprocating full-width strokes (default five) along the
+   top of the entire window to wet it quickly and work the dirtier top edge.
+2. Complete one window-wide upper box with a continuous N-like zigzag using
+   approximately `0.25 m` strokes.
+3. Complete one window-wide middle box with the same N-like zigzag using broader
+   `0.50-0.75 m` strokes.
+4. Complete one window-wide lower box with the same broad zigzag, subject to the
+   bottom-only `80%` reach rule.
+
+One N unit is a near-vertical coverage stroke, an angled lateral advance
+(nominally around `30°`, adjusted to close coverage gaps), the opposite vertical
+stroke, and the next angled advance. The boxes divide the whole window rather
+than each panel. An individual panel top may receive one or two extra strokes,
+but it must not become a separately repeated panel-cleaning phase. The drawing
+expresses coverage order; measured contact, force, clearance, snag, stability,
+and reach gates remain authoritative for every physical segment.
+
 ## Source Requirements
 
 - Product requirement: [Story 5: Autonomous Pane Cleaning](../../product/prd.md#story-5-autonomous-pane-cleaning), [Story 6: Water Supply Flexibility](../../product/prd.md#story-6-water-supply-flexibility), and [P0 safety requirements](../../product/prd.md#112-safety-and-stability).
@@ -36,9 +59,11 @@ injected cleaning faults.
 - Typed window-local rectangular panel/member geometry, bounded mast target
   poses, and stable window/panel/frame identifiers.
 - Oracle geometry, cleaning-start pose, retraction pose, and deterministic pane-local to mast-target mapping.
-- Four-to-six top-conditioning sweeps, `0.25 m` top zigzags, panel-top
-  reinforcement, descending `0.50-0.75 m` nominal strokes, overlap, member
-  boundary validation, and glass-only coverage calculation.
+- Four-to-six reciprocating full-width top strokes followed by ordered window-
+  wide upper, middle, and lower N-zigzag boxes; approximately `0.25 m` upper
+  strokes; `0.50-0.75 m` middle/lower strokes; no more than two optional strokes
+  at an individual panel top; overlap, internal-member traversal validation,
+  and glass-only coverage calculation.
 - A pane-cleaning state machine using simulator-neutral runtime commands and an injected M4 safety-gate protocol.
 - Water, pause/resume/abort, contact-loss, over-threshold force-transient,
   low-water, actuator-limit, and E-stop behavior with structured events.
@@ -56,10 +81,14 @@ injected cleaning faults.
 
 - Pane-local coordinates use metres with origin at the pane's lower-left corner; `+x` points right and `+y` points upward when viewing the exterior pane face.
 - Oracle providers use stable pane/frame identifiers and bounded `MastTargetPose` values; they do not expose Genesis APIs or raw actuator effort.
-- The planner finishes all whole-window and panel-top work before descending.
-  Contacted strokes remain inside exactly one glass panel. A mullion or frame
-  transition requires water-off, backoff, non-contact transit, contact
-  reacquisition, and water reauthorization.
+- The planner finishes all full-width top strokes and the complete window-wide
+  upper box before the middle box, then finishes the complete middle box before
+  the lower box. Within each box, alternating approximately vertical strokes
+  and angled lateral advances form a continuous N-like path. Internal glazing
+  members are crossed in contact only when compliant-brush force, clearance,
+  and snag checks authorize it; otherwise the crossing requires water-off,
+  backoff, non-contact transit, contact reacquisition, and water
+  reauthorization.
 - Glass panels alone form the coverage denominator. Only an unreachable bottom
   strip may be omitted, and only while confirmed execution covers at least
   `80%` of total glass area.
@@ -77,11 +106,13 @@ injected cleaning faults.
 
 - Given: a fixed-seed oracle window with two glass panels and a physical
   mullion, current safety inputs, and an M4-compatible gate.
-- When: the workflow executes five top sweeps, `0.25 m` top zigzags and
-  reinforcement on both panels, then descends in broad body bands.
-- Then: all top work precedes body work, no contacted stroke crosses the
-  mullion, every panel transition is dry and backed off, confirmed glass
-  coverage is at least `80%`, water is off at completion, and the event stream
+- When: the workflow executes five reciprocating full-width top strokes, then
+  complete window-wide upper, middle, and lower N-zigzag boxes in order.
+- Then: approximately `0.25 m` upper strokes and `0.50-0.75 m` middle/lower
+  strokes close brush-footprint gaps; no panel top receives more than two
+  optional extra strokes; each internal-member crossing is either explicitly
+  force/clearance/snag-authorized or dry and backed off; confirmed glass
+  coverage is at least `80%`; water is off at completion; and the event stream
   is repeatable.
 - And: the accepted Genesis run moves mast yaw, elevation, and extension through
   the bounded multi-step M3 controller and visibly compresses/releases the M3

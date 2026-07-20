@@ -669,10 +669,13 @@ Flow:
 4. Firmware confirms `MAST_OPERATION`, with chassis drive inhibited and both front stabilizers carrying the required support load.
 5. Robot moves into cleaning start position using bounded actuator commands.
 6. Robot starts water flow.
-7. Robot completes the dirt-weighted top phase across every panel before
-   descending through broad body bands. Contacted strokes never cross a
-   physical member; each panel change disables water, backs off, transits,
-   reacquires contact, and reauthorizes water.
+7. Robot completes four to six full-width top strokes to wet the assembly
+   quickly, then one window-wide upper, middle, and lower N-zigzag box in order.
+   An individual panel top receives at most two optional extra strokes. An
+   internal glazing member is crossed in contact only when compliant-brush
+   force, clearance, and snag checks remain authorized; otherwise the executor
+   disables water, backs off, transits, reacquires contact, and reauthorizes
+   water.
 8. Robot monitors faults and pauses on unsafe state.
 9. Completion policy marks the pane complete, requests one or two bounded additional passes for one valid pane-local box no larger than 25% of cleanable area, or flags uncertain quality for human review.
 10. Job log records pass result.
