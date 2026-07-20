@@ -23,7 +23,7 @@ from robot_cleaner.simulation.genesis.robot.cleaning.review import (
     build_m5_residential_review_scene,
 )
 
-_REVISION = "m5-mounted-clearance-preflight-v1"
+_REVISION = "m5-mounted-clearance-preflight-v2"
 _MOTION_SPACING_M = 0.20
 _STROKE_SPACING_M = 0.25
 
@@ -34,6 +34,7 @@ class LogicalTarget:
 
     label: str
     position_m: tuple[float, float, float]
+    contact_region_id: str | None
 
 
 def _stroke_points(stroke: CleaningStroke) -> tuple[PanePoint, ...]:
@@ -64,28 +65,40 @@ def _logical_targets(
     first_backoff = provider.backoff_head_target_for(target, first.start)
     retracted = provider.head_target_for_pose(target.retracted_pose)
     targets: list[LogicalTarget] = [
-        LogicalTarget("initial-lift", (retracted[0], retracted[1], first_backoff[2])),
-        LogicalTarget("initial-backoff", first_backoff),
         LogicalTarget(
-            "initial-contact", provider.contact_head_target_for(target, first.start)
+            "initial-lift",
+            (retracted[0], retracted[1], first_backoff[2]),
+            first.contact_region_id,
+        ),
+        LogicalTarget("initial-backoff", first_backoff, first.contact_region_id),
+        LogicalTarget(
+            "initial-contact",
+            provider.contact_head_target_for(target, first.start),
+            first.contact_region_id,
         ),
     ]
     for index, stroke in enumerate(plan.strokes):
-        if index > 0 and stroke.panel_id != plan.strokes[index - 1].panel_id:
+        if (
+            index > 0
+            and stroke.contact_region_id != plan.strokes[index - 1].contact_region_id
+        ):
             previous = plan.strokes[index - 1]
             targets.extend(
                 (
                     LogicalTarget(
                         f"stroke-{previous.stroke_index}-backoff",
                         provider.backoff_head_target_for(target, previous.end),
+                        previous.contact_region_id,
                     ),
                     LogicalTarget(
                         f"stroke-{stroke.stroke_index}-panel-transit",
                         provider.backoff_head_target_for(target, stroke.start),
+                        stroke.contact_region_id,
                     ),
                     LogicalTarget(
                         f"stroke-{stroke.stroke_index}-contact",
                         provider.contact_head_target_for(target, stroke.start),
+                        stroke.contact_region_id,
                     ),
                 )
             )
@@ -93,6 +106,7 @@ def _logical_targets(
             LogicalTarget(
                 f"stroke-{stroke.stroke_index}-waypoint-{point_index}",
                 provider.contact_head_target_for(target, point),
+                stroke.contact_region_id,
             )
             for point_index, point in enumerate(_stroke_points(stroke))
         )
@@ -102,8 +116,9 @@ def _logical_targets(
             LogicalTarget(
                 "final-backoff",
                 provider.backoff_head_target_for(target, last.end),
+                last.contact_region_id,
             ),
-            LogicalTarget("retracted", retracted),
+            LogicalTarget("retracted", retracted, last.contact_region_id),
         )
     )
     return review, tuple(targets)
@@ -120,6 +135,7 @@ def _interpolate(
                 origin + (destination - origin) * index / count
                 for origin, destination in zip(start, target.position_m, strict=True)
             ),
+            target.contact_region_id,
         )
 
 
@@ -173,13 +189,21 @@ def run_preflight(seed: int, profile_id: str) -> dict[str, object]:
     for logical in logical_targets:
         for step in _interpolate(current, logical):
             observed_at_s += 0.01
-            assessment = gate.authorize(step.position_m, at_s=observed_at_s)
+            assessment = gate.authorize(
+                step.position_m,
+                at_s=observed_at_s,
+                contact_region_id=step.contact_region_id,
+            )
             checked_steps += 1
             if not assessment.safe:
                 first_failure = _failure(step.label, assessment)
                 break
             current = step.position_m
-            arrival = gate.confirm_arrival(current, at_s=observed_at_s)
+            arrival = gate.confirm_arrival(
+                current,
+                at_s=observed_at_s,
+                contact_region_id=step.contact_region_id,
+            )
             if not arrival.safe:
                 first_failure = _failure(f"{step.label}:arrival", arrival)
                 break

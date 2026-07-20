@@ -40,6 +40,7 @@ def _obstacle(
     maximum: tuple[float, float, float],
     *,
     compliant_tool_contact_permitted: bool = False,
+    permitted_contact_region_ids: tuple[str, ...] = (),
 ) -> MountedObstacle:
     return MountedObstacle(
         geometry_id=geometry_id,
@@ -48,6 +49,7 @@ def _obstacle(
             maximum=Vec3(x_m=maximum[0], y_m=maximum[1], z_m=maximum[2]),
         ),
         compliant_tool_contact_permitted=compliant_tool_contact_permitted,
+        permitted_contact_region_ids=permitted_contact_region_ids,
     )
 
 
@@ -207,6 +209,54 @@ def test_selected_frame_permits_brush_edge_contact_but_not_rigid_contact() -> No
     assert permitted.authorize((0.1, 0.0, 2.0), at_s=1.0).safe
     refusal = prohibited.authorize((0.1, 0.0, 2.0), at_s=1.0)
     assert refusal.blocking_components == (
+        MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
+    )
+
+
+def test_selected_contact_region_permits_rigid_tool_contact_only_for_that_region() -> (
+    None
+):
+    frame = _obstacle(
+        "target.window.frame.top",
+        (0.05, 0.055, 1.95),
+        (0.15, 0.065, 2.05),
+        permitted_contact_region_ids=("target.window.frame",),
+    )
+    parameters = _parameters(
+        mast_radius_m=0.0,
+        hose_allowance_m=0.0,
+        safety_margin_m=0.0,
+        rigid_tool_back_extent_m=0.05,
+        rigid_tool_front_extent_m=0.05,
+        rigid_tool_lateral_half_extent_m=0.05,
+        rigid_tool_axial_half_extent_m=0.05,
+        tool_back_extent_m=0.05,
+        tool_front_extent_m=0.05,
+        tool_lateral_half_extent_m=0.05,
+        tool_axial_half_extent_m=0.05,
+    )
+    gate = PredictiveMountedClearanceGate(
+        pose_provider=lambda: _pose(),
+        mast_geometry_provider=lambda: _mast(),
+        mast_pivot_m=(-1.0, 0.0, 0.5),
+        obstacles=(frame,),
+        parameters=parameters,
+    )
+
+    assert gate.authorize(
+        (0.1, 0.0, 2.0), at_s=1.0, contact_region_id="target.window.frame"
+    ).safe
+    wrong_region = gate.authorize(
+        (0.1, 0.0, 2.0), at_s=1.0, contact_region_id="target.window.pane"
+    )
+    missing_region = gate.authorize((0.1, 0.0, 2.0), at_s=1.0)
+
+    assert wrong_region.blocking_components == (
+        MountedBlockingComponent.RIGID_TOOL_SWEEP,
+        MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
+    )
+    assert missing_region.blocking_components == (
+        MountedBlockingComponent.RIGID_TOOL_SWEEP,
         MountedBlockingComponent.COMPLIANT_TOOL_SWEEP,
     )
 

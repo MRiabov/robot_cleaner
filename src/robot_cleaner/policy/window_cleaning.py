@@ -423,13 +423,16 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             return False
         clearance = (
             self.clearance_gate.authorize(
-                clearance_target_m, at_s=self.runtime.clock.now_s
+                clearance_target_m,
+                at_s=self.runtime.clock.now_s,
+                contact_region_id=panel_id,
             )
             if correction_attempt == 0
             else self.clearance_gate.authorize_correction(
                 clearance_target_m,
                 desired_head_m,
                 at_s=self.runtime.clock.now_s,
+                contact_region_id=panel_id,
             )
         )
         if not clearance.safe:
@@ -467,7 +470,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             self._last_commanded_pose = commanded_pose
             self._last_desired_head_m = desired_head_m
             arrival = self.clearance_gate.confirm_arrival(
-                desired_head_m, at_s=self.runtime.clock.now_s
+                desired_head_m,
+                at_s=self.runtime.clock.now_s,
+                contact_region_id=panel_id,
             )
             if contact_motion:
                 contact_result = self._accept_or_correct_contact_arrival(
@@ -615,7 +620,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         )
         if tangential_error_m <= self.contact_tangential_tolerance_m:
             measured_clearance = self.clearance_gate.authorize_measured_contact(
-                at_s=self.runtime.clock.now_s
+                at_s=self.runtime.clock.now_s,
+                contact_region_id=self._current_stroke().contact_region_id,
             )
             if not measured_clearance.safe:
                 self._pause_for_clearance(
