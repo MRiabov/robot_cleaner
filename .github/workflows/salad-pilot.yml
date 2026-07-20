@@ -96,7 +96,8 @@ jobs:
           for shard in 0 1 2 3; do
             output_root="artifacts/dqa/salad-acceptance/shard-$shard"
             arguments="0 10 10 $shard 4 $output_root 1280 720"
-            just render-dispatch render-dqa-source-batch \
+            uv tool run --from rust-just==1.56.0 just \
+              render-dispatch render-dqa-source-batch \
               "$output_root" "$arguments" remote 1 salad &
             pids+=("$!")
           done

@@ -62,6 +62,7 @@ def test_pilot_is_manual_and_uses_the_ovh_coordinator() -> None:
     assert "dqa-render-acceptance" in text
     assert "rollout-image" in text
     assert "for shard in 0 1 2 3" in text
+    assert "uv tool run --from rust-just==1.56.0 just" in text
     assert "render-dispatch render-dqa-source-batch" in text
     assert "validate_dqa_render_acceptance.py" in text
     assert "salad_session stop" in text
