@@ -749,11 +749,14 @@ Completion is hierarchical and evidence-backed:
   physical `0.50-0.75 m` strokes. An individual panel top may receive one or two
   extra strokes, but not a separately repeated panel-cleaning phase. The
   standard v1 brush is `350 mm` wide.
-  Internal glazing members are crossed in contact only when the compliant-brush
-  envelope and measured force, clearance, and snag checks authorize traversal;
-  otherwise the executor inserts a dry backed-off transition. Exterior frames
-  and sills remain excluded. An unreachable bottom strip is acceptable only at
-  or above `80%` confirmed glass-area coverage.
+  Internal glazing members are crossed in contact only during the selected
+  top-frame pass, where the stroke contact region is the full frame assembly
+  and measured force, clearance, and snag checks still authorize traversal.
+  Glass-box strokes use individual pane contact regions; crossing a mullion,
+  frame, or sill while cleaning glass instead requires a dry backed-off
+  transition. Exterior frames outside the selected top-frame phase and sills
+  remain excluded. An unreachable bottom strip is acceptable only at or above
+  `80%` confirmed glass-area coverage.
 - Backoff and free-space alignment retain full three-axis Cartesian correction.
   During contact acquisition and cleaning, measured brush compression between
   `2` and `20 mm` owns facade-normal depth: the policy does not command the

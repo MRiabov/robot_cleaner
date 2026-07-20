@@ -80,7 +80,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     run_window_cleaning_genesis_scenario,
 )
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v22"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v23"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -456,6 +456,7 @@ def _mounted_obstacles(
 ) -> tuple[MountedObstacle, ...]:
     """Use transformed M8 context for clearance; selected glass is allowed contact."""
     selected_panels = {panel.panel_id for panel in review.target.geometry.panels}
+    frame_contact_ids = _frame_contact_obstacle_ids(review.target.geometry)
     obstacles: list[MountedObstacle] = []
     for asset in review.assets:
         semantic_id = asset.name.removeprefix("m8-review::")
@@ -486,9 +487,33 @@ def _mounted_obstacles(
                 compliant_tool_contact_permitted=semantic_id.startswith(
                     f"{review.target.geometry.window_id}."
                 ),
+                permitted_contact_region_ids=(
+                    (review.target.geometry.frame_id,)
+                    if semantic_id in frame_contact_ids
+                    else ()
+                ),
             )
         )
     return tuple(obstacles)
+
+
+def _frame_contact_obstacle_ids(window: WindowGeometry) -> frozenset[str]:
+    """Identify M8 window members intentionally reachable during the top-frame pass."""
+    frame_prefix = f"{window.frame_id}."
+    return (
+        frozenset(
+            (
+                *(member.member_id for member in window.exterior_members),
+                *(f"{window.frame_id}.{side}" for side in ("top", "west", "east")),
+            )
+        )
+        | frozenset({window.frame_id})
+        | frozenset(
+            member.member_id
+            for member in window.exterior_members
+            if member.member_id.startswith(frame_prefix)
+        )
+    )
 
 
 def _review_manifest(

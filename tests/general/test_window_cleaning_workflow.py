@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from robot_cleaner.domain.cleaning import (
+    CleaningStrokePhase,
     ExteriorMemberInterval,
     MastTargetPose,
     PanePoint,
@@ -129,9 +130,13 @@ class OneCorrectionClearanceGate:
     correction_calls: int = 0
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         return self._safe(target_head_position_m)
 
     def authorize_correction(
@@ -140,15 +145,20 @@ class OneCorrectionClearanceGate:
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del desired_head_position_m, at_s
+        del desired_head_position_m, at_s, contact_region_id
         self.correction_calls += 1
         return self._safe(target_head_position_m)
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         self.arrival_count += 1
         if self.arrival_count == 1:
             measured = (
@@ -187,9 +197,13 @@ class ContactCorrectionClearanceGate:
     measured_contact_calls: int = 0
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         return OneCorrectionClearanceGate._safe(target_head_position_m)
 
     def authorize_correction(
@@ -198,15 +212,20 @@ class ContactCorrectionClearanceGate:
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del desired_head_position_m, at_s
+        del desired_head_position_m, at_s, contact_region_id
         self.correction_targets.append(target_head_position_m)
         return OneCorrectionClearanceGate._safe(target_head_position_m)
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         self.arrival_count += 1
         measured = (
             target_head_position_m[0] - 0.05,
@@ -223,8 +242,10 @@ class ContactCorrectionClearanceGate:
             measured_head_position_m=measured,
         )
 
-    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
-        del at_s
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
+        del at_s, contact_region_id
         self.measured_contact_calls += 1
         return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
 
@@ -234,9 +255,13 @@ class SafeMeasuredContactGate:
     measured_contact_calls: int = 0
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         return OneCorrectionClearanceGate._safe(target_head_position_m)
 
     def authorize_correction(
@@ -245,18 +270,25 @@ class SafeMeasuredContactGate:
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del desired_head_position_m, at_s
+        del desired_head_position_m, at_s, contact_region_id
         return OneCorrectionClearanceGate._safe(target_head_position_m)
 
     def confirm_arrival(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         return OneCorrectionClearanceGate._safe(target_head_position_m)
 
-    def authorize_measured_contact(self, *, at_s: float) -> MountedClearanceAssessment:
-        del at_s
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
+        del at_s, contact_region_id
         self.measured_contact_calls += 1
         return OneCorrectionClearanceGate._safe((0.0, 0.0, 0.0))
 
@@ -267,9 +299,13 @@ class PrecommandContactCorrectionGate(SafeMeasuredContactGate):
     authorization_count: int = 0
 
     def authorize(
-        self, target_head_position_m: tuple[float, float, float], *, at_s: float
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         self.authorization_count += 1
         if self.authorization_count > 1:
             return OneCorrectionClearanceGate._safe(target_head_position_m)
@@ -294,10 +330,55 @@ class PrecommandContactCorrectionGate(SafeMeasuredContactGate):
         desired_head_position_m: tuple[float, float, float],
         *,
         at_s: float,
+        contact_region_id: str | None = None,
     ) -> MountedClearanceAssessment:
-        del at_s
+        del at_s, contact_region_id
         self.correction_targets.append(target_head_position_m)
         return OneCorrectionClearanceGate._safe(desired_head_position_m)
+
+
+@dataclass
+class RecordingRegionClearanceGate(SafeMeasuredContactGate):
+    authorized_regions: list[str | None] = field(default_factory=list)
+    arrival_regions: list[str | None] = field(default_factory=list)
+    measured_contact_regions: list[str | None] = field(default_factory=list)
+
+    def authorize(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
+    ) -> MountedClearanceAssessment:
+        self.authorized_regions.append(contact_region_id)
+        return super().authorize(
+            target_head_position_m,
+            at_s=at_s,
+            contact_region_id=contact_region_id,
+        )
+
+    def confirm_arrival(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
+    ) -> MountedClearanceAssessment:
+        self.arrival_regions.append(contact_region_id)
+        return super().confirm_arrival(
+            target_head_position_m,
+            at_s=at_s,
+            contact_region_id=contact_region_id,
+        )
+
+    def authorize_measured_contact(
+        self, *, at_s: float, contact_region_id: str | None = None
+    ) -> MountedClearanceAssessment:
+        self.measured_contact_regions.append(contact_region_id)
+        return super().authorize_measured_contact(
+            at_s=at_s,
+            contact_region_id=contact_region_id,
+        )
 
 
 def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
@@ -403,6 +484,32 @@ def test_window_executes_all_window_wide_top_first_strokes() -> None:
     assert [command.enabled for command in environment.received_water_commands].count(
         True
     ) == result.panel_transition_count + 1
+
+
+def test_window_passes_frame_contact_region_to_mounted_clearance() -> None:
+    workflow, _environment = make_workflow()
+    gate = RecordingRegionClearanceGate()
+    workflow.clearance_gate = gate
+    workflow.contact_compression_provider = lambda: 0.010
+
+    assert workflow.plan is not None
+    assert workflow.plan.strokes[0].phase is CleaningStrokePhase.TOP_FRAME_PASS
+    for _ in range(200):
+        if workflow.confirmed_stroke_count >= workflow.plan.top_sweep_count:
+            break
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    assert workflow.confirmed_stroke_count == workflow.plan.top_sweep_count
+    assert gate.authorized_regions
+    assert gate.arrival_regions
+    assert set(gate.authorized_regions) == {workflow.target.geometry.frame_id}  # type: ignore[union-attr]
+    assert set(gate.arrival_regions) == {workflow.target.geometry.frame_id}  # type: ignore[union-attr]
+    assert set(gate.measured_contact_regions) == {workflow.target.geometry.frame_id}  # type: ignore[union-attr]
 
 
 def test_initial_alignment_lifts_before_extending_toward_the_facade() -> None:

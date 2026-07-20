@@ -1207,14 +1207,20 @@ Its PBD configuration and `soft_contact`/`visual_only` capability mode are
 versioned with the robot/controller inputs.
 
 Mounted-cleaning clearance models that compliant volume and the rigid carrier
-as separate oriented swept envelopes. Only the selected window assembly may
-permit bounded compliant brush-edge contact; this permission does not extend to
-the rigid carrier, mast, adjacent facade, another window, vegetation, or any
-other protected object. The brush centreline remains inside its assigned pane,
-and neither the permission nor brush compliance authorizes crossing a mullion,
-transom, frame, or sill. Mast capsules use exact Euclidean segment-to-box
-distance rather than axis-aligned box inflation, avoiding false collisions at
-diagonal box corners without weakening the declared radial clearance.
+as separate oriented swept envelopes. Glass cleaning may permit only bounded
+compliant brush-edge contact with the selected window assembly; this permission
+does not extend to the rigid carrier, mast, adjacent facade, another window,
+vegetation, or any other protected object. The explicit top-frame phase is the
+exception: its selected contact region is the window frame assembly, so the
+clearance gate may accept rigid-carrier and compliant-brush contact with the
+top-frame/side-frame and internal member geometry named for that frame. That
+region-scoped permission still does not extend to the lintel, reveal, sill,
+facade, vegetation, mast sweep, or any glass stroke. The brush centreline
+remains inside its assigned pane during glass boxes, and neither brush
+compliance nor a pane contact id authorizes crossing a mullion, transom, frame,
+or sill. Mast capsules use exact Euclidean segment-to-box distance rather than
+axis-aligned box inflation, avoiding false collisions at diagonal box corners
+without weakening the declared radial clearance.
 The tool test likewise uses the complete oriented-box separating-axis test
 rather than converting a yawed carrier back to a world-aligned box. Mast
 clearance uses the elastic model's stage-specific outside radii (`25`, `22`,
