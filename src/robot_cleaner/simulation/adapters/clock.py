@@ -1,0 +1,18 @@
+"""Deterministic clock implementation for simulator-neutral tests."""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class FakeSimulationClock:
+    """Mutable fake simulation time for deterministic tests and demonstrations."""
+
+    now_s: float = 0.0
+
+    def advance(self, duration_s: float) -> float:
+        """Advance simulation time by a non-negative duration."""
+        if duration_s < 0.0:
+            msg = "simulation time cannot move backwards"
+            raise ValueError(msg)
+        self.now_s += duration_s
+        return self.now_s

@@ -8,7 +8,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from robot_cleaner.simulation.elastic_mast import (
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
+from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastFault,
     ElasticMastFaultCode,
     ElasticMastLoadCase,
@@ -16,11 +21,6 @@ from robot_cleaner.simulation.elastic_mast import (
     ElasticMastParameters,
     analytical_load_case_deflection_m,
     analytical_tip_deflection_m,
-)
-from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
-from robot_cleaner.simulation.genesis.runtime.lifecycle import (
-    build_genesis_scene,
-    create_genesis_scene,
 )
 
 

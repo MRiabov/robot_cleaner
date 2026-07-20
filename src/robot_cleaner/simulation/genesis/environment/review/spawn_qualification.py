@@ -15,19 +15,19 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.navigation import Point2D
-from robot_cleaner.domain.procedural_environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-)
-from robot_cleaner.domain.residential_access import RobotSpawnCandidate
-from robot_cleaner.runtime.manual_control import (
+from robot_cleaner.contracts.control.manual import (
     MOBILITY_HOLD_ELEVATION_RAD,
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,
 )
-from robot_cleaner.simulation.environment.site.residential.access_geometry import (
+from robot_cleaner.contracts.jobs.navigation import Point2D
+from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
+from robot_cleaner.scene.model.residential.environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObject,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
 )
 from robot_cleaner.simulation.genesis.environment.residential_physics import (

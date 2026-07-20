@@ -127,11 +127,11 @@ header and manifest, removing the earlier shaded-name ambiguity.
 ## Validation
 
 ```bash
-uv run --locked pytest tests/general/test_model_review_debug_only.py \
-  tests/general/test_m8_visual_review_records.py \
-  tests/general/test_runtime_review_contract.py \
-  tests/genesis/test_runtime_review.py \
-  tests/genesis/test_runtime_review_defects.py -q
+uv run --locked pytest tests/general/simulation/test_model_review_debug_only.py \
+  tests/general/simulation/test_environment_visual_review_records.py \
+  tests/genesis/runtime/test_runtime_review_contract.py \
+  tests/genesis/runtime/test_runtime_review.py \
+  tests/genesis/runtime/test_runtime_review_defects.py -q
 just render-m8-runtime-review p1-fixture /tmp/m8-p3-runtime-review-v5-20260714
 just render-m8-runtime-review-defects /tmp/m8-p3-defect-portfolio-20260714-v3
 just check

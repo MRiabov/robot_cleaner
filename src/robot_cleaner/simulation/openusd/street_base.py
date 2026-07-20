@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import OrientedBox, Transform3D, Vec3
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.domain.scene_geometry import OrientedBox, Transform3D, Vec3
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,

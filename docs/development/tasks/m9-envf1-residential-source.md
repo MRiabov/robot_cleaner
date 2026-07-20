@@ -97,7 +97,7 @@ remains open and this development bundle is not accepted source evidence.
 
 ```bash
 just check
-uv run --locked pytest -q tests/general/test_residential_environment_source.py
+uv run --locked pytest -q tests/general/simulation/test_residential_environment_source.py
 just prepare-m9-residential-source
 ```
 

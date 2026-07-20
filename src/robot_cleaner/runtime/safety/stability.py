@@ -1,0 +1,333 @@
+"""Deterministic support-polygon and overturning-moment feasibility gate."""
+
+from dataclasses import dataclass
+from math import cos, pi, sin
+from pathlib import Path
+
+from robot_cleaner.contracts.control.stability import (
+    Point2D,
+    Point3D,
+    StabilityAssessment,
+    StabilityInput,
+    StabilityParameters,
+    StabilityReason,
+    SupportPoint,
+    WindProfile,
+    WindProfileKind,
+)
+
+
+@dataclass(frozen=True)
+class StabilityEvaluator:
+    """Evaluate a versioned, conservative static stability approximation."""
+
+    parameters: StabilityParameters
+
+    def evaluate(self, inputs: StabilityInput) -> StabilityAssessment:
+        """Return a fail-closed stability decision for one simulation timestamp."""
+        wind_x_n, wind_y_n = sample_wind(inputs.wind, inputs.evaluated_at_s)
+        reasons = self._input_rejections(inputs)
+        margin_nm, edge = self._margin(inputs, wind_x_n, wind_y_n)
+        if margin_nm < self.parameters.minimum_margin_nm:
+            reasons.append(StabilityReason.NEGATIVE_MARGIN)
+        stable = not reasons
+        maximums = self._maximums(inputs, wind_x_n, wind_y_n, stable)
+        return StabilityAssessment(
+            parameter_revision=self.parameters.revision,
+            stable_now=stable,
+            safe_to_move=stable
+            and inputs.extension_m <= self.parameters.mobility_max_extension_m,
+            safe_to_clean=stable,
+            maximum_extension_m=maximums[0],
+            maximum_yaw_rad=maximums[1],
+            maximum_elevation_rad=maximums[2],
+            stability_margin_nm=margin_nm - self.parameters.minimum_margin_nm,
+            limiting_support_edge=edge,
+            wind_force_x_n=wind_x_n,
+            wind_force_y_n=wind_y_n,
+            reasons=tuple(reasons),
+        )
+
+    def projected_center_of_mass(self, inputs: StabilityInput) -> Point2D:
+        """Return the current centre-of-mass ground projection in robot metres."""
+        com = _weighted_center(self._mass_components(inputs))
+        return Point2D(x_m=com.x_m, y_m=com.y_m)
+
+    def support_polygon(self) -> tuple[SupportPoint, ...]:
+        """Return the counter-clockwise convex support polygon used by the gate."""
+        return tuple(_convex_hull(self.parameters.support_points))
+
+    def _input_rejections(self, inputs: StabilityInput) -> list[StabilityReason]:
+        reasons: list[StabilityReason] = []
+        if _is_stale(
+            inputs.evaluated_at_s,
+            inputs.support_observed_at_s,
+            self.parameters.support_freshness_s,
+        ):
+            reasons.append(StabilityReason.STALE_SUPPORT_LOAD)
+        if _is_stale(
+            inputs.evaluated_at_s,
+            inputs.wind.observed_at_s,
+            self.parameters.wind_freshness_s,
+        ):
+            reasons.append(StabilityReason.STALE_WIND)
+        if inputs.wind.uncertainty_n > self.parameters.maximum_wind_uncertainty_n:
+            reasons.append(StabilityReason.EXCESSIVE_WIND_UNCERTAINTY)
+        if (
+            max(abs(inputs.slope_roll_rad), abs(inputs.slope_pitch_rad))
+            > self.parameters.maximum_slope_rad
+        ):
+            reasons.append(StabilityReason.UNSAFE_SLOPE)
+        loads = {item.support_id: item.load_n for item in inputs.support_loads}
+        for support in self.parameters.support_points:
+            load = loads.get(support.support_id)
+            if load is None:
+                _append_once(reasons, StabilityReason.MISSING_SUPPORT_LOAD)
+            elif load < max(
+                support.minimum_load_n, self.parameters.minimum_support_load_n
+            ):
+                _append_once(reasons, StabilityReason.INSUFFICIENT_SUPPORT_LOAD)
+        return reasons
+
+    def _margin(
+        self, inputs: StabilityInput, wind_x_n: float, wind_y_n: float
+    ) -> tuple[float, tuple[str, str] | None]:
+        polygon = _convex_hull(self.parameters.support_points)
+        if len(polygon) < 3:
+            return -float("inf"), None
+        components = self._mass_components(inputs)
+        total_mass = sum(mass for mass, _ in components)
+        gravity = self.parameters.gravity_mps2
+        force = Point3D(
+            x_m=total_mass * gravity * sin(inputs.slope_pitch_rad),
+            y_m=-total_mass
+            * gravity
+            * sin(inputs.slope_roll_rad)
+            * cos(inputs.slope_pitch_rad),
+            z_m=-total_mass
+            * gravity
+            * cos(inputs.slope_roll_rad)
+            * cos(inputs.slope_pitch_rad),
+        )
+        com = _weighted_center(components)
+        wind_position = self._wind_application_point(inputs)
+        edge_margins: list[tuple[float, tuple[str, str]]] = []
+        for start, end in _polygon_edges(polygon):
+            edge_x = end.x_m - start.x_m
+            edge_y = end.y_m - start.y_m
+            length = (edge_x**2 + edge_y**2) ** 0.5
+            gravity_torque = _torque_about_edge(com, force, start, edge_x, edge_y)
+            wind_torque = _torque_about_edge(
+                wind_position,
+                Point3D(x_m=wind_x_n, y_m=wind_y_n, z_m=0.0),
+                start,
+                edge_x,
+                edge_y,
+            )
+            edge_margins.append(
+                (
+                    -(gravity_torque + wind_torque) / length,
+                    (start.support_id, end.support_id),
+                )
+            )
+        return min(edge_margins, key=lambda item: item[0])
+
+    def _mass_components(self, inputs: StabilityInput) -> list[tuple[float, Point3D]]:
+        mast = self.parameters.mast_cases[inputs.mast_case]
+        mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
+        direction = _mast_direction(inputs.yaw_rad, inputs.elevation_rad)
+        mast_com = _advance(
+            self.parameters.mast_base_m, direction, mast_length * mast.center_fraction
+        )
+        head_com = _advance(self.parameters.mast_base_m, direction, mast_length)
+        return [
+            (self.parameters.chassis_mass_kg, self.parameters.chassis_com_m),
+            (
+                self.parameters.tank_capacity_kg * inputs.tank_fill_fraction,
+                self.parameters.tank_com_m,
+            ),
+            (mast.mass_kg, mast_com),
+            (self.parameters.cleaning_head_mass_kg, head_com),
+        ]
+
+    def _wind_application_point(self, inputs: StabilityInput) -> Point3D:
+        mast = self.parameters.mast_cases[inputs.mast_case]
+        mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
+        return _advance(
+            self.parameters.mast_base_m,
+            _mast_direction(inputs.yaw_rad, inputs.elevation_rad),
+            mast_length * mast.center_fraction,
+        )
+
+    def _maximums(
+        self, inputs: StabilityInput, wind_x_n: float, wind_y_n: float, stable: bool
+    ) -> tuple[float, float, float]:
+        if not stable:
+            return 0.0, 0.0, 0.0
+        return (
+            self._maximum_safe(
+                inputs,
+                "extension_m",
+                self.parameters.maximum_extension_m,
+                wind_x_n,
+                wind_y_n,
+            ),
+            self._maximum_safe_yaw(inputs, wind_x_n, wind_y_n),
+            self._maximum_safe(
+                inputs,
+                "elevation_rad",
+                self.parameters.maximum_elevation_rad,
+                wind_x_n,
+                wind_y_n,
+            ),
+        )
+
+    def _maximum_safe_yaw(
+        self, inputs: StabilityInput, wind_x_n: float, wind_y_n: float
+    ) -> float:
+        """Return a yaw magnitude that preserves the margin in both directions."""
+        safe = 0.0
+        for index in range(65):
+            value = self.parameters.maximum_yaw_rad * index / 64
+            positive_margin, _ = self._margin(
+                inputs.model_copy(update={"yaw_rad": value}), wind_x_n, wind_y_n
+            )
+            negative_margin, _ = self._margin(
+                inputs.model_copy(update={"yaw_rad": -value}), wind_x_n, wind_y_n
+            )
+            if (
+                min(positive_margin, negative_margin)
+                >= self.parameters.minimum_margin_nm
+            ):
+                safe = value
+        return safe
+
+    def _maximum_safe(
+        self,
+        inputs: StabilityInput,
+        field: str,
+        upper: float,
+        wind_x_n: float,
+        wind_y_n: float,
+    ) -> float:
+        safe = 0.0
+        for index in range(65):
+            value = upper * index / 64
+            candidate = inputs.model_copy(update={field: value})
+            margin, _ = self._margin(candidate, wind_x_n, wind_y_n)
+            if margin >= self.parameters.minimum_margin_nm:
+                safe = value
+        return safe
+
+
+def load_stability_parameters(path: Path) -> StabilityParameters:
+    """Load a versioned Pydantic parameter set from a checked-in JSON artifact."""
+    return StabilityParameters.model_validate_json(path.read_text())
+
+
+def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
+    """Sample the profile deterministically; positive force follows its direction."""
+    elapsed_s = max(0.0, at_s - profile.started_at_s)
+    gust = profile.gust_force_n
+    direction = profile.direction_rad
+    if profile.kind is WindProfileKind.MEAN:
+        magnitude = profile.mean_force_n
+    elif profile.kind is WindProfileKind.RAMP:
+        magnitude = profile.mean_force_n + gust * min(
+            1.0, elapsed_s / profile.ramp_duration_s
+        )
+    elif profile.kind is WindProfileKind.STEP:
+        magnitude = profile.mean_force_n + (
+            gust if elapsed_s >= profile.ramp_duration_s else 0.0
+        )
+    elif profile.kind is WindProfileKind.REPEATED:
+        phase = (elapsed_s % profile.period_s) / profile.period_s
+        magnitude = profile.mean_force_n + (gust if phase < 0.5 else 0.0)
+    else:
+        magnitude = profile.mean_force_n + gust
+        if elapsed_s >= profile.ramp_duration_s:
+            direction += pi
+    return magnitude * cos(direction), magnitude * sin(direction)
+
+
+def _is_stale(now_s: float, observed_at_s: float, maximum_age_s: float) -> bool:
+    age_s = now_s - observed_at_s
+    return age_s < 0.0 or age_s > maximum_age_s
+
+
+def _append_once(reasons: list[StabilityReason], reason: StabilityReason) -> None:
+    if reason not in reasons:
+        reasons.append(reason)
+
+
+def _mast_direction(yaw_rad: float, elevation_rad: float) -> Point3D:
+    horizontal = cos(elevation_rad)
+    return Point3D(
+        x_m=horizontal * cos(yaw_rad),
+        y_m=horizontal * sin(yaw_rad),
+        z_m=sin(elevation_rad),
+    )
+
+
+def _advance(origin: Point3D, direction: Point3D, distance_m: float) -> Point3D:
+    return Point3D(
+        x_m=origin.x_m + direction.x_m * distance_m,
+        y_m=origin.y_m + direction.y_m * distance_m,
+        z_m=origin.z_m + direction.z_m * distance_m,
+    )
+
+
+def _weighted_center(components: list[tuple[float, Point3D]]) -> Point3D:
+    total_mass = sum(mass for mass, _ in components)
+    return Point3D(
+        x_m=sum(mass * point.x_m for mass, point in components) / total_mass,
+        y_m=sum(mass * point.y_m for mass, point in components) / total_mass,
+        z_m=sum(mass * point.z_m for mass, point in components) / total_mass,
+    )
+
+
+def _torque_about_edge(
+    position: Point3D,
+    force: Point3D,
+    edge_start: SupportPoint,
+    edge_x: float,
+    edge_y: float,
+) -> float:
+    relative_x = position.x_m - edge_start.x_m
+    relative_y = position.y_m - edge_start.y_m
+    torque_x = relative_y * force.z_m - position.z_m * force.y_m
+    torque_y = position.z_m * force.x_m - relative_x * force.z_m
+    return torque_x * edge_x + torque_y * edge_y
+
+
+def _convex_hull(points: tuple[SupportPoint, ...]) -> list[SupportPoint]:
+    unique = {point.support_id: point for point in points}
+    ordered = sorted(unique.values(), key=lambda point: (point.x_m, point.y_m))
+    if len(ordered) <= 2:
+        return ordered
+
+    def cross(first: Point2D, second: Point2D, third: Point2D) -> float:
+        return (second.x_m - first.x_m) * (third.y_m - first.y_m) - (
+            second.y_m - first.y_m
+        ) * (third.x_m - first.x_m)
+
+    lower: list[SupportPoint] = []
+    for point in ordered:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], point) <= 0.0:
+            lower.pop()
+        lower.append(point)
+    upper: list[SupportPoint] = []
+    for point in reversed(ordered):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], point) <= 0.0:
+            upper.pop()
+        upper.append(point)
+    return lower[:-1] + upper[:-1]
+
+
+def _polygon_edges(
+    points: list[SupportPoint],
+) -> list[tuple[SupportPoint, SupportPoint]]:
+    return [
+        (points[index], points[(index + 1) % len(points)])
+        for index in range(len(points))
+    ]

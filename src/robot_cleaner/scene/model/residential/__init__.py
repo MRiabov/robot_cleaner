@@ -1,0 +1,1 @@
+"""Declarative residential scene models."""

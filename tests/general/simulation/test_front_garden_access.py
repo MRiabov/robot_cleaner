@@ -1,0 +1,408 @@
+"""O5 front-garden geometry, ownership, and failure coverage."""
+
+from __future__ import annotations
+
+import pytest
+
+from robot_cleaner.scene.model.residential.environment import (
+    SceneObjectKind,
+    SceneValidationReason,
+    SurfaceMaterial,
+)
+from robot_cleaner.simulation.environment.residential.generation.site import (
+    ResidentialSceneGenerator,
+    SceneValidator,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.operable_gates import (
+    operable_gate_motion_frame_geometries,
+)
+
+
+def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> None:
+    dublin = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    tralee = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    by_id = {item.semantic_id: item for item in dublin.objects}
+    tralee_by_id = {item.semantic_id: item for item in tralee.objects}
+
+    assert {
+        "garden.lawn.front",
+        "garden.bed.edging.front",
+        "garden.bed.edging.rear",
+        "access.front-gate",
+        "access.front-gate.post.1",
+        "access.front-gate.handle",
+        "access.front-gate.hinge-strap.1",
+        "access.front-gate.frame.rail.middle",
+        "access.side-gate",
+        "access.side-gate.post.1",
+        "access.side-gate.handle",
+        "access.side-gate.fixed-panel",
+        "access.side-gate.frame.stile.west",
+        "access.entrance.landing",
+        "access.entrance.railing.west.top",
+        "garden.lightwell.floor",
+        "garden.lightwell.grate.3",
+        "garden.planter.front.west",
+    } <= set(by_id)
+    assert {
+        "access.driveway-gate.leaf.west",
+        "access.driveway-gate.leaf.east",
+        "access.driveway-gate.post.west",
+        "access.driveway-gate.leaf.west.bar.01",
+    } <= set(tralee_by_id)
+    assert by_id["garden.lawn.front"].kind is SceneObjectKind.LAWN
+    assert by_id["access.entrance.railing.west.top"].kind is SceneObjectKind.RAILING
+    assert by_id["garden.lightwell.floor"].protected
+    for gate_id in ("access.front-gate", "access.side-gate"):
+        gate = by_id[gate_id].geometry.world_bounds
+        handle = by_id[f"{gate_id}.handle"].geometry.world_bounds
+        straps = (
+            by_id[f"{gate_id}.hinge-strap.{index}"].geometry.world_bounds
+            for index in (1, 2)
+        )
+        assert handle.minimum.z_m > gate.minimum.z_m + 0.20
+        assert all(strap.minimum.z_m > gate.minimum.z_m + 0.20 for strap in straps)
+    if by_id["boundary.front-wall"].kind is SceneObjectKind.WALL:
+        assert "boundary.front-wall.coping" in by_id
+    else:
+        assert "boundary.front-wall.coping" not in by_id
+
+
+def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
+    # One recorded scene per deterministic topology variant exercises the
+    # complete assembly contract without redundantly rebuilding 30 houses.
+    variant_seeds = (0, 1, 5)  # SIDE, WIDE, FRONT
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(
+            seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
+        )
+        for seed in variant_seeds
+    )
+    widths_by_variant: dict[str, set[float]] = {}
+    gated_scene_count = 0
+    for scene in scenes:
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        front_gate = by_id["access.front-gate"]
+        widths_by_variant.setdefault(scene.topology.gate_variant, set()).add(
+            front_gate.geometry.size_x_m
+        )
+
+        assert {"front-pedestrian-gate", "operable-hinged"} <= set(front_gate.tags)
+        side_gate = by_id.get("access.side-gate")
+        if side_gate is None:
+            assert scene.access_plan.backyard_accesses == ()
+            continue
+        gated_scene_count += 1
+        side_passage = by_id["access.side-passage"]
+        assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
+        assert front_gate.geometry.size_y_m == pytest.approx(0.12)
+        assert side_gate.geometry.size_y_m == pytest.approx(0.12)
+        assert side_passage.geometry.world_bounds.minimum.x_m <= (
+            side_gate.geometry.world_bounds.minimum.x_m
+        )
+        assert side_gate.geometry.world_bounds.maximum.x_m <= (
+            side_passage.geometry.world_bounds.maximum.x_m
+        )
+        driveway = by_id.get("terrain.driveway")
+        if driveway is not None:
+            assert not front_gate.geometry.overlaps_xy(driveway.geometry)
+
+    assert gated_scene_count > 0
+    assert set(widths_by_variant) == {"SIDE", "FRONT", "WIDE"}
+    assert widths_by_variant == {
+        "SIDE": {0.95},
+        "FRONT": {1.05},
+        "WIDE": {1.10},
+    }
+
+
+def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
+    scene = ResidentialSceneGenerator().generate(1, "dublin-mixed-lawn-drive-row")
+    state = scene.operable_gate_states[0]
+    by_id = {item.semantic_id: item for item in scene.objects}
+    closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)
+    opened = operable_gate_motion_frame_geometries(scene.objects, state, 1.0)
+
+    assert state.gate_id == "access.side-gate"
+    assert state.opening_angle_deg == pytest.approx(78.0)
+    assert state.maximum_opening_angle_deg == pytest.approx(90.0)
+    assert {
+        "access.side-gate",
+        "access.side-gate.handle",
+        "access.side-gate.hinge-strap.1",
+    } <= set(state.moving_member_ids)
+    assert "access.side-gate.post.1" not in state.moving_member_ids
+    assert closed[state.gate_id].yaw_deg == pytest.approx(0.0)
+    assert abs(opened[state.gate_id].yaw_deg) == pytest.approx(90.0)
+    assert opened[state.gate_id].center_y_m > closed[state.gate_id].center_y_m
+    assert "gate-state:open" in by_id[state.gate_id].tags
+    assert "opening-angle-deg:78.0" in by_id[state.gate_id].tags
+
+
+def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(
+            seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
+        )
+        for seed in range(30)
+    )
+    frontage_heights: set[float] = set()
+    side_heights: set[float] = set()
+    for scene in scenes:
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        height_m = by_id["boundary.front-wall"].geometry.size_z_m
+        assert 0.55 <= height_m <= 0.90
+        frontage_heights.add(height_m)
+        side_heights.add(by_id["boundary.west.front-wall"].geometry.size_z_m)
+
+    assert len(frontage_heights) > 1
+    assert len(side_heights) > 1
+    assert all(1.45 <= height_m <= 1.90 for height_m in side_heights)
+
+
+def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    front = by_id["boundary.west.front-wall"].geometry.world_bounds
+    rear = by_id["boundary.west.rear-wall"].geometry.world_bounds
+
+    assert front.maximum.y_m == pytest.approx(rear.minimum.y_m)
+    assert front.maximum.z_m == pytest.approx(rear.maximum.z_m)
+    assert front.minimum.z_m <= 0.0
+    assert rear.minimum.z_m <= 0.0
+
+
+def test_o5_frontage_gates_and_boundaries_share_one_opening_plane() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    front_gate = by_id["access.front-gate"].geometry
+    front_wall = by_id["boundary.front-wall"].geometry
+    driveway_west = by_id["access.driveway-gate.leaf.west"].geometry
+    driveway_east = by_id["access.driveway-gate.leaf.east"].geometry
+    front_west_post = by_id["access.front-gate.post.1"].geometry.world_bounds
+    front_east_post = by_id["access.front-gate.post.2"].geometry.world_bounds
+
+    assert front_wall.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_west.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_east.center_y_m == pytest.approx(front_gate.center_y_m)
+    assert driveway_east.world_bounds.maximum.x_m == pytest.approx(
+        front_west_post.minimum.x_m
+    )
+    assert front_gate.world_bounds.minimum.x_m == pytest.approx(
+        front_west_post.maximum.x_m
+    )
+    assert front_gate.world_bounds.maximum.x_m == pytest.approx(
+        front_east_post.minimum.x_m
+    )
+    assert front_wall.world_bounds.minimum.x_m == pytest.approx(
+        front_east_post.maximum.x_m
+    )
+    for leaf in (driveway_west, driveway_east):
+        assert leaf.world_bounds.minimum.z_m == pytest.approx(
+            front_gate.world_bounds.minimum.z_m
+        )
+
+
+@pytest.mark.parametrize(
+    "profile_id",
+    (
+        "dublin-mixed-lawn-drive-row",
+        "tralee-reference-07",
+        "tralee-reference-12",
+    ),
+)
+def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
+    profile_id: str,
+) -> None:
+    for seed in range(12):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        assert scene.topology is not None
+        by_id = {item.semantic_id: item for item in scene.objects}
+        driveway = by_id.get("terrain.driveway")
+        if scene.topology.drive_variant == "NONE":
+            assert driveway is None
+            assert not any(
+                semantic_id.startswith("access.driveway-gate") for semantic_id in by_id
+            )
+            continue
+
+        assert driveway is not None
+        vehicle = by_id["vehicle.customer"]
+        west = by_id["access.driveway-gate.leaf.west"]
+        east = by_id["access.driveway-gate.leaf.east"]
+        assert driveway.geometry.size_x_m >= vehicle.geometry.size_x_m + 0.40
+        assert west.geometry.world_bounds.minimum.x_m <= (
+            driveway.geometry.world_bounds.minimum.x_m + 1.0e-9
+        )
+        assert east.geometry.world_bounds.maximum.x_m >= (
+            driveway.geometry.world_bounds.maximum.x_m - 1.0e-9
+        )
+        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
+            west.tags
+        )
+        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
+            east.tags
+        )
+        assert all(
+            not hedge.geometry.overlaps_xy(west.geometry)
+            and not hedge.geometry.overlaps_xy(east.geometry)
+            for hedge in scene.objects
+            if "neighbour-boundary" in hedge.tags
+        )
+
+
+def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    assert scene.topology is not None
+    by_id = {item.semantic_id: item for item in scene.objects}
+    vehicle = by_id["vehicle.customer"].geometry.world_bounds
+    stair = by_id["house.entry.extension.tread.01"].geometry.world_bounds
+    left_window = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
+    right_window = by_id["house.window.front.right.frame.bottom"].geometry.world_bounds
+    window_centres = (
+        (left_window.minimum.x_m + left_window.maximum.x_m) / 2.0,
+        (right_window.minimum.x_m + right_window.maximum.x_m) / 2.0,
+    )
+    house_centre_x_m = by_id["house.main"].geometry.center_x_m
+
+    assert vehicle.maximum.x_m <= stair.minimum.x_m - 0.50
+    assert "street-parking" in by_id["vehicle.customer"].tags
+    assert vehicle.maximum.y_m < scene.topology.lot_origin.y_m
+    assert len(window_centres) == 2
+    assert abs(sum(window_centres) / 2.0 - house_centre_x_m) <= 0.35
+    assert left_window.maximum.x_m < stair.minimum.x_m
+    assert right_window.minimum.x_m > stair.maximum.x_m
+
+
+def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
+    dublin = ResidentialSceneGenerator().generate(0, "dublin-reference-06")
+    tralee = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    dublin_by_id = {item.semantic_id: item for item in dublin.objects}
+    tralee_by_id = {item.semantic_id: item for item in tralee.objects}
+
+    assert dublin.topology is not None
+    assert dublin.topology.drive_variant == "NONE"
+    assert "terrain.driveway" not in dublin_by_id
+    assert not any(
+        semantic_id.startswith("access.driveway-gate") for semantic_id in dublin_by_id
+    )
+    assert (
+        "frontage-style:dublin-iron-terrace" in dublin_by_id["access.front-gate"].tags
+    )
+    assert "open-bar-leaf" in dublin_by_id["access.front-gate"].tags
+    assert dublin_by_id["access.front-gate"].geometry.size_z_m == pytest.approx(0.10)
+    dublin_gate_height_m = float(
+        next(
+            tag.removeprefix("gate-leaf-height-m:")
+            for tag in dublin_by_id["access.front-gate"].tags
+            if tag.startswith("gate-leaf-height-m:")
+        )
+    )
+    assert 1.12 <= dublin_gate_height_m <= 1.34
+    assert (
+        len(
+            [
+                semantic_id
+                for semantic_id in dublin_by_id
+                if semantic_id.startswith("access.front-gate.bar.")
+            ]
+        )
+        >= 3
+    )
+    assert "iron-railing-plinth" in dublin_by_id["boundary.front-wall"].tags
+
+    assert tralee.topology is not None
+    assert tralee.topology.drive_variant == "SINGLE"
+    assert "terrain.driveway" in tralee_by_id
+    assert (
+        "frontage-style:tralee-rendered-drive"
+        in tralee_by_id["access.driveway-gate.leaf.west"].tags
+    )
+    assert tralee_by_id["access.driveway-gate.leaf.west"].geometry.size_z_m == (
+        pytest.approx(0.10)
+    )
+    tralee_gate_height_m = float(
+        next(
+            tag.removeprefix("gate-leaf-height-m:")
+            for tag in tralee_by_id["access.driveway-gate.leaf.west"].tags
+            if tag.startswith("gate-leaf-height-m:")
+        )
+    )
+    assert 1.12 <= tralee_gate_height_m <= 1.38
+    assert tralee_by_id["boundary.front-wall"].material is SurfaceMaterial.RENDER
+    assert "recessed-timber-side-door" in tralee_by_id["access.side-gate"].tags
+    assert tralee_by_id["access.side-gate.fixed-panel"].material == (
+        tralee_by_id["access.side-gate"].material
+    )
+
+
+def test_o5_reference_family_varies_frontage_without_breaking_compatibility() -> None:
+    scenes = tuple(
+        ResidentialSceneGenerator().generate(seed, "dublin-reference-06")
+        for seed in range(12)
+    )
+    gate_heights: set[str] = set()
+    gate_patterns: set[str] = set()
+    railing_heights: set[float] = set()
+    side_gate_heights: set[float] = set()
+    for scene in scenes:
+        assert scene.topology is not None
+        assert scene.topology.drive_variant == "NONE"
+        by_id = {item.semantic_id: item for item in scene.objects}
+        gate = by_id["access.front-gate"]
+        gate_heights.update(
+            tag for tag in gate.tags if tag.startswith("gate-leaf-height-m:")
+        )
+        gate_patterns.update(
+            tag for tag in gate.tags if tag.startswith("gate-leaf-pattern:")
+        )
+        railing = by_id["boundary.front-wall.railing.bar.01"].geometry
+        railing_heights.add(railing.size_z_m)
+        gate_height_m = float(
+            next(
+                tag.removeprefix("gate-leaf-height-m:")
+                for tag in gate.tags
+                if tag.startswith("gate-leaf-height-m:")
+            )
+        )
+        assert railing.world_bounds.maximum.z_m == pytest.approx(
+            gate.geometry.world_bounds.minimum.z_m + gate_height_m + 0.20
+        )
+        side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
+        assert "boundary-family:low-masonry-iron" in by_id["boundary.front-wall"].tags
+        assert "pier-family:slim-metal-post" in gate.tags
+        assert "opening-arrangement:pedestrian-only" in gate.tags
+
+    assert len(gate_heights) >= 4
+    assert gate_patterns == {
+        "gate-leaf-pattern:plain-vertical",
+        "gate-leaf-pattern:diamond-braced",
+    }
+    assert len(railing_heights) >= 4
+    assert len(side_gate_heights) >= 4
+
+
+def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() -> None:
+    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    objects = tuple(
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={"center_x_m": item.geometry.center_x_m + 8.0}
+                )
+            }
+        )
+        if item.semantic_id == "garden.planter.front.west"
+        else item
+        for item in scene.objects
+    )
+
+    report = SceneValidator().validate(scene.model_copy(update={"objects": objects}))
+
+    assert not report.valid
+    assert SceneValidationReason.INVALID_GARDEN_PLACEMENT in report.reasons
+    assert any(
+        "garden.planter.front.west" in item.involved_ids for item in report.evidence
+    )

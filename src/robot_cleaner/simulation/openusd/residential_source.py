@@ -4,24 +4,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.simulation.artifact_contracts import (
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.factory import (
+    EnvironmentArtifactBundle,
+    EnvironmentRevisionBundle,
+)
+from robot_cleaner.simulation.environment.residential.source import (
+    USD_NATIVE_LOADER_REVISION,
+    artifact_reference,
+    write_residential_registration_manifest,
+)
+from robot_cleaner.simulation.evaluation.artifact_contracts import (
     ASSET_CLOSURE_SCHEMA_REVISION,
     USD_SIDECAR_SCHEMA_REVISION,
     USD_STAGE_INVENTORY_SCHEMA_REVISION,
     write_asset_closure,
 )
-from robot_cleaner.simulation.factory import (
-    EnvironmentArtifactBundle,
-    EnvironmentRevisionBundle,
-)
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
-)
-from robot_cleaner.simulation.residential_source import (
-    USD_NATIVE_LOADER_REVISION,
-    artifact_reference,
-    write_residential_registration_manifest,
 )
 
 RESIDENTIAL_SOURCE_MANIFEST_NAME = "residential-scene.json"

@@ -14,13 +14,13 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.domain.scene_geometry import (
+from robot_cleaner.scene.model.geometry import (
     Bounds3D,
     OrientedBox,
     SceneGeometry,
     world_bounds,
 )
+from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
     p1_fixture_geometry_digest,

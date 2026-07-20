@@ -123,7 +123,7 @@ Not applicable.
 bash -n scripts/provision_lightning_github_runners.sh
 uv run --locked pytest -q \
   tests/general/test_lightning_ci_runner_contract.py \
-  tests/general/test_lightning_studio.py
+  tests/general/tooling/test_lightning_studio.py
 just check
 ```
 

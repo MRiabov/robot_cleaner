@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,

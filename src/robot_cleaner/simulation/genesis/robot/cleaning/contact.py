@@ -6,7 +6,6 @@ from math import asin, atan2, cos, degrees, isfinite, pi, sin, sqrt
 from statistics import fmean
 from typing import Protocol, cast
 
-from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     brush_world_center as _brush_world_center,
 )
@@ -38,6 +37,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
 
 @dataclass(frozen=True)

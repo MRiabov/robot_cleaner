@@ -14,21 +14,24 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.domain.procedural_environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
+from robot_cleaner.evaluation.data.render_corpus import (
+    CaptureArtifact,
+    GenesisFrameCapture,
 )
-from robot_cleaner.domain.render_corpus import CaptureArtifact, GenesisFrameCapture
-from robot_cleaner.domain.scene_geometry import (
+from robot_cleaner.evaluation.data.synthesis_corpus import (
+    SynthesisSceneResult,
+    scene_manifest_digest,
+)
+from robot_cleaner.scene.model.geometry import (
     ExtrudedPolygon,
     OrientedBox,
     TriangleMeshGeometry,
     world_vertices,
 )
-from robot_cleaner.domain.synthesis_corpus import (
-    SynthesisSceneResult,
-    scene_manifest_digest,
+from robot_cleaner.scene.model.residential.environment import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
 )
 from robot_cleaner.simulation.genesis.environment.procedural import _color
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module

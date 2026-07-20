@@ -7,7 +7,7 @@ from typing import Protocol
 
 from genesis.vis.keybindings import Key, KeyAction, Keybind
 
-from robot_cleaner.runtime.manual_control import ManualInputEvent
+from robot_cleaner.contracts.control.manual import ManualInputEvent
 
 
 class ViewerKeybindRegistry(Protocol):

@@ -13,17 +13,17 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
+from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     ResidentialSceneSpec,
 )
-from robot_cleaner.domain.residential_operable_windows import WindowOperatingStyle
-from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
-from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.simulation.environment.architecture.residential.operable_windows import (
+from robot_cleaner.scene.model.residential.operable_windows import WindowOperatingStyle
+from robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows import (
     operable_motion_frame_geometries,
 )
-from robot_cleaner.simulation.environment.site.residential import (
+from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (

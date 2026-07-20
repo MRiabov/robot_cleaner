@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     ResidentialTerrainProfile,
 )

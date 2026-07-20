@@ -82,9 +82,9 @@ store has neither a truth-store dependency nor a join API.
 ```bash
 just check
 uv run --locked pytest -n 0 -q \
-  tests/general/test_truth_separation.py \
-  tests/general/test_residential_truth_binding.py \
-  tests/general/test_observation_binding.py
+  tests/general/simulation/test_truth_separation.py \
+  tests/general/simulation/test_residential_truth_binding.py \
+  tests/general/simulation/test_observation_binding.py
 just file-size
 ```
 

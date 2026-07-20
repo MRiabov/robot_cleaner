@@ -48,16 +48,16 @@ jobs:
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
 
       - name: Restore monthly accounting ledger
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - name: Stop only after 25 observed idle minutes
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session reconcile
+        run: uv run --no-sync python -m scripts.development.compute.salad_session reconcile
 
       - name: Persist monthly accounting ledger
         if: always()
         run: |
           if [[ -f "$SALAD_STATE_PATH" ]]; then
-            uv run --no-sync python -m scripts.developer_compute.salad_state push
+            uv run --no-sync python -m scripts.development.compute.salad_state push
           fi
 
       - if: always()

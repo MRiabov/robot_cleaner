@@ -106,7 +106,7 @@ from the final merged geometry digest for acceptance.
 ```text
 uv run --locked basedpyright src/robot_cleaner/policy/residential_architecture.py \
   src/robot_cleaner/policy/procedural_environment.py
-uv run --locked pytest -n 0 tests/general/test_complex_glazing.py -q
+uv run --locked pytest -n 0 tests/general/simulation/test_complex_glazing.py -q
 ```
 
 The most recent focused run passed with eight tests. Repository-wide `just

@@ -12,7 +12,7 @@ from typing import Any, Mapping, Protocol, cast
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.domain.scene_geometry import (
+from robot_cleaner.scene.model.geometry import (
     Bounds3D,
     ExtrudedPolygon,
     OrientedBox,

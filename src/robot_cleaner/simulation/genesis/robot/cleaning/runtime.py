@@ -4,12 +4,12 @@ from math import cos, degrees, sin
 from statistics import fmean
 from typing import Protocol, cast
 
-from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     brush_world_center,
     head_origin,
     pane_front_x,
 )
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 
 class _TensorLike(Protocol):

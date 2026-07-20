@@ -145,7 +145,7 @@ working loads.
 
 ## Validation And Revisit Trigger
 
-The reproducible `scripts/evaluate_genesis_elastic_mast.py` run must pass at
+The reproducible `scripts/robot/evaluate_genesis_elastic_mast.py` run must pass at
 contracted, intermediate, and full reach and preserve its actual-physics render
 sequence. Revisit the representation if timestep variation materially changes
 bounded response, measured tube/head response differs by more than 20%, the

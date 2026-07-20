@@ -33,7 +33,7 @@ jobs:
       - name: Verify corresponding health run and reporter
         run: >-
           uv run --no-project --with pydantic==2.13.4
-          python -m scripts.developer_compute.main_health watchdog
+          python -m scripts.development.compute.main_health watchdog
           --workflow main-health.yml
           --run-id "${{ github.run_id }}"
           --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
