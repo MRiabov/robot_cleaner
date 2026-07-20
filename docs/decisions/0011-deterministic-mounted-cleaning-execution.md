@@ -141,6 +141,13 @@ top weighting represents the ordinary prior that upper glass accumulates more
 dirt; revisioned dirt-severity evidence may increase bounded treatment without
 granting trajectory authority to a model.
 
+Each box's N-column set also includes the brush-safe left and right edge anchors
+of every pane it intersects. This makes the swept brush footprint reach the
+pane-box corners before progressing across the next internal member without
+turning the window-wide boxes into per-pane repetitions. Reconstructed geometry
+may make those corner targets approximate; uncertainty inflation, measured
+contact, and clearance remain authoritative over the geometric preference.
+
 Internal glazing bars or mullions may be traversed in contact only when the
 compliant-brush envelope and measured contact force, clearance, and snag checks
 authorize traversal. If they do not, the executor preserves the window-level
