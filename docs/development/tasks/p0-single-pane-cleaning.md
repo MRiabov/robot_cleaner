@@ -251,6 +251,13 @@ the retry budget terminated correctly. The failed MP4 SHA-256 is
 Acquisition and recovery now target `10 mm`, centered within the unchanged
 `2-20 mm` hard band. Cleaning continues to accept all in-band contact.
 
+Review revision v14 later measured `20.204 mm` during a tangent correction and
+failed closed above the unchanged `20 mm` ceiling. Its MP4 SHA-256 is
+`86e6fb98bcd33d8426d42e135706446dd9c8c51a3240294cc577927e04514d0f`.
+Over-compression during cleaning now disables water and releases normal
+pressure in at most four guarded `5 mm` steps, targeting `10 mm` before water
+and the same waypoint resume. Exhaustion remains terminal.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

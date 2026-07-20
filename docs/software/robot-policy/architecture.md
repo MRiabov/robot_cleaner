@@ -766,6 +766,10 @@ Completion is hierarchical and evidence-backed:
   `2-20 mm` band. This supplies equal compression headroom for flexible-mast
   motion; it does not widen the safety band. Cleaning accepts any in-band
   measurement and invokes recovery only below `2 mm`.
+  Compression above `20 mm` during cleaning uses the symmetric recovery: water
+  turns off and the normal command backs away in at most four guarded `5 mm`
+  steps until compression is at or below the `10 mm` target. Tangent targets,
+  clearance checks, and the hard upper bound remain unchanged.
   Missing contact continues guarded acquisition only until the nominal contact
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails
