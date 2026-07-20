@@ -285,8 +285,13 @@ plateaued at `18.386 mm`; their failed MP4 SHA-256 values are
 `bde0a4a4a58f75aaf14ff9dec9ccf5a6a40f92a2dd7983584eaecfe5d79b8648`.
 The abandoned timed-hold extension is removed. High-side recovery now performs
 the standard clearance-checked `80 mm` panel backoff with water off, then
-reacquires the same waypoint; a twenty-step bound covers the sixteen nominal
-`5 mm` backoff increments.
+reacquires the same waypoint; a command guard covers nominal `5 mm` backoff
+increments plus measured Cartesian correction.
+Review v20 stayed below `15.366 mm` but exhausted the twenty-command guard before
+the corrected measured head reached the unchanged full-backoff pose. Its failed
+MP4 SHA-256 is
+`50e6f52bac8548cb32d00d3b36e73686bd32a6de9045b24b1a57f4166af0ec95`.
+The decision guard is 32 commands; it does not expand the `80 mm` target.
 
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
