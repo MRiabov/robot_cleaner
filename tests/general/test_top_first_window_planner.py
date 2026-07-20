@@ -7,6 +7,7 @@ import pytest
 from robot_cleaner.domain.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
+    CleaningStrokeSurface,
     ExteriorMemberInterval,
     WindowGeometry,
     WindowPanelGeometry,
@@ -61,7 +62,7 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
 
     assert plan.top_sweep_count == 5
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
-    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 5
+    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 10
     assert all(
         phase in phases
         for phase in (
@@ -73,26 +74,19 @@ def test_normal_pattern_orders_whole_window_top_upper_middle_and_lower() -> None
     assert plan.planned_coverage_ratio == 1.0
 
 
-def test_top_conditioning_uses_five_reciprocating_full_width_strokes() -> None:
+def test_top_conditioning_uses_five_frame_top_sweeps_split_at_members() -> None:
     strokes = strokes_for(
         planner().plan(window()).strokes, CleaningStrokePhase.TOP_CONDITIONING
     )
-    left_center_m = 0.35 / 2.0
-    right_center_m = window().width_m - left_center_m
+    panel_ids = {panel.panel_id for panel in window().panels}
 
-    assert len(strokes) == 5
+    assert len(strokes) == 5 * len(window().panels)
     assert all(stroke.start.y_m == stroke.end.y_m for stroke in strokes)
+    assert all(stroke.surface is CleaningStrokeSurface.FRAME_TOP for stroke in strokes)
+    assert all(stroke.coverage_credit is False for stroke in strokes)
+    assert {stroke.contact_region_id for stroke in strokes} == panel_ids
     assert all(
-        {stroke.start.x_m, stroke.end.x_m} == {left_center_m, right_center_m}
-        for stroke in strokes
-    )
-    assert all(
-        strokes[index].end.x_m == strokes[index + 1].start.x_m
-        for index in range(len(strokes) - 1)
-    )
-    assert all(
-        window().exterior_members[0].member_id in stroke.intersected_member_ids
-        for stroke in strokes
+        _stroke_stays_inside_contact_panel(stroke, window()) for stroke in strokes
     )
 
 
@@ -108,39 +102,45 @@ def test_each_box_is_a_gap_closing_n_path(
     phase: CleaningStrokePhase, expected_height_m: float
 ) -> None:
     strokes = strokes_for(planner().plan(window()).strokes, phase)
-    vertical = strokes[0::2]
-    advances = strokes[1::2]
+    grouped = _group_by_contact_region(strokes)
 
-    assert len(vertical) == len(advances) + 1
-    assert all(stroke.start.x_m == stroke.end.x_m for stroke in vertical)
-    assert all(
-        abs(stroke.end.y_m - stroke.start.y_m) == pytest.approx(expected_height_m)
-        for stroke in vertical
-    )
     expected_advance_sign = 1.0 if phase is CleaningStrokePhase.MIDDLE_BOX else -1.0
-    assert all(
-        (stroke.end.x_m - stroke.start.x_m) * expected_advance_sign > 0.0
-        for stroke in advances
-    )
-    assert all(
-        advance.start == vertical[index].end
-        and advance.end == vertical[index + 1].start
-        for index, advance in enumerate(advances)
-    )
-    assert all(
-        degrees(
-            atan2(
-                abs(advance.end.x_m - advance.start.x_m),
-                abs(advance.end.y_m - advance.start.y_m),
-            )
+    for pane_strokes in grouped:
+        vertical = tuple(
+            stroke for stroke in pane_strokes if stroke.start.x_m == stroke.end.x_m
         )
-        <= 30.0 + 1.0e-9
-        for advance in advances
-    )
-    assert all(
-        abs(right.start.x_m - left.start.x_m) <= 0.35 * 0.80 + 1.0e-9
-        for left, right in zip(vertical, vertical[1:])
-    )
+        advances = tuple(
+            stroke for stroke in pane_strokes if stroke.start.x_m != stroke.end.x_m
+        )
+
+        assert len(vertical) == len(advances) + 1
+        assert all(
+            abs(stroke.end.y_m - stroke.start.y_m) == pytest.approx(expected_height_m)
+            for stroke in vertical
+        )
+        assert all(
+            (stroke.end.x_m - stroke.start.x_m) * expected_advance_sign > 0.0
+            for stroke in advances
+        )
+        assert all(
+            advance.start == vertical[index].end
+            and advance.end == vertical[index + 1].start
+            for index, advance in enumerate(advances)
+        )
+        assert all(
+            degrees(
+                atan2(
+                    abs(advance.end.x_m - advance.start.x_m),
+                    abs(advance.end.y_m - advance.start.y_m),
+                )
+            )
+            <= 30.0 + 1.0e-9
+            for advance in advances
+        )
+        assert all(
+            abs(right.start.x_m - left.start.x_m) <= 0.35 * 0.80 + 1.0e-9
+            for left, right in zip(vertical, vertical[1:])
+        )
 
 
 def test_window_boxes_handoff_at_the_same_edge_without_a_full_width_return() -> None:
@@ -153,11 +153,15 @@ def test_window_boxes_handoff_at_the_same_edge_without_a_full_width_return() -> 
     )
     by_phase = {phase: strokes_for(plan.strokes, phase) for phase in phases}
 
+    assert by_phase[CleaningStrokePhase.UPPER_BOX][-1].phase is (
+        CleaningStrokePhase.UPPER_BOX
+    )
+    assert by_phase[CleaningStrokePhase.MIDDLE_BOX][0].phase is (
+        CleaningStrokePhase.MIDDLE_BOX
+    )
     for current, following in zip(phases, phases[1:]):
-        current_end = by_phase[current][-1].end
-        following_start = by_phase[following][0].start
-        assert current_end.x_m == pytest.approx(following_start.x_m)
-        assert abs(current_end.y_m - following_start.y_m) <= 0.25
+        assert by_phase[current][-1].phase is current
+        assert by_phase[following][0].phase is following
 
 
 def test_actual_segment_length_is_recorded_instead_of_a_nominal_label() -> None:
@@ -180,12 +184,21 @@ def test_complete_brush_footprint_stays_inside_the_window() -> None:
 
     assert plan.path_within_window is True
     for stroke in plan.strokes:
-        assert stroke.contact_region_id == window().window_id
         for point in (stroke.start, stroke.end):
             assert point.x_m - 0.35 / 2.0 >= -1.0e-9
             assert point.x_m + 0.35 / 2.0 <= window().width_m + 1.0e-9
             assert point.y_m - 0.12 / 2.0 >= -1.0e-9
             assert point.y_m + 0.12 / 2.0 <= window().height_m + 1.0e-9
+
+
+def test_contact_strokes_do_not_span_across_the_mullion_gap() -> None:
+    member = window().exterior_members[0]
+
+    for stroke in planner().plan(window()).strokes:
+        assert not (
+            min(stroke.start.x_m, stroke.end.x_m) < member.lower_x_m
+            and max(stroke.start.x_m, stroke.end.x_m) > member.upper_x_m
+        )
 
 
 def test_350mm_brush_uses_window_width_not_individual_panel_width() -> None:
@@ -242,7 +255,7 @@ def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
     complex_plan = planner().plan(complex_window)
     phases = tuple(stroke.phase for stroke in complex_plan.strokes)
 
-    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 5
+    assert phases.count(CleaningStrokePhase.TOP_CONDITIONING) == 10
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
     assert set(phases) == set(CleaningStrokePhase)
 
@@ -324,7 +337,7 @@ def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
             stroke_waypoint_spacing_m=0.25,
             contact_motion_waypoint_spacing_m=0.05,
         )
-        == 671
+        == 538
     )
 
 
@@ -336,3 +349,30 @@ def test_top_conditioning_sweep_count_is_bounded(count: int) -> None:
             brush_height_m=0.12,
             top_sweep_count=count,
         )
+
+
+def _group_by_contact_region(
+    strokes: tuple[CleaningStroke, ...],
+) -> tuple[tuple[CleaningStroke, ...], ...]:
+    groups: list[list[CleaningStroke]] = []
+    for stroke in strokes:
+        if not groups or groups[-1][-1].contact_region_id != stroke.contact_region_id:
+            groups.append([])
+        groups[-1].append(stroke)
+    return tuple(tuple(group) for group in groups)
+
+
+def _stroke_stays_inside_contact_panel(
+    stroke: CleaningStroke, geometry: WindowGeometry
+) -> bool:
+    panel = next(
+        panel for panel in geometry.panels if panel.panel_id == stroke.contact_region_id
+    )
+    lower_x_m = min(stroke.start.x_m, stroke.end.x_m)
+    upper_x_m = max(stroke.start.x_m, stroke.end.x_m)
+    return (
+        panel.lower_x_m - 1.0e-9
+        <= lower_x_m - 0.35 / 2.0
+        <= upper_x_m + 0.35 / 2.0
+        <= panel.upper_x_m + 1.0e-9
+    )

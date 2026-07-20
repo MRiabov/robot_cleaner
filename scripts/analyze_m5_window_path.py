@@ -19,6 +19,7 @@ from matplotlib.patches import Rectangle
 from robot_cleaner.domain.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
+    CleaningStrokeSurface,
     ExteriorMemberInterval,
     WindowGeometry,
     WindowPanelGeometry,
@@ -266,6 +267,9 @@ def _numpy_coverage(
                 <= BRUSH_HEIGHT_M / 2.0 + NUMERIC_TOLERANCE_M
             )
             phase_mask[np.ix_(y_mask, x_mask)] = True
+        if phase is CleaningStrokePhase.TOP_CONDITIONING:
+            phase_coverage[phase.value] = 0.0
+            continue
         swept_mask |= phase_mask
         phase_coverage[phase.value] = round(
             float(
@@ -273,8 +277,6 @@ def _numpy_coverage(
             ),
             6,
         )
-        if phase is CleaningStrokePhase.TOP_CONDITIONING:
-            continue
         center_lower_y_m = min(
             min(stroke.start.y_m, stroke.end.y_m) for stroke in strokes
         )
@@ -377,6 +379,11 @@ def _phase_metrics(strokes: tuple[CleaningStroke, ...]) -> dict[str, object]:
         "member_intersecting_segment_count": sum(
             bool(stroke.intersected_member_ids) for stroke in strokes
         ),
+        "contact_region_transition_count": sum(
+            left.contact_region_id != right.contact_region_id
+            for left, right in zip(strokes, strokes[1:])
+        ),
+        "surface_roles": sorted({stroke.surface.value for stroke in strokes}),
         "pane_edge_anchor_stroke_count": sum(
             bool(stroke.pane_edge_anchor_ids) for stroke in strokes
         ),
@@ -395,7 +402,7 @@ def _render_figure(
 ) -> None:
     phases = tuple(by_phase)
     titles = (
-        "1. Five full-width top strokes",
+        "1. Five frame-top conditioning sweeps",
         "2. Window-wide upper N box (250 mm)",
         "3. Window-wide middle N box",
         "4. Window-wide lower N box",
@@ -451,7 +458,7 @@ def analyze(output_directory: Path) -> None:
         for current, following in zip(phases, phases[1:])
     )
     report = {
-        "revision": "m5-window-wide-n-path-v2",
+        "revision": "m5-frame-aware-window-wide-n-path-v3",
         "genesis_initialized": False,
         "window": {
             "window_id": geometry.window_id,
@@ -471,6 +478,7 @@ def analyze(output_directory: Path) -> None:
             "total_segment_count": len(plan.strokes),
             "phase_order": [phase.value for phase in phases],
             "phase_handoffs": phase_handoffs,
+            "top_conditioning_surface": CleaningStrokeSurface.FRAME_TOP.value,
             "phases": {
                 phase.value: _phase_metrics(by_phase[phase]) for phase in phases
             },

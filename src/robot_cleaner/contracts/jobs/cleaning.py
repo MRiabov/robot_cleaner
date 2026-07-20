@@ -178,6 +178,13 @@ class CleaningStrokePhase(StrEnum):
     LOWER_BOX = "LOWER_BOX"
 
 
+class CleaningStrokeSurface(StrEnum):
+    """Physical surface intent for one planned stroke."""
+
+    FRAME_TOP = "FRAME_TOP"
+    GLASS = "GLASS"
+
+
 class CleaningStroke(BaseModel):
     """One contacted window-region stroke; transitions are never implicit."""
 
@@ -190,6 +197,7 @@ class CleaningStroke(BaseModel):
     end: PanePoint
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     coverage_credit: bool = True
+    surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()
 

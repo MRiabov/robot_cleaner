@@ -393,7 +393,7 @@ def test_window_executes_all_window_wide_top_first_strokes() -> None:
     assert result.measured_executed_coverage_ratio == 1.0
     assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
     assert result.confirmed_top_stroke_count > 0
-    assert result.panel_transition_count == 0
+    assert result.panel_transition_count > 0
     assert environment.water_enabled is False
     assert all(
         water_enabled is False
@@ -402,7 +402,7 @@ def test_window_executes_all_window_wide_top_first_strokes() -> None:
     )
     assert [command.enabled for command in environment.received_water_commands].count(
         True
-    ) == 1
+    ) == result.panel_transition_count + 1
 
 
 def test_initial_alignment_lifts_before_extending_toward_the_facade() -> None:
