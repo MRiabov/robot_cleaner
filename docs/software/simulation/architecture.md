@@ -1284,10 +1284,14 @@ retraction against transformed M8 bounds. The shared
 measured/oracle bounds and a `3 mm` bound on flex change between feedback
 samples. Both the analytic preflight and renderer receive that profile
 explicitly; the renderer must not silently substitute the generic field-
-localization profile. The measured static elastic offset remains closed-loop
-Cartesian tracking error rather than being mislabeled as scene uncertainty.
+localization profile. The preflight also resolves the top-frame stroke to the
+M8 top rail's explicit contact line rather than the glass-box upper edge; the
+line remains above the glass top while being biased below the rail's upper edge
+so the brush envelope clears the facade/lintel. The measured static elastic
+offset remains closed-loop Cartesian tracking error rather than being
+mislabeled as scene uncertainty.
 At a task-local `0.82 m` pane-front distance and `0.25 m` lateral offset it
-passes all `200` interpolated steps while intentionally omitting the sill-
+passes all `188` interpolated steps while intentionally omitting the sill-
 blocked bottom `0.286 m`, preserving exactly `80%` planned glass coverage.
 This cheap result is a precondition for rendering, not Genesis dynamics,
 contact, stability, wind, or cleaning-quality evidence.
