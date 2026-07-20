@@ -242,6 +242,29 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
     assert jobs[0].status == "running"
 
 
+def test_salad_client_reads_known_queue_job_directly(tmp_path: Path) -> None:
+    requests = []
+
+    def opener(request: object, *, timeout: int) -> _Response:
+        requests.append((request, timeout))
+        return _Response(
+            {
+                "id": "job-1",
+                "status": "running",
+                "create_time": "2026-07-19T10:00:00Z",
+                "update_time": "2026-07-19T10:01:00Z",
+            }
+        )
+
+    job = _client(tmp_path, opener).queue_job("robot-compute", "job-1")
+
+    request, _timeout = requests[0]
+    assert request.full_url.endswith("/queues/robot-compute/jobs/job-1")
+    assert "?" not in request.full_url
+    assert job.job_id == "job-1"
+    assert job.status == "running"
+
+
 def test_salad_client_paginates_queue_history_before_reporting_active_jobs(
     tmp_path: Path,
 ) -> None:
