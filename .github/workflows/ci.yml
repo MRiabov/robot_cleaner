@@ -33,6 +33,7 @@ jobs:
       general_full: ${{ steps.plan.outputs.general_full }}
       genesis_full: ${{ steps.plan.outputs.genesis_full }}
       worker_image_changed: ${{ steps.plan.outputs.worker_image }}
+      worker_image_input_digest: ${{ steps.plan.outputs.worker_image_input_digest }}
 
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -106,14 +107,22 @@ jobs:
           if [[ "$REQUEST_FULL" == "true" ]]; then
             worker_image=false
           fi
+          mapfile -t worker_image_inputs \
+            < deploy/developer-compute-salad/image-inputs.txt
+          worker_image_input_digest=$(
+            git ls-tree -r HEAD -- "${worker_image_inputs[@]}" |
+              sha256sum | cut -d ' ' -f 1
+          )
           echo "python=$python" >> "$GITHUB_OUTPUT"
           echo "genesis=$genesis" >> "$GITHUB_OUTPUT"
           echo "general_full=$general_full" >> "$GITHUB_OUTPUT"
           echo "genesis_full=$genesis_full" >> "$GITHUB_OUTPUT"
           echo "worker_image=$worker_image" >> "$GITHUB_OUTPUT"
+          echo "worker_image_input_digest=$worker_image_input_digest" \
+            >> "$GITHUB_OUTPUT"
 
   worker-image:
-    name: Build Salad worker image
+    name: Resolve Salad worker image
     needs: changes
     if: needs.changes.outputs.worker_image_changed == 'true'
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
@@ -136,32 +145,55 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
 
+      - id: cached
+        name: Resolve existing content-addressed image
+        env:
+          INPUT_DIGEST: ${{ needs.changes.outputs.worker_image_input_digest }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          coordinate_uri="gs://${PROJECT_ID}_cloudbuild/salad-image-results/by-input/${INPUT_DIGEST}/salad-image-coordinate.txt"
+          if value=$(gcloud storage cat "$coordinate_uri" 2>/dev/null); then
+            [[ "$value" =~ ^ghcr\.io/.+@sha256:[0-9a-f]{64}$ ]]
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "value=$value" >> "$GITHUB_OUTPUT"
+            echo "Reusing content-addressed Salad worker image." \
+              >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - id: build
         name: Build and publish in Google Cloud Build
+        if: steps.cached.outputs.hit != 'true'
         env:
+          INPUT_DIGEST: ${{ needs.changes.outputs.worker_image_input_digest }}
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           REGION: ${{ vars.GCP_CLOUD_BUILD_REGION }}
           CACHE_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          image="ghcr.io/${REPOSITORY,,}/salad-worker:${GITHUB_SHA}"
+          image="ghcr.io/${REPOSITORY,,}/salad-worker:inputs-${INPUT_DIGEST}"
           build_id=$(gcloud builds submit . \
             --project "$PROJECT_ID" \
             --region "$REGION" \
             --config deploy/developer-compute-salad/cloudbuild.publish.yaml \
-            --substitutions "_IMAGE=${image},_CACHE_IMAGE=${CACHE_IMAGE}" \
+            --substitutions "_IMAGE=${image},_CACHE_IMAGE=${CACHE_IMAGE},_INPUT_DIGEST=${INPUT_DIGEST}" \
             --format 'value(id)')
           echo "id=$build_id" >> "$GITHUB_OUTPUT"
 
       - id: coordinate
         name: Resolve immutable image coordinate
         env:
-          BUILD_ID: ${{ steps.build.outputs.id }}
+          CACHED_COORDINATE: ${{ steps.cached.outputs.value }}
+          INPUT_DIGEST: ${{ needs.changes.outputs.worker_image_input_digest }}
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
         run: |
-          value=$(gcloud storage cat \
-            "gs://${PROJECT_ID}_cloudbuild/salad-image-results/${BUILD_ID}/salad-image-coordinate.txt")
-          test -n "$value"
+          value="$CACHED_COORDINATE"
+          if [[ -z "$value" ]]; then
+            value=$(gcloud storage cat \
+              "gs://${PROJECT_ID}_cloudbuild/salad-image-results/by-input/${INPUT_DIGEST}/salad-image-coordinate.txt")
+          fi
+          [[ "$value" =~ ^ghcr\.io/.+@sha256:[0-9a-f]{64}$ ]]
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "Salad worker image: \`$value\`" >> "$GITHUB_STEP_SUMMARY"
 

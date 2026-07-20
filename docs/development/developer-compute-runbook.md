@@ -84,10 +84,15 @@ Direct local provider sessions use the same persistent credential through
 
 CI rebuilds the worker only when `uv.lock`, `pyproject.toml`, the Dockerfile,
 startup script, worker service, command policy, source safety, or boundary
-contracts change. `.gcloudignore` limits upload to those inputs. Cloud Build
-pushes a revision tag and reports an immutable digest. The same CI run starts
-the existing group and rolls out the digest using the protected GHCR read
-credential.
+contracts change. `image-inputs.txt` owns that exact set and `.gcloudignore`
+limits upload to it. CI hashes the committed input blobs and first resolves the
+digest in the Cloud Build result bucket. A cache hit reuses the recorded
+immutable image coordinate; only a cache miss invokes Cloud Build. This image
+decision is independent of PR-diff-based test selection, so a later docs commit
+may rerun required tests without rebuilding the same container. Cloud Build
+pushes a content-digest tag and reports an immutable registry digest. The same
+CI run starts the existing group and rolls out the digest using the protected
+GHCR read credential.
 
 Salad registry authentication is write-only. Never patch only
 `container.image`; submit the complete container definition and registry
@@ -103,8 +108,10 @@ never run on an older baked environment.
 
 Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 
-1. The OVH `robot-ci-control` runner detects affected tiers and image inputs.
-2. Cloud Build runs only if the baked environment/runtime changed.
+1. The OVH `robot-ci-control` runner detects affected tiers and hashes the image
+   inputs independently.
+2. Cloud Build runs only when the exact image-input digest has no recorded
+   immutable coordinate.
 3. The same OVH coordinator materializes credentials into mode-0600 files.
 4. It starts or reuses four Batch replicas.
 5. Quality runs first. Full general CI enqueues four duration-balanced jobs

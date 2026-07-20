@@ -13,6 +13,7 @@ HEALTH = Path(".github/workflows/main-health.yml")
 WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
 QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
 CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
+IMAGE_INPUTS = Path("deploy/developer-compute-salad/image-inputs.txt")
 OVH_COORDINATOR = ["self-hosted", "Linux", "X64", "robot-ci-control"]
 
 
@@ -33,6 +34,10 @@ def test_authoritative_ci_uses_ovh_only_to_coordinate_salad() -> None:
     assert "scripts.developer_compute.salad_ci" in text
     assert "salad-ci-general-shard" not in text
     assert "worker_image_changed" in text
+    assert "worker_image_input_digest" in text
+    assert "Resolve existing content-addressed image" in text
+    assert "if: steps.cached.outputs.hit != 'true'" in text
+    assert "salad-worker:inputs-${INPUT_DIGEST}" in text
     assert "Replace authenticated Salad workers" in text
     assert "rollout-image" in text
     assert "start --no-wait" not in text
@@ -114,14 +119,28 @@ def test_cloud_build_publishes_an_immutable_private_image() -> None:
     assert "docker login ghcr.io" in text
     assert "docker push" in text
     assert "salad-image-coordinate.txt" in text
+    assert (
+        cloud_build["artifacts"]["objects"]["location"]
+        == "gs://${PROJECT_ID}_cloudbuild/salad-image-results/by-input/"
+        "${_INPUT_DIGEST}/"
+    )
 
 
 def test_cloud_build_context_contains_only_worker_inputs() -> None:
     patterns = Path(".gcloudignore").read_text(encoding="utf-8").splitlines()
+    image_inputs = IMAGE_INPUTS.read_text(encoding="utf-8").splitlines()
 
     assert patterns[0].startswith("#")
     assert "**" in patterns
     assert "!uv.lock" in patterns
     assert "!deploy/developer-compute-salad/Dockerfile" in patterns
+    assert "!deploy/developer-compute-salad/image-inputs.txt" in patterns
     assert "!deploy/developer-compute-salad/github_known_hosts" not in patterns
     assert "!scripts/developer_compute/salad_worker.py" in patterns
+    assert len(image_inputs) == len(set(image_inputs))
+    assert all(Path(path).is_file() for path in image_inputs)
+    assert set(image_inputs) - {".gcloudignore"} == {
+        pattern.removeprefix("!")
+        for pattern in patterns
+        if pattern.startswith("!") and Path(pattern.removeprefix("!")).is_file()
+    }
