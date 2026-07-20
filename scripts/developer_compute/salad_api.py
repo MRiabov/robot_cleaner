@@ -228,9 +228,25 @@ class SaladClient:
     def queue_jobs(
         self, queue: str, *, page_size: int = 25
     ) -> tuple[SaladQueueJob, ...]:
-        query = urlencode({"page": 1, "page_size": page_size})
-        payload = self._request_json("GET", f"{self._queue_path(queue)}/jobs?{query}")
-        return tuple(_queue_job(item) for item in _items(payload, "items", "jobs"))
+        if not 1 <= page_size <= 25:
+            raise ValueError("SALAD_QUEUE_PAGE_SIZE_INVALID")
+        jobs: list[SaladQueueJob] = []
+        seen: set[str] = set()
+        page = 1
+        while True:
+            query = urlencode({"page": page, "page_size": page_size})
+            payload = self._request_json(
+                "GET", f"{self._queue_path(queue)}/jobs?{query}"
+            )
+            items = _items(payload, "items", "jobs")
+            current = tuple(_queue_job(item) for item in items)
+            if any(not job.job_id or job.job_id in seen for job in current):
+                raise SaladApiError("SALAD_RESPONSE_INVALID")
+            jobs.extend(current)
+            seen.update(job.job_id for job in current)
+            if len(current) < page_size:
+                return tuple(jobs)
+            page += 1
 
     def cancel_job(self, queue: str, job_id: str) -> SaladQueueJob:
         self._request_json(

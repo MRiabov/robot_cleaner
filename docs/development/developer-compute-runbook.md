@@ -137,10 +137,12 @@ the coordinator performs validation against the fully restored files before
 cleanup.
 
 The five-minute `salad-reconcile.yml` workflow derives recent activity from
-provider instances and queue history, refuses to stop active work, and stops
-the group after 25 observed idle minutes. It uses the Salad API key plus the R2
-credentials needed to restore and persist the small monthly accounting ledger;
-it does not need the registry credential.
+provider instances and the complete paginated queue history, refuses to stop
+active work, and stops the group after 25 observed idle minutes. Reading only
+the first queue-history page is forbidden because older queues can place current
+active work on a later provider page. The reconciler uses the Salad API key plus
+the R2 credentials needed to restore and persist the small monthly accounting
+ledger; it does not need the registry credential.
 
 ## Main Health And Notifications
 
