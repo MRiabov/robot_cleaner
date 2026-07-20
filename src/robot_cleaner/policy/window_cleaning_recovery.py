@@ -41,7 +41,7 @@ class WindowContactRecoveryMixin:
         )
         if self._execute_safe_mast(
             self.window_provider.pose_for_head_target(head_target),
-            self._current_stroke().panel_id,
+            self._current_stroke().contact_region_id,
             head_target,
             contact_motion=False,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
@@ -59,7 +59,7 @@ class WindowContactRecoveryMixin:
         )
         if self._execute_safe_mast(
             self.window_provider.pose_for_head_target(head_target),
-            stroke.panel_id,
+            stroke.contact_region_id,
             head_target,
             contact_motion=True,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
