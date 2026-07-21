@@ -23,6 +23,7 @@ class FakeSalad:
     def __init__(self) -> None:
         self.groups: dict[str, SaladContainerGroup] = {}
         self.events: list[tuple[object, ...]] = []
+        self.created_scale_failures = 0
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
         try:
@@ -58,6 +59,9 @@ class FakeSalad:
         return group
 
     def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
+        if self.created_scale_failures:
+            self.created_scale_failures -= 1
+            raise SaladApiError("SALAD_API_FAILED", status=400)
         old = self.groups[name]
         group = SaladContainerGroup(
             name,
@@ -260,6 +264,23 @@ def test_prepare_deploys_only_candidate_core_with_six_replica_peak(
     assert prepared.rollout is True
     assert sum(group.replicas for group in salad.groups.values()) == 6
     assert configured.group("b", "burst") not in salad.groups
+
+
+def test_prepare_retries_new_group_provider_consistency_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    salad.created_scale_failures = 1
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
+    monkeypatch.setattr(
+        "scripts.development.compute.salad_pool.time.sleep", lambda _: None
+    )
+
+    prepared = pool.prepare(configured.worker_image, timeout_seconds=1)
+
+    assert prepared.slot == "a"
+    assert salad.created_scale_failures == 0
+    assert ("replicas", configured.group("a", "core"), 2) in salad.events
 
 
 def test_prepare_never_mutates_busy_candidate(tmp_path: Path) -> None:

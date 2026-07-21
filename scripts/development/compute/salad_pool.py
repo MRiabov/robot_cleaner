@@ -235,7 +235,15 @@ class PoolController:
             return
         if group is None:
             self.salad.create_container_group(self._payload(slot, role, container))
-            self.salad.update_replicas(name, 2)
+            deadline = time.monotonic() + 60
+            while True:
+                try:
+                    self.salad.update_replicas(name, 2)
+                    break
+                except SaladApiError as error:
+                    if error.status != 400 or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(2)
         elif group.image != image:
             if group.replicas:
                 self._drain(slot, role)
