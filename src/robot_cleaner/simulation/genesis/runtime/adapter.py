@@ -974,12 +974,7 @@ class GenesisEnvironment:
         )
 
     def _measured_mast_pose(self) -> MastTargetPose:
-        positions = self.observe().joint_positions
-        return MastTargetPose(
-            yaw_rad=positions[ActuatorId.MAST_YAW],
-            elevation_rad=positions[ActuatorId.MAST_ELEVATION],
-            extension_m=positions[ActuatorId.MAST_EXTENSION],
-        )
+        return self.observe_mast_pose()
 
     def execute_mast_velocity(
         self, command: MastVelocityCommand

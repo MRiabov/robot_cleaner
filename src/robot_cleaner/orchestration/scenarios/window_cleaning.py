@@ -141,11 +141,7 @@ def run_window_cleaning_genesis_scenario(
         def observed_base_pose() -> tuple[
             tuple[float, float, float], tuple[float, float, float, float]
         ]:
-            observation = environment.observe()
-            return (
-                observation.chassis_position_m,
-                observation.chassis_quaternion_wxyz,
-            )
+            return environment.observe_base_pose()
 
         workflow = WindowCleaningWorkflow(
             runtime=runtime,
@@ -156,9 +152,7 @@ def run_window_cleaning_genesis_scenario(
             ),
             planner=planner,
             reachable_lower_y_m=reachable_lower_y_m,
-            contact_compression_provider=(
-                lambda: environment.observe().brush_compression_m
-            ),
+            contact_compression_provider=environment.observe_brush_compression,
             clearance_gate=PredictiveMountedClearanceGate(
                 pose_provider=(
                     lambda: environment.observe().measured_cleaning_head_pose
@@ -175,7 +169,7 @@ def run_window_cleaning_genesis_scenario(
         workflow.start(manifest.window_id)
         environment.start_video_recording()
         recording_active = True
-        compressions = [environment.observe().brush_compression_m]
+        compressions = [environment.observe_brush_compression()]
         for _ in range(workflow_step_budget):
             if workflow.phase is WindowCleaningPhase.COMPLETED:
                 break
@@ -186,7 +180,7 @@ def run_window_cleaning_genesis_scenario(
                 current.model_copy(update={"observed_at_s": environment.clock.now_s})
             )
             workflow.advance()
-            compressions.append(environment.observe().brush_compression_m)
+            compressions.append(environment.observe_brush_compression())
         if workflow.phase is not WindowCleaningPhase.COMPLETED:
             raise RuntimeError(
                 "GENESIS_WINDOW_INCOMPLETE:"
@@ -196,7 +190,7 @@ def run_window_cleaning_genesis_scenario(
         environment.step(
             round(brush_parameters.recovery_time_s / environment.time_step_s)
         )
-        compressions.append(environment.observe().brush_compression_m)
+        compressions.append(environment.observe_brush_compression())
         observation = environment.observe()
         measured = tuple(value for value in compressions if value is not None)
         if not measured:

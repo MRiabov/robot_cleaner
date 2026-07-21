@@ -57,8 +57,8 @@ class _Robot:
 class _Mechanisms:
     elastic_fault_confirmation_s = 0.01
 
-    def prepare_step(self) -> None:
-        pass
+    def prepare_step(self, *, simulation_time_s: float) -> None:
+        del simulation_time_s
 
     def observe_elastic_mast(
         self, *, simulation_time_s: float
@@ -80,6 +80,20 @@ class _Scene:
         pass
 
 
+class _Link:
+    def get_pos(self) -> _Tensor:
+        return _Tensor([0.0, 0.0, 1.0])
+
+    def get_quat(self) -> _Tensor:
+        return _Tensor([1.0, 0.0, 0.0, 0.0])
+
+    def get_vel(self) -> _Tensor:
+        return _Tensor([0.0, 0.0, 0.0])
+
+    def get_ang(self) -> _Tensor:
+        return _Tensor([0.0, 0.0, 0.0])
+
+
 def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
     robot = _Robot()
@@ -92,6 +106,13 @@ def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment._water_enabled = False
     environment._observation_cache = None
     environment._brush = None
+    cleaning_head_link = _Link()
+    environment._cleaning_head_link = cast(object, cleaning_head_link)  # type: ignore[assignment]
+    environment._mast_centerline_links = cast(
+        tuple[object, ...], (cleaning_head_link,) * 6
+    )  # type: ignore[assignment]
+    environment.tool_pose_position_error_bound_m = 0.0
+    environment.tool_pose_orientation_error_bound_rad = 0.0
     environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
     environment.brush_parameters = BrushParameters()
     environment._bindings = {
@@ -124,6 +145,19 @@ def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:
     environment, robot = _environment()
 
     pose = environment.observe_mast_pose()
+
+    assert pose.model_dump() == {
+        "yaw_rad": 0.2,
+        "elevation_rad": 0.3,
+        "extension_m": 0.4,
+    }
+    assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}
+
+
+def test_mast_command_arrival_uses_the_narrow_pose_read() -> None:
+    environment, robot = _environment()
+
+    pose = environment._measured_mast_pose()
 
     assert pose.model_dump() == {
         "yaw_rad": 0.2,
