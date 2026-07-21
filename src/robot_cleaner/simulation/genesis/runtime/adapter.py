@@ -57,6 +57,7 @@ from robot_cleaner.simulation.robot.elastic_mast import (
 
 if TYPE_CHECKING:
     from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
+        GenesisMechanismObservation,
         GenesisRuntimeMechanisms,
     )
 
@@ -385,6 +386,9 @@ class GenesisEnvironment:
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
     _observation_cache: SimulationObservation | None = field(default=None, init=False)
+    _mechanism_observation_cache: "GenesisMechanismObservation | None" = field(
+        default=None, init=False
+    )
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
@@ -627,6 +631,7 @@ class GenesisEnvironment:
         """Apply a bounded R5E evidence load without assigning elastic state."""
         self._mechanisms.set_elastic_reference_load(load_case)
         self._observation_cache = None
+        self._mechanism_observation_cache = None
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -663,6 +668,7 @@ class GenesisEnvironment:
         self._sequence_id = 0
         self._water_enabled = False
         self._observation_cache = None
+        self._mechanism_observation_cache = None
         self._faults.clear()
         self._elastic_faults_seen.clear()
         self._elastic_fault_counts.clear()
@@ -698,12 +704,11 @@ class GenesisEnvironment:
         if self._observation_cache is not None:
             return self._observation_cache.model_copy(deep=True)
         qpos = _float_list(self._robot.get_qpos())
-        dof_position = _float_list(self._robot.get_dofs_position())
-        dof_velocity = _float_list(self._robot.get_dofs_velocity())
+        mechanism_observation = self._mechanism_observation()
+        dof_position = mechanism_observation.dof_positions
+        dof_velocity = mechanism_observation.dof_velocities
         contact_forces = _float_matrix(self._robot.get_links_net_contact_force())
-        elastic_mast = self._mechanisms.observe_elastic_mast(
-            simulation_time_s=self.clock.now_s
-        )
+        elastic_mast = mechanism_observation.elastic_mast
         observation = SimulationObservation(
             sequence_id=self._sequence_id,
             simulation_time_s=self.clock.now_s,
@@ -747,6 +752,10 @@ class GenesisEnvironment:
         """Read semantic joint positions without materializing unrelated sensors."""
         if self._observation_cache is not None:
             return dict(self._observation_cache.joint_positions)
+        if self._mechanism_observation_cache is not None:
+            return self._semantic_joint_positions(
+                self._mechanism_observation_cache.dof_positions
+            )
         return self._semantic_joint_positions(
             _float_list(self._robot.get_dofs_position())
         )
@@ -776,6 +785,10 @@ class GenesisEnvironment:
         """Read compliant-brush compression without collecting a full snapshot."""
         if self._observation_cache is not None:
             return self._observation_cache.brush_compression_m
+        if self._mechanism_observation_cache is not None:
+            return self._brush_compression_m(
+                self._mechanism_observation_cache.dof_positions
+            )
         return self._brush_compression_m(_float_list(self._robot.get_dofs_position()))
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
@@ -899,9 +912,7 @@ class GenesisEnvironment:
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics."""
-        elastic_mast = self._mechanisms.observe_elastic_mast(
-            simulation_time_s=self.clock.now_s
-        )
+        elastic_mast = self._mechanism_observation().elastic_mast
         if command.enabled and not elastic_mast.state_valid:
             self._reconcile_elastic_mast(elastic_mast)
             self._mechanisms.halt()
@@ -944,13 +955,23 @@ class GenesisEnvironment:
 
     def _step_once(self) -> None:
         self._observation_cache = None
+        self._mechanism_observation_cache = None
         self._mechanisms.prepare_step()
         self._scene.step()
         self.clock.advanced()
         self._sequence_id += 1
-        self._reconcile_elastic_mast(
-            self._mechanisms.observe_elastic_mast(simulation_time_s=self.clock.now_s)
+        mechanism_observation = self._mechanisms.observe_state(
+            simulation_time_s=self.clock.now_s
         )
+        self._mechanism_observation_cache = mechanism_observation
+        self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
+
+    def _mechanism_observation(self) -> "GenesisMechanismObservation":
+        if self._mechanism_observation_cache is None:
+            self._mechanism_observation_cache = self._mechanisms.observe_state(
+                simulation_time_s=self.clock.now_s
+            )
+        return self._mechanism_observation_cache
 
     def _settle_reset_fixture(self) -> None:
         """Settle the allowed reset fixture before episode time starts."""
@@ -964,11 +985,11 @@ class GenesisEnvironment:
         for _ in range(settle_steps):
             self._mechanisms.prepare_step()
             self._scene.step()
-            self._reconcile_elastic_mast(
-                self._mechanisms.observe_elastic_mast(
-                    simulation_time_s=self.clock.now_s
-                )
+            mechanism_observation = self._mechanisms.observe_state(
+                simulation_time_s=self.clock.now_s
             )
+            self._mechanism_observation_cache = mechanism_observation
+            self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
 
     def _reconcile_elastic_mast(
         self, observation: RuntimeElasticMastObservation
@@ -1030,7 +1051,7 @@ class GenesisEnvironment:
         )
         self._brush.record_rest_depth(elevation)
 
-    def _brush_compression_m(self, dof_positions: list[float]) -> float | None:
+    def _brush_compression_m(self, dof_positions: Sequence[float]) -> float | None:
         if self._brush is None:
             return None
         elevation = sum(
@@ -1040,7 +1061,7 @@ class GenesisEnvironment:
         return self._brush.compression_m(elevation)
 
     def _semantic_joint_positions(
-        self, dof_positions: list[float]
+        self, dof_positions: Sequence[float]
     ) -> dict[ActuatorId, float]:
         return {
             semantic_id: sum(dof_positions[index] for index in binding.dof_indices)

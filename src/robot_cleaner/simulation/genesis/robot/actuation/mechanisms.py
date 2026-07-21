@@ -99,6 +99,15 @@ class MastExecutionOutcome:
     failure_reason: str | None = None
 
 
+@dataclass(frozen=True)
+class GenesisMechanismObservation:
+    """One coherent post-step DOF sample shared by safety and observation."""
+
+    dof_positions: tuple[float, ...]
+    dof_velocities: tuple[float, ...]
+    elastic_mast: RuntimeElasticMastObservation
+
+
 class GenesisRuntimeMechanisms:
     """Own persistent wheel targets and bounded articulation servo trajectories."""
 
@@ -284,9 +293,26 @@ class GenesisRuntimeMechanisms:
         self, *, simulation_time_s: float
     ) -> RuntimeElasticMastObservation:
         """Expose aggregate passive mechanics without Genesis-local indexes."""
-        return self._elastic_mast.observe(
+        return self.observe_state(simulation_time_s=simulation_time_s).elastic_mast
+
+    def observe_state(self, *, simulation_time_s: float) -> GenesisMechanismObservation:
+        """Read each DOF tensor once for safety and downstream observation reuse."""
+        positions = tuple(_float_list(self._robot.get_dofs_position()))
+        velocities = tuple(_float_list(self._robot.get_dofs_velocity()))
+        extension_axis = self.articulation_parameters.extension
+        extension_m = extension_axis.semantic_position(
+            tuple(positions[index] for index in self._axis_indices[extension_axis.name])
+        )
+        elastic_mast = self._elastic_mast.observe_from_state(
             simulation_time_s=simulation_time_s,
-            extension_m=self._semantic_position(self.articulation_parameters.extension),
+            extension_m=extension_m,
+            positions=positions,
+            velocities=velocities,
+        )
+        return GenesisMechanismObservation(
+            dof_positions=positions,
+            dof_velocities=velocities,
+            elastic_mast=elastic_mast,
         )
 
     def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:

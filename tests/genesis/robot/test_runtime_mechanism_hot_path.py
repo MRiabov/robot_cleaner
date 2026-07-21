@@ -18,6 +18,7 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
 )
 from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
     RuntimeElasticMastParameters,
 )
 
@@ -45,14 +46,18 @@ class _Robot:
     def __init__(self, positions: list[float]) -> None:
         self.positions = positions
         self.velocities = [0.0] * len(positions)
+        self.position_reads = 0
+        self.velocity_reads = 0
         self.position_commands: list[tuple[list[float], list[int]]] = []
         self.velocity_commands: list[tuple[list[float], list[int]]] = []
         self.force_commands: list[tuple[list[float], list[int]]] = []
 
     def get_dofs_position(self) -> _Tensor:
+        self.position_reads += 1
         return _Tensor(self.positions)
 
     def get_dofs_velocity(self) -> _Tensor:
+        self.velocity_reads += 1
         return _Tensor(self.velocities)
 
     def control_dofs_position(
@@ -89,6 +94,26 @@ class _ElasticMast:
 
     def prepare_step(self, extension_m: float) -> None:
         self.extensions.append(extension_m)
+
+    def observe_from_state(
+        self,
+        *,
+        simulation_time_s: float,
+        extension_m: float,
+        positions: tuple[float, ...],
+        velocities: tuple[float, ...],
+    ) -> RuntimeElasticMastObservation:
+        del positions, velocities
+        return RuntimeElasticMastObservation(
+            revision="test",
+            simulation_time_s=simulation_time_s,
+            extension_m=extension_m,
+            deflection_from_rigid_axis_m=(0.0, 0.0, 0.0),
+            deflection_magnitude_m=0.0,
+            maximum_reduced_curvature_rad_m=0.0,
+            estimated_head_speed_m_s=0.0,
+            state_valid=True,
+        )
 
 
 def _mechanisms() -> tuple[GenesisRuntimeMechanisms, _Robot]:
@@ -156,6 +181,16 @@ def test_mast_axis_step_is_not_commanded_twice_before_physics() -> None:
 
     assert result.completed
     assert len(robot.position_commands) == 1
+
+
+def test_mechanism_state_reads_each_dof_tensor_once() -> None:
+    mechanisms, robot = _mechanisms()
+
+    observation = mechanisms.observe_state(simulation_time_s=1.0)
+
+    assert observation.elastic_mast.simulation_time_s == 1.0
+    assert robot.position_reads == 1
+    assert robot.velocity_reads == 1
 
 
 def test_unchanged_elastic_load_is_not_rewritten_each_step() -> None:

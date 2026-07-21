@@ -1,5 +1,6 @@
 """R5E passive elastic reduction attached to the articulated runtime robot."""
 
+from collections.abc import Sequence
 from math import cos, hypot, isfinite, sin
 from typing import Protocol
 
@@ -132,6 +133,22 @@ class GenesisRuntimeElasticMast:
         """Return aggregate local deflection and bounded mechanics state."""
         positions = _float_list(self._robot.get_dofs_position())
         velocities = _float_list(self._robot.get_dofs_velocity())
+        return self.observe_from_state(
+            simulation_time_s=simulation_time_s,
+            extension_m=extension_m,
+            positions=positions,
+            velocities=velocities,
+        )
+
+    def observe_from_state(
+        self,
+        *,
+        simulation_time_s: float,
+        extension_m: float,
+        positions: Sequence[float],
+        velocities: Sequence[float],
+    ) -> RuntimeElasticMastObservation:
+        """Reduce a caller-owned coherent DOF sample without another tensor read."""
         y_angles = [positions[index] for index in self._y_indices]
         x_angles = [positions[index] for index in self._x_indices]
         y_speeds = [velocities[index] for index in self._y_indices]
