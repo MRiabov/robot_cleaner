@@ -62,7 +62,9 @@ def test_actions_runner_image_is_immutable_and_contains_no_durable_secret() -> N
 
 
 def test_runner_cleanup_is_bounded_and_quarantines_failure() -> None:
-    bounded = Path("deploy/ci-salad-runner/bounded-clean").read_text(encoding="utf-8")
+    bounded = Path("deploy/ci-salad-runner/bounded-clean.sh").read_text(
+        encoding="utf-8"
+    )
     cleanup = Path("deploy/ci-salad-runner/clean").read_text(encoding="utf-8")
 
     assert "timeout --signal=KILL 55" in bounded

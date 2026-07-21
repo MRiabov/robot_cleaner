@@ -39,8 +39,8 @@ class Supervisor:
             self._configure(self._token())
         environment = os.environ.copy()
         environment.update(
-            ACTIONS_RUNNER_HOOK_JOB_STARTED="/opt/runner-hooks/bounded-clean",
-            ACTIONS_RUNNER_HOOK_JOB_COMPLETED="/opt/runner-hooks/bounded-clean",
+            ACTIONS_RUNNER_HOOK_JOB_STARTED="/opt/runner-hooks/bounded-clean.sh",
+            ACTIONS_RUNNER_HOOK_JOB_COMPLETED="/opt/runner-hooks/bounded-clean.sh",
             UV_NO_SYNC="1",
             UV_CACHE_DIR="/cache/uv",
             XDG_CACHE_HOME="/cache/xdg",
