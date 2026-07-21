@@ -65,12 +65,13 @@ def dispatch(
         invocation = ["gh", "workflow", "run", "salad-manual.yml", "--ref", "main"]
         for key, value in fields.items():
             invocation.extend(("--field", f"{key}={value}"))
-        subprocess.run(invocation, cwd=root, check=True)
+        subprocess.run(invocation, cwd=root, check=True, timeout=60)
         run_id = _find_run(root, request_id)
         result = subprocess.run(
             ("gh", "run", "watch", str(run_id), "--exit-status", "--interval", "5"),
             cwd=root,
             check=False,
+            timeout=6000,
         )
         if artifact_path:
             if client is None:
@@ -90,6 +91,7 @@ def dispatch(
                 ),
                 cwd=root,
                 check=True,
+                timeout=300,
             )
             evidence = json.loads(
                 (temporary / "remote-artifact.json").read_text(encoding="utf-8")
@@ -129,6 +131,7 @@ def _find_run(root: Path, request_id: str) -> int:
             check=True,
             capture_output=True,
             text=True,
+            timeout=30,
         )
         for run in json.loads(result.stdout):
             if run["displayTitle"] == title:

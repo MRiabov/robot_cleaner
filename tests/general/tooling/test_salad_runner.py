@@ -69,6 +69,7 @@ def test_runner_registers_once_without_ephemeral_or_admin_credentials(
     monkeypatch.setattr(salad_runner, "_UNHEALTHY", tmp_path / "unhealthy")
     requests: list[Request] = []
     commands: list[tuple[str, ...]] = []
+    process_options: dict[str, object] = {}
 
     def open_request(request: Request, timeout: int) -> Response:
         assert timeout == 30
@@ -86,20 +87,34 @@ def test_runner_registers_once_without_ephemeral_or_admin_credentials(
     process = Process([0])
     monkeypatch.setattr(salad_runner, "urlopen", open_request)
     monkeypatch.setattr(salad_runner.subprocess, "run", run)
-    monkeypatch.setattr(
-        salad_runner.subprocess, "Popen", lambda *args, **kwargs: process
-    )
+
+    def popen(*args: object, **kwargs: object) -> Process:
+        del args
+        process_options.update(kwargs)
+        return process
+
+    monkeypatch.setattr(salad_runner.subprocess, "Popen", popen)
 
     supervisor = salad_runner.Supervisor()
     assert supervisor.run() == 0
 
     assert len(requests) == 1
     assert requests[0].get_header("Authorization") == "Bearer narrow-bootstrap"
+    assert json.loads(requests[0].data or b"{}") == {
+        "repository": "owner/repository",
+        "slot": "a",
+        "role": "core",
+    }
     config = commands[0]
     assert "--disableupdate" in config
     assert "--ephemeral" not in config
     assert "short-registration" in config
     assert "SALAD_RUNNER_BOOTSTRAP_TOKEN" not in salad_runner.os.environ
+    environment = process_options["env"]
+    assert isinstance(environment, dict)
+    assert "SALAD_RUNNER_BOOTSTRAP_TOKEN" not in environment
+    assert environment["ACTIONS_RUNNER_HOOK_JOB_STARTED"].endswith("bounded-clean")
+    assert environment["ACTIONS_RUNNER_HOOK_JOB_COMPLETED"].endswith("bounded-clean")
 
 
 def test_existing_registration_runs_when_broker_is_unavailable(
@@ -155,3 +170,37 @@ def test_runner_rejects_missing_bootstrap_authority(
 
     with pytest.raises(RuntimeError, match="CONFIGURATION_INVALID"):
         salad_runner.Supervisor()
+
+
+def test_replacement_registers_after_broker_recovers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_environment(monkeypatch)
+    root = tmp_path / "runner"
+    root.mkdir()
+    monkeypatch.setattr(salad_runner, "_ROOT", root)
+    monkeypatch.setattr(salad_runner, "_UNHEALTHY", tmp_path / "unhealthy")
+    monkeypatch.setattr(
+        salad_runner,
+        "urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(salad_runner.URLError("down")),
+    )
+    with pytest.raises(RuntimeError, match="REGISTRATION_UNAVAILABLE"):
+        salad_runner.Supervisor().run()
+
+    configure_environment(monkeypatch)
+    monkeypatch.setattr(salad_runner, "urlopen", lambda *args, **kwargs: Response())
+
+    def configure(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        del kwargs
+        (root / ".runner").write_text("configured", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(salad_runner.subprocess, "run", configure)
+    monkeypatch.setattr(
+        salad_runner.subprocess, "Popen", lambda *args, **kwargs: Process([0])
+    )
+    assert salad_runner.Supervisor().run() == 0
+    assert (root / ".runner").is_file()

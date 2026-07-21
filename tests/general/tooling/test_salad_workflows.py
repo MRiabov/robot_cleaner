@@ -36,6 +36,7 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert workflow[True]["pull_request"] is None
     assert workflow[True]["push"] == {"branches": ["main"]}
     assert "concurrency" not in workflow
+    assert "head.repo.full_name == github.repository" in workflow["jobs"]["plan"]["if"]
     assert set(workflow["jobs"]) == {
         "plan",
         "image",
@@ -55,12 +56,18 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert workflow["jobs"]["general"]["needs"] == ["plan", "activate", "quality"]
     assert workflow["jobs"]["genesis"]["needs"] == ["plan", "activate", "general"]
     assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
+    assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
+    assert "needs.canary.result == 'success'" in workflow["jobs"]["activate"]["if"]
+    assert "needs.canary.result == 'failure'" not in workflow["jobs"]["activate"]["if"]
     assert "ubuntu-" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
     assert "salad-ci-genesis-full" in text
     assert "/v1/prepare" in text and "/v1/activate" in text
     assert "inputs-${DIGEST}" in text
+    assert "gh run rerun" not in text
+    assert "salad-job-v" not in text
+    assert "SALAD_WORKER_INTERRUPTED" not in text
 
 
 def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
@@ -82,14 +89,16 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     assert "ACTIONS_ID_TOKEN_REQUEST_TOKEN" in text
     assert "overlay_key" in workflow[True]["workflow_dispatch"]["inputs"]
     assert "artifact_key" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "needs.route.outputs.label" in execute["runs-on"]
+    assert "If-None-Match: *" in text
 
 
-def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
+def test_legacy_native_queue_reconciler_is_manual_rollback_only() -> None:
     workflow = _workflow(RECONCILE)
     job = workflow["jobs"]["reconcile"]
     text = RECONCILE.read_text(encoding="utf-8")
 
-    assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
+    assert workflow[True] == "workflow_dispatch"
     assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad"
     assert "salad_session reconcile" in text

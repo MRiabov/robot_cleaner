@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -99,6 +100,8 @@ class FakeGitHub:
         self.removed: list[tuple[int, str]] = []
         self.deleted: list[int] = []
         self.race = False
+        self.job_race = False
+        self.fail_jobs = False
 
     def repository_runners(self) -> tuple[GitHubRunner, ...]:
         if self.race and self.removed:
@@ -111,6 +114,10 @@ class FakeGitHub:
         return tuple(self.runners)
 
     def active_jobs_for_label(self, label: str) -> tuple[dict[str, object], ...]:
+        if self.fail_jobs:
+            raise RuntimeError("github unavailable")
+        if self.job_race and self.removed:
+            return ({"id": 99, "status": "queued"},)
         return self.jobs.get(label, ())
 
     def remove_runner_label(self, runner_id: int, label: str) -> None:
@@ -222,6 +229,24 @@ def test_route_activation_is_generation_checked(tmp_path: Path) -> None:
         store.activate(0, "a", "stale")
 
 
+def test_concurrent_route_activation_has_one_cas_winner(tmp_path: Path) -> None:
+    store = RouteStore(tmp_path / "route.sqlite3")
+    store.load()
+
+    def activate(slot: str) -> bool:
+        try:
+            store.activate(0, slot, f"image-{slot}")
+        except RuntimeError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(activate, ("a", "b")))
+
+    assert sorted(results) == [False, True]
+    assert store.load().generation == 1
+
+
 def test_prepare_deploys_only_candidate_core_with_six_replica_peak(
     tmp_path: Path,
 ) -> None:
@@ -230,7 +255,7 @@ def test_prepare_deploys_only_candidate_core_with_six_replica_peak(
     RouteStore(configured.state_path).activate(0, "a", old)
     set_group(salad, configured, "a", "core", old, 2)
     set_group(salad, configured, "a", "burst", old, 2)
-    github.runners = [runner("b", "core", 1), runner("b", "core", 2)]
+    github.runners = [runner("b", "core", 0), runner("b", "core", 1)]
 
     prepared = pool.prepare(configured.worker_image, timeout_seconds=0)
 
@@ -251,11 +276,32 @@ def test_prepare_never_mutates_busy_candidate(tmp_path: Path) -> None:
     assert salad.events == []
 
 
+@pytest.mark.parametrize(
+    "image",
+    (
+        "ubuntu:latest",
+        "ghcr.io/owner/image@sha256:bad",
+        "ghcr.io/owner/image@sha256:" + "G" * 64,
+    ),
+)
+def test_prepare_rejects_nonimmutable_image_coordinates(
+    tmp_path: Path, image: str
+) -> None:
+    pool, salad, _, _ = controller(tmp_path)
+    with pytest.raises(ValueError, match="IMAGE_NOT_IMMUTABLE"):
+        pool.prepare(image)
+    assert salad.events == []
+
+
 def test_activate_requires_two_exact_online_candidate_runners(tmp_path: Path) -> None:
     pool, salad, github, configured = controller(tmp_path)
     set_group(salad, configured, "a", "core", configured.worker_image, 2)
     github.runners = [runner("a", "core", 1)]
 
+    with pytest.raises(RuntimeError, match="CANDIDATE_NOT_READY"):
+        pool.activate(0, "a", configured.worker_image)
+
+    github.runners = [runner("a", "core", 7), runner("a", "core", 8)]
     with pytest.raises(RuntimeError, match="CANDIDATE_NOT_READY"):
         pool.activate(0, "a", configured.worker_image)
 
@@ -318,6 +364,118 @@ def test_assignment_race_aborts_after_label_drain(tmp_path: Path) -> None:
         pool.reconcile(base + timedelta(minutes=11))
 
     assert salad.groups[configured.group("a", "burst")].replicas == 2
+
+
+def test_new_job_during_drain_restores_labels_and_capacity(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    base = datetime(2026, 7, 21, 8, tzinfo=UTC)
+    RouteStore(configured.state_path).load(base)
+    set_group(salad, configured, "a", "burst", configured.worker_image, 2)
+    github.runners = [runner("a", "burst", 0), runner("a", "burst", 1)]
+    github.job_race = True
+
+    with pytest.raises(RuntimeError, match="DRAIN_RACE"):
+        pool.reconcile(base + timedelta(minutes=11))
+
+    assert salad.groups[configured.group("a", "burst")].replicas == 2
+    assert all(configured.label("a") in item.labels for item in github.runners)
+
+
+def test_incomplete_github_state_never_mutates_salad(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    RouteStore(configured.state_path).activate(0, "a", configured.worker_image)
+    set_group(salad, configured, "a", "core", configured.worker_image, 2)
+    github.fail_jobs = True
+
+    with pytest.raises(RuntimeError, match="github unavailable"):
+        pool.reconcile()
+
+    assert salad.events == []
+
+
+def test_mismatched_runner_instance_mapping_never_stops_group(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    base = datetime(2026, 7, 21, 8, tzinfo=UTC)
+    RouteStore(configured.state_path).load(base)
+    set_group(salad, configured, "a", "core", configured.worker_image, 2)
+    github.runners = [runner("a", "core", 0), runner("a", "core", 9)]
+
+    pool.reconcile(base + timedelta(minutes=30))
+
+    assert salad.groups[configured.group("a", "core")].replicas == 2
+    assert github.removed == []
+
+
+def test_new_burst_group_cannot_exceed_six_replica_rollout_ceiling(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    old = "ghcr.io/example/runner@sha256:" + "b" * 64
+    RouteStore(configured.state_path).activate(0, "b", configured.worker_image)
+    set_group(salad, configured, "a", "core", old, 2)
+    set_group(salad, configured, "a", "burst", old, 2)
+    set_group(salad, configured, "b", "core", configured.worker_image, 2)
+    github.jobs[configured.label("b")] = tuple(
+        {"id": index, "status": "queued"} for index in range(4)
+    )
+
+    pool.reconcile()
+
+    assert sum(item.replicas for item in salad.groups.values()) == 6
+    assert configured.group("b", "burst") not in salad.groups
+
+
+def test_idle_clock_restarts_after_real_activity(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    base = datetime(2026, 7, 21, 8, tzinfo=UTC)
+    store = RouteStore(configured.state_path)
+    store.activate(0, "a", configured.worker_image, base)
+    set_group(salad, configured, "a", "burst", configured.worker_image, 2)
+    github.runners = [runner("a", "burst", 0), runner("a", "burst", 1)]
+    github.jobs[configured.label("a")] = ({"id": 1, "status": "queued"},)
+    pool.reconcile(base + timedelta(minutes=9))
+    github.jobs.clear()
+
+    pool.reconcile(base + timedelta(minutes=18))
+    assert salad.groups[configured.group("a", "burst")].replicas == 2
+    pool.reconcile(base + timedelta(minutes=19))
+    assert salad.groups[configured.group("a", "burst")].replicas == 0
+
+
+def test_route_flip_can_roll_back_with_generation_cas(tmp_path: Path) -> None:
+    store = RouteStore(tmp_path / "route.sqlite3")
+    first = store.activate(0, "a", "old")
+    second = store.activate(first.generation, "b", "new")
+    rolled_back = store.activate(second.generation, "a", "old")
+
+    assert rolled_back.generation == 3
+    assert rolled_back.active_slot == "a"
+    assert rolled_back.previous_slot == "b"
+    assert rolled_back.previous_image == "new"
+
+
+def test_concurrent_identical_activation_is_idempotent(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    set_group(salad, configured, "b", "core", configured.worker_image, 2)
+    github.runners = [runner("b", "core", 0), runner("b", "core", 1)]
+
+    first = pool.activate(0, "b", configured.worker_image)
+    second = pool.activate(0, "b", configured.worker_image)
+
+    assert first == second
+    assert second.generation == 1
+
+
+def test_stale_activation_for_different_candidate_is_rejected(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    set_group(salad, configured, "b", "core", configured.worker_image, 2)
+    github.runners = [runner("b", "core", 0), runner("b", "core", 1)]
+    pool.activate(0, "b", configured.worker_image)
+
+    with pytest.raises(RuntimeError, match="GENERATION_CONFLICT"):
+        pool.activate(0, "a", "ghcr.io/example/runner@sha256:" + "c" * 64)
 
 
 def test_container_has_only_narrow_bootstrap_authority(tmp_path: Path) -> None:

@@ -179,7 +179,12 @@ class PoolController:
         )
 
     def prepare(self, image: str, timeout_seconds: int = 2700) -> Preparation:
-        if not image.startswith("ghcr.io/") or "@sha256:" not in image:
+        digest = image.rpartition("@sha256:")[2]
+        if (
+            not image.startswith("ghcr.io/")
+            or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+        ):
             raise ValueError("SALAD_POOL_IMAGE_NOT_IMMUTABLE")
         route = self.store.load()
         if route.active_image == image and self._ready(route.active_slot, "core"):
@@ -202,6 +207,11 @@ class PoolController:
         return Preparation(slot, self.s.label(slot), route.generation, image, True)
 
     def activate(self, expected: int, slot: str, image: str) -> Route:
+        current = self.store.load()
+        if current.generation != expected:
+            if current.active_slot == slot and current.active_image == image:
+                return current
+            raise RuntimeError("SALAD_POOL_ROUTE_GENERATION_CONFLICT")
         group = self._group(slot, "core")
         if not self._ready(slot, "core"):
             raise RuntimeError("SALAD_POOL_CANDIDATE_NOT_READY")
@@ -234,6 +244,14 @@ class PoolController:
     def _deploy(self, slot: str, role: str, image: str) -> None:
         group, name = self._group(slot, role), self.s.group(slot, role)
         container = self._container(slot, role, image)
+        total = sum(
+            item.replicas
+            for candidate_slot in SLOTS
+            for candidate_role in ROLES
+            if (item := self._group(candidate_slot, candidate_role))
+        )
+        if total - (group.replicas if group else 0) + 2 > 6:
+            return
         if group is None:
             self.salad.create_container_group(self._payload(slot, role, container))
             self.salad.update_replicas(name, 2)
@@ -331,10 +349,15 @@ class PoolController:
 
     def _ready(self, slot: str, role: str) -> bool:
         group = self._group(slot, role)
+        prefix = f"salad-{slot}-{role}-"
+        runners = self._role(slot, role)
         return bool(
             group
             and group.replicas == group.ready_replicas == 2
-            and sum(r.status == "online" for r in self._role(slot, role)) >= 2
+            and len(runners) == 2
+            and all(r.status == "online" and not r.busy for r in runners)
+            and {r.name.removeprefix(prefix) for r in runners}
+            == self._instances(slot, role)
         )
 
     def _runners(self, slot: str) -> tuple[object, ...]:

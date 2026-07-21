@@ -148,7 +148,7 @@ class GitHubClient:
                     f"filter=latest&per_page=100&page={page}"
                 ),
             )
-            current = cast(list[dict[str, object]], payload.get("jobs", []))
+            current = _page(payload, "jobs", len(jobs))
             jobs.extend(current)
             if len(current) < 100:
                 return tuple(jobs)
@@ -165,7 +165,7 @@ class GitHubClient:
                     f"/repos/{self.repository}/actions/runners?per_page=100&page={page}"
                 ),
             )
-            current = cast(list[dict[str, object]], payload.get("runners", []))
+            current = _page(payload, "runners", len(runners))
             runners.extend(_runner(item) for item in current)
             if len(current) < 100:
                 return tuple(runners)
@@ -177,13 +177,15 @@ class GitHubClient:
         seen_runs: set[int] = set()
         for status in ("queued", "in_progress"):
             page = 1
+            observed = 0
             while True:
                 query = urlencode({"status": status, "per_page": 100, "page": page})
                 payload = cast(
                     dict[str, object],
                     self._get_json(f"/repos/{self.repository}/actions/runs?{query}"),
                 )
-                runs = cast(list[dict[str, object]], payload.get("workflow_runs", []))
+                runs = _page(payload, "workflow_runs", observed)
+                observed += len(runs)
                 for run in runs:
                     run_id = run.get("id")
                     if not isinstance(run_id, int) or run_id in seen_runs:
@@ -428,3 +430,19 @@ def _runner(payload: dict[str, object]) -> GitHubRunner:
         busy=bool(payload.get("busy", False)),
         labels=tuple(str(item.get("name", "")) for item in labels),
     )
+
+
+def _page(
+    payload: dict[str, object], key: str, observed: int
+) -> list[dict[str, object]]:
+    values = payload.get(key)
+    total = payload.get("total_count")
+    if (
+        not isinstance(values, list)
+        or not isinstance(total, int)
+        or total < observed + len(values)
+        or (len(values) < 100 and total != observed + len(values))
+        or any(not isinstance(item, dict) for item in values)
+    ):
+        raise GitHubApiError("GITHUB_API_INCOMPLETE")
+    return cast(list[dict[str, object]], values)
