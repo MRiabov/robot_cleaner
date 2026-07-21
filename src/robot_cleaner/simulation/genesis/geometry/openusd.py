@@ -123,10 +123,10 @@ def _static_aggregate_morph(
     return gs.morphs.URDF(
         file=str(aggregate_path),
         fixed=True,
-        # The aggregate remains one entity, but each semantic member keeps one
-        # fixed link and one independently addressable, independently sampled
-        # collision geometry. Merging the links collapses the entire site into
-        # one scene-scale SDF and erases semantic subgeometry ownership.
+        # Each semantic member keeps one fixed link and independently sampled
+        # collision geometry. Genesis 1.2.2 otherwise consolidates the merged
+        # link's hundreds of collisions into one runtime geometry, destroying
+        # per-semantic ownership and the collision-resolution contract.
         merge_fixed_links=False,
         visualization=visualization,
         collision=True,
