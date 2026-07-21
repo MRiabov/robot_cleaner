@@ -24,6 +24,7 @@ class FakeSalad:
         self.groups: dict[str, SaladContainerGroup] = {}
         self.events: list[tuple[object, ...]] = []
         self.created_scale_failures = 0
+        self.start_failures = 0
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
         try:
@@ -77,6 +78,9 @@ class FakeSalad:
         return group
 
     def start_container_group(self, name: str) -> None:
+        if self.start_failures:
+            self.start_failures -= 1
+            raise SaladApiError("SALAD_API_FAILED", status=400)
         self.events.append(("start", name))
 
     def stop_container_group(self, name: str) -> None:
@@ -291,6 +295,31 @@ def test_prepare_starts_existing_compatible_group_exactly_once(tmp_path: Path) -
     pool.prepare(configured.worker_image, timeout_seconds=1)
 
     assert salad.events.count(("start", configured.group("a", "core"))) == 1
+
+
+def test_prepare_accepts_already_running_group_after_start_conflict(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    set_group(salad, configured, "a", "core", configured.worker_image, 0)
+    salad.start_failures = 1
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
+
+    prepared = pool.prepare(configured.worker_image, timeout_seconds=0)
+
+    assert prepared.slot == "a"
+    assert salad.groups[configured.group("a", "core")].replicas == 2
+
+
+def test_start_conflict_fails_closed_without_proven_desired_state(
+    tmp_path: Path,
+) -> None:
+    pool, salad, _, configured = controller(tmp_path)
+    set_group(salad, configured, "a", "core", configured.worker_image, 0)
+    salad.start_failures = 1
+
+    with pytest.raises(SaladApiError, match="SALAD_API_FAILED"):
+        pool._start(configured.group("a", "core"), 2)
 
 
 def test_prepare_uses_instance_readiness_when_group_summary_omits_it(

@@ -251,7 +251,7 @@ class PoolController:
         else:
             self._scale(slot, role, 2)
             return
-        self.salad.start_container_group(name)
+        self._start(name, 2)
 
     def _scale(self, slot: str, role: str, replicas: int) -> None:
         group = self._group(slot, role)
@@ -268,7 +268,19 @@ class PoolController:
         if total - group.replicas + replicas <= 6:
             self.salad.update_replicas(self.s.group(slot, role), replicas)
             if replicas:
-                self.salad.start_container_group(self.s.group(slot, role))
+                self._start(self.s.group(slot, role), replicas)
+
+    def _start(self, name: str, replicas: int) -> None:
+        try:
+            self.salad.start_container_group(name)
+        except SaladApiError as error:
+            current = self.salad.get_container_group(name)
+            if not (
+                error.status == 400
+                and current.replicas == replicas
+                and current.status in {"deploying", "running"}
+            ):
+                raise
 
     def _drain(self, slot: str, role: str) -> None:
         group, label = self._group(slot, role), self.s.label(slot)
