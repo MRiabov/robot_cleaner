@@ -75,7 +75,8 @@ container-group updates replace one group's replicas rather than incrementally
 draining them. Slot A retains the original queue/group names; slot B has fixed
 `-b` names. A minimal generation-checked R2 record selects the active slot and
 records only the previous slot and supported envelope schema. A lifecycle run
-updates the inactive slot, waits for two exact-version workers, runs a real
+waits for the inactive slot's retained jobs to drain, updates only that slot,
+waits for two exact-version workers, runs a real
 `just check` canary through its queue, and atomically flips the route. Existing
 jobs remain on the old queue, and stale dispatchers can continue using that
 slot until its 25-minute idle drain completes. A failed rollout or canary never

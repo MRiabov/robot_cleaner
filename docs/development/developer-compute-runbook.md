@@ -96,7 +96,8 @@ immutable image coordinate; only a cache miss invokes Cloud Build. This image
 decision is independent of PR-diff-based test selection, so a later docs commit
 may rerun required tests without rebuilding the same container. Cloud Build
 pushes a content-digest tag and reports an immutable registry digest. A short,
-serialized lifecycle job deploys only the inactive A/B slot. It waits for two
+serialized lifecycle job waits for only the inactive slot's retained queue to
+drain, then deploys that slot. It waits for two
 exact-version workers, runs `just check` through that slot's queue, and
 atomically flips the generation-checked R2 route. The previous slot continues
 draining and remains available for rollback or stale dispatchers until the

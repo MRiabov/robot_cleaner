@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -55,8 +56,13 @@ class SaladBlueGreenManager:
         self.routes = routes
         self.canary = canary
 
-    def rollout(self, *, force: bool = False) -> SaladRolloutResult:
-        """Warm two inactive workers without disturbing the active generation."""
+    def rollout(
+        self,
+        *,
+        force: bool = False,
+        timeout_seconds: int = 2700,
+    ) -> SaladRolloutResult:
+        """Drain and warm the inactive slot without disturbing active work."""
         route = self.routes.load()
         active_slot = route.state.active_slot
         target_slot = active_slot.other
@@ -66,10 +72,21 @@ class SaladBlueGreenManager:
             raise RuntimeError("SALAD_ROLLOUT_REPLICA_BUDGET_EXHAUSTED")
         target_replicas = min(self.settings.warm_replicas, allowed)
         target = self._manager(target_slot, replicas=target_replicas)
-        target.rollout_image(
-            force=force,
-            minimum_ready=target_replicas,
-        )
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            self._wait_for_inactive_slot(target, target_slot, deadline)
+            remaining = max(1, int(deadline - time.monotonic()))
+            try:
+                target.rollout_image(
+                    timeout_seconds=remaining,
+                    force=force,
+                    minimum_ready=target_replicas,
+                )
+            except RuntimeError as error:
+                if str(error) != "SALAD_SESSION_HAS_ACTIVE_JOBS":
+                    raise
+                continue
+            break
         result = self.canary(target_slot)
         if result.exit_code != 0:
             raise RuntimeError("SALAD_ROLLOUT_CANARY_FAILED")
@@ -80,6 +97,26 @@ class SaladBlueGreenManager:
             generation=activated.state.generation,
             canary=result,
         )
+
+    def _wait_for_inactive_slot(
+        self,
+        target: SaladSessionManager,
+        slot: SaladSlot,
+        deadline: float,
+    ) -> None:
+        """Wait for only the replacement target to finish its retained work."""
+        while True:
+            state = target.status()
+            if not state.active_jobs:
+                return
+            print(
+                f"Waiting for inactive Salad slot {slot.value} to drain: "
+                f"active_jobs={state.active_jobs}",
+                flush=True,
+            )
+            if time.monotonic() >= deadline:
+                raise TimeoutError("SALAD_INACTIVE_SLOT_DRAIN_TIMEOUT")
+            time.sleep(self.client.rate_limit.poll_seconds)
 
     def request_capacity(self, requested: int) -> int:
         """Scale the active slot within the six-replica cross-slot ceiling."""

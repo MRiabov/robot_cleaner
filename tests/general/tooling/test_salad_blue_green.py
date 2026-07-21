@@ -53,6 +53,7 @@ class _Client:
     def __init__(self, replicas: dict[str, int]) -> None:
         self.replicas = replicas
         self.updates: list[tuple[str, int]] = []
+        self.rate_limit = SimpleNamespace(poll_seconds=5.0)
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
         replicas = self.replicas.get(name, 0)
@@ -77,7 +78,14 @@ class _Manager:
         self.waits: list[int] = []
         self.stops = 0
 
-    def rollout_image(self, *, force: bool, minimum_ready: int) -> None:
+    def rollout_image(
+        self,
+        *,
+        timeout_seconds: int,
+        force: bool,
+        minimum_ready: int,
+    ) -> None:
+        assert timeout_seconds > 0
         self.rollouts.append((force, minimum_ready))
 
     def status(self, _now: datetime | None = None) -> SaladSessionState:
@@ -165,6 +173,60 @@ def test_rollout_warms_two_inactive_workers_then_flips_route(
     assert routes.activations == [SaladSlot.B]
     assert result.previous_slot is SaladSlot.A
     assert result.active_slot is SaladSlot.B
+
+
+def test_rollout_waits_for_only_the_inactive_slot_to_drain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    routes = _Routes(SaladSlot.B)
+    client = _Client({settings.group_name: 4, settings.group_name_b: 2})
+    target = _Manager(settings.group_name, _state(desired=4, active=2))
+    observations = iter(
+        (
+            _state(desired=4, active=2),
+            _state(desired=4, active=0),
+        )
+    )
+    monkeypatch.setattr(target, "status", lambda: next(observations))
+    monkeypatch.setattr(
+        "scripts.development.compute.salad_blue_green.time.sleep", lambda _: None
+    )
+    manager = SaladBlueGreenManager(
+        settings,
+        client=client,  # type: ignore[arg-type]
+        routes=routes,  # type: ignore[arg-type]
+        canary=lambda _slot: _result(),
+    )
+    monkeypatch.setattr(manager, "_manager", lambda *_args, **_kwargs: target)
+
+    result = manager.rollout()
+
+    assert target.rollouts == [(False, 2)]
+    assert routes.activations == [SaladSlot.A]
+    assert result.active_slot is SaladSlot.A
+
+
+def test_rollout_times_out_without_replacing_a_busy_inactive_slot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path)
+    routes = _Routes(SaladSlot.B)
+    client = _Client({settings.group_name: 4, settings.group_name_b: 2})
+    target = _Manager(settings.group_name, _state(desired=4, active=1))
+    manager = SaladBlueGreenManager(
+        settings,
+        client=client,  # type: ignore[arg-type]
+        routes=routes,  # type: ignore[arg-type]
+        canary=lambda _slot: _result(),
+    )
+    monkeypatch.setattr(manager, "_manager", lambda *_args, **_kwargs: target)
+
+    with pytest.raises(TimeoutError, match="SALAD_INACTIVE_SLOT_DRAIN_TIMEOUT"):
+        manager.rollout(timeout_seconds=0)
+
+    assert target.rollouts == []
+    assert routes.activations == []
 
 
 def test_failed_canary_leaves_existing_route_unchanged(
