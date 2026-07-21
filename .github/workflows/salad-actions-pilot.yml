@@ -37,7 +37,7 @@ jobs:
       SALAD_ACTIONS_REGISTRY_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-ghcr
       SALAD_ACTIONS_RUNNER_ADMIN_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-admin
       SALAD_ACTIONS_ACTIONS_READ_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-read
-      SALAD_ACTIONS_STATE_PATH: /home/ubuntu/.local/state/robot-ci/salad-actions.sqlite3
+      SALAD_ACTIONS_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-actions.sqlite3
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
@@ -117,7 +117,7 @@ jobs:
       SALAD_ACTIONS_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-api
       SALAD_ACTIONS_RUNNER_ADMIN_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-admin
       SALAD_ACTIONS_ACTIONS_READ_CREDENTIAL_PATH: /tmp/salad-actions-${{ github.run_id }}-read
-      SALAD_ACTIONS_STATE_PATH: /home/ubuntu/.local/state/robot-ci/salad-actions.sqlite3
+      SALAD_ACTIONS_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-actions.sqlite3
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
@@ -143,4 +143,3 @@ jobs:
       - name: Remove lifecycle credentials
         if: always()
         run: rm -f /tmp/salad-actions-${{ github.run_id }}-*
-

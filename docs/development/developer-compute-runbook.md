@@ -89,7 +89,7 @@ Direct local provider sessions use the same persistent credential through
 Canonical CI uses `robot-ci-salad-a` and `robot-ci-salad-b`; native development
 and render queues never attach to these groups. The lifecycle controller stores
 its credential-free SQLite route at
-`/home/ubuntu/.local/state/robot-ci/salad-actions.sqlite3`. Do not copy that file
+`/home/github-runner/.local/state/robot-ci/salad-actions.sqlite3`. Do not copy that file
 between hosts while a lifecycle job is running. GitHub runner/job state and
 Salad group state remain authoritative; SQLite contains no job records.
 
